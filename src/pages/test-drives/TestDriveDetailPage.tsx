@@ -4,41 +4,30 @@ import { ro } from 'date-fns/locale';
 import {
   AlertTriangle,
   Briefcase,
-  Building2,
   Calendar,
-  Car,
   Check,
   Clock,
-  Copy,
-  CreditCard,
   ExternalLink,
   FileText,
   Gauge,
   HandCoins,
-  Hash,
   History,
   Info,
   Loader2,
-  Mail,
-  MapPin,
   MessageSquare,
   Pencil,
   Phone,
   Plus,
   RefreshCw,
-  ShieldCheck,
   ThumbsDown,
   ThumbsUp,
   Trash2,
-  User as UserIcon,
   X,
 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
-import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
-import { CustomerStatusBadge } from '@/components/customers/LeadStatusBadge';
+import { FieldGrid } from '@/components/customers/FieldGrid';
 import {
   ActivityFeed,
   DetailPageHeader,
@@ -63,7 +52,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import {
@@ -314,7 +302,7 @@ export default function TestDriveDetailPage() {
         })()
       : null;
 
-  const carSpecs = td?.car
+  const _carSpecs = td?.car
     ? [
         td.car.engine,
         td.car.horsepower ? `${td.car.horsepower} CP` : null,
@@ -483,7 +471,7 @@ export default function TestDriveDetailPage() {
         {
           id: 'info',
           content: (
-            <div className="space-y-4">
+            <div className="flex flex-col gap-5">
               {/* Sale back-link banner */}
               {linkedSale && (
                 <div className="flex items-center justify-between gap-2 text-sm text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 rounded-md px-3 py-1.5 border border-emerald-200 dark:border-emerald-800">
@@ -525,229 +513,194 @@ export default function TestDriveDetailPage() {
                 </div>
               )}
 
-              {/* Client + Car enriched cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                {/* Client Card */}
-                <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-semibold flex items-center gap-2">
-                      {td.customer?.customer_type === 'business' ? (
-                        <Building2 className="h-4 w-4 text-primary" />
-                      ) : (
-                        <UserIcon className="h-4 w-4 text-primary" />
-                      )}
-                      Client
-                    </h3>
-                    {td.customer && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-6 w-6"
-                        onClick={() => navigate(`/clienti/${td.customer?.id}`)}
-                        aria-label="Deschide profil client"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                      </Button>
-                    )}
-                  </div>
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        className="font-semibold text-sm hover:underline text-left"
-                        onClick={() => navigate(`/clienti/${td.customer?.id}`)}
-                      >
-                        {customerName}
-                      </button>
-                      {td.customer && <CustomerTypeBadge type={td.customer.customer_type} />}
+              <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-3 items-start">
+                {/* LEFT: single catchall card with FieldGrid sections (INV-31, INV-33) */}
+                <div className="flex flex-col gap-5">
+                  <div className="rounded-xl border border-border bg-card p-5">
+                    <div className="flex items-center justify-between mb-4 h-8">
+                      <h3 className="text-sm font-semibold flex items-center gap-2">
+                        <Info className="h-4 w-4 text-primary" />
+                        Detalii Test Drive
+                      </h3>
                     </div>
-                    {td.customer?.customer_type === 'business' &&
-                      (td.customer.representative_first_name ||
-                        td.customer.representative_last_name) && (
-                        <p className="text-sm text-muted-foreground">
-                          Repr:{' '}
-                          {`${td.customer.representative_first_name || ''} ${td.customer.representative_last_name || ''}`.trim() ||
-                            '—'}
-                        </p>
-                      )}
-                    {(td.customer?.cnp || td.customer?.cui) && (
-                      <p className="text-sm text-muted-foreground font-mono">
-                        {td.customer.customer_type === 'business' ? 'CUI' : 'CNP'}:{' '}
-                        {td.customer.customer_type === 'business'
-                          ? td.customer.cui
-                          : td.customer.cnp}
-                      </p>
-                    )}
-                    {td.customer?.phone && (
-                      <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-                        <Phone className="h-3.5 w-3.5 shrink-0" />
-                        <a href={`tel:${td.customer.phone}`} className="hover:underline">
-                          {td.customer.phone}
-                        </a>
-                      </p>
-                    )}
-                    {td.customer?.email && (
-                      <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-                        <Mail className="h-3.5 w-3.5 shrink-0" />
-                        <a
-                          href={`mailto:${td.customer.email}`}
-                          className="hover:underline truncate"
-                        >
-                          {td.customer.email}
-                        </a>
-                      </p>
-                    )}
-                    {td.customer?.city && (
-                      <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-                        <MapPin className="h-3.5 w-3.5 shrink-0" />
-                        {td.customer.city}
-                        {td.customer.county ? `, ${td.customer.county}` : ''}
-                      </p>
-                    )}
-                  </div>
-                </div>
 
-                {/* Car Card */}
-                <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-semibold flex items-center gap-2">
-                      <Car className="h-4 w-4 text-primary" /> Mașină
-                    </h3>
-                    {td.car && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-6 w-6"
-                        onClick={() => navigate(`/masini/${td.car?.id}`)}
-                        aria-label="Deschide detalii mașină"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                      </Button>
-                    )}
-                  </div>
-                  <div className="space-y-2">
-                    <div className="flex items-start gap-3">
-                      {td.car?.primary_image_url ? (
-                        <img
-                          src={td.car.primary_image_url}
-                          alt={carLabel}
-                          className="w-16 h-12 rounded-md object-cover shrink-0 border"
-                        />
-                      ) : (
-                        <div className="w-16 h-12 rounded-md bg-muted flex items-center justify-center shrink-0 border">
-                          <Car className="h-5 w-5 text-muted-foreground" />
-                        </div>
-                      )}
-                      <div className="min-w-0">
-                        <button
-                          type="button"
-                          className="font-semibold text-sm hover:underline text-left"
-                          onClick={() => navigate(`/masini/${td.car?.id}`)}
-                        >
-                          {carLabel}
-                        </button>
-                        {carSpecs && (
-                          <p className="text-sm text-muted-foreground mt-0.5">{carSpecs}</p>
-                        )}
-                      </div>
-                    </div>
-                    <div className="space-y-1.5 pt-1">
-                      {td.car?.stock_number && (
-                        <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-                          <Hash className="h-3.5 w-3.5 shrink-0" /> Stoc: {td.car.stock_number}
-                        </p>
-                      )}
-                      {td.car?.vin && <TdVinCopy vin={td.car.vin} />}
-                      {td.car?.registration_number && (
-                        <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-                          <FileText className="h-3.5 w-3.5 shrink-0" /> {td.car.registration_number}
-                        </p>
-                      )}
-                      {td.car?.mileage != null && (
-                        <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-                          <Gauge className="h-3.5 w-3.5 shrink-0" />{' '}
-                          {td.car.mileage.toLocaleString('ro-RO')} km
-                        </p>
-                      )}
-                      {td.car?.list_price != null && (
-                        <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-                          <CreditCard className="h-3.5 w-3.5 shrink-0" />{' '}
-                          {td.car.list_price.toLocaleString('ro-RO')} €
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
+                    <FieldGrid
+                      title="Client"
+                      bare
+                      collapsible
+                      defaultExpanded
+                      storageKey={`crm:td_section_client:${td.id}`}
+                      fields={[
+                        {
+                          label: 'Nume',
+                          value: customerName || null,
+                          href: td.customer ? `/clienti/${td.customer.id}` : undefined,
+                          hrefTarget: '_self',
+                        },
+                        {
+                          label: 'Tip',
+                          value: td.customer?.customer_type
+                            ? td.customer.customer_type === 'business'
+                              ? 'Persoană Juridică'
+                              : 'Persoană Fizică'
+                            : null,
+                        },
+                        ...(td.customer?.customer_type === 'business'
+                          ? [
+                              {
+                                label: 'CUI',
+                                value: td.customer.cui,
+                                copyable: true,
+                              },
+                              {
+                                label: 'Reprezentant',
+                                value:
+                                  td.customer.representative_first_name ||
+                                  td.customer.representative_last_name
+                                    ? `${td.customer.representative_first_name || ''} ${td.customer.representative_last_name || ''}`.trim()
+                                    : null,
+                              },
+                            ]
+                          : [
+                              {
+                                label: 'CNP',
+                                value: td.customer?.cnp,
+                                copyable: true,
+                              },
+                            ]),
+                        {
+                          label: 'Telefon',
+                          value: td.customer?.phone,
+                          copyable: true,
+                          linkType: 'phone',
+                        },
+                        {
+                          label: 'Email',
+                          value: td.customer?.email,
+                          copyable: true,
+                          linkType: 'email',
+                        },
+                        { label: 'Oraș', value: td.customer?.city },
+                        { label: 'Județ', value: td.customer?.county },
+                      ]}
+                    />
 
-              {/* Detalii Test Drive + Info (2 cols on desktop) */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-                  <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-                    <Info className="h-4 w-4 text-primary" /> Detalii Test Drive
-                  </h3>
-                  <div className="space-y-0">
-                    <DetailRow icon={Calendar} label="Data și ora">
-                      {safeFormat(td.test_drive_date, 'dd MMMM yyyy, HH:mm')}
-                    </DetailRow>
-                    <DetailRow icon={MapPin} label="Rută">
-                      {td.test_drive_route || EMPTY}
-                    </DetailRow>
-                    <DetailRow icon={Clock} label="Durată">
-                      {td.test_drive_duration ? `${td.test_drive_duration} minute` : EMPTY}
-                      {endTime && (
-                        <span className="text-muted-foreground ml-1">(sfârșit ~{endTime})</span>
-                      )}
-                    </DetailRow>
-                    <Separator className="my-2" />
-                    <DetailRow icon={Gauge} label="KM start">
-                      {kmStart != null ? kmStart.toLocaleString('ro-RO') : EMPTY}
-                    </DetailRow>
-                    <DetailRow icon={Gauge} label="KM final">
-                      {kmEnd != null ? kmEnd.toLocaleString('ro-RO') : EMPTY}
-                    </DetailRow>
-                    {kmDriven != null && (
-                      <DetailRow icon={Gauge} label="Distanță">
-                        <span className="font-medium">{kmDriven.toLocaleString('ro-RO')} km</span>
-                      </DetailRow>
-                    )}
+                    <FieldGrid
+                      title="Mașină"
+                      bare
+                      collapsible
+                      defaultExpanded
+                      storageKey={`crm:td_section_car:${td.id}`}
+                      fields={[
+                        {
+                          label: 'Mașină',
+                          value: carLabel || null,
+                          href: td.car ? `/masini/${td.car.id}` : undefined,
+                          hrefTarget: '_self',
+                        },
+                        { label: 'VIN', value: td.car?.vin, copyable: true },
+                        {
+                          label: 'Nr. Stoc',
+                          value: td.car?.stock_number,
+                          copyable: true,
+                        },
+                        {
+                          label: 'Nr. Înmatriculare',
+                          value: td.car?.registration_number,
+                          copyable: true,
+                        },
+                        {
+                          label: 'Kilometraj',
+                          value:
+                            td.car?.mileage != null
+                              ? `${td.car.mileage.toLocaleString('ro-RO')} km`
+                              : null,
+                        },
+                        {
+                          label: 'Preț Listat',
+                          value:
+                            td.car?.list_price != null
+                              ? `${td.car.list_price.toLocaleString('ro-RO')} €`
+                              : null,
+                        },
+                      ]}
+                    />
+
+                    <FieldGrid
+                      title="Programare"
+                      bare
+                      collapsible
+                      defaultExpanded
+                      storageKey={`crm:td_section_programare:${td.id}`}
+                      fields={[
+                        {
+                          label: 'Data și Ora',
+                          value: safeFormat(td.test_drive_date, 'dd MMMM yyyy, HH:mm'),
+                        },
+                        { label: 'Rută', value: td.test_drive_route },
+                        {
+                          label: 'Durată',
+                          value: td.test_drive_duration
+                            ? `${td.test_drive_duration} minute${endTime ? ` (sfârșit ~${endTime})` : ''}`
+                            : null,
+                        },
+                        { label: 'Agent', value: agentLabel },
+                        {
+                          label: 'KM Start',
+                          value: kmStart != null ? kmStart.toLocaleString('ro-RO') : null,
+                        },
+                        {
+                          label: 'KM Final',
+                          value: kmEnd != null ? kmEnd.toLocaleString('ro-RO') : null,
+                        },
+                        ...(kmDriven != null
+                          ? [
+                              {
+                                label: 'Distanță',
+                                value: `${kmDriven.toLocaleString('ro-RO')} km`,
+                              },
+                            ]
+                          : []),
+                      ]}
+                    />
+
                     {kmError && (
-                      <p className="text-xs text-amber-600 pl-7 pb-1">
+                      <p className="text-xs text-amber-600 dark:text-amber-400 mt-3 px-2">
                         KM final este mai mic decât KM start
                       </p>
                     )}
-                    <Separator className="my-2" />
-                    <DetailRow icon={UserIcon} label="Agent">
-                      {agentLabel}
-                    </DetailRow>
                   </div>
                 </div>
 
-                <div className="space-y-3">
-                  {/* Interesat toggle */}
-                  <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-medium">Clientul este interesat?</span>
-                      <div className="flex items-center gap-1.5">
-                        <Button
-                          variant={td.test_drive_interested === true ? 'default' : 'outline'}
-                          size="sm"
-                          className="h-7 px-2.5"
-                          disabled={updateInterested.isPending}
-                          onClick={() => updateInterested.mutate({ id: td.id, interested: true })}
-                        >
-                          <ThumbsUp className="h-3.5 w-3.5 mr-1" /> Da
-                        </Button>
-                        <Button
-                          variant={td.test_drive_interested === false ? 'destructive' : 'outline'}
-                          size="sm"
-                          className="h-7 px-2.5"
-                          disabled={updateInterested.isPending}
-                          onClick={() => updateInterested.mutate({ id: td.id, interested: false })}
-                        >
-                          <ThumbsDown className="h-3.5 w-3.5 mr-1" /> Nu
-                        </Button>
-                      </div>
+                {/* RIGHT sidebar (360px, INV-2): aux cards */}
+                <div className="flex flex-col gap-5">
+                  {/* Interested toggle */}
+                  <div className="rounded-xl border border-border bg-card p-5">
+                    <div className="flex items-center justify-between mb-4 h-8">
+                      <h3 className="text-sm font-semibold flex items-center gap-2">
+                        <ThumbsUp className="h-4 w-4 text-primary" />
+                        Client interesat?
+                      </h3>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant={td.test_drive_interested === true ? 'default' : 'outline'}
+                        size="sm"
+                        className="h-8 flex-1"
+                        disabled={updateInterested.isPending}
+                        onClick={() => updateInterested.mutate({ id: td.id, interested: true })}
+                      >
+                        <ThumbsUp className="h-3.5 w-3.5 mr-1" /> Da
+                      </Button>
+                      <Button
+                        variant={td.test_drive_interested === false ? 'destructive' : 'outline'}
+                        size="sm"
+                        className="h-8 flex-1"
+                        disabled={updateInterested.isPending}
+                        onClick={() => updateInterested.mutate({ id: td.id, interested: false })}
+                      >
+                        <ThumbsDown className="h-3.5 w-3.5 mr-1" /> Nu
+                      </Button>
                     </div>
                   </div>
 
@@ -758,10 +711,13 @@ export default function TestDriveDetailPage() {
                   />
 
                   {/* Metadata */}
-                  <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-                    <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-                      <Info className="h-4 w-4 text-primary" /> Informații
-                    </h3>
+                  <div className="rounded-xl border border-border bg-card p-5">
+                    <div className="flex items-center justify-between mb-4 h-8">
+                      <h3 className="text-sm font-semibold flex items-center gap-2">
+                        <Info className="h-4 w-4 text-primary" />
+                        Informații
+                      </h3>
+                    </div>
                     <div className="space-y-1.5">
                       <div className="flex justify-between text-sm">
                         <span className="text-muted-foreground">Creat</span>
@@ -1095,55 +1051,6 @@ export default function TestDriveDetailPage() {
 }
 
 // ── Sub-components ─────────────────────────────────────────────────────────────
-
-function TdVinCopy({ vin }: { vin: string }) {
-  const [copied, setCopied] = useState(false);
-  const timeoutRef = useRef<ReturnType<typeof setTimeout>>();
-  return (
-    <button
-      type="button"
-      className="text-sm text-muted-foreground inline-flex items-center gap-1.5 font-mono cursor-pointer rounded-md hover:bg-muted/50 transition-colors"
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(vin);
-          setCopied(true);
-          toast.success('VIN copiat');
-          clearTimeout(timeoutRef.current);
-          timeoutRef.current = setTimeout(() => setCopied(false), 2000);
-        } catch {
-          toast.error('Nu s-a putut copia VIN-ul');
-        }
-      }}
-    >
-      <ShieldCheck className="h-3.5 w-3.5 shrink-0" /> {vin}
-      {copied ? (
-        <Check className="h-3.5 w-3.5 text-green-600 ml-1" />
-      ) : (
-        <Copy className="h-3.5 w-3.5 ml-1 hover:text-foreground" />
-      )}
-    </button>
-  );
-}
-
-function DetailRow({
-  icon: Icon,
-  label,
-  children,
-}: {
-  icon: React.ElementType;
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex items-start gap-3 py-2">
-      <Icon className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
-      <div className="grid grid-cols-[120px_1fr] gap-2 flex-1 min-w-0">
-        <span className="text-sm text-muted-foreground font-medium">{label}</span>
-        <span className="text-sm text-foreground">{children}</span>
-      </div>
-    </div>
-  );
-}
 
 function NoteCard({
   note,

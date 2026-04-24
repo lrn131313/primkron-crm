@@ -204,6 +204,22 @@ export const queryKeys = {
   teamMessages: (channelId: string) => ['team-messages', channelId] as const,
   teamUnread: (dealershipId: string) => ['team-unread', dealershipId] as const,
 
+  // WhatsApp
+  whatsappAccounts: (dealershipId?: string) => ['whatsapp-accounts', dealershipId] as const,
+  whatsappPhoneNumbers: (dealershipId?: string) =>
+    ['whatsapp-phone-numbers', dealershipId] as const,
+  whatsappConversations: (phoneNumberId?: string | null) =>
+    ['whatsapp-conversations', phoneNumberId ?? 'all'] as const,
+  whatsappConversationsPrefix: ['whatsapp-conversations'] as const,
+  whatsappMessages: (conversationId?: string) => ['whatsapp-messages', conversationId] as const,
+  whatsappMessagesPrefix: ['whatsapp-messages'] as const,
+  whatsappTemplates: (accountId?: string) => ['whatsapp-templates', accountId] as const,
+  whatsappUnread: (phoneNumberId?: string | null) =>
+    ['whatsapp-unread', phoneNumberId ?? 'all'] as const,
+  whatsappAudit: (dealershipId?: string) => ['whatsapp-audit', dealershipId] as const,
+  whatsappFeatureAccess: (dealershipId?: string) =>
+    ['whatsapp-feature-access', dealershipId] as const,
+
   // Subscription
   subscriptionStatus: (dealershipId?: string) => ['subscription-status', dealershipId] as const,
 
