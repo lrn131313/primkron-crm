@@ -135,11 +135,6 @@ export function TestDriveIncidentTab({
     });
   };
 
-  const handleRecreateServiceOrder = () => {
-    // Re-create by triggering update flow — for now show a toast
-    toast.info('Funcționalitate în dezvoltare.');
-  };
-
   // ------ Loading ------
 
   if (isLoading) {
@@ -405,18 +400,15 @@ export function TestDriveIncidentTab({
           {incident.service_order_id ? (
             <Button
               variant="outline"
+              size="sm"
+              className="h-8 text-sm"
               onClick={() => navigate(`/service?orderId=${incident.service_order_id}`)}
             >
               Vezi Service Order
-              <ExternalLink className="ml-2 h-4 w-4" />
+              <ExternalLink className="ml-2 h-3.5 w-3.5" />
             </Button>
           ) : (
-            <>
-              <p className="text-sm text-amber-600">Service order-ul asociat a fost șters.</p>
-              <Button variant="outline" onClick={handleRecreateServiceOrder}>
-                Recreează Service Order
-              </Button>
-            </>
+            <p className="text-sm text-amber-600">Service order-ul asociat a fost șters.</p>
           )}
         </div>
       </div>

@@ -28,7 +28,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { FieldGrid } from '@/components/customers/FieldGrid';
@@ -89,6 +89,7 @@ import { useTestDriveIncident } from '@/hooks/useTestDriveIncident';
 import { useTestDriveMutations } from '@/hooks/useTestDriveMutations';
 import { type TestDriveNote, useTestDriveNotes } from '@/hooks/useTestDriveNotes';
 import { supabase } from '@/integrations/supabase/client';
+import { queryKeys } from '@/lib/queryKeys';
 import { cn } from '@/lib/utils';
 
 // ── Constants ──────────────────────────────────────────────────────────────────
@@ -209,7 +210,7 @@ export default function TestDriveDetailPage() {
 
   // Linked sale query
   const { data: linkedSale } = useQuery({
-    queryKey: ['td-linked-sale', td?.customer_id, td?.car_id],
+    queryKey: queryKeys.tdLinkedSale(td?.customer_id, td?.car_id),
     queryFn: async () => {
       if (!td?.customer_id || !td?.car_id) return null;
       const { data, error } = await supabase
@@ -258,19 +259,24 @@ export default function TestDriveDetailPage() {
   const [noteInputFocused, setNoteInputFocused] = useState(false);
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [editingNoteContent, setEditingNoteContent] = useState('');
-  const [infoDetailsExpanded, setInfoDetailsExpanded] = useState(() => {
+  const [infoDetailsExpanded, setInfoDetailsExpanded] = useState(true);
+  // Re-sync per-TD localStorage preference whenever the route param changes,
+  // not just on first mount — React Router reuses this component across
+  // different TD ids.
+  useEffect(() => {
+    if (!id) return;
     try {
       const saved = localStorage.getItem(`crm:td_details_expanded:${id}`);
-      return saved !== null ? saved === 'true' : true;
+      setInfoDetailsExpanded(saved !== null ? saved === 'true' : true);
     } catch {
-      return true;
+      setInfoDetailsExpanded(true);
     }
-  });
+  }, [id]);
   const toggleInfoDetails = () => {
     const next = !infoDetailsExpanded;
     setInfoDetailsExpanded(next);
     try {
-      localStorage.setItem(`crm:td_details_expanded:${id}`, String(next));
+      if (id) localStorage.setItem(`crm:td_details_expanded:${id}`, String(next));
     } catch {
       /* ignore */
     }
@@ -495,8 +501,9 @@ export default function TestDriveDetailPage() {
 
   // ── Primary action (conditional on status) ───────────────────────────────────
 
-  const primaryAction =
-    td?.status === 'scheduled'
+  const primaryAction = !td
+    ? undefined
+    : td.status === 'scheduled'
       ? {
           label: 'Finalizează',
           icon: Check,
@@ -506,7 +513,7 @@ export default function TestDriveDetailPage() {
       : {
           label: 'Editează',
           icon: Pencil,
-          onClick: () => navigate(`/test-drive/${td?.id}/editare`),
+          onClick: () => navigate(`/test-drive/${td.id}/editare`),
         };
 
   // ── Pre-drive checklist state ────────────────────────────────────────────────
@@ -1078,6 +1085,7 @@ export default function TestDriveDetailPage() {
                 placeholder={td?.test_drive_route || 'ex: Centru → Periferie'}
                 value={rescheduleRoute}
                 onChange={(e) => setRescheduleRoute(e.target.value)}
+                className="h-8 text-sm"
               />
             </div>
             <div className="space-y-2">
@@ -1099,7 +1107,7 @@ export default function TestDriveDetailPage() {
                 const opts = Array.from({ length: Math.floor(maxDur / 5) }, (_, i) => (i + 1) * 5);
                 return (
                   <Select value={rescheduleDuration} onValueChange={setRescheduleDuration}>
-                    <SelectTrigger>
+                    <SelectTrigger className="h-8 text-sm">
                       <SelectValue placeholder="Selectează durata" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1125,11 +1133,21 @@ export default function TestDriveDetailPage() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setRescheduleOpen(false)}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 text-sm"
+              onClick={() => setRescheduleOpen(false)}
+            >
               Anulează
             </Button>
-            <Button onClick={handleReschedule} disabled={!rescheduleDate || updateTd.isPending}>
-              {updateTd.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+            <Button
+              size="sm"
+              className="h-8 text-sm"
+              onClick={handleReschedule}
+              disabled={!rescheduleDate || updateTd.isPending}
+            >
+              {updateTd.isPending && <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />}
               Reprogramează
             </Button>
           </DialogFooter>

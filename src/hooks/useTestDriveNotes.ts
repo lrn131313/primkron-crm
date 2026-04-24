@@ -57,7 +57,7 @@ export function useTestDriveNotes(testDriveId: string | null, noteType: 'note' |
           .eq('note_type', noteType)
           .order('created_at', { ascending: false });
         if (fallbackError) throw fallbackError;
-        return (fallback || []).map((n: any) => ({ ...n, author: null })) as TestDriveNote[];
+        return (fallback || []).map((n) => ({ ...n, author: null }) as TestDriveNote);
       }
       return data as TestDriveNote[];
     },
@@ -126,7 +126,7 @@ export function useTestDriveNotes(testDriveId: string | null, noteType: 'note' |
     onSuccess: async () => {
       toast.success(noteType === 'note' ? 'Notă adăugată' : 'Feedback adăugat');
       // RPC handles touchTestDrive and logActivity internally
-      queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.testDriveActivityPrefix });
     },
   });
 
@@ -171,7 +171,7 @@ export function useTestDriveNotes(testDriveId: string | null, noteType: 'note' |
           description: noteType === 'note' ? 'Notă editată' : 'Feedback editat',
         });
       }
-      queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.testDriveActivityPrefix });
     },
   });
 
@@ -214,7 +214,7 @@ export function useTestDriveNotes(testDriveId: string | null, noteType: 'note' |
           description: noteType === 'note' ? 'Notă ștearsă' : 'Feedback șters',
         });
       }
-      queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.testDriveActivityPrefix });
     },
   });
 

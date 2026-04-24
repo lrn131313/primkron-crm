@@ -57,7 +57,7 @@ export function useUpdateChecklist() {
           entityId: variables.id,
           description: 'Checklist actualizat',
         });
-        queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
+        queryClient.invalidateQueries({ queryKey: queryKeys.testDriveActivityPrefix });
       }
     },
     onError: () => {
@@ -96,7 +96,7 @@ export function useUpdateCustomerFeedback() {
           entityId: variables.id,
           description: 'Feedback client actualizat',
         });
-        queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
+        queryClient.invalidateQueries({ queryKey: queryKeys.testDriveActivityPrefix });
       }
     },
     onError: () => {
@@ -165,7 +165,7 @@ export function useLogTestDriveActivity() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.testDriveActivityPrefix });
     },
   });
 }
@@ -247,7 +247,7 @@ export function useUploadAttachment() {
           description: `Test drive actualizat: document încărcat (${result.fileName})`,
           metadata: { file_name: result.fileName },
         });
-        queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
+        queryClient.invalidateQueries({ queryKey: queryKeys.testDriveActivityPrefix });
       }
     },
     onError: () => {
@@ -304,7 +304,7 @@ export function useDeleteAttachment() {
           description: `Test drive actualizat: document șters (${att.file_name})`,
           metadata: { file_name: att.file_name },
         });
-        queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
+        queryClient.invalidateQueries({ queryKey: queryKeys.testDriveActivityPrefix });
       }
     },
     onError: () => {
