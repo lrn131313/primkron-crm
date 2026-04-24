@@ -91,21 +91,14 @@ export function TestDriveFormShell({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-8 text-sm"
                 onClick={onClose}
                 aria-label="Anulează"
               >
-                <X className="h-3.5 w-3.5 sm:mr-2" />
+                <X className="h-4 w-4 sm:mr-2" />
                 <span className="hidden sm:inline">Anulează</span>
               </Button>
-              <Button
-                type="button"
-                size="sm"
-                className="h-8 text-sm"
-                onClick={onSubmit}
-                disabled={isSubmitting}
-              >
-                <Save className="h-3.5 w-3.5 mr-2" />
+              <Button type="button" size="sm" onClick={onSubmit} disabled={isSubmitting}>
+                {isEditMode && <Save className="h-4 w-4 mr-2" />}
                 {isSubmitting ? 'Se salvează...' : isEditMode ? 'Salvează' : 'Adaugă Test Drive'}
               </Button>
             </div>
