@@ -230,10 +230,22 @@ export function useUploadAttachment() {
         await supabase.storage.from('test-drive-documents').remove([storagePath]);
         throw dbError;
       }
+
+      return { contractId, fileName: file.name };
     },
-    onSuccess: () => {
+    onSuccess: async (result) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.contractAttachments() });
       toast.success('Document încărcat');
+      if (profile && result) {
+        await logActivity({
+          actionType: 'test_drive_attachment_uploaded',
+          entityType: 'test_drive',
+          entityId: result.contractId,
+          description: `Test drive actualizat: document încărcat (${result.fileName})`,
+          metadata: { file_name: result.fileName },
+        });
+        queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
+      }
     },
     onError: () => {
       toast.error('Eroare la încărcarea documentului');
@@ -248,6 +260,12 @@ export function useDeleteAttachment() {
   return useMutation({
     mutationFn: async ({ id, storagePath }: { id: string; storagePath: string }) => {
       if (!profile?.dealership_id) throw new Error('Dealership ID required');
+      // Look up the attachment first so we can log the correct file_name + contract_id
+      const { data: att } = await supabase
+        .from('contract_attachments')
+        .select('contract_id, file_name')
+        .eq('id', id)
+        .maybeSingle();
       // Delete DB record first so UI always cleans up
       const { error } = await supabase
         .from('contract_attachments')
@@ -257,10 +275,21 @@ export function useDeleteAttachment() {
       if (error) throw error;
       // Then remove from storage (best-effort — orphaned file is acceptable)
       await supabase.storage.from('test-drive-documents').remove([storagePath]);
+      return att;
     },
-    onSuccess: () => {
+    onSuccess: async (att) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.contractAttachments() });
       toast.success('Document șters');
+      if (profile && att?.contract_id) {
+        await logActivity({
+          actionType: 'test_drive_attachment_deleted',
+          entityType: 'test_drive',
+          entityId: att.contract_id,
+          description: `Test drive actualizat: document șters (${att.file_name})`,
+          metadata: { file_name: att.file_name },
+        });
+        queryClient.invalidateQueries({ queryKey: ['test-drive-activity'] });
+      }
     },
     onError: () => {
       toast.error('Eroare la ștergerea documentului');

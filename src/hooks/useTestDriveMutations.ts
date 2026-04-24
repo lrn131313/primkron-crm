@@ -184,7 +184,7 @@ export function useTestDriveMutations() {
       if (data?.car_id) {
         queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(data.car_id) });
       }
-      queryClient.invalidateQueries({ queryKey: queryKeys.testDriveActivity() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.testDriveActivityPrefix });
       if (data?.id) {
         queryClient.invalidateQueries({ queryKey: queryKeys.testDriveNotes(data.id) });
       }
@@ -243,7 +243,11 @@ export function useTestDriveMutations() {
 
       if (error) throw error;
       if (!data) throw new Error('Test drive-ul nu a fost găsit');
-      return { ...data, _usedRpc: false, _statusOnly: false };
+      return {
+        ...data,
+        _usedRpc: false,
+        _statusOnly: Object.keys(updates).length === 1 && 'status' in updates,
+      };
     },
     onMutate: async ({ id, ...updates }): Promise<MutationContext> => {
       if (!dealershipId) return { prevRows: [], prevPages: [] };
@@ -350,8 +354,9 @@ export function useTestDriveMutations() {
       };
 
       // Tailor toast to the mutation flavour.
+      // Status-only changes are toasted by DetailPageHeader; skip here to avoid a double toast.
       if (td._statusOnly) {
-        toast.success('Status actualizat cu succes');
+        // no-op — shared DetailPageHeader already surfaced "Status actualizat" on change.
       } else if ('test_drive_km_end' in variables && variables.test_drive_km_end != null) {
         toast.success('KM final salvat cu succes');
       } else if ('test_drive_interested' in variables) {
@@ -362,7 +367,7 @@ export function useTestDriveMutations() {
 
       // Activity logging — only for direct writes (RPC paths log internally).
       if (profile && !td._usedRpc) {
-        if (td._statusOnly === false && 'status' in variables && variables.status) {
+        if ('status' in variables && variables.status) {
           const statusLabels: Record<string, string> = {
             scheduled: 'Programat',
             in_progress: 'În desfășurare',
@@ -376,7 +381,7 @@ export function useTestDriveMutations() {
             entityType: 'test_drive',
             entityId: variables.id,
             customerId: td.customer_id || undefined,
-            description: `Test drive status: ${label}`,
+            description: `Test drive actualizat: ${label}`,
             metadata: { new_status: variables.status },
           });
         } else if ('test_drive_km_end' in variables && variables.test_drive_km_end != null) {
@@ -385,7 +390,7 @@ export function useTestDriveMutations() {
             entityType: 'test_drive',
             entityId: variables.id,
             customerId: td.customer_id || undefined,
-            description: `KM final completat: ${variables.test_drive_km_end.toLocaleString('ro-RO')} km`,
+            description: `Test drive actualizat: KM final ${variables.test_drive_km_end.toLocaleString('ro-RO')} km`,
             metadata: { km_end: variables.test_drive_km_end },
           });
         } else if ('test_drive_interested' in variables) {
@@ -395,8 +400,8 @@ export function useTestDriveMutations() {
             entityId: variables.id,
             customerId: td.customer_id || undefined,
             description: variables.test_drive_interested
-              ? 'Marcat ca interesat'
-              : 'Marcat ca neinteresat',
+              ? 'Test drive actualizat: Client interesat'
+              : 'Test drive actualizat: Client neinteresat',
             metadata: { interested: variables.test_drive_interested },
           });
         } else {
@@ -421,7 +426,7 @@ export function useTestDriveMutations() {
       queryClient.invalidateQueries({ queryKey: queryKeys.testDrivesByCarPrefix });
       queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
-      queryClient.invalidateQueries({ queryKey: queryKeys.testDriveActivity() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.testDriveActivityPrefix });
       queryClient.invalidateQueries({ queryKey: queryKeys.testDrive(variables?.id, dealershipId) });
       if (td?.customer_id) {
         queryClient.invalidateQueries({
@@ -484,7 +489,7 @@ export function useTestDriveMutations() {
         });
       }
       queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(input.car_id) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.testDriveActivity() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.testDriveActivityPrefix });
 
       // Notes are now inserted atomically by the RPC — just invalidate cache
       if (input.notes?.trim() || input.customer_feedback?.trim()) {

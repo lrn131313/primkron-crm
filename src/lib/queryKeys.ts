@@ -71,6 +71,7 @@ export const queryKeys = {
   testDriveNotes: (id?: string) => ['test-drive-notes', id] as const,
   testDriveKpis: (dealershipId?: string) => ['test-drive-kpis', dealershipId] as const,
   testDriveActivity: (testDriveId?: string) => ['test-drive-activity', testDriveId] as const,
+  testDriveActivityPrefix: ['test-drive-activity'] as const,
   testDrivesByCar: (carId?: string, dealershipId?: string) =>
     ['test-drives-by-car', carId, dealershipId] as const,
   testDrivesByCarPrefix: ['test-drives-by-car'] as const,

@@ -567,6 +567,7 @@ export default function TestDriveDetailPage() {
                               label: 'Nume',
                               value: customerName || null,
                               href: td.customer ? `/clienti/${td.customer.id}` : undefined,
+                              hrefTarget: '_blank',
                             },
                             {
                               label: 'Tip',
@@ -627,6 +628,7 @@ export default function TestDriveDetailPage() {
                               label: 'Mașină',
                               value: carLabel || null,
                               href: td.car ? `/masini/${td.car.id}` : undefined,
+                              hrefTarget: '_blank',
                             },
                             { label: 'VIN', value: td.car?.vin, copyable: true },
                             {
@@ -779,9 +781,13 @@ export default function TestDriveDetailPage() {
                   <h3 className="text-sm font-semibold flex items-center gap-2">
                     <MessageSquare className="h-4 w-4 text-primary" /> Note
                   </h3>
-                  <Button size="xs" onClick={() => setNoteInputFocused(true)}>
+                  <Button
+                    size="sm"
+                    className="h-8 text-sm"
+                    onClick={() => setNoteInputFocused(true)}
+                  >
                     <Plus className="h-3.5 w-3.5 mr-1" />
-                    Adaugă notă
+                    Notă
                   </Button>
                 </div>
                 <div className="space-y-4">
@@ -791,7 +797,9 @@ export default function TestDriveDetailPage() {
                         value={newNote}
                         onChange={(e) => setNewNote(e.target.value)}
                         placeholder="Scrie o notă..."
+                        className="bg-muted/30"
                         rows={3}
+                        maxLength={2000}
                         autoFocus
                         onKeyDown={(e) => {
                           if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
