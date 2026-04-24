@@ -86,19 +86,26 @@ export function TestDriveFormShell({
           <form onSubmit={(e) => e.preventDefault()} className="flex flex-col gap-5">
             {children}
 
-            <div className="flex justify-end gap-3 pt-4 border-t">
+            <div className="flex justify-end gap-3">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
+                className="h-8 text-sm"
                 onClick={onClose}
                 aria-label="Anulează"
               >
-                <X className="h-4 w-4 sm:mr-2" />
+                <X className="h-3.5 w-3.5 sm:mr-2" />
                 <span className="hidden sm:inline">Anulează</span>
               </Button>
-              <Button type="button" size="sm" onClick={onSubmit} disabled={isSubmitting}>
-                <Save className="h-4 w-4 mr-2" />
+              <Button
+                type="button"
+                size="sm"
+                className="h-8 text-sm"
+                onClick={onSubmit}
+                disabled={isSubmitting}
+              >
+                <Save className="h-3.5 w-3.5 mr-2" />
                 {isSubmitting ? 'Se salvează...' : isEditMode ? 'Salvează' : 'Adaugă Test Drive'}
               </Button>
             </div>
