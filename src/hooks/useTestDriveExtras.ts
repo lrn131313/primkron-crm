@@ -261,23 +261,36 @@ export function useDeleteAttachment() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ id, storagePath }: { id: string; storagePath: string }) => {
+    mutationFn: async ({ id }: { id: string; storagePath?: string }) => {
       if (!profile?.dealership_id) throw new Error('Dealership ID required');
-      // Look up the attachment first so we can log the correct file_name + test_drive_id
-      const { data: att } = await supabase
+      // Fetch the row scoped by dealership — prevents caller-supplied storagePath
+      // from targeting another tenant's file (IDOR). Source the storage_path
+      // from the authoritative DB row, not the caller.
+      const { data: att, error: fetchErr } = await supabase
         .from('contract_attachments')
-        .select('test_drive_id, file_name')
+        .select('test_drive_id, file_name, storage_path')
         .eq('id', id)
+        .eq('dealership_id', profile.dealership_id)
         .maybeSingle();
-      // Delete DB record first so UI always cleans up
-      const { error } = await supabase
+      if (fetchErr) throw fetchErr;
+      if (!att) throw new Error('Fișierul nu a fost găsit.');
+      // Delete DB row first (scoped); only remove from storage if the delete
+      // matched exactly this row.
+      const { error: delErr, count } = await supabase
         .from('contract_attachments')
-        .delete()
+        .delete({ count: 'exact' })
         .eq('id', id)
         .eq('dealership_id', profile.dealership_id);
-      if (error) throw error;
-      // Then remove from storage (best-effort — orphaned file is acceptable)
-      await supabase.storage.from('test-drive-documents').remove([storagePath]);
+      if (delErr) throw delErr;
+      if (count === 0) throw new Error('Fișierul nu a fost șters.');
+      // Now safely remove from storage using the server-sourced path.
+      const { error: storageErr } = await supabase.storage
+        .from('test-drive-documents')
+        .remove([att.storage_path]);
+      if (storageErr) {
+        // Log but don't fail — DB row already deleted
+        console.error('Storage cleanup failed', storageErr);
+      }
       return att;
     },
     onSuccess: async (att) => {

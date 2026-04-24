@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -58,10 +58,22 @@ export function useTestDriveForm() {
   const [activeTab, setActiveTab] = useState<TestDriveFormTab>(initialTab);
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
 
+  // INV-22: hydrate once per unique entity id — background refetch must NOT
+  // reset user edits. Identity guard + hydratedRef mirror Customer/Service pattern.
+  const entityIdRef = useRef<string | undefined>(undefined);
+  const hydratedRef = useRef(false);
   useEffect(() => {
-    if (isEditMode && testDrive) {
-      form.reset(testDriveToFormValues(testDrive, profile?.id));
+    if (!isEditMode) {
+      hydratedRef.current = false;
+      entityIdRef.current = undefined;
+      return;
     }
+    if (!testDrive) return;
+    const currentId = testDrive.id;
+    if (hydratedRef.current && currentId === entityIdRef.current) return;
+    hydratedRef.current = true;
+    entityIdRef.current = currentId;
+    form.reset(testDriveToFormValues(testDrive, profile?.id));
   }, [form, isEditMode, profile?.id, testDrive]);
 
   useEffect(() => {
