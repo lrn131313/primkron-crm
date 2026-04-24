@@ -13,7 +13,6 @@ export interface AlertsFiltersType {
   search?: string;
   documentType?: 'ITP' | 'RCA';
   carStatus?: 'in_stock' | 'sold';
-  severity?: 'expired' | 'critical' | 'warning';
 }
 
 export interface AlertCarCustomer {
@@ -45,10 +44,6 @@ function buildDateCutoff(days: number): string {
   return d.toISOString().split('T')[0];
 }
 
-function todayString(): string {
-  return new Date().toISOString().split('T')[0];
-}
-
 /* ── Hook ── */
 
 export function useAlertsPaginated(filters: AlertsFiltersType): ServerPaginatedResult<AlertCar> {
@@ -78,24 +73,12 @@ export function useAlertsPaginated(filters: AlertsFiltersType): ServerPaginatedR
     return f;
   }, [filters.carStatus, filters.documentType]);
 
-  // Build the OR filter for "at least one document expiring"
+  // Default view (no documentType): any doc expiring ≤30d
   const rawOrFilter = useMemo(() => {
-    // When a specific document type is selected, the serverFilter already handles it
-    // Only need OR when showing "all" document types
     if (filters.documentType) return undefined;
-
-    // Severity changes the cutoff date
-    let cutoff: string;
-    if (filters.severity === 'expired') {
-      cutoff = todayString();
-    } else if (filters.severity === 'critical') {
-      cutoff = buildDateCutoff(7);
-    } else {
-      cutoff = buildDateCutoff(30);
-    }
-
+    const cutoff = buildDateCutoff(30);
     return `itp_expiry_date.lte.${cutoff},rca_expiry_date.lte.${cutoff}`;
-  }, [filters.documentType, filters.severity]);
+  }, [filters.documentType]);
 
   return useServerPaginatedQuery<AlertCar>({
     table: 'cars',

@@ -32,14 +32,9 @@ export const AlertsFilters = ({ filters, onFiltersChange }: AlertsFiltersProps) 
     return () => clearTimeout(timeoutId);
   }, [searchValue]);
 
-  const hasActiveFilters =
-    !!filters.search || !!filters.documentType || !!filters.carStatus || !!filters.severity;
+  const hasActiveFilters = !!filters.search || !!filters.documentType || !!filters.carStatus;
 
-  const activeFilterCount = [
-    !!filters.documentType,
-    !!filters.carStatus,
-    !!filters.severity,
-  ].filter(Boolean).length;
+  const activeFilterCount = [!!filters.documentType, !!filters.carStatus].filter(Boolean).length;
 
   const resetFilters = () => {
     setSearchValue('');

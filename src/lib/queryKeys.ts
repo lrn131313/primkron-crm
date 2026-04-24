@@ -6,7 +6,7 @@ export const queryKeys = {
   carActivityLogPrefix: ['car-activity-log'] as const,
   carAlerts: (dealershipId?: string) => ['car-alerts', dealershipId] as const,
   alerts: ['alerts'] as const,
-  alertsKpi: (dealershipId?: string) => ['alerts-kpi', dealershipId] as const,
+  alertsKpi: (dealershipId?: string) => ['alerts-kpi', 'v2', dealershipId] as const,
   carImages: (carId?: string) => ['car-images', carId] as const,
   carDocuments: (carId?: string) => ['car-documents', carId] as const,
   carShares: (carId?: string) => ['car-shares', carId] as const,

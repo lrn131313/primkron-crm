@@ -1,27 +1,36 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 import { AlertsFilters } from '@/components/alerts/AlertsFilters';
 import { AlertsKpiCards } from '@/components/alerts/AlertsKpiCards';
 import { AlertsList } from '@/components/alerts/AlertsList';
 import { ErrorCard } from '@/components/ui/error-card';
 import { type AlertsFiltersType, useAlertsPaginated } from '@/hooks/useAlertsPaginated';
+import { queryKeys } from '@/lib/queryKeys';
 
 const AlertsIndex = () => {
+  const queryClient = useQueryClient();
   const [filters, setFilters] = useState<AlertsFiltersType>({});
 
   const handleFiltersChange = useCallback((newFilters: AlertsFiltersType) => {
     setFilters(newFilters);
   }, []);
 
-  const { data: cars, isLoading, error } = useAlertsPaginated(filters);
+  const {
+    data: cars,
+    isLoading,
+    error,
+    hasMore,
+    loadMore,
+    isFetchingNextPage,
+  } = useAlertsPaginated(filters);
 
-  const hasActiveFilters =
-    !!filters.search || !!filters.documentType || !!filters.carStatus || !!filters.severity;
+  const hasActiveFilters = !!filters.search || !!filters.documentType || !!filters.carStatus;
 
   if (error) {
     return (
       <ErrorCard
         message="Nu s-au putut încărca alertele."
-        onRetry={() => window.location.reload()}
+        onRetry={() => queryClient.invalidateQueries({ queryKey: queryKeys.alerts })}
       />
     );
   }
@@ -39,16 +48,20 @@ const AlertsIndex = () => {
       </div>
 
       {/* KPI Cards */}
-      <AlertsKpiCards
-        onKpiClick={(severity) => setFilters((prev) => ({ ...prev, severity }))}
-        activeSeverity={filters.severity}
-      />
+      <AlertsKpiCards />
 
       {/* Filters */}
       <AlertsFilters filters={filters} onFiltersChange={handleFiltersChange} />
 
       {/* List */}
-      <AlertsList cars={cars} isLoading={isLoading} hasActiveFilters={hasActiveFilters} />
+      <AlertsList
+        cars={cars}
+        isLoading={isLoading}
+        hasActiveFilters={hasActiveFilters}
+        hasMore={hasMore}
+        onLoadMore={loadMore}
+        isFetchingNextPage={isFetchingNextPage}
+      />
     </div>
   );
 };

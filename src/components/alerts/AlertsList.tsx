@@ -1,16 +1,18 @@
-import React from 'react';
 import {
   Car,
+  Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Copy,
   MoreVertical,
   Pencil,
   Search,
   User,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import { ItpRcaAlerts } from '@/components/cars/ItpRcaBadge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -75,12 +77,69 @@ interface AlertsListProps {
   cars: AlertCar[];
   isLoading: boolean;
   hasActiveFilters: boolean;
+  hasMore?: boolean;
+  onLoadMore?: () => void;
+  isFetchingNextPage?: boolean;
 }
 
-export const AlertsList = ({ cars, isLoading, hasActiveFilters }: AlertsListProps) => {
+export const AlertsList = ({
+  cars,
+  isLoading,
+  hasActiveFilters,
+  hasMore,
+  onLoadMore,
+  isFetchingNextPage,
+}: AlertsListProps) => {
   const navigate = useNavigate();
   const [currentPage, setCurrentPage] = useState(1);
   const listRef = useRef<HTMLDivElement>(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const [copiedVinId, setCopiedVinId] = useState<string | null>(null);
+  const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current);
+    },
+    []
+  );
+
+  const handleCopyVIN = (car: AlertCar, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!car.vin) return;
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard
+        .writeText(car.vin)
+        .then(() => {
+          toast.success(`VIN copiat: ${car.vin}`);
+          setCopiedVinId(car.id);
+          if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current);
+          copyTimeoutRef.current = setTimeout(() => {
+            setCopiedVinId((current) => (current === car.id ? null : current));
+            copyTimeoutRef.current = null;
+          }, 2000);
+        })
+        .catch(() => toast.error('Eroare: Nu am putut copia VIN-ul'));
+    } else {
+      toast.error('Clipboard indisponibil (necesită HTTPS)');
+    }
+  };
+
+  // INV-pagination: IntersectionObserver on sentinel — auto-loads next server
+  // page when user scrolls near the bottom of the loaded list. Without this the
+  // list is capped at the first 25 rows from useServerPaginatedQuery.
+  useEffect(() => {
+    if (!onLoadMore || !hasMore || isFetchingNextPage) return;
+    const sentinel = sentinelRef.current;
+    if (!sentinel) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) onLoadMore();
+      },
+      { rootMargin: '300px' }
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [onLoadMore, hasMore, isFetchingNextPage]);
 
   const goToPage = (page: number) => {
     setCurrentPage(page);
@@ -150,7 +209,24 @@ export const AlertsList = ({ cars, isLoading, hasActiveFilters }: AlertsListProp
                     {car.make} {car.model} {car.year ?? ''}
                   </div>
                   {car.vin && (
-                    <p className="text-xs text-muted-foreground truncate">VIN: {car.vin}</p>
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground truncate">
+                      <span className="inline-flex items-center gap-0.5 font-mono">
+                        <span className="truncate max-w-[160px]">{car.vin}</span>
+                        <button
+                          type="button"
+                          onClick={(e) => handleCopyVIN(car, e)}
+                          className="inline-flex items-center justify-center h-5 w-5 rounded hover:bg-primary/15 hover:text-primary transition-colors shrink-0"
+                          title="Copiază VIN"
+                          aria-label="Copiază VIN"
+                        >
+                          {copiedVinId === car.id ? (
+                            <Check className="h-3 w-3 text-green-600 dark:text-green-400" />
+                          ) : (
+                            <Copy className="h-3 w-3" />
+                          )}
+                        </button>
+                      </span>
+                    </div>
                   )}
                   <div className="flex flex-wrap gap-1">
                     <ItpRcaAlerts
@@ -237,8 +313,21 @@ export const AlertsList = ({ cars, isLoading, hasActiveFilters }: AlertsListProp
                       {car.make} {car.model} {car.year ?? ''}
                     </div>
                     {car.vin && (
-                      <div className="text-[11px] text-muted-foreground truncate">
-                        VIN: {car.vin}
+                      <div className="flex items-center gap-0.5 text-xs text-muted-foreground font-mono">
+                        <span className="truncate max-w-[140px]">{car.vin}</span>
+                        <button
+                          type="button"
+                          onClick={(e) => handleCopyVIN(car, e)}
+                          className="inline-flex items-center justify-center h-5 w-5 rounded hover:bg-primary/15 hover:text-primary transition-colors shrink-0"
+                          title="Copiază VIN"
+                          aria-label="Copiază VIN"
+                        >
+                          {copiedVinId === car.id ? (
+                            <Check className="h-3 w-3 text-green-600 dark:text-green-400" />
+                          ) : (
+                            <Copy className="h-3 w-3" />
+                          )}
+                        </button>
                       </div>
                     )}
                   </TableCell>
@@ -326,6 +415,12 @@ export const AlertsList = ({ cars, isLoading, hasActiveFilters }: AlertsListProp
           </TableBody>
         </Table>
       </div>
+
+      {/* Infinite-scroll sentinel + loading indicator */}
+      {hasMore && <div ref={sentinelRef} aria-hidden="true" className="h-px" />}
+      {isFetchingNextPage && (
+        <p className="text-center text-sm text-muted-foreground py-2">Se încarcă…</p>
+      )}
 
       {/* Pagination — matches CustomersList exactly */}
       {cars.length > 0 && (
