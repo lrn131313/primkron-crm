@@ -1,4 +1,4 @@
-import { Loader2 } from 'lucide-react';
+import { FileText, ImagePlus, Loader2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -20,10 +20,6 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 
-// ============================================================================
-// TYPES
-// ============================================================================
-
 export interface IncidentFormData {
   description: string;
   damage_zones: string;
@@ -43,10 +39,6 @@ interface IncidentReportDialogProps {
   defaultValues?: Partial<IncidentFormData>;
   isSubmitting?: boolean;
 }
-
-// ============================================================================
-// COMPONENT
-// ============================================================================
 
 const INITIAL_FORM: IncidentFormData = {
   description: '',
@@ -94,7 +86,6 @@ export function IncidentReportDialog({
 
   const handleOpenChange = (next: boolean) => {
     if (!next) {
-      // Reset form on close
       setForm({ ...INITIAL_FORM, ...defaultValues });
     }
     onOpenChange(next);
@@ -116,7 +107,6 @@ export function IncidentReportDialog({
           </DialogHeader>
 
           <div className="grid gap-4 py-4">
-            {/* Descriere */}
             <div className="grid gap-2">
               <Label htmlFor="incident-description">
                 Descriere <span className="text-destructive">*</span>
@@ -126,12 +116,12 @@ export function IncidentReportDialog({
                 placeholder="Descrie ce s-a întâmplat..."
                 value={form.description}
                 onChange={(e) => update('description', e.target.value)}
+                className="bg-muted/30"
                 rows={3}
                 required
               />
             </div>
 
-            {/* Zone afectate */}
             <div className="grid gap-2">
               <Label htmlFor="incident-zones">Zone afectate</Label>
               <Input
@@ -139,10 +129,10 @@ export function IncidentReportDialog({
                 placeholder="ex: bară față, ușă stânga, oglindă dreapta"
                 value={form.damage_zones}
                 onChange={(e) => update('damage_zones', e.target.value)}
+                className="h-8 text-sm"
               />
             </div>
 
-            {/* Persoana vinovată */}
             <div className="grid gap-2">
               <Label>
                 Persoana vinovată <span className="text-destructive">*</span>
@@ -153,7 +143,7 @@ export function IncidentReportDialog({
                   update('responsible_party', v as IncidentFormData['responsible_party'])
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger className="h-8 text-sm">
                   <SelectValue placeholder="Selectează..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -166,7 +156,6 @@ export function IncidentReportDialog({
               </Select>
             </div>
 
-            {/* Nr. dosar poliție */}
             <div className="grid gap-2">
               <Label htmlFor="incident-police">Nr. dosar poliție</Label>
               <Input
@@ -174,10 +163,10 @@ export function IncidentReportDialog({
                 placeholder="Opțional"
                 value={form.police_report_number}
                 onChange={(e) => update('police_report_number', e.target.value)}
+                className="h-8 text-sm"
               />
             </div>
 
-            {/* Asigurator */}
             <div className="grid gap-2">
               <Label htmlFor="incident-insurer">Asigurator</Label>
               <Input
@@ -185,10 +174,10 @@ export function IncidentReportDialog({
                 placeholder="Opțional"
                 value={form.insurance_company}
                 onChange={(e) => update('insurance_company', e.target.value)}
+                className="h-8 text-sm"
               />
             </div>
 
-            {/* Tip asigurare — conditional */}
             {showInsurance && (
               <>
                 <div className="grid gap-2">
@@ -199,7 +188,7 @@ export function IncidentReportDialog({
                       update('insurance_type', v as IncidentFormData['insurance_type'])
                     }
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="h-8 text-sm">
                       <SelectValue placeholder="Selectează..." />
                     </SelectTrigger>
                     <SelectContent>
@@ -209,7 +198,6 @@ export function IncidentReportDialog({
                   </Select>
                 </div>
 
-                {/* Nr. poliță asigurare */}
                 <div className="grid gap-2">
                   <Label htmlFor="incident-policy">Nr. poliță asigurare</Label>
                   <Input
@@ -217,12 +205,12 @@ export function IncidentReportDialog({
                     placeholder="Numărul poliței"
                     value={form.insurance_policy_number}
                     onChange={(e) => update('insurance_policy_number', e.target.value)}
+                    className="h-8 text-sm"
                   />
                 </div>
               </>
             )}
 
-            {/* Poze incident */}
             {!isEdit && (
               <>
                 <div className="grid gap-2">
@@ -236,7 +224,6 @@ export function IncidentReportDialog({
                     onChange={(e) => {
                       const files = e.target.files ? Array.from(e.target.files) : [];
                       update('photos', [...form.photos, ...files]);
-                      // Reset input so same file can be re-selected
                       e.target.value = '';
                     }}
                   />
@@ -244,19 +231,20 @@ export function IncidentReportDialog({
                     type="button"
                     variant="outline"
                     size="sm"
+                    className="h-8 text-sm"
                     onClick={() => photosInputRef.current?.click()}
                   >
+                    <ImagePlus className="h-3.5 w-3.5 mr-1.5" />
                     Selectează poze
                   </Button>
                   {form.photos.length > 0 && (
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       {form.photos.length}{' '}
                       {form.photos.length === 1 ? 'fișier selectat' : 'fișiere selectate'}
                     </p>
                   )}
                 </div>
 
-                {/* Documente */}
                 <div className="grid gap-2">
                   <Label>Documente</Label>
                   <input
@@ -275,12 +263,14 @@ export function IncidentReportDialog({
                     type="button"
                     variant="outline"
                     size="sm"
+                    className="h-8 text-sm"
                     onClick={() => docsInputRef.current?.click()}
                   >
+                    <FileText className="h-3.5 w-3.5 mr-1.5" />
                     Selectează documente
                   </Button>
                   {form.documents.length > 0 && (
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       {form.documents.length}{' '}
                       {form.documents.length === 1 ? 'fișier selectat' : 'fișiere selectate'}
                     </p>
@@ -291,15 +281,23 @@ export function IncidentReportDialog({
           </div>
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-8 text-sm"
+              onClick={() => handleOpenChange(false)}
+            >
               Anulează
             </Button>
             <Button
               type="submit"
               variant="destructive"
+              size="sm"
+              className="h-8 text-sm"
               disabled={isSubmitting || !form.description.trim()}
             >
-              {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {isSubmitting && <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />}
               {isEdit ? 'Salvează' : 'Raportează'}
             </Button>
           </DialogFooter>
