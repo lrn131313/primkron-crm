@@ -13,12 +13,12 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { TabsContent } from '@/components/ui/tabs';
-import { useCarFormInstance, useCarFormUi } from '@/features/car-form/context/CarFormContext';
+import { useCarFormInstance, useCarFormStock } from '@/features/car-form/context/CarFormContext';
 import { CONDITIONS, STATUSES } from '@/hooks/useCarForm';
 
 export function BasicInfoTab() {
   const { form, isEditMode } = useCarFormInstance();
-  const { generateStock } = useCarFormUi();
+  const { generateStock } = useCarFormStock();
 
   return (
     <TabsContent value="general" className="flex flex-col gap-5 mt-0 data-[state=inactive]:hidden">

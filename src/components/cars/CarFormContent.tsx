@@ -6,7 +6,7 @@ import { EquipmentTab } from '@/features/car-form/components/equipment/Equipment
 import { ImagesTab } from '@/features/car-form/components/images/ImagesTab';
 import { PricingTab } from '@/features/car-form/components/pricing/PricingTab';
 import { TechnicalSpecsTab } from '@/features/car-form/components/technical/TechnicalSpecsTab';
-import { useCarFormUi } from '@/features/car-form/context/CarFormContext';
+import { useCarFormTabNav } from '@/features/car-form/context/CarFormContext';
 import { STEPS } from '@/hooks/useCarForm';
 
 // ─── Component ──────────────────────────────────────────────────────────────
@@ -15,7 +15,7 @@ import { STEPS } from '@/hooks/useCarForm';
 // CarFormContext directly. Mirrors Customer's gold-standard layout.
 
 export const CarFormContent = () => {
-  const { activeTab, handleTabChange: onTabChange } = useCarFormUi();
+  const { activeTab, handleTabChange: onTabChange } = useCarFormTabNav();
 
   return (
     <Tabs value={activeTab} onValueChange={onTabChange} className="flex w-full flex-col gap-5">

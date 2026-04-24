@@ -8,12 +8,12 @@ import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/comp
 import { Input } from '@/components/ui/input';
 import { TabsContent } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
-import { useCarFormInstance, useCarFormUi } from '@/features/car-form/context/CarFormContext';
+import { useCarFormInstance, useCarFormPricing } from '@/features/car-form/context/CarFormContext';
 import type { CarFormValues } from '@/hooks/useCarForm';
 
 export function PricingTab() {
   const { form } = useCarFormInstance();
-  const { visibleOtherCosts, setVisibleOtherCosts } = useCarFormUi();
+  const { visibleOtherCosts, setVisibleOtherCosts } = useCarFormPricing();
 
   return (
     <TabsContent value="pret" className="flex flex-col gap-5 mt-0 data-[state=inactive]:hidden">

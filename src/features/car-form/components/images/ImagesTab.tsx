@@ -1,9 +1,9 @@
 import { ImageGalleryUploader } from '@/components/cars/ImageGalleryUploader';
 import { TabsContent } from '@/components/ui/tabs';
-import { useCarFormUi } from '@/features/car-form/context/CarFormContext';
+import { useCarFormImages } from '@/features/car-form/context/CarFormContext';
 
 export function ImagesTab() {
-  const { imageProps } = useCarFormUi();
+  const { imageProps } = useCarFormImages();
 
   return (
     <TabsContent value="imagini" className="flex flex-col gap-5 mt-0 data-[state=inactive]:hidden">

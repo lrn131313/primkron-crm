@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 
@@ -130,6 +130,36 @@ const CarFormPage = () => {
     })();
   }, [hook]);
 
+  // Stabilize imageProps ref so CarFormImagesContext memo doesn't bust
+  // on every render — the inline object literal in the provider's value
+  // would otherwise defeat the slice.
+  const imageProps = useMemo(
+    () => ({
+      existingImages: imageHook.existingImages,
+      pendingImages: imageHook.pendingImages,
+      onAddFiles: imageHook.addPendingImages,
+      onRemovePending: imageHook.removePendingImage,
+      onSetPrimaryPending: imageHook.setPrimaryPending,
+      onDeleteExisting: imageHook.deleteImage,
+      onSetPrimaryExisting: imageHook.setPrimary,
+      isUploading: imageHook.isUploading,
+      isDeleting: imageHook.isDeleting,
+      disabled: isAdding,
+    }),
+    [
+      imageHook.existingImages,
+      imageHook.pendingImages,
+      imageHook.addPendingImages,
+      imageHook.removePendingImage,
+      imageHook.setPrimaryPending,
+      imageHook.deleteImage,
+      imageHook.setPrimary,
+      imageHook.isUploading,
+      imageHook.isDeleting,
+      isAdding,
+    ]
+  );
+
   return (
     <CarFormShell
       car={null}
@@ -153,8 +183,6 @@ const CarFormPage = () => {
             isSubmitting: isAdding,
             activeTab: hook.activeTab,
             handleTabChange: hook.handleTabChange,
-            goToNextTab: hook.goToNextTab,
-            goToPrevTab: hook.goToPrevTab,
             visibleOtherCosts: hook.visibleOtherCosts,
             setVisibleOtherCosts: hook.setVisibleOtherCosts,
             selectedEquipment: hook.selectedEquipment,
@@ -162,19 +190,7 @@ const CarFormPage = () => {
             customFeaturesText: hook.customFeaturesText,
             setCustomFeaturesText: hook.setCustomFeaturesText,
             generateStock: hook.generateStock,
-            imageProps: {
-              existingImages: imageHook.existingImages,
-              pendingImages: imageHook.pendingImages,
-              onAddFiles: imageHook.addPendingImages,
-              onRemovePending: imageHook.removePendingImage,
-              onSetPrimaryPending: imageHook.setPrimaryPending,
-              onDeleteExisting: imageHook.deleteImage,
-              onSetPrimaryExisting: imageHook.setPrimary,
-              isUploading: imageHook.isUploading,
-              isDeleting: imageHook.isDeleting,
-              disabled: isAdding,
-            },
-            notesState: null,
+            imageProps,
           }}
         >
           <CarFormContent />

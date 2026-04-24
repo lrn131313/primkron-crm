@@ -1,10 +1,10 @@
 import { CarEquipmentTab } from '@/components/cars/CarEquipmentTab';
 import { TabsContent } from '@/components/ui/tabs';
-import { useCarFormUi } from '@/features/car-form/context/CarFormContext';
+import { useCarFormEquipment } from '@/features/car-form/context/CarFormContext';
 
 export function EquipmentTab() {
   const { selectedEquipment, setSelectedEquipment, customFeaturesText, setCustomFeaturesText } =
-    useCarFormUi();
+    useCarFormEquipment();
 
   return (
     <TabsContent
