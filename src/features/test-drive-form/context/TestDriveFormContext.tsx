@@ -9,6 +9,10 @@ import type { TestDriveWithRelations } from '@/hooks/useAllTestDrives';
  * to the form's lifecycle (edit flag, fixed IDs from query params, the id
  * currently being edited, submit handler). Sections that only touch the
  * form subscribe here.
+ *
+ * Page-only fields (`allTestDrives`, `handleFormSubmit`) are optional so
+ * the same Provider can wrap dialog forms, which manage submission and
+ * overlap checks at the dialog level.
  */
 export interface TestDriveFormInstanceValue {
   form: UseFormReturn<TestDrivePageFormValues>;
@@ -17,21 +21,23 @@ export interface TestDriveFormInstanceValue {
   editingTestDriveId?: string;
   fixedCustomerId?: string;
   fixedCarId?: string;
-  allTestDrives: TestDriveWithRelations[];
-  handleFormSubmit: (values: TestDrivePageFormValues) => Promise<void>;
+  allTestDrives?: TestDriveWithRelations[];
+  handleFormSubmit?: (values: TestDrivePageFormValues) => Promise<void>;
 }
 
 /**
  * "UI" context — tabs + close-confirmation state. Kept separate from the
- * instance so a tab flip doesn't rerender every field controller.
+ * instance so a tab flip doesn't rerender every field controller. All
+ * fields are optional so the dialog variant can skip them (dialogs manage
+ * their own close-confirmation outside the Provider).
  */
 export interface TestDriveFormUiValue {
-  activeTab: TestDriveFormTab;
-  handleTabChange: (tab: string) => void;
-  showCloseConfirm: boolean;
-  setShowCloseConfirm: (v: boolean) => void;
-  confirmClose: () => void;
-  handleCloseAttempt: () => void;
+  activeTab?: TestDriveFormTab;
+  handleTabChange?: (tab: string) => void;
+  showCloseConfirm?: boolean;
+  setShowCloseConfirm?: (v: boolean) => void;
+  confirmClose?: () => void;
+  handleCloseAttempt?: () => void;
 }
 
 export type TestDriveFormContextValue = TestDriveFormInstanceValue & TestDriveFormUiValue;

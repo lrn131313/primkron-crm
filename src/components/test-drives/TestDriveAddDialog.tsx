@@ -3,8 +3,6 @@ import { AlertTriangle, Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
-import { z } from 'zod';
-import { CustomerCombobox } from '@/components/customers/CustomerCombobox';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,7 +22,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Form, FormField } from '@/components/ui/form';
+import { Form } from '@/components/ui/form';
+import { BasicsSection } from '@/features/test-drive-form/components/BasicsSection';
+import { MileageSection } from '@/features/test-drive-form/components/MileageSection';
+import { OutcomeSection } from '@/features/test-drive-form/components/OutcomeSection';
+import { ScheduleSection } from '@/features/test-drive-form/components/ScheduleSection';
+import { TestDriveFormProvider } from '@/features/test-drive-form/context/TestDriveFormContext';
+import {
+  type TestDrivePageFormValues,
+  testDrivePageFormSchema,
+} from '@/features/test-drive-form/schema';
 import {
   type ActiveTestDriveInfo,
   useActiveTestDriveForCar,
@@ -32,25 +39,13 @@ import {
 } from '@/hooks/useAllTestDrives';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import {
-  TestDriveFormFields,
-  type TestDriveFormValues,
-  testDriveFormSchema,
-} from './TestDriveFormFields';
-
-// Extended schema that includes customer_id for when no customerId prop is given
-const dialogFormSchema = testDriveFormSchema.extend({
-  customer_id: z.string().optional(),
-});
-
-type DialogFormValues = z.infer<typeof dialogFormSchema>;
 
 interface TestDriveAddDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Pre-selected customer (from customer detail page). When omitted, a customer selector is shown. */
   customerId?: string;
-  /** Pre-selected car (from car detail page). When provided, the car field is hidden. */
+  /** Pre-selected car (from car detail page). When provided, the car field is disabled. */
   carId?: string;
 }
 
@@ -68,20 +63,12 @@ export function TestDriveAddDialog({
   const createOrReplace = useCreateOrReplaceTestDrive();
   const { profile } = useAuth();
 
-  const isCustomerFixed = !!customerId;
-
   // Watch car_id for pre-check
   const [watchedCarId, setWatchedCarId] = useState<string | undefined>(carId);
   const { data: activeTD } = useActiveTestDriveForCar(watchedCarId);
 
-  // Always require customer_id
-  const resolvedSchema = dialogFormSchema.refine((data) => !!data.customer_id, {
-    message: 'Selectează un client',
-    path: ['customer_id'],
-  });
-
-  const form = useForm<DialogFormValues>({
-    resolver: zodResolver(resolvedSchema),
+  const form = useForm<TestDrivePageFormValues>({
+    resolver: zodResolver(testDrivePageFormSchema),
     defaultValues: {
       customer_id: customerId || '',
       car_id: carId || '',
@@ -94,6 +81,7 @@ export function TestDriveAddDialog({
       status: 'scheduled',
       test_drive_interested: false,
       notes: '',
+      customer_feedback: '',
     },
   });
 
@@ -111,6 +99,7 @@ export function TestDriveAddDialog({
         status: 'scheduled',
         test_drive_interested: false,
         notes: '',
+        customer_feedback: '',
       });
       setWatchedCarId(carId);
     }
@@ -127,7 +116,7 @@ export function TestDriveAddDialog({
 
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
   const [showReplaceConfirm, setShowReplaceConfirm] = useState(false);
-  const [pendingValues, setPendingValues] = useState<DialogFormValues | null>(null);
+  const [pendingValues, setPendingValues] = useState<TestDrivePageFormValues | null>(null);
 
   // Subscribe to isDirty by reading during render (react-hook-form proxy requirement)
   const { isDirty } = form.formState;
@@ -145,7 +134,7 @@ export function TestDriveAddDialog({
     onOpenChange(false);
   };
 
-  const doCreate = async (values: DialogFormValues, forceReplace: boolean) => {
+  const doCreate = async (values: TestDrivePageFormValues, forceReplace: boolean) => {
     const resolvedCarId = carId || values.car_id;
     const resolvedCustomerId = customerId || values.customer_id;
 
@@ -176,7 +165,7 @@ export function TestDriveAddDialog({
     }
   };
 
-  const onSubmit = async (values: DialogFormValues) => {
+  const onSubmit = async (values: TestDrivePageFormValues) => {
     const resolvedCarId = carId || values.car_id;
 
     // Hard block: time overlap (server-side check)
@@ -224,19 +213,20 @@ export function TestDriveAddDialog({
 
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-              <TestDriveFormFields
-                form={form}
-                fixedCarId={carId}
-                customerSlot={
-                  isCustomerFixed ? undefined : (
-                    <FormField
-                      control={form.control}
-                      name="customer_id"
-                      render={({ field }) => <CustomerCombobox field={field} />}
-                    />
-                  )
-                }
-              />
+              <TestDriveFormProvider
+                value={{
+                  form,
+                  isEditMode: false,
+                  isSubmitting: createOrReplace.isPending,
+                  fixedCustomerId: customerId,
+                  fixedCarId: carId,
+                }}
+              >
+                <BasicsSection />
+                <ScheduleSection />
+                <MileageSection />
+                <OutcomeSection />
+              </TestDriveFormProvider>
 
               {/* Active TD warning banner */}
               {activeTD && (

@@ -13,14 +13,18 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Form } from '@/components/ui/form';
+import { BasicsSection } from '@/features/test-drive-form/components/BasicsSection';
+import { MileageSection } from '@/features/test-drive-form/components/MileageSection';
+import { OutcomeSection } from '@/features/test-drive-form/components/OutcomeSection';
+import { ScheduleSection } from '@/features/test-drive-form/components/ScheduleSection';
+import { TestDriveFormProvider } from '@/features/test-drive-form/context/TestDriveFormContext';
+import {
+  type TestDrivePageFormValues,
+  testDrivePageFormSchema,
+} from '@/features/test-drive-form/schema';
 import { type TestDriveWithRelations, useUpdateTestDrive } from '@/hooks/useAllTestDrives';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import {
-  TestDriveFormFields,
-  type TestDriveFormValues,
-  testDriveFormSchema,
-} from './TestDriveFormFields';
 
 interface TestDriveEditDialogProps {
   open: boolean;
@@ -32,17 +36,33 @@ export function TestDriveEditDialog({ open, onOpenChange, testDrive }: TestDrive
   const updateTestDrive = useUpdateTestDrive();
   const { profile } = useAuth();
 
-  const form = useForm<TestDriveFormValues>({
-    resolver: zodResolver(testDriveFormSchema),
-    defaultValues: {},
+  const form = useForm<TestDrivePageFormValues>({
+    resolver: zodResolver(testDrivePageFormSchema),
+    defaultValues: {
+      customer_id: '',
+      car_id: '',
+      assigned_agent_id: '',
+      test_drive_date: '',
+      test_drive_route: '',
+      test_drive_duration: undefined,
+      test_drive_km_start: undefined,
+      test_drive_km_end: undefined,
+      status: 'scheduled',
+      test_drive_interested: false,
+      notes: '',
+      customer_feedback: '',
+    },
   });
 
   useEffect(() => {
     if (testDrive && open) {
       form.reset({
+        customer_id: testDrive.customer_id || '',
         car_id: testDrive.car_id || '',
         assigned_agent_id: testDrive.assigned_agent_id || profile?.id || '',
-        test_drive_date: testDrive.test_drive_date || '',
+        test_drive_date: testDrive.test_drive_date
+          ? new Date(testDrive.test_drive_date).toISOString().slice(0, 16)
+          : '',
         test_drive_route: testDrive.test_drive_route || '',
         test_drive_duration: testDrive.test_drive_duration ?? undefined,
         test_drive_km_start: testDrive.test_drive_km_start ?? undefined,
@@ -50,11 +70,12 @@ export function TestDriveEditDialog({ open, onOpenChange, testDrive }: TestDrive
         status: testDrive.status || 'scheduled',
         test_drive_interested: testDrive.test_drive_interested === true,
         notes: '',
+        customer_feedback: testDrive.customer_feedback || '',
       });
     }
   }, [testDrive, open, form, profile?.id]);
 
-  const onSubmit = async (values: TestDriveFormValues) => {
+  const onSubmit = async (values: TestDrivePageFormValues) => {
     if (!testDrive) return;
 
     if (values.car_id && values.test_drive_date && values.test_drive_duration) {
@@ -100,7 +121,20 @@ export function TestDriveEditDialog({ open, onOpenChange, testDrive }: TestDrive
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <TestDriveFormFields form={form} isEditMode editingTestDriveId={testDrive.id} />
+            <TestDriveFormProvider
+              value={{
+                form,
+                isEditMode: true,
+                isSubmitting: updateTestDrive.isPending,
+                editingTestDriveId: testDrive.id,
+                fixedCustomerId: testDrive.customer_id || undefined,
+              }}
+            >
+              <BasicsSection />
+              <ScheduleSection />
+              <MileageSection />
+              <OutcomeSection />
+            </TestDriveFormProvider>
 
             <DialogFooter className="pt-3 border-t">
               <Button
