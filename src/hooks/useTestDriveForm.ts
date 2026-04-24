@@ -117,11 +117,11 @@ export function useTestDriveForm() {
 
   const handleTabChange = useCallback(
     (tab: string) => {
-      const nextTab = tab === 'note' ? 'note' : 'detalii';
-      setActiveTab(nextTab);
+      const next = TEST_DRIVE_FORM_TABS.find((t) => t === tab) || 'detalii';
+      setActiveTab(next);
       setSearchParams(
         (prev) => {
-          prev.set('tab', nextTab);
+          prev.set('tab', next);
           return prev;
         },
         { replace: true }
@@ -129,14 +129,6 @@ export function useTestDriveForm() {
     },
     [setSearchParams]
   );
-
-  const handleContinue = useCallback(() => {
-    handleTabChange('note');
-  }, [handleTabChange]);
-
-  const handleBack = useCallback(() => {
-    handleTabChange('detalii');
-  }, [handleTabChange]);
 
   const handleCloseAttempt = useCallback(() => {
     if (form.formState.isDirty) {
@@ -227,9 +219,7 @@ export function useTestDriveForm() {
     fixedCarId,
     fixedCustomerId,
     form,
-    handleBack,
     handleCloseAttempt,
-    handleContinue,
     handleTabChange,
     isEditMode,
     isLoadingTestDrive,
