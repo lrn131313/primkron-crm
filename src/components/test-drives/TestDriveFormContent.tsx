@@ -14,12 +14,10 @@ import { ScheduleSection } from '@/features/test-drive-form/components/ScheduleS
 export function TestDriveFormContent() {
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
-      <div className="flex items-center justify-between mb-4 h-8">
-        <h3 className="text-sm font-semibold flex items-center gap-2">
-          <Car className="h-4 w-4 text-primary" />
-          Programare
-        </h3>
-      </div>
+      <h3 className="text-sm font-semibold flex items-center gap-2">
+        <Car className="h-4 w-4 text-primary" />
+        Programare
+      </h3>
       <BasicsSection />
       <ScheduleSection />
       <MileageSection />

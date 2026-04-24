@@ -4,16 +4,15 @@ import {
   Download,
   ExternalLink,
   FileText,
+  ImagePlus,
   Pencil,
   Shield,
-  Upload,
   X,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/hooks/useAuth';
 import {
   type IncidentAttachment,
@@ -204,16 +203,17 @@ export function TestDriveIncidentTab({
   return (
     <>
       <div className="space-y-4">
-        {/* Card 1 — Detalii Incident */}
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="flex items-center gap-2 text-base">
+        {/* Detalii Incident */}
+        <div className="rounded-xl border border-border bg-card p-5">
+          <div className="flex items-center justify-between mb-4 h-8">
+            <h3 className="text-sm font-semibold flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 text-destructive" />
               Detalii Incident
-            </CardTitle>
+            </h3>
             <Button
               variant="ghost"
               size="icon"
+              className="h-8 w-8"
               onClick={() => {
                 setEditMode(true);
                 setDialogOpen(true);
@@ -221,8 +221,8 @@ export function TestDriveIncidentTab({
             >
               <Pencil className="h-4 w-4" />
             </Button>
-          </CardHeader>
-          <CardContent className="space-y-3">
+          </div>
+          <div className="space-y-3">
             <div>
               <p className="text-sm font-medium text-muted-foreground">Descriere</p>
               <p className="text-sm">{incident.description}</p>
@@ -239,19 +239,19 @@ export function TestDriveIncidentTab({
                 {RESPONSIBLE_LABELS[incident.responsible_party] ?? incident.responsible_party}
               </p>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
-        {/* Card 2 — Poliție & Asigurare (conditional) */}
+        {/* Poliție & Asigurare (conditional) */}
         {hasPoliceOrInsurance && (
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Shield className="h-4 w-4" />
+          <div className="rounded-xl border border-border bg-card p-5">
+            <div className="flex items-center justify-between mb-4 h-8">
+              <h3 className="text-sm font-semibold flex items-center gap-2">
+                <Shield className="h-4 w-4 text-primary" />
                 Poliție &amp; Asigurare
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
+              </h3>
+            </div>
+            <div className="space-y-3">
               {incident.police_report_number && (
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Nr. dosar poliție</p>
@@ -273,17 +273,17 @@ export function TestDriveIncidentTab({
                   <p className="text-sm">{incident.insurance_policy_number}</p>
                 </div>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         )}
 
-        {/* Card 3 — Poze */}
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Camera className="h-4 w-4" />
+        {/* Poze */}
+        <div className="rounded-xl border border-border bg-card p-5">
+          <div className="flex items-center justify-between mb-4 h-8">
+            <h3 className="text-sm font-semibold flex items-center gap-2">
+              <Camera className="h-4 w-4 text-primary" />
               Poze ({photos.length})
-            </CardTitle>
+            </h3>
             <div>
               <input
                 ref={photosInputRef}
@@ -297,51 +297,50 @@ export function TestDriveIncidentTab({
                 }}
               />
               <Button
-                variant="outline"
                 size="sm"
+                className="h-8 text-sm"
                 onClick={() => photosInputRef.current?.click()}
                 disabled={uploadFile.isPending}
               >
-                <Upload className="mr-2 h-3 w-3" />
-                Adaugă Poze
+                <ImagePlus className="h-3.5 w-3.5 mr-1.5" />
+                Poze
               </Button>
             </div>
-          </CardHeader>
-          <CardContent>
-            {photos.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nicio poză adăugată.</p>
-            ) : (
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                {photos.map((photo) => (
-                  <div key={photo.id} className="group relative aspect-square">
-                    <a href={photo.file_url} target="_blank" rel="noopener noreferrer">
-                      <img
-                        src={photo.file_url}
-                        alt={photo.file_name}
-                        className="h-full w-full rounded-md object-cover"
-                      />
-                    </a>
-                    <button
-                      type="button"
-                      className="absolute right-1 top-1 rounded-md bg-destructive p-1 text-destructive-foreground opacity-0 transition-opacity group-hover:opacity-100"
-                      onClick={() => handleDeleteFile(photo)}
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+          </div>
+          {photos.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nicio poză adăugată.</p>
+          ) : (
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+              {photos.map((photo) => (
+                <div key={photo.id} className="group relative aspect-square">
+                  <a href={photo.file_url} target="_blank" rel="noopener noreferrer">
+                    <img
+                      src={photo.file_url}
+                      alt={photo.file_name}
+                      loading="lazy"
+                      className="h-full w-full rounded-md object-cover"
+                    />
+                  </a>
+                  <button
+                    type="button"
+                    className="absolute right-1 top-1 rounded-md bg-destructive p-1 text-destructive-foreground opacity-0 transition-opacity group-hover:opacity-100"
+                    onClick={() => handleDeleteFile(photo)}
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
 
-        {/* Card 4 — Documente */}
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <FileText className="h-4 w-4" />
+        {/* Documente */}
+        <div className="rounded-xl border border-border bg-card p-5">
+          <div className="flex items-center justify-between mb-4 h-8">
+            <h3 className="text-sm font-semibold flex items-center gap-2">
+              <FileText className="h-4 w-4 text-primary" />
               Documente ({documents.length})
-            </CardTitle>
+            </h3>
             <div>
               <input
                 ref={docsInputRef}
@@ -355,53 +354,51 @@ export function TestDriveIncidentTab({
                 }}
               />
               <Button
-                variant="outline"
                 size="sm"
+                className="h-8 text-sm"
                 onClick={() => docsInputRef.current?.click()}
                 disabled={uploadFile.isPending}
               >
-                <Upload className="mr-2 h-3 w-3" />
-                Adaugă Documente
+                <FileText className="h-3.5 w-3.5 mr-1.5" />
+                Document
               </Button>
             </div>
-          </CardHeader>
-          <CardContent>
-            {documents.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Niciun document adăugat.</p>
-            ) : (
-              <div className="space-y-2">
-                {documents.map((doc) => (
-                  <div
-                    key={doc.id}
-                    className="flex items-center justify-between rounded-md border px-3 py-2"
-                  >
-                    <div className="flex items-center gap-2 overflow-hidden">
-                      <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
-                      <span className="truncate text-sm">{doc.file_name}</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <a
-                        href={doc.file_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="rounded-md p-1 hover:bg-muted"
-                      >
-                        <Download className="h-4 w-4" />
-                      </a>
-                      <button
-                        type="button"
-                        className="rounded-md p-1 hover:bg-destructive hover:text-destructive-foreground"
-                        onClick={() => handleDeleteFile(doc)}
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    </div>
+          </div>
+          {documents.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Niciun document adăugat.</p>
+          ) : (
+            <div className="space-y-2">
+              {documents.map((doc) => (
+                <div
+                  key={doc.id}
+                  className="flex items-center justify-between rounded-md border px-3 py-2"
+                >
+                  <div className="flex items-center gap-2 overflow-hidden">
+                    <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    <span className="truncate text-sm">{doc.file_name}</span>
                   </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                  <div className="flex items-center gap-1">
+                    <a
+                      href={doc.file_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="rounded-md p-1 hover:bg-muted"
+                    >
+                      <Download className="h-4 w-4" />
+                    </a>
+                    <button
+                      type="button"
+                      className="rounded-md p-1 hover:bg-destructive hover:text-destructive-foreground"
+                      onClick={() => handleDeleteFile(doc)}
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
 
         {/* Footer — Service Order link */}
         <div className="flex flex-wrap items-center gap-3 pt-2">

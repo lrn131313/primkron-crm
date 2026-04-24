@@ -201,35 +201,38 @@ export function useTestDriveMutations() {
       if (!dealershipId) throw new Error('Dealership ID is required');
 
       // Special handling for cancelled/no_show statuses — go through RPC so
-      // server-side business logic (audit trail, conflict resolution) runs.
-      if (updates.status === 'cancelled' && Object.keys(updates).length === 1) {
-        const { error: cancelErr } = await supabase.rpc('cancel_test_drive', {
-          p_test_drive_id: id,
-          p_reason: null,
-        });
-        if (cancelErr) throw cancelErr;
-        // Refetch to get customer_id/car_id for cache invalidation
-        const { data: td, error: fetchErr } = await supabase
-          .from('test_drives')
-          .select('id, customer_id, car_id, status')
-          .eq('id', id)
-          .single();
-        if (fetchErr) throw fetchErr;
-        return { ...td, _usedRpc: true, _statusOnly: true };
-      }
+      // server-side business logic (audit trail, state-machine validation)
+      // runs. When the caller bundles status + other fields (e.g., reschedule
+      // dialog cancels and clears notes), we still route the status change
+      // through the RPC first, then apply the remaining fields via direct
+      // UPDATE — pre-fix, the RPC was skipped entirely when any non-status
+      // field was present, bypassing the audit trail.
+      if (updates.status === 'cancelled' || updates.status === 'no_show') {
+        const isCancel = updates.status === 'cancelled';
+        const { error: rpcErr } = isCancel
+          ? await supabase.rpc('cancel_test_drive', { p_test_drive_id: id, p_reason: null })
+          : await supabase.rpc('no_show_test_drive', { p_test_drive_id: id });
+        if (rpcErr) throw rpcErr;
 
-      if (updates.status === 'no_show' && Object.keys(updates).length === 1) {
-        const { error: noShowErr } = await supabase.rpc('no_show_test_drive', {
-          p_test_drive_id: id,
-        });
-        if (noShowErr) throw noShowErr;
+        // Apply any remaining non-status fields via direct UPDATE.
+        const { status: _dropped, ...rest } = updates;
+        const hasExtras = Object.keys(rest).length > 0;
+        if (hasExtras) {
+          const { error: updErr } = await supabase
+            .from('test_drives')
+            .update({ ...rest, updated_at: new Date().toISOString() } as Record<string, unknown>)
+            .eq('id', id)
+            .eq('dealership_id', dealershipId);
+          if (updErr) throw updErr;
+        }
+
         const { data: td, error: fetchErr } = await supabase
           .from('test_drives')
           .select('id, customer_id, car_id, status')
           .eq('id', id)
           .single();
         if (fetchErr) throw fetchErr;
-        return { ...td, _usedRpc: true, _statusOnly: true };
+        return { ...td, _usedRpc: true, _statusOnly: !hasExtras };
       }
 
       // Generic path — direct UPDATE

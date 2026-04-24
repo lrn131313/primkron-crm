@@ -1,5 +1,4 @@
 import { Car, CheckCircle2, Circle, FileSignature, ShieldCheck } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   type TestDriveChecklist as ChecklistType,
   parseChecklist,
@@ -31,16 +30,17 @@ export function TestDriveChecklistCard({ testDriveId, rawChecklist }: Props) {
   };
 
   return (
-    <Card>
-      <CardHeader className="pb-3 pt-4 px-4">
-        <CardTitle className="text-sm font-medium flex items-center justify-between">
-          <span>Pre-drive Checklist</span>
-          <span className="text-xs text-muted-foreground font-normal">
-            {completedCount}/{items.length}
-          </span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="px-4 pb-4 space-y-1">
+    <div className="rounded-xl border border-border bg-card p-5">
+      <div className="flex items-center justify-between mb-4 h-8">
+        <h3 className="text-sm font-semibold flex items-center gap-2">
+          <CheckCircle2 className="h-4 w-4 text-primary" />
+          Pre-drive Checklist
+        </h3>
+        <span className="text-xs text-muted-foreground font-normal">
+          {completedCount}/{items.length}
+        </span>
+      </div>
+      <div className="space-y-1">
         {items.map((item) => {
           const checked = checklist[item.key];
           return (
@@ -64,7 +64,7 @@ export function TestDriveChecklistCard({ testDriveId, rawChecklist }: Props) {
             </button>
           );
         })}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }
