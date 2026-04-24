@@ -1,5 +1,5 @@
-import { type ReactNode } from 'react';
 import { ArrowLeft, Save, X } from 'lucide-react';
+import type { ReactNode } from 'react';
 
 import {
   AlertDialog,
@@ -13,17 +13,13 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import type { TestDriveDetail } from '@/hooks/useAllTestDrives';
-import type { TestDriveFormTab } from '@/hooks/useTestDriveForm';
 
 interface TestDriveFormShellProps {
   children: ReactNode;
   testDrive: TestDriveDetail | null;
-  activeTab: TestDriveFormTab;
   isEditMode: boolean;
   isSubmitting: boolean;
   onClose: () => void;
-  onContinue: () => void;
-  onBack: () => void;
   onSubmit: () => void;
   showCloseConfirm: boolean;
   setShowCloseConfirm: (open: boolean) => void;
@@ -45,12 +41,9 @@ function getCarLabel(testDrive: TestDriveDetail | null) {
 export function TestDriveFormShell({
   children,
   testDrive,
-  activeTab,
   isEditMode,
   isSubmitting,
   onClose,
-  onContinue,
-  onBack,
   onSubmit,
   showCloseConfirm,
   setShowCloseConfirm,
@@ -61,8 +54,8 @@ export function TestDriveFormShell({
     .join(' · ');
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm min-h-9">
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm min-h-8">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
@@ -88,45 +81,26 @@ export function TestDriveFormShell({
         </div>
       </div>
 
-      <div className="pt-6 pb-6">
+      <div className="pb-6">
         <div className="max-w-3xl mx-auto">
-          <form onSubmit={(e) => e.preventDefault()} className="space-y-6">
+          <form onSubmit={(e) => e.preventDefault()} className="flex flex-col gap-5">
             {children}
 
-            <div className="flex justify-between pt-4 border-t">
-              <div>
-                {activeTab !== 'detalii' && (
-                  <Button type="button" variant="outline" size="sm" onClick={onBack}>
-                    Înapoi
-                  </Button>
-                )}
-              </div>
-              <div className="flex gap-3">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={onClose}
-                  aria-label="Anulează"
-                >
-                  <X className="h-4 w-4 sm:mr-2" />
-                  <span className="hidden sm:inline">Anulează</span>
-                </Button>
-                {activeTab === 'note' ? (
-                  <Button type="button" size="sm" onClick={onSubmit} disabled={isSubmitting}>
-                    <Save className="h-4 w-4 mr-2" />
-                    {isSubmitting
-                      ? 'Se salvează...'
-                      : isEditMode
-                        ? 'Salvează'
-                        : 'Adaugă Test Drive'}
-                  </Button>
-                ) : (
-                  <Button type="button" size="sm" onClick={onContinue}>
-                    Continuă
-                  </Button>
-                )}
-              </div>
+            <div className="flex justify-end gap-3 pt-4 border-t">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onClose}
+                aria-label="Anulează"
+              >
+                <X className="h-4 w-4 sm:mr-2" />
+                <span className="hidden sm:inline">Anulează</span>
+              </Button>
+              <Button type="button" size="sm" onClick={onSubmit} disabled={isSubmitting}>
+                <Save className="h-4 w-4 mr-2" />
+                {isSubmitting ? 'Se salvează...' : isEditMode ? 'Salvează' : 'Adaugă Test Drive'}
+              </Button>
             </div>
           </form>
         </div>

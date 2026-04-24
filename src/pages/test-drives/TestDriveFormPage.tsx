@@ -1,8 +1,8 @@
 import { Loader2 } from 'lucide-react';
 
-import { Form } from '@/components/ui/form';
 import { TestDriveFormContent } from '@/components/test-drives/TestDriveFormContent';
 import { TestDriveFormShell } from '@/components/test-drives/TestDriveFormShell';
+import { Form } from '@/components/ui/form';
 import { useTestDriveForm } from '@/hooks/useTestDriveForm';
 
 const TestDriveFormPage = () => {
@@ -17,32 +17,27 @@ const TestDriveFormPage = () => {
   }
 
   return (
-    <div className="space-y-3">
-      <Form {...hook.form}>
-        <TestDriveFormShell
-          testDrive={hook.testDrive}
-          activeTab={hook.activeTab}
+    <Form {...hook.form}>
+      <TestDriveFormShell
+        testDrive={hook.testDrive}
+        isEditMode={hook.isEditMode}
+        isSubmitting={hook.isSubmitting}
+        onClose={hook.handleCloseAttempt}
+        onSubmit={() => hook.form.handleSubmit(hook.onSubmit)()}
+        showCloseConfirm={hook.showCloseConfirm}
+        setShowCloseConfirm={hook.setShowCloseConfirm}
+        onConfirmClose={hook.confirmClose}
+      >
+        <TestDriveFormContent
+          form={hook.form}
           isEditMode={hook.isEditMode}
-          isSubmitting={hook.isSubmitting}
-          onClose={hook.handleCloseAttempt}
-          onContinue={hook.handleContinue}
-          onBack={hook.handleBack}
-          onSubmit={() => hook.form.handleSubmit(hook.onSubmit)()}
-          showCloseConfirm={hook.showCloseConfirm}
-          setShowCloseConfirm={hook.setShowCloseConfirm}
-          onConfirmClose={hook.confirmClose}
-        >
-          <TestDriveFormContent
-            form={hook.form}
-            isEditMode={hook.isEditMode}
-            allTestDrives={hook.allTestDrives}
-            fixedCustomerId={hook.fixedCustomerId}
-            fixedCarId={hook.fixedCarId}
-            editingTestDriveId={hook.testDriveId}
-          />
-        </TestDriveFormShell>
-      </Form>
-    </div>
+          allTestDrives={hook.allTestDrives}
+          fixedCustomerId={hook.fixedCustomerId}
+          fixedCarId={hook.fixedCarId}
+          editingTestDriveId={hook.testDriveId}
+        />
+      </TestDriveFormShell>
+    </Form>
   );
 };
 
