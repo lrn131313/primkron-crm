@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useSearchParams } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -57,18 +58,29 @@ const accordOptions = [
   { value: 'unsigned', label: 'Fără acord' },
 ];
 
-const batchStatusOptions = [
-  { value: 'scheduled', label: 'Programat' },
-  { value: 'completed', label: 'Finalizat' },
-  { value: 'cancelled', label: 'Anulat' },
-  { value: 'no_show', label: 'Neprezentat' },
-];
-
 const STATUS_DOT_COLORS: Record<string, string> = {
   scheduled: 'bg-blue-500',
   completed: 'bg-green-500',
   cancelled: 'bg-red-500',
   no_show: 'bg-gray-400',
+};
+
+type PopoverKey = 'status' | 'agent' | 'mobileStatus' | 'mobileAgent';
+
+type OpenSectionsState = {
+  [K in PopoverKey]: boolean;
+} & {
+  mobileFilters: boolean;
+  mobileBatch: boolean;
+};
+
+const initialOpenSections: OpenSectionsState = {
+  status: false,
+  agent: false,
+  mobileStatus: false,
+  mobileAgent: false,
+  mobileFilters: false,
+  mobileBatch: false,
 };
 
 export const TestDrivesFilters = ({
@@ -81,14 +93,62 @@ export const TestDrivesFilters = ({
   onBatchDelete,
   onClearSelection,
 }: TestDrivesFiltersProps) => {
+  const [searchParams] = useSearchParams();
   const [searchValue, setSearchValue] = useState(filters.search || '');
-  const [statusOpen, setStatusOpen] = useState(false);
-  const [agentOpen, setAgentOpen] = useState(false);
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  const [mobileBatchOpen, setMobileBatchOpen] = useState(false);
-  const [mobileStatusOpen, setMobileStatusOpen] = useState(false);
-  const [mobileAgentOpen, setMobileAgentOpen] = useState(false);
+  const [openSections, setOpenSections] = useState<OpenSectionsState>(initialOpenSections);
   const { members: teamMembers } = useTeamMembers();
+
+  const setSection = (key: keyof OpenSectionsState, value: boolean) => {
+    setOpenSections((prev) => ({ ...prev, [key]: value }));
+  };
+
+  // URL → filters sync. Mirrors Customer pattern — read deep-link params on
+  // mount + when URL changes externally; diff against current state so we never
+  // clobber user-driven edits or loop back into ourselves.
+  useEffect(() => {
+    const statusesParam = searchParams.get('statuses');
+    const agentIdsParam = searchParams.get('agentIds');
+    const accordParam = searchParams.get('accord') as TestDriveFilters['accord'] | null;
+    const dateFromParam = searchParams.get('dateFrom');
+    const dateToParam = searchParams.get('dateTo');
+    const searchParam = searchParams.get('search');
+
+    const nextStatuses = statusesParam ? statusesParam.split(',').filter(Boolean) : undefined;
+    const nextAgentIds = agentIdsParam ? agentIdsParam.split(',').filter(Boolean) : undefined;
+    const nextAccord =
+      accordParam && accordParam !== 'all'
+        ? (accordParam as TestDriveFilters['accord'])
+        : undefined;
+    const nextDateFrom = dateFromParam || undefined;
+    const nextDateTo = dateToParam || undefined;
+    const nextSearch = searchParam || undefined;
+
+    const statusesKey = (filters.statuses || []).join(',');
+    const agentIdsKey = (filters.agentIds || []).join(',');
+    const nextStatusesKey = (nextStatuses || []).join(',');
+    const nextAgentIdsKey = (nextAgentIds || []).join(',');
+
+    if (
+      statusesKey === nextStatusesKey &&
+      agentIdsKey === nextAgentIdsKey &&
+      (filters.accord ?? undefined) === nextAccord &&
+      (filters.dateFrom ?? undefined) === nextDateFrom &&
+      (filters.dateTo ?? undefined) === nextDateTo &&
+      (filters.search ?? undefined) === nextSearch
+    ) {
+      return;
+    }
+
+    onFiltersChange({
+      ...filters,
+      statuses: nextStatuses,
+      agentIds: nextAgentIds,
+      accord: nextAccord,
+      dateFrom: nextDateFrom,
+      dateTo: nextDateTo,
+      search: nextSearch ?? filters.search,
+    });
+  }, [searchParams, filters, onFiltersChange]);
 
   useEffect(() => {
     const timeoutId = setTimeout(() => {
@@ -182,7 +242,7 @@ export const TestDrivesFilters = ({
   const desktopFilterControls = () => (
     <>
       {/* Status — multi-select Popover */}
-      <Popover open={statusOpen} onOpenChange={setStatusOpen}>
+      <Popover open={openSections.status} onOpenChange={(o) => setSection('status', o)}>
         <PopoverTrigger asChild>
           <Button
             variant="outline"
@@ -221,7 +281,7 @@ export const TestDrivesFilters = ({
                   className="flex items-center gap-2 px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted transition-colors"
                   onClick={() => {
                     onFiltersChange({ ...filters, statuses: undefined });
-                    setStatusOpen(false);
+                    setSection('status', false);
                   }}
                 >
                   <X className="h-3 w-3" /> Resetează
@@ -247,7 +307,7 @@ export const TestDrivesFilters = ({
       </Select>
 
       {/* Agent — multi-select Popover */}
-      <Popover open={agentOpen} onOpenChange={setAgentOpen}>
+      <Popover open={openSections.agent} onOpenChange={(o) => setSection('agent', o)}>
         <PopoverTrigger asChild>
           <Button
             variant="outline"
@@ -287,7 +347,7 @@ export const TestDrivesFilters = ({
                 className="flex items-center gap-2 px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
                 onClick={() => {
                   onFiltersChange({ ...filters, agentIds: undefined });
-                  setAgentOpen(false);
+                  setSection('agent', false);
                 }}
               >
                 <X className="h-3 w-3" /> Resetează
@@ -357,7 +417,10 @@ export const TestDrivesFilters = ({
       {/* Status — multi-select Popover in Sheet */}
       <div className="space-y-1.5">
         <label className="text-sm font-medium text-muted-foreground">Status</label>
-        <Popover open={mobileStatusOpen} onOpenChange={setMobileStatusOpen}>
+        <Popover
+          open={openSections.mobileStatus}
+          onOpenChange={(o) => setSection('mobileStatus', o)}
+        >
           <PopoverTrigger asChild>
             <Button
               variant="outline"
@@ -395,7 +458,7 @@ export const TestDrivesFilters = ({
                     className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
                     onClick={() => {
                       onFiltersChange({ ...filters, statuses: undefined });
-                      setMobileStatusOpen(false);
+                      setSection('mobileStatus', false);
                     }}
                   >
                     <X className="h-3.5 w-3.5" /> Resetează
@@ -427,7 +490,7 @@ export const TestDrivesFilters = ({
       {/* Agent — multi-select Popover in Sheet */}
       <div className="space-y-1.5">
         <label className="text-sm font-medium text-muted-foreground">Agent</label>
-        <Popover open={mobileAgentOpen} onOpenChange={setMobileAgentOpen}>
+        <Popover open={openSections.mobileAgent} onOpenChange={(o) => setSection('mobileAgent', o)}>
           <PopoverTrigger asChild>
             <Button
               variant="outline"
@@ -466,7 +529,7 @@ export const TestDrivesFilters = ({
                   className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
                   onClick={() => {
                     onFiltersChange({ ...filters, agentIds: undefined });
-                    setMobileAgentOpen(false);
+                    setSection('mobileAgent', false);
                   }}
                 >
                   <X className="h-3.5 w-3.5" /> Resetează
@@ -517,7 +580,11 @@ export const TestDrivesFilters = ({
           />
         </div>
         <div className="flex gap-2">
-          <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen} modal={false}>
+          <Sheet
+            open={openSections.mobileFilters}
+            onOpenChange={(o) => setSection('mobileFilters', o)}
+            modal={false}
+          >
             <SheetTrigger asChild>
               <Button variant="outline" className="flex-1 h-8">
                 <SlidersHorizontal className="h-4 w-4 mr-2" />
@@ -579,7 +646,7 @@ export const TestDrivesFilters = ({
         {/* Mobile batch actions — FAB + bottom sheet */}
         {selectedCount > 0 && (
           <>
-            {!mobileBatchOpen &&
+            {!openSections.mobileBatch &&
               createPortal(
                 <div
                   className="fixed right-4 z-50 md:hidden"
@@ -589,14 +656,17 @@ export const TestDrivesFilters = ({
                     type="button"
                     className="h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center text-lg font-bold hover:bg-primary/90 transition-colors"
                     aria-label={`Acțiuni pentru ${selectedCount} test drive-uri selectate`}
-                    onClick={() => setMobileBatchOpen(true)}
+                    onClick={() => setSection('mobileBatch', true)}
                   >
                     {selectedCount}
                   </button>
                 </div>,
                 document.body
               )}
-            <Sheet open={mobileBatchOpen} onOpenChange={setMobileBatchOpen}>
+            <Sheet
+              open={openSections.mobileBatch}
+              onOpenChange={(o) => setSection('mobileBatch', o)}
+            >
               <SheetContent
                 side="bottom"
                 className="rounded-t-xl px-0 pb-[env(safe-area-inset-bottom,0px)]"
@@ -614,7 +684,7 @@ export const TestDrivesFilters = ({
                     <p className="px-2 py-1 text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
                       Schimbă status
                     </p>
-                    {batchStatusOptions.map((s) => (
+                    {STATUS_OPTIONS.map((s) => (
                       <button
                         key={s.value}
                         type="button"
@@ -622,7 +692,7 @@ export const TestDrivesFilters = ({
                         className="flex items-center gap-3 w-full px-3 py-2.5 text-sm rounded-md hover:bg-muted transition-colors text-left"
                         onClick={() => {
                           onBatchStatusChange(s.value);
-                          setMobileBatchOpen(false);
+                          setSection('mobileBatch', false);
                         }}
                       >
                         <span
@@ -645,7 +715,7 @@ export const TestDrivesFilters = ({
                       className="h-9 text-sm"
                       onClick={() => {
                         onBatchExport();
-                        setMobileBatchOpen(false);
+                        setSection('mobileBatch', false);
                       }}
                     >
                       <Download className="h-3.5 w-3.5 mr-1.5" />
@@ -659,7 +729,7 @@ export const TestDrivesFilters = ({
                       className="h-9 text-sm text-destructive hover:text-destructive"
                       onClick={() => {
                         onBatchDelete();
-                        setMobileBatchOpen(false);
+                        setSection('mobileBatch', false);
                       }}
                     >
                       <Trash2 className="h-3.5 w-3.5 mr-1.5" />
@@ -675,7 +745,7 @@ export const TestDrivesFilters = ({
                       className="w-full h-9 text-sm text-muted-foreground"
                       onClick={() => {
                         onClearSelection();
-                        setMobileBatchOpen(false);
+                        setSection('mobileBatch', false);
                       }}
                     >
                       <X className="h-3.5 w-3.5 mr-1.5" />

@@ -1,10 +1,6 @@
 import { CalendarCheck, Car, CheckCircle, UserX, XCircle } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
-import type { TestDriveKPIs as KPIData } from '@/hooks/useAllTestDrives';
-
-interface TestDriveKPIsProps {
-  kpis: KPIData | undefined;
-}
+import { type TestDriveKPIs as KPIData, useTestDriveKPIs } from '@/hooks/useAllTestDrives';
 
 const kpiConfig = [
   {
@@ -44,7 +40,14 @@ const kpiConfig = [
   },
 ] as const;
 
-export const TestDriveKPICards = ({ kpis }: TestDriveKPIsProps) => {
+/**
+ * KPI cards for the test drives list. Self-fetches KPI counts via
+ * `useTestDriveKPIs` (mirroring `CustomersKpiCards`) so the index page no
+ * longer needs to pass the data down as a prop.
+ */
+export const TestDriveKPICards = () => {
+  const { data: kpis } = useTestDriveKPIs();
+
   return (
     <div className="grid gap-3 grid-cols-2 md:grid-cols-3 lg:grid-cols-5 [&>*:last-child]:col-span-2 md:[&>*:last-child]:col-span-1">
       {kpiConfig.map((kpi) => {

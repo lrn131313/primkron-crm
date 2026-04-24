@@ -36,12 +36,11 @@ import {
   useAllTestDrives,
   useAllTestDrivesPaginated,
   useDeleteTestDrive,
-  useTestDriveKPIs,
   useUpdateTestDriveInterested,
   useUpdateTestDriveKmEnd,
   useUpdateTestDriveStatus,
 } from '@/hooks/useAllTestDrives';
-import { useAuth } from '@/hooks/useAuth';
+import { downloadTestDrivesCsv } from '@/lib/exportTestDrivesCsv';
 
 type DialogType = 'delete' | 'km' | null;
 
@@ -85,8 +84,6 @@ const TestDrivesIndex = () => {
   const [isBatchDeleting, setIsBatchDeleting] = useState(false);
   const [dialogs, dispatch] = useReducer(dialogReducer, initialDialogState);
 
-  // Data
-  const { profile } = useAuth();
   const {
     data: testDrives,
     isLoading,
@@ -97,7 +94,6 @@ const TestDrivesIndex = () => {
   } = useAllTestDrivesPaginated(filters);
   const isError = !!tdError;
   const { data: allTestDrives = [], isLoading: isLoadingAll } = useAllTestDrives({});
-  const { data: kpis, isLoading: isLoadingKPIs } = useTestDriveKPIs();
   const updateStatus = useUpdateTestDriveStatus();
   const updateInterested = useUpdateTestDriveInterested();
   const updateKmEnd = useUpdateTestDriveKmEnd();
@@ -118,12 +114,6 @@ const TestDrivesIndex = () => {
   useEffect(() => {
     setSelectedTestDriveIds(new Set());
   }, [filters]);
-
-  useEffect(() => {
-    if (hasMore && !isFetchingNextPage) {
-      void loadMore();
-    }
-  }, [hasMore, isFetchingNextPage, loadMore]);
 
   // Handlers
   const handleView = (td: TestDriveWithRelations) => navigate(`/test-drive/${td.id}`);
@@ -192,93 +182,18 @@ const TestDrivesIndex = () => {
     }
   };
 
+  // Export — picks selection when present, otherwise whole visible list.
   const handleExportCSV = useCallback(() => {
     const items =
       selectedTestDriveIds.size > 0
         ? testDrives.filter((td) => selectedTestDriveIds.has(td.id))
         : testDrives;
-
-    if (items.length === 0) {
+    const n = downloadTestDrivesCsv(items);
+    if (n === 0) {
       toast.error('Nu sunt test drive-uri de exportat');
       return;
     }
-
-    const getCustomerName = (td: TestDriveWithRelations) => {
-      if (!td.customer) return '';
-      return td.customer.customer_type === 'business'
-        ? td.customer.company_name || ''
-        : `${td.customer.first_name || ''} ${td.customer.last_name || ''}`.trim();
-    };
-
-    const statusLabel = (s: string | null) => {
-      const map: Record<string, string> = {
-        scheduled: 'Programat',
-        completed: 'Finalizat',
-        cancelled: 'Anulat',
-        no_show: 'Neprezentat',
-      };
-      return map[s || ''] || s || '';
-    };
-
-    const escCsv = (v: string | null | undefined | boolean | number) => {
-      if (v == null) return '';
-      const s = String(v);
-      if (s.includes(',') || s.includes('"') || s.includes('\n')) {
-        return `"${s.replace(/"/g, '""')}"`;
-      }
-      return s;
-    };
-
-    const headers = [
-      'Client',
-      'Telefon',
-      'Email',
-      'Mașină',
-      'Agent',
-      'Data',
-      'Durată (min)',
-      'Rută',
-      'KM Start',
-      'KM Final',
-      'KM Parcurși',
-      'Interesat',
-      'Status',
-      'Observații',
-    ];
-    const rows = items.map((td) =>
-      [
-        getCustomerName(td),
-        td.customer?.phone || '',
-        td.customer?.email || '',
-        td.car ? `${td.car.make} ${td.car.model} (${td.car.year})` : '',
-        td.agent?.full_name || '',
-        td.test_drive_date ? new Date(td.test_drive_date).toLocaleString('ro-RO') : '',
-        td.test_drive_duration?.toString() || '',
-        td.test_drive_route || '',
-        td.test_drive_km_start?.toString() || '',
-        td.test_drive_km_end?.toString() || '',
-        td.test_drive_km_start != null && td.test_drive_km_end != null
-          ? (td.test_drive_km_end - td.test_drive_km_start).toString()
-          : '',
-        td.test_drive_interested ? 'Da' : 'Nu',
-        statusLabel(td.status),
-        '',
-      ]
-        .map(escCsv)
-        .join(',')
-    );
-
-    const bom = '\uFEFF';
-    const csv = `${bom + headers.map(escCsv).join(',')}\n${rows.join('\n')}`;
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `test-drives_${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-
-    toast.success(`${items.length} test drive-uri exportate`);
+    toast.success(`${n} test drive-uri exportate`);
   }, [testDrives, selectedTestDriveIds]);
 
   const confirmDelete = async () => {
@@ -312,7 +227,7 @@ const TestDrivesIndex = () => {
         </Button>
       </div>
 
-      {!isLoadingKPIs && <TestDriveKPICards kpis={kpis} />}
+      <TestDriveKPICards />
 
       {/* Agenda Programări Viitoare */}
       <div>
@@ -356,6 +271,9 @@ const TestDrivesIndex = () => {
         onBatchDelete={() => setShowBatchDeleteConfirm(true)}
         onBatchExport={handleExportCSV}
         onClearSelection={() => setSelectedTestDriveIds(new Set())}
+        hasMore={hasMore}
+        onLoadMore={loadMore}
+        isFetchingNextPage={isFetchingNextPage}
       />
 
       {/* Delete Confirmation */}
