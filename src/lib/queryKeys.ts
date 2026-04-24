@@ -80,6 +80,7 @@ export const queryKeys = {
   upcomingTestDrivesPrefix: ['upcoming-test-drives'] as const,
   activeTestDriveForCar: (carId?: string, dealershipId?: string) =>
     ['active-test-drive-for-car', carId, dealershipId] as const,
+  activeTestDriveForCarPrefix: (carId?: string) => ['active-test-drive-for-car', carId] as const,
   tdConversionStats: (dealershipId?: string) => ['td-conversion-stats', dealershipId] as const,
   tdLinkedSale: (customerId?: string, carId?: string) =>
     ['td-linked-sale', customerId, carId] as const,

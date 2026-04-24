@@ -171,7 +171,7 @@ export function useTestDriveMutations() {
       queryClient.invalidateQueries({ queryKey: queryKeys.upcomingTestDrivesPrefix });
       if (data?.car_id) {
         queryClient.invalidateQueries({
-          queryKey: queryKeys.activeTestDriveForCar(data.car_id),
+          queryKey: queryKeys.activeTestDriveForCarPrefix(data.car_id),
         });
       }
       toast.success('Test drive programat cu succes');
@@ -377,7 +377,7 @@ export function useTestDriveMutations() {
           };
           const label = statusLabels[variables.status] || variables.status;
           await logActivity({
-            actionType: 'test_drive_status_changed',
+            actionType: 'status_changed',
             entityType: 'test_drive',
             entityId: variables.id,
             customerId: td.customer_id || undefined,
@@ -386,7 +386,7 @@ export function useTestDriveMutations() {
           });
         } else if ('test_drive_km_end' in variables && variables.test_drive_km_end != null) {
           await logActivity({
-            actionType: 'test_drive_km_end_updated',
+            actionType: 'km_end_updated',
             entityType: 'test_drive',
             entityId: variables.id,
             customerId: td.customer_id || undefined,
@@ -395,7 +395,7 @@ export function useTestDriveMutations() {
           });
         } else if ('test_drive_interested' in variables) {
           await logActivity({
-            actionType: 'test_drive_interested_toggled',
+            actionType: 'interested_toggled',
             entityType: 'test_drive',
             entityId: variables.id,
             customerId: td.customer_id || undefined,
@@ -406,7 +406,7 @@ export function useTestDriveMutations() {
           });
         } else {
           await logActivity({
-            actionType: 'test_drive_updated',
+            actionType: 'updated',
             entityType: 'test_drive',
             entityId: td.id,
             customerId: td.customer_id || undefined,
@@ -436,7 +436,7 @@ export function useTestDriveMutations() {
       if (td?.car_id) {
         queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(td.car_id) });
         queryClient.invalidateQueries({
-          queryKey: queryKeys.activeTestDriveForCar(td.car_id),
+          queryKey: queryKeys.activeTestDriveForCarPrefix(td.car_id),
         });
       }
     },
@@ -472,7 +472,7 @@ export function useTestDriveMutations() {
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       queryClient.invalidateQueries({ queryKey: queryKeys.upcomingTestDrivesPrefix });
       queryClient.invalidateQueries({
-        queryKey: queryKeys.activeTestDriveForCar(input.car_id),
+        queryKey: queryKeys.activeTestDriveForCarPrefix(input.car_id),
       });
       queryClient.invalidateQueries({ queryKey: queryKeys.testDrivesByCar(input.car_id) });
 
@@ -533,7 +533,7 @@ export function useTestDriveMutations() {
       toast.success('Test drive șters');
       if (profile) {
         await logActivity({
-          actionType: 'test_drive_deleted',
+          actionType: 'deleted',
           entityType: 'test_drive',
           entityId: id,
           customerId: data?.customer_id || undefined,
@@ -547,7 +547,7 @@ export function useTestDriveMutations() {
         if (data?.car_id) {
           queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(data.car_id) });
           queryClient.invalidateQueries({
-            queryKey: queryKeys.activeTestDriveForCar(data.car_id),
+            queryKey: queryKeys.activeTestDriveForCarPrefix(data.car_id),
           });
         }
       }

@@ -16,13 +16,16 @@ import {
   Info,
   Loader2,
   MessageSquare,
+  Paperclip,
   Pencil,
   Phone,
   Plus,
   RefreshCw,
+  Route,
   ThumbsDown,
   ThumbsUp,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -116,6 +119,29 @@ const STATUS_OPTIONS: StatusOption[] = [
     triggerClass: 'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200',
   },
 ];
+
+// Action-based icon mapping for TD activity feed. Canonical action_types are
+// produced by `useTestDriveMutations`, `useTestDriveNotes`, `useTestDriveExtras`
+// and the incident hook. Every surface uses this config so rows are visually
+// distinguishable (INV-42 + INV-41).
+const TEST_DRIVE_ACTION_CONFIG: Record<string, { icon: typeof Route; bg: string }> = {
+  created: { icon: FileText, bg: 'bg-emerald-500' },
+  status_changed: { icon: Route, bg: 'bg-blue-500' },
+  updated: { icon: Pencil, bg: 'bg-amber-500' },
+  km_end_updated: { icon: Gauge, bg: 'bg-amber-500' },
+  interested_toggled: { icon: ThumbsUp, bg: 'bg-purple-500' },
+  deleted: { icon: Trash2, bg: 'bg-red-500' },
+  checklist_updated: { icon: Check, bg: 'bg-teal-500' },
+  customer_feedback_updated: { icon: MessageSquare, bg: 'bg-indigo-500' },
+  note_created: { icon: MessageSquare, bg: 'bg-purple-500' },
+  note_updated: { icon: Pencil, bg: 'bg-purple-500' },
+  note_deleted: { icon: Trash2, bg: 'bg-red-500' },
+  attachment_uploaded: { icon: Upload, bg: 'bg-sky-500' },
+  attachment_deleted: { icon: Paperclip, bg: 'bg-red-500' },
+  incident_reported: { icon: AlertTriangle, bg: 'bg-orange-500' },
+  incident_updated: { icon: AlertTriangle, bg: 'bg-orange-500' },
+  rescheduled: { icon: Calendar, bg: 'bg-blue-500' },
+};
 
 // Client-side state-machine — mirrors DB `_validate_test_drive_status_transition`
 // plus the `scheduled → completed` shortcut that the "Finalizează" primary action
@@ -928,7 +954,12 @@ export default function TestDriveDetailPage() {
         {
           id: 'activitate',
           content: (
-            <ActivityFeed entries={tdActivityEntries} isLoading={tdActivityLoading} hideFilters />
+            <ActivityFeed
+              entries={tdActivityEntries}
+              isLoading={tdActivityLoading}
+              actionConfig={TEST_DRIVE_ACTION_CONFIG}
+              hideFilters
+            />
           ),
         },
         {

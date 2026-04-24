@@ -96,13 +96,16 @@ export function TestDriveEditDialog({ open, onOpenChange, testDrive }: TestDrive
 
     await updateTestDrive.mutateAsync({
       id: testDrive.id,
+      // String fields — empty string is "clear" → null (use `||`).
       car_id: values.car_id || null,
       assigned_agent_id: values.assigned_agent_id || null,
       test_drive_date: values.test_drive_date || null,
       test_drive_route: values.test_drive_route || null,
-      test_drive_duration: values.test_drive_duration || null,
-      test_drive_km_start: values.test_drive_km_start || null,
-      test_drive_km_end: values.test_drive_km_end || null,
+      // Numeric fields — preserve legit 0 (use `??`). Pre-fix `|| null` coerced
+      // a deliberate 0 km_start to null.
+      test_drive_duration: values.test_drive_duration ?? null,
+      test_drive_km_start: values.test_drive_km_start ?? null,
+      test_drive_km_end: values.test_drive_km_end ?? null,
       status: values.status || undefined,
       test_drive_interested: values.test_drive_interested ?? false,
     });

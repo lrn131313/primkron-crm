@@ -7,16 +7,20 @@ import type { TestDrivePageFormValues } from '@/features/test-drive-form/schema'
  */
 function toPayload(values: TestDrivePageFormValues) {
   return {
+    // String fields — empty string should drop to undefined (use `||`).
     customer_id: values.customer_id || undefined,
     car_id: values.car_id || undefined,
     test_drive_date: values.test_drive_date || undefined,
     test_drive_route: values.test_drive_route || undefined,
-    test_drive_duration: values.test_drive_duration || undefined,
-    test_drive_km_start: values.test_drive_km_start || undefined,
-    test_drive_km_end: values.test_drive_km_end || undefined,
     assigned_agent_id: values.assigned_agent_id || undefined,
     status: values.status || undefined,
-    test_drive_interested: values.test_drive_interested || undefined,
+    // Numeric fields — preserve legitimate 0 (use `??`, not `||`).
+    test_drive_duration: values.test_drive_duration ?? undefined,
+    test_drive_km_start: values.test_drive_km_start ?? undefined,
+    test_drive_km_end: values.test_drive_km_end ?? undefined,
+    // Boolean — preserve legitimate `false`. `values.test_drive_interested || undefined`
+    // silently dropped "not interested" on save (use `??`).
+    test_drive_interested: values.test_drive_interested ?? undefined,
   };
 }
 

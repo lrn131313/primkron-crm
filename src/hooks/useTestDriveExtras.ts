@@ -52,7 +52,7 @@ export function useUpdateChecklist() {
       queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
       if (profile) {
         await logActivity({
-          actionType: 'test_drive_checklist_updated',
+          actionType: 'checklist_updated',
           entityType: 'test_drive',
           entityId: variables.id,
           description: 'Checklist actualizat',
@@ -91,7 +91,7 @@ export function useUpdateCustomerFeedback() {
       toast.success('Feedback salvat');
       if (profile) {
         await logActivity({
-          actionType: 'test_drive_customer_feedback_updated',
+          actionType: 'customer_feedback_updated',
           entityType: 'test_drive',
           entityId: variables.id,
           description: 'Feedback client actualizat',
@@ -241,7 +241,7 @@ export function useUploadAttachment() {
       toast.success('Document încărcat');
       if (profile && result) {
         await logActivity({
-          actionType: 'test_drive_attachment_uploaded',
+          actionType: 'attachment_uploaded',
           entityType: 'test_drive',
           entityId: result.contractId,
           description: `Test drive actualizat: document încărcat (${result.fileName})`,
@@ -298,7 +298,7 @@ export function useDeleteAttachment() {
       toast.success('Document șters');
       if (profile && att?.test_drive_id) {
         await logActivity({
-          actionType: 'test_drive_attachment_deleted',
+          actionType: 'attachment_deleted',
           entityType: 'test_drive',
           entityId: att.test_drive_id,
           description: `Test drive actualizat: document șters (${att.file_name})`,

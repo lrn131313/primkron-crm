@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
-import { useAuth } from './useAuth';
 import { queryKeys } from '@/lib/queryKeys';
+import { useAuth } from './useAuth';
 
 export interface TestDriveNote {
   id: string;
@@ -32,7 +32,9 @@ async function touchTestDrive(testDriveId: string) {
 export function useTestDriveNotes(testDriveId: string | null, noteType: 'note' | 'feedback') {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
-  const queryKey = ['test-drive-notes', testDriveId, noteType];
+  // Use canonical factory + append noteType so mutation invalidations that pass
+  // only `testDriveNotes(id)` (2-tuple) still prefix-match this 3-tuple read key.
+  const queryKey = [...queryKeys.testDriveNotes(testDriveId ?? undefined), noteType] as const;
 
   const { data: notes = [], isLoading } = useQuery({
     queryKey,
@@ -163,7 +165,7 @@ export function useTestDriveNotes(testDriveId: string | null, noteType: 'note' |
       if (testDriveId) await touchTestDrive(testDriveId);
       if (profile && testDriveId) {
         await logActivity({
-          actionType: noteType === 'note' ? 'test_drive_note_edited' : 'test_drive_feedback_edited',
+          actionType: noteType === 'note' ? 'note_updated' : 'feedback_updated',
           entityType: 'test_drive',
           entityId: testDriveId,
           description: noteType === 'note' ? 'Notă editată' : 'Feedback editat',
@@ -206,8 +208,7 @@ export function useTestDriveNotes(testDriveId: string | null, noteType: 'note' |
       if (testDriveId) await touchTestDrive(testDriveId);
       if (profile && testDriveId) {
         await logActivity({
-          actionType:
-            noteType === 'note' ? 'test_drive_note_deleted' : 'test_drive_feedback_deleted',
+          actionType: noteType === 'note' ? 'note_deleted' : 'feedback_deleted',
           entityType: 'test_drive',
           entityId: testDriveId,
           description: noteType === 'note' ? 'Notă ștearsă' : 'Feedback șters',

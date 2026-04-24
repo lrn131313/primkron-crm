@@ -1,5 +1,6 @@
 import { FileText, ImagePlus, Loader2 } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -57,6 +58,27 @@ const RESPONSIBLE_LABELS: Record<string, string> = {
   agent: 'Agent',
   third_party: 'Terță parte',
 };
+
+const MAX_FILE_SIZE = 25 * 1024 * 1024;
+const ALLOWED_PHOTO_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.heic']);
+const ALLOWED_DOC_EXTS = new Set(['.pdf', '.jpg', '.jpeg', '.png', '.webp', '.doc', '.docx']);
+
+function filterFiles(raw: File[], allowedExts: Set<string>): File[] {
+  const accepted: File[] = [];
+  for (const file of raw) {
+    const ext = `.${file.name.split('.').pop()?.toLowerCase() ?? ''}`;
+    if (!allowedExts.has(ext)) {
+      toast.error(`${file.name} — tip de fișier neacceptat`);
+      continue;
+    }
+    if (file.size > MAX_FILE_SIZE) {
+      toast.error(`${file.name} depășește limita de 25MB`);
+      continue;
+    }
+    accepted.push(file);
+  }
+  return accepted;
+}
 
 export function IncidentReportDialog({
   open,
@@ -222,8 +244,11 @@ export function IncidentReportDialog({
                     accept="image/*"
                     className="hidden"
                     onChange={(e) => {
-                      const files = e.target.files ? Array.from(e.target.files) : [];
-                      update('photos', [...form.photos, ...files]);
+                      const raw = e.target.files ? Array.from(e.target.files) : [];
+                      const accepted = filterFiles(raw, ALLOWED_PHOTO_EXTS);
+                      if (accepted.length > 0) {
+                        update('photos', [...form.photos, ...accepted]);
+                      }
                       e.target.value = '';
                     }}
                   />
@@ -254,8 +279,11 @@ export function IncidentReportDialog({
                     accept="image/*,.pdf"
                     className="hidden"
                     onChange={(e) => {
-                      const files = e.target.files ? Array.from(e.target.files) : [];
-                      update('documents', [...form.documents, ...files]);
+                      const raw = e.target.files ? Array.from(e.target.files) : [];
+                      const accepted = filterFiles(raw, ALLOWED_DOC_EXTS);
+                      if (accepted.length > 0) {
+                        update('documents', [...form.documents, ...accepted]);
+                      }
                       e.target.value = '';
                     }}
                   />
