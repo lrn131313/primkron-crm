@@ -1,8 +1,5 @@
-import { Search, User } from 'lucide-react';
+import { Filter, Search, User } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { useWhatsAppConversations } from '@/hooks/whatsapp';
 import { cn } from '@/lib/utils';
 import { formatForDisplay } from '@/lib/whatsapp/phone';
@@ -13,17 +10,37 @@ interface ConversationListProps {
   onSelect: (conversationId: string) => void;
 }
 
+type FilterKey = 'all' | 'unread' | 'favourites' | 'groups';
+
+const FILTERS: Array<{ key: FilterKey; label: string }> = [
+  { key: 'all', label: 'Toate' },
+  { key: 'unread', label: 'Necitite' },
+  { key: 'favourites', label: 'Favorite' },
+  { key: 'groups', label: 'Grupuri' },
+];
+
 const formatRelativeTime = (ts: string) => {
-  const diff = Date.now() - new Date(ts).getTime();
-  const mins = Math.floor(diff / 60_000);
-  if (mins < 1) return 'acum';
-  if (mins < 60) return `${mins}m`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h`;
-  const days = Math.floor(hours / 24);
-  if (days === 1) return 'ieri';
-  if (days < 7) return `${days}z`;
-  return new Date(ts).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' });
+  const now = new Date();
+  const d = new Date(ts);
+  const sameDay =
+    now.getFullYear() === d.getFullYear() &&
+    now.getMonth() === d.getMonth() &&
+    now.getDate() === d.getDate();
+  if (sameDay) {
+    return d.toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' });
+  }
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  const isYesterday =
+    yesterday.getFullYear() === d.getFullYear() &&
+    yesterday.getMonth() === d.getMonth() &&
+    yesterday.getDate() === d.getDate();
+  if (isYesterday) return 'ieri';
+  const diffDays = Math.floor((now.getTime() - d.getTime()) / (24 * 60 * 60 * 1000));
+  if (diffDays < 7) {
+    return d.toLocaleDateString('ro-RO', { weekday: 'short' });
+  }
+  return d.toLocaleDateString('ro-RO', { day: '2-digit', month: '2-digit', year: '2-digit' });
 };
 
 export const ConversationList = ({
@@ -32,83 +49,128 @@ export const ConversationList = ({
   onSelect,
 }: ConversationListProps) => {
   const [search, setSearch] = useState('');
+  const [activeFilter, setActiveFilter] = useState<FilterKey>('all');
   const { data: conversations = [], isLoading } = useWhatsAppConversations(phoneNumberId);
 
   const filtered = useMemo(() => {
+    let list = conversations;
+    if (activeFilter === 'unread') list = list.filter((c) => c.unread_count > 0);
+    // Phase 1: favourites + groups are placeholders — no data source yet
     const q = search.trim().toLowerCase();
-    if (!q) return conversations;
-    return conversations.filter((c) => {
-      const name = c.customer_display_name?.toLowerCase() ?? '';
-      const phone = c.customer_phone_e164.toLowerCase();
-      const preview = c.last_message_preview?.toLowerCase() ?? '';
-      return name.includes(q) || phone.includes(q) || preview.includes(q);
-    });
-  }, [conversations, search]);
+    if (q) {
+      list = list.filter((c) => {
+        const name = c.customer_display_name?.toLowerCase() ?? '';
+        const phone = c.customer_phone_e164.toLowerCase();
+        const preview = c.last_message_preview?.toLowerCase() ?? '';
+        return name.includes(q) || phone.includes(q) || preview.includes(q);
+      });
+    }
+    return list;
+  }, [conversations, search, activeFilter]);
 
   return (
-    <div className="flex h-full flex-col border-r bg-background">
-      <div className="border-b p-3">
-        <div className="relative">
-          <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            placeholder="Caută conversație"
+    <div className="flex h-full flex-col" style={{ background: 'var(--wa-panel-bg)' }}>
+      {/* Search + filters */}
+      <div className="px-3 pb-1.5 pt-2.5">
+        <div className="wa-search">
+          <Search size={16} strokeWidth={2} />
+          <input
+            type="text"
+            placeholder="Caută sau începe o conversație"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="h-9 pl-8"
           />
+          <Filter size={16} strokeWidth={2} style={{ color: 'var(--wa-text-tertiary)' }} />
         </div>
       </div>
 
-      <ScrollArea className="flex-1">
+      <div className="flex gap-2 px-3 pb-2.5 pt-0.5">
+        {FILTERS.map((f) => (
+          <button
+            key={f.key}
+            type="button"
+            onClick={() => setActiveFilter(f.key)}
+            className={cn('wa-filter-chip', activeFilter === f.key && 'wa-filter-chip--active')}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      {/* List */}
+      <div className="wa-scroll flex-1 overflow-y-auto">
         {isLoading ? (
-          <div className="p-4 text-center text-sm text-muted-foreground">Se încarcă...</div>
+          <div
+            className="px-4 py-6 text-center text-[13.5px]"
+            style={{ color: 'var(--wa-text-secondary)' }}
+          >
+            Se încarcă...
+          </div>
         ) : filtered.length === 0 ? (
-          <div className="p-8 text-center text-sm text-muted-foreground">
-            {search ? 'Nicio conversație găsită' : 'Nicio conversație încă'}
+          <div
+            className="px-4 py-10 text-center text-[13.5px]"
+            style={{ color: 'var(--wa-text-secondary)' }}
+          >
+            {search || activeFilter !== 'all'
+              ? 'Nicio conversație găsită'
+              : 'Nicio conversație încă'}
           </div>
         ) : (
-          <div className="divide-y">
-            {filtered.map((conv) => {
-              const isActive = conv.id === activeConversationId;
-              const title =
-                conv.customer_display_name ?? formatForDisplay(conv.customer_phone_e164);
-              return (
-                <button
-                  type="button"
-                  key={conv.id}
-                  onClick={() => onSelect(conv.id)}
-                  className={cn(
-                    'flex w-full items-start gap-3 px-3 py-3 text-left transition-colors hover:bg-muted/50',
-                    isActive && 'bg-muted'
-                  )}
-                >
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
-                    <User className="h-4 w-4" />
-                  </div>
-                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-sm font-semibold">{title}</span>
-                      <span className="shrink-0 text-[10px] text-muted-foreground">
-                        {formatRelativeTime(conv.last_message_at)}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-xs text-muted-foreground">
-                        {conv.last_message_preview ?? '—'}
-                      </span>
-                      {conv.unread_count > 0 && (
-                        <Badge className="h-5 min-w-5 shrink-0 rounded-full bg-emerald-500 px-1.5 text-[10px] text-white hover:bg-emerald-500">
-                          {conv.unread_count}
-                        </Badge>
+          filtered.map((conv) => {
+            const isActive = conv.id === activeConversationId;
+            const displayName =
+              conv.customer_display_name ?? formatForDisplay(conv.customer_phone_e164);
+            return (
+              <button
+                key={conv.id}
+                type="button"
+                onClick={() => onSelect(conv.id)}
+                className={cn(
+                  'wa-conv-row relative w-full text-left',
+                  isActive && 'wa-conv-row--active'
+                )}
+              >
+                <div className="wa-avatar">
+                  <User size={22} strokeWidth={1.75} style={{ color: '#fff' }} />
+                </div>
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span
+                      className="truncate text-[15px] font-normal leading-tight"
+                      style={{ color: 'var(--wa-text-primary)' }}
+                    >
+                      {displayName}
+                    </span>
+                    <span
+                      className={cn(
+                        'shrink-0 text-[11.5px] leading-none',
+                        conv.unread_count > 0 ? 'font-semibold' : 'font-normal'
                       )}
-                    </div>
+                      style={{
+                        color:
+                          conv.unread_count > 0 ? 'var(--wa-accent)' : 'var(--wa-text-secondary)',
+                      }}
+                    >
+                      {formatRelativeTime(conv.last_message_at)}
+                    </span>
                   </div>
-                </button>
-              );
-            })}
-          </div>
+                  <div className="mt-1 flex items-center justify-between gap-2">
+                    <span
+                      className="truncate text-[13.5px] leading-tight"
+                      style={{ color: 'var(--wa-text-secondary)' }}
+                    >
+                      {conv.last_message_preview ?? ''}
+                    </span>
+                    {conv.unread_count > 0 && (
+                      <span className="wa-unread-badge shrink-0">{conv.unread_count}</span>
+                    )}
+                  </div>
+                </div>
+              </button>
+            );
+          })
         )}
-      </ScrollArea>
+      </div>
     </div>
   );
 };

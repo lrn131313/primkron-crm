@@ -1,10 +1,8 @@
-import { Loader2, Phone, User } from 'lucide-react';
+import { Loader2, MoreVertical, Search, User } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Separator } from '@/components/ui/separator';
 import { useWhatsAppMessageMutations, useWhatsAppMessages } from '@/hooks/whatsapp';
+import { cn } from '@/lib/utils';
 import type { WhatsAppMessageRow } from '@/types/whatsapp';
 import { ServiceWindowBadge } from './ServiceWindowBadge';
 import { WhatsAppMessageBubble } from './WhatsAppMessageBubble';
@@ -74,14 +72,18 @@ export const WhatsAppChatPanel = ({
     if (hasUnread && !markRead.isPending) {
       markRead.mutate({ conversationId });
     }
-    // Only depend on conversationId + message length signature to avoid loops
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [conversationId, messages.length]);
+  }, [conversationId, messages.length, markRead]);
 
   if (!conversationId) {
     return (
-      <div className="flex flex-1 items-center justify-center bg-muted/30 text-sm text-muted-foreground">
-        Selectează o conversație
+      <div
+        className="wa-chat-bg flex flex-1 items-center justify-center"
+        style={{ color: 'var(--wa-text-secondary)' }}
+      >
+        <div className="text-center">
+          <div className="text-[32px] font-light">WhatsApp Web</div>
+          <div className="mt-2 text-[14px]">Selectează o conversație pentru a începe</div>
+        </div>
       </div>
     );
   }
@@ -89,49 +91,76 @@ export const WhatsAppChatPanel = ({
   return (
     <div className="flex h-full flex-1 flex-col">
       {/* Header */}
-      <div className="flex items-center justify-between gap-3 border-b bg-background px-4 py-3">
+      <div
+        className="flex items-center justify-between gap-3 px-4 py-2"
+        style={{ background: 'var(--wa-panel-header-bg)', height: 59, minHeight: 59 }}
+      >
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
-            <User className="h-4 w-4" />
+          <div className="wa-avatar wa-avatar-sm">
+            <User size={20} strokeWidth={1.75} style={{ color: '#fff' }} />
           </div>
           <div className="min-w-0">
-            <div className="truncate text-sm font-semibold">{title}</div>
-            <div className="flex items-center gap-1 text-xs text-muted-foreground">
-              <Phone className="h-3 w-3" />
+            <div
+              className="truncate text-[15px] font-medium leading-tight"
+              style={{ color: 'var(--wa-text-primary)' }}
+            >
+              {title}
+            </div>
+            <div
+              className="truncate text-[12.5px] leading-tight"
+              style={{ color: 'var(--wa-text-secondary)' }}
+            >
               {phoneDisplay}
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
           <ServiceWindowBadge windowExpiresAt={windowExpiresAt} />
           {customerId && (
-            <Button asChild variant="outline" size="sm">
-              <Link to={`/clienti/${customerId}`}>Vezi client</Link>
-            </Button>
+            <Link
+              to={`/clienti/${customerId}`}
+              className="ml-2 rounded-md border px-2.5 py-1 text-[12.5px]"
+              style={{
+                borderColor: 'var(--wa-divider)',
+                color: 'var(--wa-text-primary)',
+                background: '#fff',
+              }}
+            >
+              Vezi client
+            </Link>
           )}
+          <button type="button" className="wa-icon-btn" aria-label="Caută">
+            <Search size={20} strokeWidth={2} />
+          </button>
+          <button type="button" className="wa-icon-btn" aria-label="Mai multe">
+            <MoreVertical size={20} strokeWidth={2} />
+          </button>
         </div>
       </div>
 
       {/* Messages */}
-      <ScrollArea className="flex-1 bg-muted/10 px-4 py-3">
+      <div className={cn('wa-chat-bg wa-scroll flex-1 overflow-y-auto py-3')}>
         {isLoading ? (
           <div className="flex justify-center py-8">
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            <Loader2
+              className="animate-spin"
+              size={24}
+              style={{ color: 'var(--wa-text-secondary)' }}
+            />
           </div>
         ) : messages.length === 0 ? (
-          <div className="py-8 text-center text-sm text-muted-foreground">
-            Niciun mesaj în conversație
+          <div
+            className="py-8 text-center text-[13.5px]"
+            style={{ color: 'var(--wa-text-secondary)' }}
+          >
+            Niciun mesaj în conversație încă
           </div>
         ) : (
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1">
             {grouped.map((group) => (
-              <div key={group.label} className="flex flex-col gap-2">
-                <div className="my-2 flex items-center gap-2">
-                  <Separator className="flex-1" />
-                  <span className="rounded-full bg-background px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                    {group.label}
-                  </span>
-                  <Separator className="flex-1" />
+              <div key={group.label} className="flex flex-col gap-0.5">
+                <div className="my-2 flex justify-center">
+                  <span className="wa-date-pill">{group.label}</span>
                 </div>
                 {group.messages.map((msg) => (
                   <WhatsAppMessageBubble key={msg.id} message={msg} />
@@ -140,7 +169,7 @@ export const WhatsAppChatPanel = ({
             ))}
           </div>
         )}
-      </ScrollArea>
+      </div>
 
       <WhatsAppMessageInput
         conversationId={conversationId}

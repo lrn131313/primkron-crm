@@ -1,9 +1,6 @@
-import { Loader2, Send } from 'lucide-react';
+import { Loader2, Mic, Paperclip, Send, Smile } from 'lucide-react';
 import { type KeyboardEvent, useRef, useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
 import { useWhatsAppMessageMutations } from '@/hooks/whatsapp';
-import { cn } from '@/lib/utils';
 import { TemplatePicker } from './TemplatePicker';
 
 interface WhatsAppMessageInputProps {
@@ -21,9 +18,11 @@ export const WhatsAppMessageInput = ({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { sendText, sendTemplate } = useWhatsAppMessageMutations();
 
+  const canSendText = windowOpen && text.trim().length > 0 && !sendText.isPending;
+
   const handleSendText = async () => {
+    if (!canSendText) return;
     const trimmed = text.trim();
-    if (!trimmed || sendText.isPending) return;
     await sendText.mutateAsync({ conversationId, body: trimmed });
     setText('');
     textareaRef.current?.focus();
@@ -54,43 +53,64 @@ export const WhatsAppMessageInput = ({
   };
 
   return (
-    <div className="border-t bg-background px-3 py-2">
-      {!windowOpen && (
-        <div className="mb-2 rounded-md bg-muted px-3 py-1.5 text-xs text-muted-foreground">
-          Fereastra de 24h a expirat. Trimite un template pentru a relua conversația.
-        </div>
-      )}
-      <div className="flex items-end gap-2">
-        <TemplatePicker
-          accountId={accountId}
-          onSend={handleSendTemplate}
-          disabled={sendTemplate.isPending}
-        />
-        <Textarea
+    <div className="wa-input-dock">
+      <button type="button" className="wa-icon-btn" aria-label="Emoji">
+        <Smile size={24} strokeWidth={1.75} />
+      </button>
+      <button
+        type="button"
+        className="wa-icon-btn"
+        aria-label="Atașează"
+        title="Atașamente — disponibil în versiunea următoare"
+      >
+        <Paperclip size={22} strokeWidth={1.75} />
+      </button>
+
+      <div className="wa-input-pill">
+        <textarea
           ref={textareaRef}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder={windowOpen ? 'Scrie un mesaj...' : 'Trimite un template'}
+          placeholder={
+            windowOpen ? 'Scrie un mesaj' : 'Fereastra de 24h a expirat — trimite un template'
+          }
           disabled={!windowOpen || sendText.isPending}
           rows={1}
-          className={cn('min-h-[36px] resize-none', 'max-h-32 overflow-y-auto')}
         />
-        <Button
+      </div>
+
+      {canSendText ? (
+        <button
           type="button"
-          size="icon"
           onClick={handleSendText}
-          disabled={!windowOpen || !text.trim() || sendText.isPending}
-          className="h-9 w-9 shrink-0 bg-emerald-500 hover:bg-emerald-600"
+          className="wa-icon-btn wa-send-btn"
           aria-label="Trimite"
         >
           {sendText.isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loader2 size={22} className="animate-spin" />
           ) : (
-            <Send className="h-4 w-4" />
+            <Send size={22} strokeWidth={2} />
           )}
-        </Button>
-      </div>
+        </button>
+      ) : (
+        <div className="flex items-center">
+          <TemplatePicker
+            accountId={accountId}
+            onSend={handleSendTemplate}
+            disabled={sendTemplate.isPending}
+            triggerVariant="outline"
+          />
+          <button
+            type="button"
+            className="wa-icon-btn"
+            aria-label="Voce"
+            title="Mesaj vocal — disponibil în versiunea următoare"
+          >
+            <Mic size={22} strokeWidth={1.75} />
+          </button>
+        </div>
+      )}
     </div>
   );
 };

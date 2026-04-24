@@ -127,37 +127,30 @@ export const useWhatsAppMessageMutations = () => {
       const trimmed = body.trim();
       if (!trimmed) throw new Error('Mesajul este gol');
 
-      // Phase 1: direct insert with status='sent'. Phase 2: call whatsapp-send edge fn.
-      const { data, error } = await supabase
-        .from('whatsapp_messages')
-        .insert({
+      // Call whatsapp-send edge function — it handles Meta Graph API call,
+      // DB insert, conversation preview update, and audit log atomically.
+      const { data, error } = await supabase.functions.invoke('whatsapp-send', {
+        body: {
           conversation_id: conversationId,
-          direction: 'out',
           type: 'text',
           body_text: trimmed,
-          status: 'sent',
-          status_rank: WHATSAPP_STATUS_RANK.sent,
-          sent_at: new Date().toISOString(),
-          timestamp: new Date().toISOString(),
-          sender_agent_id: profile.id,
-        })
-        .select()
-        .single();
+        },
+      });
 
       if (error) throw error;
+      if (data?.error) {
+        throw new Error(data.message || data.error);
+      }
 
-      // Phase 1: bump the conversation's last_message_preview server-side too
+      const message = data?.message as WhatsAppMessageRow | undefined;
+      if (!message) throw new Error('Răspuns invalid de la serviciul de trimitere.');
+
+      // Activity log on customer detail (INV-41) — fire-and-forget
       const { data: conv } = await supabase
         .from('whatsapp_conversations')
-        .update({
-          last_message_at: new Date().toISOString(),
-          last_message_preview: trimmed,
-        })
-        .eq('id', conversationId)
         .select('customer_id')
-        .single();
-
-      // Activity log entry — appears on customer detail page (INV-41)
+        .eq('id', conversationId)
+        .maybeSingle();
       if (conv?.customer_id) {
         await logActivity({
           actionType: 'whatsapp_message_sent',
@@ -169,7 +162,7 @@ export const useWhatsAppMessageMutations = () => {
         });
       }
 
-      return data as WhatsAppMessageRow;
+      return message;
     },
     onMutate: async ({ conversationId, body }): Promise<MessageMutationContext> => {
       await queryClient.cancelQueries({
@@ -225,36 +218,29 @@ export const useWhatsAppMessageMutations = () => {
     }: SendTemplateVars) => {
       if (!profile?.id) throw new Error('Utilizator neautentificat');
 
-      const { data, error } = await supabase
-        .from('whatsapp_messages')
-        .insert({
+      const { data, error } = await supabase.functions.invoke('whatsapp-send', {
+        body: {
           conversation_id: conversationId,
-          direction: 'out',
           type: 'template',
-          body_text: renderedBody,
           template_name: templateName,
           template_language: templateLanguage,
-          status: 'sent',
-          status_rank: WHATSAPP_STATUS_RANK.sent,
-          sent_at: new Date().toISOString(),
-          timestamp: new Date().toISOString(),
-          sender_agent_id: profile.id,
-        })
-        .select()
-        .single();
+          rendered_body: renderedBody,
+        },
+      });
 
       if (error) throw error;
+      if (data?.error) {
+        throw new Error(data.message || data.error);
+      }
+
+      const message = data?.message as WhatsAppMessageRow | undefined;
+      if (!message) throw new Error('Răspuns invalid de la serviciul de trimitere.');
 
       const { data: conv } = await supabase
         .from('whatsapp_conversations')
-        .update({
-          last_message_at: new Date().toISOString(),
-          last_message_preview: renderedBody,
-        })
-        .eq('id', conversationId)
         .select('customer_id')
-        .single();
-
+        .eq('id', conversationId)
+        .maybeSingle();
       if (conv?.customer_id) {
         await logActivity({
           actionType: 'whatsapp_message_sent',
@@ -271,7 +257,7 @@ export const useWhatsAppMessageMutations = () => {
         });
       }
 
-      return data as WhatsAppMessageRow;
+      return message;
     },
     onMutate: async ({
       conversationId,

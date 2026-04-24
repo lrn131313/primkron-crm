@@ -33,13 +33,42 @@ const MEDIA_LABEL: Partial<Record<WhatsAppMessageRow['type'], string>> = {
   sticker: 'Sticker',
 };
 
-const StatusIcon = ({ status }: { status: WhatsAppMessageRow['status'] }) => {
-  if (status === 'pending') return <Clock className="h-3.5 w-3.5 text-muted-foreground/70" />;
-  if (status === 'sent') return <Check className="h-3.5 w-3.5 text-muted-foreground/70" />;
-  if (status === 'delivered')
-    return <CheckCheck className="h-3.5 w-3.5 text-muted-foreground/70" />;
-  if (status === 'read') return <CheckCheck className="h-3.5 w-3.5 text-sky-500" />;
-  if (status === 'failed') return <AlertCircle className="h-3.5 w-3.5 text-destructive" />;
+const Ticks = ({ status }: { status: WhatsAppMessageRow['status'] }) => {
+  if (status === 'pending') {
+    return (
+      <span className="wa-ticks">
+        <Clock size={14} strokeWidth={1.75} />
+      </span>
+    );
+  }
+  if (status === 'sent') {
+    return (
+      <span className="wa-ticks">
+        <Check size={16} strokeWidth={2} />
+      </span>
+    );
+  }
+  if (status === 'delivered') {
+    return (
+      <span className="wa-ticks">
+        <CheckCheck size={16} strokeWidth={2} />
+      </span>
+    );
+  }
+  if (status === 'read') {
+    return (
+      <span className="wa-ticks wa-ticks-read">
+        <CheckCheck size={16} strokeWidth={2} />
+      </span>
+    );
+  }
+  if (status === 'failed') {
+    return (
+      <span className="wa-ticks" style={{ color: '#e53935' }}>
+        <AlertCircle size={14} strokeWidth={2} />
+      </span>
+    );
+  }
   return null;
 };
 
@@ -50,40 +79,34 @@ const formatTime = (ts: string | null) => {
 };
 
 export const WhatsAppMessageBubble = ({ message }: WhatsAppMessageBubbleProps) => {
-  const isOutbound = message.direction === 'out';
+  const isOut = message.direction === 'out';
   const MediaIcon = MEDIA_ICON[message.type];
   const mediaLabel = MEDIA_LABEL[message.type];
 
   return (
-    <div className={cn('flex w-full', isOutbound ? 'justify-end' : 'justify-start')}>
-      <div
-        className={cn(
-          'max-w-[70%] rounded-2xl px-3 py-2 text-sm shadow-sm',
-          isOutbound
-            ? 'rounded-tr-sm bg-emerald-500 text-white dark:bg-emerald-600'
-            : 'rounded-tl-sm bg-card text-foreground border border-border'
-        )}
-      >
+    <div className={cn('flex w-full px-[5%] py-0.5', isOut ? 'justify-end' : 'justify-start')}>
+      <div className={cn('wa-bubble', isOut ? 'wa-bubble-out' : 'wa-bubble-in')}>
         {message.type === 'template' && (
           <div
-            className={cn(
-              'mb-1 text-[10px] font-semibold uppercase tracking-wider',
-              isOutbound ? 'text-emerald-100/80' : 'text-muted-foreground'
-            )}
+            className="mb-1 text-[10.5px] font-medium uppercase tracking-wide"
+            style={{ color: 'var(--wa-text-secondary)' }}
           >
             Template
           </div>
         )}
 
         {MediaIcon && mediaLabel && (
-          <div className="mb-1 flex items-center gap-1.5 text-xs opacity-90">
-            <MediaIcon className="h-3.5 w-3.5" />
-            <span>{mediaLabel}</span>
+          <div
+            className="mb-1.5 flex items-center gap-2 rounded px-1.5 py-1"
+            style={{ background: 'rgba(17,27,33,0.05)' }}
+          >
+            <MediaIcon size={18} style={{ color: 'var(--wa-text-secondary)' }} />
+            <span className="text-[13.5px]">{mediaLabel}</span>
           </div>
         )}
 
         {message.body_text && (
-          <p className="whitespace-pre-wrap break-words">{message.body_text}</p>
+          <p className="whitespace-pre-wrap break-words leading-[19px]">{message.body_text}</p>
         )}
 
         {message.type === 'reaction' && message.reaction_emoji && (
@@ -91,13 +114,11 @@ export const WhatsAppMessageBubble = ({ message }: WhatsAppMessageBubbleProps) =
         )}
 
         <div
-          className={cn(
-            'mt-0.5 flex items-center justify-end gap-1 text-[10px]',
-            isOutbound ? 'text-emerald-100/80' : 'text-muted-foreground'
-          )}
+          className="mt-0.5 flex items-center justify-end gap-0.5 text-[11px] leading-none"
+          style={{ color: 'var(--wa-text-secondary)' }}
         >
-          <span>{formatTime(message.timestamp)}</span>
-          {isOutbound && <StatusIcon status={message.status} />}
+          <span className="whitespace-nowrap">{formatTime(message.timestamp)}</span>
+          {isOut && <Ticks status={message.status} />}
         </div>
       </div>
     </div>

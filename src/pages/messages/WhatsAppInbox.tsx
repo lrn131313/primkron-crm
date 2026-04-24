@@ -1,5 +1,6 @@
 import { Loader2, MessageSquareWarning } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import '@/components/whatsapp/whatsapp-theme.css';
 import { ConversationList } from '@/components/whatsapp/ConversationList';
 import { PhoneNumberSwitcher } from '@/components/whatsapp/PhoneNumberSwitcher';
 import { WhatsAppChatPanel } from '@/components/whatsapp/WhatsAppChatPanel';
@@ -69,9 +70,12 @@ export const WhatsAppInbox = () => {
     : '';
 
   return (
-    <div className="flex h-[calc(100vh-10rem)] flex-col gap-3">
+    <div className="wa-app flex h-[calc(100vh-8rem)] flex-col">
       {numbers.length > 1 && (
-        <div className="flex items-center gap-2">
+        <div
+          className="flex items-center gap-2 px-3 py-2"
+          style={{ background: 'var(--wa-panel-header-bg)' }}
+        >
           <PhoneNumberSwitcher
             numbers={numbers}
             value={activePhoneNumberId}
@@ -82,8 +86,14 @@ export const WhatsAppInbox = () => {
           />
         </div>
       )}
-      <div className="flex flex-1 overflow-hidden rounded-md border bg-background">
-        <div className="w-[320px] shrink-0">
+      <div
+        className="flex flex-1 overflow-hidden"
+        style={{
+          background: 'var(--wa-panel-bg)',
+          boxShadow: 'var(--wa-shadow-panel)',
+        }}
+      >
+        <div className="w-[410px] shrink-0" style={{ borderRight: '1px solid var(--wa-divider)' }}>
           <ConversationList
             phoneNumberId={activePhoneNumberId}
             activeConversationId={activeConversationId}
