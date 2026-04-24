@@ -49,10 +49,11 @@ const CarEditPage = () => {
           try {
             const primaryImageUrl = await imageHook.uploadImages(id);
             if (primaryImageUrl) {
-              await supabase
+              const { error: dbError } = await supabase
                 .from('cars')
                 .update({ primary_image_url: primaryImageUrl })
                 .eq('id', id);
+              if (dbError) throw dbError;
               queryClient.invalidateQueries({ queryKey: queryKeys.cars });
             }
           } catch (error) {
