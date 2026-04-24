@@ -6,6 +6,7 @@ import {
   Briefcase,
   Calendar,
   Check,
+  ChevronDown,
   Clock,
   ExternalLink,
   FileText,
@@ -90,6 +91,7 @@ import {
 import { useTestDriveIncident } from '@/hooks/useTestDriveIncident';
 import { type TestDriveNote, useTestDriveNotes } from '@/hooks/useTestDriveNotes';
 import { supabase } from '@/integrations/supabase/client';
+import { cn } from '@/lib/utils';
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
@@ -217,6 +219,23 @@ export default function TestDriveDetailPage() {
   const [noteInputFocused, setNoteInputFocused] = useState(false);
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [editingNoteContent, setEditingNoteContent] = useState('');
+  const [infoDetailsExpanded, setInfoDetailsExpanded] = useState(() => {
+    try {
+      const saved = localStorage.getItem(`crm:td_details_expanded:${id}`);
+      return saved !== null ? saved === 'true' : true;
+    } catch {
+      return true;
+    }
+  });
+  const toggleInfoDetails = () => {
+    const next = !infoDetailsExpanded;
+    setInfoDetailsExpanded(next);
+    try {
+      localStorage.setItem(`crm:td_details_expanded:${id}`, String(next));
+    } catch {
+      /* ignore */
+    }
+  };
 
   // ── Action handlers ──────────────────────────────────────────────────────────
 
@@ -522,153 +541,171 @@ export default function TestDriveDetailPage() {
                         <Info className="h-4 w-4 text-primary" />
                         Detalii Test Drive
                       </h3>
+                      <button
+                        type="button"
+                        onClick={toggleInfoDetails}
+                        className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                      >
+                        {infoDetailsExpanded ? 'Ascunde Detalii' : 'Arată Detalii'}
+                        <ChevronDown
+                          className={cn(
+                            'h-3 w-3 transition-transform duration-200',
+                            infoDetailsExpanded && 'rotate-180'
+                          )}
+                        />
+                      </button>
                     </div>
 
-                    <FieldGrid
-                      title="Client"
-                      bare
-                      collapsible
-                      defaultExpanded
-                      storageKey={`crm:td_section_client:${td.id}`}
-                      fields={[
-                        {
-                          label: 'Nume',
-                          value: customerName || null,
-                          href: td.customer ? `/clienti/${td.customer.id}` : undefined,
-                          hrefTarget: '_self',
-                        },
-                        {
-                          label: 'Tip',
-                          value: td.customer?.customer_type
-                            ? td.customer.customer_type === 'business'
-                              ? 'Persoană Juridică'
-                              : 'Persoană Fizică'
-                            : null,
-                        },
-                        ...(td.customer?.customer_type === 'business'
-                          ? [
-                              {
-                                label: 'CUI',
-                                value: td.customer.cui,
-                                copyable: true,
-                              },
-                              {
-                                label: 'Reprezentant',
-                                value:
-                                  td.customer.representative_first_name ||
-                                  td.customer.representative_last_name
-                                    ? `${td.customer.representative_first_name || ''} ${td.customer.representative_last_name || ''}`.trim()
-                                    : null,
-                              },
-                            ]
-                          : [
-                              {
-                                label: 'CNP',
-                                value: td.customer?.cnp,
-                                copyable: true,
-                              },
-                            ]),
-                        {
-                          label: 'Telefon',
-                          value: td.customer?.phone,
-                          copyable: true,
-                          linkType: 'phone',
-                        },
-                        {
-                          label: 'Email',
-                          value: td.customer?.email,
-                          copyable: true,
-                          linkType: 'email',
-                        },
-                        { label: 'Oraș', value: td.customer?.city },
-                        { label: 'Județ', value: td.customer?.county },
-                      ]}
-                    />
+                    <div
+                      className="grid overflow-hidden transition-[grid-template-rows] duration-300 ease-in-out"
+                      style={{ gridTemplateRows: infoDetailsExpanded ? '1fr' : '0fr' }}
+                    >
+                      <div className="min-h-0 overflow-hidden">
+                        <FieldGrid
+                          title="Client"
+                          bare
+                          collapsible
+                          defaultExpanded
+                          storageKey={`crm:td_section_client:${td.id}`}
+                          fields={[
+                            {
+                              label: 'Nume',
+                              value: customerName || null,
+                              href: td.customer ? `/clienti/${td.customer.id}` : undefined,
+                            },
+                            {
+                              label: 'Tip',
+                              value: td.customer?.customer_type
+                                ? td.customer.customer_type === 'business'
+                                  ? 'Persoană Juridică'
+                                  : 'Persoană Fizică'
+                                : null,
+                            },
+                            ...(td.customer?.customer_type === 'business'
+                              ? [
+                                  {
+                                    label: 'CUI',
+                                    value: td.customer.cui,
+                                    copyable: true,
+                                  },
+                                  {
+                                    label: 'Reprezentant',
+                                    value:
+                                      td.customer.representative_first_name ||
+                                      td.customer.representative_last_name
+                                        ? `${td.customer.representative_first_name || ''} ${td.customer.representative_last_name || ''}`.trim()
+                                        : null,
+                                  },
+                                ]
+                              : [
+                                  {
+                                    label: 'CNP',
+                                    value: td.customer?.cnp,
+                                    copyable: true,
+                                  },
+                                ]),
+                            {
+                              label: 'Telefon',
+                              value: td.customer?.phone,
+                              copyable: true,
+                              linkType: 'phone',
+                            },
+                            {
+                              label: 'Email',
+                              value: td.customer?.email,
+                              copyable: true,
+                              linkType: 'email',
+                            },
+                            { label: 'Oraș', value: td.customer?.city },
+                            { label: 'Județ', value: td.customer?.county },
+                          ]}
+                        />
 
-                    <FieldGrid
-                      title="Mașină"
-                      bare
-                      collapsible
-                      defaultExpanded
-                      storageKey={`crm:td_section_car:${td.id}`}
-                      fields={[
-                        {
-                          label: 'Mașină',
-                          value: carLabel || null,
-                          href: td.car ? `/masini/${td.car.id}` : undefined,
-                          hrefTarget: '_self',
-                        },
-                        { label: 'VIN', value: td.car?.vin, copyable: true },
-                        {
-                          label: 'Nr. Stoc',
-                          value: td.car?.stock_number,
-                          copyable: true,
-                        },
-                        {
-                          label: 'Nr. Înmatriculare',
-                          value: td.car?.registration_number,
-                          copyable: true,
-                        },
-                        {
-                          label: 'Kilometraj',
-                          value:
-                            td.car?.mileage != null
-                              ? `${td.car.mileage.toLocaleString('ro-RO')} km`
-                              : null,
-                        },
-                        {
-                          label: 'Preț Listat',
-                          value:
-                            td.car?.list_price != null
-                              ? `${td.car.list_price.toLocaleString('ro-RO')} €`
-                              : null,
-                        },
-                      ]}
-                    />
+                        <FieldGrid
+                          title="Mașină"
+                          bare
+                          collapsible
+                          defaultExpanded
+                          storageKey={`crm:td_section_car:${td.id}`}
+                          fields={[
+                            {
+                              label: 'Mașină',
+                              value: carLabel || null,
+                              href: td.car ? `/masini/${td.car.id}` : undefined,
+                            },
+                            { label: 'VIN', value: td.car?.vin, copyable: true },
+                            {
+                              label: 'Nr. Stoc',
+                              value: td.car?.stock_number,
+                              copyable: true,
+                            },
+                            {
+                              label: 'Nr. Înmatriculare',
+                              value: td.car?.registration_number,
+                              copyable: true,
+                            },
+                            {
+                              label: 'Kilometraj',
+                              value:
+                                td.car?.mileage != null
+                                  ? `${td.car.mileage.toLocaleString('ro-RO')} km`
+                                  : null,
+                            },
+                            {
+                              label: 'Preț Listat',
+                              value:
+                                td.car?.list_price != null
+                                  ? `${td.car.list_price.toLocaleString('ro-RO')} €`
+                                  : null,
+                            },
+                          ]}
+                        />
 
-                    <FieldGrid
-                      title="Programare"
-                      bare
-                      collapsible
-                      defaultExpanded
-                      storageKey={`crm:td_section_programare:${td.id}`}
-                      fields={[
-                        {
-                          label: 'Data și Ora',
-                          value: safeFormat(td.test_drive_date, 'dd MMMM yyyy, HH:mm'),
-                        },
-                        { label: 'Rută', value: td.test_drive_route },
-                        {
-                          label: 'Durată',
-                          value: td.test_drive_duration
-                            ? `${td.test_drive_duration} minute${endTime ? ` (sfârșit ~${endTime})` : ''}`
-                            : null,
-                        },
-                        { label: 'Agent', value: agentLabel },
-                        {
-                          label: 'KM Start',
-                          value: kmStart != null ? kmStart.toLocaleString('ro-RO') : null,
-                        },
-                        {
-                          label: 'KM Final',
-                          value: kmEnd != null ? kmEnd.toLocaleString('ro-RO') : null,
-                        },
-                        ...(kmDriven != null
-                          ? [
-                              {
-                                label: 'Distanță',
-                                value: `${kmDriven.toLocaleString('ro-RO')} km`,
-                              },
-                            ]
-                          : []),
-                      ]}
-                    />
+                        <FieldGrid
+                          title="Programare"
+                          bare
+                          collapsible
+                          defaultExpanded
+                          storageKey={`crm:td_section_programare:${td.id}`}
+                          fields={[
+                            {
+                              label: 'Data și Ora',
+                              value: safeFormat(td.test_drive_date, 'dd MMMM yyyy, HH:mm'),
+                            },
+                            { label: 'Rută', value: td.test_drive_route },
+                            {
+                              label: 'Durată',
+                              value: td.test_drive_duration
+                                ? `${td.test_drive_duration} minute${endTime ? ` (sfârșit ~${endTime})` : ''}`
+                                : null,
+                            },
+                            { label: 'Agent', value: agentLabel },
+                            {
+                              label: 'KM Start',
+                              value: kmStart != null ? kmStart.toLocaleString('ro-RO') : null,
+                            },
+                            {
+                              label: 'KM Final',
+                              value: kmEnd != null ? kmEnd.toLocaleString('ro-RO') : null,
+                            },
+                            ...(kmDriven != null
+                              ? [
+                                  {
+                                    label: 'Distanță',
+                                    value: `${kmDriven.toLocaleString('ro-RO')} km`,
+                                  },
+                                ]
+                              : []),
+                          ]}
+                        />
 
-                    {kmError && (
-                      <p className="text-xs text-amber-600 dark:text-amber-400 mt-3 px-2">
-                        KM final este mai mic decât KM start
-                      </p>
-                    )}
+                        {kmError && (
+                          <p className="text-xs text-amber-600 dark:text-amber-400 mt-3 px-3.5">
+                            KM final este mai mic decât KM start
+                          </p>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 </div>
 
