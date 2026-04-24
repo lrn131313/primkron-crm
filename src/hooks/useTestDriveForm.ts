@@ -3,13 +3,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { z } from 'zod';
 
+import { checkOverlap, hasActiveTestDrive } from '@/features/test-drive-form/helpers';
 import {
-  checkOverlap,
-  hasActiveTestDrive,
-  testDriveFormSchema,
-} from '@/components/test-drives/TestDriveFormFields';
+  TEST_DRIVE_FORM_TABS,
+  type TestDriveFormTab,
+  type TestDrivePageFormValues,
+  testDrivePageFormSchema,
+} from '@/features/test-drive-form/schema';
 import {
   type TestDriveDetail,
   useAllTestDrives,
@@ -19,37 +20,17 @@ import {
 } from '@/hooks/useAllTestDrives';
 import { useAuth } from '@/hooks/useAuth';
 
-const pageFormSchema = testDriveFormSchema
-  .extend({
-    customer_id: z.string().min(1, 'Selectează un client'),
-    customer_feedback: z.string().optional(),
-  })
-  .superRefine((data, ctx) => {
-    if (
-      data.test_drive_km_start !== undefined &&
-      data.test_drive_km_end !== undefined &&
-      data.test_drive_km_end < data.test_drive_km_start
-    ) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'KM final trebuie să fie mai mare sau egal cu KM plecare',
-        path: ['test_drive_km_end'],
-      });
-    }
-  });
-
-export type TestDrivePageFormValues = z.infer<typeof pageFormSchema>;
-
-export const TEST_DRIVE_FORM_TABS = ['detalii'] as const;
-export type TestDriveFormTab = (typeof TEST_DRIVE_FORM_TABS)[number];
-
-export const TEST_DRIVE_FORM_STEPS: { value: TestDriveFormTab; label: string; sublabel: string }[] =
-  [
-    { value: 'detalii', label: 'Programare', sublabel: '' },
-  ];
+// Re-export for consumers that imported these from the hook previously.
+export {
+  TEST_DRIVE_FORM_STEPS,
+  TEST_DRIVE_FORM_TABS,
+  type TestDriveFormTab,
+  type TestDrivePageFormValues,
+} from '@/features/test-drive-form/schema';
 
 function getInitialTab(tabParam: string | null): TestDriveFormTab {
-  return tabParam === 'note' ? 'note' : 'detalii';
+  const validTab = TEST_DRIVE_FORM_TABS.find((t) => t === tabParam);
+  return validTab || 'detalii';
 }
 
 function getEditDefaults(testDrive: TestDriveDetail, profileId?: string): TestDrivePageFormValues {
@@ -109,7 +90,7 @@ export function useTestDriveForm() {
   const initialTab = getInitialTab(searchParams.get('tab'));
 
   const form = useForm<TestDrivePageFormValues>({
-    resolver: zodResolver(pageFormSchema),
+    resolver: zodResolver(testDrivePageFormSchema),
     defaultValues: getAddDefaults(profile?.id, fixedCustomerId, fixedCarId),
   });
 

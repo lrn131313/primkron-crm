@@ -2,7 +2,6 @@ import { addMinutes, format } from 'date-fns';
 import { Clock, RefreshCw } from 'lucide-react';
 import { useEffect } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
-import { z } from 'zod';
 import { CarCombobox } from '@/components/cars/CarCombobox';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -16,87 +15,24 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { getAgentLabel } from '@/features/test-drive-form/helpers';
+import type { TestDriveFormValues } from '@/features/test-drive-form/schema';
 import { useAuth } from '@/hooks/useAuth';
 import { useCarById } from '@/hooks/useCars';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
-import { cn } from '@/lib/utils';
 
-// ---------------------------------------------------------------------------
-// Schema & Types
-// ---------------------------------------------------------------------------
-
-export const testDriveFormSchema = z.object({
-  car_id: z.string().min(1, 'Selectează o mașină'),
-  assigned_agent_id: z.string().optional(),
-  test_drive_date: z.string().optional(),
-  test_drive_route: z.string().optional(),
-  test_drive_duration: z.coerce.number().min(0).optional(),
-  test_drive_km_start: z.coerce.number().min(0).optional(),
-  test_drive_km_end: z.coerce.number().min(0).optional(),
-  status: z.string().optional(),
-  test_drive_interested: z.boolean().optional(),
-  notes: z.string().optional(),
-});
-
-export type TestDriveFormValues = z.infer<typeof testDriveFormSchema>;
-
-// ---------------------------------------------------------------------------
-// Helper functions
-// ---------------------------------------------------------------------------
-
-
-export const getAgentLabel = (m: {
-  full_name?: string | null;
-  first_name?: string | null;
-  last_name?: string | null;
-  email: string;
-}) => m.full_name || `${m.first_name || ''} ${m.last_name || ''}`.trim() || m.email;
-
-export const checkOverlap = (
-  allTestDrives: Array<{
-    id?: string;
-    car_id: string | null;
-    status?: string | null;
-    test_drive_date?: string | null;
-    test_drive_duration?: number | null;
-  }>,
-  carId: string,
-  dateStr: string,
-  duration: number,
-  editingTestDriveId?: string
-): boolean => {
-  if (!carId || !dateStr || !duration) return false;
-  const newStart = new Date(dateStr).getTime();
-  if (Number.isNaN(newStart)) return false;
-  const newEnd = addMinutes(new Date(dateStr), duration).getTime();
-
-  return allTestDrives.some((td) => {
-    if (editingTestDriveId && td.id === editingTestDriveId) return false;
-    if (td.car_id !== carId) return false;
-    if (['cancelled', 'no_show'].includes(td.status || '')) return false;
-    if (!td.test_drive_date || !td.test_drive_duration) return false;
-    const existStart = new Date(td.test_drive_date).getTime();
-    const existEnd = addMinutes(new Date(td.test_drive_date), td.test_drive_duration).getTime();
-    return newStart < existEnd && newEnd > existStart;
-  });
-};
-
-export const hasActiveTestDrive = (
-  allTestDrives: Array<{
-    id?: string;
-    car_id: string | null;
-    status?: string | null;
-  }>,
-  carId: string,
-  editingTestDriveId?: string
-): boolean => {
-  return allTestDrives.some(
-    (td) =>
-      td.car_id === carId &&
-      td.status === 'scheduled' &&
-      (!editingTestDriveId || td.id !== editingTestDriveId)
-  );
-};
+export {
+  checkOverlap,
+  getAgentLabel,
+  hasActiveTestDrive,
+} from '@/features/test-drive-form/helpers';
+// Schema + helpers moved to `src/features/test-drive-form/{schema,helpers}.ts`.
+// Re-exports below preserve import compatibility for dialog consumers that
+// still import from this path.
+export {
+  type TestDriveFormValues,
+  testDriveFormSchema,
+} from '@/features/test-drive-form/schema';
 
 // ---------------------------------------------------------------------------
 // Props
@@ -194,7 +130,9 @@ export function TestDriveFormFields({
       if (watchedDuration > maxDur) {
         form.setValue('test_drive_duration', maxDur > 0 ? maxDur : 0);
       }
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   }, [watchedDate, watchedDuration, form]);
 
   return (
@@ -439,19 +377,16 @@ export function TestDriveFormFields({
           render={({ field }) => (
             <FormItem className="flex flex-col">
               <FormLabel className="invisible hidden text-sm sm:block">Interes</FormLabel>
-              <FormControl>
-                <label
-                  className={cn(
-                    'flex h-8 cursor-pointer items-center gap-3 rounded-md border px-3 transition-colors',
-                    field.value
-                      ? 'border-green-500 bg-white shadow-sm dark:border-green-700 dark:bg-background'
-                      : 'border-border/60 bg-white hover:border-green-500 dark:bg-background dark:hover:border-green-700'
-                  )}
-                >
-                  <Checkbox checked={field.value} onCheckedChange={field.onChange} />
-                  <span className="text-sm">Clientul este interesat</span>
-                </label>
-              </FormControl>
+              <label
+                className={`flex items-center gap-3 rounded-md border h-8 px-3 cursor-pointer transition-all ${
+                  field.value
+                    ? 'border-foreground/80 bg-card shadow-sm dark:border-foreground/60'
+                    : 'border-border/60 bg-card hover:border-border hover:bg-muted/20 dark:hover:bg-muted/30'
+                }`}
+              >
+                <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                <span className="text-sm leading-none">Clientul este interesat</span>
+              </label>
               <FormMessage />
             </FormItem>
           )}
