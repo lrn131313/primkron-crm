@@ -1175,7 +1175,7 @@ function NoteCard({
   const wasEdited = updatedTs > createdTs;
 
   return (
-    <div className="group py-3 border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md px-3 bg-background overflow-hidden">
+    <div className="group py-3 border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md px-3 bg-muted/30 overflow-hidden">
       {isEditing ? (
         <div className="space-y-5">
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1">
