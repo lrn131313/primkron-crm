@@ -10,4 +10,3 @@ export {
 export { useWhatsAppFeatureAccess } from './useWhatsAppFeatureAccess';
 export { useWhatsAppMessageMutations } from './useWhatsAppMessageMutations';
 export { useWhatsAppMessages } from './useWhatsAppMessages';
-export { useWhatsAppTemplates } from './useWhatsAppTemplates';

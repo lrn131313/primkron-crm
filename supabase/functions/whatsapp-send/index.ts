@@ -38,26 +38,11 @@ const STATUS_RANK: Record<string, number> = {
   failed: 4,
 };
 
-interface TextPayload {
+interface SendPayload {
   conversation_id: string;
   type: 'text';
   body_text: string;
 }
-
-interface TemplatePayload {
-  conversation_id: string;
-  type: 'template';
-  template_name: string;
-  template_language: string;
-  rendered_body: string;
-  // Optional components array for param substitution on Meta side
-  components?: Array<{
-    type: string;
-    parameters: Array<{ type: string; text?: string }>;
-  }>;
-}
-
-type SendPayload = TextPayload | TemplatePayload;
 
 interface GraphResponse {
   messaging_product?: string;
@@ -169,20 +154,19 @@ Deno.serve(async (req) => {
     });
   }
 
-  // Window enforcement for text: reject if expired
-  if (payload.type === 'text') {
-    const expires = conversation.window_expires_at
-      ? new Date(conversation.window_expires_at).getTime()
-      : 0;
-    if (!expires || expires < Date.now()) {
-      return new Response(
-        JSON.stringify({
-          error: 'service_window_expired',
-          message: 'Fereastra de 24h a expirat — trimite un template.',
-        }),
-        { status: 422, headers: { ...headers, 'Content-Type': 'application/json' } }
-      );
-    }
+  // Window enforcement for text: Meta rejects free text outside 24h window.
+  const expires = conversation.window_expires_at
+    ? new Date(conversation.window_expires_at).getTime()
+    : 0;
+  if (!expires || expires < Date.now()) {
+    return new Response(
+      JSON.stringify({
+        error: 'service_window_expired',
+        message:
+          'Fereastra de 24h a expirat. Așteaptă ca clientul să îți scrie pentru a relua conversația.',
+      }),
+      { status: 422, headers: { ...headers, 'Content-Type': 'application/json' } }
+    );
   }
 
   // Resolve access token
@@ -214,30 +198,15 @@ Deno.serve(async (req) => {
     });
   }
 
-  // Build Graph API request body
+  // Build Graph API request body — text only
   const toE164 = conversation.customer_phone_e164.replace(/^\+/, '');
-
-  let graphBody: Record<string, unknown>;
-  if (payload.type === 'text') {
-    graphBody = {
-      messaging_product: 'whatsapp',
-      recipient_type: 'individual',
-      to: toE164,
-      type: 'text',
-      text: { body: payload.body_text },
-    };
-  } else {
-    graphBody = {
-      messaging_product: 'whatsapp',
-      to: toE164,
-      type: 'template',
-      template: {
-        name: payload.template_name,
-        language: { code: payload.template_language },
-        ...(payload.components ? { components: payload.components } : {}),
-      },
-    };
-  }
+  const graphBody: Record<string, unknown> = {
+    messaging_product: 'whatsapp',
+    recipient_type: 'individual',
+    to: toE164,
+    type: 'text',
+    text: { body: payload.body_text },
+  };
 
   const graphUrl = `https://graph.facebook.com/v21.0/${phoneMeta.phone_number_id}/messages`;
 
@@ -279,10 +248,8 @@ Deno.serve(async (req) => {
     conversation_id: conversation.id,
     external_id: messageId,
     direction: 'out' as const,
-    type: payload.type,
-    body_text: payload.type === 'text' ? payload.body_text : payload.rendered_body,
-    template_name: payload.type === 'template' ? payload.template_name : null,
-    template_language: payload.type === 'template' ? payload.template_language : null,
+    type: 'text' as const,
+    body_text: payload.body_text,
     status: 'sent' as const,
     status_rank: STATUS_RANK.sent,
     sent_at: now,
@@ -305,24 +272,22 @@ Deno.serve(async (req) => {
   }
 
   // Update conversation preview
-  const preview =
-    payload.type === 'text' ? payload.body_text : `Template: ${payload.template_name}`;
   await serviceClient
     .from('whatsapp_conversations')
     .update({
       last_message_at: now,
-      last_message_preview: preview.slice(0, 200),
+      last_message_preview: payload.body_text.slice(0, 200),
     })
     .eq('id', conversation.id);
 
   // Audit log
   await serviceClient.from('whatsapp_audit_log').insert({
-    dealership_id: null, // filled by dealership lookup below
+    dealership_id: null,
     actor_id: userId,
-    action: payload.type === 'template' ? 'template_use' : 'send',
+    action: 'send',
     target_table: 'whatsapp_messages',
     target_id: insertedMsg.id,
-    meta: { external_id: messageId, type: payload.type },
+    meta: { external_id: messageId, type: 'text' },
   });
 
   return new Response(JSON.stringify({ message: insertedMsg }), {

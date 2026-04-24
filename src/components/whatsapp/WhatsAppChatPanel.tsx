@@ -10,7 +10,6 @@ import { WhatsAppMessageInput } from './WhatsAppMessageInput';
 
 interface WhatsAppChatPanelProps {
   conversationId: string | null;
-  accountId: string | null;
   title: string;
   phoneDisplay: string;
   customerId: string | null;
@@ -54,7 +53,6 @@ const groupByDay = (messages: WhatsAppMessageRow[]) => {
 
 export const WhatsAppChatPanel = ({
   conversationId,
-  accountId,
   title,
   phoneDisplay,
   customerId,
@@ -171,11 +169,7 @@ export const WhatsAppChatPanel = ({
         )}
       </div>
 
-      <WhatsAppMessageInput
-        conversationId={conversationId}
-        accountId={accountId}
-        windowOpen={windowOpen}
-      />
+      <WhatsAppMessageInput conversationId={conversationId} windowOpen={windowOpen} />
     </div>
   );
 };

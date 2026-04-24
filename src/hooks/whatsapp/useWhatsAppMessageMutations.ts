@@ -17,13 +17,6 @@ interface SendTextVars {
   body: string;
 }
 
-interface SendTemplateVars {
-  conversationId: string;
-  templateName: string;
-  templateLanguage: string;
-  renderedBody: string;
-}
-
 interface AssignAgentVars {
   conversationId: string;
   agentId: string | null;
@@ -208,108 +201,6 @@ export const useWhatsAppMessageMutations = () => {
     },
   });
 
-  // ---------------- Send TEMPLATE ----------------
-  const sendTemplate = useMutation({
-    mutationFn: async ({
-      conversationId,
-      templateName,
-      templateLanguage,
-      renderedBody,
-    }: SendTemplateVars) => {
-      if (!profile?.id) throw new Error('Utilizator neautentificat');
-
-      const { data, error } = await supabase.functions.invoke('whatsapp-send', {
-        body: {
-          conversation_id: conversationId,
-          type: 'template',
-          template_name: templateName,
-          template_language: templateLanguage,
-          rendered_body: renderedBody,
-        },
-      });
-
-      if (error) throw error;
-      if (data?.error) {
-        throw new Error(data.message || data.error);
-      }
-
-      const message = data?.message as WhatsAppMessageRow | undefined;
-      if (!message) throw new Error('Răspuns invalid de la serviciul de trimitere.');
-
-      const { data: conv } = await supabase
-        .from('whatsapp_conversations')
-        .select('customer_id')
-        .eq('id', conversationId)
-        .maybeSingle();
-      if (conv?.customer_id) {
-        await logActivity({
-          actionType: 'whatsapp_message_sent',
-          entityType: 'whatsapp_conversation',
-          entityId: conversationId,
-          customerId: conv.customer_id,
-          description: `Template: ${templateName}`,
-          metadata: {
-            direction: 'out',
-            type: 'template',
-            template_name: templateName,
-            template_language: templateLanguage,
-          },
-        });
-      }
-
-      return message;
-    },
-    onMutate: async ({
-      conversationId,
-      templateName,
-      templateLanguage,
-      renderedBody,
-    }): Promise<MessageMutationContext> => {
-      await queryClient.cancelQueries({
-        queryKey: queryKeys.whatsappMessages(conversationId),
-      });
-
-      const previousMessages = queryClient.getQueryData<WhatsAppMessageRow[]>(
-        queryKeys.whatsappMessages(conversationId)
-      );
-
-      const optimistic = buildOptimistic(conversationId, 'template', renderedBody, {
-        template_name: templateName,
-        template_language: templateLanguage,
-      });
-
-      queryClient.setQueryData<WhatsAppMessageRow[]>(
-        queryKeys.whatsappMessages(conversationId),
-        (old) => (Array.isArray(old) ? [...old, optimistic] : [optimistic])
-      );
-
-      patchConversationPreview(conversationId, renderedBody, optimistic.timestamp);
-
-      return { previousMessages, tempId: optimistic.id };
-    },
-    onError: (error, { conversationId }, context) => {
-      if (context?.previousMessages) {
-        queryClient.setQueryData(
-          queryKeys.whatsappMessages(conversationId),
-          context.previousMessages
-        );
-      }
-      toast.error(error.message || 'Nu s-a putut trimite template-ul.');
-    },
-    onSuccess: (data, { conversationId }, context) => {
-      queryClient.setQueryData<WhatsAppMessageRow[]>(
-        queryKeys.whatsappMessages(conversationId),
-        (old) => {
-          if (!Array.isArray(old)) return [data];
-          return old.map((m) => (m.id === context?.tempId ? data : m));
-        }
-      );
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.whatsappConversationsPrefix,
-      });
-    },
-  });
-
   // ---------------- Assign agent ----------------
   const assignAgent = useMutation({
     mutationFn: async ({ conversationId, agentId }: AssignAgentVars) => {
@@ -354,7 +245,6 @@ export const useWhatsAppMessageMutations = () => {
 
   return {
     sendText,
-    sendTemplate,
     assignAgent,
     markRead,
   };
