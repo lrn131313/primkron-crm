@@ -207,7 +207,7 @@ export function CarEquipmentTab({
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="text-xs text-muted-foreground h-7"
+                        className="mt-5 text-sm text-muted-foreground h-8"
                         onClick={() => clearCategory(category)}
                       >
                         <X className="h-3 w-3 mr-1" />
