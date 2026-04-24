@@ -174,7 +174,8 @@ export function useLogTestDriveActivity() {
 
 export interface ContractAttachment {
   id: string;
-  contract_id: string;
+  contract_id: string | null;
+  test_drive_id: string | null;
   file_name: string;
   file_size: number | null;
   file_type: string | null;
@@ -182,20 +183,22 @@ export interface ContractAttachment {
   created_at: string | null;
 }
 
-export function useContractAttachments(contractId: string | undefined) {
+export function useContractAttachments(testDriveId: string | undefined) {
   return useQuery({
-    queryKey: ['contract-attachments', contractId],
+    queryKey: ['contract-attachments', testDriveId],
     queryFn: async () => {
-      if (!contractId) return [];
+      if (!testDriveId) return [];
       const { data, error } = await supabase
         .from('contract_attachments')
-        .select('id, contract_id, file_name, file_size, file_type, storage_path, created_at')
-        .eq('contract_id', contractId)
+        .select(
+          'id, contract_id, test_drive_id, file_name, file_size, file_type, storage_path, created_at'
+        )
+        .eq('test_drive_id', testDriveId)
         .order('created_at', { ascending: false });
       if (error) throw error;
       return (data || []) as ContractAttachment[];
     },
-    enabled: !!contractId,
+    enabled: !!testDriveId,
   });
 }
 
@@ -217,7 +220,7 @@ export function useUploadAttachment() {
       if (uploadError) throw uploadError;
 
       const { error: dbError } = await supabase.from('contract_attachments').insert({
-        contract_id: contractId,
+        test_drive_id: contractId,
         dealership_id: profile.dealership_id,
         uploaded_by: profile.id,
         file_name: file.name,
@@ -234,7 +237,7 @@ export function useUploadAttachment() {
       return { contractId, fileName: file.name };
     },
     onSuccess: async (result) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.contractAttachments() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.contractAttachmentsPrefix });
       toast.success('Document încărcat');
       if (profile && result) {
         await logActivity({
@@ -260,10 +263,10 @@ export function useDeleteAttachment() {
   return useMutation({
     mutationFn: async ({ id, storagePath }: { id: string; storagePath: string }) => {
       if (!profile?.dealership_id) throw new Error('Dealership ID required');
-      // Look up the attachment first so we can log the correct file_name + contract_id
+      // Look up the attachment first so we can log the correct file_name + test_drive_id
       const { data: att } = await supabase
         .from('contract_attachments')
-        .select('contract_id, file_name')
+        .select('test_drive_id, file_name')
         .eq('id', id)
         .maybeSingle();
       // Delete DB record first so UI always cleans up
@@ -278,13 +281,13 @@ export function useDeleteAttachment() {
       return att;
     },
     onSuccess: async (att) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.contractAttachments() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.contractAttachmentsPrefix });
       toast.success('Document șters');
-      if (profile && att?.contract_id) {
+      if (profile && att?.test_drive_id) {
         await logActivity({
           actionType: 'test_drive_attachment_deleted',
           entityType: 'test_drive',
-          entityId: att.contract_id,
+          entityId: att.test_drive_id,
           description: `Test drive actualizat: document șters (${att.file_name})`,
           metadata: { file_name: att.file_name },
         });

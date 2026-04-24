@@ -44,6 +44,7 @@ export const queryKeys = {
   contract: (id: string) => ['contract', id] as const,
   contractSnapshot: (contractId?: string) => ['contract-snapshot', contractId] as const,
   contractAttachments: (contractId?: string) => ['contract-attachments', contractId] as const,
+  contractAttachmentsPrefix: ['contract-attachments'] as const,
   contractNotes: (contractId?: string | null) => ['contract-notes', contractId] as const,
   contractClauses: (contractId?: string | null) => ['contract-clauses', contractId] as const,
   documentActivityLog: (docId?: string) => ['document-activity-log', docId] as const,

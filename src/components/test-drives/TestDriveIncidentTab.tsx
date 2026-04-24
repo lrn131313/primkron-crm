@@ -163,6 +163,8 @@ export function TestDriveIncidentTab({
           </p>
           <Button
             variant="destructive"
+            size="sm"
+            className="h-8 text-sm"
             onClick={() => {
               setEditMode(false);
               setDialogOpen(true);

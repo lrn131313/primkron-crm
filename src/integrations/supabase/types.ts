@@ -1555,7 +1555,7 @@ export type Database = {
       }
       contract_attachments: {
         Row: {
-          contract_id: string
+          contract_id: string | null
           created_at: string | null
           dealership_id: string
           file_name: string
@@ -1563,10 +1563,11 @@ export type Database = {
           file_type: string | null
           id: string
           storage_path: string
+          test_drive_id: string | null
           uploaded_by: string | null
         }
         Insert: {
-          contract_id: string
+          contract_id?: string | null
           created_at?: string | null
           dealership_id: string
           file_name: string
@@ -1574,10 +1575,11 @@ export type Database = {
           file_type?: string | null
           id?: string
           storage_path: string
+          test_drive_id?: string | null
           uploaded_by?: string | null
         }
         Update: {
-          contract_id?: string
+          contract_id?: string | null
           created_at?: string | null
           dealership_id?: string
           file_name?: string
@@ -1585,6 +1587,7 @@ export type Database = {
           file_type?: string | null
           id?: string
           storage_path?: string
+          test_drive_id?: string | null
           uploaded_by?: string | null
         }
         Relationships: [
@@ -1614,6 +1617,13 @@ export type Database = {
             columns: ["dealership_id"]
             isOneToOne: false
             referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_attachments_test_drive_id_fkey"
+            columns: ["test_drive_id"]
+            isOneToOne: false
+            referencedRelation: "test_drives"
             referencedColumns: ["id"]
           },
         ]
