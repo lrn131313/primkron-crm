@@ -12,7 +12,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { getTabWithFirstError, useCarForm } from '@/hooks/useCarForm';
 import { useCarImages } from '@/hooks/useCarImages';
 import { useCarMutations } from '@/hooks/useCarMutations';
-import { useCars } from '@/hooks/useCars';
+import { useCarById } from '@/hooks/useCars';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
 import { queryKeys } from '@/lib/queryKeys';
@@ -24,11 +24,9 @@ const CarEditPage = () => {
   const defaultTab = searchParams.get('tab') || undefined;
   const queryClient = useQueryClient();
 
-  const { cars, isLoading } = useCars({});
+  const { car, isLoading } = useCarById(id);
   const { updateCar, isUpdating } = useCarMutations();
   const { profile, dealershipId } = useAuth();
-
-  const car = cars.find((c) => c.id === id) || null;
 
   // Image hook with real carId
   const imageHook = useCarImages({ carId: id || null, dealershipId: dealershipId ?? null });
