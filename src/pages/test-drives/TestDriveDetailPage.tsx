@@ -117,6 +117,24 @@ const STATUS_OPTIONS: StatusOption[] = [
   },
 ];
 
+// Client-side state-machine — mirrors DB `_validate_test_drive_status_transition`
+// plus the `scheduled → completed` shortcut that the "Finalizează" primary action
+// needs. Terminal statuses (cancelled, no_show, completed) don't expose any
+// onward transitions — prevents the user from silently bypassing server rules
+// via the direct-UPDATE path in useTestDriveMutations.
+const ALLOWED_STATUS_TRANSITIONS: Record<string, readonly string[]> = {
+  scheduled: ['scheduled', 'completed', 'cancelled', 'no_show'],
+  in_progress: ['in_progress', 'completed', 'cancelled'],
+  completed: ['completed'],
+  cancelled: ['cancelled'],
+  no_show: ['no_show'],
+};
+
+function getAvailableStatusOptions(current: string | null | undefined): StatusOption[] {
+  const allowed = ALLOWED_STATUS_TRANSITIONS[current ?? 'scheduled'] ?? ['scheduled'];
+  return STATUS_OPTIONS.filter((o) => allowed.includes(o.value));
+}
+
 const safeFormat = (dateStr: string | null | undefined, fmt: string): string => {
   if (!dateStr) return EMPTY;
   const d = new Date(dateStr);
@@ -950,7 +968,7 @@ export default function TestDriveDetailPage() {
             backLabel="Înapoi la test drive-uri"
             identity={<h1 className="text-xl font-bold truncate">{testDriveTitle}</h1>}
             status={td?.status || 'scheduled'}
-            statusOptions={STATUS_OPTIONS}
+            statusOptions={getAvailableStatusOptions(td?.status)}
             onStatusChange={handleStatusChange}
             isStatusDisabled={updateStatus.isPending}
             primaryAction={primaryAction}
