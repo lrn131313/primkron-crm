@@ -6,7 +6,6 @@ import type { CarPipelineDeal } from '@/hooks/useCarPipelineDeals';
 import type { CarSaleHeader } from '@/hooks/useCarSale';
 import type { Car } from '@/hooks/useCars';
 import { cn, safeFormatDate } from '@/lib/utils';
-import { CarStatusBadge } from '../CarStatusBadge';
 import { ItpRcaAlerts } from '../ItpRcaBadge';
 import { CONDITION_LABELS } from './carLabels';
 
@@ -46,14 +45,10 @@ export function CarStatusCard({ car, carSale, activePipelineDeals }: CarStatusCa
       <div className="flex items-center justify-between mb-4 h-8">
         <h3 className="text-sm font-semibold flex items-center gap-2">
           <Shield className="h-4 w-4 text-primary" />
-          Status & Alerte
+          Sumar & Alerte
         </h3>
       </div>
       <div className="space-y-0.5">
-        <div className="flex items-center justify-between py-1.5">
-          <span className="text-sm text-muted-foreground">Status</span>
-          <CarStatusBadge status={car.status} className="text-sm" />
-        </div>
         <div className="flex items-center justify-between py-1.5">
           <span className="text-sm text-muted-foreground">Condiție</span>
           <span className="text-sm font-medium">
