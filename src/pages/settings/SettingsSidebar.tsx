@@ -9,7 +9,6 @@ import {
   Globe,
   Key,
   MapPin,
-  MessageCircle,
   Palette,
   Receipt,
   Shield,
@@ -69,7 +68,6 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'Securitate Org.', path: '/setari/securitate-org', icon: Shield, ownerOnly: true },
       { label: 'Obiective', path: '/setari/obiective', icon: Target, ownerOnly: true },
       { label: 'Pipeline', path: '/setari/pipeline', icon: GitBranchPlus, ownerOnly: true },
-      { label: 'WhatsApp', path: '/setari/whatsapp', icon: MessageCircle, ownerOnly: true },
     ],
   },
   {
