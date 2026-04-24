@@ -39,7 +39,6 @@ export interface UseCustomerDetailPageHeaderInput {
   allTestDrives: TestDriveWithRelations[];
   activeReservations: CarReservation[];
   openTasks: TaskWithRelations[];
-  overdueTasksCount: number;
   draftContractsCount: number;
   invoiceIssuesCount: number;
   reservedCars: unknown[];
@@ -69,7 +68,6 @@ export function useCustomerDetailPageHeader(
     allTestDrives,
     activeReservations,
     openTasks,
-    overdueTasksCount,
     draftContractsCount,
     invoiceIssuesCount,
     reservedCars,
@@ -124,7 +122,6 @@ export function useCustomerDetailPageHeader(
           label: 'Sarcini',
           Icon: ClipboardList,
           count: openTasks.length || undefined,
-          alertCount: overdueTasksCount || undefined,
         },
         {
           id: 'test-drive',

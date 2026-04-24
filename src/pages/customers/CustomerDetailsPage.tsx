@@ -127,7 +127,6 @@ const CustomerDetailsPage = () => {
   const {
     missingFields,
     openTasks,
-    overdueTasksCount,
     draftContractsCount,
     invoiceIssuesCount,
     activeDeals,
@@ -218,7 +217,6 @@ const CustomerDetailsPage = () => {
       allTestDrives,
       activeReservations,
       openTasks,
-      overdueTasksCount,
       draftContractsCount,
       invoiceIssuesCount,
       reservedCars,
