@@ -1,4 +1,4 @@
-import { Check, ListChecks, Loader2, Plus, Search, X } from 'lucide-react';
+import { Check, ChevronsUpDown, ListChecks, Loader2, Plus, Search, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
   AlertDialog,
@@ -13,17 +13,12 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  Select as SelectUI,
-  SelectValue,
-} from '@/components/ui/select';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { EQUIPMENT_CATEGORIES } from '@/constants/carEquipment';
 import type { Car } from '@/hooks/useCars';
+import { cn } from '@/lib/utils';
 
 interface CarEquipmentDetailTabProps {
   car: Car;
@@ -50,6 +45,7 @@ function CheckedFeature({ label }: { label: string }) {
 export function CarEquipmentDetailTab({ car, onUpdateCar }: CarEquipmentDetailTabProps) {
   const [equipmentSearch, setEquipmentSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState('all');
+  const [categoryOpen, setCategoryOpen] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
   const [newFeatures, setNewFeatures] = useState('');
   const [saving, setSaving] = useState(false);
@@ -68,6 +64,27 @@ export function CarEquipmentDetailTab({ car, onUpdateCar }: CarEquipmentDetailTa
   }, [car.features]);
 
   const q = norm(equipmentSearch.trim());
+
+  // Category options for the dropdown: {key, label, count}
+  const categoryOptions = useMemo(() => {
+    const opts: { key: string; label: string; count: number }[] = [
+      { key: 'all', label: 'Toate', count: car.features?.length || 0 },
+    ];
+    for (const cat of EQUIPMENT_CATEGORIES) {
+      const count =
+        cat.checkboxes.filter((cb) => featuresSet.has(cb)).length +
+        cat.selects.filter((s) => s.options.some((o) => featuresSet.has(`${s.label}: ${o}`)))
+          .length;
+      opts.push({ key: cat.key, label: cat.label, count });
+    }
+    if (customFeatures.length > 0) {
+      opts.push({ key: 'custom', label: 'Alte dotări', count: customFeatures.length });
+    }
+    return opts;
+  }, [car.features, customFeatures.length, featuresSet]);
+
+  const activeCategoryOption =
+    categoryOptions.find((o) => o.key === activeCategory) ?? categoryOptions[0];
 
   const handleAddFeatures = async () => {
     const items = newFeatures
@@ -102,111 +119,101 @@ export function CarEquipmentDetailTab({ car, onUpdateCar }: CarEquipmentDetailTa
             <ListChecks className="h-4 w-4 text-primary" />
             Dotări
           </h3>
-          {!showAddForm && (
-            <Button size="xs" onClick={() => setShowAddForm(true)}>
-              <Plus className="h-3.5 w-3.5 mr-1" />
-              Adaugă
-            </Button>
-          )}
+          <Button size="xs" onClick={() => setShowAddForm(true)} disabled={showAddForm}>
+            <Plus className="h-3.5 w-3.5 mr-1" />
+            Adaugă
+          </Button>
         </div>
 
-        {/* Add form (inline, expandable) */}
+        {/* Add form (Notes-style: gray textarea + helper + actions) */}
         {showAddForm && (
-          <div className="mb-4 rounded-md border border-border/60 bg-muted/30 p-3 space-y-3">
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Dotări noi</label>
-              <Textarea
-                value={newFeatures}
-                onChange={(e) => setNewFeatures(e.target.value)}
-                placeholder="Scrie dotările separate prin virgulă (ex: Faruri LED, Trapa panoramică, Scaune încălzite)"
-                rows={3}
-                className="text-sm"
-                disabled={saving}
-              />
+          <div className="space-y-5 mb-4">
+            <Textarea
+              value={newFeatures}
+              onChange={(e) => setNewFeatures(e.target.value)}
+              placeholder="Scrie dotările separate prin virgulă (ex: Faruri LED, Trapa panoramică, Scaune încălzite)"
+              rows={3}
+              className="bg-muted/30"
+              autoFocus
+              disabled={saving}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                  e.preventDefault();
+                  if (newFeatures.trim()) void handleAddFeatures();
+                }
+                if (e.key === 'Escape') {
+                  handleCloseAdd();
+                }
+              }}
+            />
+            <div className="flex items-center justify-between">
               <p className="text-xs text-muted-foreground">
                 Separă dotările prin virgulă pentru a adăuga mai multe deodată.
               </p>
-            </div>
-            <div className="flex justify-end gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8"
-                onClick={handleCloseAdd}
-                disabled={saving}
-              >
-                Anulează
-              </Button>
-              <Button
-                size="sm"
-                className="h-8"
-                onClick={handleAddFeatures}
-                disabled={!newFeatures.trim() || saving}
-              >
-                {saving ? (
-                  <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
-                ) : (
-                  <Plus className="h-3.5 w-3.5 mr-1" />
-                )}
-                Adaugă
-              </Button>
+              <div className="flex gap-2">
+                <Button variant="ghost" size="xs" onClick={handleCloseAdd} disabled={saving}>
+                  Anulează
+                </Button>
+                <Button
+                  size="xs"
+                  onClick={handleAddFeatures}
+                  disabled={!newFeatures.trim() || saving}
+                >
+                  {saving ? (
+                    <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
+                  ) : (
+                    <Plus className="h-3.5 w-3.5 mr-1" />
+                  )}
+                  Adaugă
+                </Button>
+              </div>
             </div>
           </div>
         )}
 
-        {/* Tabs + Search */}
+        {/* Category + Search */}
         <Tabs value={activeCategory} onValueChange={setActiveCategory} className="w-full">
-          {/* Desktop: horizontal tabs */}
-          <TabsList className="hidden sm:flex w-full justify-start overflow-x-auto scrollbar-none h-auto flex-wrap gap-1 bg-muted/50 p-1">
-            <TabsTrigger value="all" className="text-sm">
-              Toate ({car.features?.length || 0})
-            </TabsTrigger>
-            {EQUIPMENT_CATEGORIES.map((cat) => {
-              const count =
-                cat.checkboxes.filter((cb) => featuresSet.has(cb)).length +
-                cat.selects.filter((s) =>
-                  s.options.some((o) => featuresSet.has(`${s.label}: ${o}`))
-                ).length;
-              return (
-                <TabsTrigger key={cat.key} value={cat.key} className="text-sm">
-                  {cat.label}
-                  {count > 0 && <span className="ml-0.5 text-primary">({count})</span>}
-                </TabsTrigger>
-              );
-            })}
-            {customFeatures.length > 0 && (
-              <TabsTrigger value="custom" className="text-sm">
-                Alte dotări ({customFeatures.length})
-              </TabsTrigger>
-            )}
-          </TabsList>
-
-          {/* Mobile: dropdown select */}
-          <div className="sm:hidden">
-            <SelectUI value={activeCategory} onValueChange={setActiveCategory}>
-              <SelectTrigger className="h-8 text-sm">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Toate ({car.features?.length || 0})</SelectItem>
-                {EQUIPMENT_CATEGORIES.map((cat) => {
-                  const count =
-                    cat.checkboxes.filter((cb) => featuresSet.has(cb)).length +
-                    cat.selects.filter((s) =>
-                      s.options.some((o) => featuresSet.has(`${s.label}: ${o}`))
-                    ).length;
-                  return (
-                    <SelectItem key={cat.key} value={cat.key}>
-                      {cat.label}
-                      {count > 0 ? ` (${count})` : ''}
-                    </SelectItem>
-                  );
-                })}
-                {customFeatures.length > 0 && (
-                  <SelectItem value="custom">Alte dotări ({customFeatures.length})</SelectItem>
-                )}
-              </SelectContent>
-            </SelectUI>
+          {/* Category dropdown (Popover, matches Activity filter) */}
+          <div className="flex items-center gap-2">
+            <Popover open={categoryOpen} onOpenChange={setCategoryOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  role="combobox"
+                  className={cn(
+                    'h-8 text-sm justify-between font-normal min-w-[220px]',
+                    activeCategory !== 'all' && 'border-primary/50'
+                  )}
+                >
+                  <span className="truncate">
+                    {activeCategoryOption.label} ({activeCategoryOption.count})
+                  </span>
+                  <ChevronsUpDown className="ml-1.5 h-3.5 w-3.5 shrink-0 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-[240px] p-0" align="start">
+                <div className="p-1">
+                  {categoryOptions.map((opt) => (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      className={cn(
+                        'flex items-center gap-2 w-full px-2.5 py-1.5 text-sm hover:bg-muted transition-colors rounded-sm',
+                        opt.key === activeCategory && 'bg-muted font-medium'
+                      )}
+                      onClick={() => {
+                        setActiveCategory(opt.key);
+                        setCategoryOpen(false);
+                      }}
+                    >
+                      <span className="flex-1 text-left">{opt.label}</span>
+                      <span className="text-xs text-muted-foreground">{opt.count}</span>
+                    </button>
+                  ))}
+                </div>
+              </PopoverContent>
+            </Popover>
           </div>
 
           {/* Search */}
