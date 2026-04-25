@@ -35,7 +35,7 @@ import { usePipelineMutations } from '@/hooks/usePipelineMutations';
 import { useTasks } from '@/hooks/useTasks';
 import { useDealDetailPageHeader } from './useDealDetailPageHeader';
 
-const VALID_TABS = ['info', 'parcurs', 'note', 'sarcini', 'comunicare', 'activitate'];
+const VALID_TABS = ['info', 'note', 'activitate', 'parcurs', 'sarcini', 'comunicare'];
 const EMPTY_UUID = '00000000-0000-0000-0000-000000000000';
 
 function formatCurrency(value: number | null | undefined) {

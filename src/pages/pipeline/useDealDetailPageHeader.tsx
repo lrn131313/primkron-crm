@@ -66,14 +66,14 @@ export function useDealDetailPageHeader({
       label: 'General',
       items: [
         { id: 'info', label: 'Info', Icon: Info },
+        { id: 'note', label: 'Note', Icon: MessageSquare, count: notesCount || undefined },
+        { id: 'activitate', label: 'Activitate', Icon: History },
         {
           id: 'parcurs',
           label: 'Parcurs',
           Icon: TrendingUp,
           count: stageTransitionsCount || undefined,
         },
-        { id: 'note', label: 'Note', Icon: MessageSquare, count: notesCount || undefined },
-        { id: 'activitate', label: 'Activitate', Icon: History },
       ],
     },
     {
