@@ -73,7 +73,6 @@ const DealFormPage = () => {
     confirmClose,
     submitForm,
     teamMembers,
-    notesState,
   } = useDealForm({
     deal,
     onSubmit: handleSubmit,
@@ -113,7 +112,6 @@ const DealFormPage = () => {
           activeTab={activeTab}
           onTabChange={handleTabChange}
           teamMembers={teamMembers}
-          notesState={notesState}
           defaultCustomerId={defaultCustomerId}
           defaultCarId={defaultCarId}
         />

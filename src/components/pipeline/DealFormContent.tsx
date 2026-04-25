@@ -2,12 +2,7 @@ import type { UseFormReturn } from 'react-hook-form';
 
 import { FormStepper } from '@/components/ui/form-stepper';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
-import {
-  DEAL_FORM_STEPS,
-  type DealFormValues,
-  type DealNotesState,
-  type TabValue,
-} from '@/hooks/useDealForm';
+import { DEAL_FORM_STEPS, type DealFormValues, type TabValue } from '@/hooks/useDealForm';
 import type { PipelineDeal } from '@/hooks/usePipeline';
 import type { TeamMember } from '@/hooks/useTeamMembers';
 
@@ -20,7 +15,6 @@ interface DealFormContentProps {
   activeTab: TabValue;
   onTabChange: (tab: string) => void;
   teamMembers: TeamMember[];
-  notesState: DealNotesState | null;
   defaultCustomerId?: string;
   defaultCarId?: string;
 }
@@ -31,7 +25,6 @@ export const DealFormContent = ({
   activeTab,
   onTabChange,
   teamMembers,
-  notesState,
   defaultCustomerId,
   defaultCarId,
 }: DealFormContentProps) => {
