@@ -267,11 +267,12 @@ export const PipelineList = ({
         <Table className="table-fixed w-full">
           <colgroup>
             <col style={{ width: '4%' }} />
-            <col style={{ width: '34%' }} />
+            <col style={{ width: '30%' }} />
             <col style={{ width: '12%' }} />
-            <col style={{ width: '10%' }} />
+            <col style={{ width: '8%' }} />
             <col style={{ width: '16%' }} />
             <col style={{ width: '16%' }} />
+            <col style={{ width: '6%' }} />
             <col style={{ width: '8%' }} />
           </colgroup>
           <TableHeader className="sticky top-0 z-10">
@@ -284,7 +285,7 @@ export const PipelineList = ({
                 />
               </TableHead>
               {someSelected || allPageSelected ? (
-                <TableHead colSpan={6}>
+                <TableHead colSpan={7}>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-medium whitespace-nowrap">
                       {selectedIds.size} selectați
@@ -349,7 +350,7 @@ export const PipelineList = ({
                   <TableHead className="text-xs uppercase tracking-wider">Prob.</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Agent</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Etapă</TableHead>
-                  <TableHead className="text-xs uppercase tracking-wider w-[60px]">Zile</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">Zile</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider whitespace-nowrap">
                     Acțiuni
                   </TableHead>
