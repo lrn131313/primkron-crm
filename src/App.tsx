@@ -67,15 +67,14 @@ const PricingPage = lazy(() => import('./pages/pricing/PricingPage'));
 const TaskDetailPage = lazy(() => import('./pages/tasks/TaskDetailPage'));
 const TaskFormPage = lazy(() => import('./pages/tasks/TaskFormPage'));
 const TasksIndex = lazy(() => import('./pages/tasks/TasksIndex'));
-const TestDriveDetailPage = lazy(() => import('./pages/test-drives/TestDriveDetailPage'));
-const TestDriveFormPage = lazy(() => import('./pages/test-drives/TestDriveFormPage'));
-const TestDrivesIndex = lazy(() => import('./pages/test-drives/TestDrivesIndex'));
+const TestDriveDetailPage = lazy(() => import('./features/test-drives/pages/TestDriveDetailPage'));
+const TestDriveFormPage = lazy(() => import('./features/test-drives/pages/TestDriveFormPage'));
+const TestDrivesIndex = lazy(() => import('./features/test-drives/pages/TestDrivesIndex'));
 const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage'));
 const CalendarTestIndex = lazy(() => import('./pages/calendar/CalendarTestIndex'));
 const AlertsIndex = lazy(() => import('./pages/alerts/AlertsIndex'));
 const InvoiceDetailPage = lazy(() => import('./pages/invoices/InvoiceDetailPage'));
 const InvoicesPage = lazy(() => import('./pages/invoices/InvoicesPage'));
-const SalesReportsPage = lazy(() => import('./pages/reports/SalesReportsPage'));
 const SaleDetailPage = lazy(() => import('./pages/sales/SaleDetailPage'));
 const SaleFormPage = lazy(() => import('./pages/sales/SaleFormPage'));
 const SalesIndex = lazy(() => import('./pages/sales/SalesIndex'));
@@ -234,7 +233,10 @@ const App = () => (
                           />
                           <Route path="/comparare" element={<CompareIndex />} />
                           <Route path="/rapoarte" element={<ReportsIndex />} />
-                          <Route path="/rapoarte-vanzari" element={<SalesReportsPage />} />
+                          <Route
+                            path="/rapoarte-vanzari"
+                            element={<Navigate to="/rapoarte#sales-detail" replace />}
+                          />
                           <Route path="/vanzari" element={<SalesIndex />} />
                           <Route path="/vanzari/nou" element={<SaleFormPage />} />
                           <Route path="/vanzari/:id/editare" element={<SaleFormPage />} />

@@ -6,7 +6,10 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { type TestDriveWithRelations, useUpcomingTestDrives } from '@/hooks/useTestDrives';
+import {
+  type TestDriveWithRelations,
+  useUpcomingTestDrives,
+} from '@/features/test-drives/hooks/useTestDrives';
 
 /* ── helpers ── */
 

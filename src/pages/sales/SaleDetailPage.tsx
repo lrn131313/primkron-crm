@@ -38,12 +38,9 @@ import {
   Truck,
   User as UserIcon,
 } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
-import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
-import { LeadStatusBadge } from '@/components/customers/LeadStatusBadge';
 import { LogCommunicationDialog } from '@/components/customers/LogCommunicationDialog';
 import {
   ActivityFeed,
@@ -63,8 +60,8 @@ import {
   PaymentViewEditDialog,
 } from '@/components/sales/PaymentViewEditDialog';
 import { SaleNotesTab } from '@/components/sales/SaleNotesTab';
-import { FinancialBadge, SaleStatusBadge } from '@/components/sales/SaleStatusBadge';
-import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
+import { FinancialBadge } from '@/components/sales/SaleStatusBadge';
+import { TaskFormDialog, type TaskFormValues } from '@/components/tasks/TaskFormDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -91,7 +88,7 @@ import {
 } from '@/hooks/useCommunicationLogs';
 import { CONTRACT_STATUSES, getContractTypeInfo } from '@/hooks/useContracts';
 import { useSaleNotes } from '@/hooks/useSaleNotes';
-import { PAYMENT_METHODS, useSalePayments } from '@/hooks/useSalePayments';
+import { PAYMENT_METHODS, type SalePayment, useSalePayments } from '@/hooks/useSalePayments';
 import { SALE_STATUSES, type SaleWithRelations, useDeleteSaleMutation } from '@/hooks/useSales';
 import { useServerPdfGenerate } from '@/hooks/useServerPdf';
 import { TASK_PRIORITIES, TASK_TYPES, useTasks } from '@/hooks/useTasks';
@@ -166,7 +163,7 @@ export default function SaleDetailPage() {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [deliverConfirm, setDeliverConfirm] = useState(false);
   const [paymentDialog, setPaymentDialog] = useState<{
-    payment: any;
+    payment: SalePayment;
     mode: 'view' | 'edit';
   } | null>(null);
   const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
@@ -289,7 +286,7 @@ export default function SaleDetailPage() {
   /* ══════════ mutations ══════════ */
 
   const updatePayment = useMutation({
-    mutationFn: async ({ paymentId, data }: { paymentId: string; data: any }) => {
+    mutationFn: async ({ paymentId, data }: { paymentId: string; data: Partial<SalePayment> }) => {
       const { error } = await supabase.from('sale_payments').update(data).eq('id', paymentId);
       if (error) throw error;
       return data;
@@ -302,7 +299,8 @@ export default function SaleDetailPage() {
           entityId: id,
           customerId: sale?.customer?.id,
           carId: sale?.car?.id,
-          description: `Plată editată: ${fmt(Number(data.amount))}`,
+          description:
+            data.amount != null ? `Plată editată: ${fmt(Number(data.amount))}` : 'Plată editată',
           metadata: { sale_id: id },
         });
       }
@@ -430,7 +428,7 @@ export default function SaleDetailPage() {
 
   /* ── handlers ── */
 
-  const handleTaskFormSubmit = async (formData: any) => {
+  const handleTaskFormSubmit = async (formData: TaskFormValues) => {
     try {
       const assignees = Array.isArray(formData.assigned_to)
         ? formData.assigned_to
@@ -503,9 +501,6 @@ export default function SaleDetailPage() {
       !isTerminal
     : false;
   const canGeneratePV = sale?.status === 'delivered' || sale?.status === 'ready';
-  const existingPvr = relatedContracts.find(
-    (c: { document_type: string }) => c.document_type === 'pvr'
-  );
   const titleDisplay = `${customerName} — ${carLabel}`.trim();
   const incompleteChecklist = CHECKLIST_ITEMS.length - checkedCount;
 
@@ -698,7 +693,7 @@ export default function SaleDetailPage() {
           content: (
             <div className="grid gap-5 md:grid-cols-2">
               {/* Client Card */}
-              <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+              <div className="rounded-xl border border-border bg-card p-5">
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="text-sm font-semibold flex items-center gap-2">
                     {sale.customer?.customer_type === 'business' ? (
@@ -780,7 +775,7 @@ export default function SaleDetailPage() {
               </div>
 
               {/* Car Card */}
-              <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+              <div className="rounded-xl border border-border bg-card p-5">
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="text-sm font-semibold flex items-center gap-2">
                     <Car className="h-4 w-4 text-primary" />
@@ -841,7 +836,7 @@ export default function SaleDetailPage() {
               </div>
 
               {/* Sale Details */}
-              <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+              <div className="rounded-xl border border-border bg-card p-5">
                 <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
                   <Info className="h-4 w-4 text-primary" />
                   Detalii Vânzare
@@ -862,7 +857,7 @@ export default function SaleDetailPage() {
               </div>
 
               {/* Financial Summary */}
-              <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+              <div className="rounded-xl border border-border bg-card p-5">
                 <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
                   <Banknote className="h-4 w-4 text-primary" />
                   Sumar Financiar
@@ -910,7 +905,7 @@ export default function SaleDetailPage() {
 
               {/* Trade-in */}
               {sale.trade_in_car_id && (
-                <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+                <div className="rounded-xl border border-border bg-card p-5">
                   <div className="flex items-center justify-between mb-3">
                     <h3 className="text-sm font-semibold flex items-center gap-2">
                       <Car className="h-4 w-4 text-primary" />
@@ -952,7 +947,7 @@ export default function SaleDetailPage() {
 
               {/* Cancellation */}
               {sale.status === 'cancelled' && (
-                <div className="rounded-xl border border-destructive/30 bg-gradient-to-b from-destructive/5 to-transparent p-5 md:col-span-2">
+                <div className="rounded-xl border border-destructive/30 bg-card p-5 md:col-span-2">
                   <h3 className="text-sm font-semibold mb-3 text-destructive">Anulare</h3>
                   <InfoRow
                     label="Anulat la"
@@ -966,7 +961,7 @@ export default function SaleDetailPage() {
 
               {/* Latest communication */}
               {latestComm && (
-                <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5 md:col-span-2">
+                <div className="rounded-xl border border-border bg-card p-5 md:col-span-2">
                   <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
                     <Phone className="h-4 w-4 text-primary" />
                     Ultima comunicare
@@ -991,7 +986,7 @@ export default function SaleDetailPage() {
         },
         {
           id: 'note',
-          content: <SaleNotesTab saleId={id!} enabled={activeTab === 'note'} />,
+          content: <SaleNotesTab saleId={sale.id} enabled={activeTab === 'note'} />,
         },
         {
           id: 'activitate',
@@ -1002,8 +997,8 @@ export default function SaleDetailPage() {
         {
           id: 'plati',
           content: (
-            <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-              <div className="flex items-center justify-between mb-4">
+            <div className="rounded-xl border border-border bg-card p-5">
+              <div className="flex items-center justify-between mb-4 h-8">
                 <h3 className="text-sm font-semibold flex items-center gap-2">
                   <Banknote className="h-4 w-4 text-primary" />
                   Plăți ({payments.length})
@@ -1022,7 +1017,7 @@ export default function SaleDetailPage() {
                   {payments.map((p) => (
                     <div
                       key={p.id}
-                      className="flex items-center justify-between rounded-md border p-3 hover:bg-muted/50 transition-colors"
+                      className="flex items-center justify-between rounded-md border border-border/60 bg-muted/30 p-3 transition-colors hover:bg-muted/50"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
@@ -1096,16 +1091,15 @@ export default function SaleDetailPage() {
         {
           id: 'documente',
           content: (
-            <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-              <div className="flex items-center justify-between mb-4">
+            <div className="rounded-xl border border-border bg-card p-5">
+              <div className="flex items-center justify-between mb-4 h-8">
                 <h3 className="text-sm font-semibold flex items-center gap-2">
                   <FileText className="h-4 w-4 text-primary" />
                   Documente asociate ({relatedContracts.length})
                 </h3>
                 <Button
-                  variant="outline"
                   size="sm"
-                  className="h-8 gap-1.5 text-sm"
+                  className="h-8 text-sm"
                   onClick={() =>
                     navigate(
                       `/documente/generator?customerId=${sale.customer?.id}&carId=${sale.car?.id}`
@@ -1113,7 +1107,7 @@ export default function SaleDetailPage() {
                   }
                 >
                   <Plus className="h-3 w-3" />
-                  Generare document
+                  Document
                 </Button>
               </div>
               {relatedContracts.length === 0 ? (
@@ -1124,16 +1118,11 @@ export default function SaleDetailPage() {
                     const typeInfo = getContractTypeInfo(contract.document_type);
                     const statusInfo = CONTRACT_STATUSES.find((s) => s.value === contract.status);
                     return (
-                      <div
+                      <button
+                        type="button"
                         key={contract.id}
-                        className="flex items-center justify-between p-2.5 rounded-md border hover:bg-muted/50 cursor-pointer transition-colors"
+                        className="flex w-full items-center justify-between rounded-md border border-border/60 bg-muted/30 p-3 text-left transition-colors hover:bg-muted/50"
                         onClick={() => navigate(`/documente/${contract.id}`)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ')
-                            navigate(`/documente/${contract.id}`);
-                        }}
-                        tabIndex={0}
-                        role="button"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
@@ -1151,7 +1140,7 @@ export default function SaleDetailPage() {
                         <Badge variant="outline" className="shrink-0 text-xs">
                           {statusInfo?.label || contract.status || 'Draft'}
                         </Badge>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -1162,27 +1151,22 @@ export default function SaleDetailPage() {
         {
           id: 'facturi',
           content: (
-            <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-              <div className="flex items-center justify-between mb-4">
+            <div className="rounded-xl border border-border bg-card p-5">
+              <div className="flex items-center justify-between mb-4 h-8">
                 <h3 className="text-sm font-semibold flex items-center gap-2">
                   <Receipt className="h-4 w-4 text-primary" />
                   Facturi ({saleInvoices.length})
                 </h3>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-8 gap-1.5 text-sm"
-                  onClick={() => navigate(`/facturi/nou?saleId=${id}`)}
-                >
+                <Button size="xs" onClick={() => navigate(`/facturi/nou?saleId=${id}`)}>
                   <Plus className="h-3 w-3" />
-                  Generează factură
+                  Emite factură
                 </Button>
               </div>
               {saleInvoices.length === 0 ? (
                 <EmptyTabState icon={Receipt} message="Nicio factură pentru această vânzare." />
               ) : (
                 <div className="space-y-2">
-                  {saleInvoices.map((inv: any) => {
+                  {saleInvoices.map((inv) => {
                     const anafLabels: Record<string, string> = {
                       draft: 'Draft',
                       xml_generated: 'XML generat',
@@ -1196,15 +1180,11 @@ export default function SaleDetailPage() {
                       !['accepted'].includes(inv.anaf_status || '') &&
                       isPast(new Date(inv.due_date));
                     return (
-                      <div
+                      <button
+                        type="button"
                         key={inv.id}
-                        className="flex items-center justify-between p-2.5 rounded-md border hover:bg-muted/50 cursor-pointer transition-colors"
+                        className="flex w-full items-center justify-between rounded-md border border-border/60 bg-muted/30 p-3 text-left transition-colors hover:bg-muted/50"
                         onClick={() => navigate(`/facturi/${inv.id}`)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') navigate(`/facturi/${inv.id}`);
-                        }}
-                        tabIndex={0}
-                        role="button"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <Receipt className="h-4 w-4 text-muted-foreground shrink-0" />
@@ -1233,7 +1213,7 @@ export default function SaleDetailPage() {
                             {anafLabels[inv.anaf_status] || inv.anaf_status || 'Draft'}
                           </Badge>
                         </div>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -1245,7 +1225,7 @@ export default function SaleDetailPage() {
           id: 'finantare',
           content: (
             <div className="grid gap-5 md:grid-cols-2">
-              <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+              <div className="rounded-xl border border-border bg-card p-5">
                 <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
                   <ShieldCheck className="h-4 w-4 text-primary" />
                   Status Finanțare
@@ -1289,8 +1269,8 @@ export default function SaleDetailPage() {
           id: 'checklist',
           content: (
             <div className="grid gap-5 md:grid-cols-2">
-              <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-                <div className="flex items-center justify-between mb-4">
+              <div className="rounded-xl border border-border bg-card p-5">
+                <div className="flex items-center justify-between mb-4 h-8">
                   <h3 className="text-sm font-semibold flex items-center gap-2">
                     <Package className="h-4 w-4 text-primary" />
                     Checklist ({checkedCount}/{CHECKLIST_ITEMS.length})
@@ -1316,9 +1296,9 @@ export default function SaleDetailPage() {
                   {CHECKLIST_ITEMS.map((item) => {
                     const done = sale[item.key as keyof typeof sale] === true;
                     return (
-                      <label
+                      <div
                         key={item.key}
-                        className="flex items-center justify-between py-1.5 px-1 rounded-md hover:bg-muted/50 cursor-pointer"
+                        className="flex items-center justify-between py-1.5 px-1 rounded-md hover:bg-muted/50"
                       >
                         <div className="flex items-center gap-2 text-sm">
                           {done ? (
@@ -1335,12 +1315,12 @@ export default function SaleDetailPage() {
                             toggleChecklist.mutate({ key: item.key, value: checked })
                           }
                         />
-                      </label>
+                      </div>
                     );
                   })}
                 </div>
               </div>
-              <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+              <div className="rounded-xl border border-border bg-card p-5">
                 <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
                   <Truck className="h-4 w-4 text-primary" />
                   Status Livrare
@@ -1449,27 +1429,22 @@ export default function SaleDetailPage() {
         {
           id: 'sarcini',
           content: (
-            <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-              <div className="flex items-center justify-between mb-4">
+            <div className="rounded-xl border border-border bg-card p-5">
+              <div className="flex items-center justify-between mb-4 h-8">
                 <h3 className="text-sm font-semibold flex items-center gap-2">
                   <ListTodo className="h-4 w-4 text-primary" />
                   Task-uri ({saleTasks.length})
                 </h3>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-8 gap-1.5 text-sm"
-                  onClick={() => setIsTaskFormOpen(true)}
-                >
+                <Button size="xs" onClick={() => setIsTaskFormOpen(true)}>
                   <Plus className="h-3 w-3" />
-                  Adaugă Task
+                  Sarcină
                 </Button>
               </div>
               {saleTasks.length === 0 ? (
                 <EmptyTabState icon={ListTodo} message="Niciun task pentru această vânzare." />
               ) : (
                 <div className="space-y-2">
-                  {saleTasks.map((task: any) => {
+                  {saleTasks.map((task) => {
                     const priorityInfo = TASK_PRIORITIES.find((p) => p.value === task.priority);
                     const typeLabel = TASK_TYPES.find((t) => t.value === task.task_type)?.label;
                     const isOverdue =
@@ -1490,15 +1465,11 @@ export default function SaleDetailPage() {
                           ? 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800'
                           : 'bg-muted text-muted-foreground border-muted';
                     return (
-                      <div
+                      <button
+                        type="button"
                         key={task.id}
-                        className="group flex items-center rounded-md border p-3 hover:bg-muted/50 cursor-pointer transition-colors"
+                        className="group flex w-full items-center rounded-md border border-border/60 bg-muted/30 p-3 text-left transition-all hover:border-border hover:shadow-sm"
                         onClick={() => navigate(`/sarcini/${task.id}`)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') navigate(`/sarcini/${task.id}`);
-                        }}
-                        role="button"
-                        tabIndex={0}
                       >
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
@@ -1551,7 +1522,7 @@ export default function SaleDetailPage() {
                           </div>
                         </div>
                         <Eye className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 shrink-0 ml-2" />
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -1710,7 +1681,7 @@ const FinancingDetailsCard = ({
     contract_duration: financingDetails.contract_duration || '',
   });
   return (
-    <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+    <div className="rounded-xl border border-border bg-card p-5">
       <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
         <CreditCard className="h-4 w-4 text-primary" />
         Detalii Finanțare
@@ -1788,7 +1759,7 @@ const SaleExtrasCard = ({
   onToggle: (extra: string, checked: boolean) => void;
   isPending: boolean;
 }) => (
-  <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+  <div className="rounded-xl border border-border bg-card p-5">
     <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
       <Package className="h-4 w-4 text-primary" />
       Produse adiționale

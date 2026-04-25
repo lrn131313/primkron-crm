@@ -1,5 +1,5 @@
 import { Truck } from 'lucide-react';
-import type { UseFormReturn } from 'react-hook-form';
+import { Checkbox } from '@/components/ui/checkbox';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import {
@@ -9,23 +9,22 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Checkbox } from '@/components/ui/checkbox';
-import { SALE_DELIVERY_TYPES, type SaleFormValues } from '@/hooks/useSaleForm';
+import { Textarea } from '@/components/ui/textarea';
+import { useSaleFormInstance } from '@/features/sale-form/context/SaleFormContext';
+import { SALE_DELIVERY_TYPES } from '@/features/sale-form/schema';
 
-interface SaleFormDeliveryTabProps {
-  form: UseFormReturn<SaleFormValues>;
-}
-
-export function SaleFormDeliveryTab({ form }: SaleFormDeliveryTabProps) {
+export function SaleFormDeliveryTab() {
+  const { form } = useSaleFormInstance();
   const deliveryType = form.watch('delivery_type');
+  const isFinanciallySecured = form.watch('is_financially_secured');
 
   return (
-    <div className="grid gap-6">
-      <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
-        <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+        <h3 className="flex items-center gap-2 text-sm font-semibold">
           <Truck className="h-4 w-4 text-primary" />
           Livrare
-        </p>
+        </h3>
 
         <div className="grid gap-4 md:grid-cols-2">
           <FormField
@@ -36,7 +35,7 @@ export function SaleFormDeliveryTab({ form }: SaleFormDeliveryTabProps) {
                 <FormLabel className="text-sm">Tip livrare</FormLabel>
                 <Select value={field.value || ''} onValueChange={field.onChange}>
                   <FormControl>
-                    <SelectTrigger className="h-9 text-sm">
+                    <SelectTrigger className="h-8 text-sm">
                       <SelectValue placeholder="Selectează tipul de livrare" />
                     </SelectTrigger>
                   </FormControl>
@@ -59,12 +58,17 @@ export function SaleFormDeliveryTab({ form }: SaleFormDeliveryTabProps) {
             render={({ field }) => (
               <FormItem className="flex flex-col">
                 <FormLabel className="hidden text-sm sm:block sm:invisible">Finanțare</FormLabel>
-                <FormControl>
-                  <label className="flex h-9 cursor-pointer items-center gap-3 rounded-md border border-border/60 bg-white px-3 transition-colors hover:border-primary dark:bg-background">
-                    <Checkbox checked={field.value} onCheckedChange={field.onChange} />
-                    <span className="text-sm">Finanțare securizată</span>
-                  </label>
-                </FormControl>
+                <label
+                  htmlFor="sale-financially-secured"
+                  className={`flex h-8 cursor-pointer items-center gap-3 rounded-md border px-3 transition-all ${isFinanciallySecured ? 'border-foreground/80 bg-card shadow-sm dark:border-foreground/60' : 'border-border/60 bg-card hover:border-border hover:bg-muted/20 dark:hover:bg-muted/30'}`}
+                >
+                  <Checkbox
+                    id="sale-financially-secured"
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                  <span className="text-sm leading-none">Finanțare securizată</span>
+                </label>
                 <p className="text-xs text-muted-foreground mt-1">
                   Bifează dacă clientul are finanțare aprobată (leasing, credit auto).
                 </p>
@@ -79,7 +83,7 @@ export function SaleFormDeliveryTab({ form }: SaleFormDeliveryTabProps) {
               <FormItem>
                 <FormLabel className="text-sm">Livrare estimată</FormLabel>
                 <FormControl>
-                  <Input {...field} type="date" className="h-9 text-sm" />
+                  <Input {...field} type="date" className="h-8 text-sm" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -93,7 +97,7 @@ export function SaleFormDeliveryTab({ form }: SaleFormDeliveryTabProps) {
               <FormItem>
                 <FormLabel className="text-sm">Livrat la</FormLabel>
                 <FormControl>
-                  <Input {...field} type="date" className="h-9 text-sm" />
+                  <Input {...field} type="date" className="h-8 text-sm" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -112,7 +116,7 @@ export function SaleFormDeliveryTab({ form }: SaleFormDeliveryTabProps) {
                   <Input
                     {...field}
                     placeholder="Stradă, număr, localitate"
-                    className="h-9 text-sm"
+                    className="h-8 text-sm"
                   />
                 </FormControl>
                 <FormMessage />
@@ -120,6 +124,25 @@ export function SaleFormDeliveryTab({ form }: SaleFormDeliveryTabProps) {
             )}
           />
         )}
+
+        <FormField
+          control={form.control}
+          name="delivery_notes"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className="text-sm">Note livrare</FormLabel>
+              <FormControl>
+                <Textarea
+                  {...field}
+                  rows={4}
+                  placeholder="Instrucțiuni, documente sau observații pentru livrare"
+                  className="min-h-[96px] resize-none text-sm"
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
       </div>
     </div>
   );

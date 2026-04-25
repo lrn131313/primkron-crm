@@ -73,6 +73,44 @@ function saleStatusTriggerClass(status: string) {
   return found?.color || '';
 }
 
+interface SaleActionsDropdownProps {
+  sale: SaleWithRelations;
+  onView: (sale: SaleWithRelations) => void;
+  onEdit?: (sale: SaleWithRelations) => void;
+  showViewAction?: boolean;
+}
+
+function SaleActionsDropdown({
+  sale,
+  onView,
+  onEdit,
+  showViewAction = true,
+}: SaleActionsDropdownProps) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" className="h-7 w-7" aria-label="Mai multe acțiuni">
+          <MoreVertical className="h-3.5 w-3.5 text-muted-foreground" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-48">
+        {showViewAction && (
+          <DropdownMenuItem onSelect={() => onView(sale)}>
+            <Eye className="mr-2 h-4 w-4" />
+            Detalii
+          </DropdownMenuItem>
+        )}
+        {onEdit && (
+          <DropdownMenuItem onSelect={() => onEdit(sale)}>
+            <Pencil className="mr-2 h-4 w-4" />
+            Editează
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 const EMPTY_SET = new Set<string>();
 const NOOP_SELECTION = () => {};
 
@@ -201,25 +239,8 @@ export function SalesList({
                   </span>
                 </div>
               </div>
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7 shrink-0"
-                  onClick={() => onView(sale)}
-                >
-                  <Eye className="h-3.5 w-3.5 text-muted-foreground" />
-                </Button>
-                {onEdit && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7 shrink-0"
-                    onClick={() => onEdit(sale)}
-                  >
-                    <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
-                  </Button>
-                )}
+              <div className="flex items-center gap-0.5">
+                <SaleActionsDropdown sale={sale} onView={onView} onEdit={onEdit} />
               </div>
             </div>
           </Card>
@@ -313,8 +334,12 @@ export function SalesList({
                   <TableHead className="text-xs uppercase tracking-wider">Mașină</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Agent</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Data</TableHead>
-                  <TableHead className="text-xs uppercase tracking-wider">Sumă</TableHead>
-                  <TableHead className="text-xs uppercase tracking-wider">Rest</TableHead>
+                  <TableHead className="text-right text-xs uppercase tracking-wider">
+                    Sumă
+                  </TableHead>
+                  <TableHead className="text-right text-xs uppercase tracking-wider">
+                    Rest
+                  </TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Status</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider whitespace-nowrap">
                     Acțiuni
@@ -371,19 +396,19 @@ export function SalesList({
                       })
                     : '—'}
                 </TableCell>
-                <TableCell className="text-xs font-medium">
+                <TableCell className="text-right text-xs font-medium">
                   {sale.sale_price.toLocaleString('ro-RO')} RON
                 </TableCell>
                 <TableCell
                   className={cn(
-                    'text-xs',
+                    'text-right text-xs',
                     (sale.remaining_amount || 0) > 0
                       ? 'text-red-600 font-medium'
                       : 'text-muted-foreground'
                   )}
                 >
                   {(sale.remaining_amount || 0) > 0
-                    ? `${sale.remaining_amount || 0}`.toLocaleString('ro-RO')
+                    ? (sale.remaining_amount || 0).toLocaleString('ro-RO')
                     : '0'}
                 </TableCell>
                 <TableCell>
@@ -421,26 +446,12 @@ export function SalesList({
                     >
                       <Eye className="h-3.5 w-3.5 text-muted-foreground" />
                     </Button>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7"
-                          aria-label="Mai multe acțiuni"
-                        >
-                          <MoreVertical className="h-3.5 w-3.5" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-48">
-                        {onEdit && (
-                          <DropdownMenuItem onSelect={() => onEdit(sale)}>
-                            <Pencil className="mr-2 h-4 w-4" />
-                            Editează
-                          </DropdownMenuItem>
-                        )}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                    <SaleActionsDropdown
+                      sale={sale}
+                      onView={onView}
+                      onEdit={onEdit}
+                      showViewAction={false}
+                    />
                   </div>
                 </TableCell>
               </TableRow>

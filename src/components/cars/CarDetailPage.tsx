@@ -29,6 +29,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { useTestDrivesByCar } from '@/features/test-drives/hooks/useTestDrives';
 import { useCarDetailsStats } from '@/hooks/useCarDetailsStats';
 import { useCarNotes } from '@/hooks/useCarNotes';
 import { useCarPipelineDeals } from '@/hooks/useCarPipelineDeals';
@@ -37,7 +38,6 @@ import { useCarSale } from '@/hooks/useCarSale';
 import type { Car } from '@/hooks/useCars';
 import { useServiceOrders } from '@/hooks/useServiceOrders';
 import { useTasks } from '@/hooks/useTasks';
-import { useTestDrivesByCar } from '@/hooks/useTestDrives';
 import { CarActivityTab } from './detail/CarActivityTab';
 import { CarDetailHeader } from './detail/CarDetailHeader';
 import { CarDetailKPIs } from './detail/CarDetailKPIs';

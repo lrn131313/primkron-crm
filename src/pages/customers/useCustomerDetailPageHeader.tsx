@@ -16,11 +16,11 @@ import type { ReactNode } from 'react';
 import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
 import type { HeaderAction, SidebarSection, StatusOption } from '@/components/detail-pages';
 import { Button } from '@/components/ui/button';
+import type { TestDriveWithRelations } from '@/features/test-drives/hooks/useTestDrives';
 import type { CarReservation } from '@/hooks/useCarReservations';
 import type { CustomerNote } from '@/hooks/useCustomerNotes';
 import { CUSTOMER_STATUSES, type Customer } from '@/hooks/useCustomers';
 import type { TaskWithRelations } from '@/hooks/useTasks';
-import type { TestDriveWithRelations } from '@/hooks/useTestDrives';
 
 const statusTriggerColors: Record<string, string> = {
   slate: 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200',

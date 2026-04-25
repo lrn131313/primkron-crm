@@ -345,15 +345,6 @@ export function useCreateSale() {
     },
     onSuccess: async (data) => {
       toast.success('Vânzare creată.');
-      queryClient.invalidateQueries({ queryKey: queryKeys.sales });
-      queryClient.invalidateQueries({ queryKey: queryKeys.sale(data.id) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.customerSales(data.customer_id) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog(data.customer_id) });
-      if (data.car_id) {
-        queryClient.invalidateQueries({ queryKey: queryKeys.carSale(data.car_id) });
-        queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(data.car_id) });
-      }
-
       if (profile) {
         await logActivity({
           actionType: 'sale_created',
@@ -361,8 +352,18 @@ export function useCreateSale() {
           entityId: data.id,
           customerId: data.customer_id || undefined,
           carId: data.car_id || undefined,
-          description: `Vânzare creată — status: ${getStatusLabel(data.status)}`,
+          description: `Vânzare creată: ${getStatusLabel(data.status)}`,
         });
+      }
+
+      queryClient.invalidateQueries({ queryKey: queryKeys.sales });
+      queryClient.invalidateQueries({ queryKey: queryKeys.sale(data.id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.saleActivityLog(data.id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customerSales(data.customer_id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog(data.customer_id) });
+      if (data.car_id) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.carSale(data.car_id) });
+        queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(data.car_id) });
       }
     },
     onError: (error) => {
@@ -414,9 +415,10 @@ export function useUpdateSaleMutation() {
           entityId: data.id,
           customerId: data.customer_id || undefined,
           carId: data.car_id || undefined,
-          description: `Vânzare actualizată — status: ${getStatusLabel(data.status)}`,
+          description: `Vânzare actualizată: ${getStatusLabel(data.status)}`,
         });
       }
+      queryClient.invalidateQueries({ queryKey: queryKeys.saleActivityLog(data.id) });
     },
     onError: (error) => {
       toast.error(error.message || 'Nu s-a putut actualiza vânzarea.');

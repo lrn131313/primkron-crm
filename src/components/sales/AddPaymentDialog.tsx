@@ -80,7 +80,7 @@ export function AddPaymentDialog({
             Adaugă plată
           </Button>
         ) : (
-          <Button size="sm" className="gap-1.5">
+          <Button size="sm" className="h-8 gap-1.5 text-sm">
             <Plus className="h-4 w-4" />
             Adaugă plată
           </Button>

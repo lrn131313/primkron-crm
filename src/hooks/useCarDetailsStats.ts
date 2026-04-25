@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
+import type { TestDriveWithRelations } from '@/features/test-drives/hooks/useTestDrives';
 import type { CarReservationByCar } from '@/hooks/useCarReservations';
 import type { ServiceOrder } from '@/hooks/useServiceOrders';
 import { normalizeTaskStatus, type TaskWithRelations } from '@/hooks/useTasks';
-import type { TestDriveWithRelations } from '@/hooks/useTestDrives';
 
 export interface CarDetailsStats {
   openTasksForCar: number;

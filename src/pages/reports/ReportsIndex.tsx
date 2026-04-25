@@ -5,8 +5,8 @@ import { useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { AgentReports } from '@/components/reports/AgentReports';
 import { EntrepreneurDashboard } from '@/components/reports/EntrepreneurDashboard';
-import { IntrastatReport } from '@/components/reports/IntrastatReport';
 import { FinancialReports } from '@/components/reports/FinancialReports';
+import { IntrastatReport } from '@/components/reports/IntrastatReport';
 import { InventoryReports } from '@/components/reports/InventoryReports';
 import { LeadReports } from '@/components/reports/LeadReports';
 import { PipelineForecastReport } from '@/components/reports/PipelineForecastReport';
@@ -27,6 +27,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { type ReportFilters, useProfiles, useUniqueBrands } from '@/hooks/useReportData';
 import { cn } from '@/lib/utils';
+import SalesReportsPage from '@/pages/reports/SalesReportsPage';
 
 export type Currency = 'EUR' | 'RON';
 
@@ -78,6 +79,7 @@ const normalize = (s?: string | null) =>
 const validTabs = [
   'inventory',
   'sales',
+  'sales-detail',
   'financial',
   'service',
   'leads',
@@ -181,6 +183,9 @@ const ReportsIndex = () => {
           </TabsTrigger>
           <TabsTrigger value="sales" className="flex-1 shrink-0">
             Vânzări & Agenți
+          </TabsTrigger>
+          <TabsTrigger value="sales-detail" className="flex-1 shrink-0">
+            Rapoarte vânzări
           </TabsTrigger>
           <TabsTrigger value="financial" className="flex-1 shrink-0">
             Financiar
@@ -418,6 +423,10 @@ const ReportsIndex = () => {
 
         <TabsContent value="sales">
           <SalesAgentReports filters={filters} exportSlotRef={exportSlotContainer} />
+        </TabsContent>
+
+        <TabsContent value="sales-detail">
+          <SalesReportsPage />
         </TabsContent>
 
         <TabsContent value="financial">

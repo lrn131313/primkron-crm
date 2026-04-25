@@ -7113,7 +7113,12 @@ export type Database = {
         Returns: Json
       }
       reschedule_test_drive: {
-        Args: { p_test_drive_date: string; p_test_drive_id: string }
+        Args: {
+          p_test_drive_date: string
+          p_test_drive_duration?: number
+          p_test_drive_id: string
+          p_test_drive_route?: string
+        }
         Returns: Json
       }
       reserve_car:
@@ -7160,6 +7165,7 @@ export type Database = {
       schedule_test_drive: {
         Args: {
           p_car_id: string
+          p_customer_feedback?: string
           p_customer_id: string
           p_notes?: string
           p_test_drive_date: string

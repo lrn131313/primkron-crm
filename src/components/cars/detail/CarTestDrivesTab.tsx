@@ -17,8 +17,6 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { TestDriveAddDialog } from '@/components/test-drives/TestDriveAddDialog';
-import { TestDriveEditDialog } from '@/components/test-drives/TestDriveEditDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -32,8 +30,13 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useTestDriveMutations } from '@/hooks/useTestDriveMutations';
-import { type TestDriveWithRelations, useTestDrivesByCar } from '@/hooks/useTestDrives';
+import { TestDriveAddDialog } from '@/features/test-drives/components/TestDriveAddDialog';
+import { TestDriveEditDialog } from '@/features/test-drives/components/TestDriveEditDialog';
+import { useTestDriveMutations } from '@/features/test-drives/hooks/useTestDriveMutations';
+import {
+  type TestDriveWithRelations,
+  useTestDrivesByCar,
+} from '@/features/test-drives/hooks/useTestDrives';
 
 // --- Types & Constants ---
 

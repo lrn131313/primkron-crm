@@ -16,7 +16,6 @@ import { TasksTab } from '@/components/customers/TasksTab';
 import { TestDriveTab } from '@/components/customers/TestDriveTab';
 import { DetailPageHeader, DetailPageLayout, useDetailPageTabs } from '@/components/detail-pages';
 import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
-import { TestDriveAddDialog } from '@/components/test-drives/TestDriveAddDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,6 +26,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { TestDriveAddDialog } from '@/features/test-drives/components/TestDriveAddDialog';
+import { useAllTestDrives } from '@/features/test-drives/hooks/useTestDrives';
 import { useCarReservations } from '@/hooks/useCarReservations';
 import { useCars } from '@/hooks/useCars';
 import { useContracts } from '@/hooks/useContracts';
@@ -37,7 +38,6 @@ import { CUSTOMER_STATUSES, useCustomers } from '@/hooks/useCustomers';
 import { useInvoicesByCustomer } from '@/hooks/useInvoices';
 import type { TaskWithRelations } from '@/hooks/useTasks';
 import { useTasks } from '@/hooks/useTasks';
-import { useAllTestDrives } from '@/hooks/useTestDrives';
 import { logActivity } from '@/lib/activityLogger';
 import { useCustomerDetailPageHeader } from './useCustomerDetailPageHeader';
 

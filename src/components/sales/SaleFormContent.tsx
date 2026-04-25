@@ -1,52 +1,45 @@
-import type { UseFormReturn } from 'react-hook-form';
-
 import { FormStepper } from '@/components/ui/form-stepper';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
-import type { SaleFormTab, SaleFormValues } from '@/hooks/useSaleForm';
-import type { TeamMember } from '@/hooks/useTeamMembers';
+import { useSaleFormUi } from '@/features/sale-form/context/SaleFormContext';
+import { SALE_FORM_STEPS, type SaleFormTab } from '@/features/sale-form/schema';
 import { SaleFormBasicsTab } from './SaleFormBasicsTab';
 import { SaleFormDeliveryTab } from './SaleFormDeliveryTab';
+import { SaleFormNotesTab } from './SaleFormNotesTab';
 
-interface SaleFormContentProps {
-  form: UseFormReturn<SaleFormValues>;
-  activeTab: SaleFormTab;
-  onTabChange: (tab: SaleFormTab) => void;
-  teamMembers: TeamMember[];
-  fixedCustomerId?: string;
-  fixedCarId?: string;
-  disableAgentSelect?: boolean;
-}
+export function SaleFormContent() {
+  const { activeTab, handleTabChange } = useSaleFormUi();
 
-const STEPS: Array<{ value: SaleFormTab; label: string; sublabel?: string }> = [
-  { value: 'general', label: 'Bază', sublabel: 'și comercial' },
-  { value: 'livrare', label: 'Livrare' },
-];
-
-export function SaleFormContent({
-  form,
-  activeTab,
-  onTabChange,
-  teamMembers,
-  fixedCustomerId,
-  fixedCarId,
-  disableAgentSelect = false,
-}: SaleFormContentProps) {
   return (
-    <Tabs value={activeTab} onValueChange={(value) => onTabChange(value as SaleFormTab)}>
-      <FormStepper steps={STEPS} activeStep={activeTab} onStepChange={onTabChange} />
+    <Tabs
+      value={activeTab}
+      onValueChange={(value) => handleTabChange(value as SaleFormTab)}
+      className="flex w-full flex-col gap-5"
+    >
+      <FormStepper
+        steps={SALE_FORM_STEPS}
+        activeStep={activeTab}
+        onStepChange={(value) => handleTabChange(value as SaleFormTab)}
+      />
 
-      <TabsContent value="general" className="mt-4 space-y-5">
-        <SaleFormBasicsTab
-          form={form}
-          teamMembers={teamMembers}
-          fixedCustomerId={fixedCustomerId}
-          fixedCarId={fixedCarId}
-          disableAgentSelect={disableAgentSelect}
-        />
+      <TabsContent
+        value="general"
+        className="mt-0 data-[state=active]:flex data-[state=active]:flex-col data-[state=active]:gap-5"
+      >
+        <SaleFormBasicsTab />
       </TabsContent>
 
-      <TabsContent value="livrare" className="mt-4 space-y-5">
-        <SaleFormDeliveryTab form={form} />
+      <TabsContent
+        value="livrare"
+        className="mt-0 data-[state=active]:flex data-[state=active]:flex-col data-[state=active]:gap-5"
+      >
+        <SaleFormDeliveryTab />
+      </TabsContent>
+
+      <TabsContent
+        value="note"
+        className="mt-0 data-[state=active]:flex data-[state=active]:flex-col data-[state=active]:gap-5"
+      >
+        <SaleFormNotesTab />
       </TabsContent>
     </Tabs>
   );

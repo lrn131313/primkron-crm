@@ -1,6 +1,5 @@
-import { type ReactNode } from 'react';
 import { ArrowLeft, Save, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import type { ReactNode } from 'react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -11,21 +10,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import { useSaleFormInstance, useSaleFormUi } from '@/features/sale-form/context/SaleFormContext';
 import type { SaleWithRelations } from '@/hooks/useSales';
-import type { SaleFormTab } from '@/hooks/useSaleForm';
 
 interface SaleFormShellProps {
   children: ReactNode;
-  sale: SaleWithRelations | null;
-  activeTab: SaleFormTab;
-  isSubmitting: boolean;
-  onClose: () => void;
-  onContinue: () => void;
-  onBack: () => void;
-  onSubmit: () => void;
-  showCloseConfirm: boolean;
-  setShowCloseConfirm: (open: boolean) => void;
-  onConfirmClose: () => void;
 }
 
 function getSaleLabel(sale: SaleWithRelations | null) {
@@ -37,22 +27,23 @@ function getSaleLabel(sale: SaleWithRelations | null) {
   return fullName || 'Editează vânzare';
 }
 
-export function SaleFormShell({
-  children,
-  sale,
-  activeTab,
-  isSubmitting,
-  onClose,
-  onContinue,
-  onBack,
-  onSubmit,
-  showCloseConfirm,
-  setShowCloseConfirm,
-  onConfirmClose,
-}: SaleFormShellProps) {
+export function SaleFormShell({ children }: SaleFormShellProps) {
+  const { sale, isSubmitting, handleSubmit } = useSaleFormInstance();
+  const {
+    activeTab,
+    handleBack,
+    handleContinue,
+    handleOpenChange,
+    showCloseConfirm,
+    setShowCloseConfirm,
+    confirmClose,
+  } = useSaleFormUi();
+
+  const onClose = () => handleOpenChange(false);
+
   return (
-    <div className="space-y-3">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm min-h-9">
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -78,15 +69,15 @@ export function SaleFormShell({
         </div>
       </div>
 
-      <div className="pt-6 pb-6">
+      <div className="pb-6">
         <div className="max-w-3xl mx-auto">
-          <form onSubmit={(e) => e.preventDefault()} className="space-y-6">
+          <form onSubmit={(e) => e.preventDefault()} className="flex flex-col gap-5">
             {children}
 
-            <div className="flex justify-between pt-4 border-t">
+            <div className="flex justify-between">
               <div>
                 {activeTab !== 'general' && (
-                  <Button type="button" variant="outline" size="sm" onClick={onBack}>
+                  <Button type="button" variant="outline" size="sm" onClick={handleBack}>
                     Înapoi
                   </Button>
                 )}
@@ -97,18 +88,18 @@ export function SaleFormShell({
                   <span className="hidden sm:inline">Anulează</span>
                 </Button>
                 {sale && activeTab !== 'note' && (
-                  <Button type="button" size="sm" onClick={onSubmit} disabled={isSubmitting}>
+                  <Button type="button" size="sm" onClick={handleSubmit} disabled={isSubmitting}>
                     <Save className="h-4 w-4 mr-2" />
                     {isSubmitting ? 'Se salvează...' : 'Actualizează'}
                   </Button>
                 )}
                 {activeTab === 'note' ? (
-                  <Button type="button" size="sm" onClick={onSubmit} disabled={isSubmitting}>
+                  <Button type="button" size="sm" onClick={handleSubmit} disabled={isSubmitting}>
                     <Save className="h-4 w-4 mr-2" />
                     {isSubmitting ? 'Se salvează...' : sale ? 'Actualizează' : 'Creează vânzarea'}
                   </Button>
                 ) : (
-                  <Button type="button" size="sm" onClick={onContinue}>
+                  <Button type="button" size="sm" onClick={handleContinue}>
                     Continuă
                   </Button>
                 )}
@@ -129,7 +120,7 @@ export function SaleFormShell({
           <AlertDialogFooter>
             <AlertDialogCancel>Continuă editarea</AlertDialogCancel>
             <AlertDialogAction
-              onClick={onConfirmClose}
+              onClick={confirmClose}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               Închide fără salvare

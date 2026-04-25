@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Check, MessageSquare, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { MessageSquare, Pencil, Plus, Trash2 } from 'lucide-react';
+import { memo, useState } from 'react';
 
 import {
   AlertDialog,
@@ -15,8 +15,8 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
-import { useSaleNotes, type SaleNote } from '@/hooks/useSaleNotes';
 import { useAuth } from '@/hooks/useAuth';
+import { type SaleNote, useSaleNotes } from '@/hooks/useSaleNotes';
 import { formatRelativeDate } from '@/lib/utils';
 
 interface SaleNotesTabProps {
@@ -59,21 +59,16 @@ export const SaleNotesTab = ({ saleId, enabled }: SaleNotesTabProps) => {
   };
 
   return (
-    <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
+    <div className="rounded-xl border border-border bg-card p-5 space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold flex items-center gap-2">
           <MessageSquare className="h-4 w-4 text-primary" />
           Note
         </h3>
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-8 text-sm"
-          onClick={() => setNoteInputFocused(true)}
-        >
+        <Button size="sm" className="h-8 text-sm" onClick={() => setNoteInputFocused(true)}>
           <Plus className="h-3.5 w-3.5 mr-1" />
-          Adaugă notă
+          Notă
         </Button>
       </div>
 
@@ -86,6 +81,7 @@ export const SaleNotesTab = ({ saleId, enabled }: SaleNotesTabProps) => {
               value={newNote}
               onChange={(e) => setNewNote(e.target.value)}
               placeholder="Scrie o notă..."
+              className="bg-muted/30"
               rows={3}
               maxLength={2000}
               autoFocus
@@ -127,7 +123,7 @@ export const SaleNotesTab = ({ saleId, enabled }: SaleNotesTabProps) => {
           <button
             type="button"
             onClick={() => setNoteInputFocused(true)}
-            className="w-full flex items-center gap-3 rounded-md border border-border/60 bg-background px-3 h-10 text-sm text-muted-foreground hover:border-border hover:bg-muted/30 transition-colors text-left"
+            className="w-full flex items-center gap-3 rounded-md border border-border/60 bg-muted/30 px-3 h-10 text-sm text-muted-foreground hover:border-border hover:bg-muted/50 transition-colors text-left"
           >
             Scrie o notă...
           </button>
@@ -216,7 +212,7 @@ export const SaleNotesTab = ({ saleId, enabled }: SaleNotesTabProps) => {
 };
 
 // ── Note Card ──
-const SaleNoteCard = ({
+const SaleNoteCard = memo(function SaleNoteCard({
   note,
   isOwner,
   isEditing,
@@ -238,9 +234,9 @@ const SaleNoteCard = ({
   onSaveEdit: () => void;
   isSaving: boolean;
   onDelete: () => void;
-}) => {
+}) {
   return (
-    <div className="group py-3 border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md px-3 bg-background">
+    <div className="group py-3 border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md px-3 bg-muted/30">
       {isEditing ? (
         <div className="space-y-5">
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1">
@@ -303,4 +299,4 @@ const SaleNoteCard = ({
       )}
     </div>
   );
-};
+});

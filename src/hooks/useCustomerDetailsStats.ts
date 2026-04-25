@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 import { getMissingFields } from '@/components/customers/ContractReadinessBadge';
+import type { TestDriveWithRelations } from '@/features/test-drives/hooks/useTestDrives';
 import type { Contract } from '@/hooks/useContracts';
 import type { Customer } from '@/hooks/useCustomers';
 import type { Invoice } from '@/hooks/useInvoices';
 import type { TaskWithRelations } from '@/hooks/useTasks';
-import type { TestDriveWithRelations } from '@/hooks/useTestDrives';
 
 export interface CustomerDetailsStatsSale {
   status: string;

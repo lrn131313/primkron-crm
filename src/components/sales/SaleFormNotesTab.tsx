@@ -1,21 +1,18 @@
 import { NotebookPen } from 'lucide-react';
-import type { UseFormReturn } from 'react-hook-form';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
-import type { SaleFormValues } from '@/hooks/useSaleForm';
+import { useSaleFormInstance } from '@/features/sale-form/context/SaleFormContext';
 
-interface SaleFormNotesTabProps {
-  form: UseFormReturn<SaleFormValues>;
-}
+export function SaleFormNotesTab() {
+  const { form } = useSaleFormInstance();
 
-export function SaleFormNotesTab({ form }: SaleFormNotesTabProps) {
   return (
-    <div className="grid gap-6">
-      <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
-        <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+        <h3 className="flex items-center gap-2 text-sm font-semibold">
           <NotebookPen className="h-4 w-4 text-primary" />
           Note
-        </p>
+        </h3>
 
         <FormField
           control={form.control}

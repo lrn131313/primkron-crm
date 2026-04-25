@@ -1,45 +1,19 @@
 import { Loader2 } from 'lucide-react';
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Form } from '@/components/ui/form';
-import { ErrorCard } from '@/components/ui/error-card';
 import { SaleFormContent } from '@/components/sales/SaleFormContent';
 import { SaleFormShell } from '@/components/sales/SaleFormShell';
-import { useAuth } from '@/hooks/useAuth';
+import { ErrorCard } from '@/components/ui/error-card';
+import { Form } from '@/components/ui/form';
 import {
-  getSaleTabWithFirstError,
-  useSaleForm,
-  type SaleFormTab,
-  type SaleFormValues,
-} from '@/hooks/useSaleForm';
-import { useSaleById, useCreateSale, useUpdateSaleMutation } from '@/hooks/useSales';
+  type SaleFormContextValue,
+  SaleFormProvider,
+} from '@/features/sale-form/context/SaleFormContext';
+import { formValuesToSalePayload } from '@/features/sale-form/mappers/formValuesToSalePayload';
+import { useAuth } from '@/hooks/useAuth';
+import { getSaleTabWithFirstError, type SaleFormTab, useSaleForm } from '@/hooks/useSaleForm';
+import { useCreateSale, useSaleById, useUpdateSaleMutation } from '@/hooks/useSales';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
-
-function emptyToNull(value?: string) {
-  if (!value) return null;
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : null;
-}
-
-function toMutationPayload(values: SaleFormValues) {
-  return {
-    customer_id: values.customer_id,
-    car_id: emptyToNull(values.car_id),
-    agent_id: values.agent_id,
-    sale_price: values.sale_price,
-    discount_amount: values.discount_amount,
-    status: values.status,
-    payment_method: emptyToNull(values.payment_method),
-    sale_type: emptyToNull(values.sale_type),
-    delivery_type: emptyToNull(values.delivery_type),
-    estimated_delivery_date: emptyToNull(values.estimated_delivery_date),
-    actual_delivery_date: emptyToNull(values.actual_delivery_date),
-    delivery_address: emptyToNull(values.delivery_address),
-    is_financially_secured: values.is_financially_secured,
-    lost_reason: emptyToNull(values.lost_reason),
-    lost_reason_detail: emptyToNull(values.lost_reason_detail),
-  };
-}
 
 export default function SaleFormPage() {
   const { id } = useParams<{ id: string }>();
@@ -64,6 +38,18 @@ export default function SaleFormPage() {
     fixedCustomerId,
     fixedCarId,
   });
+  const {
+    form,
+    activeTab,
+    setActiveTab,
+    goToNextTab,
+    goToPrevTab,
+    showCloseConfirm,
+    setShowCloseConfirm,
+    handleOpenChange,
+    confirmClose,
+    isAgent,
+  } = hook;
 
   const syncTabToUrl = useCallback(
     (tab: SaleFormTab) => {
@@ -74,9 +60,9 @@ export default function SaleFormPage() {
         },
         { replace: true }
       );
-      hook.setActiveTab(tab);
+      setActiveTab(tab);
     },
-    [hook, setSearchParams]
+    [setActiveTab, setSearchParams]
   );
 
   const handleClose = useCallback(() => {
@@ -88,9 +74,9 @@ export default function SaleFormPage() {
   }, [id, isEditMode, navigate]);
 
   const handleSubmit = useCallback(async () => {
-    await hook.form.handleSubmit(
+    await form.handleSubmit(
       async (values) => {
-        const payload = toMutationPayload(values);
+        const payload = formValuesToSalePayload(values);
 
         if (isEditMode && id) {
           const updated = await updateSale.mutateAsync({ id, ...payload });
@@ -108,7 +94,50 @@ export default function SaleFormPage() {
         }
       }
     )();
-  }, [createSale, hook.form, id, isEditMode, navigate, syncTabToUrl, updateSale]);
+  }, [createSale, form, id, isEditMode, navigate, syncTabToUrl, updateSale]);
+
+  const contextValue = useMemo<SaleFormContextValue>(
+    () => ({
+      form,
+      sale,
+      teamMembers,
+      fixedCustomerId,
+      fixedCarId,
+      disableAgentSelect: isAgent,
+      isSubmitting: createSale.isPending || updateSale.isPending,
+      handleSubmit,
+      activeTab,
+      setActiveTab,
+      handleTabChange: syncTabToUrl,
+      handleContinue: goToNextTab,
+      handleBack: goToPrevTab,
+      showCloseConfirm,
+      setShowCloseConfirm,
+      handleOpenChange: (open) => handleOpenChange(open, handleClose),
+      confirmClose: () => confirmClose(handleClose),
+    }),
+    [
+      form,
+      activeTab,
+      setActiveTab,
+      goToNextTab,
+      goToPrevTab,
+      showCloseConfirm,
+      setShowCloseConfirm,
+      handleOpenChange,
+      confirmClose,
+      isAgent,
+      sale,
+      teamMembers,
+      fixedCustomerId,
+      fixedCarId,
+      createSale.isPending,
+      updateSale.isPending,
+      handleSubmit,
+      syncTabToUrl,
+      handleClose,
+    ]
+  );
 
   if (!isEditMode && !canCreate) {
     return (
@@ -134,29 +163,12 @@ export default function SaleFormPage() {
   }
 
   return (
-    <SaleFormShell
-      sale={sale}
-      activeTab={hook.activeTab}
-      isSubmitting={createSale.isPending || updateSale.isPending}
-      onClose={() => hook.handleOpenChange(false, handleClose)}
-      onContinue={hook.goToNextTab}
-      onBack={hook.goToPrevTab}
-      onSubmit={handleSubmit}
-      showCloseConfirm={hook.showCloseConfirm}
-      setShowCloseConfirm={hook.setShowCloseConfirm}
-      onConfirmClose={() => hook.confirmClose(handleClose)}
-    >
-      <Form {...hook.form}>
-        <SaleFormContent
-          form={hook.form}
-          activeTab={hook.activeTab}
-          onTabChange={syncTabToUrl}
-          teamMembers={teamMembers}
-          fixedCustomerId={fixedCustomerId}
-          fixedCarId={fixedCarId}
-          disableAgentSelect={hook.isAgent}
-        />
+    <SaleFormProvider value={contextValue}>
+      <Form {...form}>
+        <SaleFormShell>
+          <SaleFormContent />
+        </SaleFormShell>
       </Form>
-    </SaleFormShell>
+    </SaleFormProvider>
   );
 }

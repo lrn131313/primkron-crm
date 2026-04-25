@@ -1,6 +1,5 @@
 import { Banknote, Check, ChevronsUpDown, UserRoundSearch } from 'lucide-react';
 import { useState } from 'react';
-import type { UseFormReturn } from 'react-hook-form';
 import { CarCombobox } from '@/components/cars/CarCombobox';
 import { CustomerCombobox } from '@/components/customers/CustomerCombobox';
 import { Button } from '@/components/ui/button';
@@ -22,18 +21,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { useSaleFormInstance } from '@/features/sale-form/context/SaleFormContext';
+import { SALE_PAYMENT_METHODS, SALE_TYPES } from '@/features/sale-form/schema';
+import { getStatusLabel, LOST_REASONS, SALE_STATUSES } from '@/hooks/useSales';
 import type { TeamMember } from '@/hooks/useTeamMembers';
-import { LOST_REASONS, SALE_STATUSES, getStatusLabel } from '@/hooks/useSales';
-import { SALE_PAYMENT_METHODS, SALE_TYPES, type SaleFormValues } from '@/hooks/useSaleForm';
 import { cn } from '@/lib/utils';
-
-interface SaleFormBasicsTabProps {
-  form: UseFormReturn<SaleFormValues>;
-  teamMembers: TeamMember[];
-  fixedCustomerId?: string;
-  fixedCarId?: string;
-  disableAgentSelect?: boolean;
-}
 
 const normalize = (value: string) =>
   value
@@ -45,13 +37,9 @@ function getAgentLabel(member: TeamMember) {
   return member.full_name || `${member.first_name || ''} ${member.last_name || ''}`.trim();
 }
 
-export function SaleFormBasicsTab({
-  form,
-  teamMembers,
-  fixedCustomerId,
-  fixedCarId,
-  disableAgentSelect = false,
-}: SaleFormBasicsTabProps) {
+export function SaleFormBasicsTab() {
+  const { form, teamMembers, fixedCustomerId, fixedCarId, disableAgentSelect } =
+    useSaleFormInstance();
   const [agentOpen, setAgentOpen] = useState(false);
   const [agentSearch, setAgentSearch] = useState('');
 
@@ -64,20 +52,18 @@ export function SaleFormBasicsTab({
     : teamMembers;
 
   return (
-    <div className="grid gap-6">
-      <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
-        <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+        <h3 className="flex items-center gap-2 text-sm font-semibold">
           <UserRoundSearch className="h-4 w-4 text-primary" />
           Bază
-        </p>
+        </h3>
 
         <div className="grid gap-4">
           <FormField
             control={form.control}
             name="customer_id"
-            render={({ field }) => (
-              <CustomerCombobox field={field} disabled={!!fixedCustomerId} />
-            )}
+            render={({ field }) => <CustomerCombobox field={field} disabled={!!fixedCustomerId} />}
           />
 
           <FormField
@@ -115,7 +101,7 @@ export function SaleFormBasicsTab({
                           role="combobox"
                           disabled={disableAgentSelect}
                           className={cn(
-                            'h-9 w-full justify-between overflow-hidden text-sm font-normal',
+                            'h-8 w-full justify-between overflow-hidden text-sm font-normal',
                             !field.value && 'text-muted-foreground'
                           )}
                         >
@@ -135,6 +121,7 @@ export function SaleFormBasicsTab({
                           placeholder="Caută agent..."
                           value={agentSearch}
                           onValueChange={setAgentSearch}
+                          className="h-8 py-0 text-sm"
                         />
                         <CommandList className="max-h-[240px]">
                           <CommandEmpty>Nu s-a găsit niciun agent.</CommandEmpty>
@@ -171,11 +158,11 @@ export function SaleFormBasicsTab({
         </div>
       </div>
 
-      <div className="space-y-4 rounded-xl border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
-        <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
+      <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+        <h3 className="flex items-center gap-2 text-sm font-semibold">
           <Banknote className="h-4 w-4 text-primary" />
           Comercial
-        </p>
+        </h3>
 
         <div className="grid gap-4 md:grid-cols-2">
           <FormField
@@ -191,7 +178,7 @@ export function SaleFormBasicsTab({
                     min="0"
                     step="0.01"
                     placeholder="0"
-                    className="h-9 text-sm"
+                    className="h-8 text-sm"
                   />
                 </FormControl>
                 <FormMessage />
@@ -212,7 +199,7 @@ export function SaleFormBasicsTab({
                     min="0"
                     step="0.01"
                     placeholder="0"
-                    className="h-9 text-sm"
+                    className="h-8 text-sm"
                   />
                 </FormControl>
                 <FormMessage />
@@ -228,7 +215,7 @@ export function SaleFormBasicsTab({
                 <FormLabel className="text-sm">Status *</FormLabel>
                 <Select value={field.value} onValueChange={field.onChange}>
                   <FormControl>
-                    <SelectTrigger className="h-9 text-sm">
+                    <SelectTrigger className="h-8 text-sm">
                       <SelectValue placeholder="Selectează statusul" />
                     </SelectTrigger>
                   </FormControl>
@@ -253,7 +240,7 @@ export function SaleFormBasicsTab({
                 <FormLabel className="text-sm">Tip vânzare</FormLabel>
                 <Select value={field.value || ''} onValueChange={field.onChange}>
                   <FormControl>
-                    <SelectTrigger className="h-9 text-sm">
+                    <SelectTrigger className="h-8 text-sm">
                       <SelectValue placeholder="Selectează tipul" />
                     </SelectTrigger>
                   </FormControl>
@@ -278,7 +265,7 @@ export function SaleFormBasicsTab({
                 <FormLabel className="text-sm">Metodă plată</FormLabel>
                 <Select value={field.value || ''} onValueChange={field.onChange}>
                   <FormControl>
-                    <SelectTrigger className="h-9 text-sm">
+                    <SelectTrigger className="h-8 text-sm">
                       <SelectValue placeholder="Selectează metoda" />
                     </SelectTrigger>
                   </FormControl>
@@ -306,7 +293,7 @@ export function SaleFormBasicsTab({
                   <FormLabel className="text-sm">Motiv pierdere *</FormLabel>
                   <Select value={field.value || ''} onValueChange={field.onChange}>
                     <FormControl>
-                      <SelectTrigger className="h-9 text-sm">
+                      <SelectTrigger className="h-8 text-sm">
                         <SelectValue
                           placeholder={
                             selectedStatus ? getStatusLabel(selectedStatus) : 'Selectează motivul'
@@ -334,7 +321,7 @@ export function SaleFormBasicsTab({
                 <FormItem>
                   <FormLabel className="text-sm">Detalii motiv</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="Detalii suplimentare" className="h-9 text-sm" />
+                    <Input {...field} placeholder="Detalii suplimentare" className="h-8 text-sm" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

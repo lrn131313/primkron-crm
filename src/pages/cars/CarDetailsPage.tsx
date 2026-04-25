@@ -16,7 +16,6 @@ import { CarReserveDialog } from '@/components/cars/CarReserveDialog';
 import { IncidentServiceOrderDialog } from '@/components/cars/IncidentServiceOrderDialog';
 import { SoldCascadeDialog } from '@/components/cars/SoldCascadeDialog';
 import { ContractFormDialog } from '@/components/contracts/ContractFormDialog';
-import { TestDriveAddDialog } from '@/components/test-drives/TestDriveAddDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,6 +28,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { ErrorCard } from '@/components/ui/error-card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { TestDriveAddDialog } from '@/features/test-drives/components/TestDriveAddDialog';
 import { useAuth } from '@/hooks/useAuth';
 import { useCarMutations } from '@/hooks/useCarMutations';
 import { useCarReservationMutations } from '@/hooks/useCarReservations';
