@@ -33,7 +33,7 @@ export const DealBasicTab = ({
   defaultCarId,
 }: DealBasicTabProps) => {
   return (
-    <div className="space-y-4 rounded-md border border-border/40 bg-gradient-to-b from-muted/30 to-transparent p-5">
+    <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
       <p className="text-sm font-semibold text-foreground flex items-center gap-2">
         <User2 className="h-4 w-4 text-primary" />
         Informații

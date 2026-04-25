@@ -45,8 +45,8 @@ export const DealFormShell = ({
   const isLastTab = activeTab === DEAL_FORM_TABS[DEAL_FORM_TABS.length - 1];
 
   return (
-    <div className="space-y-3">
-      <div className="flex min-h-9 flex-col gap-2 text-sm sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-5">
+      <div className="flex min-h-8 flex-col gap-2 text-sm sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -72,18 +72,18 @@ export const DealFormShell = ({
         </div>
       </div>
 
-      <div className="pb-6 pt-6">
+      <div className="pb-6">
         <div className="mx-auto max-w-3xl">
           <form
             onSubmit={(event) => {
               event.preventDefault();
               onSubmit();
             }}
-            className="space-y-6"
+            className="flex flex-col gap-5"
           >
             {children}
 
-            <div className="flex justify-between border-t pt-4">
+            <div className="flex justify-between">
               <div>
                 {activeTab !== DEAL_FORM_TABS[0] && (
                   <Button type="button" variant="outline" size="sm" onClick={onBack}>
@@ -112,9 +112,9 @@ export const DealFormShell = ({
                   <Button type="submit" size="sm" disabled={isSubmitting}>
                     {isSubmitting ? (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    ) : (
+                    ) : deal ? (
                       <Save className="mr-2 h-4 w-4" />
-                    )}
+                    ) : null}
                     {isSubmitting ? 'Se salvează...' : deal ? 'Salvează' : 'Adaugă Lead'}
                   </Button>
                 ) : (

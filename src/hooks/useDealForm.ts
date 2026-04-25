@@ -28,9 +28,9 @@ export type DealFormValues = z.infer<typeof dealFormSchema>;
 export const DEAL_FORM_TABS = ['general', 'comercial'] as const;
 export type TabValue = (typeof DEAL_FORM_TABS)[number];
 
-export const DEAL_FORM_STEPS: { value: TabValue; label: string; sublabel: string }[] = [
-  { value: 'general', label: 'Bază', sublabel: '' },
-  { value: 'comercial', label: 'Comercial', sublabel: '' },
+export const DEAL_FORM_STEPS: { value: TabValue; label: string }[] = [
+  { value: 'general', label: 'Bază' },
+  { value: 'comercial', label: 'Comercial' },
 ];
 
 const EMPTY_VALUES: DealFormValues = {
