@@ -3,10 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { type FieldErrors, useForm } from 'react-hook-form';
 import { z } from 'zod';
 
-import { useAuth } from '@/hooks/useAuth';
 import { type Car, useCarById } from '@/hooks/useCars';
 import { type Customer, useCustomerById } from '@/hooks/useCustomers';
-import { useDealNotes, type DealNote } from '@/hooks/useDealNotes';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { PIPELINE_STAGES, type DealFormData, type PipelineDeal } from '@/hooks/usePipeline';
 
@@ -65,7 +63,6 @@ export const getTabWithFirstError = (
       'probability_percentage',
       'follow_up_date',
     ],
-    note: ['notes'],
   };
 
   for (const tab of DEAL_FORM_TABS) {
@@ -88,21 +85,6 @@ export const getDealCustomerLabel = (
 export const getDealCarLabel = (car: Pick<Car, 'make' | 'model' | 'year' | 'stock_number'>) =>
   `${car.make} ${car.model} ${car.year}`.trim();
 
-export type DealNotesState = {
-  notes: DealNote[];
-  isLoading: boolean;
-  newNote: string;
-  setNewNote: (value: string) => void;
-  editingNoteId: string | null;
-  setEditingNoteId: (value: string | null) => void;
-  editingNoteContent: string;
-  setEditingNoteContent: (value: string) => void;
-  addNote: ReturnType<typeof useDealNotes>['addNote'];
-  updateNote: ReturnType<typeof useDealNotes>['updateNote'];
-  deleteNote: ReturnType<typeof useDealNotes>['deleteNote'];
-  currentUserId: string | null;
-};
-
 interface UseDealFormParams {
   deal: PipelineDeal | null;
   onSubmit: (data: DealFormData) => Promise<void> | void;
@@ -124,22 +106,11 @@ export function useDealForm({
   defaultTab,
   onTabChangeExternal,
 }: UseDealFormParams) {
-  const { profile } = useAuth();
   const { members: teamMembers } = useTeamMembers();
-  const {
-    notes: dealNotes,
-    isLoading: notesLoading,
-    addNote,
-    updateNote,
-    deleteNote,
-  } = useDealNotes(deal?.id || null);
 
   const isEditMode = !!deal;
   const [activeTab, setActiveTab] = useState<TabValue>(normalizeTab(defaultTab) || 'general');
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
-  const [newNote, setNewNote] = useState('');
-  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
-  const [editingNoteContent, setEditingNoteContent] = useState('');
 
   const form = useForm<DealFormValues>({
     resolver: zodResolver(dealFormSchema),
@@ -208,10 +179,7 @@ export function useDealForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const hasUnsavedChanges =
-    form.formState.isDirty ||
-    newNote.trim().length > 0 ||
-    (editingNoteId !== null && editingNoteContent.trim().length > 0);
+  const hasUnsavedChanges = form.formState.isDirty;
 
   useEffect(() => {
     const handleBeforeUnload = (event: BeforeUnloadEvent) => {
@@ -267,9 +235,6 @@ export function useDealForm({
   const confirmClose = useCallback(() => {
     setShowCloseConfirm(false);
     form.reset();
-    setNewNote('');
-    setEditingNoteId(null);
-    setEditingNoteContent('');
     onClose();
   }, [form, onClose]);
 
@@ -326,21 +291,5 @@ export function useDealForm({
     handleFormSubmit,
     submitForm,
     teamMembers,
-    notesState: isEditMode
-      ? {
-          notes: dealNotes,
-          isLoading: notesLoading,
-          newNote,
-          setNewNote,
-          editingNoteId,
-          setEditingNoteId,
-          editingNoteContent,
-          setEditingNoteContent,
-          addNote,
-          updateNote,
-          deleteNote,
-          currentUserId: profile?.id || null,
-        }
-      : null,
   };
 }
