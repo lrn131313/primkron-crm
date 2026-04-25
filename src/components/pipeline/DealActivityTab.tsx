@@ -1,13 +1,13 @@
 import type { LucideIcon } from 'lucide-react';
 import {
   Activity,
+  GitBranch,
   History,
   Loader2,
   MessageSquare,
   Pencil,
   Plus,
   Trash2,
-  TrendingUp,
 } from 'lucide-react';
 import { useMemo } from 'react';
 import type { DealActivityLogEntry } from '@/hooks/useDealActivityLog';
@@ -26,7 +26,7 @@ interface ActionConfig {
 const ACTION_CONFIG: Record<string, ActionConfig> = {
   deal_created: { icon: Plus, bg: 'bg-emerald-500' },
   deal_updated: { icon: Pencil, bg: 'bg-blue-500' },
-  deal_stage_changed: { icon: TrendingUp, bg: 'bg-indigo-500' },
+  deal_stage_changed: { icon: GitBranch, bg: 'bg-indigo-500' },
   deal_deleted: { icon: Trash2, bg: 'bg-red-500' },
   note_created: { icon: MessageSquare, bg: 'bg-purple-500' },
 };
