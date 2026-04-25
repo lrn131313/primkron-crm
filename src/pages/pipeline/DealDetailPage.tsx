@@ -25,11 +25,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { useAuth } from '@/hooks/useAuth';
 import { useDealActivityLog } from '@/hooks/useDealActivityLog';
 import { useDealDetailsStats } from '@/hooks/useDealDetailsStats';
 import { useDealNotes } from '@/hooks/useDealNotes';
 import { useDealStageHistory } from '@/hooks/useDealStageHistory';
 import { usePipeline } from '@/hooks/usePipeline';
+import { usePipelineMutations } from '@/hooks/usePipelineMutations';
 import { useTasks } from '@/hooks/useTasks';
 import { useDealDetailPageHeader } from './useDealDetailPageHeader';
 
@@ -53,7 +55,11 @@ const DealDetailPage = () => {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
 
-  const { deals, isLoading, updateStage, deleteDeal } = usePipeline({ showClosed: true });
+  const { profile } = useAuth();
+  const { deals, isLoading } = usePipeline({ showClosed: true });
+  const { updateStage, deleteDeal, isUpdatingStage, isDeleting } = usePipelineMutations(
+    profile?.dealership_id
+  );
   const deal = deals.find((item) => item.id === id) || null;
 
   const { notes: dealNotes } = useDealNotes(id || null);
@@ -107,7 +113,7 @@ const DealDetailPage = () => {
   const handleDelete = async () => {
     if (!deal) return;
     try {
-      await deleteDeal.mutateAsync(deal.id);
+      await deleteDeal(deal.id);
       toast.success('Lead șters cu succes!');
       navigate('/pipeline');
     } catch (error) {
@@ -294,9 +300,9 @@ const DealDetailPage = () => {
             statusOptions={statusOptions}
             onStatusChange={(value) => {
               if (!deal || value === deal.stage) return;
-              updateStage.mutate({ id: deal.id, stage: value, updated_at: deal.updated_at });
+              updateStage({ id: deal.id, stage: value, updated_at: deal.updated_at });
             }}
-            isStatusDisabled={updateStage.isPending}
+            isStatusDisabled={isUpdatingStage}
             primaryAction={{
               label: 'Editează',
               icon: Pencil,
@@ -333,9 +339,9 @@ const DealDetailPage = () => {
                 void handleDelete();
               }}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              disabled={deleteDeal.isPending}
+              disabled={isDeleting}
             >
-              {deleteDeal.isPending ? 'Se șterge...' : 'Șterge'}
+              {isDeleting ? 'Se șterge...' : 'Șterge'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

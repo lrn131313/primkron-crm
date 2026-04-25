@@ -19,6 +19,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { ErrorCard } from '@/components/ui/error-card';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { useAuth } from '@/hooks/useAuth';
 import {
   DEAL_PRIORITIES,
   LEAD_SOURCES,
@@ -27,6 +28,7 @@ import {
   type PipelineFilters as PipelineFiltersType,
   usePipeline,
 } from '@/hooks/usePipeline';
+import { usePipelineMutations } from '@/hooks/usePipelineMutations';
 import { exportToCSV } from '@/lib/csvExport';
 
 type ViewMode = 'kanban' | 'list';
@@ -43,7 +45,9 @@ const PipelineIndex = () => {
   const [showBatchDeleteConfirm, setShowBatchDeleteConfirm] = useState(false);
   const [isBatchDeleting, setIsBatchDeleting] = useState(false);
 
-  const { deals, isLoading, error, updateStage, deleteDeal } = usePipeline(filters);
+  const { profile } = useAuth();
+  const { deals, isLoading, error } = usePipeline(filters);
+  const { updateStage, deleteDeal } = usePipelineMutations(profile?.dealership_id);
 
   useEffect(() => {
     localStorage.setItem('pipeline-view-mode', viewMode);
@@ -83,7 +87,7 @@ const PipelineIndex = () => {
     if (!deleteConfirmDeal) return;
 
     try {
-      await deleteDeal.mutateAsync(deleteConfirmDeal.id);
+      await deleteDeal(deleteConfirmDeal.id);
     } finally {
       setDeleteConfirmDeal(null);
     }
@@ -91,7 +95,7 @@ const PipelineIndex = () => {
 
   const handleUpdateStage = useCallback(
     (dealId: string, stage: string) => {
-      updateStage.mutate({ id: dealId, stage });
+      updateStage({ id: dealId, stage });
     },
     [updateStage]
   );
@@ -156,7 +160,7 @@ const PipelineIndex = () => {
       if (selectedDealIds.size === 0) return;
 
       const results = await Promise.allSettled(
-        Array.from(selectedDealIds).map((id) => updateStage.mutateAsync({ id, stage }))
+        Array.from(selectedDealIds).map((id) => updateStage({ id, stage }))
       );
       const succeeded = results.filter((result) => result.status === 'fulfilled').length;
       const failed = results.filter((result) => result.status === 'rejected').length;
@@ -173,7 +177,7 @@ const PipelineIndex = () => {
     if (selectedDealIds.size === 0) return;
     setIsBatchDeleting(true);
     const results = await Promise.allSettled(
-      Array.from(selectedDealIds).map((id) => deleteDeal.mutateAsync(id))
+      Array.from(selectedDealIds).map((id) => deleteDeal(id))
     );
     const succeeded = results.filter((result) => result.status === 'fulfilled').length;
     const failed = results.filter((result) => result.status === 'rejected').length;

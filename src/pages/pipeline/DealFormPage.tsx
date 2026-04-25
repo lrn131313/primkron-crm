@@ -6,8 +6,10 @@ import { toast } from 'sonner';
 import { DealFormContent } from '@/components/pipeline/DealFormContent';
 import { DealFormShell } from '@/components/pipeline/DealFormShell';
 import { Form } from '@/components/ui/form';
+import { useAuth } from '@/hooks/useAuth';
 import { useDealForm } from '@/hooks/useDealForm';
 import { type DealFormData, usePipeline } from '@/hooks/usePipeline';
+import { usePipelineMutations } from '@/hooks/usePipelineMutations';
 
 const DealFormPage = () => {
   const navigate = useNavigate();
@@ -19,9 +21,13 @@ const DealFormPage = () => {
   const defaultCarId = searchParams.get('carId') || undefined;
   const defaultTab = searchParams.get('tab') || undefined;
 
-  const { deals, isLoading, addDeal, updateDeal } = usePipeline(id ? { showClosed: true } : {});
+  const { profile } = useAuth();
+  const { deals, isLoading } = usePipeline(id ? { showClosed: true } : {});
+  const { addDeal, updateDeal, isAdding, isUpdating } = usePipelineMutations(
+    profile?.dealership_id
+  );
   const deal = id ? deals.find((item) => item.id === id) || null : null;
-  const isSubmitting = addDeal.isPending || updateDeal.isPending;
+  const isSubmitting = isAdding || isUpdating;
 
   const closePath = deal?.id ? `/pipeline/oportunitati/${deal.id}` : '/pipeline';
 
@@ -42,13 +48,13 @@ const DealFormPage = () => {
   const handleSubmit = useCallback(
     async (data: DealFormData) => {
       if (deal) {
-        await updateDeal.mutateAsync({ ...data, id: deal.id });
+        await updateDeal({ ...data, id: deal.id });
         toast.success('Lead actualizat cu succes!');
         navigate(`/pipeline/oportunitati/${deal.id}`);
         return;
       }
 
-      await addDeal.mutateAsync(data);
+      await addDeal(data);
       toast.success('Lead adăugat cu succes!');
       navigate('/pipeline');
     },

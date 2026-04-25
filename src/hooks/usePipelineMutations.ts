@@ -1,0 +1,555 @@
+import { type InfiniteData, useMutation, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { useAuth } from '@/hooks/useAuth';
+import {
+  type DealFormData,
+  PIPELINE_STAGES,
+  type PipelineDeal,
+} from '@/hooks/usePipeline';
+import { supabase } from '@/integrations/supabase/client';
+import { logActivity } from '@/lib/activityLogger';
+import { queryKeys } from '@/lib/queryKeys';
+
+// Paginated caches are stored as React Query `InfiniteData<PageShape>` where
+// each page has a `rows: PipelineDeal[]` array. Plain `Array.isArray` would
+// skip these caches silently, so the patching below walks both shapes.
+interface PageShape {
+  rows: PipelineDeal[];
+  hasMore: boolean;
+  cursor: unknown;
+  totalCount: number | null;
+}
+
+type FlatSnapshot = Array<[readonly unknown[], PipelineDeal]>;
+type PageSnapshot = Array<[readonly unknown[], PipelineDeal]>;
+
+interface MutationContext {
+  prevRows: FlatSnapshot;
+  prevPages: PageSnapshot;
+}
+
+function isInfinitePages(value: unknown): value is InfiniteData<PageShape> {
+  if (!value || typeof value !== 'object') return false;
+  const v = value as { pages?: unknown; pageParams?: unknown };
+  if (!Array.isArray(v.pages) || !Array.isArray(v.pageParams)) return false;
+  if (v.pages.length === 0) return true;
+  const first = v.pages[0] as { rows?: unknown } | null;
+  return !!first && Array.isArray(first.rows);
+}
+
+export const usePipelineMutations = (dealershipId: string | undefined) => {
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+
+  const addDealMutation = useMutation({
+    mutationFn: async (dealData: DealFormData) => {
+      if (!dealershipId) throw new Error('Nu s-a putut determina dealership-ul');
+
+      const { data, error } = await supabase
+        .from('sales_pipeline')
+        .insert({
+          ...dealData,
+          dealership_id: dealershipId,
+          stage_changed_at: new Date().toISOString(),
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: async (data) => {
+      if (!data) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
+        return;
+      }
+      // Splice the new row into flat caches so list views reflect the add
+      // immediately. Filtered caches that exclude this row self-correct on
+      // the next refetch.
+      queryClient.setQueriesData<PipelineDeal[]>(
+        { queryKey: [...queryKeys.pipeline, dealershipId] },
+        (old) => {
+          if (!Array.isArray(old)) return old;
+          return [data as PipelineDeal, ...old.filter((d) => d.id !== data.id)];
+        }
+      );
+      // Splice into every paginated InfiniteData cache: prepend to the first
+      // page so infinite-scroll views see it without waiting for invalidate.
+      queryClient.setQueriesData<InfiniteData<PageShape>>(
+        { queryKey: [...queryKeys.pipeline, 'paginated', dealershipId] },
+        (old) => {
+          if (!isInfinitePages(old) || old.pages.length === 0) return old;
+          const [firstPage, ...rest] = old.pages;
+          return {
+            ...old,
+            pages: [
+              {
+                ...firstPage,
+                rows: [data as PipelineDeal, ...firstPage.rows.filter((d) => d.id !== data.id)],
+                totalCount:
+                  typeof firstPage.totalCount === 'number'
+                    ? firstPage.totalCount + 1
+                    : firstPage.totalCount,
+              },
+              ...rest,
+            ],
+          };
+        }
+      );
+      // Lead status forward-only: new/contacted → interested
+      if (data.customer_id) {
+        await supabase
+          .from('customers')
+          .update({ lead_status: 'interested' })
+          .eq('id', data.customer_id)
+          .in('lead_status', ['new', 'contacted']);
+      }
+      // INV-9: logActivity BEFORE invalidate so the activity feed refetch
+      // includes the new entry on the next cycle.
+      if (profile) {
+        try {
+          await logActivity({
+            actionType: 'deal_created',
+            entityType: 'sales_pipeline',
+            entityId: data.id,
+            customerId: data.customer_id || undefined,
+            carId: data.car_id || undefined,
+            description: `Oportunitate creată: ${data.deal_name}`,
+          });
+          queryClient.invalidateQueries({ queryKey: queryKeys.dealActivityLog(data.id) });
+        } catch (err) {
+          console.error('Failed to log deal create activity:', err);
+        }
+      }
+      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customers });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog() });
+      toast.success('Oportunitatea a fost creată cu succes.');
+    },
+    onError: (error: Error) => {
+      toast.error(error.message);
+    },
+  });
+
+  const updateDealMutation = useMutation({
+    mutationFn: async ({
+      id,
+      updated_at: passedUpdatedAt,
+      ...dealData
+    }: DealFormData & { id: string; updated_at?: string | null }) => {
+      if (!dealershipId) throw new Error('Dealership invalid');
+
+      // Fetch current deal for stage transition logic + optimistic locking
+      const { data: currentDeal } = await supabase
+        .from('sales_pipeline')
+        .select('stage, closed_date, updated_at')
+        .eq('id', id)
+        .is('deleted_at', null)
+        .single();
+
+      const lockUpdatedAt = passedUpdatedAt || currentDeal?.updated_at;
+
+      // Apply stage transition logic when stage is being changed
+      if (dealData.stage) {
+        const stageInfo = PIPELINE_STAGES.find((s) => s.value === dealData.stage);
+        const isClosed = dealData.stage === 'castigat' || dealData.stage === 'pierdut';
+
+        dealData.probability_percentage = stageInfo?.probability ?? dealData.probability_percentage;
+
+        if (currentDeal && currentDeal.stage !== dealData.stage) {
+          const updatePayload = dealData as Record<string, unknown>;
+          updatePayload.stage_changed_at = new Date().toISOString();
+
+          if (isClosed) {
+            updatePayload.closed_date = new Date().toISOString().split('T')[0];
+          } else if (currentDeal.closed_date) {
+            updatePayload.closed_date = null;
+          }
+        }
+      }
+
+      let query = supabase
+        .from('sales_pipeline')
+        .update(dealData)
+        .eq('id', id)
+        .eq('dealership_id', dealershipId)
+        .is('deleted_at', null);
+
+      if (lockUpdatedAt) {
+        query = query.eq('updated_at', lockUpdatedAt);
+      }
+
+      const { data, error } = await query.select().single();
+
+      if (error) {
+        if (error.code === 'PGRST116') {
+          throw new Error('Oportunitatea a fost modificată de altcineva. Te rugăm să reîncarci pagina.');
+        }
+        throw error;
+      }
+      return data;
+    },
+    onMutate: async ({ id, ...updates }): Promise<MutationContext> => {
+      if (!dealershipId) {
+        return { prevRows: [], prevPages: [] };
+      }
+      const flatKey = [...queryKeys.pipeline, dealershipId];
+      const paginatedKey = [...queryKeys.pipeline, 'paginated', dealershipId];
+      await queryClient.cancelQueries({ queryKey: flatKey });
+      await queryClient.cancelQueries({ queryKey: paginatedKey });
+
+      const prevRows: FlatSnapshot = [];
+      const prevPages: PageSnapshot = [];
+
+      for (const [key, value] of queryClient.getQueriesData<PipelineDeal[]>({ queryKey: flatKey })) {
+        if (!Array.isArray(value)) continue;
+        const row = value.find((d) => d.id === id);
+        if (row) prevRows.push([key, row]);
+      }
+      for (const [key, value] of queryClient.getQueriesData({ queryKey: paginatedKey })) {
+        if (!isInfinitePages(value)) continue;
+        for (const page of value.pages) {
+          const row = page.rows.find((d) => d.id === id);
+          if (row) prevPages.push([key, row]);
+        }
+      }
+
+      // Strip non-row keys from the optimistic merge (e.g. updated_at lock).
+      const { updated_at: _strip, ...rowUpdates } = updates as Record<string, unknown>;
+
+      queryClient.setQueriesData<PipelineDeal[]>({ queryKey: flatKey }, (old) => {
+        if (!Array.isArray(old)) return old;
+        return old.map((d) => (d.id === id ? ({ ...d, ...rowUpdates } as PipelineDeal) : d));
+      });
+
+      queryClient.setQueriesData<InfiniteData<PageShape>>({ queryKey: paginatedKey }, (old) => {
+        if (!isInfinitePages(old)) return old;
+        return {
+          ...old,
+          pages: old.pages.map((page) => ({
+            ...page,
+            rows: page.rows.map((d) => (d.id === id ? ({ ...d, ...rowUpdates } as PipelineDeal) : d)),
+          })),
+        };
+      });
+
+      return { prevRows, prevPages };
+    },
+    onSuccess: async (data) => {
+      if (data) {
+        // Merge server truth into caches without dropping joined fields
+        // (customer/car/assigned/sale) that the mutation response lacks.
+        queryClient.setQueriesData<PipelineDeal[]>(
+          { queryKey: [...queryKeys.pipeline, dealershipId] },
+          (old) => {
+            if (!Array.isArray(old)) return old;
+            return old.map((d) => (d.id === data.id ? { ...d, ...(data as PipelineDeal) } : d));
+          }
+        );
+        queryClient.setQueriesData<InfiniteData<PageShape>>(
+          { queryKey: [...queryKeys.pipeline, 'paginated', dealershipId] },
+          (old) => {
+            if (!isInfinitePages(old)) return old;
+            return {
+              ...old,
+              pages: old.pages.map((page) => ({
+                ...page,
+                rows: page.rows.map((d) =>
+                  d.id === data.id ? { ...d, ...(data as PipelineDeal) } : d
+                ),
+              })),
+            };
+          }
+        );
+      }
+      if (profile && data) {
+        try {
+          await logActivity({
+            actionType: 'deal_updated',
+            entityType: 'sales_pipeline',
+            entityId: data.id,
+            customerId: data.customer_id || undefined,
+            carId: data.car_id || undefined,
+            description: `Oportunitate actualizată: ${data.deal_name}`,
+          });
+          queryClient.invalidateQueries({ queryKey: queryKeys.dealActivityLog(data.id) });
+        } catch (err) {
+          console.error('Failed to log deal update activity:', err);
+        }
+      }
+      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customers });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog() });
+      toast.success('Modificările au fost salvate.');
+    },
+    onError: (error, _vars, context) => {
+      const ctx = context as MutationContext | undefined;
+      if (ctx?.prevRows) {
+        for (const [key, prevRow] of ctx.prevRows) {
+          queryClient.setQueryData<PipelineDeal[]>(key, (old) => {
+            if (!Array.isArray(old)) return old;
+            return old.map((d) => (d.id === prevRow.id ? prevRow : d));
+          });
+        }
+      }
+      if (ctx?.prevPages) {
+        for (const [key, prevRow] of ctx.prevPages) {
+          queryClient.setQueryData<InfiniteData<PageShape>>(key, (old) => {
+            if (!isInfinitePages(old)) return old;
+            return {
+              ...old,
+              pages: old.pages.map((page) => ({
+                ...page,
+                rows: page.rows.map((d) => (d.id === prevRow.id ? prevRow : d)),
+              })),
+            };
+          });
+        }
+      }
+      toast.error(error.message || 'Nu s-a putut actualiza oportunitatea.');
+    },
+  });
+
+  const updateStageMutation = useMutation({
+    mutationFn: async ({
+      id,
+      stage,
+      updated_at: passedUpdatedAt,
+    }: {
+      id: string;
+      stage: string;
+      updated_at?: string | null;
+    }) => {
+      if (!dealershipId) throw new Error('Dealership invalid');
+
+      const { data: prevDeal } = await supabase
+        .from('sales_pipeline')
+        .select('stage, customer_id, car_id, updated_at')
+        .eq('id', id)
+        .is('deleted_at', null)
+        .single();
+
+      const lockUpdatedAt = passedUpdatedAt || prevDeal?.updated_at;
+
+      // Block moving a won deal back if it has a linked sale or signed contract
+      if (prevDeal?.stage === 'castigat' && stage !== 'castigat' && stage !== 'pierdut') {
+        const { data: linkedSale } = await supabase
+          .from('sales')
+          .select('id')
+          .eq('pipeline_deal_id', id)
+          .is('deleted_at', null)
+          .limit(1)
+          .maybeSingle();
+
+        if (linkedSale) {
+          throw new Error(
+            'Această oportunitate are o vânzare înregistrată. Ștergeți vânzarea înainte de a muta deal-ul înapoi.'
+          );
+        }
+
+        if (prevDeal.customer_id) {
+          let contractQuery = supabase
+            .from('contracts')
+            .select('id')
+            .eq('customer_id', prevDeal.customer_id)
+            .eq('dealership_id', dealershipId)
+            .eq('status', 'signed')
+            .limit(1);
+
+          if (prevDeal.car_id) {
+            contractQuery = contractQuery.eq('car_id', prevDeal.car_id);
+          }
+
+          const { data: signedContract } = await contractQuery.maybeSingle();
+
+          if (signedContract) {
+            throw new Error(
+              'Această oportunitate are un contract semnat. Anulați contractul înainte de a muta deal-ul înapoi.'
+            );
+          }
+        }
+      }
+
+      const stageInfo = PIPELINE_STAGES.find((s) => s.value === stage);
+      const isClosed = stage === 'castigat' || stage === 'pierdut';
+
+      const updateData: Record<string, unknown> = {
+        stage,
+        probability_percentage: stageInfo?.probability ?? null,
+        stage_changed_at: new Date().toISOString(),
+      };
+
+      if (isClosed) {
+        updateData.closed_date = new Date().toISOString().split('T')[0];
+      } else {
+        updateData.closed_date = null;
+        if (prevDeal?.stage === 'pierdut') {
+          updateData.loss_reason = null;
+        }
+      }
+
+      let query = supabase
+        .from('sales_pipeline')
+        .update(updateData)
+        .eq('id', id)
+        .eq('dealership_id', dealershipId)
+        .is('deleted_at', null);
+
+      if (lockUpdatedAt) {
+        query = query.eq('updated_at', lockUpdatedAt);
+      }
+
+      const { data, error } = await query.select().single();
+
+      if (error) {
+        if (error.code === 'PGRST116') {
+          throw new Error('Oportunitatea a fost modificată de altcineva. Te rugăm să reîncarci pagina.');
+        }
+        throw error;
+      }
+      return { ...data, prevStage: prevDeal?.stage };
+    },
+    onSuccess: async (data) => {
+      // Patch caches with merged stage update (preserve joined fields).
+      queryClient.setQueriesData<PipelineDeal[]>(
+        { queryKey: [...queryKeys.pipeline, dealershipId] },
+        (old) => {
+          if (!Array.isArray(old)) return old;
+          return old.map((d) =>
+            d.id === data.id
+              ? {
+                  ...d,
+                  stage: data.stage,
+                  probability_percentage: data.probability_percentage,
+                  stage_changed_at: data.stage_changed_at,
+                  closed_date: data.closed_date,
+                  loss_reason: data.loss_reason,
+                  updated_at: data.updated_at,
+                }
+              : d
+          );
+        }
+      );
+      queryClient.setQueriesData<InfiniteData<PageShape>>(
+        { queryKey: [...queryKeys.pipeline, 'paginated', dealershipId] },
+        (old) => {
+          if (!isInfinitePages(old)) return old;
+          return {
+            ...old,
+            pages: old.pages.map((page) => ({
+              ...page,
+              rows: page.rows.map((d) =>
+                d.id === data.id
+                  ? {
+                      ...d,
+                      stage: data.stage,
+                      probability_percentage: data.probability_percentage,
+                      stage_changed_at: data.stage_changed_at,
+                      closed_date: data.closed_date,
+                      loss_reason: data.loss_reason,
+                      updated_at: data.updated_at,
+                    }
+                  : d
+              ),
+            })),
+          };
+        }
+      );
+      if (profile) {
+        const newStage = data.stage || 'necunoscut';
+        const newLabel = PIPELINE_STAGES.find((s) => s.value === newStage)?.label || newStage;
+        try {
+          await logActivity({
+            actionType: 'deal_stage_changed',
+            entityType: 'sales_pipeline',
+            entityId: data.id,
+            customerId: data.customer_id || undefined,
+            carId: data.car_id || undefined,
+            description: `Oportunitate actualizată: ${newLabel}`,
+            metadata: { old_stage: data.prevStage || 'necunoscut', new_stage: newStage },
+          });
+          queryClient.invalidateQueries({ queryKey: queryKeys.dealActivityLog(data.id) });
+        } catch (err) {
+          console.error('Failed to log deal stage change activity:', err);
+        }
+      }
+      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customers });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog() });
+    },
+    onError: (error: Error) => {
+      toast.error(error.message);
+    },
+  });
+
+  const deleteDealMutation = useMutation({
+    mutationFn: async (id: string) => {
+      if (!dealershipId) throw new Error('Dealership invalid');
+
+      const { data: dealData } = await supabase
+        .from('sales_pipeline')
+        .select('deal_name, customer_id, car_id')
+        .eq('id', id)
+        .eq('dealership_id', dealershipId)
+        .is('deleted_at', null)
+        .maybeSingle();
+
+      const { data, error } = await supabase
+        .from('sales_pipeline')
+        .update({ deleted_at: new Date().toISOString() })
+        .eq('id', id)
+        .eq('dealership_id', dealershipId)
+        .is('deleted_at', null)
+        .select('id')
+        .maybeSingle();
+
+      if (error) throw error;
+      if (!data) throw new Error('Oportunitatea nu a fost găsită sau a fost deja ștearsă.');
+      return {
+        id,
+        dealName: dealData?.deal_name,
+        customerId: dealData?.customer_id,
+        carId: dealData?.car_id,
+      };
+    },
+    onSuccess: async (result) => {
+      if (profile && result) {
+        try {
+          await logActivity({
+            actionType: 'deal_deleted',
+            entityType: 'sales_pipeline',
+            entityId: result.id,
+            customerId: result.customerId || undefined,
+            carId: result.carId || undefined,
+            description: `Oportunitate ștearsă: ${result.dealName || ''}`,
+          });
+          queryClient.invalidateQueries({ queryKey: queryKeys.dealActivityLog(result.id) });
+        } catch (err) {
+          console.error('Failed to log deal delete activity:', err);
+        }
+      }
+      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customers });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog() });
+      toast.success('Oportunitatea a fost eliminată.');
+    },
+    onError: (error: Error) => {
+      toast.error(error.message);
+    },
+  });
+
+  return {
+    addDeal: addDealMutation.mutateAsync,
+    updateDeal: updateDealMutation.mutateAsync,
+    updateStage: updateStageMutation.mutateAsync,
+    deleteDeal: deleteDealMutation.mutateAsync,
+    isAdding: addDealMutation.isPending,
+    isUpdating: updateDealMutation.isPending,
+    isUpdatingStage: updateStageMutation.isPending,
+    isDeleting: deleteDealMutation.isPending,
+  };
+};
