@@ -1,11 +1,12 @@
-import { ChevronLeft, ChevronRight, Plus, Wrench } from 'lucide-react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { Plus, Wrench } from 'lucide-react';
+import { useRef } from 'react';
 import { Button } from '@/components/ui/button';
+import { ListPaginationFooter } from '@/components/ui/list-pagination-footer';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useListPagination } from '@/hooks/useListPagination';
 import type { ServiceOrderWithRelations } from '@/hooks/useServiceOrders';
 import { ServicesDesktopTable } from './ServicesDesktopTable';
 import { ServicesMobileCards } from './ServicesMobileCards';
-import { ITEMS_PER_PAGE } from './service-list-utils';
 
 interface ServiceListProps {
   orders: ServiceOrderWithRelations[];
@@ -38,23 +39,22 @@ export function ServiceList({
   onBatchExport,
   onClearSelection,
 }: ServiceListProps) {
-  const [currentPage, setCurrentPage] = useState(1);
   const listRef = useRef<HTMLDivElement>(null);
 
-  const totalPages = Math.max(1, Math.ceil(orders.length / ITEMS_PER_PAGE));
-  const page = Math.min(currentPage, totalPages);
-
-  useEffect(() => {
-    if (currentPage > totalPages) setCurrentPage(totalPages);
-  }, [totalPages, currentPage]);
+  const {
+    page,
+    totalPages,
+    startIndex,
+    pageSize,
+    totalCount,
+    paginated: paginatedOrders,
+    goToPage: setPage,
+  } = useListPagination(orders);
 
   const goToPage = (next: number) => {
-    setCurrentPage(next);
+    setPage(next);
     listRef.current?.closest('main')?.scrollTo({ top: 0, behavior: 'smooth' });
   };
-
-  const startIndex = (page - 1) * ITEMS_PER_PAGE;
-  const paginatedOrders = orders.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
   const toggleSelect = (id: string) => {
     const next = new Set(selectedIds);
@@ -143,123 +143,15 @@ export function ServiceList({
         onClearSelection={onClearSelection}
       />
 
-      {renderPagination(page, totalPages, startIndex, orders.length, goToPage)}
-    </div>
-  );
-}
-
-function renderPagination(
-  page: number,
-  totalPages: number,
-  startIndex: number,
-  totalCount: number,
-  goToPage: (page: number) => void
-): ReactNode {
-  if (totalCount === 0) return null;
-
-  const pageButtons: ReactNode[] = [];
-  if (totalPages <= 7) {
-    for (let p = 1; p <= totalPages; p++) {
-      pageButtons.push(
-        <Button
-          key={p}
-          variant={page === p ? 'default' : 'outline'}
-          size="icon"
-          className="h-8 w-8"
-          onClick={() => goToPage(p)}
-        >
-          {p}
-        </Button>
-      );
-    }
-  } else {
-    pageButtons.push(
-      <Button
-        key={1}
-        variant={page === 1 ? 'default' : 'outline'}
-        size="icon"
-        className="h-8 w-8"
-        onClick={() => goToPage(1)}
-      >
-        1
-      </Button>
-    );
-    if (page > 3) {
-      pageButtons.push(
-        <span
-          key="ellipsis-left"
-          className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground"
-        >
-          …
-        </span>
-      );
-    }
-    const start = Math.max(2, page - 1);
-    const end = Math.min(totalPages - 1, page + 1);
-    for (let p = start; p <= end; p++) {
-      pageButtons.push(
-        <Button
-          key={p}
-          variant={page === p ? 'default' : 'outline'}
-          size="icon"
-          className="h-8 w-8"
-          onClick={() => goToPage(p)}
-        >
-          {p}
-        </Button>
-      );
-    }
-    if (page < totalPages - 2) {
-      pageButtons.push(
-        <span
-          key="ellipsis-right"
-          className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground"
-        >
-          …
-        </span>
-      );
-    }
-    pageButtons.push(
-      <Button
-        key={totalPages}
-        variant={page === totalPages ? 'default' : 'outline'}
-        size="icon"
-        className="h-8 w-8"
-        onClick={() => goToPage(totalPages)}
-      >
-        {totalPages}
-      </Button>
-    );
-  }
-
-  return (
-    <div className="flex items-center justify-between gap-2 px-2">
-      <p className="text-sm text-muted-foreground">
-        {`Afișare ${startIndex + 1}-${Math.min(startIndex + ITEMS_PER_PAGE, totalCount)} din ${totalCount} comenzi`}
-      </p>
-      {totalPages > 1 && (
-        <div className="flex gap-1">
-          <Button
-            variant="outline"
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => goToPage(Math.max(1, page - 1))}
-            disabled={page === 1}
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-          {pageButtons}
-          <Button
-            variant="outline"
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => goToPage(Math.min(totalPages, page + 1))}
-            disabled={page === totalPages}
-          >
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-      )}
+      <ListPaginationFooter
+        page={page}
+        totalPages={totalPages}
+        totalCount={totalCount}
+        startIndex={startIndex}
+        pageSize={pageSize}
+        itemLabel={{ singular: 'comandă', plural: 'comenzi' }}
+        onPageChange={goToPage}
+      />
     </div>
   );
 }

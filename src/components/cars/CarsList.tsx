@@ -3,8 +3,6 @@ import {
   Car as CarIcon,
   Check,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Copy,
   Download,
   ExternalLink,
@@ -24,7 +22,6 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -44,6 +41,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { ListPaginationFooter } from '@/components/ui/list-pagination-footer';
 import {
   Select,
   SelectContent,
@@ -61,6 +59,7 @@ import {
 } from '@/components/ui/table';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import type { Car } from '@/hooks/useCars';
+import { useListPagination } from '@/hooks/useListPagination';
 import { cn } from '@/lib/utils';
 import { CustomerTypeBadge } from '../customers/CustomerTypeBadge';
 import { CarActionsDropdown } from './CarActionsDropdown';
@@ -97,8 +96,6 @@ interface CarsListProps {
   isFetchingNextPage?: boolean;
 }
 
-const ITEMS_PER_PAGE = 20;
-
 export const CarsList = ({
   cars,
   isLoading,
@@ -118,17 +115,25 @@ export const CarsList = ({
   onLoadMore,
   isFetchingNextPage,
 }: CarsListProps) => {
-  const [currentPage, setCurrentPage] = useState(1);
   const [reservationCar, setReservationCar] = useState<Car | null>(null);
   const [shareCar, setShareCar] = useState<Car | null>(null);
   const tableRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
-  const totalPages = Math.max(1, Math.ceil(cars.length / ITEMS_PER_PAGE));
-  const page = Math.min(currentPage, totalPages);
-  useEffect(() => {
-    if (currentPage > totalPages) setCurrentPage(totalPages);
-  }, [totalPages, currentPage]);
+  const {
+    page,
+    totalPages,
+    startIndex,
+    pageSize,
+    totalCount,
+    paginated: paginatedCars,
+    goToPage: setPage,
+  } = useListPagination(cars);
+
+  const goToPage = (next: number) => {
+    setPage(next);
+    tableRef.current?.closest('main')?.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   // INV-pagination: IntersectionObserver on sentinel — auto-loads next server
   // page when user scrolls near the bottom. Without this the list is capped
@@ -146,16 +151,6 @@ export const CarsList = ({
     observer.observe(sentinel);
     return () => observer.disconnect();
   }, [onLoadMore, hasMore, isFetchingNextPage]);
-
-  const goToPage = (p: number) => {
-    setCurrentPage(p);
-    tableRef.current?.closest('main')?.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-  const startIndex = (page - 1) * ITEMS_PER_PAGE;
-  const paginatedCars = useMemo(
-    () => cars.slice(startIndex, startIndex + ITEMS_PER_PAGE),
-    [cars, startIndex]
-  );
 
   const toggleSelect = (id: string) => {
     const next = new Set(selectedIds);
@@ -452,112 +447,15 @@ export const CarsList = ({
       )}
 
       {/* Pagination */}
-      {cars.length > 0 && (
-        <div className="flex items-center justify-between gap-2 px-2">
-          <p className="text-sm text-muted-foreground">
-            {`Afișare ${startIndex + 1}-${Math.min(startIndex + ITEMS_PER_PAGE, cars.length)} din ${cars.length} mașini`}
-          </p>
-          {totalPages > 1 && (
-            <div className="flex gap-1">
-              <Button
-                variant="outline"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => goToPage(Math.max(1, currentPage - 1))}
-                disabled={currentPage === 1}
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-              {(() => {
-                const items: React.ReactNode[] = [];
-                if (totalPages <= 7) {
-                  for (let p = 1; p <= totalPages; p++) {
-                    items.push(
-                      <Button
-                        key={p}
-                        variant={currentPage === p ? 'default' : 'outline'}
-                        size="icon"
-                        className="h-8 w-8"
-                        onClick={() => goToPage(p)}
-                      >
-                        {p}
-                      </Button>
-                    );
-                  }
-                } else {
-                  items.push(
-                    <Button
-                      key={1}
-                      variant={currentPage === 1 ? 'default' : 'outline'}
-                      size="icon"
-                      className="h-8 w-8"
-                      onClick={() => goToPage(1)}
-                    >
-                      1
-                    </Button>
-                  );
-                  if (currentPage > 3) {
-                    items.push(
-                      <span
-                        key="ellipsis-left"
-                        className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground"
-                      >
-                        …
-                      </span>
-                    );
-                  }
-                  const start = Math.max(2, currentPage - 1);
-                  const end = Math.min(totalPages - 1, currentPage + 1);
-                  for (let p = start; p <= end; p++) {
-                    items.push(
-                      <Button
-                        key={p}
-                        variant={currentPage === p ? 'default' : 'outline'}
-                        size="icon"
-                        className="h-8 w-8"
-                        onClick={() => goToPage(p)}
-                      >
-                        {p}
-                      </Button>
-                    );
-                  }
-                  if (currentPage < totalPages - 2) {
-                    items.push(
-                      <span
-                        key="ellipsis-right"
-                        className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground"
-                      >
-                        …
-                      </span>
-                    );
-                  }
-                  items.push(
-                    <Button
-                      key={totalPages}
-                      variant={currentPage === totalPages ? 'default' : 'outline'}
-                      size="icon"
-                      className="h-8 w-8"
-                      onClick={() => goToPage(totalPages)}
-                    >
-                      {totalPages}
-                    </Button>
-                  );
-                }
-                return items;
-              })()}
-              <Button
-                variant="outline"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => goToPage(Math.min(totalPages, currentPage + 1))}
-                disabled={currentPage === totalPages}
-              >
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
-          )}
-        </div>
-      )}
+      <ListPaginationFooter
+        page={page}
+        totalPages={totalPages}
+        totalCount={totalCount}
+        startIndex={startIndex}
+        pageSize={pageSize}
+        itemLabel={{ singular: 'mașină', plural: 'mașini' }}
+        onPageChange={goToPage}
+      />
       {/* Reservation info dialog */}
       <Dialog open={!!reservationCar} onOpenChange={(open) => !open && setReservationCar(null)}>
         <DialogContent className="max-w-sm">

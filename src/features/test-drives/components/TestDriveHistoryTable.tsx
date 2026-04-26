@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { ListPaginationFooter } from '@/components/ui/list-pagination-footer';
 import {
   Select,
   SelectContent,
@@ -22,6 +23,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import type { TestDriveWithRelations } from '@/features/test-drives/hooks/useTestDrives';
+import { useListPagination } from '@/hooks/useListPagination';
 import { cn } from '@/lib/utils';
 import { TestDriveActionsDropdown } from './TestDriveActionsDropdown';
 import { TestDrivesBatchBar } from './TestDrivesBatchBar';
@@ -174,6 +176,21 @@ export const TestDriveHistoryTable = ({
   const listRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
+  const {
+    page,
+    totalPages,
+    startIndex,
+    pageSize,
+    totalCount,
+    paginated: paginatedTestDrives,
+    goToPage: setPage,
+  } = useListPagination(testDrives);
+
+  const goToPage = (next: number) => {
+    setPage(next);
+    listRef.current?.closest('main')?.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   // INV-pagination: IntersectionObserver on sentinel — auto-loads next server
   // page when user scrolls near the bottom of the loaded list. Without this the
   // list is capped at the first 25 rows from useAllTestDrivesPaginated.
@@ -197,15 +214,16 @@ export const TestDriveHistoryTable = ({
     onSelectionChange(next);
   };
 
-  const allPageSelected = testDrives.length > 0 && testDrives.every((td) => selectedIds.has(td.id));
+  const allPageSelected =
+    paginatedTestDrives.length > 0 && paginatedTestDrives.every((td) => selectedIds.has(td.id));
   const someSelected = selectedIds.size > 0;
 
   const toggleAll = () => {
     if (allPageSelected) {
-      const pageIds = new Set(testDrives.map((td) => td.id));
+      const pageIds = new Set(paginatedTestDrives.map((td) => td.id));
       onSelectionChange(new Set([...selectedIds].filter((id) => !pageIds.has(id))));
     } else {
-      onSelectionChange(new Set([...selectedIds, ...testDrives.map((td) => td.id)]));
+      onSelectionChange(new Set([...selectedIds, ...paginatedTestDrives.map((td) => td.id)]));
     }
   };
 
@@ -243,7 +261,7 @@ export const TestDriveHistoryTable = ({
     <div className="flex flex-col gap-4" ref={listRef} style={{ overflowAnchor: 'none' }}>
       {/* Mobile & Tablet: Card view */}
       <TestDrivesMobileCards
-        testDrives={testDrives}
+        testDrives={paginatedTestDrives}
         selectedIds={selectedIds}
         onToggleSelect={toggleSelect}
         onView={onView}
@@ -306,7 +324,7 @@ export const TestDriveHistoryTable = ({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {testDrives.map((td) => (
+            {paginatedTestDrives.map((td) => (
               <TableRow
                 key={td.id}
                 className={cn(
@@ -428,16 +446,15 @@ export const TestDriveHistoryTable = ({
         <p className="text-center text-sm text-muted-foreground py-2">Se încarcă…</p>
       )}
 
-      {/* Count summary */}
-      {testDrives.length > 0 && (
-        <div className="flex items-center justify-between gap-2 px-2">
-          <p className="text-sm text-muted-foreground">
-            {`Afișare ${testDrives.length} ${
-              testDrives.length === 1 ? 'test drive' : 'test drive-uri'
-            }`}
-          </p>
-        </div>
-      )}
+      <ListPaginationFooter
+        page={page}
+        totalPages={totalPages}
+        totalCount={totalCount}
+        startIndex={startIndex}
+        pageSize={pageSize}
+        itemLabel={{ singular: 'test drive', plural: 'test drive-uri' }}
+        onPageChange={goToPage}
+      />
     </div>
   );
 };

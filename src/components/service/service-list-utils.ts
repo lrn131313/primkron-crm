@@ -1,7 +1,5 @@
 import type { ServiceOrderWithRelations } from '@/hooks/useServiceOrders';
 
-export const ITEMS_PER_PAGE = 20;
-
 export const SERVICE_STATUS_OPTIONS = [
   { value: 'scheduled', label: 'Programat' },
   { value: 'in_service', label: 'În Service' },

@@ -1,9 +1,10 @@
-import { ChevronLeft, ChevronRight, Plus, Users } from 'lucide-react';
-import type React from 'react';
+import { Plus, Users } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { LogCommunicationDialog } from '@/components/customers/LogCommunicationDialog';
 import { Button } from '@/components/ui/button';
+import { ListPaginationFooter } from '@/components/ui/list-pagination-footer';
 import type { Customer } from '@/hooks/useCustomers';
+import { useListPagination } from '@/hooks/useListPagination';
 import { CustomersDesktopTable } from './CustomersDesktopTable';
 import { CustomersMobileCards } from './CustomersMobileCards';
 
@@ -31,8 +32,6 @@ interface CustomersListProps {
   isFetchingNextPage?: boolean;
 }
 
-const ITEMS_PER_PAGE = 20;
-
 export const CustomersList = ({
   customers,
   isLoading,
@@ -55,24 +54,24 @@ export const CustomersList = ({
   onLoadMore,
   isFetchingNextPage,
 }: CustomersListProps) => {
-  const [currentPage, setCurrentPage] = useState(1);
   const [logCustomerId, setLogCustomerId] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
-  const goToPage = (page: number) => {
-    setCurrentPage(page);
+  const {
+    page,
+    totalPages,
+    startIndex,
+    pageSize,
+    totalCount,
+    paginated: paginatedCustomers,
+    goToPage: setPage,
+  } = useListPagination(customers);
+
+  const goToPage = (next: number) => {
+    setPage(next);
     listRef.current?.closest('main')?.scrollTo({ top: 0, behavior: 'smooth' });
   };
-
-  // Clamp page — single source of truth used everywhere in render
-  const totalPages = Math.max(1, Math.ceil(customers.length / ITEMS_PER_PAGE));
-  const page = Math.min(currentPage, totalPages);
-  useEffect(() => {
-    if (currentPage > totalPages) setCurrentPage(totalPages);
-  }, [totalPages, currentPage]);
-  const startIndex = (page - 1) * ITEMS_PER_PAGE;
-  const paginatedCustomers = customers.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
   // INV-pagination: IntersectionObserver on sentinel — auto-loads next server
   // page when user scrolls near the bottom of the loaded list. Without this the
@@ -194,113 +193,15 @@ export const CustomersList = ({
         <p className="text-center text-sm text-muted-foreground py-2">Se încarcă…</p>
       )}
 
-      {/* Pagination */}
-      {customers.length > 0 && (
-        <div className="flex items-center justify-between gap-2 px-2">
-          <p className="text-sm text-muted-foreground">
-            {`Afișare ${startIndex + 1}-${Math.min(startIndex + ITEMS_PER_PAGE, customers.length)} din ${customers.length} clienți`}
-          </p>
-          {totalPages > 1 && (
-            <div className="flex gap-1">
-              <Button
-                variant="outline"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => goToPage(Math.max(1, page - 1))}
-                disabled={page === 1}
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-              {(() => {
-                const items: React.ReactNode[] = [];
-                if (totalPages <= 7) {
-                  for (let p = 1; p <= totalPages; p++) {
-                    items.push(
-                      <Button
-                        key={p}
-                        variant={page === p ? 'default' : 'outline'}
-                        size="icon"
-                        className="h-8 w-8"
-                        onClick={() => goToPage(p)}
-                      >
-                        {p}
-                      </Button>
-                    );
-                  }
-                } else {
-                  items.push(
-                    <Button
-                      key={1}
-                      variant={page === 1 ? 'default' : 'outline'}
-                      size="icon"
-                      className="h-8 w-8"
-                      onClick={() => goToPage(1)}
-                    >
-                      1
-                    </Button>
-                  );
-                  if (page > 3) {
-                    items.push(
-                      <span
-                        key="ellipsis-left"
-                        className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground"
-                      >
-                        …
-                      </span>
-                    );
-                  }
-                  const start = Math.max(2, page - 1);
-                  const end = Math.min(totalPages - 1, page + 1);
-                  for (let p = start; p <= end; p++) {
-                    items.push(
-                      <Button
-                        key={p}
-                        variant={page === p ? 'default' : 'outline'}
-                        size="icon"
-                        className="h-8 w-8"
-                        onClick={() => goToPage(p)}
-                      >
-                        {p}
-                      </Button>
-                    );
-                  }
-                  if (page < totalPages - 2) {
-                    items.push(
-                      <span
-                        key="ellipsis-right"
-                        className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground"
-                      >
-                        …
-                      </span>
-                    );
-                  }
-                  items.push(
-                    <Button
-                      key={totalPages}
-                      variant={page === totalPages ? 'default' : 'outline'}
-                      size="icon"
-                      className="h-8 w-8"
-                      onClick={() => goToPage(totalPages)}
-                    >
-                      {totalPages}
-                    </Button>
-                  );
-                }
-                return items;
-              })()}
-              <Button
-                variant="outline"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => goToPage(Math.min(totalPages, page + 1))}
-                disabled={page === totalPages}
-              >
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
-          )}
-        </div>
-      )}
+      <ListPaginationFooter
+        page={page}
+        totalPages={totalPages}
+        totalCount={totalCount}
+        startIndex={startIndex}
+        pageSize={pageSize}
+        itemLabel={{ singular: 'client', plural: 'clienți' }}
+        onPageChange={goToPage}
+      />
 
       {logCustomerId && (
         <LogCommunicationDialog

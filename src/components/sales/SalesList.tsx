@@ -1,16 +1,5 @@
-import {
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  Eye,
-  MoreVertical,
-  Pencil,
-  Plus,
-  Trash2,
-  X,
-} from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { ChevronDown, Download, Eye, MoreVertical, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -21,6 +10,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { ListPaginationFooter } from '@/components/ui/list-pagination-footer';
 import {
   Select,
   SelectContent,
@@ -36,6 +26,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useListPagination } from '@/hooks/useListPagination';
 import { SALE_STATUSES, type SaleWithRelations } from '@/hooks/useSales';
 import { cn } from '@/lib/utils';
 import { SaleStatusBadge } from './SaleStatusBadge';
@@ -54,8 +45,6 @@ interface SalesListProps {
   onBatchExport?: () => void;
   onClearSelection?: () => void;
 }
-
-const ITEMS_PER_PAGE = 20;
 
 function getCustomerName(sale: SaleWithRelations) {
   if (!sale.customer) return '—';
@@ -128,21 +117,22 @@ export function SalesList({
   onBatchExport,
   onClearSelection,
 }: SalesListProps) {
-  const [currentPage, setCurrentPage] = useState(1);
   const listRef = useRef<HTMLDivElement>(null);
 
-  const goToPage = (page: number) => {
-    setCurrentPage(page);
+  const {
+    page,
+    totalPages,
+    startIndex,
+    pageSize,
+    totalCount,
+    paginated: paginatedSales,
+    goToPage: setPage,
+  } = useListPagination(sales);
+
+  const goToPage = (next: number) => {
+    setPage(next);
     listRef.current?.closest('main')?.scrollTo({ top: 0, behavior: 'smooth' });
   };
-
-  const totalPages = Math.max(1, Math.ceil(sales.length / ITEMS_PER_PAGE));
-  const page = Math.min(currentPage, totalPages);
-  useEffect(() => {
-    if (currentPage > totalPages) setCurrentPage(totalPages);
-  }, [totalPages, currentPage]);
-  const startIndex = (page - 1) * ITEMS_PER_PAGE;
-  const paginatedSales = sales.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
   const toggleSelect = (id: string) => {
     const next = new Set(selectedIds);
@@ -460,112 +450,15 @@ export function SalesList({
         </Table>
       </div>
 
-      {sales.length > 0 && (
-        <div className="flex items-center justify-between gap-2 px-2">
-          <p className="text-sm text-muted-foreground">
-            {`Afișare ${startIndex + 1}-${Math.min(startIndex + ITEMS_PER_PAGE, sales.length)} din ${sales.length} vânzări`}
-          </p>
-          {totalPages > 1 && (
-            <div className="flex gap-1">
-              <Button
-                variant="outline"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => goToPage(Math.max(1, page - 1))}
-                disabled={page === 1}
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-              {(() => {
-                const items: JSX.Element[] = [];
-                if (totalPages <= 7) {
-                  for (let p = 1; p <= totalPages; p++) {
-                    items.push(
-                      <Button
-                        key={p}
-                        variant={page === p ? 'default' : 'outline'}
-                        size="icon"
-                        className="h-8 w-8"
-                        onClick={() => goToPage(p)}
-                      >
-                        {p}
-                      </Button>
-                    );
-                  }
-                } else {
-                  items.push(
-                    <Button
-                      key={1}
-                      variant={page === 1 ? 'default' : 'outline'}
-                      size="icon"
-                      className="h-8 w-8"
-                      onClick={() => goToPage(1)}
-                    >
-                      1
-                    </Button>
-                  );
-                  if (page > 3) {
-                    items.push(
-                      <span
-                        key="ellipsis-left"
-                        className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground"
-                      >
-                        …
-                      </span>
-                    );
-                  }
-                  const start = Math.max(2, page - 1);
-                  const end = Math.min(totalPages - 1, page + 1);
-                  for (let p = start; p <= end; p++) {
-                    items.push(
-                      <Button
-                        key={p}
-                        variant={page === p ? 'default' : 'outline'}
-                        size="icon"
-                        className="h-8 w-8"
-                        onClick={() => goToPage(p)}
-                      >
-                        {p}
-                      </Button>
-                    );
-                  }
-                  if (page < totalPages - 2) {
-                    items.push(
-                      <span
-                        key="ellipsis-right"
-                        className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground"
-                      >
-                        …
-                      </span>
-                    );
-                  }
-                  items.push(
-                    <Button
-                      key={totalPages}
-                      variant={page === totalPages ? 'default' : 'outline'}
-                      size="icon"
-                      className="h-8 w-8"
-                      onClick={() => goToPage(totalPages)}
-                    >
-                      {totalPages}
-                    </Button>
-                  );
-                }
-                return items;
-              })()}
-              <Button
-                variant="outline"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => goToPage(Math.min(totalPages, page + 1))}
-                disabled={page === totalPages}
-              >
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
-          )}
-        </div>
-      )}
+      <ListPaginationFooter
+        page={page}
+        totalPages={totalPages}
+        totalCount={totalCount}
+        startIndex={startIndex}
+        pageSize={pageSize}
+        itemLabel={{ singular: 'vânzare', plural: 'vânzări' }}
+        onPageChange={goToPage}
+      />
     </div>
   );
 }

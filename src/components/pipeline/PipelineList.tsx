@@ -1,15 +1,5 @@
-import {
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  Eye,
-  Plus,
-  Target,
-  Trash2,
-  X,
-} from 'lucide-react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { ChevronDown, Download, Eye, Plus, Target, Trash2, X } from 'lucide-react';
+import { useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -19,6 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { ListPaginationFooter } from '@/components/ui/list-pagination-footer';
 import {
   Select,
   SelectContent,
@@ -34,6 +25,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useListPagination } from '@/hooks/useListPagination';
 import { PIPELINE_STAGES, type PipelineDeal } from '@/hooks/usePipeline';
 import { useStagnationThresholds } from '@/hooks/useStagnationThresholds';
 import { getDaysInStage, isStagnant } from '@/lib/stagnation';
@@ -55,8 +47,6 @@ interface PipelineListProps {
   onBatchDelete?: () => void;
   onBatchExport?: () => void;
 }
-
-const ITEMS_PER_PAGE = 20;
 
 const stageTriggerClass = (stage: string | null) => {
   switch (stage) {
@@ -93,24 +83,23 @@ export const PipelineList = ({
   onBatchDelete,
   onBatchExport,
 }: PipelineListProps) => {
-  const [currentPage, setCurrentPage] = useState(1);
   const listRef = useRef<HTMLDivElement>(null);
   const { thresholds: stagnationThresholds } = useStagnationThresholds();
 
-  const goToPage = (page: number) => {
-    setCurrentPage(page);
+  const {
+    page,
+    totalPages,
+    startIndex,
+    pageSize,
+    totalCount,
+    paginated: paginatedDeals,
+    goToPage: setPage,
+  } = useListPagination(deals);
+
+  const goToPage = (next: number) => {
+    setPage(next);
     listRef.current?.closest('main')?.scrollTo({ top: 0, behavior: 'smooth' });
   };
-
-  const totalPages = Math.max(1, Math.ceil(deals.length / ITEMS_PER_PAGE));
-  const page = Math.min(currentPage, totalPages);
-
-  useEffect(() => {
-    if (currentPage > totalPages) setCurrentPage(totalPages);
-  }, [totalPages, currentPage]);
-
-  const startIndex = (page - 1) * ITEMS_PER_PAGE;
-  const paginatedDeals = deals.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
   const toggleSelect = (id: string) => {
     const next = new Set(selectedIds);
@@ -471,112 +460,15 @@ export const PipelineList = ({
         </Table>
       </div>
 
-      {deals.length > 0 && (
-        <div className="flex items-center justify-between gap-2 px-2">
-          <p className="text-sm text-muted-foreground">
-            {`Afișare ${startIndex + 1}-${Math.min(startIndex + ITEMS_PER_PAGE, deals.length)} din ${deals.length} lead-uri`}
-          </p>
-          {totalPages > 1 && (
-            <div className="flex gap-1">
-              <Button
-                variant="outline"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => goToPage(Math.max(1, page - 1))}
-                disabled={page === 1}
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-              {(() => {
-                const items: ReactNode[] = [];
-                if (totalPages <= 7) {
-                  for (let pageNumber = 1; pageNumber <= totalPages; pageNumber++) {
-                    items.push(
-                      <Button
-                        key={pageNumber}
-                        variant={page === pageNumber ? 'default' : 'outline'}
-                        size="icon"
-                        className="h-8 w-8"
-                        onClick={() => goToPage(pageNumber)}
-                      >
-                        {pageNumber}
-                      </Button>
-                    );
-                  }
-                } else {
-                  items.push(
-                    <Button
-                      key={1}
-                      variant={page === 1 ? 'default' : 'outline'}
-                      size="icon"
-                      className="h-8 w-8"
-                      onClick={() => goToPage(1)}
-                    >
-                      1
-                    </Button>
-                  );
-                  if (page > 3) {
-                    items.push(
-                      <span
-                        key="ellipsis-left"
-                        className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground"
-                      >
-                        …
-                      </span>
-                    );
-                  }
-                  const start = Math.max(2, page - 1);
-                  const end = Math.min(totalPages - 1, page + 1);
-                  for (let pageNumber = start; pageNumber <= end; pageNumber++) {
-                    items.push(
-                      <Button
-                        key={pageNumber}
-                        variant={page === pageNumber ? 'default' : 'outline'}
-                        size="icon"
-                        className="h-8 w-8"
-                        onClick={() => goToPage(pageNumber)}
-                      >
-                        {pageNumber}
-                      </Button>
-                    );
-                  }
-                  if (page < totalPages - 2) {
-                    items.push(
-                      <span
-                        key="ellipsis-right"
-                        className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground"
-                      >
-                        …
-                      </span>
-                    );
-                  }
-                  items.push(
-                    <Button
-                      key={totalPages}
-                      variant={page === totalPages ? 'default' : 'outline'}
-                      size="icon"
-                      className="h-8 w-8"
-                      onClick={() => goToPage(totalPages)}
-                    >
-                      {totalPages}
-                    </Button>
-                  );
-                }
-                return items;
-              })()}
-              <Button
-                variant="outline"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => goToPage(Math.min(totalPages, page + 1))}
-                disabled={page === totalPages}
-              >
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
-          )}
-        </div>
-      )}
+      <ListPaginationFooter
+        page={page}
+        totalPages={totalPages}
+        totalCount={totalCount}
+        startIndex={startIndex}
+        pageSize={pageSize}
+        itemLabel={{ singular: 'lead', plural: 'lead-uri' }}
+        onPageChange={goToPage}
+      />
     </div>
   );
 };
