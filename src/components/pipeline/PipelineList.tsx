@@ -260,8 +260,8 @@ export const PipelineList = ({
             <col style={{ width: '12%' }} />
             <col style={{ width: '8%' }} />
             <col style={{ width: '16%' }} />
-            <col style={{ width: '16%' }} />
             <col style={{ width: '6%' }} />
+            <col style={{ width: '16%' }} />
             <col style={{ width: '8%' }} />
           </colgroup>
           <TableHeader className="sticky top-0 z-10">
@@ -338,8 +338,8 @@ export const PipelineList = ({
                   <TableHead className="text-xs uppercase tracking-wider">Valoare</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Prob.</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Agent</TableHead>
-                  <TableHead className="text-xs uppercase tracking-wider">Etapă</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Zile</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">Etapă</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider whitespace-nowrap">
                     Acțiuni
                   </TableHead>
@@ -371,7 +371,7 @@ export const PipelineList = ({
                     {getDealTitle(deal)}
                   </button>
                 </TableCell>
-                <TableCell className="text-muted-foreground text-xs truncate">
+                <TableCell className="text-foreground text-xs truncate">
                   {formatCurrency(deal.expected_price)}
                 </TableCell>
                 <TableCell className="text-muted-foreground text-xs truncate">
@@ -379,6 +379,28 @@ export const PipelineList = ({
                 </TableCell>
                 <TableCell className="text-muted-foreground text-xs truncate">
                   {deal.assigned?.full_name || '—'}
+                </TableCell>
+                <TableCell>
+                  {(() => {
+                    const days = getDaysInStage(deal.stage_changed_at || deal.created_at);
+                    const stagnant = isStagnant(
+                      deal.stage,
+                      deal.stage_changed_at || deal.created_at,
+                      stagnationThresholds
+                    );
+                    return (
+                      <span
+                        className={cn(
+                          'text-xs',
+                          stagnant
+                            ? 'text-amber-700 dark:text-amber-300 font-semibold'
+                            : 'text-muted-foreground'
+                        )}
+                      >
+                        {days}z
+                      </span>
+                    );
+                  })()}
                 </TableCell>
                 <TableCell>
                   {onStageChange ? (
@@ -409,28 +431,6 @@ export const PipelineList = ({
                   ) : (
                     <PipelineStageBadge stage={deal.stage} />
                   )}
-                </TableCell>
-                <TableCell>
-                  {(() => {
-                    const days = getDaysInStage(deal.stage_changed_at || deal.created_at);
-                    const stagnant = isStagnant(
-                      deal.stage,
-                      deal.stage_changed_at || deal.created_at,
-                      stagnationThresholds
-                    );
-                    return (
-                      <span
-                        className={cn(
-                          'text-xs',
-                          stagnant
-                            ? 'inline-flex items-center gap-0.5 bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300 px-1.5 py-0.5 rounded-full font-semibold'
-                            : 'text-muted-foreground'
-                        )}
-                      >
-                        {days}z
-                      </span>
-                    );
-                  })()}
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-0.5">
