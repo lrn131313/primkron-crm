@@ -10,6 +10,7 @@ import {
   type ServicePartInsert,
 } from '@/hooks/useServiceOrders';
 import { supabase } from '@/integrations/supabase/client';
+import type { Json } from '@/integrations/supabase/types';
 import { logActivity } from '@/lib/activityLogger';
 import { queryKeys } from '@/lib/queryKeys';
 
@@ -188,15 +189,15 @@ export function useServiceMutations() {
       const { items, parts, ...orderData } = input;
 
       const { data: order, error } = await supabase.rpc('create_service_order_atomic', {
-        p_order: orderData as unknown as Record<string, unknown>,
-        p_items: (items ?? []) as unknown as Record<string, unknown>[],
-        p_parts: (parts ?? []) as unknown as Record<string, unknown>[],
+        p_order: orderData as unknown as Json,
+        p_items: (items ?? []) as unknown as Json,
+        p_parts: (parts ?? []) as unknown as Json,
         p_dealership_id: dealershipId,
         p_created_by: profile.id,
       });
       if (error) throw error;
       if (!order) throw new Error('RPC create_service_order_atomic a returnat un rând gol');
-      return order as ServiceOrderWithRelations;
+      return order as unknown as ServiceOrderWithRelations;
     },
     onSuccess: async (order) => {
       toast.success('Comanda de service a fost creată.');
@@ -285,13 +286,13 @@ export function useServiceMutations() {
 
       const { data: updatedOrder, error } = await supabase.rpc('update_service_order_atomic', {
         p_id: id,
-        p_updates: updates as unknown as Record<string, unknown>,
-        p_items: items === undefined ? null : (items as unknown as Record<string, unknown>[]),
-        p_parts: parts === undefined ? null : (parts as unknown as Record<string, unknown>[]),
+        p_updates: updates as unknown as Json,
+        p_items: items === undefined ? null : (items as unknown as Json),
+        p_parts: parts === undefined ? null : (parts as unknown as Json),
       });
       if (error) throw error;
       if (!updatedOrder) throw new Error('RPC update_service_order_atomic a returnat un rând gol');
-      return { id, order: updatedOrder as ServiceOrderWithRelations };
+      return { id, order: updatedOrder as unknown as ServiceOrderWithRelations };
     },
     onMutate: async ({ id, items: _i, parts: _p, ...updates }): Promise<UpdateContext> => {
       if (!flatKey || !paginatedKey) return { prevRows: [], prevPages: [] };

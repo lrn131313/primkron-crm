@@ -15,7 +15,7 @@ import { SalesTab } from '@/components/customers/SalesTab';
 import { TasksTab } from '@/components/customers/TasksTab';
 import { TestDriveTab } from '@/components/customers/TestDriveTab';
 import { DetailPageHeader, DetailPageLayout, useDetailPageTabs } from '@/components/detail-pages';
-import { TaskFormDialog } from '@/components/tasks/TaskFormDialog';
+import { TaskFormDialog, type TaskFormValues } from '@/components/tasks/TaskFormDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -156,9 +156,9 @@ const CustomerDetailsPage = () => {
     }
   };
 
-  const handleTaskFormSubmit = async (data: Parameters<typeof addTask.mutateAsync>[0]) => {
+  const handleTaskFormSubmit = async (data: TaskFormValues) => {
     try {
-      const assignees = Array.isArray(data.assigned_to) ? data.assigned_to : [data.assigned_to];
+      const assignees = data.assigned_to;
       if (editingTask) {
         await updateTask.mutateAsync({
           id: editingTask.id,
