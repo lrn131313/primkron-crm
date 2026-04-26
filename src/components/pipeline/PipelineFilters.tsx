@@ -258,7 +258,7 @@ export const PipelineFilters = ({
         </div>
 
         <div className="flex gap-2">
-          <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen} modal={false}>
+          <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
             <SheetTrigger asChild>
               <Button variant="outline" className="flex-1 h-8">
                 <SlidersHorizontal className="h-4 w-4 mr-2" />

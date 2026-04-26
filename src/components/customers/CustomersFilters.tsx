@@ -58,6 +58,11 @@ export const CustomersFilters = ({
   const [searchValue, setSearchValue] = useState(filters.search || '');
   const [statusOpen, setStatusOpen] = useState(false);
   const [sourceOpen, setSourceOpen] = useState(false);
+  // renderFilterControls is rendered twice (desktop toolbar + mobile sheet).
+  // Without per-mode state, both Popover instances would react to the same
+  // open flag and pop up simultaneously — user sees a duplicate dropdown.
+  const [statusOpenMobile, setStatusOpenMobile] = useState(false);
+  const [sourceOpenMobile, setSourceOpenMobile] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [mobileBatchOpen, setMobileBatchOpen] = useState(false);
 
@@ -142,9 +147,13 @@ export const CustomersFilters = ({
     const checkboxCls = isMobile ? 'pointer-events-none' : 'pointer-events-none h-3.5 w-3.5';
     const resetIconCls = isMobile ? 'h-3.5 w-3.5' : 'h-3 w-3';
     const buttonSize = isMobile ? undefined : ('sm' as const);
+    const statusOpenState = isMobile ? statusOpenMobile : statusOpen;
+    const setStatusOpenState = isMobile ? setStatusOpenMobile : setStatusOpen;
+    const sourceOpenState = isMobile ? sourceOpenMobile : sourceOpen;
+    const setSourceOpenState = isMobile ? setSourceOpenMobile : setSourceOpen;
 
     const statusEl = (
-      <Popover open={statusOpen} onOpenChange={setStatusOpen}>
+      <Popover open={statusOpenState} onOpenChange={setStatusOpenState}>
         <PopoverTrigger asChild>
           <Button
             variant="outline"
@@ -180,7 +189,7 @@ export const CustomersFilters = ({
                   className={resetCls}
                   onClick={() => {
                     onFiltersChange({ ...filters, leadStatus: undefined });
-                    setStatusOpen(false);
+                    setStatusOpenState(false);
                   }}
                 >
                   <X className={resetIconCls} /> Resetează
@@ -217,7 +226,7 @@ export const CustomersFilters = ({
     );
 
     const sourceEl = (
-      <Popover open={sourceOpen} onOpenChange={setSourceOpen}>
+      <Popover open={sourceOpenState} onOpenChange={setSourceOpenState}>
         <PopoverTrigger asChild>
           <Button
             variant="outline"
@@ -251,7 +260,7 @@ export const CustomersFilters = ({
                 className={cn(resetCls, 'w-full')}
                 onClick={() => {
                   onFiltersChange({ ...filters, leadSource: undefined });
-                  setSourceOpen(false);
+                  setSourceOpenState(false);
                 }}
               >
                 <X className={resetIconCls} /> Resetează
@@ -305,7 +314,7 @@ export const CustomersFilters = ({
         </div>
         {/* Row: Filtre + Export icon */}
         <div className="flex gap-2">
-          <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen} modal={false}>
+          <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
             <SheetTrigger asChild>
               <Button variant="outline" className="flex-1 h-8">
                 <SlidersHorizontal className="h-4 w-4 mr-2" />

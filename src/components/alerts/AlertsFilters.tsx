@@ -68,7 +68,7 @@ export const AlertsFilters = ({ filters, onFiltersChange }: AlertsFiltersProps) 
             className="pl-9 h-8"
           />
         </div>
-        <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen} modal={false}>
+        <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
           <SheetTrigger asChild>
             <Button variant="outline" className="w-full">
               <SlidersHorizontal className="h-4 w-4 mr-2" />

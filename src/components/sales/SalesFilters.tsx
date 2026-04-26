@@ -14,7 +14,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
-import { FINANCIAL_STATUSES, SALE_STATUSES, type SalesFilters as Filters } from '@/hooks/useSales';
+import { FINANCIAL_STATUSES, type SalesFilters as Filters, SALE_STATUSES } from '@/hooks/useSales';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { cn } from '@/lib/utils';
 
@@ -318,7 +318,7 @@ export function SalesFilters({
         </div>
 
         <div className="flex gap-2">
-          <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen} modal={false}>
+          <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
             <SheetTrigger asChild>
               <Button variant="outline" className="flex-1 h-8">
                 <SlidersHorizontal className="h-4 w-4 mr-2" />

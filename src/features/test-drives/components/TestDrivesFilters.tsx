@@ -583,7 +583,6 @@ export const TestDrivesFilters = ({
           <Sheet
             open={openSections.mobileFilters}
             onOpenChange={(o) => setSection('mobileFilters', o)}
-            modal={false}
           >
             <SheetTrigger asChild>
               <Button variant="outline" className="flex-1 h-8">

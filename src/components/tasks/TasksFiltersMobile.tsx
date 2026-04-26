@@ -1,5 +1,6 @@
 import {
   CheckCircle2,
+  ChevronsUpDown,
   Download,
   Search,
   SlidersHorizontal,
@@ -7,11 +8,13 @@ import {
   UserCheck,
   X,
 } from 'lucide-react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
   Sheet,
   SheetClose,
@@ -21,6 +24,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { TASK_PRIORITIES, TASK_TYPES } from '@/hooks/useTasks';
+import { cn } from '@/lib/utils';
 import type { TasksFiltersSharedProps } from './TasksFilters';
 
 interface TasksFiltersMobileProps extends TasksFiltersSharedProps {
@@ -81,7 +85,7 @@ export function TasksFiltersMobile({
         />
       </div>
       <div className="flex gap-2">
-        <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen} modal={false}>
+        <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
           <SheetTrigger asChild>
             <Button variant="outline" className="flex-1 h-8">
               <SlidersHorizontal className="h-4 w-4 mr-2" />
@@ -271,7 +275,7 @@ export function TasksFiltersMobile({
   );
 }
 
-// Mobile filter checkbox lists (inside the Sheet body)
+// Mobile filter dropdowns (inside the Sheet body) — Popover pattern matching CustomersFilters
 function MobileFilterControls({
   filters,
   onFiltersChange,
@@ -300,90 +304,247 @@ function MobileFilterControls({
     value: string
   ) => void;
 }) {
+  const [statusOpen, setStatusOpen] = useState(false);
+  const [typeOpen, setTypeOpen] = useState(false);
+  const [priorityOpen, setPriorityOpen] = useState(false);
+  const [agentOpen, setAgentOpen] = useState(false);
+
+  const triggerCls = 'w-full justify-between font-normal h-8 text-sm';
+  const chevronCls = 'ml-2 h-4 w-4 shrink-0 opacity-50';
+  const popoverCls = 'w-[--radix-popover-trigger-width] p-0';
+  const itemCls =
+    'flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left';
+  const resetCls =
+    'flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors';
+
+  const getStatusLabel = () => {
+    if (selectedStatuses.length === 0) return 'Status';
+    if (selectedStatuses.length === 1)
+      return statusFilterOptions.find((s) => s.value === selectedStatuses[0])?.label || 'Status';
+    return `${selectedStatuses.length} statusuri`;
+  };
+
+  const getTypeLabel = () => {
+    if (selectedTypes.length === 0) return 'Tip Task';
+    if (selectedTypes.length === 1)
+      return TASK_TYPES.find((t) => t.value === selectedTypes[0])?.label || 'Tip Task';
+    return `${selectedTypes.length} tipuri`;
+  };
+
+  const getPriorityLabel = () => {
+    if (selectedPriorities.length === 0) return 'Prioritate';
+    if (selectedPriorities.length === 1)
+      return TASK_PRIORITIES.find((p) => p.value === selectedPriorities[0])?.label || 'Prioritate';
+    return `${selectedPriorities.length} priorități`;
+  };
+
+  const getAgentLabel = () => {
+    if (selectedAgents.length === 0) return 'Agent';
+    if (selectedAgents.length === 1)
+      return members.find((m) => m.id === selectedAgents[0])?.full_name || 'Agent';
+    return `${selectedAgents.length} agenți`;
+  };
+
   return (
     <>
       {/* Status */}
       <div className="space-y-1.5">
         <label className="text-sm font-medium text-muted-foreground">Status</label>
-        <div className="flex flex-col rounded-md border">
-          {statusFilterOptions.map((status) => (
-            <button
-              key={status.value}
-              type="button"
-              className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
-              onClick={() => toggleArrayFilter('status', status.value)}
+        <Popover open={statusOpen} onOpenChange={setStatusOpen}>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              role="combobox"
+              className={cn(triggerCls, selectedStatuses.length > 0 && 'border-primary/50')}
             >
-              <Checkbox
-                checked={selectedStatuses.includes(status.value)}
-                className="pointer-events-none"
-              />
-              {status.label}
-            </button>
-          ))}
-        </div>
+              {getStatusLabel()}
+              <ChevronsUpDown className={chevronCls} />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className={popoverCls} align="start">
+            <div className="flex flex-col">
+              {statusFilterOptions.map((status) => (
+                <button
+                  key={status.value}
+                  type="button"
+                  className={itemCls}
+                  onClick={() => toggleArrayFilter('status', status.value)}
+                >
+                  <Checkbox
+                    checked={selectedStatuses.includes(status.value)}
+                    className="pointer-events-none"
+                  />
+                  {status.label}
+                </button>
+              ))}
+              {selectedStatuses.length > 0 && (
+                <>
+                  <div className="border-t" />
+                  <button
+                    type="button"
+                    className={resetCls}
+                    onClick={() => {
+                      selectedStatuses.forEach((v) => toggleArrayFilter('status', v));
+                      setStatusOpen(false);
+                    }}
+                  >
+                    <X className="h-3.5 w-3.5" /> Resetează
+                  </button>
+                </>
+              )}
+            </div>
+          </PopoverContent>
+        </Popover>
       </div>
 
       {/* Task Type */}
       <div className="space-y-1.5">
         <label className="text-sm font-medium text-muted-foreground">Tip Task</label>
-        <div className="flex flex-col rounded-md border">
-          {TASK_TYPES.map((type) => (
-            <button
-              key={type.value}
-              type="button"
-              className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
-              onClick={() => toggleArrayFilter('taskType', type.value)}
+        <Popover open={typeOpen} onOpenChange={setTypeOpen}>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              role="combobox"
+              className={cn(triggerCls, selectedTypes.length > 0 && 'border-primary/50')}
             >
-              <Checkbox
-                checked={selectedTypes.includes(type.value)}
-                className="pointer-events-none"
-              />
-              {type.label}
-            </button>
-          ))}
-        </div>
+              {getTypeLabel()}
+              <ChevronsUpDown className={chevronCls} />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className={popoverCls} align="start">
+            <div className="flex flex-col">
+              {TASK_TYPES.map((type) => (
+                <button
+                  key={type.value}
+                  type="button"
+                  className={itemCls}
+                  onClick={() => toggleArrayFilter('taskType', type.value)}
+                >
+                  <Checkbox
+                    checked={selectedTypes.includes(type.value)}
+                    className="pointer-events-none"
+                  />
+                  {type.label}
+                </button>
+              ))}
+              {selectedTypes.length > 0 && (
+                <>
+                  <div className="border-t" />
+                  <button
+                    type="button"
+                    className={resetCls}
+                    onClick={() => {
+                      selectedTypes.forEach((v) => toggleArrayFilter('taskType', v));
+                      setTypeOpen(false);
+                    }}
+                  >
+                    <X className="h-3.5 w-3.5" /> Resetează
+                  </button>
+                </>
+              )}
+            </div>
+          </PopoverContent>
+        </Popover>
       </div>
 
       {/* Priority */}
       <div className="space-y-1.5">
         <label className="text-sm font-medium text-muted-foreground">Prioritate</label>
-        <div className="flex flex-col rounded-md border">
-          {TASK_PRIORITIES.map((priority) => (
-            <button
-              key={priority.value}
-              type="button"
-              className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
-              onClick={() => toggleArrayFilter('priority', priority.value)}
+        <Popover open={priorityOpen} onOpenChange={setPriorityOpen}>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              role="combobox"
+              className={cn(triggerCls, selectedPriorities.length > 0 && 'border-primary/50')}
             >
-              <Checkbox
-                checked={selectedPriorities.includes(priority.value)}
-                className="pointer-events-none"
-              />
-              {priority.label}
-            </button>
-          ))}
-        </div>
+              {getPriorityLabel()}
+              <ChevronsUpDown className={chevronCls} />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className={popoverCls} align="start">
+            <div className="flex flex-col">
+              {TASK_PRIORITIES.map((priority) => (
+                <button
+                  key={priority.value}
+                  type="button"
+                  className={itemCls}
+                  onClick={() => toggleArrayFilter('priority', priority.value)}
+                >
+                  <Checkbox
+                    checked={selectedPriorities.includes(priority.value)}
+                    className="pointer-events-none"
+                  />
+                  {priority.label}
+                </button>
+              ))}
+              {selectedPriorities.length > 0 && (
+                <>
+                  <div className="border-t" />
+                  <button
+                    type="button"
+                    className={resetCls}
+                    onClick={() => {
+                      selectedPriorities.forEach((v) => toggleArrayFilter('priority', v));
+                      setPriorityOpen(false);
+                    }}
+                  >
+                    <X className="h-3.5 w-3.5" /> Resetează
+                  </button>
+                </>
+              )}
+            </div>
+          </PopoverContent>
+        </Popover>
       </div>
 
       {/* Agent */}
       <div className="space-y-1.5">
         <label className="text-sm font-medium text-muted-foreground">Agent</label>
-        <div className="flex flex-col rounded-md border">
-          {members.map((member) => (
-            <button
-              key={member.id}
-              type="button"
-              className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
-              onClick={() => toggleArrayFilter('assignedTo', member.id)}
+        <Popover open={agentOpen} onOpenChange={setAgentOpen}>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              role="combobox"
+              className={cn(triggerCls, selectedAgents.length > 0 && 'border-primary/50')}
             >
-              <Checkbox
-                checked={selectedAgents.includes(member.id)}
-                className="pointer-events-none"
-              />
-              <span className="truncate">{member.full_name}</span>
-            </button>
-          ))}
-        </div>
+              {getAgentLabel()}
+              <ChevronsUpDown className={chevronCls} />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className={popoverCls} align="start">
+            <div className="flex flex-col max-h-[280px] overflow-auto">
+              {members.map((member) => (
+                <button
+                  key={member.id}
+                  type="button"
+                  className={itemCls}
+                  onClick={() => toggleArrayFilter('assignedTo', member.id)}
+                >
+                  <Checkbox
+                    checked={selectedAgents.includes(member.id)}
+                    className="pointer-events-none"
+                  />
+                  <span className="truncate">{member.full_name}</span>
+                </button>
+              ))}
+            </div>
+            {selectedAgents.length > 0 && (
+              <>
+                <div className="border-t" />
+                <button
+                  type="button"
+                  className={cn(resetCls, 'w-full')}
+                  onClick={() => {
+                    selectedAgents.forEach((v) => toggleArrayFilter('assignedTo', v));
+                    setAgentOpen(false);
+                  }}
+                >
+                  <X className="h-3.5 w-3.5" /> Resetează
+                </button>
+              </>
+            )}
+          </PopoverContent>
+        </Popover>
       </div>
 
       {/* Date Range */}
