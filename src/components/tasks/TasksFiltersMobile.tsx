@@ -549,24 +549,30 @@ function MobileFilterControls({
 
       {/* Date Range */}
       <div className="space-y-1.5">
-        <label className="text-sm font-medium text-muted-foreground">Perioadă</label>
-        <div className="flex gap-2">
-          <Input
-            type="date"
-            value={filters.dueDateFrom || ''}
-            onChange={(e) =>
-              onFiltersChange({ ...filters, dueDateFrom: e.target.value || undefined })
-            }
-            className="flex-1 h-8 text-sm"
-          />
-          <Input
-            type="date"
-            value={filters.dueDateTo || ''}
-            onChange={(e) =>
-              onFiltersChange({ ...filters, dueDateTo: e.target.value || undefined })
-            }
-            className="flex-1 h-8 text-sm"
-          />
+        <span className="text-sm font-medium text-muted-foreground">Perioadă</span>
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <span className="w-12 shrink-0 text-xs text-muted-foreground">De la</span>
+            <Input
+              type="date"
+              value={filters.dueDateFrom || ''}
+              onChange={(e) =>
+                onFiltersChange({ ...filters, dueDateFrom: e.target.value || undefined })
+              }
+              className="min-w-0 flex-1 h-8 text-sm"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="w-12 shrink-0 text-xs text-muted-foreground">Până la</span>
+            <Input
+              type="date"
+              value={filters.dueDateTo || ''}
+              onChange={(e) =>
+                onFiltersChange({ ...filters, dueDateTo: e.target.value || undefined })
+              }
+              className="min-w-0 flex-1 h-8 text-sm"
+            />
+          </div>
         </div>
         {hasDateFilter && (
           <Button variant="ghost" size="sm" className="w-full text-sm" onClick={clearDateRange}>
