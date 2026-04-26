@@ -201,16 +201,14 @@ export const useMonthlySalesRPC = () => {
         p_dealership_id: dealershipId,
       });
       if (error) throw error;
-      return (data || []).map(
-        (d: { month: string; total_sales: number; total_revenue: number }) => ({
-          month: new Date(`${d.month}-01`).toLocaleDateString('ro-RO', {
-            month: 'short',
-            year: '2-digit',
-          }),
-          totalSales: d.total_sales || 0,
-          totalRevenue: d.total_revenue || 0,
-        })
-      ) as MonthlySalesPoint[];
+      return (data || []).map((d) => ({
+        month: new Date(`${d.month_label}-01`).toLocaleDateString('ro-RO', {
+          month: 'short',
+          year: '2-digit',
+        }),
+        totalSales: d.total_sales || 0,
+        totalRevenue: d.total_revenue || 0,
+      })) as MonthlySalesPoint[];
     },
     enabled: !!dealershipId,
     staleTime: 5 * 60_000,

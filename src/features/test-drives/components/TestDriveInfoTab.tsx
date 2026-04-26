@@ -5,8 +5,8 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FieldGrid } from '@/components/customers/FieldGrid';
 import { Button } from '@/components/ui/button';
+import type { TestDriveDetail } from '@/features/test-drives/hooks/useTestDriveById';
 import { parseChecklist } from '@/features/test-drives/hooks/useTestDriveExtras';
-import type { TestDriveWithRelations } from '@/features/test-drives/hooks/useTestDrives';
 import { cn } from '@/lib/utils';
 import { TestDriveChecklistCard } from './TestDriveChecklist';
 
@@ -26,7 +26,7 @@ const CHECKLIST_LABELS: Record<string, string> = {
 };
 
 export interface TestDriveInfoTabProps {
-  td: TestDriveWithRelations;
+  td: TestDriveDetail;
   linkedSale: { id: string } | null | undefined;
   isInterestedPending: boolean;
   onMarkInterested: (interested: boolean) => void;

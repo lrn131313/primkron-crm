@@ -73,9 +73,9 @@ const RISK_LABELS: Record<RiskLevel, string> = {
   low: 'Scăzut',
 };
 
-const sortRotation = <T extends Record<string, unknown>>(
+const sortRotation = <T, K extends keyof T & string>(
   arr: T[],
-  key: string,
+  key: K,
   dir: 'asc' | 'desc'
 ): T[] => {
   return [...arr].sort((a, b) => {
@@ -489,10 +489,10 @@ export const InventoryReports = ({ filters, exportSlotRef }: InventoryReportsPro
                     cx="50%"
                     cy="50%"
                     outerRadius={100}
-                    label={({ name, percent }) =>
+                    label={({ percent }) =>
                       percent >= 0.08 ? `${(percent * 100).toFixed(0)}%` : ''
                     }
-                    labelLine={({ percent }) => percent >= 0.08}
+                    labelLine={true}
                   >
                     {costBreakdown.map((_, i) => (
                       <Cell key={i} fill={COLORS[i % COLORS.length]} />

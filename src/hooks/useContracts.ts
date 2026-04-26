@@ -33,8 +33,14 @@ export interface Contract {
   signed_date: string | null;
   pdf_url: string | null;
   notes: string | null;
+  cost_at_signing: number | null;
+  list_price_at_signing: number | null;
   test_drive_date: string | null;
   test_drive_route: string | null;
+  test_drive_duration: number | null;
+  test_drive_km_start: number | null;
+  test_drive_interested: boolean | null;
+  assigned_agent_id: string | null;
   contract_data: Record<string, unknown> | null;
   created_at: string;
   updated_at: string;

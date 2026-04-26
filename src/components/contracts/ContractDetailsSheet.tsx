@@ -16,7 +16,6 @@ import {
   Timer,
   Trash2,
   User,
-  UserCheck,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -63,6 +62,7 @@ export const ContractDetailsSheet = ({
 }: ContractDetailsSheetProps) => {
   const pdfGenerator = useServerPdfGenerate();
   const pdfPreview = useServerPdfPreview();
+  const fmt = useCurrencyFormat();
 
   if (!contract) return null;
 
@@ -83,8 +83,6 @@ export const ContractDetailsSheet = ({
     if (!contract.car) return '—';
     return `${contract.car.make} ${contract.car.model} (${contract.car.year})`;
   };
-
-  const fmt = useCurrencyFormat();
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -213,61 +211,38 @@ export const ContractDetailsSheet = ({
                       value={safeFormatDate(contract.test_drive_date, 'dd MMMM yyyy, HH:mm') || '—'}
                     />
                   )}
-                  {contract.test_drive_date &&
-                    (contract as Record<string, unknown>).test_drive_duration && (
-                      <DetailRow
-                        icon={Clock}
-                        label="Ora Sfârșit (estimat)"
-                        value={(() => {
-                          try {
-                            const d = new Date(contract.test_drive_date!);
-                            if (Number.isNaN(d.getTime())) return '—';
-                            return format(
-                              addMinutes(
-                                d,
-                                (contract as Record<string, unknown>).test_drive_duration as number
-                              ),
-                              'HH:mm',
-                              { locale: ro }
-                            );
-                          } catch {
-                            return '—';
-                          }
-                        })()}
-                      />
-                    )}
-                  {(contract as Record<string, unknown>).test_drive_duration && (
+                  {contract.test_drive_date && contract.test_drive_duration != null && (
+                    <DetailRow
+                      icon={Clock}
+                      label="Ora Sfârșit (estimat)"
+                      value={(() => {
+                        try {
+                          const d = new Date(contract.test_drive_date!);
+                          if (Number.isNaN(d.getTime())) return '—';
+                          return format(addMinutes(d, contract.test_drive_duration!), 'HH:mm', {
+                            locale: ro,
+                          });
+                        } catch {
+                          return '—';
+                        }
+                      })()}
+                    />
+                  )}
+                  {contract.test_drive_duration != null && (
                     <DetailRow
                       icon={Timer}
                       label="Durată"
-                      value={`${(contract as Record<string, unknown>).test_drive_duration} minute`}
+                      value={`${contract.test_drive_duration} minute`}
                     />
                   )}
                   {contract.test_drive_route && (
                     <DetailRow icon={Car} label="Traseu" value={contract.test_drive_route} />
                   )}
-                  {(contract as Record<string, unknown>).test_drive_km_start && (
+                  {contract.test_drive_km_start != null && (
                     <DetailRow
                       icon={Gauge}
                       label="Km la plecare"
-                      value={`${((contract as Record<string, unknown>).test_drive_km_start as number).toLocaleString('ro-RO')} km`}
-                    />
-                  )}
-                  {(contract as Record<string, unknown>)._agent && (
-                    <DetailRow
-                      icon={UserCheck}
-                      label="Agent"
-                      value={
-                        (
-                          (contract as Record<string, unknown>)._agent as {
-                            full_name?: string;
-                            first_name?: string;
-                            last_name?: string;
-                          }
-                        )?.full_name ||
-                        `${((contract as Record<string, unknown>)._agent as { first_name?: string })?.first_name || ''} ${((contract as Record<string, unknown>)._agent as { last_name?: string })?.last_name || ''}`.trim() ||
-                        '—'
-                      }
+                      value={`${contract.test_drive_km_start.toLocaleString('ro-RO')} km`}
                     />
                   )}
                 </div>
