@@ -1,9 +1,12 @@
-import { Car, Euro, ExternalLink, Info, Target, User } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Euro, Info, Target } from 'lucide-react';
 import { FieldGrid } from '@/components/customers/FieldGrid';
 import { PipelineStageBadge } from '@/components/pipeline/PipelineStageBadge';
-import { Button } from '@/components/ui/button';
-import { DEAL_PRIORITIES, LEAD_SOURCES, type PipelineDeal } from '@/hooks/usePipeline';
+import {
+  DEAL_PRIORITIES,
+  LEAD_SOURCES,
+  PIPELINE_STAGES,
+  type PipelineDeal,
+} from '@/hooks/usePipeline';
 import { safeFormatDate } from '@/lib/utils';
 
 interface DealInfoTabProps {
@@ -42,6 +45,7 @@ export function DealInfoTab({
   const sourceLabel = LEAD_SOURCES.find((source) => source.value === deal.source)?.label || '—';
   const priorityLabel =
     DEAL_PRIORITIES.find((priority) => priority.value === deal.priority)?.label || '—';
+  const stageLabel = PIPELINE_STAGES.find((stage) => stage.value === deal.stage)?.label || '—';
 
   return (
     <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
@@ -51,7 +55,7 @@ export function DealInfoTab({
           title="Date lead"
           icon={Info}
           fields={[
-            { label: 'Etapă', value: deal.stage || '—' },
+            { label: 'Etapă', value: stageLabel },
             { label: 'Sursă', value: sourceLabel },
             { label: 'Prioritate', value: priorityLabel },
             { label: 'Agent', value: deal.assigned?.full_name || '—' },
@@ -149,32 +153,6 @@ export function DealInfoTab({
               <span className="font-medium">{formatCurrency(weightedValue)}</span>
             </div>
           </div>
-        </div>
-
-        <div className="rounded-xl border border-border bg-card p-5 space-y-3">
-          <div className="flex items-center gap-2">
-            <User className="h-4 w-4 text-primary" />
-            <h3 className="text-sm font-semibold">Legături</h3>
-          </div>
-          {deal.customer && (
-            <Button variant="outline" size="sm" className="h-8 w-full justify-start" asChild>
-              <Link to={`/clienti/${deal.customer.id}`}>
-                <ExternalLink className="mr-2 h-3.5 w-3.5" />
-                Vezi client
-              </Link>
-            </Button>
-          )}
-          {deal.car && (
-            <Button variant="outline" size="sm" className="h-8 w-full justify-start" asChild>
-              <Link to={`/masini/${deal.car.id}`}>
-                <Car className="mr-2 h-3.5 w-3.5" />
-                Vezi mașină
-              </Link>
-            </Button>
-          )}
-          {!deal.customer && !deal.car && (
-            <p className="text-sm text-muted-foreground">Nu există legături active.</p>
-          )}
         </div>
 
         <div className="rounded-xl border border-border bg-card p-5 space-y-3">

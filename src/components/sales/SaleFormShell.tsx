@@ -90,13 +90,13 @@ export function SaleFormShell({ children }: SaleFormShellProps) {
                 {sale && activeTab !== 'note' && (
                   <Button type="button" size="sm" onClick={handleSubmit} disabled={isSubmitting}>
                     <Save className="h-4 w-4 mr-2" />
-                    {isSubmitting ? 'Se salvează...' : 'Actualizează'}
+                    {isSubmitting ? 'Se salvează...' : 'Salvează'}
                   </Button>
                 )}
                 {activeTab === 'note' ? (
                   <Button type="button" size="sm" onClick={handleSubmit} disabled={isSubmitting}>
                     <Save className="h-4 w-4 mr-2" />
-                    {isSubmitting ? 'Se salvează...' : sale ? 'Actualizează' : 'Creează vânzarea'}
+                    {isSubmitting ? 'Se salvează...' : sale ? 'Salvează' : 'Creează vânzarea'}
                   </Button>
                 ) : (
                   <Button type="button" size="sm" onClick={handleContinue}>

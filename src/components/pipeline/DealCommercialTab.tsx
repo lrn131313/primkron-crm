@@ -137,6 +137,7 @@ export const DealCommercialTab = ({ form }: DealCommercialTabProps) => {
                   value={field.value || ''}
                   onChange={(date) => field.onChange(date || null)}
                   placeholder="Selectează data"
+                  className="h-8 text-sm"
                 />
               </FormControl>
               <FormMessage />

@@ -109,7 +109,7 @@ export const CarFormShell = ({
                     disabled={isSubmitting || isUploading}
                   >
                     <Save className="h-4 w-4 mr-2" />
-                    {isSubmitting ? 'Se salvează...' : 'Actualizează'}
+                    {isSubmitting ? 'Se salvează...' : 'Salvează'}
                   </Button>
                 )}
                 {activeTab === 'imagini' ? (

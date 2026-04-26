@@ -324,7 +324,7 @@ export const CustomerFormShell = ({ children }: CustomerFormShellProps) => {
                         disabled={isSubmitting}
                       >
                         <Save className="h-4 w-4 mr-2" />
-                        {isSubmitting ? 'Se salvează...' : 'Actualizează'}
+                        {isSubmitting ? 'Se salvează...' : 'Salvează'}
                       </Button>
                     )}
                     {activeTab === 'marketing' ? (
