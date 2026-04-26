@@ -29,6 +29,21 @@ const Dashboard = () => {
       {/* Stats Cards */}
       <StatsCards />
 
+      {/* — Detalii Operaționale — */}
+      <div className="space-y-4">
+        <div className="flex items-center gap-2">
+          <div className="w-1 h-5 rounded-full bg-green-500" />
+          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+            Detalii Operaționale
+          </h2>
+        </div>
+        <div className="grid gap-3 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 [&>*]:h-[350px] md:[&>*]:h-[400px]">
+          <InventoryAgeCard />
+          <RecentSalesCard />
+          <RecentActivity />
+        </div>
+      </div>
+
       {/* — Activitate Curentă — */}
       <div className="space-y-4">
         <div className="flex items-center gap-2">
@@ -56,21 +71,6 @@ const Dashboard = () => {
           <SalesTrendChart />
           <StockStatusChart />
           <TopBrandsChart />
-        </div>
-      </div>
-
-      {/* — Detalii Operaționale — */}
-      <div className="space-y-4">
-        <div className="flex items-center gap-2">
-          <div className="w-1 h-5 rounded-full bg-green-500" />
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
-            Detalii Operaționale
-          </h2>
-        </div>
-        <div className="grid gap-3 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 [&>*]:h-[350px] md:[&>*]:h-[400px]">
-          <InventoryAgeCard />
-          <RecentSalesCard />
-          <RecentActivity />
         </div>
       </div>
     </div>
