@@ -1,10 +1,11 @@
 import { format, parseISO } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import { Loader2, RotateCcw, TrendingUp } from 'lucide-react';
-import { PIPELINE_STAGES } from '@/hooks/usePipeline';
-import type { StageHistoryEntry } from '@/hooks/useDealStageHistory';
-import { isRegression } from '@/lib/stagnation';
+import { useMemo } from 'react';
 import { Badge } from '@/components/ui/badge';
+import type { StageHistoryEntry } from '@/hooks/useDealStageHistory';
+import { PIPELINE_STAGES } from '@/hooks/usePipeline';
+import { isRegression } from '@/lib/stagnation';
 import { cn } from '@/lib/utils';
 
 const STAGE_DOT_COLORS: Record<string, string> = {
@@ -26,10 +27,10 @@ function getStageLabel(stage: string): string {
   return PIPELINE_STAGES.find((s) => s.value === stage)?.label || stage;
 }
 
-function formatDuration(enteredAt: string, exitedAt: string | null): string {
-  const start = new Date(enteredAt);
-  const end = exitedAt ? new Date(exitedAt) : new Date();
-  const diffMs = end.getTime() - start.getTime();
+function formatDuration(enteredAt: string, exitedAt: string | null, nowMs: number): string {
+  const start = new Date(enteredAt).getTime();
+  const end = exitedAt ? new Date(exitedAt).getTime() : nowMs;
+  const diffMs = end - start;
   const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
   if (diffHours < 24) return `${diffHours} ore`;
   const diffDays = Math.floor(diffHours / 24);
@@ -42,6 +43,10 @@ interface DealStageTimelineProps {
 }
 
 export function DealStageTimeline({ entries, isLoading }: DealStageTimelineProps) {
+  // Freeze "now" per render so duration text doesn't tick on every re-render
+  // (which would cache-bust memos and visibly flicker the active entry).
+  const nowMs = useMemo(() => Date.now(), [entries]);
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -87,7 +92,7 @@ export function DealStageTimeline({ entries, isLoading }: DealStageTimelineProps
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="font-medium text-sm">{getStageLabel(entry.stage)}</span>
                 <span className="text-xs text-muted-foreground">
-                  {formatDuration(entry.entered_at, entry.exited_at)}
+                  {formatDuration(entry.entered_at, entry.exited_at, nowMs)}
                   {isCurrent && ' (acum)'}
                 </span>
                 {regression && (

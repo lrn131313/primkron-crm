@@ -112,8 +112,14 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
       }
       queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
       queryClient.invalidateQueries({ queryKey: queryKeys.customers });
-      queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog() });
+      if (data.car_id) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(data.car_id) });
+      }
+      if (data.customer_id) {
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.customerActivityLog(data.customer_id),
+        });
+      }
       toast.success('Oportunitatea a fost creată cu succes.');
     },
     onError: (error: Error) => {
@@ -285,8 +291,14 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
       }
       queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
       queryClient.invalidateQueries({ queryKey: queryKeys.customers });
-      queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog() });
+      if (data?.car_id) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(data.car_id) });
+      }
+      if (data?.customer_id) {
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.customerActivityLog(data.customer_id),
+        });
+      }
       toast.success('Modificările au fost salvate.');
     },
     onError: (error, _vars, context) => {
@@ -436,6 +448,59 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
       }
       return { ...data, prevStage: prevDeal?.stage };
     },
+    onMutate: async ({ id, stage }): Promise<MutationContext> => {
+      if (!dealershipId) {
+        return { prevRows: [], prevPages: [] };
+      }
+      const flatKey = [...queryKeys.pipeline, dealershipId];
+      const paginatedKey = [...queryKeys.pipeline, 'paginated', dealershipId];
+      await queryClient.cancelQueries({ queryKey: flatKey });
+      await queryClient.cancelQueries({ queryKey: paginatedKey });
+
+      const prevRows: FlatSnapshot = [];
+      const prevPages: PageSnapshot = [];
+
+      for (const [key, value] of queryClient.getQueriesData<PipelineDeal[]>({
+        queryKey: flatKey,
+      })) {
+        if (!Array.isArray(value)) continue;
+        const row = value.find((d) => d.id === id);
+        if (row) prevRows.push([key, row]);
+      }
+      for (const [key, value] of queryClient.getQueriesData({ queryKey: paginatedKey })) {
+        if (!isInfinitePages(value)) continue;
+        for (const page of value.pages) {
+          const row = page.rows.find((d) => d.id === id);
+          if (row) prevPages.push([key, row]);
+        }
+      }
+
+      const stageInfo = PIPELINE_STAGES.find((s) => s.value === stage);
+      const optimisticPatch = {
+        stage,
+        probability_percentage: stageInfo?.probability ?? null,
+      };
+
+      queryClient.setQueriesData<PipelineDeal[]>({ queryKey: flatKey }, (old) => {
+        if (!Array.isArray(old)) return old;
+        return old.map((d) => (d.id === id ? ({ ...d, ...optimisticPatch } as PipelineDeal) : d));
+      });
+
+      queryClient.setQueriesData<InfiniteData<PageShape>>({ queryKey: paginatedKey }, (old) => {
+        if (!isInfinitePages(old)) return old;
+        return {
+          ...old,
+          pages: old.pages.map((page) => ({
+            ...page,
+            rows: page.rows.map((d) =>
+              d.id === id ? ({ ...d, ...optimisticPatch } as PipelineDeal) : d
+            ),
+          })),
+        };
+      });
+
+      return { prevRows, prevPages };
+    },
     onSuccess: async (data) => {
       // Patch caches with merged stage update (preserve joined fields).
       queryClient.setQueriesData<PipelineDeal[]>(
@@ -502,10 +567,39 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
       }
       queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
       queryClient.invalidateQueries({ queryKey: queryKeys.customers });
-      queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog() });
+      if (data.car_id) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(data.car_id) });
+      }
+      if (data.customer_id) {
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.customerActivityLog(data.customer_id),
+        });
+      }
     },
-    onError: (error: Error) => {
+    onError: (error, _vars, context) => {
+      const ctx = context as MutationContext | undefined;
+      if (ctx?.prevRows) {
+        for (const [key, prevRow] of ctx.prevRows) {
+          queryClient.setQueryData<PipelineDeal[]>(key, (old) => {
+            if (!Array.isArray(old)) return old;
+            return old.map((d) => (d.id === prevRow.id ? prevRow : d));
+          });
+        }
+      }
+      if (ctx?.prevPages) {
+        for (const [key, prevRow] of ctx.prevPages) {
+          queryClient.setQueryData<InfiniteData<PageShape>>(key, (old) => {
+            if (!isInfinitePages(old)) return old;
+            return {
+              ...old,
+              pages: old.pages.map((page) => ({
+                ...page,
+                rows: page.rows.map((d) => (d.id === prevRow.id ? prevRow : d)),
+              })),
+            };
+          });
+        }
+      }
       toast.error(error.message);
     },
   });
@@ -540,6 +634,53 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
         carId: dealData?.car_id,
       };
     },
+    onMutate: async (id): Promise<MutationContext> => {
+      if (!dealershipId) {
+        return { prevRows: [], prevPages: [] };
+      }
+      const flatKey = [...queryKeys.pipeline, dealershipId];
+      const paginatedKey = [...queryKeys.pipeline, 'paginated', dealershipId];
+      await queryClient.cancelQueries({ queryKey: flatKey });
+      await queryClient.cancelQueries({ queryKey: paginatedKey });
+
+      const prevRows: FlatSnapshot = [];
+      const prevPages: PageSnapshot = [];
+
+      for (const [key, value] of queryClient.getQueriesData<PipelineDeal[]>({
+        queryKey: flatKey,
+      })) {
+        if (!Array.isArray(value)) continue;
+        const row = value.find((d) => d.id === id);
+        if (row) prevRows.push([key, row]);
+      }
+      for (const [key, value] of queryClient.getQueriesData({ queryKey: paginatedKey })) {
+        if (!isInfinitePages(value)) continue;
+        for (const page of value.pages) {
+          const row = page.rows.find((d) => d.id === id);
+          if (row) prevPages.push([key, row]);
+        }
+      }
+
+      // Optimistically remove the row from both cache shapes so the list
+      // updates immediately without waiting for the server roundtrip.
+      queryClient.setQueriesData<PipelineDeal[]>({ queryKey: flatKey }, (old) => {
+        if (!Array.isArray(old)) return old;
+        return old.filter((d) => d.id !== id);
+      });
+      queryClient.setQueriesData<InfiniteData<PageShape>>({ queryKey: paginatedKey }, (old) => {
+        if (!isInfinitePages(old)) return old;
+        return {
+          ...old,
+          pages: old.pages.map((page) => ({
+            ...page,
+            rows: page.rows.filter((d) => d.id !== id),
+            totalCount: typeof page.totalCount === 'number' ? page.totalCount - 1 : page.totalCount,
+          })),
+        };
+      });
+
+      return { prevRows, prevPages };
+    },
     onSuccess: async (result) => {
       if (profile && result) {
         try {
@@ -558,11 +699,51 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
       }
       queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
       queryClient.invalidateQueries({ queryKey: queryKeys.customers });
-      queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog() });
+      if (result?.carId) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(result.carId) });
+      }
+      if (result?.customerId) {
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.customerActivityLog(result.customerId),
+        });
+      }
       toast.success('Oportunitatea a fost eliminată.');
     },
-    onError: (error: Error) => {
+    onError: (error, _vars, context) => {
+      const ctx = context as MutationContext | undefined;
+      // Restore the optimistically-removed row in both cache shapes.
+      if (ctx?.prevRows) {
+        for (const [key, prevRow] of ctx.prevRows) {
+          queryClient.setQueryData<PipelineDeal[]>(key, (old) => {
+            if (!Array.isArray(old)) return old;
+            if (old.some((d) => d.id === prevRow.id)) return old;
+            return [...old, prevRow];
+          });
+        }
+      }
+      if (ctx?.prevPages) {
+        for (const [key, prevRow] of ctx.prevPages) {
+          queryClient.setQueryData<InfiniteData<PageShape>>(key, (old) => {
+            if (!isInfinitePages(old) || old.pages.length === 0) return old;
+            const [firstPage, ...rest] = old.pages;
+            if (firstPage.rows.some((d) => d.id === prevRow.id)) return old;
+            return {
+              ...old,
+              pages: [
+                {
+                  ...firstPage,
+                  rows: [prevRow, ...firstPage.rows],
+                  totalCount:
+                    typeof firstPage.totalCount === 'number'
+                      ? firstPage.totalCount + 1
+                      : firstPage.totalCount,
+                },
+                ...rest,
+              ],
+            };
+          });
+        }
+      }
       toast.error(error.message);
     },
   });

@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
-import { useAuth } from './useAuth';
 import { queryKeys } from '@/lib/queryKeys';
+import { useAuth } from './useAuth';
 
 export interface DealNote {
   id: string;
@@ -98,7 +98,9 @@ export function useDealNotes(dealId: string | null) {
           description: `Notă adăugată la deal: ${preview}`,
         });
       }
-      queryClient.invalidateQueries({ queryKey: ['deal-activity-log', dealId] });
+      if (dealId) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.dealActivityLog(dealId) });
+      }
     },
   });
 
@@ -142,7 +144,9 @@ export function useDealNotes(dealId: string | null) {
           description: 'Notă deal editată',
         });
       }
-      queryClient.invalidateQueries({ queryKey: ['deal-activity-log', dealId] });
+      if (dealId) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.dealActivityLog(dealId) });
+      }
     },
   });
 
@@ -184,7 +188,9 @@ export function useDealNotes(dealId: string | null) {
           description: 'Notă deal ștearsă',
         });
       }
-      queryClient.invalidateQueries({ queryKey: ['deal-activity-log', dealId] });
+      if (dealId) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.dealActivityLog(dealId) });
+      }
     },
   });
 

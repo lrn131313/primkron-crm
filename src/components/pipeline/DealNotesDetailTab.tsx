@@ -163,12 +163,17 @@ export function DealNotesDetailTab({ dealId }: DealNotesDetailTabProps) {
             <AlertDialogCancel>Anulează</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => {
-                if (deletingNoteId) {
-                  deleteNote.mutate(deletingNoteId, {
-                    onSuccess: () => setDeletingNoteId(null),
-                  });
+              disabled={deleteNote.isPending}
+              onClick={(e) => {
+                if (!deletingNoteId) return;
+                if (deleteNote.isPending) {
+                  e.preventDefault();
+                  return;
                 }
+                e.preventDefault();
+                deleteNote.mutate(deletingNoteId, {
+                  onSuccess: () => setDeletingNoteId(null),
+                });
               }}
             >
               {deleteNote.isPending ? 'Se șterge...' : 'Șterge'}
