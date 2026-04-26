@@ -116,34 +116,35 @@ export function TasksListMobile({
                   </span>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
                   {task.task_type && (
-                    <span className="text-xs text-muted-foreground">
-                      {getTaskTypeLabel(task.task_type)}
-                    </span>
+                    <span className="shrink-0">{getTaskTypeLabel(task.task_type)}</span>
                   )}
-                  <span className="truncate text-sm text-muted-foreground">
-                    {getAssigneeLabel(task)}
-                  </span>
-                  {customerName && (
-                    <Badge variant="outline" className="gap-1 text-xs">
-                      {task.customer?.customer_type === 'business' ? (
-                        <Building2 className="h-3 w-3" />
-                      ) : (
-                        <User className="h-3 w-3" />
-                      )}
-                      <span className="max-w-[120px] truncate">{customerName}</span>
-                    </Badge>
-                  )}
-                  {task.car && (
-                    <Badge variant="outline" className="gap-1 text-xs">
-                      <Car className="h-3 w-3" />
-                      <span className="max-w-[120px] truncate">
-                        {task.car.make} {task.car.model}
-                      </span>
-                    </Badge>
-                  )}
+                  <span className="min-w-0 flex-1 truncate text-sm">{getAssigneeLabel(task)}</span>
                 </div>
+
+                {(customerName || task.car) && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {customerName && (
+                      <Badge variant="outline" className="max-w-full gap-1 text-xs">
+                        {task.customer?.customer_type === 'business' ? (
+                          <Building2 className="h-3 w-3 shrink-0" />
+                        ) : (
+                          <User className="h-3 w-3 shrink-0" />
+                        )}
+                        <span className="min-w-0 truncate">{customerName}</span>
+                      </Badge>
+                    )}
+                    {task.car && (
+                      <Badge variant="outline" className="max-w-full gap-1 text-xs">
+                        <Car className="h-3 w-3 shrink-0" />
+                        <span className="min-w-0 truncate">
+                          {task.car.make} {task.car.model}
+                        </span>
+                      </Badge>
+                    )}
+                  </div>
+                )}
               </div>
 
               <TaskRowDropdown
