@@ -63,7 +63,7 @@ export function useUpdateChecklist() {
     onMutate: async ({ id, checklist }) => {
       if (!profile?.dealership_id) return undefined;
       return applyOptimisticTestDriveUpdate(queryClient, id, profile.dealership_id, {
-        test_drive_checklist: checklist as unknown as Record<string, unknown>,
+        test_drive_checklist: checklist as unknown as Record<string, boolean>,
       });
     },
     onSuccess: async (data) => {

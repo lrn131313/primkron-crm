@@ -308,7 +308,7 @@ const CarDetailsPage = () => {
           open={isDocumentDialogOpen}
           onOpenChange={setIsDocumentDialogOpen}
           defaultCarId={car.id}
-          defaultType={documentType}
+          defaultDocumentType={documentType}
           defaultSalePrice={documentSalePrice}
         />
       )}

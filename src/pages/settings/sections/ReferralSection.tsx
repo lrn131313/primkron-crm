@@ -70,7 +70,7 @@ const ReferralSection = () => {
   } = useQuery({
     queryKey: queryKeys.myReferralCode,
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('get_my_referral_code' as string);
+      const { data, error } = await supabase.rpc('get_my_referral_code');
       if (error) throw error;
       return data as unknown as string;
     },
@@ -83,7 +83,7 @@ const ReferralSection = () => {
   } = useQuery({
     queryKey: queryKeys.myReferralStats,
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('get_my_referral_stats' as string);
+      const { data, error } = await supabase.rpc('get_my_referral_stats');
       if (error) throw error;
       return data as unknown as ReferralStats;
     },

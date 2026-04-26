@@ -6,14 +6,18 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-  type TestDriveWithRelations,
-  useUpcomingTestDrives,
-} from '@/features/test-drives/hooks/useTestDrives';
+import { useUpcomingTestDrives } from '@/features/test-drives/hooks/useTestDrives';
 
 /* ── helpers ── */
 
-function getCustomerName(customer: TestDriveWithRelations['customer']): string {
+function getCustomerName(
+  customer: {
+    first_name: string | null;
+    last_name: string | null;
+    company_name: string | null;
+    customer_type: string;
+  } | null
+): string {
   if (!customer) return 'Client necunoscut';
   if (customer.customer_type === 'business') return customer.company_name || 'Firmă';
   return `${customer.first_name || ''} ${customer.last_name || ''}`.trim() || 'Client';

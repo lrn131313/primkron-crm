@@ -45,7 +45,7 @@ export const ImageGalleryUploader = ({
   const dragCounter = useRef(0);
 
   const handleDrop = useCallback(
-    (e: React.DragEvent<HTMLDivElement>) => {
+    (e: React.DragEvent<HTMLButtonElement>) => {
       e.preventDefault();
       dragCounter.current = 0;
       setIsDragOver(false);

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import type { Json } from '@/integrations/supabase/types';
 import { queryKeys } from '@/lib/queryKeys';
 
 interface IntrastatReportRow {
@@ -58,7 +59,7 @@ export function useIntrastatReports() {
         filter_country: input.filter_country,
         row_count: input.row_count,
         total_value: input.total_value,
-        snapshot_data: input.snapshot_data,
+        snapshot_data: input.snapshot_data as Json,
       });
       if (error) throw error;
     },

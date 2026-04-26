@@ -66,6 +66,7 @@ export const CnpField = ({ name, birthDateName, label, onCnpBlur, children }: Cn
           <FormControl>
             <Input
               {...field}
+              value={String(field.value ?? '')}
               className="h-8 text-sm"
               placeholder="1850612123456"
               maxLength={13}

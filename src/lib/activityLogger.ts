@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import type { Json } from '@/integrations/supabase/types';
 
 interface LogActivityParams {
   actionType: string;
@@ -28,7 +29,7 @@ export async function logActivity(params: LogActivityParams): Promise<void> {
       p_customer_id: customerId || null,
       p_car_id: carId || null,
       p_description: description || '',
-      p_metadata: metadata || null,
+      p_metadata: (metadata ?? null) as Json,
     });
     if (error) console.warn('[activityLogger] RPC failed:', error.message);
   } catch (err) {

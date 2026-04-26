@@ -1,5 +1,5 @@
 import type { PendingPhoto } from '@/components/service/ServicePhotoUpload';
-import type { ServiceOrderInsert } from '@/hooks/useServiceOrders';
+import type { ServiceItemType, ServiceOrderInsert } from '@/hooks/useServiceOrders';
 import type { ServiceFormValues } from '../schema';
 
 export interface ServiceFormSubmitData extends ServiceOrderInsert {
@@ -28,7 +28,7 @@ export function formValuesToSubmit(
         return {
           ...(item.id ? { id: item.id } : {}),
           description: item.description,
-          item_type: item.item_type,
+          item_type: item.item_type as ServiceItemType,
           quantity: item.quantity,
           unit_price: unitPrice,
           total_price: item.quantity * unitPrice,

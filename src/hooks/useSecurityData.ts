@@ -24,7 +24,7 @@ export function useSessions() {
   return useQuery({
     queryKey: queryKeys.mySessions,
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('get_my_sessions' as string);
+      const { data, error } = await supabase.rpc('get_my_sessions');
       if (error) throw error;
       return (data as unknown as SessionRow[]) || [];
     },
@@ -36,7 +36,7 @@ export function useLoginHistory() {
   return useQuery({
     queryKey: queryKeys.myLoginHistory,
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('get_my_login_history' as string);
+      const { data, error } = await supabase.rpc('get_my_login_history');
       if (error) throw error;
       return (data as unknown as LoginHistoryRow[]) || [];
     },

@@ -132,6 +132,7 @@ export interface ServiceOrderInsert {
 }
 
 export interface ServiceItemInsert {
+  id?: string;
   description: string;
   item_type?: ServiceItemType;
   quantity?: number;
@@ -245,7 +246,7 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
       const { data, error } = await query;
       if (error) throw error;
 
-      let result = (data || []) as ServiceOrderWithRelations[];
+      let result = (data || []) as unknown as ServiceOrderWithRelations[];
 
       // Client-side search (diacritic-insensitive)
       if (filters.search?.trim()) {

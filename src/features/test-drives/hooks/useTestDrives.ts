@@ -206,7 +206,7 @@ export function useAllTestDrives(filters?: TestDriveFilters) {
         p_customer_id: filters?.customerId || null,
         p_limit: 500,
         p_offset: 0,
-      } as Record<string, unknown>);
+      });
 
       if (error) throw error;
 
@@ -272,7 +272,7 @@ export function useAllTestDrivesPaginated(
         p_customer_id: filters?.customerId || null,
         p_limit: TD_PAGE_SIZE + 1,
         p_offset: offset,
-      } as Record<string, unknown>);
+      });
 
       if (error) throw error;
 

@@ -126,7 +126,6 @@ export const CustomersMobileCards = ({
                 onView={onView}
                 onEdit={onEdit}
                 onDelete={onDelete}
-                onCreateDocument={onCreateDocument}
                 onReserveCar={onReserveCar}
                 onCancelReservation={
                   reservedCarsByCustomer?.has(customer.id) ? onCancelReservation : undefined
@@ -135,7 +134,6 @@ export const CustomersMobileCards = ({
                 onCreateTask={onCreateTask}
                 onStatusChange={onStatusChange}
                 onLogCommunication={() => onLogCommunication(customer.id)}
-                onViewDocuments={onView}
               />
             </div>
           </div>

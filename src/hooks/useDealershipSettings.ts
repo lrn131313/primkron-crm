@@ -78,7 +78,7 @@ export const useDealershipSettings = () => {
         .single();
 
       if (error && error.code !== 'PGRST116') throw error;
-      return data as DealershipSettings | null;
+      return data as unknown as DealershipSettings | null;
     },
     enabled: !!profile?.dealership_id,
   });
@@ -113,7 +113,9 @@ export const useFullDealershipData = () => {
 
       return {
         dealership: dealershipResult.data as DealershipInfo,
-        settings: settingsResult.error ? null : (settingsResult.data as DealershipSettings),
+        settings: settingsResult.error
+          ? null
+          : (settingsResult.data as unknown as DealershipSettings),
       };
     },
     enabled: !!profile?.dealership_id,

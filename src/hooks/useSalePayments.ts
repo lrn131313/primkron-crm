@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables, TablesInsert } from '@/integrations/supabase/types';
-import { useAuth } from './useAuth';
 import { queryKeys } from '@/lib/queryKeys';
+import { useAuth } from './useAuth';
 
 export type SalePayment = Tables<'sale_payments'>;
 export type SalePaymentInsert = TablesInsert<'sale_payments'>;
@@ -63,7 +63,7 @@ export function useSalePayments(saleId: string | undefined) {
     },
     onSuccess: () => {
       toast.success('Plată înregistrată.');
-      queryClient.invalidateQueries({ queryKey: queryKeys.salePayments });
+      queryClient.invalidateQueries({ queryKey: ['sale-payments'] });
       queryClient.invalidateQueries({ queryKey: ['sale', saleId] });
       queryClient.invalidateQueries({ queryKey: queryKeys.sales });
     },
@@ -79,7 +79,7 @@ export function useSalePayments(saleId: string | undefined) {
     },
     onSuccess: () => {
       toast.success('Plată ștearsă.');
-      queryClient.invalidateQueries({ queryKey: queryKeys.salePayments });
+      queryClient.invalidateQueries({ queryKey: ['sale-payments'] });
       queryClient.invalidateQueries({ queryKey: ['sale', saleId] });
       queryClient.invalidateQueries({ queryKey: queryKeys.sales });
     },

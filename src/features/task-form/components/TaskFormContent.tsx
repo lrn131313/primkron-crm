@@ -26,7 +26,7 @@ export function TaskFormContent({
 }: TaskFormContentProps) {
   return (
     <Tabs value={activeTab} onValueChange={onTabChange} className="flex w-full flex-col gap-5">
-      <FormStepper steps={TASK_FORM_STEPS} activeStep={activeTab} onStepChange={onTabChange} />
+      <FormStepper steps={[...TASK_FORM_STEPS]} activeStep={activeTab} onStepChange={onTabChange} />
 
       <TabsContent
         value="detalii"

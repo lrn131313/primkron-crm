@@ -369,7 +369,7 @@ export function useTasks(filters: TasksFilters = {}) {
 
       // Filter out soft-deleted related records (customers/cars with deleted_at set)
       const cleaned = (
-        data as (TaskWithRelations & {
+        data as unknown as (TaskWithRelations & {
           customer: { deleted_at?: string | null } | null;
           car: { deleted_at?: string | null } | null;
         })[]
@@ -574,7 +574,7 @@ export function useTasksPaginated(filters: TasksFilters = {}): UseTasksPaginated
     (rows: Record<string, unknown>[]): TaskWithRelations[] => {
       const profileId = profile?.id || '';
       return (
-        rows as (TaskWithRelations & {
+        rows as unknown as (TaskWithRelations & {
           customer: { deleted_at?: string | null } | null;
           car: { deleted_at?: string | null } | null;
         })[]

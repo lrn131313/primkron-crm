@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
 import { Loader2, ShieldCheck } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -54,7 +54,7 @@ export function MfaVerifyScreen({ onVerified, onCancel }: MfaVerifyScreenProps) 
     // Record login event now that MFA is complete
     try {
       supabase
-        .rpc('record_login_event' as string, {
+        .rpc('record_login_event', {
           p_user_agent: navigator.userAgent,
         })
         .then(null, () => {});

@@ -1,4 +1,4 @@
-import { useInfiniteQuery, type QueryKey } from '@tanstack/react-query';
+import { type QueryKey, useInfiniteQuery } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -176,14 +176,17 @@ export function useServerPaginatedQuery<T = Record<string, unknown>>(
       const isFirstPage = cursor === null;
 
       // 1. Build base query
-      // Request count only on first page (exact count is expensive)
+      // Request count only on first page (exact count is expensive).
+      // `table` is a generic string; cast on the helper to avoid the
+      // generated union exploding TS2589 deep-instantiation.
       // biome-ignore lint/suspicious/noExplicitAny: Supabase's dynamic table typing requires any here
+      const dynFrom = (supabase.from as unknown as (t: string) => any).bind(supabase);
+      // biome-ignore lint/suspicious/noExplicitAny: see above
       let query: any = isFirstPage
-        ? supabase
-            .from(table)
+        ? dynFrom(table)
             .select(select, { count: 'exact', head: false })
             .eq('dealership_id', dealershipId!)
-        : supabase.from(table).select(select).eq('dealership_id', dealershipId!);
+        : dynFrom(table).select(select).eq('dealership_id', dealershipId!);
 
       // 2. Soft-delete filter
       if (softDelete) {

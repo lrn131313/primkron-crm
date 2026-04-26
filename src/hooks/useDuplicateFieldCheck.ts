@@ -1,8 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/useAuth';
 import type { DuplicateMatch } from '@/features/customer-form/schema';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 
 /** Fields that trigger blur-time duplicate checking */
 export type DuplicateCheckField = 'phone' | 'email' | 'cnp' | 'cui';
@@ -94,11 +94,11 @@ export function useDuplicateFieldCheck({ customerType, excludeId }: UseDuplicate
               params[paramMap[field]] = trimmed;
 
               const { data, error } = await supabase.rpc(
-                'find_duplicate_customers' as string,
-                params
+                'find_duplicate_customers',
+                params as Parameters<typeof supabase.rpc<'find_duplicate_customers'>>[1]
               );
               if (error) throw error;
-              return (data as DuplicateMatch[]) || [];
+              return (data as unknown as DuplicateMatch[]) || [];
             },
           });
 

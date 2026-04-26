@@ -69,6 +69,8 @@ export interface DetailPageHeaderProps {
   secondaryActions?: HeaderAction[];
   /** Optional extra elements between status and actions (e.g. phone/email buttons) */
   extraControls?: ReactNode;
+  /** Optional alert banners rendered below the header row (overdue, linked sale, etc.) */
+  alerts?: ReactNode;
 }
 
 // ── Component ──────────────────────────────────────────────────────
@@ -84,6 +86,7 @@ export function DetailPageHeader({
   primaryAction,
   secondaryActions = [],
   extraControls,
+  alerts,
 }: DetailPageHeaderProps) {
   const navigate = useNavigate();
 
@@ -218,6 +221,7 @@ export function DetailPageHeader({
           )}
         </div>
       </div>
+      {alerts}
     </div>
   );
 }

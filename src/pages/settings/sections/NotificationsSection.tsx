@@ -3,11 +3,11 @@ import {
   Bell,
   Clock,
   Gift,
+  ListTodo,
   Lock,
   MessageSquare,
   Monitor,
   ShoppingCart,
-  ListTodo,
 } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { toast } from 'sonner';
@@ -137,7 +137,7 @@ function NotificationsSection() {
   const queryClient = useQueryClient();
 
   const [prefs, setPrefs] = useState<NotificationPreferences>(() => {
-    const saved = (profile as Record<string, unknown>)?.notification_preferences;
+    const saved = (profile as unknown as Record<string, unknown>)?.notification_preferences;
     if (saved && typeof saved === 'object') {
       const savedPrefs = saved as Partial<NotificationPreferences>;
       return {

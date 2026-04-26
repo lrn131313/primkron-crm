@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
 import { Paperclip, Send, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { supabase } from '@/integrations/supabase/client';
 import type { TeamMemberContact } from '@/hooks/useChannels';
+import { supabase } from '@/integrations/supabase/client';
 import { MentionAutocomplete } from './MentionAutocomplete';
 
 const ALLOWED_MIME_TYPES = new Set([
@@ -32,7 +32,7 @@ interface MessageInputProps {
     attachmentName?: string;
     attachmentSizeBytes?: number;
     mentionUserIds?: string[];
-  }) => Promise<string>;
+  }) => Promise<unknown>;
   isSending: boolean;
   replyTo?: { id: string; content: string; senderName?: string } | null;
   onCancelReply: () => void;

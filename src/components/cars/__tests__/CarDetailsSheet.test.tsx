@@ -57,7 +57,7 @@ vi.mock('@/contexts/CurrencyContext', () => ({
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-/** Returns a complete Car object with sensible defaults. Override as needed. */
+/** Returns a partial Car mock with sensible defaults. Override as needed. */
 function makeCar(overrides: Partial<Car> = {}): Car {
   return {
     id: 'car-1',
@@ -85,7 +85,6 @@ function makeCar(overrides: Partial<Car> = {}): Car {
     primary_image_url: null,
     features: null,
     price_ron: 50000,
-    exchange_rate: 5,
     cost_transport: 1000,
     cost_reconditioning: 500,
     cost_detailing: 200,
@@ -165,7 +164,7 @@ function makeCar(overrides: Partial<Car> = {}): Car {
     inspection_notes: null,
     notes: null,
     ...overrides,
-  };
+  } as unknown as Car;
 }
 
 const defaultProps = {

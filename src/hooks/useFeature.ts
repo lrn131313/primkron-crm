@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from './useAuth';
 import { queryKeys } from '@/lib/queryKeys';
+import { useAuth } from './useAuth';
 
 interface FeatureConfig {
   [key: string]: unknown;
@@ -37,7 +37,11 @@ export function useFeature(featureCode: string) {
         return null;
       }
 
-      return data;
+      if (!data) return null;
+      return {
+        enabled: data.enabled,
+        config: (data.config ?? {}) as FeatureConfig,
+      };
     },
     enabled: !!dealershipId,
     staleTime: 5 * 60 * 1000, // Cache for 5 minutes

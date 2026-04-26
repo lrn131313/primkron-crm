@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import { ThemeProvider } from 'next-themes';
 import { lazy, Suspense } from 'react';
@@ -86,14 +86,14 @@ const SharedCarPage = lazy(() => import('./pages/share/SharedCarPage'));
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: {
-      retry: 1,
-      onError: (error: unknown) => {
-        const message = error instanceof Error ? error.message : 'Eroare la încărcarea datelor.';
-        toast.error(message);
-      },
-    },
+    queries: { retry: 1 },
   },
+  queryCache: new QueryCache({
+    onError: (error) => {
+      const message = error instanceof Error ? error.message : 'Eroare la încărcarea datelor.';
+      toast.error(message);
+    },
+  }),
 });
 
 const SuspenseFallback = () => (

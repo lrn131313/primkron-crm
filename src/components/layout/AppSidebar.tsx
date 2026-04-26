@@ -106,7 +106,7 @@ export const AppSidebar = () => {
 
   const renderNavItems = (items: typeof workspaceItems) =>
     items.map((item) => {
-      const disabled = 'disabled' in item && item.disabled;
+      const disabled = 'disabled' in item && Boolean(item.disabled);
       return (
         <SidebarMenuItem key={item.title}>
           <SidebarMenuButton

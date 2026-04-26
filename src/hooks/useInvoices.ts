@@ -7,8 +7,8 @@ import {
   useServerPaginatedQuery,
 } from '@/hooks/useServerPaginatedQuery';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from './useAuth';
 import { queryKeys } from '@/lib/queryKeys';
+import { useAuth } from './useAuth';
 
 // ============================================================================
 // TYPES
@@ -446,7 +446,7 @@ export async function createInvoiceDataFromSale(saleId: string, dealershipId: st
       *,
       customer:customers!customer_id(
         id, first_name, last_name, company_name, customer_type,
-        phone, email, cnp, cui, address, city, county
+        phone, email, cnp, cui, street, street_number, city, county
       ),
       car:cars!car_id(
         id, make, model, year, vin, list_price, stock_number
@@ -506,7 +506,9 @@ export async function createInvoiceDataFromSale(saleId: string, dealershipId: st
     customer_cui: customer?.customer_type === 'business' ? (customer?.cui as string | null) : null,
     customer_cnp:
       customer?.customer_type === 'individual' ? (customer?.cnp as string | null) : null,
-    customer_address: customer?.address as string | null,
+    customer_address: customer
+      ? [customer.street, customer.street_number].filter(Boolean).join(' ') || null
+      : null,
     customer_city: customer?.city as string | null,
     customer_county: customer?.county as string | null,
     customer_phone: customer?.phone as string | null,

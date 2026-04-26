@@ -78,7 +78,9 @@ function PreferencesSection() {
               <p className="text-xs text-muted-foreground">Selectează limba afișată în aplicație</p>
             </div>
             <Select
-              defaultValue={((profile as Record<string, unknown>)?.language as string) || 'ro'}
+              defaultValue={
+                ((profile as unknown as Record<string, unknown>)?.language as string) || 'ro'
+              }
               onValueChange={(value) => languageMutation.mutate(value)}
               disabled={languageMutation.isPending}
             >

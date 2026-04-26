@@ -122,7 +122,9 @@ function getCSVColumns(flow: FlowType) {
 export function IntrastatReport({ filters, exportSlotRef }: IntrastatReportProps) {
   const { cars } = useCars({});
   const { profile } = useAuth();
-  const dealershipName = profile?.dealership?.name || 'Dealership';
+  const dealershipName =
+    (profile as unknown as { dealership?: { name?: string } } | null)?.dealership?.name ||
+    'Dealership';
   const [flow, setFlow] = useState<FlowType>('introduceri');
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
   const [selectedCountry, setSelectedCountry] = useState<string>('all');

@@ -67,9 +67,8 @@ export const useDefaultBranch = () => {
   const { profile } = useAuth();
   const { data: branches } = useBranches();
 
-  const defaultBranchId = (profile as Record<string, unknown> | null)?.default_branch_id as
-    | string
-    | null;
+  const defaultBranchId = (profile as unknown as Record<string, unknown> | null)
+    ?.default_branch_id as string | null;
 
   const defaultBranch = branches?.find((b) => b.id === defaultBranchId) ?? null;
 

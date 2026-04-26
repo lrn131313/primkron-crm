@@ -113,7 +113,7 @@ function TaskGroup({
         {tasks.map((task) => {
           const priorityInfo = TASK_PRIORITIES.find((priority) => priority.value === task.priority);
           const typeLabel = TASK_TYPES.find((type) => type.value === task.task_type)?.label;
-          const assigneeNames = formatAssigneeNames(task);
+          const assigneeNames = formatAssigneeNames(task.task_assignees ?? []);
 
           return (
             // biome-ignore lint/a11y/useSemanticElements: the row has a nested completion button.
@@ -143,7 +143,7 @@ function TaskGroup({
                   {task.due_date && (
                     <span className="flex items-center gap-1">
                       <Calendar className="h-3 w-3" />
-                      {formatTaskDueDate(task.due_date)}
+                      {formatTaskDueDate(task.due_date).label}
                     </span>
                   )}
                   {assigneeNames && (

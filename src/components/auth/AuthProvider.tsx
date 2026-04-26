@@ -164,7 +164,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
       // Stale-request guard: don't update state if user changed while fetching
       if (latestUserIdRef.current !== userId) return false;
-      setProfile(profileData);
+      setProfile(profileData as unknown as Profile);
 
       // Fetch role from user_roles table (prefer saas_admin if user has multiple roles)
       const { data: rolesData, error: roleError } = await supabase
@@ -316,7 +316,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       if (!needsMfa) {
         try {
           supabase
-            .rpc('record_login_event' as string, {
+            .rpc('record_login_event', {
               p_user_agent: navigator.userAgent,
             })
             .then(null, () => {});

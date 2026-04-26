@@ -166,7 +166,7 @@ export const LeadReports = ({ filters, exportSlotRef }: LeadReportsProps) => {
                     label={({ name, percent }) =>
                       percent >= 0.05 ? `${name} ${(percent * 100).toFixed(0)}%` : ''
                     }
-                    labelLine={({ percent }) => percent >= 0.05}
+                    labelLine={true}
                   >
                     {conversionPie.map((entry, i) => (
                       <Cell key={i} fill={entry.fill} />
