@@ -13,6 +13,7 @@ import { createPortal } from 'react-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
@@ -553,25 +554,27 @@ function MobileFilterControls({
         <div className="space-y-2">
           <div className="flex items-center gap-2">
             <span className="w-12 shrink-0 text-xs text-muted-foreground">De la</span>
-            <Input
-              type="date"
-              value={filters.dueDateFrom || ''}
-              onChange={(e) =>
-                onFiltersChange({ ...filters, dueDateFrom: e.target.value || undefined })
-              }
-              className="min-w-0 flex-1 h-8 text-sm"
-            />
+            <div className="min-w-0 flex-1">
+              <DatePicker
+                value={filters.dueDateFrom || ''}
+                onChange={(value) =>
+                  onFiltersChange({ ...filters, dueDateFrom: value || undefined })
+                }
+                placeholder="Selectează data"
+                className="h-8 text-sm"
+              />
+            </div>
           </div>
           <div className="flex items-center gap-2">
             <span className="w-12 shrink-0 text-xs text-muted-foreground">Până la</span>
-            <Input
-              type="date"
-              value={filters.dueDateTo || ''}
-              onChange={(e) =>
-                onFiltersChange({ ...filters, dueDateTo: e.target.value || undefined })
-              }
-              className="min-w-0 flex-1 h-8 text-sm"
-            />
+            <div className="min-w-0 flex-1">
+              <DatePicker
+                value={filters.dueDateTo || ''}
+                onChange={(value) => onFiltersChange({ ...filters, dueDateTo: value || undefined })}
+                placeholder="Selectează data"
+                className="h-8 text-sm"
+              />
+            </div>
           </div>
         </div>
         {hasDateFilter && (
