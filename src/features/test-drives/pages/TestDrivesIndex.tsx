@@ -40,6 +40,7 @@ import {
   useAllTestDrivesPaginated,
 } from '@/features/test-drives/hooks/useTestDrives';
 import { downloadTestDrivesCsv } from '@/features/test-drives/lib/exportTestDrivesCsv';
+import { STATUS_OPTIONS } from '@/features/test-drives/lib/testDriveStateMachine';
 
 type DialogType = 'delete' | 'km' | null;
 
@@ -116,7 +117,15 @@ const TestDrivesIndex = () => {
   const handleCompleteKm = (td: TestDriveWithRelations) =>
     dispatch({ type: 'open', dialog: 'km', data: td });
   const handleStatusChange = (id: string, status: string) => {
-    updateMutation.mutate({ id, status });
+    updateMutation.mutate(
+      { id, status },
+      {
+        onSuccess: () => {
+          const opt = STATUS_OPTIONS.find((o) => o.value === status);
+          toast.success('Status actualizat', { description: opt?.label ?? status });
+        },
+      }
+    );
   };
 
   const confirmKmEnd = async () => {
