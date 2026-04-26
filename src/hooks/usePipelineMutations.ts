@@ -69,7 +69,7 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
         { queryKey: [...queryKeys.pipeline, dealershipId] },
         (old) => {
           if (!Array.isArray(old)) return old;
-          return [data as PipelineDeal, ...old.filter((d) => d.id !== data.id)];
+          return [data as unknown as PipelineDeal, ...old.filter((d) => d.id !== data.id)];
         }
       );
       // Splice into every paginated InfiniteData cache: prepend to the first
@@ -84,7 +84,10 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
             pages: [
               {
                 ...firstPage,
-                rows: [data as PipelineDeal, ...firstPage.rows.filter((d) => d.id !== data.id)],
+                rows: [
+                  data as unknown as PipelineDeal,
+                  ...firstPage.rows.filter((d) => d.id !== data.id),
+                ],
                 totalCount:
                   typeof firstPage.totalCount === 'number'
                     ? firstPage.totalCount + 1
@@ -257,7 +260,9 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
           { queryKey: [...queryKeys.pipeline, dealershipId] },
           (old) => {
             if (!Array.isArray(old)) return old;
-            return old.map((d) => (d.id === data.id ? { ...d, ...(data as PipelineDeal) } : d));
+            return old.map((d) =>
+              d.id === data.id ? { ...d, ...(data as unknown as PipelineDeal) } : d
+            );
           }
         );
         queryClient.setQueriesData<InfiniteData<PageShape>>(
@@ -269,7 +274,7 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
               pages: old.pages.map((page) => ({
                 ...page,
                 rows: page.rows.map((d) =>
-                  d.id === data.id ? { ...d, ...(data as PipelineDeal) } : d
+                  d.id === data.id ? { ...d, ...(data as unknown as PipelineDeal) } : d
                 ),
               })),
             };

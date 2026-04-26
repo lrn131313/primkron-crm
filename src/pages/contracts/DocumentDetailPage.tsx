@@ -30,6 +30,7 @@ import { ContractStatusBadge } from '@/components/contracts/ContractStatusBadge'
 import { ContractTypeBadge } from '@/components/contracts/ContractTypeBadge';
 import {
   ActivityFeed,
+  type ActivityFeedEntry,
   DetailPageHeader,
   DetailPageLayout,
   type HeaderAction,
@@ -594,7 +595,7 @@ const DocumentDetailPage = () => {
           id: 'activitate',
           content: (
             <ActivityFeed
-              entries={activityLog}
+              entries={activityLog as unknown as ActivityFeedEntry[]}
               isLoading={activityLoading}
               error={activityError}
               hideFilters
@@ -879,11 +880,11 @@ function InfoTabContent({
                 />
               )}
               {contract.customer.customer_type === 'business' &&
-                (contract.customer.representative_id_series ||
-                  contract.customer.representative_id_number) && (
+                ((contract.customer as ContractDetailCustomer).representative_id_series ||
+                  (contract.customer as ContractDetailCustomer).representative_id_number) && (
                   <InfoRow
                     label="CI Reprezentant"
-                    value={`seria ${contract.customer.representative_id_series || '—'} nr. ${contract.customer.representative_id_number || '—'}`}
+                    value={`seria ${(contract.customer as ContractDetailCustomer).representative_id_series || '—'} nr. ${(contract.customer as ContractDetailCustomer).representative_id_number || '—'}`}
                     mono
                   />
                 )}

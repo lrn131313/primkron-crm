@@ -88,7 +88,7 @@ const TABS = [
 export default function AdminDealerDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { profile, isLoading: authLoading } = useAuth();
+  const { role, isLoading: authLoading } = useAuth();
   const { data, isLoading, error } = useAdminDealerDetail(id || null);
   const [activeTab, setActiveTab] = useState('info');
 
@@ -102,7 +102,7 @@ export default function AdminDealerDetail() {
     );
   }
 
-  if (profile?.role !== 'saas_admin') {
+  if (role !== 'saas_admin') {
     return (
       <div className="flex items-center justify-center h-64">
         <p className="text-sm text-muted-foreground">Acces restricționat.</p>
@@ -187,7 +187,7 @@ export default function AdminDealerDetail() {
                     Onboarding:{' '}
                     {[
                       onboarding?.step_company_info && 'Companie',
-                      onboarding?.step_team && 'Echipă',
+                      onboarding?.step_invite_agent && 'Echipă',
                       onboarding?.step_payment_method && 'Plată',
                     ]
                       .filter(Boolean)
@@ -277,7 +277,7 @@ export default function AdminDealerDetail() {
             <CardContent className="p-4 sm:p-6 pt-4 sm:pt-6">
               <InfoRow label="Nume companie" value={dealer.company_name} />
               <InfoRow label="CUI" value={dealer.cui} />
-              <InfoRow label="Nr. Reg. Comerț" value={dealer.reg_number} />
+              <InfoRow label="Nr. Reg. Comerț" value={dealer.reg_commerce} />
               <InfoRow label="Email" value={dealer.email} />
               <InfoRow label="Telefon" value={dealer.phone} />
               <InfoRow
@@ -388,7 +388,7 @@ export default function AdminDealerDetail() {
                         </TableCell>
                         <TableCell>{carStatusBadge(c.status || 'unknown')}</TableCell>
                         <TableCell className="text-sm text-right">
-                          {c.sale_price ? formatCurrency(c.sale_price) : EMPTY}
+                          {c.list_price ? formatCurrency(c.list_price) : EMPTY}
                         </TableCell>
                         <TableCell className="text-sm text-muted-foreground text-right">
                           {safeFormat(c.created_at, 'dd MMM yyyy')}

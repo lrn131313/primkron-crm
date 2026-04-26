@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { LogCommunicationDialog } from '@/components/customers/LogCommunicationDialog';
 import {
   ActivityFeed,
+  type ActivityFeedEntry,
   DetailPageHeader,
   DetailPageLayout,
   useDetailPageTabs,
@@ -49,6 +50,7 @@ import { SALE_STATUSES, type SaleWithRelations, useDeleteSaleMutation } from '@/
 import { useServerPdfGenerate } from '@/hooks/useServerPdf';
 import { useTasks } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
+import type { Json } from '@/integrations/supabase/types';
 import { logActivity } from '@/lib/activityLogger';
 import { translateDbError } from '@/lib/translateDbError';
 import { safeFormatDate } from '@/lib/utils';
@@ -283,7 +285,7 @@ export default function SaleDetailPage() {
       if (!id) throw new Error('Missing ID');
       const { error } = await supabase
         .from('sales')
-        .update({ financing_details: details })
+        .update({ financing_details: details as Json })
         .eq('id', id);
       if (error) throw error;
     },
@@ -345,29 +347,23 @@ export default function SaleDetailPage() {
 
   const handleTaskFormSubmit = async (formData: TaskFormValues) => {
     try {
-      const assignees = Array.isArray(formData.assigned_to)
-        ? formData.assigned_to
-        : [formData.assigned_to];
-      for (const assignee of assignees) {
-        await addTask.mutateAsync({
-          title: formData.title,
-          description: formData.description || null,
-          task_type: formData.task_type,
-          priority: formData.priority,
-          status: formData.status || 'pending',
-          assigned_to: assignee,
-          due_date: formData.due_date?.toISOString() || null,
-          related_customer_id: sale?.customer?.id || null,
-          related_car_id: sale?.car?.id || null,
-          related_sale_id: id || null,
-          recurrence_type: formData.recurrence_type || 'none',
-          recurrence_interval: formData.recurrence_interval || 1,
-          recurrence_end_date: formData.recurrence_end_date?.toISOString() || null,
-        });
-      }
-      toast.success(
-        assignees.length > 1 ? `${assignees.length} task-uri create` : 'Task creat cu succes!'
-      );
+      const assignees = formData.assigned_to;
+      await addTask.mutateAsync({
+        title: formData.title,
+        description: formData.description || null,
+        task_type: formData.task_type,
+        priority: formData.priority,
+        status: formData.status || 'pending',
+        assignee_ids: assignees,
+        due_date: formData.due_date?.toISOString() || null,
+        related_customer_id: sale?.customer?.id || null,
+        related_car_id: sale?.car?.id || null,
+        related_sale_id: id || null,
+        recurrence_type: formData.recurrence_type || 'none',
+        recurrence_interval: formData.recurrence_interval || 1,
+        recurrence_end_date: formData.recurrence_end_date?.toISOString() || null,
+      });
+      toast.success('Task creat cu succes!');
       setIsTaskFormOpen(false);
       queryClient.invalidateQueries({ queryKey: ['sale-tasks', id] });
     } catch (error) {
@@ -517,7 +513,11 @@ export default function SaleDetailPage() {
         {
           id: 'activitate',
           content: (
-            <ActivityFeed entries={activityLog} isLoading={activityLoading} error={activityError} />
+            <ActivityFeed
+              entries={activityLog as unknown as ActivityFeedEntry[]}
+              isLoading={activityLoading}
+              error={activityError}
+            />
           ),
         },
         {
@@ -709,7 +709,9 @@ export default function SaleDetailPage() {
                 etransportUit={sale.etransport_uit ?? null}
                 etransportUploadId={sale.etransport_upload_id ?? null}
                 etransportData={
-                  sale.etransport_data as import('@/hooks/useEtransport').EtransportData | null
+                  sale.etransport_data as unknown as
+                    | import('@/hooks/useEtransport').EtransportData
+                    | null
                 }
                 etransportError={sale.etransport_error ?? null}
                 deliveryAddress={sale.delivery_address || ''}
