@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import type { Json } from '@/integrations/supabase/types';
 import { queryKeys } from '@/lib/queryKeys';
 
 // ─── Audit helper ────────────────────────────────────────────────────────────
@@ -102,7 +103,7 @@ export const useAdminStats = () =>
           .from('dealerships')
           .select('*', { count: 'exact', head: true })
           .is('deleted_at', null)
-          .eq('is_active' as string, true),
+          .eq('is_active', true),
         supabase.from('profiles').select('*', { count: 'exact', head: true }),
         supabase.from('cars').select('*', { count: 'exact', head: true }),
         supabase.from('feature_definitions').select('*', { count: 'exact', head: true }),
@@ -301,7 +302,7 @@ export const useAdminActivate = () => {
       reason?: string;
       dealerName?: string;
     }) => {
-      const { data, error } = await supabase.rpc('admin_activate_subscription' as string, {
+      const { data, error } = await supabase.rpc('admin_activate_subscription', {
         p_user_id: userId,
         p_plan_code: planCode,
         p_duration_days: durationDays,
@@ -342,7 +343,7 @@ export const useAdminExtend = () => {
       reason?: string;
       dealerName?: string;
     }) => {
-      const { data, error } = await supabase.rpc('admin_extend_subscription' as string, {
+      const { data, error } = await supabase.rpc('admin_extend_subscription', {
         p_dealership_id: dealershipId,
         p_days: days,
       });
@@ -383,7 +384,7 @@ export const useAdminChangePlan = () => {
       reason?: string;
       dealerName?: string;
     }) => {
-      const { data, error } = await supabase.rpc('admin_change_plan' as string, {
+      const { data, error } = await supabase.rpc('admin_change_plan', {
         p_dealership_id: dealershipId,
         p_plan_code: planCode,
       });
@@ -422,7 +423,7 @@ export const useAdminDeactivate = () => {
       reason?: string;
       dealerName?: string;
     }) => {
-      const { data, error } = await supabase.rpc('admin_deactivate_subscription' as string, {
+      const { data, error } = await supabase.rpc('admin_deactivate_subscription', {
         p_dealership_id: dealershipId,
       });
       if (error) throw error;
@@ -736,7 +737,7 @@ export const useLogAdminAction = () => {
         entity_type: entry.entity_type,
         entity_id: entry.entity_id || null,
         entity_name: entry.entity_name || null,
-        details: entry.details || {},
+        details: (entry.details ?? {}) as Json,
       });
       if (error) throw error;
     },

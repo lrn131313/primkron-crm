@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { queryKeys } from '@/lib/queryKeys';
 import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
+import type { Json } from '@/integrations/supabase/types';
+import { queryKeys } from '@/lib/queryKeys';
 
 export function useGamificationSettings() {
   const { profile } = useAuth();
@@ -30,10 +31,10 @@ export function useCurrentTargets(periodStart?: string, periodEnd?: string) {
   return useQuery({
     queryKey: queryKeys.currentTargets(dealershipId, periodStart),
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('get_current_targets' as string, {
-        p_dealership_id: dealershipId,
-        p_period_start: periodStart,
-        p_period_end: periodEnd,
+      const { data, error } = await supabase.rpc('get_current_targets', {
+        p_dealership_id: dealershipId!,
+        p_period_start: periodStart!,
+        p_period_end: periodEnd!,
       });
       if (error) throw error;
       return (data as unknown as Record<string, number>) ?? {};
@@ -50,7 +51,7 @@ export function useAllAgentTargets(periodStart?: string, periodEnd?: string) {
     queryKey: ['all-agent-targets', dealershipId, periodStart],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('agent_targets' as string)
+        .from('agent_targets')
         .select('agent_id, metric, target_value')
         .eq('dealership_id', dealershipId!)
         .not('agent_id', 'is', null)
@@ -58,10 +59,9 @@ export function useAllAgentTargets(periodStart?: string, periodEnd?: string) {
         .eq('period_end', periodEnd!);
       if (error) throw error;
 
-      // Group by agent_id → { metric: target_value }
       const result: Record<string, Record<string, number>> = {};
-      for (const row of (data as { agent_id: string; metric: string; target_value: number }[]) ??
-        []) {
+      for (const row of data ?? []) {
+        if (!row.agent_id) continue;
         if (!result[row.agent_id]) result[row.agent_id] = {};
         result[row.agent_id][row.metric] = row.target_value;
       }
@@ -87,11 +87,11 @@ export function useSaveObjectives() {
         period_end: string;
       }>;
     }) => {
-      const { error } = await supabase.rpc('save_gamification_objectives' as string, {
-        p_dealership_id: profile?.dealership_id,
+      const { error } = await supabase.rpc('save_gamification_objectives', {
+        p_dealership_id: profile?.dealership_id ?? '',
         p_period: params.period,
         p_leaderboard_visible: params.leaderboard_visible,
-        p_targets: params.targets,
+        p_targets: params.targets as unknown as Json,
       });
       if (error) throw error;
     },
