@@ -315,6 +315,7 @@ export default function TestDriveDetailPage() {
         notFoundMessage="Test drive-ul nu a fost găsit."
         header={null}
         sidebarSections={[]}
+        sidebarStorageKey="td-nav-collapsed"
         activeTab={activeTab}
         onTabChange={changeTab}
         kpiConfigs={{ default: [] }}

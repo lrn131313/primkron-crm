@@ -35,7 +35,7 @@ export function SaleFinanceTab({
           Status Finanțare
         </h3>
         <div className="space-y-0">
-          <InfoRow label="Finanțator" value={sale.financing_provider || null} />
+          <InfoRow label="Tip finanțare" value={sale.financing_type || null} />
           <InfoRow label="Metodă plată" value={sale.payment_method || null} />
           <Separator className="my-2" />
           <div className="flex items-center justify-between py-1.5">

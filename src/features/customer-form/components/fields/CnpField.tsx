@@ -58,9 +58,9 @@ export const CnpField = ({ name, birthDateName, label, onCnpBlur, children }: Cn
               {status === 'invalid' && <X className="h-3.5 w-3.5 text-red-500" />}
             </div>
             <span
-              className={`text-xs ${field.value?.length === 13 ? 'text-green-600' : 'text-muted-foreground'}`}
+              className={`text-xs ${String(field.value ?? '').length === 13 ? 'text-green-600' : 'text-muted-foreground'}`}
             >
-              {field.value?.length || 0}/13
+              {String(field.value ?? '').length}/13
             </span>
           </div>
           <FormControl>

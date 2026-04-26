@@ -459,7 +459,7 @@ export default function InvoiceDetailPage() {
   const isOverdue =
     invoice?.due_date &&
     new Date(invoice.due_date) < new Date() &&
-    (invoice.remaining_amount ?? invoice.total_amount ?? 0) > 0;
+    (invoice.total_with_vat ?? 0) > 0;
 
   // KPI configs
   const kpiConfigs: Record<string, KPICardConfig[]> = invoice

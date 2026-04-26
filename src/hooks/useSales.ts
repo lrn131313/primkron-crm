@@ -28,17 +28,19 @@ export interface SalesFilters {
   dateTo?: string;
 }
 
-// e-Transport fields (added by migration 20260316140000, not yet in generated types)
-export interface SaleEtransportFields {
-  etransport_uit: string | null;
-  etransport_status: string | null;
-  etransport_upload_id: string | null;
-  etransport_error: string | null;
-  etransport_sent_at: string | null;
-  etransport_data: Record<string, unknown> | null;
-}
+// e-Transport fields are now part of the generated Sale type — keep this
+// type alias for callers that import it explicitly.
+export type SaleEtransportFields = Pick<
+  Sale,
+  | 'etransport_uit'
+  | 'etransport_status'
+  | 'etransport_upload_id'
+  | 'etransport_error'
+  | 'etransport_sent_at'
+  | 'etransport_data'
+>;
 
-export interface SaleWithRelations extends Sale, Partial<SaleEtransportFields> {
+export interface SaleWithRelations extends Sale {
   customer: {
     id: string;
     first_name: string | null;

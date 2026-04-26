@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { queryKeys } from '@/lib/queryKeys';
 
@@ -57,7 +57,7 @@ export function useCustomerActivityLog(
   return useQuery({
     queryKey: [...queryKeys.customerActivityLog(customerId), limit, entityTypes],
     queryFn: async () => {
-      if (!customerId) return [];
+      if (!customerId) return { items: [] as ActivityLogEntry[], hasMore: false };
 
       let query = supabase
         .from('activity_log')

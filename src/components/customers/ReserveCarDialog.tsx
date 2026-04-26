@@ -22,7 +22,6 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import {
   Select,
   SelectContent,
@@ -30,10 +29,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import { useCarReservationMutations } from '@/hooks/useCarReservations';
 import { useCarSearch } from '@/hooks/useCars';
-import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import type { Customer } from '@/hooks/useCustomers';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 
 interface ReserveCarDialogProps {
   open: boolean;
@@ -92,14 +92,11 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
   );
 
   // Cancel mode — current customer's own reservations
-  const { data: cancelCandidates = [], isLoading: cancelLoading } = useCarSearch(
-    debouncedSearch,
-    {
-      enabled: onCarStep && mode === 'cancel' && !!customer?.id,
-      statuses: ['reserved'],
-      soldTo: customer?.id,
-    }
-  );
+  const { data: cancelCandidates = [], isLoading: cancelLoading } = useCarSearch(debouncedSearch, {
+    enabled: onCarStep && mode === 'cancel' && !!customer?.id,
+    statuses: ['reserved'],
+    soldTo: customer?.id,
+  });
 
   // Always need the customer's active reservations for the "replace warning"
   // (independent of search term). Cheap — `enabled` only when reserve mode open.
@@ -111,8 +108,7 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
 
   const availableCars =
     mode === 'reserve' ? [...selectableCars, ...reservedByOthers] : cancelCandidates;
-  const isSearching =
-    mode === 'reserve' ? selectableLoading || reservedLoading : cancelLoading;
+  const isSearching = mode === 'reserve' ? selectableLoading || reservedLoading : cancelLoading;
 
   // Check if replacing an existing reservation is needed
   const tryReserve = () => {
@@ -171,7 +167,7 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
     selectedCarId !== null ||
     notes.trim() !== '' ||
     reservationType !== 'temporary' ||
-    (reservationType === 'deposit' && depositAmount !== '');
+    depositAmount !== '';
   const handleClose = () => {
     if (isDirty) {
       setShowCloseConfirm(true);

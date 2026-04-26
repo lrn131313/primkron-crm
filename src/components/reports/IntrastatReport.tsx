@@ -18,10 +18,10 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { useCars } from '@/hooks/useCars';
 import { useAuth } from '@/hooks/useAuth';
+import { useCars } from '@/hooks/useCars';
 import { useIntrastatReports } from '@/hooks/useIntrastatReports';
-import { type ReportFilters } from '@/hooks/useReportData';
+import type { ReportFilters } from '@/hooks/useReportData';
 import { exportToCSV } from '@/lib/csvExport';
 import { safeFormatDate } from '@/lib/utils';
 
@@ -186,7 +186,7 @@ export function IntrastatReport({ filters, exportSlotRef }: IntrastatReportProps
           fuel_type: FUEL_LABELS[car.fuel_type || ''] || car.fuel_type || '',
           country_origin: car.country_of_origin || '',
           country_dispatch: car.country_of_origin || '',
-          invoice_value: car.acquisition_cost ? String(Math.round(car.acquisition_cost)) : '',
+          invoice_value: car.total_cost ? String(Math.round(car.total_cost)) : '',
           transport_mode: car.transport_mode || '',
           delivery_conditions: car.delivery_conditions || '',
           transaction_nature: car.transaction_nature || '',

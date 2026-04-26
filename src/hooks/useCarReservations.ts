@@ -29,7 +29,16 @@ export interface CarReservation {
     vin: string | null;
     list_price: number | null;
   };
-  agent?: { id: string; full_name: string } | null;
+  customer?: {
+    id: string;
+    first_name: string | null;
+    last_name: string | null;
+    company_name: string | null;
+    customer_type: string | null;
+    phone: string | null;
+    email: string | null;
+  } | null;
+  agent?: { id: string; full_name: string | null } | null;
 }
 
 export interface CarReservationByCar {

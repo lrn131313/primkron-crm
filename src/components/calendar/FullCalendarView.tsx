@@ -5,7 +5,6 @@ import timeGridPlugin from '@fullcalendar/timegrid';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import '@/styles/fullcalendar-overrides.css';
 import type {
-  DateClickArg,
   DatesSetArg,
   DayCellContentArg,
   DayHeaderContentArg,
@@ -13,6 +12,7 @@ import type {
   EventContentArg,
   EventInput,
 } from '@fullcalendar/core';
+import type { DateClickArg } from '@fullcalendar/interaction';
 import { format, isSameDay } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import {

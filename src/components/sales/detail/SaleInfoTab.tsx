@@ -207,7 +207,7 @@ export function SaleInfoTab({
           <InfoRow label="Agent" value={sale.agent?.full_name} />
           <InfoRow label="Metodă plată" value={sale.payment_method || '—'} />
           <InfoRow label="Tip vânzare" value={sale.sale_type || 'retail'} />
-          <InfoRow label="Finanțare" value={sale.financing_provider || null} />
+          <InfoRow label="Finanțare" value={sale.financing_type || null} />
           <InfoRow label="Creat" value={safeFormatDate(sale.created_at, 'dd MMM yyyy')} />
           {sale.updated_at && sale.updated_at !== sale.created_at && (
             <InfoRow label="Actualizat" value={safeFormatDate(sale.updated_at, 'dd MMM yyyy')} />

@@ -216,7 +216,7 @@ export default function SharedCarPage() {
             <SpecItem
               icon={Cog}
               label="Motor"
-              value={car.engine_capacity_cc ? `${car.engine_capacity_cc} cc` : null || null}
+              value={car.engine_capacity_cc ? `${car.engine_capacity_cc} cc` : null}
             />
             <SpecItem
               icon={Gauge}

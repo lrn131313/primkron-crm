@@ -7,7 +7,7 @@ import {
   UserCheck,
   X,
 } from 'lucide-react';
-import { createPortal } from 'react';
+import { createPortal } from 'react-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
