@@ -16,7 +16,6 @@ import {
   Phone,
   RefreshCw,
   Trash2,
-  X,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import {
@@ -30,7 +29,7 @@ import { Button } from '@/components/ui/button';
 import type { TestDriveIncident } from '@/features/test-drives/hooks/useTestDriveIncident';
 import type { TestDriveNote } from '@/features/test-drives/hooks/useTestDriveNotes';
 import type { TestDriveWithRelations } from '@/features/test-drives/hooks/useTestDrives';
-import { getAvailableStatusOptions } from '@/features/test-drives/lib/testDriveStateMachine';
+import { STATUS_OPTIONS } from '@/features/test-drives/lib/testDriveStateMachine';
 
 const EMPTY = '—';
 
@@ -51,7 +50,6 @@ export interface UseTestDriveDetailPageHeaderInput {
   isStatusPending: boolean;
   onReschedule: () => void;
   onReportIncident: () => void;
-  onCancel: () => void;
   onCreateOffer: () => void;
   onDelete: () => void;
   onComplete: () => void;
@@ -88,7 +86,6 @@ export function useTestDriveDetailPageHeader(
     isStatusPending,
     onReschedule,
     onReportIncident,
-    onCancel,
     onCreateOffer,
     onDelete,
     onComplete,
@@ -162,11 +159,20 @@ export function useTestDriveDetailPageHeader(
     },
   ];
 
-  // ── Status options (filtered by allowed transitions) ──────────────────────
-  const statusOptions = getAvailableStatusOptions(td?.status);
+  // ── Status options (any → any, no state-machine filtering — UX1/UX2) ─────
+  const statusOptions = STATUS_OPTIONS;
 
   // ── Secondary actions ─────────────────────────────────────────────────────
+  // "Finalizează" lives here (was the primary action) so the primary slot can
+  // be the more common "Editează". KM end / feedback / interest stay optional
+  // — agents can fill them later via the form.
   const secondaryActions: HeaderAction[] = [
+    {
+      label: 'Finalizează',
+      icon: Check,
+      onClick: onComplete,
+      visibleStatuses: ['scheduled', 'in_progress'],
+    },
     {
       label: 'Reprogramează',
       icon: RefreshCw,
@@ -176,12 +182,6 @@ export function useTestDriveDetailPageHeader(
       label: 'Raportează Incident',
       icon: AlertTriangle,
       onClick: onReportIncident,
-    },
-    {
-      label: 'Anulează',
-      icon: X,
-      onClick: onCancel,
-      visibleStatuses: ['scheduled'],
     },
     {
       label: 'Creează Ofertă',
@@ -197,21 +197,15 @@ export function useTestDriveDetailPageHeader(
     },
   ];
 
-  // ── Primary action ────────────────────────────────────────────────────────
+  // ── Primary action — Editează (was Finalizează when scheduled) ───────────
   const primaryAction = !td
     ? undefined
-    : td.status === 'scheduled'
-      ? {
-          label: 'Finalizează',
-          icon: Check,
-          onClick: onComplete,
-          disabled: isStatusPending,
-        }
-      : {
-          label: 'Editează',
-          icon: Pencil,
-          onClick: onEdit,
-        };
+    : {
+        label: 'Editează',
+        icon: Pencil,
+        onClick: onEdit,
+        disabled: isStatusPending,
+      };
 
   // ── Extra controls (phone + email) ────────────────────────────────────────
   const extraControls =

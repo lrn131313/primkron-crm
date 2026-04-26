@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
 import { queryKeys } from '@/lib/queryKeys';
-import { useAuth } from './useAuth';
 
 export interface TestDriveNote {
   id: string;
@@ -99,12 +99,13 @@ export function useTestDriveNotes(
       } as TestDriveNote;
     },
     onMutate: async (content) => {
+      if (!testDriveId) return { previous: undefined };
       await queryClient.cancelQueries({ queryKey });
       const previous = queryClient.getQueryData<TestDriveNote[]>(queryKey);
       queryClient.setQueryData<TestDriveNote[]>(queryKey, (old = []) => [
         {
           id: `optimistic-${Date.now()}`,
-          test_drive_id: testDriveId!,
+          test_drive_id: testDriveId,
           note_type: noteType,
           content,
           created_by: profile?.id || '',

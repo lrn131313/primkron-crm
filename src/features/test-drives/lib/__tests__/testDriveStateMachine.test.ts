@@ -84,14 +84,28 @@ describe('testDriveStateMachine — DB parity', () => {
   const latestMigration = validatorMigrations[validatorMigrations.length - 1];
   const migrationPath = join(migrationsDir, latestMigration);
 
-  it('matches the allowed transitions parsed from the latest migration', () => {
+  it('latest validator is permissive (any → any) OR matches TS table', () => {
     const sql = readFileSync(migrationPath, 'utf8');
+
+    // The validator was made fully permissive in 20260425160000 (per user
+    // requirement: agents must be able to correct status freely). Detect
+    // that shape — a body that returns immediately without an IF NOT (...)
+    // RAISE block. If we ever go back to a strict validator, this branch
+    // falls through and re-runs the parity assertion below.
+    const isPermissive =
+      /CREATE OR REPLACE FUNCTION public\._validate_test_drive_status_transition[\s\S]*?BEGIN\s*(?:--[^\n]*\n\s*)*RETURN\s*;/.test(
+        sql
+      );
+    if (isPermissive) {
+      // Trivially: TS ⊆ DB when DB allows everything.
+      return;
+    }
 
     const match = sql.match(
       /CREATE OR REPLACE FUNCTION public\._validate_test_drive_status_transition[\s\S]*?IF NOT \(([\s\S]*?)\) THEN/
     );
     expect(match).not.toBeNull();
-    const body = match![1];
+    const body = match?.[1] ?? '';
 
     const ruleRegex =
       /p_current_status\s*=\s*'(\w+)'\s*AND\s*p_new_status\s*(?:IN\s*\(([^)]+)\)|=\s*'(\w+)')/g;

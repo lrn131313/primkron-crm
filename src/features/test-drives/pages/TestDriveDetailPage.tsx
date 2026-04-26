@@ -1,26 +1,20 @@
 import { useQuery } from '@tanstack/react-query';
 import {
   AlertTriangle,
-  Ban,
   Calendar,
-  Check,
-  CheckCircle2,
+  Car,
   FileText,
   Gauge,
   Loader2,
   MessageSquare,
   Paperclip,
   Pencil,
-  Play,
-  Route,
   ThumbsUp,
   Trash2,
   Upload,
-  UserX,
 } from 'lucide-react';
-import { lazy, Suspense, useReducer, useState } from 'react';
+import { lazy, Suspense, useReducer } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { toast } from 'sonner';
 import {
   ActivityFeed,
   DetailPageHeader,
@@ -87,7 +81,7 @@ const VALID_TABS = ['info', 'note', 'activitate', 'documente', 'incident'];
 
 // ── Dialog state ───────────────────────────────────────────────────────────────
 
-type DialogType = 'delete' | 'reschedule' | 'complete' | null;
+type DialogType = 'delete' | 'reschedule' | null;
 type DialogAction = { type: 'open'; dialog: NonNullable<DialogType> } | { type: 'close' };
 
 const dialogReducer = (_state: DialogType, action: DialogAction): DialogType => {
@@ -103,24 +97,30 @@ const dialogReducer = (_state: DialogType, action: DialogAction): DialogType => 
 // produced by `useTestDriveMutations`, `useTestDriveNotes`, `useTestDriveExtras`
 // and the incident hook. Every surface uses this config so rows are visually
 // distinguishable (INV-42 + INV-41).
-const TEST_DRIVE_ACTION_CONFIG: Record<string, { icon: typeof Route; bg: string }> = {
-  // RPC-emitted (server-side log_activity calls)
+// Status-change events all share the test-drive entity icon (Car) + a single
+// blue color so the activity feed reads as "this is a status transition" at a
+// glance, regardless of which target status was set (INV-42).
+const STATUS_CHANGE_ICON = { icon: Car, bg: 'bg-blue-500' };
+
+const TEST_DRIVE_ACTION_CONFIG: Record<string, { icon: typeof Car; bg: string }> = {
+  // RPC-emitted status transitions — unified icon + color (Car / blue).
+  cancel: STATUS_CHANGE_ICON,
+  no_show: STATUS_CHANGE_ICON,
+  check_in: STATUS_CHANGE_ICON,
+  complete: STATUS_CHANGE_ICON,
+  status_changed: STATUS_CHANGE_ICON,
+  // Other RPC-emitted lifecycle events
   create: { icon: FileText, bg: 'bg-emerald-500' },
-  cancel: { icon: Ban, bg: 'bg-red-500' },
-  no_show: { icon: UserX, bg: 'bg-gray-500' },
-  check_in: { icon: Play, bg: 'bg-blue-500' },
-  complete: { icon: CheckCircle2, bg: 'bg-green-500' },
   incident: { icon: AlertTriangle, bg: 'bg-orange-500' },
   rescheduled: { icon: Calendar, bg: 'bg-blue-500' },
   update: { icon: Pencil, bg: 'bg-amber-500' },
   // Client-emitted (kept for backwards-compat with older rows)
   created: { icon: FileText, bg: 'bg-emerald-500' },
-  status_changed: { icon: Route, bg: 'bg-blue-500' },
   updated: { icon: Pencil, bg: 'bg-amber-500' },
   km_end_updated: { icon: Gauge, bg: 'bg-amber-500' },
   interested_toggled: { icon: ThumbsUp, bg: 'bg-purple-500' },
   deleted: { icon: Trash2, bg: 'bg-red-500' },
-  checklist_updated: { icon: Check, bg: 'bg-teal-500' },
+  checklist_updated: { icon: Car, bg: 'bg-teal-500' },
   customer_feedback_updated: { icon: MessageSquare, bg: 'bg-indigo-500' },
   feedback_updated: { icon: MessageSquare, bg: 'bg-indigo-500' },
   feedback_deleted: { icon: Trash2, bg: 'bg-red-500' },
@@ -209,48 +209,25 @@ export default function TestDriveDetailPage() {
 
   // ── UI state ─────────────────────────────────────────────────────────────────
   const [activeDialog, dispatchDialog] = useReducer(dialogReducer, null);
-  const [completeKmEnd, setCompleteKmEnd] = useState('');
 
   // ── Action handlers ──────────────────────────────────────────────────────────
 
   const handleStatusChange = async (status: string) => {
     if (!td || isStatusBusy) return;
     try {
-      // Route state-machine transitions through dedicated RPCs (INV-55).
+      // Route state-machine transitions through dedicated RPCs.
+      // KM end / feedback are optional on `completed` — agents can fill them
+      // later via the form. Validator is permissive (any → any) since
+      // 20260425160000.
       if (status === 'cancelled') {
         await cancelTd.mutateAsync({ id: td.id });
       } else if (status === 'no_show') {
         await noShowTd.mutateAsync({ id: td.id });
       } else if (status === 'completed') {
-        // complete_test_drive RPC requires km_end — open dialog to collect it.
-        // Pre-fill with the current km_end (if present) so a re-complete is one click.
-        setCompleteKmEnd(td.test_drive_km_end != null ? String(td.test_drive_km_end) : '');
-        dispatchDialog({ type: 'open', dialog: 'complete' });
+        await completeTd.mutateAsync({ id: td.id, km_end: null as unknown as number });
       } else {
         await updateStatus.mutateAsync({ id: td.id, status });
       }
-    } catch {
-      // Error handled by mutation
-    }
-  };
-
-  const handleComplete = async () => {
-    if (!td || completeTd.isPending) return;
-    const km = Number(completeKmEnd);
-    if (!Number.isFinite(km) || km <= 0) {
-      toast.error('Introdu un KM final valid (mai mare ca 0).');
-      return;
-    }
-    if (td.test_drive_km_start != null && km < td.test_drive_km_start) {
-      toast.error(
-        `KM final (${km.toLocaleString('ro-RO')}) nu poate fi mai mic decât KM start (${td.test_drive_km_start.toLocaleString('ro-RO')}).`
-      );
-      return;
-    }
-    try {
-      await completeTd.mutateAsync({ id: td.id, km_end: km });
-      dispatchDialog({ type: 'close' });
-      setCompleteKmEnd('');
     } catch {
       // Error handled by mutation
     }
@@ -313,7 +290,6 @@ export default function TestDriveDetailPage() {
     isStatusPending: isStatusBusy,
     onReschedule: () => dispatchDialog({ type: 'open', dialog: 'reschedule' }),
     onReportIncident: () => changeTab('incident'),
-    onCancel: () => handleStatusChange('cancelled'),
     onCreateOffer: () => {
       if (!td) return;
       const params = new URLSearchParams();
@@ -493,57 +469,6 @@ export default function TestDriveDetailPage() {
         isPending={updateTd.isPending}
         onSubmit={handleReschedule}
       />
-
-      <AlertDialog
-        open={activeDialog === 'complete'}
-        onOpenChange={(open) => !open && dispatchDialog({ type: 'close' })}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Finalizează test drive</AlertDialogTitle>
-            <AlertDialogDescription>
-              Introdu KM final pentru a finaliza test drive-ul. Feedback-ul clientului poate fi
-              completat ulterior din tab-ul Notițe.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <div className="grid gap-2 py-2">
-            <label htmlFor="complete-km-end" className="text-sm font-medium">
-              KM final
-              {td.test_drive_km_start != null && (
-                <span className="ml-2 text-xs text-muted-foreground">
-                  (start: {td.test_drive_km_start.toLocaleString('ro-RO')} km)
-                </span>
-              )}
-            </label>
-            <input
-              id="complete-km-end"
-              type="number"
-              inputMode="numeric"
-              min={td.test_drive_km_start ?? 1}
-              value={completeKmEnd}
-              onChange={(e) => setCompleteKmEnd(e.target.value)}
-              onKeyDown={(e) => {
-                if (['e', 'E', '+', '-'].includes(e.key)) e.preventDefault();
-              }}
-              placeholder="ex. 12 345"
-              className="flex h-8 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-            />
-          </div>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Anulează</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={(e) => {
-                e.preventDefault();
-                handleComplete();
-              }}
-              disabled={completeTd.isPending || !completeKmEnd}
-            >
-              {completeTd.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}{' '}
-              Finalizează
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </>
   );
 }
