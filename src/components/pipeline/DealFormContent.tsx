@@ -32,7 +32,7 @@ export const DealFormContent = ({
     <Tabs value={activeTab} onValueChange={onTabChange} className="flex w-full flex-col gap-5">
       <FormStepper steps={DEAL_FORM_STEPS} activeStep={activeTab} onStepChange={onTabChange} />
 
-      <TabsContent value="general" className="space-y-5">
+      <TabsContent value="general" className="mt-0 space-y-5">
         <DealBasicTab
           form={form}
           deal={deal}
@@ -42,7 +42,7 @@ export const DealFormContent = ({
         />
       </TabsContent>
 
-      <TabsContent value="comercial" className="space-y-5">
+      <TabsContent value="comercial" className="mt-0 space-y-5">
         <DealCommercialTab form={form} />
       </TabsContent>
     </Tabs>
