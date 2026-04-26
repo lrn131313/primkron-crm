@@ -194,7 +194,9 @@ export default function TaskDetailPage() {
   // ─── Handlers ───────────────────────────────────────────────────────
 
   const handleStatusChange = async (newStatus: string) => {
-    if (!id || !task || isStatusChanging) return;
+    if (!id || !task || isStatusChanging) {
+      throw new Error('SUPPRESS_TOAST');
+    }
     const oldStatus = task.status;
     const detailKey = queryKeys.task(id);
     const dealershipId = profile?.dealership_id;
@@ -317,6 +319,9 @@ export default function TaskDetailPage() {
         });
       }
       toast.error(err instanceof Error ? err.message : 'Nu s-a putut actualiza statusul.');
+      // Rethrow so DetailPageHeader's then() doesn't toast a false "success"
+      // after we already rolled back the optimistic patch.
+      throw err;
     } finally {
       setIsStatusChanging(false);
     }

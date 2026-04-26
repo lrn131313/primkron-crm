@@ -37,6 +37,8 @@ import {
   type StatusOption,
   useDetailPageTabs,
 } from '@/components/detail-pages';
+import { InvoiceNotesTab } from '@/components/invoices/InvoiceNotesTab';
+import { StornoInvoiceDialog } from '@/components/invoices/StornoInvoiceDialog';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -61,13 +63,11 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
-import { InvoiceNotesTab } from '@/components/invoices/InvoiceNotesTab';
-import { StornoInvoiceDialog } from '@/components/invoices/StornoInvoiceDialog';
-import { canStorno } from '@/lib/stornoValidation';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useAuth } from '@/hooks/useAuth';
 import { useDealershipInfo } from '@/hooks/useDealershipSettings';
 import { useDownloadStoredXml, useStoreAuditXml } from '@/hooks/useEfactura';
+import { useInvoiceNotes } from '@/hooks/useInvoiceNotes';
 import {
   type AnafStatus,
   getAnafStatusColor,
@@ -77,9 +77,9 @@ import {
   useInvoice,
   useInvoices,
 } from '@/hooks/useInvoices';
-import { useInvoiceNotes } from '@/hooks/useInvoiceNotes';
 import { generateInvoiceXml, type InvoiceXmlData } from '@/lib/efactura/generateInvoiceXml';
 import { type ValidationError, validateInvoiceForAnaf } from '@/lib/efactura/validateInvoice';
+import { canStorno } from '@/lib/stornoValidation';
 
 // ============================================================================
 // HELPERS (unchanged)
@@ -400,9 +400,12 @@ export default function InvoiceDetailPage() {
   };
 
   // --- Status change handler ---
-  const handleStatusChange = (value: string) => {
-    if (!invoice) return;
-    updateInvoice.mutate({ id: invoice.id, anaf_status: value as AnafStatus });
+  const handleStatusChange = async (value: string) => {
+    if (!invoice) {
+      throw new Error('SUPPRESS_TOAST');
+    }
+    // mutateAsync so DetailPageHeader can await + toast only on success.
+    await updateInvoice.mutateAsync({ id: invoice.id, anaf_status: value as AnafStatus });
   };
 
   // --- Download PDF placeholder ---

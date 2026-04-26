@@ -52,7 +52,11 @@ export interface DetailPageHeaderProps {
   /** Current status value */
   status: string;
   statusOptions: StatusOption[];
-  onStatusChange: (value: string) => void;
+  /** Promise-returning so the success toast only fires after the mutation
+   * settles. A sync handler that fires-and-forgets would let the toast
+   * appear even when the server later rejects (e.g. Pipeline's DB-level
+   * state-machine guard). Resolve to fire toast, reject to suppress it. */
+  onStatusChange: (value: string) => Promise<unknown> | unknown;
   isStatusDisabled?: boolean;
   /** Primary action button (e.g. "Editează", "Finalizează") */
   primaryAction?: {
@@ -120,9 +124,18 @@ export function DetailPageHeader({
           <Select
             value={status}
             onValueChange={(value) => {
-              onStatusChange(value);
               const opt = statusOptions.find((s) => s.value === value);
-              if (opt) toast.success('Status actualizat', { description: opt.label });
+              // Await the mutation so the success toast only appears after
+              // the server confirms. The mutation's onError handler owns
+              // the error toast — we just swallow rejections here so the
+              // unhandled-rejection warning doesn't fire.
+              Promise.resolve(onStatusChange(value))
+                .then(() => {
+                  if (opt) toast.success('Status actualizat', { description: opt.label });
+                })
+                .catch(() => {
+                  // Mutation toasts its own error message. Don't double-toast.
+                });
             }}
             disabled={isStatusDisabled}
           >

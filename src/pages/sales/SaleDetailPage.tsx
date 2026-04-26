@@ -750,12 +750,15 @@ export default function SaleDetailPage() {
             identity={headerIdentity}
             status={sale?.status ?? 'prospect'}
             statusOptions={statusOptions}
-            onStatusChange={(v) => {
+            onStatusChange={async (v) => {
               if (v === 'delivered') {
+                // Open confirm dialog instead of mutating directly. Suppress the
+                // header's success toast — the actual delivery flow toasts on
+                // its own once the user confirms.
                 setDeliverConfirm(true);
-              } else {
-                changeStatus.mutate(v);
+                throw new Error('SUPPRESS_TOAST');
               }
+              await changeStatus.mutateAsync(v);
             }}
             isStatusDisabled={changeStatus.isPending}
             primaryAction={{

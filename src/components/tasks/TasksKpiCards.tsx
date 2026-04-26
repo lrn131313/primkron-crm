@@ -22,28 +22,20 @@ export const TasksKpiCards = () => {
       if (!dealershipId)
         return { total: 0, pending: 0, completed: 0, cancelled: 0, highPriority: 0, overdue: 0 };
 
-      const baseFilter = (q: ReturnType<typeof supabase.from>) =>
-        q.eq('dealership_id', dealershipId);
+      const buildBase = () =>
+        supabase
+          .from('tasks')
+          .select('*', { count: 'exact', head: true })
+          .eq('dealership_id', dealershipId);
 
       const [totalRes, pendingRes, completedRes, cancelledRes, highPriorityRes, overdueRes] =
         await Promise.all([
-          baseFilter(supabase.from('tasks').select('*', { count: 'exact', head: true })),
-          baseFilter(supabase.from('tasks').select('*', { count: 'exact', head: true })).in(
-            'status',
-            ['pending', 'overdue']
-          ),
-          baseFilter(supabase.from('tasks').select('*', { count: 'exact', head: true })).eq(
-            'status',
-            'completed'
-          ),
-          baseFilter(supabase.from('tasks').select('*', { count: 'exact', head: true })).eq(
-            'status',
-            'cancelled'
-          ),
-          baseFilter(supabase.from('tasks').select('*', { count: 'exact', head: true }))
-            .eq('priority', 'high')
-            .not('status', 'in', '(completed,cancelled)'),
-          baseFilter(supabase.from('tasks').select('*', { count: 'exact', head: true }))
+          buildBase(),
+          buildBase().in('status', ['pending', 'overdue']),
+          buildBase().eq('status', 'completed'),
+          buildBase().eq('status', 'cancelled'),
+          buildBase().eq('priority', 'high').not('status', 'in', '(completed,cancelled)'),
+          buildBase()
             .lt('due_date', new Date().toISOString())
             .not('due_date', 'is', null)
             .not('status', 'in', '(completed,cancelled)'),

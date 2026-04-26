@@ -48,7 +48,7 @@ export function DealInfoTab({
   const stageLabel = PIPELINE_STAGES.find((stage) => stage.value === deal.stage)?.label || '—';
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
+    <div className="grid grid-cols-1 gap-3 lg:grid-cols-[1fr_360px] items-start">
       <div className="rounded-xl border border-border bg-card overflow-hidden">
         <FieldGrid
           bare

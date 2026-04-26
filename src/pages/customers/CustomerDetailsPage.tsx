@@ -308,7 +308,9 @@ const CustomerDetailsPage = () => {
             statusOptions={statusOptions}
             onStatusChange={async (value) => {
               const previousStatus = customer?.lead_status ?? 'nou';
-              if (previousStatus === value) return;
+              if (previousStatus === value) {
+                throw new Error('SUPPRESS_TOAST');
+              }
               try {
                 await updateCustomer({ id: customer!.id, lead_status: value });
                 const toLabel = CUSTOMER_STATUSES.find((s) => s.value === value)?.label ?? value;
@@ -320,8 +322,11 @@ const CustomerDetailsPage = () => {
                   description: `Client actualizat: ${toLabel}`,
                   metadata: { field: 'lead_status', from: previousStatus, to: value },
                 });
-              } catch {
+              } catch (err) {
                 toast.error('Eroare la actualizarea statusului');
+                // Rethrow so DetailPageHeader's then() doesn't toast a false
+                // "success" after the mutation actually failed.
+                throw err;
               }
             }}
             isStatusDisabled={isUpdating}

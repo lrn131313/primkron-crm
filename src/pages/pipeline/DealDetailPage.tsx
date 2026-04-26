@@ -171,9 +171,11 @@ const DealDetailPage = () => {
             identity={headerIdentity}
             status={deal?.stage || 'nou'}
             statusOptions={statusOptions}
-            onStatusChange={(value) => {
-              if (!deal || value === deal.stage) return;
-              updateStage({ id: deal.id, stage: value, updated_at: deal.updated_at });
+            onStatusChange={async (value) => {
+              if (!deal || value === deal.stage) {
+                throw new Error('SUPPRESS_TOAST');
+              }
+              await updateStage({ id: deal.id, stage: value, updated_at: deal.updated_at });
             }}
             isStatusDisabled={isUpdatingStage}
             primaryAction={{

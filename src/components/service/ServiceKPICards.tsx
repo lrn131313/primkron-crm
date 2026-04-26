@@ -3,8 +3,8 @@ import { Banknote, CalendarClock, CheckCircle, Wrench } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import { queryKeys } from '@/lib/queryKeys';
 import { formatPrice } from '@/lib/currency';
+import { queryKeys } from '@/lib/queryKeys';
 
 export const ServiceKPICards = () => {
   const { dealershipId } = useAuth();
@@ -18,30 +18,26 @@ export const ServiceKPICards = () => {
         return { total: 0, scheduled: 0, inService: 0, completed: 0, valueRon: 0, exchangeRate: 0 };
       }
 
-      const baseFilter = (query: ReturnType<typeof supabase.from>) =>
-        query.eq('dealership_id', dealershipId).is('deleted_at', null);
+      const buildCount = () =>
+        supabase
+          .from('service_orders')
+          .select('*', { count: 'exact', head: true })
+          .eq('dealership_id', dealershipId)
+          .is('deleted_at', null);
       const now = new Date();
       const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
 
       const [totalRes, scheduledRes, inServiceRes, completedRes, valueRes] = await Promise.all([
-        baseFilter(supabase.from('service_orders').select('*', { count: 'exact', head: true })),
-        baseFilter(supabase.from('service_orders').select('*', { count: 'exact', head: true })).eq(
-          'status',
-          'scheduled'
-        ),
-        baseFilter(supabase.from('service_orders').select('*', { count: 'exact', head: true })).eq(
-          'status',
-          'in_service'
-        ),
-        baseFilter(supabase.from('service_orders').select('*', { count: 'exact', head: true })).eq(
-          'status',
-          'completed'
-        ),
-        baseFilter(
-          supabase
-            .from('service_orders')
-            .select('total_amount, currency, exchange_rate, reception_date, status')
-        ).gte('reception_date', monthStart),
+        buildCount(),
+        buildCount().eq('status', 'scheduled'),
+        buildCount().eq('status', 'in_service'),
+        buildCount().eq('status', 'completed'),
+        supabase
+          .from('service_orders')
+          .select('total_amount, currency, exchange_rate, reception_date, status')
+          .eq('dealership_id', dealershipId)
+          .is('deleted_at', null)
+          .gte('reception_date', monthStart),
       ]);
 
       const exchangeRate = valueRes.data?.find((order) => order.exchange_rate)?.exchange_rate || 0;

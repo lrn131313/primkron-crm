@@ -18,28 +18,18 @@ export const AlertsKpiCards = () => {
       const today = new Date().toISOString().split('T')[0];
       const in30 = new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0];
 
-      const base = (q: ReturnType<typeof supabase.from>) =>
-        q.eq('dealership_id', dealershipId).is('deleted_at', null);
+      const buildBase = () =>
+        supabase
+          .from('cars')
+          .select('*', { count: 'exact', head: true })
+          .eq('dealership_id', dealershipId)
+          .is('deleted_at', null);
 
       const [totalRes, itpExpRes, rcaExpRes, bothExpRes] = await Promise.all([
-        // Total: any doc ≤30 days
-        base(supabase.from('cars').select('*', { count: 'exact', head: true })).or(
-          `itp_expiry_date.lte.${in30},rca_expiry_date.lte.${in30}`
-        ),
-        // ITP expired (≤ today) — regardless of RCA
-        base(supabase.from('cars').select('*', { count: 'exact', head: true })).lte(
-          'itp_expiry_date',
-          today
-        ),
-        // RCA expired (≤ today) — regardless of ITP
-        base(supabase.from('cars').select('*', { count: 'exact', head: true })).lte(
-          'rca_expiry_date',
-          today
-        ),
-        // Both ITP + RCA expired
-        base(supabase.from('cars').select('*', { count: 'exact', head: true }))
-          .lte('itp_expiry_date', today)
-          .lte('rca_expiry_date', today),
+        buildBase().or(`itp_expiry_date.lte.${in30},rca_expiry_date.lte.${in30}`),
+        buildBase().lte('itp_expiry_date', today),
+        buildBase().lte('rca_expiry_date', today),
+        buildBase().lte('itp_expiry_date', today).lte('rca_expiry_date', today),
       ]);
 
       return {

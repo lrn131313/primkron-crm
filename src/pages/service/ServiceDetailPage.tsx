@@ -101,12 +101,13 @@ export default function ServiceDetailPage() {
 
   // Event handlers
   const handleStatusChange = async (status: string) => {
-    if (!order || updateStatus.isPending) return;
-    try {
-      await updateStatus.mutateAsync({ id: order.id, status: status as ServiceOrderStatus });
-    } catch {
-      // toast shown by mutation
+    if (!order || updateStatus.isPending) {
+      throw new Error('SUPPRESS_TOAST');
     }
+    // Let the rejection propagate so DetailPageHeader skips the success toast
+    // when the mutation fails. The mutation's onError already toasts the
+    // (translated) DB error.
+    await updateStatus.mutateAsync({ id: order.id, status: status as ServiceOrderStatus });
   };
 
   const handleDelete = async () => {

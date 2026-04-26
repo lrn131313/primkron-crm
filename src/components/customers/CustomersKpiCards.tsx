@@ -21,31 +21,26 @@ export const CustomersKpiCards = () => {
     queryFn: async () => {
       if (!dealershipId) return { total: 0, pf: 0, pj: 0, toRecontact: 0, addedThisMonth: 0 };
 
-      // Run all count queries in parallel
-      const baseFilter = (q: ReturnType<typeof supabase.from>) =>
-        q.eq('dealership_id', dealershipId).is('deleted_at', null);
+      // Run all count queries in parallel. `buildBase()` returns a
+      // FilterBuilder so `.eq()/.gte()` chain with full column-name checks.
+      // Previous `(q: ReturnType<typeof supabase.from>)` typed it as
+      // QueryBuilder (no .eq) and erased type-checking on filters.
+      const buildBase = () =>
+        supabase
+          .from('customers')
+          .select('*', { count: 'exact', head: true })
+          .eq('dealership_id', dealershipId)
+          .is('deleted_at', null);
 
       const now = new Date();
       const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
 
       const [totalRes, pfRes, pjRes, recontactRes, monthRes] = await Promise.all([
-        baseFilter(supabase.from('customers').select('*', { count: 'exact', head: true })),
-        baseFilter(supabase.from('customers').select('*', { count: 'exact', head: true })).eq(
-          'customer_type',
-          'individual'
-        ),
-        baseFilter(supabase.from('customers').select('*', { count: 'exact', head: true })).eq(
-          'customer_type',
-          'business'
-        ),
-        baseFilter(supabase.from('customers').select('*', { count: 'exact', head: true })).eq(
-          'lead_status',
-          'de_recontactat'
-        ),
-        baseFilter(supabase.from('customers').select('*', { count: 'exact', head: true })).gte(
-          'created_at',
-          monthStart
-        ),
+        buildBase(),
+        buildBase().eq('customer_type', 'individual'),
+        buildBase().eq('customer_type', 'business'),
+        buildBase().eq('lead_status', 'de_recontactat'),
+        buildBase().gte('created_at', monthStart),
       ]);
 
       return {

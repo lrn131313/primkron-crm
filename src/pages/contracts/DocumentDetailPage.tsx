@@ -15,8 +15,8 @@ import {
   Link2,
   Loader2,
   MessageSquare,
-  PenLine,
   Pencil,
+  PenLine,
   RefreshCw,
   Scale,
   Trash2,
@@ -32,13 +32,15 @@ import {
   ActivityFeed,
   DetailPageHeader,
   DetailPageLayout,
-  kpiColors,
   type HeaderAction,
   type KPICardConfig,
+  kpiColors,
   type SidebarSection,
   type StatusOption,
   useDetailPageTabs,
 } from '@/components/detail-pages';
+import { ContractClausesTab } from '@/components/documents/ContractClausesTab';
+import { ContractNotesTab } from '@/components/documents/ContractNotesTab';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -52,6 +54,8 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { useContractClauses } from '@/hooks/useContractClauses';
+import { useContractNotes } from '@/hooks/useContractNotes';
 import {
   CONTRACT_STATUSES,
   type ContractStatus,
@@ -65,10 +69,6 @@ import {
 } from '@/hooks/useContracts';
 import { useServerPdfGenerate, useServerPdfPreview } from '@/hooks/useServerPdf';
 import { supabase } from '@/integrations/supabase/client';
-import { useContractNotes } from '@/hooks/useContractNotes';
-import { ContractNotesTab } from '@/components/documents/ContractNotesTab';
-import { ContractClausesTab } from '@/components/documents/ContractClausesTab';
-import { useContractClauses } from '@/hooks/useContractClauses';
 import { cn, safeFormatDate } from '@/lib/utils';
 
 // --- Extended types for detail view ---
@@ -301,12 +301,12 @@ const DocumentDetailPage = () => {
 
   // Handlers
   const handleStatusChange = async (newStatus: string) => {
-    if (!contract) return;
-    try {
-      await updateContract.mutateAsync({ id: contract.id, status: newStatus as ContractStatus });
-    } catch {
-      // Error handled by mutation
+    if (!contract) {
+      throw new Error('SUPPRESS_TOAST');
     }
+    // Let the rejection propagate so DetailPageHeader skips the success toast
+    // when the mutation fails (mutation's onError already toasts).
+    await updateContract.mutateAsync({ id: contract.id, status: newStatus as ContractStatus });
   };
 
   const handleDelete = async () => {

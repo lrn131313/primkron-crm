@@ -213,23 +213,20 @@ export default function TestDriveDetailPage() {
   // ── Action handlers ──────────────────────────────────────────────────────────
 
   const handleStatusChange = async (status: string) => {
-    if (!td || isStatusBusy) return;
-    try {
-      // Route state-machine transitions through dedicated RPCs.
-      // KM end / feedback are optional on `completed` — agents can fill them
-      // later via the form. Validator is permissive (any → any) since
-      // 20260425160000.
-      if (status === 'cancelled') {
-        await cancelTd.mutateAsync({ id: td.id });
-      } else if (status === 'no_show') {
-        await noShowTd.mutateAsync({ id: td.id });
-      } else if (status === 'completed') {
-        await completeTd.mutateAsync({ id: td.id, km_end: null as unknown as number });
-      } else {
-        await updateStatus.mutateAsync({ id: td.id, status });
-      }
-    } catch {
-      // Error handled by mutation
+    if (!td || isStatusBusy) {
+      throw new Error('SUPPRESS_TOAST');
+    }
+    // Route state-machine transitions through dedicated RPCs. Let any
+    // rejection propagate so DetailPageHeader skips the success toast when
+    // the mutation fails (mutation's onError already toasts).
+    if (status === 'cancelled') {
+      await cancelTd.mutateAsync({ id: td.id });
+    } else if (status === 'no_show') {
+      await noShowTd.mutateAsync({ id: td.id });
+    } else if (status === 'completed') {
+      await completeTd.mutateAsync({ id: td.id, km_end: null as unknown as number });
+    } else {
+      await updateStatus.mutateAsync({ id: td.id, status });
     }
   };
 
