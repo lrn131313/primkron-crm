@@ -38,6 +38,16 @@ describe('translateDbError', () => {
     ).toBe('Înregistrare duplicată — verificați datele');
   });
 
+  it('translates idx_sales_unique_active_car (specific car-already-sold case)', () => {
+    expect(
+      translateDbError(
+        'duplicate key value violates unique constraint "idx_sales_unique_active_car"'
+      )
+    ).toBe(
+      'Această mașină are deja o vânzare activă pentru alt client. Anulează sau finalizează vânzarea existentă înainte de a marca acest deal drept câștigat.'
+    );
+  });
+
   it('translates "violates foreign key constraint"', () => {
     expect(
       translateDbError('update or delete on table "cars" violates foreign key constraint')

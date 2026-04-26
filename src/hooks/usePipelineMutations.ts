@@ -1,14 +1,11 @@
 import { type InfiniteData, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
-import {
-  type DealFormData,
-  PIPELINE_STAGES,
-  type PipelineDeal,
-} from '@/hooks/usePipeline';
+import { type DealFormData, PIPELINE_STAGES, type PipelineDeal } from '@/hooks/usePipeline';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
 import { queryKeys } from '@/lib/queryKeys';
+import { translateDbError } from '@/lib/translateDbError';
 
 // Paginated caches are stored as React Query `InfiniteData<PageShape>` where
 // each page has a `rows: PipelineDeal[]` array. Plain `Array.isArray` would
@@ -184,9 +181,11 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
 
       if (error) {
         if (error.code === 'PGRST116') {
-          throw new Error('Oportunitatea a fost modificată de altcineva. Te rugăm să reîncarci pagina.');
+          throw new Error(
+            'Oportunitatea a fost modificată de altcineva. Te rugăm să reîncarci pagina.'
+          );
         }
-        throw error;
+        throw new Error(translateDbError(error.message));
       }
       return data;
     },
@@ -202,7 +201,9 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
       const prevRows: FlatSnapshot = [];
       const prevPages: PageSnapshot = [];
 
-      for (const [key, value] of queryClient.getQueriesData<PipelineDeal[]>({ queryKey: flatKey })) {
+      for (const [key, value] of queryClient.getQueriesData<PipelineDeal[]>({
+        queryKey: flatKey,
+      })) {
         if (!Array.isArray(value)) continue;
         const row = value.find((d) => d.id === id);
         if (row) prevRows.push([key, row]);
@@ -229,7 +230,9 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
           ...old,
           pages: old.pages.map((page) => ({
             ...page,
-            rows: page.rows.map((d) => (d.id === id ? ({ ...d, ...rowUpdates } as PipelineDeal) : d)),
+            rows: page.rows.map((d) =>
+              d.id === id ? ({ ...d, ...rowUpdates } as PipelineDeal) : d
+            ),
           })),
         };
       });
@@ -405,9 +408,11 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
 
       if (error) {
         if (error.code === 'PGRST116') {
-          throw new Error('Oportunitatea a fost modificată de altcineva. Te rugăm să reîncarci pagina.');
+          throw new Error(
+            'Oportunitatea a fost modificată de altcineva. Te rugăm să reîncarci pagina.'
+          );
         }
-        throw error;
+        throw new Error(translateDbError(error.message));
       }
       return { ...data, prevStage: prevDeal?.stage };
     },
