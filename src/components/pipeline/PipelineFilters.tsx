@@ -30,6 +30,7 @@ interface PipelineFiltersProps {
   selectedCount?: number;
   onBatchStatusChange?: (status: string) => void;
   onBatchDelete?: () => void;
+  onBatchExport?: () => void;
   onClearSelection?: () => void;
 }
 

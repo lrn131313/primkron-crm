@@ -652,8 +652,8 @@ describe('"Actualizează" button on multi-tab forms (2.1)', () => {
     expect(showButton).toBe(true);
   });
 
-  it('forms without tabs (Deal, Task, TestDrive) do NOT need Actualizează', () => {
-    const singlePageForms = ['DealFormDialog', 'TaskFormDialog', 'TestDriveFormPage'];
+  it('forms without tabs (Task, TestDrive) do NOT need Actualizează', () => {
+    const singlePageForms = ['TaskFormDialog', 'TestDriveFormPage'];
     for (const name of singlePageForms) {
       expect(MULTI_TAB_FORMS.find((f) => f.name === name)).toBeUndefined();
     }

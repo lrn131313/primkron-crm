@@ -48,7 +48,7 @@ export function DealNotesDetailTab({ dealId }: DealNotesDetailTabProps) {
           <MessageSquare className="h-4 w-4 text-primary" />
           Note
         </h3>
-        <Button size="xs" onClick={() => setNoteInputFocused(true)}>
+        <Button size="sm" className="h-8 text-sm" onClick={() => setNoteInputFocused(true)}>
           <Plus className="mr-1 h-3.5 w-3.5" />
           Notă
         </Button>

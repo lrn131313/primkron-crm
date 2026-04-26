@@ -33,10 +33,11 @@ export const PipelineKanban = ({
       grouped[stage.value] = [];
     });
     deals.forEach((deal) => {
-      const stage = deal.stage || PIPELINE_STAGES[0].value;
-      if (grouped[stage]) {
-        grouped[stage].push(deal);
-      }
+      // Route unknown / legacy stage values (e.g. an old "qualified" rename
+      // leftover) to the first column so they remain visible and editable
+      // instead of disappearing entirely.
+      const stage = deal.stage && grouped[deal.stage] ? deal.stage : PIPELINE_STAGES[0].value;
+      grouped[stage].push(deal);
     });
     return grouped;
   }, [deals]);

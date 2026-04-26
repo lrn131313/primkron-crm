@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
+import { Textarea } from '@/components/ui/textarea';
 import type { DealFormValues } from '@/hooks/useDealForm';
 import { DEAL_PRIORITIES, LEAD_SOURCES } from '@/hooks/usePipeline';
 
@@ -20,6 +21,7 @@ interface DealCommercialTabProps {
 }
 
 export const DealCommercialTab = ({ form }: DealCommercialTabProps) => {
+  const stage = form.watch('stage');
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
       <p className="text-sm font-semibold text-foreground flex items-center gap-2">
@@ -146,6 +148,28 @@ export const DealCommercialTab = ({ form }: DealCommercialTabProps) => {
         />
         <div />
       </div>
+
+      {stage === 'pierdut' && (
+        <FormField
+          control={form.control}
+          name="loss_reason"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className="text-sm">Motiv pierdere *</FormLabel>
+              <FormControl>
+                <Textarea
+                  {...field}
+                  value={field.value ?? ''}
+                  placeholder="De ce a fost pierdut deal-ul?"
+                  rows={3}
+                  className="text-sm"
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      )}
     </div>
   );
 };

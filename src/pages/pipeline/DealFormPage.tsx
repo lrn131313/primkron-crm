@@ -1,7 +1,6 @@
 import { Loader2 } from 'lucide-react';
 import { useCallback } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { toast } from 'sonner';
 
 import { DealFormContent } from '@/components/pipeline/DealFormContent';
 import { DealFormShell } from '@/components/pipeline/DealFormShell';
@@ -49,13 +48,11 @@ const DealFormPage = () => {
     async (data: DealFormData) => {
       if (deal) {
         await updateDeal({ ...data, id: deal.id });
-        toast.success('Lead actualizat cu succes!');
         navigate(`/pipeline/oportunitati/${deal.id}`);
         return;
       }
 
       await addDeal(data);
-      toast.success('Lead adăugat cu succes!');
       navigate('/pipeline');
     },
     [addDeal, deal, navigate, updateDeal]

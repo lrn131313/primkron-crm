@@ -5,21 +5,31 @@ import { z } from 'zod';
 
 import { type Car, useCarById } from '@/hooks/useCars';
 import { type Customer, useCustomerById } from '@/hooks/useCustomers';
+import { type DealFormData, PIPELINE_STAGES, type PipelineDeal } from '@/hooks/usePipeline';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
-import { PIPELINE_STAGES, type DealFormData, type PipelineDeal } from '@/hooks/usePipeline';
 
-export const dealFormSchema = z.object({
-  customer_id: z.string().min(1, 'Clientul este obligatoriu'),
-  car_id: z.string().optional().nullable(),
-  assigned_to: z.string().min(1, 'Agentul este obligatoriu'),
-  stage: z.string().min(1, 'Stage-ul este obligatoriu'),
-  expected_price: z.coerce.number().min(0).optional().nullable(),
-  probability_percentage: z.number().min(0).max(100).optional().nullable(),
-  notes: z.string().optional().nullable(),
-  source: z.string().optional().nullable(),
-  priority: z.string().optional().nullable(),
-  follow_up_date: z.string().optional().nullable(),
-});
+export const dealFormSchema = z
+  .object({
+    customer_id: z.string().min(1, 'Clientul este obligatoriu'),
+    car_id: z.string().optional().nullable(),
+    assigned_to: z.string().min(1, 'Agentul este obligatoriu'),
+    stage: z.string().min(1, 'Stage-ul este obligatoriu'),
+    expected_price: z.coerce.number().min(0).optional().nullable(),
+    probability_percentage: z.number().min(0).max(100).optional().nullable(),
+    source: z.string().optional().nullable(),
+    priority: z.string().optional().nullable(),
+    follow_up_date: z.string().optional().nullable(),
+    loss_reason: z.string().optional().nullable(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.stage === 'pierdut' && !data.loss_reason?.trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['loss_reason'],
+        message: 'Motivul pierderii este obligatoriu pentru deal-urile pierdute',
+      });
+    }
+  });
 
 export type DealFormValues = z.infer<typeof dealFormSchema>;
 
@@ -38,10 +48,10 @@ const EMPTY_VALUES: DealFormValues = {
   stage: 'nou',
   expected_price: null,
   probability_percentage: 10,
-  notes: '',
   source: null,
   priority: 'medium',
   follow_up_date: null,
+  loss_reason: null,
 };
 
 const normalizeTab = (tab?: string): TabValue | null =>
@@ -62,6 +72,7 @@ export const getTabWithFirstError = (
       'expected_price',
       'probability_percentage',
       'follow_up_date',
+      'loss_reason',
     ],
   };
 
@@ -141,10 +152,10 @@ export function useDealForm({
         stage: resolvedStage,
         expected_price: deal.expected_price,
         probability_percentage: deal.probability_percentage,
-        notes: '',
         source: deal.source || null,
         priority: deal.priority || 'medium',
         follow_up_date: deal.follow_up_date || null,
+        loss_reason: deal.loss_reason || null,
       });
       return;
     }
@@ -156,10 +167,10 @@ export function useDealForm({
       stage: resolvedStage,
       expected_price: null,
       probability_percentage: resolvedProbability,
-      notes: '',
       source: null,
       priority: 'medium',
       follow_up_date: null,
+      loss_reason: null,
     });
   }, [deal, defaultStage, defaultCustomerId, defaultCarId, form]);
 
@@ -255,6 +266,7 @@ export function useDealForm({
         source: values.source || null,
         priority: values.priority || null,
         follow_up_date: values.follow_up_date || null,
+        loss_reason: values.stage === 'pierdut' ? values.loss_reason || null : null,
       });
     },
     [selectedCustomer, selectedCar, onSubmit]
