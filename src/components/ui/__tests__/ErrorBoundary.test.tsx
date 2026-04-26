@@ -5,7 +5,7 @@ import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 /** A component that throws on render, useful for triggering ErrorBoundary. */
-function ThrowingComponent({ message }: { message?: string }) {
+function ThrowingComponent({ message }: { message?: string }): JSX.Element {
   throw new Error(message ?? 'Test error');
 }
 

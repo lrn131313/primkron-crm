@@ -175,7 +175,7 @@ describe('carToFormValues', () => {
 
   it('resets notes + features to empty string regardless of DB value', () => {
     const values = carToFormValues(
-      makeCar({ notes: 'old car notes', features: ['abs', 'airbags'] as unknown as string })
+      makeCar({ notes: 'old car notes', features: ['abs', 'airbags'] })
     );
     expect(values.notes).toBe('');
     expect(values.features).toBe('');

@@ -414,7 +414,9 @@ describe('Sales Module — Checklist Progress', () => {
       'plates_done',
       'handover_signed',
     ];
-    const checked = items.filter((k) => (sale as Record<string, unknown>)[k] === true).length;
+    const checked = items.filter(
+      (k) => (sale as unknown as Record<string, unknown>)[k] === true
+    ).length;
     expect(Math.round((checked / items.length) * 100)).toBe(0);
   });
 
@@ -432,7 +434,9 @@ describe('Sales Module — Checklist Progress', () => {
       'plates_done',
       'handover_signed',
     ];
-    const checked = items.filter((k) => (sale as Record<string, unknown>)[k] === true).length;
+    const checked = items.filter(
+      (k) => (sale as unknown as Record<string, unknown>)[k] === true
+    ).length;
     expect(Math.round((checked / items.length) * 100)).toBe(50);
   });
 
@@ -453,7 +457,9 @@ describe('Sales Module — Checklist Progress', () => {
       'plates_done',
       'handover_signed',
     ];
-    const checked = items.filter((k) => (sale as Record<string, unknown>)[k] === true).length;
+    const checked = items.filter(
+      (k) => (sale as unknown as Record<string, unknown>)[k] === true
+    ).length;
     expect(Math.round((checked / items.length) * 100)).toBe(100);
   });
 });

@@ -84,7 +84,6 @@ function makeCar(overrides: Partial<Car> = {}): Car {
     color_interior: 'Bej',
     primary_image_url: null,
     features: null,
-    price_eur: 10000,
     price_ron: 50000,
     exchange_rate: 5,
     cost_transport: 1000,

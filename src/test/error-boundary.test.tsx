@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
+import { beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 
 // A component that conditionally throws
@@ -9,7 +9,7 @@ const ThrowError = ({ shouldThrow }: { shouldThrow: boolean }) => {
 };
 
 describe('ErrorBoundary', () => {
-  let consoleErrorSpy: Mock;
+  let consoleErrorSpy: MockInstance;
 
   beforeEach(() => {
     // Suppress React error boundary console output in tests

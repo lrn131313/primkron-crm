@@ -139,9 +139,8 @@ describe('customerToFormValues', () => {
   it('always resets notes to empty string (notes live in a separate table)', () => {
     const result = customerToFormValues({
       ...baseCustomer,
-      // @ts-expect-error — notes is intentionally not on Customer
       notes: 'should be ignored',
-    });
+    } as typeof baseCustomer & { notes: string });
     expect(result.notes).toBe('');
   });
 

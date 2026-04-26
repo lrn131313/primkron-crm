@@ -558,8 +558,8 @@ describe('Document status propagation fix (4.1)', () => {
   // Reverse cascade tests
   describe('reverse cascade on cancellation', () => {
     it('triggers reverse when signed sales contract changes to cancelled', () => {
-      const prevStatus = 'signed';
-      const newStatus = 'cancelled';
+      const prevStatus: string = 'signed';
+      const newStatus: string = 'cancelled';
       const docType = 'cvcs';
       const wasSignedSales = prevStatus === 'signed' && SALES_CONTRACT_TYPES.includes(docType);
       const isNoLongerSigned = newStatus !== 'signed';
@@ -582,7 +582,7 @@ describe('Document status propagation fix (4.1)', () => {
     });
 
     it('does NOT trigger reverse when going from draft to cancelled', () => {
-      const prevStatus = 'draft';
+      const prevStatus: string = 'draft';
       const docType = 'cvcs';
       const wasSignedSales = prevStatus === 'signed' && SALES_CONTRACT_TYPES.includes(docType);
       expect(wasSignedSales).toBe(false);
@@ -596,7 +596,7 @@ describe('Document status propagation fix (4.1)', () => {
       const shouldRevert = otherSignedCount === 0;
       expect(shouldRevert).toBe(true);
 
-      const otherSignedCount2 = 1;
+      const otherSignedCount2: number = 1;
       const shouldRevert2 = otherSignedCount2 === 0;
       expect(shouldRevert2).toBe(false);
     });

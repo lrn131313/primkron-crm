@@ -107,7 +107,7 @@ describe('Team Chat', () => {
     });
 
     it('accepts files at exactly 10MB', () => {
-      expect(MAX_FILE_SIZE <= MAX_FILE_SIZE).toBe(true);
+      expect(10 * 1024 * 1024 <= MAX_FILE_SIZE).toBe(true);
     });
 
     it('rejects files over 10MB', () => {
@@ -196,15 +196,15 @@ describe('Team Chat', () => {
     });
 
     it('agent cannot write in announcements', () => {
-      const role = 'agent';
-      const channelType = 'announcements';
+      const role: string = 'agent';
+      const channelType: string = 'announcements';
       const canWrite = channelType !== 'announcements' || role === 'owner' || role === 'saas_admin';
       expect(canWrite).toBe(false);
     });
 
     it('agent can write in general', () => {
-      const role = 'agent';
-      const channelType = 'general';
+      const role: string = 'agent';
+      const channelType: string = 'general';
       const canWrite = channelType !== 'announcements' || role === 'owner' || role === 'saas_admin';
       expect(canWrite).toBe(true);
     });

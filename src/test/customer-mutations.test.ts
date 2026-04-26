@@ -211,13 +211,13 @@ describe('useCustomers — flat-list optimistic update', () => {
       });
 
     await waitFor(() => {
-      expect(client.getQueryData<Row[]>(flatListKey)?.[0].first_name).toBe('Gheorghe');
+      expect(client.getQueryData<Customer[]>(flatListKey)?.[0].first_name).toBe('Gheorghe');
     });
 
     updateState.pending?.({ data: null, error: new Error('boom') });
     await promise;
 
-    const cached = client.getQueryData<Row[]>(flatListKey);
+    const cached = client.getQueryData<Customer[]>(flatListKey);
     expect(cached?.[0].first_name).toBe('Ion');
   });
 });
