@@ -50,7 +50,7 @@ export const CustomersMobileCards = ({
   getDisplayName,
 }: CustomersMobileCardsProps) => {
   return (
-    <div className="grid gap-3 lg:hidden">
+    <div className="grid grid-cols-1 gap-3 lg:hidden">
       {customers.map((customer) => (
         <Card
           key={customer.id}

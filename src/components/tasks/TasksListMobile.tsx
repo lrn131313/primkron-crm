@@ -47,7 +47,7 @@ export function TasksListMobile({
   onOpenRelated,
 }: TasksListMobileProps) {
   return (
-    <div className="grid gap-3 lg:hidden">
+    <div className="grid grid-cols-1 gap-3 lg:hidden">
       {tasks.map((task) => {
         const dueInfo = formatDueDate(task.due_date);
         const customerName = getCustomerDisplayName(task.customer);
@@ -56,16 +56,16 @@ export function TasksListMobile({
         return (
           <Card
             key={task.id}
-            className={cn('p-4', selectedIds.has(task.id) && 'ring-2 ring-primary', false)}
+            className={cn('p-4', selectedIds.has(task.id) && 'ring-2 ring-primary')}
           >
-            <div className="flex items-start gap-3">
+            <div className="flex min-w-0 items-start justify-between gap-3">
               <Checkbox
                 checked={selectedIds.has(task.id)}
                 onCheckedChange={() => onToggleSelect(task.id)}
                 className="mt-1 shrink-0"
               />
               <div className="min-w-0 flex-1 space-y-2">
-                <div className="flex items-start gap-2">
+                <div className="flex min-w-0 items-start gap-2">
                   {dueInfo.isOverdue && !isCompleted && (
                     <span title="Task depășit">
                       <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
@@ -73,7 +73,7 @@ export function TasksListMobile({
                   )}
                   <button
                     type="button"
-                    className="w-full cursor-pointer truncate text-left font-medium hover:underline"
+                    className="min-w-0 flex-1 cursor-pointer truncate text-left font-medium hover:underline"
                     onClick={() => onViewDetails(task)}
                   >
                     {task.title}
