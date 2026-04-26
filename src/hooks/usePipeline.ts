@@ -151,7 +151,11 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
       }
 
       if (filters.dateTo) {
-        query = query.lte('created_at', `${filters.dateTo}T23:59:59`);
+        // Explicit UTC boundary: created_at is TIMESTAMPTZ. A naive
+        // "T23:59:59" string lets the DB interpret it in its local TZ
+        // (UTC on Supabase), which can drop rows on the boundary day for
+        // users east of UTC. ".999Z" pins it to end-of-day UTC.
+        query = query.lte('created_at', `${filters.dateTo}T23:59:59.999Z`);
       }
 
       if (!filters.showClosed) {
@@ -164,11 +168,7 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
       let result = data as PipelineDeal[];
 
       if (filters.search?.trim()) {
-        const normalize = (s: string) =>
-          s
-            .normalize('NFD')
-            .replace(/[̀-ͯ]/g, '')
-            .toLowerCase();
+        const normalize = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
         const term = normalize(filters.search.trim());
         result = result.filter((d) => {
           const fields = [

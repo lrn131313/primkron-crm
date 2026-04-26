@@ -96,7 +96,14 @@ export const DealCommercialTab = ({ form }: DealCommercialTabProps) => {
                   placeholder="0"
                   {...field}
                   value={field.value ?? ''}
-                  onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : null)}
+                  onChange={(e) => {
+                    if (!e.target.value) {
+                      field.onChange(null);
+                      return;
+                    }
+                    const parsed = Number(e.target.value);
+                    field.onChange(Number.isFinite(parsed) ? parsed : null);
+                  }}
                   className="h-8 text-sm"
                 />
               </FormControl>

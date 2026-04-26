@@ -70,8 +70,12 @@ export const PipelineColumn = ({
         </Button>
       </div>
 
-      {/* Cards Area */}
-      <div className="flex-1 overflow-y-auto max-h-[calc(100vh-280px)] px-2 pb-2 space-y-2">
+      {/* Cards Area — relies on the parent kanban container being a flex
+          column with bounded height (PipelineIndex sets h-full). `min-h-0`
+          lets the flex child actually shrink below its content size so the
+          inner overflow-y-auto kicks in, replacing a magic 100vh-280px
+          literal that broke when browser banners reduced viewport height. */}
+      <div className="flex-1 min-h-0 overflow-y-auto px-2 pb-2 space-y-2">
         {deals.map((deal) => (
           <PipelineDealCard
             key={deal.id}

@@ -28,6 +28,10 @@ import {
 import { useListPagination } from '@/hooks/useListPagination';
 import { PIPELINE_STAGES, type PipelineDeal } from '@/hooks/usePipeline';
 import { useStagnationThresholds } from '@/hooks/useStagnationThresholds';
+import {
+  getDealCustomerName as pipelineGetCustomerName,
+  getDealTitle as pipelineGetDealTitle,
+} from '@/lib/pipelineDealLabel';
 import { getDaysInStage, isStagnant } from '@/lib/stagnation';
 import { cn } from '@/lib/utils';
 import { PipelineActionsDropdown } from './PipelineActionsDropdown';
@@ -129,24 +133,11 @@ export const PipelineList = ({
     }).format(value);
   };
 
-  const getCustomerName = (deal: PipelineDeal) => {
-    if (!deal.customer) return '—';
-    if (deal.customer.customer_type === 'business') {
-      return deal.customer.company_name || '—';
-    }
-    return `${deal.customer.first_name || ''} ${deal.customer.last_name || ''}`.trim() || '—';
-  };
-
-  const getDealTitle = (deal: PipelineDeal) => {
-    if (deal.deal_name?.trim()) return deal.deal_name.trim();
-    const customerName = getCustomerName(deal);
-    const carLabel = deal.car ? `${deal.car.make || ''} ${deal.car.model || ''}`.trim() : '';
-
-    if (customerName !== '—' && carLabel) return `${customerName} - ${carLabel}`;
-    if (customerName !== '—') return customerName;
-    if (carLabel) return carLabel;
-    return 'Lead fără titlu';
-  };
+  // Pipeline deal label helpers — shared with MobilePipelineView via
+  // src/lib/pipelineDealLabel.ts so a deal with a null deal_name renders
+  // the same fallback ("Customer - Car" / "Lead fără titlu") in every view.
+  const getCustomerName = pipelineGetCustomerName;
+  const getDealTitle = pipelineGetDealTitle;
 
   if (!isLoading && deals.length === 0) {
     return (

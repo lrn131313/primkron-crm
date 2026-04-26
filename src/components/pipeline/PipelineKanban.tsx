@@ -1,9 +1,12 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useIsTabletOrSmaller } from '@/hooks/use-mobile';
 import { PIPELINE_STAGES, type PipelineDeal } from '@/hooks/usePipeline';
 import { useStagnationThresholds } from '@/hooks/useStagnationThresholds';
 import { MobilePipelineView } from './MobilePipelineView';
 import { PipelineColumn } from './PipelineColumn';
+
+const SELECTED_STAGE_KEY = 'pipeline-mobile-selected-stage';
+const KNOWN_STAGE_VALUES = new Set<string>(PIPELINE_STAGES.map((s) => s.value));
 
 interface PipelineKanbanProps {
   deals: PipelineDeal[];
@@ -22,7 +25,14 @@ export const PipelineKanban = ({
   const { thresholds: stagnationThresholds } = useStagnationThresholds();
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dragOverStage, setDragOverStage] = useState<string | null>(null);
-  const [selectedStage, setSelectedStage] = useState<string>(PIPELINE_STAGES[0].value);
+  const [selectedStage, setSelectedStage] = useState<string>(() => {
+    const stored = typeof window === 'undefined' ? null : localStorage.getItem(SELECTED_STAGE_KEY);
+    return stored && KNOWN_STAGE_VALUES.has(stored) ? stored : PIPELINE_STAGES[0].value;
+  });
+
+  useEffect(() => {
+    localStorage.setItem(SELECTED_STAGE_KEY, selectedStage);
+  }, [selectedStage]);
 
   // PRD: toate 7 coloanele sunt mereu vizibile
   const stages = PIPELINE_STAGES;

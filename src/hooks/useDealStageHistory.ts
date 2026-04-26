@@ -17,7 +17,11 @@ export interface StageHistoryEntry {
 
 export function useDealStageHistory(dealId: string | null) {
   return useQuery({
-    queryKey: queryKeys.dealStageHistory(dealId || ''),
+    // Disabled queries don't fetch but they DO occupy a cache slot keyed by
+    // the queryKey. Using `dealId || ''` collapses every "no deal" mount
+    // into the same slot. Use a sentinel that can never match a real UUID
+    // so each disabled mount stays inert and isolated.
+    queryKey: queryKeys.dealStageHistory(dealId || '__none__'),
     queryFn: async () => {
       if (!dealId) return [];
 

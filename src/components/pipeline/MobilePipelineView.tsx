@@ -11,6 +11,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import type { PipelineDeal } from '@/hooks/usePipeline';
+import { getDealTitle } from '@/lib/pipelineDealLabel';
 import { cn } from '@/lib/utils';
 
 type PipelineStage = {
@@ -89,7 +90,7 @@ const MobileDealCard = ({ deal, onClick }: MobileDealCardProps) => {
               {priorityDotColor && (
                 <div className={cn('w-2 h-2 rounded-full shrink-0', priorityDotColor)} />
               )}
-              <p className="font-medium truncate">{deal.deal_name}</p>
+              <p className="font-medium truncate">{getDealTitle(deal)}</p>
             </div>
             <p className="text-sm text-muted-foreground truncate">{customerName}</p>
             {carInfo && (

@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { LayoutGrid, List, Plus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -30,14 +31,16 @@ import {
 } from '@/hooks/usePipeline';
 import { usePipelineMutations } from '@/hooks/usePipelineMutations';
 import { exportToCSV } from '@/lib/csvExport';
+import { queryKeys } from '@/lib/queryKeys';
 
 type ViewMode = 'kanban' | 'list';
 
 const PipelineIndex = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [viewMode, setViewMode] = useState<ViewMode>(() => {
     const stored = localStorage.getItem('pipeline-view-mode');
-    return stored === 'list' ? 'list' : 'kanban';
+    return stored === 'kanban' ? 'kanban' : 'list';
   });
   const [filters, setFilters] = useState<PipelineFiltersType>({ showClosed: true });
   const [deleteConfirmDeal, setDeleteConfirmDeal] = useState<PipelineDeal | null>(null);
@@ -199,7 +202,7 @@ const PipelineIndex = () => {
     return (
       <ErrorCard
         message="Nu s-au putut încărca lead-urile."
-        onRetry={() => window.location.reload()}
+        onRetry={() => queryClient.invalidateQueries({ queryKey: queryKeys.pipeline })}
       />
     );
   }
@@ -225,18 +228,18 @@ const PipelineIndex = () => {
             className="border rounded-md"
           >
             <ToggleGroupItem
-              value="kanban"
-              aria-label="Vizualizare kanban"
-              className="h-9 w-9 p-0 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-            >
-              <LayoutGrid className="h-4 w-4" />
-            </ToggleGroupItem>
-            <ToggleGroupItem
               value="list"
               aria-label="Vizualizare listă"
               className="h-9 w-9 p-0 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
             >
               <List className="h-4 w-4" />
+            </ToggleGroupItem>
+            <ToggleGroupItem
+              value="kanban"
+              aria-label="Vizualizare kanban"
+              className="h-9 w-9 p-0 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+            >
+              <LayoutGrid className="h-4 w-4" />
             </ToggleGroupItem>
           </ToggleGroup>
           <Button size="sm" onClick={() => handleAddDeal()}>

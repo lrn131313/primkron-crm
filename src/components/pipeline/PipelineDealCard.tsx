@@ -137,14 +137,16 @@ export const PipelineDealCard = ({
           </div>
         )}
 
-        {/* Sale indicator for won deals */}
-        {deal.stage === 'castigat' && (
+        {/* Sale indicator for won deals — only when there's actually a sale to
+            navigate to (a soft-deleted sale would land the user on the bare
+            sales list with no context). */}
+        {deal.stage === 'castigat' && deal.sale?.id && (
           <Badge
             variant="outline"
             className="text-[10px] border-green-200 bg-green-50 text-green-700 dark:border-green-800 dark:bg-green-950 dark:text-green-400 w-fit cursor-pointer"
             onClick={(e) => {
               e.stopPropagation();
-              navigate(deal.sale?.id ? `/vanzari/${deal.sale.id}` : '/vanzari');
+              navigate(`/vanzari/${deal.sale!.id}`);
             }}
           >
             <HandCoins className="h-3 w-3 mr-1" />

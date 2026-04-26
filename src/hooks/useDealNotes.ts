@@ -60,7 +60,7 @@ export function useDealNotes(dealId: string | null) {
       const previous = queryClient.getQueryData<DealNote[]>(['deal-notes', dealId]);
       queryClient.setQueryData<DealNote[]>(['deal-notes', dealId], (old = []) => [
         {
-          id: `optimistic-${Date.now()}`,
+          id: `optimistic-${crypto.randomUUID()}`,
           deal_id: dealId!,
           content,
           created_by: profile?.id || '',

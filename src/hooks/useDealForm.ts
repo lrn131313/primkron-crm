@@ -183,12 +183,18 @@ export function useDealForm({
     form.setValue('assigned_to', teamMembers[0].id, { shouldDirty: false });
   }, [teamMembers, deal, form]);
 
+  // Sync the URL once on mount so direct loads of /pipeline/.../nou land on
+  // the right tab. A ref guard makes this run exactly once even if
+  // onTabChangeExternal isn't memo-stable (otherwise an unstable callback
+  // would loop the effect).
+  const hasSyncedInitialTab = useRef(false);
   useEffect(() => {
+    if (hasSyncedInitialTab.current) return;
+    hasSyncedInitialTab.current = true;
     if (!defaultTab || !normalizeTab(defaultTab)) {
       onTabChangeExternal?.(activeTab);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [defaultTab, activeTab, onTabChangeExternal]);
 
   const hasUnsavedChanges = form.formState.isDirty;
 

@@ -47,7 +47,9 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
         .insert({
           ...dealData,
           dealership_id: dealershipId,
-          stage_changed_at: new Date().toISOString(),
+          // Let the DB DEFAULT NOW() fire so stage_changed_at and created_at
+          // share the same clock. JS-side new Date() can drift by seconds on
+          // slow networks, producing stage_changed_at < created_at orderings.
         })
         .select()
         .single();
