@@ -53,36 +53,34 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import { useTeamUnread } from '@/hooks/useTeamUnread';
 
-// WORKSPACE — daily-work entries (Task-uri requires owner/agent role)
-const workspaceItems = [
+// PRINCIPAL — daily-work + customer & inventory snapshots
+const principalItems = [
   { title: 'Dashboard', url: '/dashboard', icon: LayoutDashboard },
   { title: 'Calendar', url: '/calendar', icon: Calendar },
-];
-
-const workspaceItemsRoleGated = [{ title: 'Task-uri', url: '/sarcini', icon: CheckSquare }];
-
-// CRM — commercial funnel (top → bottom)
-const crmItems = [
   { title: 'Clienți', url: '/clienti', icon: Users },
-  { title: 'Lead-uri', url: '/pipeline', icon: Target },
-  { title: 'Test Drive', url: '/test-drive', icon: Car },
-  { title: 'Vânzări', url: '/vanzari', icon: HandCoins },
-  { title: 'Facturi', url: '/facturi', icon: Receipt },
-  { title: 'Documente', url: '/documente', icon: FileText },
-];
-
-// INVENTAR — stock + compliance
-const inventoryItems = [
   { title: 'Inventar', url: '/masini', icon: CarFront },
   { title: 'Comparare', url: '/comparare', icon: GitCompareArrows },
   { title: 'Alerte ITP/RCA', url: '/alerte', icon: ShieldAlert },
 ];
 
+// VÂNZĂRI — commercial funnel + paperwork
+const salesItems = [
+  { title: 'Lead-uri', url: '/pipeline', icon: Target },
+  { title: 'Vânzări', url: '/vanzari', icon: HandCoins },
+  { title: 'Test Drive', url: '/test-drive', icon: Car },
+  { title: 'Facturi', url: '/facturi', icon: Receipt },
+  { title: 'Documente', url: '/documente', icon: FileText },
+  { title: 'Rapoarte Vânzări', url: '/rapoarte-vanzari', icon: BarChart3 },
+];
+
 // SERVICE — workshop ops
 const serviceItems = [{ title: 'Service', url: '/service', icon: Wrench }];
 
-// ANALIZE — single Rapoarte entry (Vânzări reports merged as a tab inside)
-const analyticsItems = [{ title: 'Rapoarte', url: '/rapoarte', icon: BarChart3 }];
+// ADMIN — owner/agent role-gated
+const adminItems = [
+  { title: 'Task-uri', url: '/sarcini', icon: CheckSquare },
+  { title: 'Rapoarte', url: '/rapoarte', icon: BarChart3 },
+];
 
 export const AppSidebar = () => {
   const { setTheme, resolvedTheme } = useTheme();
@@ -104,7 +102,7 @@ export const AppSidebar = () => {
     }
   };
 
-  const renderNavItems = (items: typeof workspaceItems) =>
+  const renderNavItems = (items: typeof principalItems) =>
     items.map((item) => {
       const disabled = 'disabled' in item && item.disabled;
       return (
@@ -174,13 +172,35 @@ export const AppSidebar = () => {
       </SidebarHeader>
 
       <SidebarContent>
-        {/* WORKSPACE */}
+        {/* PRINCIPAL */}
         <SidebarGroup>
-          <SidebarGroupLabel>Workspace</SidebarGroupLabel>
+          <SidebarGroupLabel>Principal</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>{renderNavItems(principalItems)}</SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        {/* VÂNZĂRI */}
+        <SidebarGroup>
+          <SidebarGroupLabel>Vânzări</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>{renderNavItems(salesItems)}</SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        {/* SERVICE */}
+        <SidebarGroup>
+          <SidebarGroupLabel>Service</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>{renderNavItems(serviceItems)}</SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        {/* COMUNICARE */}
+        <SidebarGroup>
+          <SidebarGroupLabel>Comunicare</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {renderNavItems(workspaceItems)}
-              {(role === 'owner' || role === 'agent') && renderNavItems(workspaceItemsRoleGated)}
               <SidebarMenuItem>
                 <SidebarMenuButton asChild isActive={isActive('/mesaje')} tooltip="Mesaje">
                   <NavLink
@@ -203,36 +223,12 @@ export const AppSidebar = () => {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        {/* CRM */}
-        <SidebarGroup>
-          <SidebarGroupLabel>CRM</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>{renderNavItems(crmItems)}</SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        {/* INVENTAR */}
-        <SidebarGroup>
-          <SidebarGroupLabel>Inventar</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>{renderNavItems(inventoryItems)}</SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        {/* SERVICE */}
-        <SidebarGroup>
-          <SidebarGroupLabel>Service</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>{renderNavItems(serviceItems)}</SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        {/* ANALIZE — owner + agent only */}
+        {/* ADMIN — owner + agent only */}
         {(role === 'owner' || role === 'agent') && (
           <SidebarGroup>
-            <SidebarGroupLabel>Analize</SidebarGroupLabel>
+            <SidebarGroupLabel>Admin</SidebarGroupLabel>
             <SidebarGroupContent>
-              <SidebarMenu>{renderNavItems(analyticsItems)}</SidebarMenu>
+              <SidebarMenu>{renderNavItems(adminItems)}</SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
         )}
