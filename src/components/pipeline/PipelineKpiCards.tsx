@@ -17,28 +17,24 @@ export const PipelineKpiCards = () => {
         return { total: 0, newLeads: 0, active: 0, won: 0, lost: 0 };
       }
 
-      const baseFilter = (q: ReturnType<typeof supabase.from>) =>
-        q.eq('dealership_id', dealershipId).is('deleted_at', null);
+      // Base chain: select-count + tenant scope + soft-delete guard. Inferred
+      // PostgrestFilterBuilder return type so .eq()/.not()/.in() chain
+      // properly. The previous `(q: ReturnType<typeof supabase.from>)` typed
+      // the helper as a QueryBuilder (which has no .eq), producing 6 tsc
+      // errors and erasing column-name checks on the chained filters.
+      const buildBase = () =>
+        supabase
+          .from('sales_pipeline')
+          .select('*', { count: 'exact', head: true })
+          .eq('dealership_id', dealershipId)
+          .is('deleted_at', null);
 
       const [totalRes, newRes, activeRes, wonRes, lostRes] = await Promise.all([
-        baseFilter(supabase.from('sales_pipeline').select('*', { count: 'exact', head: true })),
-        baseFilter(supabase.from('sales_pipeline').select('*', { count: 'exact', head: true })).eq(
-          'stage',
-          'nou'
-        ),
-        baseFilter(supabase.from('sales_pipeline').select('*', { count: 'exact', head: true })).not(
-          'stage',
-          'in',
-          '("castigat","pierdut")'
-        ),
-        baseFilter(supabase.from('sales_pipeline').select('*', { count: 'exact', head: true })).eq(
-          'stage',
-          'castigat'
-        ),
-        baseFilter(supabase.from('sales_pipeline').select('*', { count: 'exact', head: true })).eq(
-          'stage',
-          'pierdut'
-        ),
+        buildBase(),
+        buildBase().eq('stage', 'nou'),
+        buildBase().not('stage', 'in', '("castigat","pierdut")'),
+        buildBase().eq('stage', 'castigat'),
+        buildBase().eq('stage', 'pierdut'),
       ]);
 
       return {

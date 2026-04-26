@@ -31,7 +31,6 @@ interface PipelineActionsDropdownProps {
   onDelete: (deal: PipelineDeal) => void;
   onStageChange?: (dealId: string, stage: string) => void;
   triggerClassName?: string;
-  showViewAction?: boolean;
 }
 
 export function PipelineActionsDropdown({
@@ -41,7 +40,6 @@ export function PipelineActionsDropdown({
   onDelete,
   onStageChange,
   triggerClassName,
-  showViewAction = true,
 }: PipelineActionsDropdownProps) {
   const navigate = useNavigate();
 
@@ -101,7 +99,7 @@ export function PipelineActionsDropdown({
 
         <DropdownMenuSeparator />
 
-        {showViewAction && onView && (
+        {onView && (
           <DropdownMenuItem
             onClick={(e) => {
               e.stopPropagation();
