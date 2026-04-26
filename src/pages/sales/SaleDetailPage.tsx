@@ -330,9 +330,8 @@ export default function SaleDetailPage() {
             },
           },
         });
-      } else {
-        toast.success('Status actualizat.');
       }
+      // INV-50: status-change toast is fired by DetailPageHeader; mutation stays silent.
       refetch();
       queryClient.invalidateQueries({ queryKey: ['sales'] });
       queryClient.invalidateQueries({ queryKey: ['sale-activity-log', id] });

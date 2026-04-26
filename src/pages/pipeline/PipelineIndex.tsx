@@ -94,8 +94,14 @@ const PipelineIndex = () => {
   }, [deleteConfirmDeal, deleteDeal]);
 
   const handleUpdateStage = useCallback(
-    (dealId: string, stage: string) => {
-      updateStage({ id: dealId, stage });
+    async (dealId: string, stage: string) => {
+      try {
+        await updateStage({ id: dealId, stage });
+        const label = PIPELINE_STAGES.find((s) => s.value === stage)?.label || stage;
+        toast.success('Status actualizat', { description: label });
+      } catch {
+        // Mutation already surfaces the error toast.
+      }
     },
     [updateStage]
   );

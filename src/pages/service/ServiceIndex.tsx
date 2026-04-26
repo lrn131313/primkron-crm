@@ -63,6 +63,8 @@ const ServiceIndex = () => {
   const handleStatusChange = async (orderId: string, status: string) => {
     try {
       await updateStatus.mutateAsync({ id: orderId, status: status as ServiceOrderStatus });
+      const label = SERVICE_STATUSES.find((s) => s.value === status)?.label || status;
+      toast.success('Status actualizat', { description: label });
     } catch {
       // toast is shown by mutation onError
     }

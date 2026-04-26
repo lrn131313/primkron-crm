@@ -1,6 +1,7 @@
 import { Loader2 } from 'lucide-react';
 import { useCallback, useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { toast } from 'sonner';
 import { SaleFormContent } from '@/components/sales/SaleFormContent';
 import { SaleFormShell } from '@/components/sales/SaleFormShell';
 import { ErrorCard } from '@/components/ui/error-card';
@@ -80,6 +81,7 @@ export default function SaleFormPage() {
 
         if (isEditMode && id) {
           const updated = await updateSale.mutateAsync({ id, ...payload });
+          toast.success('Vânzare actualizată.');
           navigate(updated?.id ? `/vanzari/${updated.id}` : `/vanzari/${id}`);
           return;
         }

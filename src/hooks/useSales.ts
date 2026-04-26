@@ -407,7 +407,8 @@ export function useUpdateSaleMutation() {
       return data;
     },
     onSuccess: async (data) => {
-      toast.success('Vânzare actualizată.');
+      // Toast deferred to call sites so status-change vs form-save can show
+      // distinct messages (INV-50 pattern).
       if (profile && data) {
         await logActivity({
           actionType: 'sale_updated',

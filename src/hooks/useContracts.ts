@@ -546,7 +546,7 @@ export const useUpdateContract = () => {
       const isSigned = variables.status === 'signed';
       if (variables.status) {
         const statusLabel = getContractStatusInfo(variables.status).label;
-        toast.success(`Status actualizat: ${statusLabel}`);
+        toast.success('Status actualizat', { description: statusLabel });
       } else {
         toast.success('Document actualizat cu succes');
       }

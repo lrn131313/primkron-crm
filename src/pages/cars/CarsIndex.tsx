@@ -195,7 +195,8 @@ const CarsIndex = () => {
         ...(status !== 'reserved' ? { sold_to: null } : {}),
       });
     }
-    toast.success('Status actualizat');
+    const label = CAR_STATUS_OPTIONS.find((s) => s.value === status)?.label || status;
+    toast.success('Status actualizat', { description: label });
     if (selectedCar?.id === carId) {
       setSelectedCar({ ...selectedCar, status });
     }

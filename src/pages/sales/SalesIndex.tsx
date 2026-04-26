@@ -19,9 +19,9 @@ import { Button } from '@/components/ui/button';
 import { ErrorCard } from '@/components/ui/error-card';
 import { useAuth } from '@/hooks/useAuth';
 import {
+  type SalesFilters as FiltersType,
   SALE_STATUSES,
   type SaleWithRelations,
-  type SalesFilters as FiltersType,
   useSalesPaginated,
 } from '@/hooks/useSales';
 
@@ -57,6 +57,8 @@ export default function SalesIndex() {
     async (sale: SaleWithRelations, newStatus: string) => {
       try {
         await updateSale.mutateAsync({ id: sale.id, status: newStatus });
+        const label = SALE_STATUSES.find((s) => s.value === newStatus)?.label || newStatus;
+        toast.success('Status actualizat', { description: label });
       } catch {
         // Mutation already surfaces the error toast.
       }
