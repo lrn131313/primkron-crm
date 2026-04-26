@@ -52,7 +52,7 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
         .select()
         .single();
 
-      if (error) throw error;
+      if (error) throw new Error(translateDbError(error.message));
       return data;
     },
     onSuccess: async (data) => {
@@ -129,33 +129,43 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
     }: DealFormData & { id: string; updated_at?: string | null }) => {
       if (!dealershipId) throw new Error('Dealership invalid');
 
-      // Fetch current deal for stage transition logic + optimistic locking
-      const { data: currentDeal } = await supabase
+      // Fetch current deal for stage transition logic + optimistic locking.
+      // Fail closed on read error: a missing/unauthorized row must not let the
+      // update proceed without the optimistic lock and stage-transition guard.
+      const { data: currentDeal, error: currentDealError } = await supabase
         .from('sales_pipeline')
         .select('stage, closed_date, updated_at')
         .eq('id', id)
+        .eq('dealership_id', dealershipId)
         .is('deleted_at', null)
         .single();
 
-      const lockUpdatedAt = passedUpdatedAt || currentDeal?.updated_at;
+      if (currentDealError || !currentDeal) {
+        throw new Error('Oportunitatea nu a fost găsită sau nu mai este disponibilă.');
+      }
 
-      // Apply stage transition logic when stage is being changed
-      if (dealData.stage) {
+      const lockUpdatedAt = passedUpdatedAt || currentDeal.updated_at;
+
+      // Apply stage transition logic only when the stage actually changes:
+      // a pure-probability edit must not snap probability back to the stage
+      // default, and castigat ↔ pierdut transitions must preserve the
+      // original closed_date (the deal was already closed).
+      if (dealData.stage && currentDeal.stage !== dealData.stage) {
         const stageInfo = PIPELINE_STAGES.find((s) => s.value === dealData.stage);
         const isClosed = dealData.stage === 'castigat' || dealData.stage === 'pierdut';
+        const wasClosed = currentDeal.stage === 'castigat' || currentDeal.stage === 'pierdut';
 
         dealData.probability_percentage = stageInfo?.probability ?? dealData.probability_percentage;
 
-        if (currentDeal && currentDeal.stage !== dealData.stage) {
-          const updatePayload = dealData as Record<string, unknown>;
-          updatePayload.stage_changed_at = new Date().toISOString();
+        const updatePayload = dealData as Record<string, unknown>;
+        updatePayload.stage_changed_at = new Date().toISOString();
 
-          if (isClosed) {
-            updatePayload.closed_date = new Date().toISOString().split('T')[0];
-          } else if (currentDeal.closed_date) {
-            updatePayload.closed_date = null;
-          }
+        if (isClosed && !wasClosed) {
+          updatePayload.closed_date = new Date().toISOString().split('T')[0];
+        } else if (!isClosed && wasClosed) {
+          updatePayload.closed_date = null;
         }
+        // closed → closed (castigat ↔ pierdut): keep existing closed_date
       }
 
       let query = supabase
@@ -319,17 +329,27 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
     }) => {
       if (!dealershipId) throw new Error('Dealership invalid');
 
-      const { data: prevDeal } = await supabase
+      // Fail closed: if the pre-read fails the guard rails below would be
+      // skipped (won-deal protection, optimistic lock), allowing destructive
+      // transitions on stale assumptions.
+      const { data: prevDeal, error: prevDealError } = await supabase
         .from('sales_pipeline')
-        .select('stage, customer_id, car_id, updated_at')
+        .select('stage, closed_date, customer_id, car_id, updated_at')
         .eq('id', id)
+        .eq('dealership_id', dealershipId)
         .is('deleted_at', null)
         .single();
 
-      const lockUpdatedAt = passedUpdatedAt || prevDeal?.updated_at;
+      if (prevDealError || !prevDeal) {
+        throw new Error('Oportunitatea nu a fost găsită sau nu mai este disponibilă.');
+      }
 
-      // Block moving a won deal back if it has a linked sale or signed contract
-      if (prevDeal?.stage === 'castigat' && stage !== 'castigat' && stage !== 'pierdut') {
+      const lockUpdatedAt = passedUpdatedAt || prevDeal.updated_at;
+
+      // Block moving a won deal AWAY if it has a linked sale or signed
+      // contract. This includes castigat → pierdut, which would otherwise
+      // orphan the sale + contract on a "lost" lead.
+      if (prevDeal.stage === 'castigat' && stage !== 'castigat') {
         const { data: linkedSale } = await supabase
           .from('sales')
           .select('id')
@@ -340,7 +360,7 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
 
         if (linkedSale) {
           throw new Error(
-            'Această oportunitate are o vânzare înregistrată. Ștergeți vânzarea înainte de a muta deal-ul înapoi.'
+            'Această oportunitate are o vânzare înregistrată. Ștergeți vânzarea înainte de a schimba etapa.'
           );
         }
 
@@ -361,7 +381,7 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
 
           if (signedContract) {
             throw new Error(
-              'Această oportunitate are un contract semnat. Anulați contractul înainte de a muta deal-ul înapoi.'
+              'Această oportunitate are un contract semnat. Anulați contractul înainte de a schimba etapa.'
             );
           }
         }
@@ -369,6 +389,7 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
 
       const stageInfo = PIPELINE_STAGES.find((s) => s.value === stage);
       const isClosed = stage === 'castigat' || stage === 'pierdut';
+      const wasClosed = prevDeal.stage === 'castigat' || prevDeal.stage === 'pierdut';
 
       const updateData: Record<string, unknown> = {
         stage,
@@ -376,13 +397,20 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
         stage_changed_at: new Date().toISOString(),
       };
 
-      if (isClosed) {
+      if (isClosed && !wasClosed) {
+        // First close: stamp today as closed_date.
         updateData.closed_date = new Date().toISOString().split('T')[0];
-      } else {
+      } else if (!isClosed && wasClosed) {
+        // Reopened: clear closed_date and loss_reason if leaving 'pierdut'.
         updateData.closed_date = null;
-        if (prevDeal?.stage === 'pierdut') {
+        if (prevDeal.stage === 'pierdut') {
           updateData.loss_reason = null;
         }
+      }
+      // closed → closed (castigat ↔ pierdut): keep existing closed_date.
+      // Clear loss_reason on castigat to avoid stale text.
+      if (stage === 'castigat' && prevDeal.stage === 'pierdut') {
+        updateData.loss_reason = null;
       }
 
       let query = supabase
@@ -503,7 +531,7 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
         .select('id')
         .maybeSingle();
 
-      if (error) throw error;
+      if (error) throw new Error(translateDbError(error.message));
       if (!data) throw new Error('Oportunitatea nu a fost găsită sau a fost deja ștearsă.');
       return {
         id,
