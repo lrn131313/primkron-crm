@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
-import { useAuth } from './useAuth';
 import { queryKeys } from '@/lib/queryKeys';
+import { useAuth } from './useAuth';
 
 // --- Label maps ---
 
@@ -195,13 +195,9 @@ export function useCommunicationLogs(
           description: `Comunicare ${dirLabel.toLowerCase()} (${channelLabel})${newLog.subject ? `: ${newLog.subject}` : ''}`,
         });
         queryClient.invalidateQueries({ queryKey: ['customer-activity-log', customerId] });
-
-        // Lead status forward-only: new → contacted
-        await supabase
-          .from('customers')
-          .update({ lead_status: 'contacted' })
-          .eq('id', customerId)
-          .eq('lead_status', 'new');
+        // DB trigger `trg_auto_advance_lead_on_communication` advances
+        // lead_status 'nou' → 'activ' atomically — refetch the customer to
+        // pick up the change.
         queryClient.invalidateQueries({ queryKey: ['customer'] });
       }
     },

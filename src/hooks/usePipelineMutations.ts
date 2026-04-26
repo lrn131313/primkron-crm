@@ -93,14 +93,6 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
           };
         }
       );
-      // Lead status forward-only: new/contacted → interested
-      if (data.customer_id) {
-        await supabase
-          .from('customers')
-          .update({ lead_status: 'interested' })
-          .eq('id', data.customer_id)
-          .in('lead_status', ['new', 'contacted']);
-      }
       // INV-9: logActivity BEFORE invalidate so the activity feed refetch
       // includes the new entry on the next cycle.
       if (profile) {
