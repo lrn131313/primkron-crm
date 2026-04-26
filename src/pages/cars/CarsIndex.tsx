@@ -90,7 +90,6 @@ const CarsIndex = () => {
   const [pendingStatusChange, setPendingStatusChange] = useState<{
     carId: string;
     newStatus: string;
-    wasReserved: boolean;
   } | null>(null);
   const [activeServiceOrderId, setActiveServiceOrderId] = useState<string | null>(null);
 
@@ -219,7 +218,7 @@ const CarsIndex = () => {
       try {
         const contractCount = await checkSoldContracts(carId, profile?.dealership_id || '');
         setSoldContractCount(contractCount);
-        setPendingStatusChange({ carId, newStatus: status, wasReserved: false });
+        setPendingStatusChange({ carId, newStatus: status });
         setSoldDialogOpen(true);
         return;
       } catch {
@@ -233,11 +232,7 @@ const CarsIndex = () => {
         const serviceOrderId = await checkIncidentServiceOrder(carId);
         if (serviceOrderId) {
           setActiveServiceOrderId(serviceOrderId);
-          setPendingStatusChange({
-            carId,
-            newStatus: status,
-            wasReserved: car.status === 'reserved',
-          });
+          setPendingStatusChange({ carId, newStatus: status });
           setIncidentDialogOpen(true);
           return;
         }
