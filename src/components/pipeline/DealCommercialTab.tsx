@@ -1,5 +1,5 @@
-import type { UseFormReturn } from 'react-hook-form';
 import { Banknote } from 'lucide-react';
+import type { UseFormReturn } from 'react-hook-form';
 
 import { DatePicker } from '@/components/ui/date-picker';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
-import { type DealFormValues } from '@/hooks/useDealForm';
+import type { DealFormValues } from '@/hooks/useDealForm';
 import { DEAL_PRIORITIES, LEAD_SOURCES } from '@/hooks/usePipeline';
 
 interface DealCommercialTabProps {
@@ -39,7 +39,7 @@ export const DealCommercialTab = ({ form }: DealCommercialTabProps) => {
                 value={field.value || 'none'}
               >
                 <FormControl>
-                  <SelectTrigger className="h-9 text-sm">
+                  <SelectTrigger className="h-8 text-sm">
                     <SelectValue placeholder="Sursă" />
                   </SelectTrigger>
                 </FormControl>
@@ -65,7 +65,7 @@ export const DealCommercialTab = ({ form }: DealCommercialTabProps) => {
               <FormLabel className="text-sm">Prioritate</FormLabel>
               <Select onValueChange={field.onChange} value={field.value || 'medium'}>
                 <FormControl>
-                  <SelectTrigger className="h-9 text-sm">
+                  <SelectTrigger className="h-8 text-sm">
                     <SelectValue placeholder="Prioritate" />
                   </SelectTrigger>
                 </FormControl>
@@ -95,7 +95,7 @@ export const DealCommercialTab = ({ form }: DealCommercialTabProps) => {
                   {...field}
                   value={field.value ?? ''}
                   onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : null)}
-                  className="h-9 text-sm"
+                  className="h-8 text-sm"
                 />
               </FormControl>
               <FormMessage />

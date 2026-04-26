@@ -1,4 +1,4 @@
-import { Calendar, Car, Euro, ExternalLink, Info, Target, User } from 'lucide-react';
+import { Car, Euro, ExternalLink, Info, Target, User } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { FieldGrid } from '@/components/customers/FieldGrid';
 import { PipelineStageBadge } from '@/components/pipeline/PipelineStageBadge';
@@ -49,6 +49,7 @@ export function DealInfoTab({
         <FieldGrid
           bare
           title="Date lead"
+          icon={Info}
           fields={[
             { label: 'Etapă', value: deal.stage || '—' },
             { label: 'Sursă', value: sourceLabel },
@@ -65,7 +66,12 @@ export function DealInfoTab({
           bare
           title="Client"
           fields={[
-            { label: 'Nume', value: getCustomerName(deal) },
+            {
+              label: 'Nume',
+              value: getCustomerName(deal),
+              href: deal.customer ? `/clienti/${deal.customer.id}` : undefined,
+              hrefTarget: '_blank',
+            },
             {
               label: 'Tip',
               value:
@@ -82,7 +88,12 @@ export function DealInfoTab({
           bare
           title="Mașină"
           fields={[
-            { label: 'Model', value: getCarLabel(deal) },
+            {
+              label: 'Model',
+              value: getCarLabel(deal),
+              href: deal.car ? `/masini/${deal.car.id}` : undefined,
+              hrefTarget: '_blank',
+            },
             { label: 'Preț listă', value: deal.car ? formatCurrency(deal.car.list_price) : '—' },
           ]}
         />
@@ -195,16 +206,6 @@ export function DealInfoTab({
             </div>
           </div>
         </div>
-
-        {deal.notes && (
-          <div className="rounded-xl border border-border bg-card p-5 space-y-2">
-            <div className="flex items-center gap-2">
-              <Calendar className="h-4 w-4 text-primary" />
-              <h3 className="text-sm font-semibold">Notă inițială</h3>
-            </div>
-            <p className="text-sm text-muted-foreground whitespace-pre-line">{deal.notes}</p>
-          </div>
-        )}
       </div>
     </div>
   );

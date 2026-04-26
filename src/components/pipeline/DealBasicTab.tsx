@@ -3,8 +3,7 @@ import type { UseFormReturn } from 'react-hook-form';
 
 import { CarCombobox } from '@/components/cars/CarCombobox';
 import { CustomerCombobox } from '@/components/customers/CustomerCombobox';
-import { FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { FormControl } from '@/components/ui/form';
+import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import {
   Select,
   SelectContent,
@@ -12,10 +11,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { type TeamMember } from '@/hooks/useTeamMembers';
-import { PIPELINE_STAGES } from '@/hooks/usePipeline';
-import { type DealFormValues } from '@/hooks/useDealForm';
+import type { DealFormValues } from '@/hooks/useDealForm';
 import type { PipelineDeal } from '@/hooks/usePipeline';
+import { PIPELINE_STAGES } from '@/hooks/usePipeline';
+import type { TeamMember } from '@/hooks/useTeamMembers';
 
 interface DealBasicTabProps {
   form: UseFormReturn<DealFormValues>;
@@ -77,7 +76,7 @@ export const DealBasicTab = ({
               <FormLabel className="text-sm">Agent *</FormLabel>
               <Select onValueChange={field.onChange} value={field.value}>
                 <FormControl>
-                  <SelectTrigger className="h-9 text-sm">
+                  <SelectTrigger className="h-8 text-sm">
                     <SelectValue placeholder="Agent" />
                   </SelectTrigger>
                 </FormControl>
@@ -104,7 +103,7 @@ export const DealBasicTab = ({
               <FormLabel className="text-sm">Stage *</FormLabel>
               <Select onValueChange={field.onChange} value={field.value}>
                 <FormControl>
-                  <SelectTrigger className="h-9 text-sm">
+                  <SelectTrigger className="h-8 text-sm">
                     <SelectValue placeholder="Stage" />
                   </SelectTrigger>
                 </FormControl>

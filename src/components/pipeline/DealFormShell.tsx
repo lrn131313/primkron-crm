@@ -1,5 +1,5 @@
-import { type ReactNode } from 'react';
 import { ArrowLeft, Loader2, Save, X } from 'lucide-react';
+import type { ReactNode } from 'react';
 
 import {
   AlertDialog,
@@ -77,7 +77,6 @@ export const DealFormShell = ({
           <form
             onSubmit={(event) => {
               event.preventDefault();
-              onSubmit();
             }}
             className="flex flex-col gap-5"
           >
@@ -103,13 +102,13 @@ export const DealFormShell = ({
                   <span className="hidden sm:inline">Anulează</span>
                 </Button>
                 {deal && !isLastTab && (
-                  <Button type="submit" size="sm" disabled={isSubmitting}>
+                  <Button type="button" size="sm" onClick={onSubmit} disabled={isSubmitting}>
                     <Save className="h-4 w-4 mr-2" />
                     {isSubmitting ? 'Se salvează...' : 'Salvează'}
                   </Button>
                 )}
                 {isLastTab ? (
-                  <Button type="submit" size="sm" disabled={isSubmitting}>
+                  <Button type="button" size="sm" onClick={onSubmit} disabled={isSubmitting}>
                     {isSubmitting ? (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     ) : deal ? (

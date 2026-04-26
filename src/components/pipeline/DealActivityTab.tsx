@@ -52,9 +52,11 @@ export function DealActivityTab({ entries, isLoading }: DealActivityTabProps) {
 
   return (
     <div className="rounded-xl border border-border bg-card p-5 space-y-4">
-      <div className="flex items-center gap-2">
-        <History className="h-4 w-4 text-primary" />
-        <h3 className="text-sm font-semibold">Activitate</h3>
+      <div className="flex items-center justify-between mb-4 h-8">
+        <div className="flex items-center gap-2">
+          <History className="h-4 w-4 text-primary" />
+          <h3 className="text-sm font-semibold">Activitate</h3>
+        </div>
       </div>
 
       {isLoading ? (

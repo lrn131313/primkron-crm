@@ -1,4 +1,4 @@
-import { Check, ChevronDown, Copy, ExternalLink } from 'lucide-react';
+import { Check, ChevronDown, Copy, ExternalLink, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -17,6 +17,8 @@ export interface FieldDef {
 
 interface FieldGridProps {
   title: string;
+  /** Optional icon rendered before the title (matches the tab's icon for visual consistency) */
+  icon?: LucideIcon;
   fields: FieldDef[];
   collapsible?: boolean;
   defaultExpanded?: boolean;
@@ -29,6 +31,7 @@ interface FieldGridProps {
 
 export const FieldGrid = ({
   title,
+  icon: Icon,
   fields,
   collapsible = false,
   defaultExpanded = false,
@@ -94,6 +97,7 @@ export const FieldGrid = ({
           collapsible ? 'cursor-pointer' : 'cursor-default'
         )}
       >
+        {Icon && <Icon className="h-3.5 w-3.5 text-primary shrink-0" />}
         <span className="text-xs font-bold uppercase tracking-wide text-foreground/80">
           {title}
         </span>

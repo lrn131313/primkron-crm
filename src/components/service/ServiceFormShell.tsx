@@ -57,7 +57,7 @@ export function ServiceFormShell({
   const isLastTab = activeTab === SERVICE_FORM_TABS[SERVICE_FORM_TABS.length - 1];
 
   const formBody = (
-    <form onSubmit={onFormSubmit} className="flex flex-col gap-5">
+    <form onSubmit={(event) => event.preventDefault()} className="flex flex-col gap-5">
       {children}
 
       <div className="flex justify-between">
@@ -74,13 +74,25 @@ export function ServiceFormShell({
             <span className="hidden sm:inline">Anulează</span>
           </Button>
           {isEditMode && !isLastTab && (
-            <Button type="submit" variant="default" size="sm" disabled={isSubmitting || !canSubmit}>
+            <Button
+              type="button"
+              variant="default"
+              size="sm"
+              onClick={onFormSubmit}
+              disabled={isSubmitting || !canSubmit}
+            >
               <Save className="h-4 w-4 mr-2" />
               {isSubmitting ? 'Se salvează...' : 'Actualizează'}
             </Button>
           )}
           {isLastTab ? (
-            <Button key="submit-btn" type="submit" size="sm" disabled={isSubmitting || !canSubmit}>
+            <Button
+              key="submit-btn"
+              type="button"
+              size="sm"
+              onClick={onFormSubmit}
+              disabled={isSubmitting || !canSubmit}
+            >
               {isSubmitting ? 'Se salvează...' : isEditMode ? 'Salvează' : 'Adaugă Comandă'}
             </Button>
           ) : (

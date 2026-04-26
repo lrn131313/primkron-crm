@@ -1,6 +1,5 @@
 import {
   Car,
-  ClipboardList,
   ExternalLink,
   History,
   Info,
@@ -32,10 +31,7 @@ const statusTriggerColors: Record<string, string> = {
 interface UseDealDetailPageHeaderInput {
   deal: PipelineDeal | null | undefined;
   notesCount: number;
-  activeTasksCount: number;
-  overdueTasksCount: number;
   stageTransitionsCount: number;
-  onAddTaskClick: () => void;
   onViewCustomerClick: () => void;
   onViewCarClick: () => void;
   onDeleteClick: () => void;
@@ -52,10 +48,7 @@ interface DealDetailPageHeaderResult {
 export function useDealDetailPageHeader({
   deal,
   notesCount,
-  activeTasksCount,
-  overdueTasksCount,
   stageTransitionsCount,
-  onAddTaskClick,
   onViewCustomerClick,
   onViewCarClick,
   onDeleteClick,
@@ -76,20 +69,6 @@ export function useDealDetailPageHeader({
         },
       ],
     },
-    {
-      key: 'interactiuni',
-      label: 'Interacțiuni',
-      items: [
-        {
-          id: 'sarcini',
-          label: 'Sarcini',
-          Icon: ClipboardList,
-          count: activeTasksCount || undefined,
-          alertCount: overdueTasksCount || undefined,
-        },
-        ...(deal?.customer_id ? [{ id: 'comunicare', label: 'Comunicare', Icon: Phone }] : []),
-      ],
-    },
   ];
 
   const statusOptions: StatusOption[] = PIPELINE_STAGES.map((stage) => ({
@@ -99,11 +78,6 @@ export function useDealDetailPageHeader({
   }));
 
   const secondaryActions: HeaderAction[] = [
-    {
-      label: 'Adaugă Sarcină',
-      icon: ClipboardList,
-      onClick: onAddTaskClick,
-    },
     ...(deal?.customer
       ? [
           {

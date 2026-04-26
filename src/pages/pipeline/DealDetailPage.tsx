@@ -1,8 +1,7 @@
-import { CalendarClock, Euro, MessageSquare, Pencil, Percent, Timer } from 'lucide-react';
+import { CalendarClock, Euro, Pencil, Percent, Timer } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { CustomerCommunicationTab } from '@/components/customers/CustomerCommunicationTab';
 import {
   DetailPageHeader,
   DetailPageLayout,
@@ -13,8 +12,6 @@ import { DealActivityTab } from '@/components/pipeline/DealActivityTab';
 import { DealInfoTab } from '@/components/pipeline/DealInfoTab';
 import { DealJourneyTab } from '@/components/pipeline/DealJourneyTab';
 import { DealNotesDetailTab } from '@/components/pipeline/DealNotesDetailTab';
-import { DealTasksDetailTab } from '@/components/pipeline/DealTasksDetailTab';
-import { TaskFormDialog, type TaskFormValues } from '@/components/tasks/TaskFormDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -32,11 +29,9 @@ import { useDealNotes } from '@/hooks/useDealNotes';
 import { useDealStageHistory } from '@/hooks/useDealStageHistory';
 import { usePipeline } from '@/hooks/usePipeline';
 import { usePipelineMutations } from '@/hooks/usePipelineMutations';
-import { useTasks } from '@/hooks/useTasks';
 import { useDealDetailPageHeader } from './useDealDetailPageHeader';
 
-const VALID_TABS = ['info', 'note', 'activitate', 'parcurs', 'sarcini', 'comunicare'];
-const EMPTY_UUID = '00000000-0000-0000-0000-000000000000';
+const VALID_TABS = ['info', 'note', 'activitate', 'parcurs'];
 
 function formatCurrency(value: number | null | undefined) {
   if (value == null) return '—';
@@ -53,7 +48,6 @@ const DealDetailPage = () => {
   const { activeTab, changeTab } = useDetailPageTabs({ validTabs: VALID_TABS });
 
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-  const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
 
   const { profile } = useAuth();
   const { deals, isLoading } = usePipeline({ showClosed: true });
@@ -68,39 +62,19 @@ const DealDetailPage = () => {
     id || null
   );
 
-  const {
-    tasks: dealTasks,
-    isLoading: tasksLoading,
-    addTask,
-    completeTask,
-  } = useTasks({
-    customerId: deal?.customer_id || EMPTY_UUID,
-    carId: deal?.car_id || undefined,
-  });
-
-  const {
-    activeTasks,
-    overdueTasksCount,
-    notesCount,
-    stageTransitionsCount,
-    weightedValue,
-    daysInStage,
-    isFollowUpOverdue,
-  } = useDealDetailsStats({
-    deal,
-    notes: dealNotes,
-    tasks: deal ? dealTasks : [],
-    stageHistory,
-  });
+  const { notesCount, stageTransitionsCount, weightedValue, daysInStage, isFollowUpOverdue } =
+    useDealDetailsStats({
+      deal,
+      notes: dealNotes,
+      tasks: [],
+      stageHistory,
+    });
 
   const { sidebarSections, statusOptions, secondaryActions, extraControls, headerIdentity } =
     useDealDetailPageHeader({
       deal,
       notesCount,
-      activeTasksCount: activeTasks.length,
-      overdueTasksCount,
       stageTransitionsCount,
-      onAddTaskClick: () => setIsTaskFormOpen(true),
       onViewCustomerClick: () => {
         if (deal?.customer) navigate(`/clienti/${deal.customer.id}`);
       },
@@ -118,31 +92,6 @@ const DealDetailPage = () => {
       navigate('/pipeline');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Eroare la ștergerea lead-ului');
-    }
-  };
-
-  const handleTaskFormSubmit = async (data: TaskFormValues) => {
-    if (!deal) return;
-    const assignees = Array.isArray(data.assigned_to) ? data.assigned_to : [data.assigned_to];
-
-    try {
-      await addTask.mutateAsync({
-        title: data.title,
-        description: data.description || null,
-        task_type: data.task_type,
-        priority: data.priority,
-        status: data.status || 'pending',
-        assignee_ids: assignees,
-        due_date: data.due_date?.toISOString() || null,
-        related_customer_id: deal.customer_id,
-        related_car_id: deal.car_id,
-        recurrence_type: data.recurrence_type || 'none',
-        recurrence_interval: data.recurrence_interval || 1,
-        recurrence_end_date: data.recurrence_end_date?.toISOString() || null,
-      });
-      setIsTaskFormOpen(false);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Nu s-a putut crea sarcina.');
     }
   };
 
@@ -178,66 +127,6 @@ const DealDetailPage = () => {
             iconColor: isFollowUpOverdue ? kpiColors.red.text : kpiColors.amber.text,
           },
         ],
-        note: [
-          {
-            label: 'Note',
-            value: String(notesCount),
-            icon: MessageSquare,
-            iconBg: kpiColors.blue.bg,
-            iconColor: kpiColors.blue.text,
-          },
-          {
-            label: 'Sarcini active',
-            value: String(activeTasks.length),
-            icon: Timer,
-            iconBg: kpiColors.amber.bg,
-            iconColor: kpiColors.amber.text,
-          },
-          {
-            label: 'Valoare',
-            value: formatCurrency(deal.expected_price),
-            icon: Euro,
-            iconBg: kpiColors.emerald.bg,
-            iconColor: kpiColors.emerald.text,
-          },
-          {
-            label: 'Probabilitate',
-            value: `${deal.probability_percentage ?? 0}%`,
-            icon: Percent,
-            iconBg: kpiColors.purple.bg,
-            iconColor: kpiColors.purple.text,
-          },
-        ],
-        sarcini: [
-          {
-            label: 'Sarcini active',
-            value: String(activeTasks.length),
-            icon: Timer,
-            iconBg: kpiColors.amber.bg,
-            iconColor: kpiColors.amber.text,
-          },
-          {
-            label: 'Întârziate',
-            value: String(overdueTasksCount),
-            icon: CalendarClock,
-            iconBg: overdueTasksCount > 0 ? kpiColors.red.bg : kpiColors.green.bg,
-            iconColor: overdueTasksCount > 0 ? kpiColors.red.text : kpiColors.green.text,
-          },
-          {
-            label: 'Note',
-            value: String(notesCount),
-            icon: MessageSquare,
-            iconBg: kpiColors.blue.bg,
-            iconColor: kpiColors.blue.text,
-          },
-          {
-            label: 'Timp în etapă',
-            value: daysInStage == null ? '—' : `${daysInStage} zile`,
-            icon: Timer,
-            iconBg: kpiColors.purple.bg,
-            iconColor: kpiColors.purple.text,
-          },
-        ],
       }
     : {};
 
@@ -261,21 +150,6 @@ const DealDetailPage = () => {
         {
           id: 'note',
           content: <DealNotesDetailTab dealId={deal.id} />,
-        },
-        {
-          id: 'sarcini',
-          content: (
-            <DealTasksDetailTab
-              tasks={dealTasks}
-              isLoading={tasksLoading}
-              onAddTask={() => setIsTaskFormOpen(true)}
-              onCompleteTask={(taskId) => completeTask.mutate(taskId)}
-            />
-          ),
-        },
-        {
-          id: 'comunicare',
-          content: <CustomerCommunicationTab customerId={deal.customer_id} />,
         },
         {
           id: 'activitate',
@@ -346,15 +220,6 @@ const DealDetailPage = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      <TaskFormDialog
-        open={isTaskFormOpen}
-        onOpenChange={setIsTaskFormOpen}
-        onSubmit={handleTaskFormSubmit}
-        isSubmitting={addTask.isPending}
-        fixedCustomerId={deal?.customer_id}
-        fixedCarId={deal?.car_id}
-      />
     </>
   );
 };
