@@ -76,7 +76,7 @@ export const EVENT_LABELS: Record<CalendarEventType, string> = {
   test_drive: 'Test Drive',
   service: 'Service',
   sale: 'Vânzare',
-  task: 'Task',
+  task: 'Sarcină',
 };
 
 function getCustomerName(

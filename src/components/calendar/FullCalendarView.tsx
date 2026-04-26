@@ -693,7 +693,7 @@ export function FullCalendarView({
               <Button
                 variant="outline"
                 size="sm"
-                className="gap-1 text-[11px] w-fit mt-1 h-7"
+                className="gap-1 text-sm w-fit mt-1 h-8"
                 onClick={() => goToDay(selectedDay)}
               >
                 Vezi ziua
@@ -733,9 +733,7 @@ export function FullCalendarView({
                             className="text-[10px] font-bold uppercase tracking-wide"
                             style={{ color: hexColor }}
                           >
-                            {eventType === 'task' && event.taskSubType
-                              ? TASK_SUBTYPE_LABELS[event.taskSubType]
-                              : EVENT_LABELS[eventType]}
+                            {EVENT_LABELS[eventType]}
                           </span>
                         </div>
                         <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
