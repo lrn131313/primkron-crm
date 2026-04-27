@@ -1800,15 +1800,21 @@ export const usePipelineForecast = () => {
     const totalWeightedValue = stageMetrics.reduce((s, m) => s + m.weightedValue, 0);
 
     // --- Stage-to-stage conversion rates ---
+    // Exit-based metric: of all deals that LEFT stage X (regardless of destination),
+    // what fraction moved to stage Y? This is operational ("how productively did
+    // we move deals out of this stage?") rather than the classic funnel metric
+    // ("what % of deals that ENTERED stage X eventually advanced?"). Distinct
+    // because it does not pre-seed current stage occupancy — only counts
+    // observed transitions.
     const transitionCounts = new Map<string, number>();
-    const stageEntryCounts = new Map<string, number>();
+    const stageExitCounts = new Map<string, number>();
 
     transitions.forEach((t) => {
       const meta = t.metadata;
       if (!meta?.old_stage || !meta?.new_stage) return;
       const key = `${meta.old_stage}→${meta.new_stage}`;
       transitionCounts.set(key, (transitionCounts.get(key) || 0) + 1);
-      stageEntryCounts.set(meta.old_stage, (stageEntryCounts.get(meta.old_stage) || 0) + 1);
+      stageExitCounts.set(meta.old_stage, (stageExitCounts.get(meta.old_stage) || 0) + 1);
     });
 
     const conversions: StageConversion[] = [];
@@ -1817,7 +1823,7 @@ export const usePipelineForecast = () => {
       const to = ACTIVE_STAGES[i + 1];
       const key = `${from}→${to}`;
       const count = transitionCounts.get(key) || 0;
-      const total = stageEntryCounts.get(from) || 0;
+      const total = stageExitCounts.get(from) || 0;
       conversions.push({
         fromStage: from,
         fromLabel: stageLabel(from),
@@ -1834,7 +1840,7 @@ export const usePipelineForecast = () => {
       const wonKey = `${stage}→castigat`;
       const wonCount = transitionCounts.get(wonKey) || 0;
       if (wonCount > 0) {
-        const total = stageEntryCounts.get(stage) || 0;
+        const total = stageExitCounts.get(stage) || 0;
         conversions.push({
           fromStage: stage,
           fromLabel: stageLabel(stage),
