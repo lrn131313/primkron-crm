@@ -8,6 +8,7 @@ import {
   GitBranchPlus,
   Globe,
   Key,
+  Link2,
   MapPin,
   Palette,
   Receipt,
@@ -68,6 +69,12 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'Securitate Org.', path: '/setari/securitate-org', icon: Shield, ownerOnly: true },
       { label: 'Obiective', path: '/setari/obiective', icon: Target, ownerOnly: true },
       { label: 'Pipeline', path: '/setari/pipeline', icon: GitBranchPlus, ownerOnly: true },
+      {
+        label: 'Linkuri partajate',
+        path: '/setari/linkuri-partajate',
+        icon: Link2,
+        ownerOnly: true,
+      },
     ],
   },
   {
