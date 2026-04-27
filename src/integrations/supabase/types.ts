@@ -7,6 +7,11 @@ export type Json =
   | Json[]
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.1"
+  }
   public: {
     Tables: {
       activity_log: {
@@ -7156,11 +7161,12 @@ export type Database = {
       no_show_test_drive: { Args: { p_test_drive_id: string }; Returns: Json }
       normalize_phone: { Args: { p: string }; Returns: string }
       notify_overdue_tasks: { Args: never; Returns: undefined }
-      pipeline_apply_stage_transition: {
+      pipeline_update_deal: {
         Args: {
           p_deal_id: string
           p_expected_updated_at?: string
-          p_new_stage: string
+          p_new_stage?: string
+          p_patch?: Json
         }
         Returns: {
           car_id: string
@@ -7705,4 +7711,3 @@ export const Constants = {
     },
   },
 } as const
-

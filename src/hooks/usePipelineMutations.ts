@@ -7,6 +7,7 @@ import {
   type PipelineDeal,
 } from '@/hooks/usePipeline';
 import { supabase } from '@/integrations/supabase/client';
+import type { Json } from '@/integrations/supabase/types';
 import {
   type DualShapeContext,
   mergeServerRow,
@@ -19,16 +20,71 @@ import {
 import { queryKeys } from '@/lib/queryKeys';
 import { translateDbError } from '@/lib/translateDbError';
 
-// F4: activity logging is owned by the `pipeline_activity_log` trigger
-// (migration 20260427220000) — INSERT/UPDATE on sales_pipeline auto-writes
-// the activity_log row. The hook just invalidates the activity-log feed
-// caches after each mutation so the UI refetches the new entry.
+// Server-side ownership map:
+//   - Insert (addDeal):  RLS-gated INSERT. The pipeline_activity_log trigger
+//     auto-writes the deal_created entry; no client-side log call.
+//   - Update / stage transition: routed through the consolidated RPC
+//     `pipeline_update_deal` (migration 20260427232000). The RPC owns the
+//     dealership gate (INV-54), optimistic-lock check, stage state machine
+//     (probability/closed_date/stage_changed_at/loss_reason), and atomic
+//     UPDATE inside a single transaction. There is exactly one place where
+//     stage rules live — the RPC. The hook only orchestrates optimistic
+//     cache updates and invalidations.
+//   - Soft delete (deleteDeal): RLS-gated UPDATE deleted_at. The activity
+//     trigger logs deal_deleted automatically.
+
+// Whitelisted columns the RPC accepts in p_patch. Anything else is silently
+// dropped — keeps the wire payload small and prevents accidentally sending
+// joined relation data ({customer:{...}}) the RPC can't decode.
+const PATCHABLE_COLUMNS = [
+  'deal_name',
+  'customer_id',
+  'car_id',
+  'expected_price',
+  'probability_percentage',
+  'assigned_to',
+  'notes',
+  'loss_reason',
+  'source',
+  'priority',
+  'follow_up_date',
+  'branch_id',
+] as const;
+
+const buildPatch = (input: Record<string, unknown>): Record<string, unknown> => {
+  const patch: Record<string, unknown> = {};
+  for (const key of PATCHABLE_COLUMNS) {
+    if (key in input) {
+      patch[key] = input[key];
+    }
+  }
+  return patch;
+};
 
 export const usePipelineMutations = (dealershipId: string | undefined) => {
   const queryClient = useQueryClient();
 
   const flatKey = [...queryKeys.pipeline, dealershipId];
   const paginatedKey = [...queryKeys.pipeline, 'paginated', dealershipId];
+
+  const invalidateRelated = (deal: {
+    id: string;
+    car_id?: string | null;
+    customer_id?: string | null;
+  }) => {
+    queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
+    queryClient.invalidateQueries({ queryKey: queryKeys.customers });
+    queryClient.invalidateQueries({ queryKey: queryKeys.dealActivityLog(deal.id) });
+    queryClient.invalidateQueries({ queryKey: queryKeys.dealStageHistory(deal.id) });
+    if (deal.car_id) {
+      queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(deal.car_id) });
+    }
+    if (deal.customer_id) {
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.customerActivityLog(deal.customer_id),
+      });
+    }
+  };
 
   const addDealMutation = useMutation({
     mutationFn: async (dealData: DealFormData) => {
@@ -59,17 +115,7 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
         paginatedKey,
         row: data,
       });
-      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
-      queryClient.invalidateQueries({ queryKey: queryKeys.customers });
-      queryClient.invalidateQueries({ queryKey: queryKeys.dealActivityLog(data.id) });
-      if (data.car_id) {
-        queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(data.car_id) });
-      }
-      if (data.customer_id) {
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.customerActivityLog(data.customer_id),
-        });
-      }
+      invalidateRelated(data);
       toast.success('Oportunitatea a fost creată cu succes.');
     },
     onError: (error: Error) => {
@@ -81,108 +127,74 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
     mutationFn: async ({
       id,
       updated_at: passedUpdatedAt,
-      ...dealData
+      stage,
+      ...rest
     }: DealFormData & { id: string; updated_at?: string | null }) => {
       if (!dealershipId) throw new Error('Dealership invalid');
 
-      // Fetch current deal for stage transition logic + optimistic locking.
-      // Fail closed on read error: a missing/unauthorized row must not let the
-      // update proceed without the optimistic lock and stage-transition guard.
-      const { data: currentDeal, error: currentDealError } = await supabase
-        .from('sales_pipeline')
-        .select('stage, closed_date, updated_at')
-        .eq('id', id)
-        .eq('dealership_id', dealershipId)
-        .is('deleted_at', null)
-        .single();
+      // Wire payload: whitelisted patch columns + optional stage. The RPC
+      // detects whether stage changes vs current and runs the state machine
+      // accordingly — no JS-side fetch-then-compare round trip.
+      const patch = buildPatch(rest as Record<string, unknown>);
 
-      if (currentDealError || !currentDeal) {
-        throw new Error('Oportunitatea nu a fost găsită sau nu mai este disponibilă.');
-      }
+      const { data, error } = await supabase.rpc('pipeline_update_deal', {
+        p_deal_id: id,
+        p_patch: patch as Json,
+        p_new_stage: stage ?? undefined,
+        p_expected_updated_at: passedUpdatedAt ?? undefined,
+      });
 
-      const lockUpdatedAt = passedUpdatedAt || currentDeal.updated_at;
+      if (error) throw new Error(error.message || 'Nu s-a putut actualiza oportunitatea.');
 
-      // Apply stage transition logic only when the stage actually changes:
-      // a pure-probability edit must not snap probability back to the stage
-      // default, and castigat ↔ pierdut transitions must preserve the
-      // original closed_date (the deal was already closed).
-      if (dealData.stage && currentDeal.stage !== dealData.stage) {
-        const stageInfo = PIPELINE_STAGES.find((s) => s.value === dealData.stage);
-        const isClosed = dealData.stage === 'castigat' || dealData.stage === 'pierdut';
-        const wasClosed = currentDeal.stage === 'castigat' || currentDeal.stage === 'pierdut';
+      const row = data?.[0];
+      if (!row) throw new Error('Oportunitatea nu a fost găsită sau nu mai este disponibilă.');
 
-        dealData.probability_percentage = stageInfo?.probability ?? dealData.probability_percentage;
-
-        const updatePayload = dealData as Record<string, unknown>;
-        updatePayload.stage_changed_at = new Date().toISOString();
-
-        if (isClosed && !wasClosed) {
-          updatePayload.closed_date = new Date().toISOString().split('T')[0];
-        } else if (!isClosed && wasClosed) {
-          updatePayload.closed_date = null;
-        }
-        // closed → closed (castigat ↔ pierdut): keep existing closed_date
-      }
-
-      let query = supabase
-        .from('sales_pipeline')
-        .update(dealData)
-        .eq('id', id)
-        .eq('dealership_id', dealershipId)
-        .is('deleted_at', null);
-
-      if (lockUpdatedAt) {
-        query = query.eq('updated_at', lockUpdatedAt);
-      }
-
-      const { data, error } = await query.select(PIPELINE_DEAL_SELECT).single<PipelineDeal>();
-
-      if (error) {
-        if (error.code === 'PGRST116') {
-          throw new Error(
-            'Oportunitatea a fost modificată de altcineva. Te rugăm să reîncarci pagina.'
-          );
-        }
-        throw new Error(translateDbError(error.message));
-      }
-      return data;
+      return row;
     },
-    onMutate: async ({ id, ...updates }): Promise<DualShapeContext<PipelineDeal>> => {
+    onMutate: async ({ id, stage, ...rest }): Promise<DualShapeContext<PipelineDeal>> => {
       if (!dealershipId) {
         return { prevRows: [], prevPages: [] };
       }
-      // Strip non-row keys (e.g. updated_at lock) from the optimistic patch.
-      const { updated_at: _strip, ...rowUpdates } = updates as Record<string, unknown>;
+      // Strip the optimistic-lock token before applying to cache. When the
+      // form changes stage, snap probability to the stage default to match
+      // what the RPC's state machine will write — avoids a UI flicker when
+      // the server response merges in.
+      const { updated_at: _strip, ...rowUpdates } = rest as Record<string, unknown>;
+      const patch: Record<string, unknown> = { ...rowUpdates };
+      if (stage !== undefined) {
+        patch.stage = stage;
+        const stageInfo = PIPELINE_STAGES.find((s) => s.value === stage);
+        if (stageInfo) {
+          patch.probability_percentage = stageInfo.probability;
+        }
+      }
       return snapshotAndPatch<PipelineDeal>(queryClient, {
         flatKey,
         paginatedKey,
         id,
-        patch: rowUpdates as Partial<PipelineDeal>,
+        patch: patch as Partial<PipelineDeal>,
       });
     },
     onSuccess: (data) => {
-      if (data) {
-        mergeServerRow<PipelineDeal>(queryClient, {
-          flatKey,
-          paginatedKey,
-          id: data.id,
-          row: data,
-        });
-      }
-      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
-      queryClient.invalidateQueries({ queryKey: queryKeys.customers });
-      if (data?.id) {
-        queryClient.invalidateQueries({ queryKey: queryKeys.dealActivityLog(data.id) });
-        queryClient.invalidateQueries({ queryKey: queryKeys.dealStageHistory(data.id) });
-      }
-      if (data?.car_id) {
-        queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(data.car_id) });
-      }
-      if (data?.customer_id) {
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.customerActivityLog(data.customer_id),
-        });
-      }
+      // RPC returns flat columns only; merge them while preserving the joined
+      // customer/car/assigned/sale rows already in cache.
+      mergeServerRow<PipelineDeal>(queryClient, {
+        flatKey,
+        paginatedKey,
+        id: data.id,
+        row: {
+          deal_name: data.deal_name,
+          stage: data.stage,
+          probability_percentage: data.probability_percentage,
+          stage_changed_at: data.stage_changed_at,
+          closed_date: data.closed_date,
+          loss_reason: data.loss_reason,
+          updated_at: data.updated_at,
+          customer_id: data.customer_id,
+          car_id: data.car_id,
+        } as Partial<PipelineDeal>,
+      });
+      invalidateRelated(data);
       toast.success('Modificările au fost salvate.');
     },
     onError: (error, _vars, context) => {
@@ -204,14 +216,11 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
     }) => {
       if (!dealershipId) throw new Error('Dealership invalid');
 
-      // F3: server-side state machine. The RPC owns the pre-read,
-      // optimistic lock, side-effect calculation (stage_changed_at,
-      // probability, closed_date, loss_reason), and atomic UPDATE. The
-      // BEFORE UPDATE trigger (migration 20260427100000) enforces the
-      // won-deal sale/contract guard automatically — error messages come
-      // back as Romanian-localized SQLSTATE exceptions we re-raise.
-      const { data, error } = await supabase.rpc('pipeline_apply_stage_transition', {
+      // Kanban drag / dropdown — same RPC as the form path with an empty
+      // patch. The state machine + won-deal guard fire identically.
+      const { data, error } = await supabase.rpc('pipeline_update_deal', {
         p_deal_id: id,
+        p_patch: {},
         p_new_stage: stage,
         p_expected_updated_at: passedUpdatedAt ?? undefined,
       });
@@ -239,9 +248,6 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
       });
     },
     onSuccess: (data) => {
-      // Merge server truth WITHOUT the joined customer/car/assigned/sale
-      // fields the cache row already has — pass only the stage-related
-      // columns so mergeServerRow's spread preserves the joins.
       mergeServerRow<PipelineDeal>(queryClient, {
         flatKey,
         paginatedKey,
@@ -255,18 +261,7 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
           updated_at: data.updated_at,
         } as Partial<PipelineDeal>,
       });
-      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
-      queryClient.invalidateQueries({ queryKey: queryKeys.customers });
-      queryClient.invalidateQueries({ queryKey: queryKeys.dealActivityLog(data.id) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.dealStageHistory(data.id) });
-      if (data.car_id) {
-        queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(data.car_id) });
-      }
-      if (data.customer_id) {
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.customerActivityLog(data.customer_id),
-        });
-      }
+      invalidateRelated(data);
     },
     onError: (error, _vars, context) => {
       const ctx = context as DualShapeContext<PipelineDeal> | undefined;
@@ -312,19 +307,11 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
       return snapshotAndRemove<PipelineDeal>(queryClient, { flatKey, paginatedKey, id });
     },
     onSuccess: (result) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
-      queryClient.invalidateQueries({ queryKey: queryKeys.customers });
-      if (result?.id) {
-        queryClient.invalidateQueries({ queryKey: queryKeys.dealActivityLog(result.id) });
-      }
-      if (result?.carId) {
-        queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(result.carId) });
-      }
-      if (result?.customerId) {
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.customerActivityLog(result.customerId),
-        });
-      }
+      invalidateRelated({
+        id: result.id,
+        car_id: result.carId,
+        customer_id: result.customerId,
+      });
       toast.success('Oportunitatea a fost eliminată.');
     },
     onError: (error, _vars, context) => {

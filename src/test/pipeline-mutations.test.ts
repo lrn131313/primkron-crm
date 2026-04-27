@@ -5,20 +5,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PipelineDeal } from '@/hooks/usePipeline';
 
 // ---------------------------------------------------------------------------
-// Supabase mock — controllable resolvers per (table, verb) covering the chain
-// kinds usePipelineMutations exercises:
-//   - sales_pipeline READ   (pre-update read for updateDeal)
-//   - sales_pipeline UPDATE (updateDeal, soft-delete)
-//   - sales_pipeline INSERT (addDeal)
-//   - rpc()                 (F3 pipeline_apply_stage_transition)
-// Per-(table,verb) queue lets a single mutationFn fire several chains in
-// sequence (read → update) without juggling a single global resolver.
+// Supabase mock — controllable resolvers per (table, verb) and per RPC name.
+// Both supports a queue (FIFO results pre-staged before the call fires) and
+// a pending slot (single resolver captured when the queue is empty so a test
+// can assert the optimistic-cache state mid-flight, then resolve later).
+//
+// usePipelineMutations exercises:
+//   - sales_pipeline INSERT  (addDeal)
+//   - sales_pipeline READ + UPDATE  (deleteDeal — pre-read for related-IDs
+//     then soft-delete UPDATE)
+//   - rpc('pipeline_update_deal')  (updateDeal + updateStage — the RPC
+//     owns the dealership gate, optimistic lock, and stage state machine).
 // ---------------------------------------------------------------------------
 type Verb = 'read' | 'update' | 'insert';
-// `error` shape is intentionally loose: the hook duck-types it as
-// `{ code, message }` but real Supabase returns PostgrestError, and we also
-// pass plain `new Error()` for non-RPC failures. A wide intersection here
-// would force every test to construct a fully-shaped error object.
 type ChainResult = {
   data: unknown;
   error: (Error & { code?: string }) | { code?: string; message?: string } | null;
@@ -26,9 +25,6 @@ type ChainResult = {
 type Resolver = (value: ChainResult) => void;
 
 interface OpState {
-  // queue: pre-staged results delivered in FIFO order.
-  // pending: captures the resolver when the queue is empty so the test can
-  // resolve later (asserting the optimistic-cache snapshot mid-flight).
   queue: ChainResult[];
   pending: Resolver | null;
   lastUpdates: Record<string, unknown> | null;
@@ -61,11 +57,34 @@ function resolvePending(table: string, verb: Verb, result: ChainResult) {
   }
 }
 
-// RPC mock: queue per-fn results so each test can stage exactly one return.
-const rpcState: Record<string, ChainResult[]> = {};
+interface RpcState {
+  queue: ChainResult[];
+  pending: Resolver | null;
+  lastArgs: Record<string, unknown> | null;
+}
+
+const rpcState: Record<string, RpcState> = {};
+
+function ensureRpc(name: string): RpcState {
+  if (!rpcState[name]) {
+    rpcState[name] = { queue: [], pending: null, lastArgs: null };
+  }
+  return rpcState[name];
+}
+
 function queueRpc(name: string, result: ChainResult) {
-  rpcState[name] ??= [];
-  rpcState[name].push(result);
+  ensureRpc(name).queue.push(result);
+}
+
+function resolvePendingRpc(name: string, result: ChainResult) {
+  const s = ensureRpc(name);
+  if (s.pending) {
+    const r = s.pending;
+    s.pending = null;
+    r(result);
+  } else {
+    s.queue.push(result);
+  }
 }
 
 function resetSupabaseMock() {
@@ -109,11 +128,16 @@ vi.mock('@/integrations/supabase/client', () => {
   return {
     supabase: {
       from: vi.fn((table: string) => makeChain(table)),
-      rpc: vi.fn((name: string) => {
-        const queue = rpcState[name] ?? [];
-        const next = queue.shift();
-        if (next) return Promise.resolve(next);
-        return Promise.resolve({ data: null, error: null } as ChainResult);
+      rpc: vi.fn((name: string, args: Record<string, unknown>) => {
+        ensureRpc(name).lastArgs = args;
+        return new Promise<ChainResult>((resolve) => {
+          const s = ensureRpc(name);
+          if (s.queue.length > 0) {
+            resolve(s.queue.shift() as ChainResult);
+            return;
+          }
+          s.pending = resolve;
+        });
       }),
       auth: {
         getSession: vi.fn().mockResolvedValue({ data: { session: null }, error: null }),
@@ -179,10 +203,6 @@ function wrapper(client: QueryClient) {
     createElement(QueryClientProvider, { client }, children);
 }
 
-// Minimal-but-valid PipelineDeal row. NOT NULL columns (id, deal_name,
-// customer_id, assigned_to, dealership_id) and joined relations are filled
-// explicitly so a schema rename forces tsc here instead of letting tests
-// drift from production reality.
 const baseRow = (overrides: Partial<Row> = {}): Row => ({
   id: 'deal-1',
   deal_name: 'BMW X5',
@@ -218,13 +238,24 @@ const baseRow = (overrides: Partial<Row> = {}): Row => ({
   ...overrides,
 });
 
-// Flat-list cache key used by `usePipeline` (filters object is empty for
-// the default no-filter call).
+// Build the flat-row response shape returned by `pipeline_update_deal` —
+// no joined relations, but with the prev_stage tag the hook surfaces.
+const rpcRow = (row: Row, overrides: Partial<Row> = {}, prevStage = row.stage) => ({
+  id: row.id,
+  deal_name: overrides.deal_name ?? row.deal_name,
+  stage: overrides.stage ?? row.stage,
+  probability_percentage: overrides.probability_percentage ?? row.probability_percentage,
+  stage_changed_at: overrides.stage_changed_at ?? row.stage_changed_at,
+  closed_date: overrides.closed_date ?? row.closed_date,
+  loss_reason: overrides.loss_reason ?? row.loss_reason,
+  updated_at: overrides.updated_at ?? row.updated_at,
+  customer_id: overrides.customer_id ?? row.customer_id,
+  car_id: overrides.car_id ?? row.car_id,
+  prev_stage: prevStage,
+});
+
 const flatListKey = [...queryKeys.pipeline, DEALERSHIP_ID, {}] as const;
 
-// Paginated cache key matching what `useServerPaginatedQuery` builds — the
-// hook iterates ALL caches under `[...queryKeys.pipeline, 'paginated', dealershipId]`,
-// so the trailing filter signature only needs to be stable within a test.
 const paginatedKey = [
   ...queryKeys.pipeline,
   'paginated',
@@ -250,15 +281,10 @@ const updateVars = (id: string, deal_name: string, stage = 'nou') => ({
 describe('usePipelineMutations.updateDeal — flat-list optimistic update', () => {
   beforeEach(resetSupabaseMock);
 
-  it('patches the flat cache IMMEDIATELY before the mutation resolves', async () => {
+  it('patches the flat cache IMMEDIATELY before the RPC resolves', async () => {
     const client = makeClient();
     const row = baseRow({ id: 'deal-1', deal_name: 'BMW X5' });
     client.setQueryData<Row[]>(flatListKey, [row]);
-
-    queueResult('sales_pipeline', 'read', {
-      data: { stage: row.stage, closed_date: row.closed_date, updated_at: row.updated_at },
-      error: null,
-    });
 
     const { result } = renderHook(() => usePipelineMutations(DEALERSHIP_ID), {
       wrapper: wrapper(client),
@@ -267,12 +293,11 @@ describe('usePipelineMutations.updateDeal — flat-list optimistic update', () =
     const promise = result.current.updateDeal(updateVars('deal-1', 'Audi Q7'));
 
     await waitFor(() => {
-      const cached = client.getQueryData<Row[]>(flatListKey);
-      expect(cached?.[0].deal_name).toBe('Audi Q7');
+      expect(client.getQueryData<Row[]>(flatListKey)?.[0].deal_name).toBe('Audi Q7');
     });
 
-    resolvePending('sales_pipeline', 'update', {
-      data: { ...row, deal_name: 'Audi Q7', updated_at: '2026-04-26T00:00:00Z' },
+    resolvePendingRpc('pipeline_update_deal', {
+      data: [rpcRow(row, { deal_name: 'Audi Q7', updated_at: '2026-04-26T00:00:00Z' })],
       error: null,
     });
     await promise;
@@ -280,20 +305,15 @@ describe('usePipelineMutations.updateDeal — flat-list optimistic update', () =
     const final = client.getQueryData<Row[]>(flatListKey);
     expect(final?.[0].deal_name).toBe('Audi Q7');
     expect(final?.[0].updated_at).toBe('2026-04-26T00:00:00Z');
-    // Joined customer survives the post-success merge — drift here means
-    // the cache patcher started clobbering nested relations.
+    // Joined customer survives the post-success merge — the RPC returns
+    // flat columns only, so the merge MUST preserve nested relations.
     expect(final?.[0].customer?.first_name).toBe('Ion');
   });
 
-  it('rolls back the flat cache on error', async () => {
+  it('rolls back the flat cache on RPC error', async () => {
     const client = makeClient();
     const row = baseRow({ id: 'deal-1', deal_name: 'BMW X5' });
     client.setQueryData<Row[]>(flatListKey, [row]);
-
-    queueResult('sales_pipeline', 'read', {
-      data: { stage: row.stage, closed_date: null, updated_at: row.updated_at },
-      error: null,
-    });
 
     const { result } = renderHook(() => usePipelineMutations(DEALERSHIP_ID), {
       wrapper: wrapper(client),
@@ -307,24 +327,23 @@ describe('usePipelineMutations.updateDeal — flat-list optimistic update', () =
       expect(client.getQueryData<Row[]>(flatListKey)?.[0].deal_name).toBe('Audi Q7');
     });
 
-    resolvePending('sales_pipeline', 'update', { data: null, error: new Error('boom') });
+    resolvePendingRpc('pipeline_update_deal', { data: null, error: new Error('boom') });
     await promise;
 
     expect(client.getQueryData<Row[]>(flatListKey)?.[0].deal_name).toBe('BMW X5');
   });
 
-  it('throws a stale-write error on optimistic-lock conflict (PGRST116)', async () => {
+  it('propagates the RPC stale-write error verbatim and rolls back', async () => {
     const client = makeClient();
     const row = baseRow({ id: 'deal-1', deal_name: 'BMW X5' });
     client.setQueryData<Row[]>(flatListKey, [row]);
 
-    queueResult('sales_pipeline', 'read', {
-      data: { stage: row.stage, closed_date: null, updated_at: row.updated_at },
-      error: null,
-    });
-    queueResult('sales_pipeline', 'update', {
+    queueRpc('pipeline_update_deal', {
       data: null,
-      error: { code: 'PGRST116', message: 'No rows updated' },
+      error: {
+        code: 'serialization_failure',
+        message: 'Oportunitatea a fost modificată de altcineva. Te rugăm să reîncarci pagina.',
+      },
     });
 
     const { result } = renderHook(() => usePipelineMutations(DEALERSHIP_ID), {
@@ -334,15 +353,56 @@ describe('usePipelineMutations.updateDeal — flat-list optimistic update', () =
     await expect(result.current.updateDeal(updateVars('deal-1', 'Audi Q7'))).rejects.toThrow(
       /modificată de altcineva/
     );
-    // Rollback restored the original row name
     expect(client.getQueryData<Row[]>(flatListKey)?.[0].deal_name).toBe('BMW X5');
+  });
+
+  it('snaps probability to the stage default when stage changes', async () => {
+    const client = makeClient();
+    const row = baseRow({ id: 'deal-1', stage: 'nou', probability_percentage: 10 });
+    client.setQueryData<Row[]>(flatListKey, [row]);
+
+    const { result } = renderHook(() => usePipelineMutations(DEALERSHIP_ID), {
+      wrapper: wrapper(client),
+    });
+
+    const promise = result.current.updateDeal({
+      ...updateVars('deal-1', 'BMW X5', 'negociere'),
+    });
+
+    await waitFor(() => {
+      const cached = client.getQueryData<Row[]>(flatListKey)?.[0];
+      // Optimistic patch snaps to negociere's default probability (80) so
+      // the UI doesn't flicker the old value before the RPC response lands.
+      expect(cached?.probability_percentage).toBe(80);
+    });
+
+    resolvePendingRpc('pipeline_update_deal', {
+      data: [
+        rpcRow(
+          row,
+          {
+            stage: 'negociere',
+            probability_percentage: 80,
+            stage_changed_at: '2026-04-27T20:00:00Z',
+            updated_at: '2026-04-27T20:00:00Z',
+          },
+          'nou'
+        ),
+      ],
+      error: null,
+    });
+    await promise;
+
+    const final = client.getQueryData<Row[]>(flatListKey)?.[0];
+    expect(final?.stage).toBe('negociere');
+    expect(final?.probability_percentage).toBe(80);
   });
 });
 
 describe('usePipelineMutations.updateDeal — infinite-query optimistic update', () => {
   beforeEach(resetSupabaseMock);
 
-  it('patches the infinite cache IMMEDIATELY before the mutation resolves', async () => {
+  it('patches the infinite cache IMMEDIATELY before the RPC resolves', async () => {
     const client = makeClient();
     const row = baseRow({ id: 'deal-1', deal_name: 'BMW X5' });
     const infinite: InfiniteData<PageData> = {
@@ -350,11 +410,6 @@ describe('usePipelineMutations.updateDeal — infinite-query optimistic update',
       pageParams: [null],
     };
     client.setQueryData(paginatedKey, infinite);
-
-    queueResult('sales_pipeline', 'read', {
-      data: { stage: row.stage, closed_date: null, updated_at: row.updated_at },
-      error: null,
-    });
 
     const { result } = renderHook(() => usePipelineMutations(DEALERSHIP_ID), {
       wrapper: wrapper(client),
@@ -367,12 +422,11 @@ describe('usePipelineMutations.updateDeal — infinite-query optimistic update',
       expect(cached?.pages[0].rows[0].deal_name).toBe('Audi Q7');
     });
 
-    // pageParams preserved across optimistic patch
     const mid = client.getQueryData<InfiniteData<PageData>>(paginatedKey);
     expect(mid?.pageParams).toEqual([null]);
 
-    resolvePending('sales_pipeline', 'update', {
-      data: { ...row, deal_name: 'Audi Q7', updated_at: '2026-04-26T00:00:00Z' },
+    resolvePendingRpc('pipeline_update_deal', {
+      data: [rpcRow(row, { deal_name: 'Audi Q7', updated_at: '2026-04-26T00:00:00Z' })],
       error: null,
     });
     await promise;
@@ -382,7 +436,7 @@ describe('usePipelineMutations.updateDeal — infinite-query optimistic update',
     expect(final?.pages[0].rows[0].updated_at).toBe('2026-04-26T00:00:00Z');
   });
 
-  it('rolls back the infinite cache on error', async () => {
+  it('rolls back the infinite cache on RPC error', async () => {
     const client = makeClient();
     const row = baseRow({ id: 'deal-1', deal_name: 'BMW X5' });
     const infinite: InfiniteData<PageData> = {
@@ -390,11 +444,6 @@ describe('usePipelineMutations.updateDeal — infinite-query optimistic update',
       pageParams: [null],
     };
     client.setQueryData(paginatedKey, infinite);
-
-    queueResult('sales_pipeline', 'read', {
-      data: { stage: row.stage, closed_date: null, updated_at: row.updated_at },
-      error: null,
-    });
 
     const { result } = renderHook(() => usePipelineMutations(DEALERSHIP_ID), {
       wrapper: wrapper(client),
@@ -409,7 +458,7 @@ describe('usePipelineMutations.updateDeal — infinite-query optimistic update',
       expect(cached?.pages[0].rows[0].deal_name).toBe('Audi Q7');
     });
 
-    resolvePending('sales_pipeline', 'update', { data: null, error: new Error('boom') });
+    resolvePendingRpc('pipeline_update_deal', { data: null, error: new Error('boom') });
     await promise;
 
     const cached = client.getQueryData<InfiniteData<PageData>>(paginatedKey);
@@ -428,11 +477,6 @@ describe('usePipelineMutations.updateDeal — infinite-query optimistic update',
       pageParams: [null, { id: 'deal-1' }],
     };
     client.setQueryData(paginatedKey, infinite);
-
-    queueResult('sales_pipeline', 'read', {
-      data: { stage: target.stage, closed_date: null, updated_at: target.updated_at },
-      error: null,
-    });
 
     const { result } = renderHook(() => usePipelineMutations(DEALERSHIP_ID), {
       wrapper: wrapper(client),
@@ -460,7 +504,7 @@ describe('usePipelineMutations.updateDeal — infinite-query optimistic update',
       };
     });
 
-    resolvePending('sales_pipeline', 'update', { data: null, error: new Error('boom') });
+    resolvePendingRpc('pipeline_update_deal', { data: null, error: new Error('boom') });
     await promise;
 
     const after = client.getQueryData<InfiniteData<PageData>>(paginatedKey);
@@ -471,7 +515,7 @@ describe('usePipelineMutations.updateDeal — infinite-query optimistic update',
   });
 });
 
-describe('usePipelineMutations.updateStage — server-side RPC propagation (F3)', () => {
+describe('usePipelineMutations.updateStage — server-side RPC propagation', () => {
   beforeEach(resetSupabaseMock);
 
   it('propagates the won-deal sale-guard error from the RPC and rolls back', async () => {
@@ -479,7 +523,7 @@ describe('usePipelineMutations.updateStage — server-side RPC propagation (F3)'
     const wonRow = baseRow({ id: 'deal-1', stage: 'castigat', closed_date: '2026-04-20' });
     client.setQueryData<Row[]>(flatListKey, [wonRow]);
 
-    queueRpc('pipeline_apply_stage_transition', {
+    queueRpc('pipeline_update_deal', {
       data: null,
       error: {
         code: 'check_violation',
@@ -495,7 +539,6 @@ describe('usePipelineMutations.updateStage — server-side RPC propagation (F3)'
     await expect(result.current.updateStage({ id: 'deal-1', stage: 'pierdut' })).rejects.toThrow(
       /vânzare înregistrată/
     );
-    // Optimistic patch was rolled back to the original stage
     expect(client.getQueryData<Row[]>(flatListKey)?.[0].stage).toBe('castigat');
   });
 
@@ -504,7 +547,7 @@ describe('usePipelineMutations.updateStage — server-side RPC propagation (F3)'
     const wonRow = baseRow({ id: 'deal-1', stage: 'castigat', closed_date: '2026-04-20' });
     client.setQueryData<Row[]>(flatListKey, [wonRow]);
 
-    queueRpc('pipeline_apply_stage_transition', {
+    queueRpc('pipeline_update_deal', {
       data: null,
       error: {
         code: 'check_violation',
@@ -528,7 +571,7 @@ describe('usePipelineMutations.updateStage — server-side RPC propagation (F3)'
     const row = baseRow({ id: 'deal-1', stage: 'nou' });
     client.setQueryData<Row[]>(flatListKey, [row]);
 
-    queueRpc('pipeline_apply_stage_transition', {
+    queueRpc('pipeline_update_deal', {
       data: null,
       error: {
         code: 'serialization_failure',
@@ -551,21 +594,18 @@ describe('usePipelineMutations.updateStage — server-side RPC propagation (F3)'
     const row = baseRow({ id: 'deal-1', stage: 'nou', probability_percentage: 10 });
     client.setQueryData<Row[]>(flatListKey, [row]);
 
-    queueRpc('pipeline_apply_stage_transition', {
+    queueRpc('pipeline_update_deal', {
       data: [
-        {
-          id: 'deal-1',
-          deal_name: row.deal_name,
-          stage: 'contactat',
-          probability_percentage: 25,
-          stage_changed_at: '2026-04-27T20:00:00Z',
-          closed_date: null,
-          loss_reason: null,
-          updated_at: '2026-04-27T20:00:00Z',
-          customer_id: row.customer_id,
-          car_id: row.car_id,
-          prev_stage: 'nou',
-        },
+        rpcRow(
+          row,
+          {
+            stage: 'contactat',
+            probability_percentage: 25,
+            stage_changed_at: '2026-04-27T20:00:00Z',
+            updated_at: '2026-04-27T20:00:00Z',
+          },
+          'nou'
+        ),
       ],
       error: null,
     });
@@ -582,6 +622,81 @@ describe('usePipelineMutations.updateStage — server-side RPC propagation (F3)'
     expect(cached?.updated_at).toBe('2026-04-27T20:00:00Z');
     // Joined customer field survives the post-success merge
     expect(cached?.customer?.first_name).toBe('Ion');
+  });
+
+  it('sends only stage + lock to the RPC (no patch fields leak from the kanban path)', async () => {
+    const client = makeClient();
+    const row = baseRow({ id: 'deal-1', stage: 'nou' });
+    client.setQueryData<Row[]>(flatListKey, [row]);
+
+    queueRpc('pipeline_update_deal', {
+      data: [rpcRow(row, { stage: 'contactat', probability_percentage: 25 }, 'nou')],
+      error: null,
+    });
+
+    const { result } = renderHook(() => usePipelineMutations(DEALERSHIP_ID), {
+      wrapper: wrapper(client),
+    });
+
+    await result.current.updateStage({
+      id: 'deal-1',
+      stage: 'contactat',
+      updated_at: '2026-04-25T00:00:00Z',
+    });
+
+    expect(rpcState['pipeline_update_deal']?.lastArgs).toMatchObject({
+      p_deal_id: 'deal-1',
+      p_new_stage: 'contactat',
+      p_patch: {},
+      p_expected_updated_at: '2026-04-25T00:00:00Z',
+    });
+  });
+});
+
+describe('usePipelineMutations.updateDeal — patch payload hygiene', () => {
+  beforeEach(resetSupabaseMock);
+
+  it('sends only whitelisted columns in p_patch (drops id/updated_at lock + unknown keys)', async () => {
+    const client = makeClient();
+    const row = baseRow({ id: 'deal-1' });
+    client.setQueryData<Row[]>(flatListKey, [row]);
+
+    queueRpc('pipeline_update_deal', {
+      data: [rpcRow(row, { deal_name: 'Audi Q7' })],
+      error: null,
+    });
+
+    const { result } = renderHook(() => usePipelineMutations(DEALERSHIP_ID), {
+      wrapper: wrapper(client),
+    });
+
+    await result.current.updateDeal({
+      id: 'deal-1',
+      deal_name: 'Audi Q7',
+      customer_id: 'cust-1',
+      assigned_to: 'user-1',
+      stage: 'nou',
+      expected_price: 60000,
+      updated_at: '2026-04-25T00:00:00Z',
+      // Intentionally inject a non-whitelisted key — should be dropped.
+      ...({ malicious_field: 'pwn' } as unknown as Record<string, unknown>),
+    } as Parameters<typeof result.current.updateDeal>[0]);
+
+    const args = rpcState['pipeline_update_deal']?.lastArgs as Record<string, unknown>;
+    expect(args.p_deal_id).toBe('deal-1');
+    expect(args.p_new_stage).toBe('nou');
+    expect(args.p_expected_updated_at).toBe('2026-04-25T00:00:00Z');
+    const patch = args.p_patch as Record<string, unknown>;
+    expect(patch).toMatchObject({
+      deal_name: 'Audi Q7',
+      customer_id: 'cust-1',
+      assigned_to: 'user-1',
+      expected_price: 60000,
+    });
+    expect(patch).not.toHaveProperty('id');
+    expect(patch).not.toHaveProperty('updated_at');
+    expect(patch).not.toHaveProperty('stage');
+    expect(patch).not.toHaveProperty('malicious_field');
   });
 });
 
@@ -656,4 +771,8 @@ describe('usePipelineMutations.addDeal — joined-cache splice', () => {
     expect(cached?.pages[0].rows[1].id).toBe('deal-old');
     expect(cached?.pages[0].totalCount).toBe(2);
   });
+
+  // Suppress unused-warning while preserving the helper for future tests
+  // that may need to assert `lastUpdates` shape on UPDATE chains.
+  void resolvePending;
 });
