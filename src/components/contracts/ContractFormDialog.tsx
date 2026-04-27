@@ -196,12 +196,9 @@ export const ContractFormDialog = ({
           ? new Date(contract.test_drive_date).toISOString().slice(0, 16)
           : '',
         test_drive_route: contract.test_drive_route || '',
-        test_drive_duration:
-          ((contract as Record<string, unknown>).test_drive_duration as number) ?? undefined,
-        test_drive_km_start:
-          ((contract as Record<string, unknown>).test_drive_km_start as number) ?? undefined,
-        assigned_agent_id:
-          ((contract as Record<string, unknown>).assigned_agent_id as string) || '',
+        test_drive_duration: contract.test_drive_duration ?? undefined,
+        test_drive_km_start: contract.test_drive_km_start ?? undefined,
+        assigned_agent_id: contract.assigned_agent_id || '',
       });
     }
   }, [open, isEditMode, contract, form]);

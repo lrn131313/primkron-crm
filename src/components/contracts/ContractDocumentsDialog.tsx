@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/select';
 import { useAuth } from '@/hooks/useAuth';
 import { type Contract, useContracts, useUpdateContract } from '@/hooks/useContracts';
+import { useDealershipInfo } from '@/hooks/useDealershipSettings';
 import {
   type DocumentTemplate,
   generateTemplateHtml,
@@ -31,6 +32,7 @@ export const ContractDocumentsDialog = ({
   contract: initialContract,
 }: ContractDocumentsDialogProps) => {
   const { profile } = useAuth();
+  const { data: dealership } = useDealershipInfo();
   const { data: contracts = [] } = useContracts();
   const updateContract = useUpdateContract();
   const [selectedTemplate, setSelectedTemplate] = useState<DocumentTemplate | null>(null);
@@ -78,16 +80,16 @@ export const ContractDocumentsDialog = ({
     try {
       const data: TemplateData = {
         dealership: {
-          company_name: profile?.dealership_name || 'Dealer Auto',
-          cui: '-',
-          reg_commerce: null,
-          address: null,
-          city: null,
-          county: null,
-          phone: null,
-          email: profile?.email || '',
-          iban: null,
-          bank_name: null,
+          company_name: dealership?.company_name || 'Dealer Auto',
+          cui: dealership?.cui || '-',
+          reg_commerce: dealership?.reg_commerce ?? null,
+          address: dealership?.address ?? null,
+          city: dealership?.city ?? null,
+          county: dealership?.county ?? null,
+          phone: dealership?.phone ?? null,
+          email: dealership?.email || profile?.email || '',
+          iban: dealership?.iban ?? null,
+          bank_name: dealership?.bank_name ?? null,
         },
         customer: {
           name: getCustomerName(selectedContract),

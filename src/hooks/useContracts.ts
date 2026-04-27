@@ -14,6 +14,7 @@ import {
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import type { Json } from '@/integrations/supabase/types';
 import { logActivity } from '@/lib/activityLogger';
 import { queryKeys } from '@/lib/queryKeys';
 
@@ -478,7 +479,7 @@ export const useUpdateContract = () => {
               contract_id: data.id,
               customer_id: data.customer_id,
               dealership_id: data.dealership_id,
-              snapshot_data: customerSnapshot as unknown as Record<string, unknown>,
+              snapshot_data: customerSnapshot as unknown as Json,
             });
           }
         } catch (snapshotError) {

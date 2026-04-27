@@ -1,11 +1,5 @@
 import DOMPurify from 'dompurify';
-import {
-  FileOutput,
-  FileText,
-  Loader2,
-  Printer,
-  RotateCcw,
-} from 'lucide-react';
+import { FileOutput, FileText, Loader2, Printer, RotateCcw } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { CarCombobox } from '@/components/cars/CarCombobox';
@@ -31,6 +25,7 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import { useCarById } from '@/hooks/useCars';
 import { useCustomerById } from '@/hooks/useCustomers';
+import { useDealershipInfo } from '@/hooks/useDealershipSettings';
 import {
   type DocumentTemplate,
   generateTemplateHtml,
@@ -51,6 +46,7 @@ interface GenerateDialogValues {
 
 export const DocumentGeneratorInline = ({ initialCustomerId }: DocumentGeneratorInlineProps) => {
   const { profile } = useAuth();
+  const { data: dealership } = useDealershipInfo();
   const [selectedTemplate, setSelectedTemplate] = useState<DocumentTemplate | null>(null);
   const [generatedHtml, setGeneratedHtml] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -116,16 +112,16 @@ export const DocumentGeneratorInline = ({ initialCustomerId }: DocumentGenerator
 
       const data: TemplateData = {
         dealership: {
-          company_name: profile?.dealership_name || 'Dealer Auto',
-          cui: '-',
-          reg_commerce: null,
-          address: null,
-          city: null,
-          county: null,
-          phone: null,
-          email: profile?.email || '',
-          iban: null,
-          bank_name: null,
+          company_name: dealership?.company_name || 'Dealer Auto',
+          cui: dealership?.cui || '-',
+          reg_commerce: dealership?.reg_commerce ?? null,
+          address: dealership?.address ?? null,
+          city: dealership?.city ?? null,
+          county: dealership?.county ?? null,
+          phone: dealership?.phone ?? null,
+          email: dealership?.email || profile?.email || '',
+          iban: dealership?.iban ?? null,
+          bank_name: dealership?.bank_name ?? null,
         },
         customer: {
           name: customerName,
@@ -333,9 +329,7 @@ export const DocumentGeneratorInline = ({ initialCustomerId }: DocumentGenerator
               <FormField
                 control={dialogForm.control}
                 name="customer_id"
-                render={({ field }) => (
-                  <CustomerCombobox field={field} label="Client *" />
-                )}
+                render={({ field }) => <CustomerCombobox field={field} label="Client *" />}
               />
 
               <FormField
@@ -355,11 +349,7 @@ export const DocumentGeneratorInline = ({ initialCustomerId }: DocumentGenerator
                 <>
                   <div className="space-y-2">
                     <Label>Preț vânzare (RON)</Label>
-                    <Input
-                      type="number"
-                      placeholder="0"
-                      {...dialogForm.register('price')}
-                    />
+                    <Input type="number" placeholder="0" {...dialogForm.register('price')} />
                   </div>
                   <div className="space-y-2">
                     <Label>Metodă de plată</Label>
