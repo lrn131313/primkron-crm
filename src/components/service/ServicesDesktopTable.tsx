@@ -24,7 +24,6 @@ import { ServicesBatchBar } from './ServicesBatchBar';
 import {
   getCarName,
   getMechanicName,
-  getWorkDescription,
   SERVICE_STATUS_OPTIONS,
   serviceStatusTriggerClass,
   toRon,
@@ -68,12 +67,11 @@ export function ServicesDesktopTable({
       <Table className="table-fixed w-full">
         <colgroup>
           <col style={{ width: '4%' }} />
-          <col style={{ width: '16%' }} />
-          <col style={{ width: '18%' }} />
-          <col style={{ width: '8%' }} />
-          <col style={{ width: '14%' }} />
-          <col style={{ width: '16%' }} />
-          <col style={{ width: '10%' }} />
+          <col style={{ width: '17%' }} />
+          <col style={{ width: '20%' }} />
+          <col style={{ width: '9%' }} />
+          <col style={{ width: '15%' }} />
+          <col style={{ width: '11%' }} />
           <col style={{ width: '16%' }} />
           <col style={{ width: '8%' }} />
         </colgroup>
@@ -87,7 +85,7 @@ export function ServicesDesktopTable({
               />
             </TableHead>
             {someSelected || allPageSelected ? (
-              <TableHead colSpan={8}>
+              <TableHead colSpan={7}>
                 <ServicesBatchBar
                   selectedCount={selectedIds.size}
                   onBatchStatusChange={onBatchStatusChange}
@@ -104,7 +102,6 @@ export function ServicesDesktopTable({
                 <TableHead className="text-xs uppercase tracking-wider">
                   Mecanic / Service
                 </TableHead>
-                <TableHead className="text-xs uppercase tracking-wider">Lucrare</TableHead>
                 <TableHead className="text-xs uppercase tracking-wider">Total</TableHead>
                 <TableHead className="text-xs uppercase tracking-wider">Status</TableHead>
                 <TableHead className="text-xs uppercase tracking-wider whitespace-nowrap">
@@ -117,7 +114,6 @@ export function ServicesDesktopTable({
         <TableBody>
           {orders.map((order) => {
             const carName = getCarName(order.car);
-            const workDescription = getWorkDescription(order.service_items);
             const formattedTotal = formatPrice(
               toRon(Number(order.total_amount || 0), order.currency || 'RON', order.exchange_rate),
               { currency: 'RON', decimals: 0 }
@@ -153,9 +149,6 @@ export function ServicesDesktopTable({
                 </TableCell>
                 <TableCell className="text-muted-foreground text-xs truncate">
                   {getMechanicName(order)}
-                </TableCell>
-                <TableCell className="text-muted-foreground text-xs truncate">
-                  {workDescription}
                 </TableCell>
                 <TableCell className="text-xs font-medium truncate">{formattedTotal}</TableCell>
                 <TableCell>

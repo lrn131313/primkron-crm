@@ -1,6 +1,5 @@
 import { ChevronDown, Download, Eye, MoreVertical, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useRef } from 'react';
-import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -28,6 +27,7 @@ import {
 } from '@/components/ui/table';
 import { useListPagination } from '@/hooks/useListPagination';
 import { SALE_STATUSES, type SaleWithRelations } from '@/hooks/useSales';
+import { getSaleTitle, getSaleTypeLabel } from '@/lib/saleLabel';
 import { cn } from '@/lib/utils';
 import { SaleStatusBadge } from './SaleStatusBadge';
 
@@ -44,17 +44,6 @@ interface SalesListProps {
   onBatchDelete?: () => void;
   onBatchExport?: () => void;
   onClearSelection?: () => void;
-}
-
-function getCustomerName(sale: SaleWithRelations) {
-  if (!sale.customer) return '—';
-  if (sale.customer.customer_type === 'business') return sale.customer.company_name || '—';
-  return [sale.customer.first_name, sale.customer.last_name].filter(Boolean).join(' ') || '—';
-}
-
-function getCarLabel(sale: SaleWithRelations) {
-  if (!sale.car) return '—';
-  return `${sale.car.make} ${sale.car.model}`;
 }
 
 function saleStatusTriggerClass(status: string) {
@@ -192,26 +181,19 @@ export function SalesList({
               />
               <div className="flex-1 min-w-0 space-y-2">
                 <div className="flex items-center gap-2 flex-wrap">
-                  {sale.customer ? (
-                    <Link
-                      to={`/clienti/${sale.customer.id}`}
-                      className="font-medium truncate hover:underline text-left w-full text-primary"
-                    >
-                      {getCustomerName(sale)}
-                    </Link>
-                  ) : (
-                    <span className="font-medium truncate w-full">—</span>
-                  )}
+                  <button
+                    type="button"
+                    className="font-medium truncate hover:underline text-left text-primary"
+                    onClick={() => onView(sale)}
+                  >
+                    {getSaleTitle(sale)}
+                  </button>
                   <SaleStatusBadge status={sale.status} />
                 </div>
-                <div className="flex flex-col gap-1 text-sm text-muted-foreground">
-                  {sale.car ? (
-                    <Link to={`/masini/${sale.car.id}`} className="truncate hover:underline">
-                      {getCarLabel(sale)}
-                    </Link>
-                  ) : (
-                    <span className="truncate">—</span>
-                  )}
+                <div className="flex items-center gap-2 flex-wrap text-xs text-muted-foreground">
+                  <span className="rounded-full bg-muted px-2 py-0.5">
+                    {getSaleTypeLabel(sale.sale_type)}
+                  </span>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-sm font-medium">
@@ -241,13 +223,14 @@ export function SalesList({
         <Table className="table-fixed w-full">
           <colgroup>
             <col style={{ width: '4%' }} />
-            <col style={{ width: '18%' }} />
-            <col style={{ width: '18%' }} />
-            <col style={{ width: '10%' }} />
-            <col style={{ width: '10%' }} />
-            <col style={{ width: '10%' }} />
-            <col style={{ width: '8%' }} />
-            <col style={{ width: '14%' }} />
+            <col style={{ width: '20%' }} />
+            <col style={{ width: '7%' }} />
+            <col style={{ width: '11%' }} />
+            <col style={{ width: '9%' }} />
+            <col style={{ width: '9%' }} />
+            <col style={{ width: '7%' }} />
+            <col style={{ width: '9%' }} />
+            <col style={{ width: '16%' }} />
             <col style={{ width: '8%' }} />
           </colgroup>
           <TableHeader className="sticky top-0 z-10">
@@ -260,7 +243,7 @@ export function SalesList({
                 />
               </TableHead>
               {someSelected || allPageSelected ? (
-                <TableHead colSpan={8}>
+                <TableHead colSpan={9}>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-medium whitespace-nowrap">
                       {selectedIds.size} selectați
@@ -320,16 +303,13 @@ export function SalesList({
                 </TableHead>
               ) : (
                 <>
-                  <TableHead className="text-xs uppercase tracking-wider">Client</TableHead>
-                  <TableHead className="text-xs uppercase tracking-wider">Mașină</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">Vânzare</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">Tip</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Agent</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Data</TableHead>
-                  <TableHead className="text-right text-xs uppercase tracking-wider">
-                    Sumă
-                  </TableHead>
-                  <TableHead className="text-right text-xs uppercase tracking-wider">
-                    Rest
-                  </TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">Sumă</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">Rest</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">Livrare</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Status</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider whitespace-nowrap">
                     Acțiuni
@@ -354,25 +334,16 @@ export function SalesList({
                   />
                 </TableCell>
                 <TableCell className="text-xs font-medium truncate">
-                  {sale.customer ? (
-                    <Link
-                      to={`/clienti/${sale.customer.id}`}
-                      className="cursor-pointer hover:underline text-primary"
-                    >
-                      {getCustomerName(sale)}
-                    </Link>
-                  ) : (
-                    '—'
-                  )}
+                  <button
+                    type="button"
+                    className="cursor-pointer hover:underline text-left"
+                    onClick={() => onView(sale)}
+                  >
+                    {getSaleTitle(sale)}
+                  </button>
                 </TableCell>
                 <TableCell className="text-muted-foreground text-xs truncate">
-                  {sale.car ? (
-                    <Link to={`/masini/${sale.car.id}`} className="hover:underline text-primary">
-                      {getCarLabel(sale)}
-                    </Link>
-                  ) : (
-                    '—'
-                  )}
+                  {getSaleTypeLabel(sale.sale_type)}
                 </TableCell>
                 <TableCell className="text-muted-foreground text-xs truncate">
                   {sale.agent?.full_name || '—'}
@@ -386,12 +357,12 @@ export function SalesList({
                       })
                     : '—'}
                 </TableCell>
-                <TableCell className="text-right text-xs font-medium">
+                <TableCell className="text-xs font-medium">
                   {sale.sale_price.toLocaleString('ro-RO')} RON
                 </TableCell>
                 <TableCell
                   className={cn(
-                    'text-right text-xs',
+                    'text-xs',
                     (sale.remaining_amount || 0) > 0
                       ? 'text-red-600 font-medium'
                       : 'text-muted-foreground'
@@ -400,6 +371,18 @@ export function SalesList({
                   {(sale.remaining_amount || 0) > 0
                     ? (sale.remaining_amount || 0).toLocaleString('ro-RO')
                     : '0'}
+                </TableCell>
+                <TableCell className="text-muted-foreground text-xs truncate">
+                  {(() => {
+                    const d = sale.actual_delivery_date || sale.estimated_delivery_date;
+                    return d
+                      ? new Date(d).toLocaleDateString('ro-RO', {
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric',
+                        })
+                      : '—';
+                  })()}
                 </TableCell>
                 <TableCell>
                   {onStatusChange ? (
