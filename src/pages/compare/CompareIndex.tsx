@@ -9,9 +9,7 @@ import {
   GitCompareArrows,
   Link as LinkIcon,
   Loader2,
-  Plus,
   Printer,
-  X,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -32,9 +30,9 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { type Car, useCars } from '@/hooks/useCars';
 import { cn } from '@/lib/utils';
 
-const MAX_CARS = 3;
+const MAX_CARS = 2;
 
-const SIDE_LABELS = ['Alege prima mașină', 'Alege a doua mașină', 'Alege a treia mașină'];
+const SIDE_LABELS = ['Alege prima mașină', 'Alege a doua mașină'];
 
 interface Slot {
   uid: string;
@@ -119,17 +117,6 @@ const CompareIndex = () => {
     setOpenStates((prev) => ({ ...prev, [uid]: open }));
   };
 
-  const handleAddSlot = () => {
-    if (slots.length < MAX_CARS) {
-      setSlots((prev) => [...prev, createSlot()]);
-    }
-  };
-
-  const handleRemoveSlot = (slotIndex: number) => {
-    if (slots.length <= 2) return;
-    setSlots((prev) => prev.filter((_, i) => i !== slotIndex));
-  };
-
   const handlePrint = () => {
     window.print();
   };
@@ -155,7 +142,7 @@ const CompareIndex = () => {
         <div>
           <h1 className="text-xl font-bold">Comparare Vehicule</h1>
           <p className="text-sm text-muted-foreground">
-            Compară specificațiile a {MAX_CARS} mașini din inventar
+            Compară specificațiile a 2 mașini din inventar
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
@@ -230,33 +217,11 @@ const CompareIndex = () => {
             open={openStates[slot.uid] ?? false}
             setOpen={(open) => handleSetOpen(slot.uid, open)}
             onSelect={(carId) => handleSelect(index, carId)}
-            onRemove={slots.length > 2 ? () => handleRemoveSlot(index) : undefined}
             isLoading={isLoading}
             getCarLabel={getCarLabel}
             placeholder={SIDE_LABELS[index] || 'Alege mașina'}
           />
         ))}
-
-        {/* Add 3rd car button */}
-        {slots.length < MAX_CARS && (
-          <Card
-            className="flex-1 min-w-0 border-dashed cursor-pointer hover:bg-muted/50 transition-colors"
-            role="button"
-            tabIndex={0}
-            onClick={handleAddSlot}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                handleAddSlot();
-              }
-            }}
-          >
-            <CardContent className="flex flex-col items-center justify-center py-12 text-muted-foreground">
-              <Plus className="h-8 w-8 opacity-40" />
-              <p className="mt-2 text-sm">Adaugă mașină</p>
-            </CardContent>
-          </Card>
-        )}
       </div>
 
       {/* CTA buttons when cars selected */}
@@ -335,7 +300,6 @@ interface CarSelectorCardProps {
   open: boolean;
   setOpen: (v: boolean) => void;
   onSelect: (id: string | null) => void;
-  onRemove?: () => void;
   isLoading: boolean;
   getCarLabel: (car: Car) => string;
   placeholder: string;
@@ -347,7 +311,6 @@ const CarSelectorCard = ({
   open,
   setOpen,
   onSelect,
-  onRemove,
   isLoading,
   getCarLabel,
   placeholder,
@@ -434,17 +397,6 @@ const CarSelectorCard = ({
             </Command>
           </PopoverContent>
         </Popover>
-        {onRemove && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-11 w-11 shrink-0 text-muted-foreground hover:text-destructive"
-            onClick={onRemove}
-            title="Elimină din comparație"
-          >
-            <X className="h-4 w-4" />
-          </Button>
-        )}
       </div>
 
       {/* Car preview */}

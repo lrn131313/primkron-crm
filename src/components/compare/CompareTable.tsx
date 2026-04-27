@@ -178,12 +178,12 @@ export const CompareTable = ({ cars, clientMode, showOnlyDifferences }: CompareT
                     Specificații
                   </th>
                   {cars.map((car) => (
-                    <th key={car.id} scope="col" className="min-w-[220px] p-4 text-center">
+                    <th key={car.id} scope="col" className="min-w-[200px] py-3 px-3 text-center">
                       <div className="flex flex-col items-center gap-1">
-                        <div className="font-semibold">
+                        <div className="text-sm font-semibold">
                           {car.make} {car.model}
                         </div>
-                        <div className="text-sm text-muted-foreground">
+                        <div className="text-xs text-muted-foreground">
                           {car.year} • {car.trim || 'Standard'}
                         </div>
                         <CarStatusBadge status={car.status || 'available'} />
