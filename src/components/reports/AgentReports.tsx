@@ -85,6 +85,7 @@ interface TaskRow {
   status: string | null;
   due_date: string | null;
   created_at: string;
+  completed_at: string | null;
 }
 
 type SortKey =
@@ -170,7 +171,7 @@ export const AgentReports = ({ filters, exportSlotRef }: AgentReportsProps) => {
     queryFn: async () => {
       const { data } = await supabase
         .from('tasks')
-        .select('id, assigned_to, status, due_date, created_at')
+        .select('id, assigned_to, status, due_date, created_at, completed_at')
         .eq('dealership_id', dealershipId!)
         .limit(10000);
       return (data || []) as TaskRow[];
@@ -268,11 +269,12 @@ export const AgentReports = ({ filters, exportSlotRef }: AgentReportsProps) => {
           return (now.getTime() - refDate.getTime()) / 86_400_000 > 14;
         }).length;
 
-        // Tasks on time
+        // Tasks on time — completed_at vs due_date (created_at is meaningless: always ≤ due by definition)
         const completedTasksList = agentTasks.filter((t) => t.status === 'completed');
         const tasksOnTime = completedTasksList.filter((t) => {
-          if (!t.due_date) return true;
-          const completed = new Date(t.created_at);
+          if (!t.due_date) return true; // no deadline = never late
+          if (!t.completed_at) return false; // completed but no completion date = data bug, count as late
+          const completed = new Date(t.completed_at);
           const due = new Date(t.due_date);
           return completed <= due;
         }).length;
