@@ -102,7 +102,7 @@ type SortKey =
 // ---------- helpers ----------
 
 const inRange = (dateStr: string | null | undefined, from: Date | null, to: Date | null) => {
-  if (!dateStr) return true; // include if no date
+  if (!dateStr) return false; // exclude records with missing dates from filtered metrics
   const d = new Date(dateStr);
   if (from && d < from) return false;
   if (to && d > to) return false;
