@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { useAuth } from '@/hooks/useAuth';
 import {
   type DealFormData,
   PIPELINE_DEAL_SELECT,
@@ -8,7 +7,6 @@ import {
   type PipelineDeal,
 } from '@/hooks/usePipeline';
 import { supabase } from '@/integrations/supabase/client';
-import { logActivity } from '@/lib/activityLogger';
 import {
   type DualShapeContext,
   mergeServerRow,
@@ -21,8 +19,12 @@ import {
 import { queryKeys } from '@/lib/queryKeys';
 import { translateDbError } from '@/lib/translateDbError';
 
+// F4: activity logging is owned by the `pipeline_activity_log` trigger
+// (migration 20260427220000) — INSERT/UPDATE on sales_pipeline auto-writes
+// the activity_log row. The hook just invalidates the activity-log feed
+// caches after each mutation so the UI refetches the new entry.
+
 export const usePipelineMutations = (dealershipId: string | undefined) => {
-  const { profile } = useAuth();
   const queryClient = useQueryClient();
 
   const flatKey = [...queryKeys.pipeline, dealershipId];
@@ -47,7 +49,7 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
       if (error) throw new Error(translateDbError(error.message));
       return data;
     },
-    onSuccess: async (data) => {
+    onSuccess: (data) => {
       if (!data) {
         queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
         return;
@@ -57,25 +59,9 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
         paginatedKey,
         row: data as unknown as PipelineDeal,
       });
-      // INV-9: logActivity BEFORE invalidate so the activity feed refetch
-      // includes the new entry on the next cycle.
-      if (profile) {
-        try {
-          await logActivity({
-            actionType: 'deal_created',
-            entityType: 'sales_pipeline',
-            entityId: data.id,
-            customerId: data.customer_id || undefined,
-            carId: data.car_id || undefined,
-            description: `Oportunitate creată: ${data.deal_name}`,
-          });
-          queryClient.invalidateQueries({ queryKey: queryKeys.dealActivityLog(data.id) });
-        } catch (err) {
-          console.error('Failed to log deal create activity:', err);
-        }
-      }
       queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
       queryClient.invalidateQueries({ queryKey: queryKeys.customers });
+      queryClient.invalidateQueries({ queryKey: queryKeys.dealActivityLog(data.id) });
       if (data.car_id) {
         queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(data.car_id) });
       }
@@ -174,7 +160,7 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
         patch: rowUpdates as Partial<PipelineDeal>,
       });
     },
-    onSuccess: async (data) => {
+    onSuccess: (data) => {
       if (data) {
         mergeServerRow<PipelineDeal>(queryClient, {
           flatKey,
@@ -183,24 +169,10 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
           row: data as unknown as Partial<PipelineDeal>,
         });
       }
-      if (profile && data) {
-        try {
-          await logActivity({
-            actionType: 'deal_updated',
-            entityType: 'sales_pipeline',
-            entityId: data.id,
-            customerId: data.customer_id || undefined,
-            carId: data.car_id || undefined,
-            description: `Oportunitate actualizată: ${data.deal_name}`,
-          });
-          queryClient.invalidateQueries({ queryKey: queryKeys.dealActivityLog(data.id) });
-        } catch (err) {
-          console.error('Failed to log deal update activity:', err);
-        }
-      }
       queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
       queryClient.invalidateQueries({ queryKey: queryKeys.customers });
       if (data?.id) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.dealActivityLog(data.id) });
         queryClient.invalidateQueries({ queryKey: queryKeys.dealStageHistory(data.id) });
       }
       if (data?.car_id) {
@@ -266,7 +238,7 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
         } as Partial<PipelineDeal>,
       });
     },
-    onSuccess: async (data) => {
+    onSuccess: (data) => {
       // Merge server truth WITHOUT the joined customer/car/assigned/sale
       // fields the cache row already has — pass only the stage-related
       // columns so mergeServerRow's spread preserves the joins.
@@ -283,26 +255,9 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
           updated_at: data.updated_at,
         } as Partial<PipelineDeal>,
       });
-      if (profile) {
-        const newStage = data.stage || 'necunoscut';
-        const newLabel = PIPELINE_STAGES.find((s) => s.value === newStage)?.label || newStage;
-        try {
-          await logActivity({
-            actionType: 'deal_stage_changed',
-            entityType: 'sales_pipeline',
-            entityId: data.id,
-            customerId: data.customer_id || undefined,
-            carId: data.car_id || undefined,
-            description: `Oportunitate actualizată: ${newLabel}`,
-            metadata: { old_stage: data.prevStage || 'necunoscut', new_stage: newStage },
-          });
-          queryClient.invalidateQueries({ queryKey: queryKeys.dealActivityLog(data.id) });
-        } catch (err) {
-          console.error('Failed to log deal stage change activity:', err);
-        }
-      }
       queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
       queryClient.invalidateQueries({ queryKey: queryKeys.customers });
+      queryClient.invalidateQueries({ queryKey: queryKeys.dealActivityLog(data.id) });
       queryClient.invalidateQueries({ queryKey: queryKeys.dealStageHistory(data.id) });
       if (data.car_id) {
         queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(data.car_id) });
@@ -356,24 +311,12 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
       }
       return snapshotAndRemove<PipelineDeal>(queryClient, { flatKey, paginatedKey, id });
     },
-    onSuccess: async (result) => {
-      if (profile && result) {
-        try {
-          await logActivity({
-            actionType: 'deal_deleted',
-            entityType: 'sales_pipeline',
-            entityId: result.id,
-            customerId: result.customerId || undefined,
-            carId: result.carId || undefined,
-            description: `Oportunitate ștearsă: ${result.dealName || ''}`,
-          });
-          queryClient.invalidateQueries({ queryKey: queryKeys.dealActivityLog(result.id) });
-        } catch (err) {
-          console.error('Failed to log deal delete activity:', err);
-        }
-      }
+    onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
       queryClient.invalidateQueries({ queryKey: queryKeys.customers });
+      if (result?.id) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.dealActivityLog(result.id) });
+      }
       if (result?.carId) {
         queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(result.carId) });
       }
