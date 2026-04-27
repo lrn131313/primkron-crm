@@ -20,6 +20,9 @@ interface CompareTableProps {
   cars: Car[];
   clientMode: boolean;
   showOnlyDifferences: boolean;
+  /** When true, the table itself never scrolls vertically — let the page scroll instead.
+   *  Used by the public /partajare/comparare/:token viewer. */
+  pageScroll?: boolean;
 }
 
 const BooleanIcon = ({ value }: { value: boolean | string | number | null }) => {
@@ -81,7 +84,12 @@ const FeatureRow = ({ feature, cars }: { feature: string; cars: Car[] }) => {
   );
 };
 
-export const CompareTable = ({ cars, clientMode, showOnlyDifferences }: CompareTableProps) => {
+export const CompareTable = ({
+  cars,
+  clientMode,
+  showOnlyDifferences,
+  pageScroll = false,
+}: CompareTableProps) => {
   const isMobile = useIsMobile();
 
   const sections = useMemo(() => getVisibleSections(COMPARISON_SECTIONS, clientMode), [clientMode]);
@@ -169,7 +177,10 @@ export const CompareTable = ({ cars, clientMode, showOnlyDifferences }: CompareT
         <CardContent className="p-0">
           <div
             ref={scrollContainerRef}
-            className="overflow-auto max-h-[75vh] relative print:max-h-none print:overflow-visible"
+            className={cn(
+              'relative print:overflow-visible',
+              pageScroll ? 'overflow-x-auto' : 'overflow-auto max-h-[75vh] print:max-h-none'
+            )}
           >
             <table className="w-full border-collapse">
               <thead className="sticky top-0 z-10">

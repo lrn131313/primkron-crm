@@ -79,6 +79,37 @@ export default function SharedComparePage() {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
 
+  // Public share route has no app shell — unlock the global body/html scroll lock
+  // (index.css sets `overflow: hidden; height: 100%` on html/body/#root for the CRM layout).
+  useEffect(() => {
+    const html = document.documentElement;
+    const body = document.body;
+    const root = document.getElementById('root');
+    const prev = {
+      html: { overflow: html.style.overflow, height: html.style.height },
+      body: { overflow: body.style.overflow, height: body.style.height },
+      root: { overflow: root?.style.overflow ?? '', height: root?.style.height ?? '' },
+    };
+    html.style.overflow = 'auto';
+    html.style.height = 'auto';
+    body.style.overflow = 'auto';
+    body.style.height = 'auto';
+    if (root) {
+      root.style.overflow = 'auto';
+      root.style.height = 'auto';
+    }
+    return () => {
+      html.style.overflow = prev.html.overflow;
+      html.style.height = prev.html.height;
+      body.style.overflow = prev.body.overflow;
+      body.style.height = prev.body.height;
+      if (root) {
+        root.style.overflow = prev.root.overflow;
+        root.style.height = prev.root.height;
+      }
+    };
+  }, []);
+
   useEffect(() => {
     if (!token) {
       setNotFound(true);
@@ -173,7 +204,7 @@ export default function SharedComparePage() {
           ))}
         </div>
 
-        <CompareTable cars={cars} clientMode showOnlyDifferences={false} />
+        <CompareTable cars={cars} clientMode showOnlyDifferences={false} pageScroll />
       </div>
     </div>
   );
