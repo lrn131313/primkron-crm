@@ -175,15 +175,17 @@ export function CalendarHeader({
                   {FILTER_OPTIONS.map((filter) => {
                     const isActive = activeFilters.includes(filter);
                     return (
-                      <button
+                      <label
                         key={filter}
-                        type="button"
-                        className="flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-muted transition-colors text-left"
-                        onClick={() => onToggleFilter(filter)}
+                        className="flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-muted transition-colors cursor-pointer"
                       >
-                        <Checkbox checked={isActive} className="pointer-events-none h-3.5 w-3.5" />
+                        <Checkbox
+                          checked={isActive}
+                          onCheckedChange={() => onToggleFilter(filter)}
+                          className="h-3.5 w-3.5"
+                        />
                         {EVENT_LABELS[filter]}
-                      </button>
+                      </label>
                     );
                   })}
                   {hasTypeFilter && (
@@ -289,15 +291,17 @@ export function CalendarHeader({
                   {FILTER_OPTIONS.map((filter) => {
                     const isActive = activeFilters.includes(filter);
                     return (
-                      <button
+                      <label
                         key={filter}
-                        type="button"
-                        className="flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-muted transition-colors text-left"
-                        onClick={() => onToggleFilter(filter)}
+                        className="flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-muted transition-colors cursor-pointer"
                       >
-                        <Checkbox checked={isActive} className="pointer-events-none h-3.5 w-3.5" />
+                        <Checkbox
+                          checked={isActive}
+                          onCheckedChange={() => onToggleFilter(filter)}
+                          className="h-3.5 w-3.5"
+                        />
                         {EVENT_LABELS[filter]}
-                      </button>
+                      </label>
                     );
                   })}
                   {hasTypeFilter && (

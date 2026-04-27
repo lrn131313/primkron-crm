@@ -85,21 +85,20 @@ const MultiSelectPopover = ({
     >
       <div className="flex flex-col max-h-[280px] overflow-auto">
         {items.map((item) => (
-          <button
+          <label
             key={item.value}
-            type="button"
             className={cn(
-              'flex items-center gap-2 hover:bg-muted transition-colors text-left',
+              'flex items-center gap-2 hover:bg-muted transition-colors cursor-pointer',
               mobileWidth ? 'px-3 py-2 text-sm' : 'px-2.5 py-1.5 text-sm'
             )}
-            onClick={() => onToggle(item.value)}
           >
             <Checkbox
               checked={selected.includes(item.value)}
-              className={cn('pointer-events-none', !mobileWidth && 'h-3.5 w-3.5')}
+              onCheckedChange={() => onToggle(item.value)}
+              className={cn(!mobileWidth && 'h-3.5 w-3.5')}
             />
             {item.label}
-          </button>
+          </label>
         ))}
       </div>
       {selected.length > 0 && (

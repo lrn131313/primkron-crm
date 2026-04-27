@@ -139,12 +139,12 @@ export const CustomersFilters = ({
       : 'ml-1.5 h-3.5 w-3.5 shrink-0 opacity-50';
     const popoverCls = isMobile ? 'w-[--radix-popover-trigger-width] p-0' : 'w-[180px] p-0';
     const itemCls = isMobile
-      ? 'flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left'
-      : 'flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-muted transition-colors text-left';
+      ? 'flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors cursor-pointer'
+      : 'flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-muted transition-colors cursor-pointer';
     const resetCls = isMobile
       ? 'flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors'
       : 'flex items-center gap-2 px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted transition-colors';
-    const checkboxCls = isMobile ? 'pointer-events-none' : 'pointer-events-none h-3.5 w-3.5';
+    const checkboxCls = isMobile ? '' : 'h-3.5 w-3.5';
     const resetIconCls = isMobile ? 'h-3.5 w-3.5' : 'h-3 w-3';
     const buttonSize = isMobile ? undefined : ('sm' as const);
     const statusOpenState = isMobile ? statusOpenMobile : statusOpen;
@@ -168,18 +168,14 @@ export const CustomersFilters = ({
         <PopoverContent className={popoverCls} align="start">
           <div className="flex flex-col">
             {CUSTOMER_STATUSES.map((status) => (
-              <button
-                key={status.value}
-                type="button"
-                className={itemCls}
-                onClick={() => toggleStatus(status.value)}
-              >
+              <label key={status.value} className={itemCls}>
                 <Checkbox
                   checked={selectedStatuses.includes(status.value)}
+                  onCheckedChange={() => toggleStatus(status.value)}
                   className={checkboxCls}
                 />
                 {status.label}
-              </button>
+              </label>
             ))}
             {selectedStatuses.length > 0 && (
               <>
@@ -241,15 +237,14 @@ export const CustomersFilters = ({
         <PopoverContent className={popoverCls} align="start">
           <div className="flex flex-col max-h-[280px] overflow-auto">
             {LEAD_SOURCES.map((source) => (
-              <button
-                key={source}
-                type="button"
-                className={itemCls}
-                onClick={() => toggleSource(source)}
-              >
-                <Checkbox checked={selectedSources.includes(source)} className={checkboxCls} />
+              <label key={source} className={itemCls}>
+                <Checkbox
+                  checked={selectedSources.includes(source)}
+                  onCheckedChange={() => toggleSource(source)}
+                  className={checkboxCls}
+                />
                 {source}
-              </button>
+              </label>
             ))}
           </div>
           {selectedSources.length > 0 && (

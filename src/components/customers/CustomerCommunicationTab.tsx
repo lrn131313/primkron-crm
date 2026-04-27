@@ -186,19 +186,18 @@ export function CustomerCommunicationTab({
                   const count = logs.filter((l) => l.channel === value).length;
                   if (count === 0) return null;
                   return (
-                    <button
+                    <label
                       key={value}
-                      type="button"
-                      className="flex items-center gap-2 w-full px-2.5 py-1.5 text-sm hover:bg-muted transition-colors rounded-sm"
-                      onClick={() => toggleChannel(value)}
+                      className="flex items-center gap-2 w-full px-2.5 py-1.5 text-sm hover:bg-muted transition-colors rounded-sm cursor-pointer"
                     >
                       <Checkbox
                         checked={selectedChannels.includes(value)}
-                        className="h-3.5 w-3.5 pointer-events-none"
+                        onCheckedChange={() => toggleChannel(value)}
+                        className="h-3.5 w-3.5"
                       />
                       <span className="flex-1 text-left">{label}</span>
                       <span className="text-xs text-muted-foreground">{count}</span>
-                    </button>
+                    </label>
                   );
                 })}
                 {selectedChannels.length > 0 && (

@@ -314,7 +314,7 @@ function MobileFilterControls({
   const chevronCls = 'ml-2 h-4 w-4 shrink-0 opacity-50';
   const popoverCls = 'w-[--radix-popover-trigger-width] p-0';
   const itemCls =
-    'flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left';
+    'flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors cursor-pointer';
   const resetCls =
     'flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors';
 
@@ -365,18 +365,13 @@ function MobileFilterControls({
           <PopoverContent className={popoverCls} align="start">
             <div className="flex flex-col">
               {statusFilterOptions.map((status) => (
-                <button
-                  key={status.value}
-                  type="button"
-                  className={itemCls}
-                  onClick={() => toggleArrayFilter('status', status.value)}
-                >
+                <label key={status.value} className={itemCls}>
                   <Checkbox
                     checked={selectedStatuses.includes(status.value)}
-                    className="pointer-events-none"
+                    onCheckedChange={() => toggleArrayFilter('status', status.value)}
                   />
                   {status.label}
-                </button>
+                </label>
               ))}
               {selectedStatuses.length > 0 && (
                 <>
@@ -415,18 +410,13 @@ function MobileFilterControls({
           <PopoverContent className={popoverCls} align="start">
             <div className="flex flex-col">
               {TASK_TYPES.map((type) => (
-                <button
-                  key={type.value}
-                  type="button"
-                  className={itemCls}
-                  onClick={() => toggleArrayFilter('taskType', type.value)}
-                >
+                <label key={type.value} className={itemCls}>
                   <Checkbox
                     checked={selectedTypes.includes(type.value)}
-                    className="pointer-events-none"
+                    onCheckedChange={() => toggleArrayFilter('taskType', type.value)}
                   />
                   {type.label}
-                </button>
+                </label>
               ))}
               {selectedTypes.length > 0 && (
                 <>
@@ -465,18 +455,13 @@ function MobileFilterControls({
           <PopoverContent className={popoverCls} align="start">
             <div className="flex flex-col">
               {TASK_PRIORITIES.map((priority) => (
-                <button
-                  key={priority.value}
-                  type="button"
-                  className={itemCls}
-                  onClick={() => toggleArrayFilter('priority', priority.value)}
-                >
+                <label key={priority.value} className={itemCls}>
                   <Checkbox
                     checked={selectedPriorities.includes(priority.value)}
-                    className="pointer-events-none"
+                    onCheckedChange={() => toggleArrayFilter('priority', priority.value)}
                   />
                   {priority.label}
-                </button>
+                </label>
               ))}
               {selectedPriorities.length > 0 && (
                 <>
@@ -515,18 +500,13 @@ function MobileFilterControls({
           <PopoverContent className={popoverCls} align="start">
             <div className="flex flex-col max-h-[280px] overflow-auto">
               {members.map((member) => (
-                <button
-                  key={member.id}
-                  type="button"
-                  className={itemCls}
-                  onClick={() => toggleArrayFilter('assignedTo', member.id)}
-                >
+                <label key={member.id} className={itemCls}>
                   <Checkbox
                     checked={selectedAgents.includes(member.id)}
-                    className="pointer-events-none"
+                    onCheckedChange={() => toggleArrayFilter('assignedTo', member.id)}
                   />
                   <span className="truncate">{member.full_name}</span>
-                </button>
+                </label>
               ))}
             </div>
             {selectedAgents.length > 0 && (

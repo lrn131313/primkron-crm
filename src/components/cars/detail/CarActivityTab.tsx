@@ -342,19 +342,18 @@ export function CarActivityTab({ carId, enabled = true }: CarActivityTabProps) {
               ).map((f) => {
                 const count = filterCounts[f.value] || 0;
                 return (
-                  <button
+                  <label
                     key={f.value}
-                    type="button"
-                    className="flex items-center gap-2 w-full px-2.5 py-1.5 text-sm hover:bg-muted transition-colors rounded-sm"
-                    onClick={() => toggleType(f.value)}
+                    className="flex items-center gap-2 w-full px-2.5 py-1.5 text-sm hover:bg-muted transition-colors rounded-sm cursor-pointer"
                   >
                     <Checkbox
                       checked={selectedTypes.includes(f.value)}
-                      className="h-3.5 w-3.5 pointer-events-none"
+                      onCheckedChange={() => toggleType(f.value)}
+                      className="h-3.5 w-3.5"
                     />
                     <span className="flex-1 text-left">{f.label}</span>
                     <span className="text-xs text-muted-foreground">{count}</span>
-                  </button>
+                  </label>
                 );
               })}
               {selectedTypes.length > 0 && (

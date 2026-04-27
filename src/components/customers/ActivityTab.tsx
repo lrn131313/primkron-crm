@@ -1,38 +1,38 @@
+import { useQuery } from '@tanstack/react-query';
 import { startOfDay, subDays } from 'date-fns';
+import type { LucideIcon } from 'lucide-react';
 import {
   Activity,
   AlertCircle,
   Calendar,
   Car,
   ChevronRight,
+  ChevronsUpDown,
   ClipboardList,
   FileText,
+  History,
   Lock,
   MessageSquare,
   Phone,
   Receipt,
   TrendingUp,
   Users,
-  History,
   Wrench,
+  X,
 } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Checkbox } from '@/components/ui/checkbox';
-import { ChevronsUpDown, X } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
-  PAGE_SIZE,
   type ActivityLogEntry,
+  PAGE_SIZE,
   useCustomerActivityLog,
 } from '@/hooks/useCustomerActivityLog';
-import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { safeFormatDate } from '@/lib/utils';
+import { cn, safeFormatDate } from '@/lib/utils';
 
 // --- Types ---
 
@@ -141,7 +141,11 @@ const ENTITY_FILTERS: FilterDef[] = [
     label: 'Vânzări',
     match: (t) => ['sale', 'sale_payments', 'sales_pipeline'].includes(t),
   },
-  { value: 'reserv', label: 'Rezervări', match: (t) => t === 'reservations' || t === 'car_reservations' },
+  {
+    value: 'reserv',
+    label: 'Rezervări',
+    match: (t) => t === 'reservations' || t === 'car_reservations',
+  },
 ];
 
 // Map filter values to DB entity_type values for server-side filtering
@@ -260,11 +264,12 @@ export function ActivityTab({ customerId, enabled }: ActivityTabProps) {
     return selectedTypes.flatMap((key) => FILTER_TO_ENTITY_TYPES[key] || []);
   }, [selectedTypes]);
 
-  const {
-    data,
-    isLoading,
-    error,
-  } = useCustomerActivityLog(customerId, enabled, limit, serverEntityTypes);
+  const { data, isLoading, error } = useCustomerActivityLog(
+    customerId,
+    enabled,
+    limit,
+    serverEntityTypes
+  );
   const activityLog = data?.items ?? [];
   const hasMore = data?.hasMore ?? false;
 
@@ -343,22 +348,23 @@ export function ActivityTab({ customerId, enabled }: ActivityTabProps) {
           </PopoverTrigger>
           <PopoverContent className="w-[200px] p-0" align="start">
             <div className="p-1">
-              {ENTITY_FILTERS.filter((f) => f.value !== 'all' && (filterCounts[f.value] || 0) > 0).map((f) => {
+              {ENTITY_FILTERS.filter(
+                (f) => f.value !== 'all' && (filterCounts[f.value] || 0) > 0
+              ).map((f) => {
                 const count = filterCounts[f.value] || 0;
                 return (
-                  <button
+                  <label
                     key={f.value}
-                    type="button"
-                    className="flex items-center gap-2 w-full px-2.5 py-1.5 text-sm hover:bg-muted transition-colors rounded-sm"
-                    onClick={() => toggleType(f.value)}
+                    className="flex items-center gap-2 w-full px-2.5 py-1.5 text-sm hover:bg-muted transition-colors rounded-sm cursor-pointer"
                   >
                     <Checkbox
                       checked={selectedTypes.includes(f.value)}
-                      className="h-3.5 w-3.5 pointer-events-none"
+                      onCheckedChange={() => toggleType(f.value)}
+                      className="h-3.5 w-3.5"
                     />
                     <span className="flex-1 text-left">{f.label}</span>
                     <span className="text-xs text-muted-foreground">{count}</span>
-                  </button>
+                  </label>
                 );
               })}
               {selectedTypes.length > 0 && (

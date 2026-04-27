@@ -385,19 +385,18 @@ export function ActivityFeed({
                   .map((opt) => {
                     const count = actionFilterCounts[opt.value] || 0;
                     return (
-                      <button
+                      <label
                         key={opt.value}
-                        type="button"
-                        className="flex items-center gap-2 w-full px-2.5 py-1.5 text-sm hover:bg-muted transition-colors rounded-sm"
-                        onClick={() => toggleAction(opt.value)}
+                        className="flex items-center gap-2 w-full px-2.5 py-1.5 text-sm hover:bg-muted transition-colors rounded-sm cursor-pointer"
                       >
                         <Checkbox
                           checked={selectedActions.includes(opt.value)}
-                          className="h-3.5 w-3.5 pointer-events-none"
+                          onCheckedChange={() => toggleAction(opt.value)}
+                          className="h-3.5 w-3.5"
                         />
                         <span className="flex-1 text-left">{opt.label}</span>
                         <span className="text-xs text-muted-foreground">{count}</span>
-                      </button>
+                      </label>
                     );
                   })}
                 {selectedActions.length > 0 && (

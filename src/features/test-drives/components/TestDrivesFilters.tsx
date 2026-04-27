@@ -260,18 +260,17 @@ export const TestDrivesFilters = ({
         <PopoverContent className="w-[180px] p-0" align="start">
           <div className="flex flex-col">
             {STATUS_OPTIONS.map((status) => (
-              <button
+              <label
                 key={status.value}
-                type="button"
-                className="flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-muted transition-colors text-left"
-                onClick={() => toggleStatus(status.value)}
+                className="flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-muted transition-colors cursor-pointer"
               >
                 <Checkbox
                   checked={selectedStatuses.includes(status.value)}
-                  className="pointer-events-none h-3.5 w-3.5"
+                  onCheckedChange={() => toggleStatus(status.value)}
+                  className="h-3.5 w-3.5"
                 />
                 {status.label}
-              </button>
+              </label>
             ))}
             {selectedStatuses.length > 0 && (
               <>
@@ -325,18 +324,17 @@ export const TestDrivesFilters = ({
         <PopoverContent className="w-[180px] p-0" align="start">
           <div className="flex flex-col max-h-[280px] overflow-auto">
             {teamMembers.map((member) => (
-              <button
+              <label
                 key={member.id}
-                type="button"
-                className="flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-muted transition-colors text-left"
-                onClick={() => toggleAgent(member.id)}
+                className="flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-muted transition-colors cursor-pointer"
               >
                 <Checkbox
                   checked={selectedAgentIds.includes(member.id)}
-                  className="pointer-events-none h-3.5 w-3.5"
+                  onCheckedChange={() => toggleAgent(member.id)}
+                  className="h-3.5 w-3.5"
                 />
                 {member.full_name}
-              </button>
+              </label>
             ))}
           </div>
           {selectedAgentIds.length > 0 && (
@@ -437,18 +435,16 @@ export const TestDrivesFilters = ({
           <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
             <div className="flex flex-col">
               {STATUS_OPTIONS.map((status) => (
-                <button
+                <label
                   key={status.value}
-                  type="button"
-                  className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
-                  onClick={() => toggleStatus(status.value)}
+                  className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors cursor-pointer"
                 >
                   <Checkbox
                     checked={selectedStatuses.includes(status.value)}
-                    className="pointer-events-none"
+                    onCheckedChange={() => toggleStatus(status.value)}
                   />
                   {status.label}
-                </button>
+                </label>
               ))}
               {selectedStatuses.length > 0 && (
                 <>
@@ -507,18 +503,16 @@ export const TestDrivesFilters = ({
           <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
             <div className="flex flex-col max-h-[280px] overflow-auto">
               {teamMembers.map((member) => (
-                <button
+                <label
                   key={member.id}
-                  type="button"
-                  className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
-                  onClick={() => toggleAgent(member.id)}
+                  className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors cursor-pointer"
                 >
                   <Checkbox
                     checked={selectedAgentIds.includes(member.id)}
-                    className="pointer-events-none"
+                    onCheckedChange={() => toggleAgent(member.id)}
                   />
                   {member.full_name}
-                </button>
+                </label>
               ))}
             </div>
             {selectedAgentIds.length > 0 && (

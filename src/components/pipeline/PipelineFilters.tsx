@@ -76,18 +76,14 @@ const MultiSelectPopover = ({
     <PopoverContent className="w-[220px] p-0" align="start">
       <div className="flex flex-col max-h-[280px] overflow-auto">
         {items.map((item) => (
-          <button
-            key={item.value}
-            type="button"
-            className={optionClassName}
-            onClick={() => onToggle(item.value)}
-          >
+          <label key={item.value} className={optionClassName}>
             <Checkbox
               checked={selected.includes(item.value)}
-              className={cn('pointer-events-none', checkboxClassName)}
+              onCheckedChange={() => onToggle(item.value)}
+              className={checkboxClassName}
             />
             {item.label}
-          </button>
+          </label>
         ))}
       </div>
       {selected.length > 0 && (
@@ -240,9 +236,9 @@ export const PipelineFilters = ({
   const desktopTriggerClass = 'sm:w-[140px] justify-between font-normal text-sm h-8';
   const mobileTriggerClass = 'w-full justify-between font-normal h-8 text-sm';
   const desktopOptionClass =
-    'flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-muted transition-colors text-left';
+    'flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-muted transition-colors cursor-pointer';
   const mobileOptionClass =
-    'flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-left';
+    'flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors cursor-pointer';
 
   return (
     <div className="space-y-2">
@@ -389,7 +385,7 @@ export const PipelineFilters = ({
                   <Checkbox
                     checked={filters.showClosed === false}
                     onCheckedChange={(checked) =>
-                      onFiltersChange({ ...filters, showClosed: !Boolean(checked) })
+                      onFiltersChange({ ...filters, showClosed: !checked })
                     }
                   />
                   <span className="text-sm font-medium text-muted-foreground">

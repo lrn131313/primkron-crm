@@ -57,18 +57,17 @@ export function MultiSelectPopover({
       <PopoverContent className="w-[180px] p-0" align="start">
         <div className="flex flex-col">
           {options.map((option) => (
-            <button
+            <label
               key={option.value}
-              type="button"
-              className="flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-muted transition-colors text-left"
-              onClick={() => onToggle(option.value)}
+              className="flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-muted transition-colors cursor-pointer"
             >
               <Checkbox
                 checked={selected.includes(option.value)}
-                className="pointer-events-none h-3.5 w-3.5"
+                onCheckedChange={() => onToggle(option.value)}
+                className="h-3.5 w-3.5"
               />
               {option.label}
-            </button>
+            </label>
           ))}
           {selected.length > 0 && (
             <>
@@ -127,18 +126,17 @@ export function AgentMultiSelect({
       <PopoverContent className="w-[180px] p-0" align="start">
         <div className="flex flex-col">
           {members.map((member) => (
-            <button
+            <label
               key={member.id}
-              type="button"
-              className="flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-muted transition-colors text-left"
-              onClick={() => onToggle(member.id)}
+              className="flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-muted transition-colors cursor-pointer"
             >
               <Checkbox
                 checked={selected.includes(member.id)}
-                className="pointer-events-none h-3.5 w-3.5"
+                onCheckedChange={() => onToggle(member.id)}
+                className="h-3.5 w-3.5"
               />
               <span className="truncate">{member.full_name}</span>
-            </button>
+            </label>
           ))}
           {selected.length > 0 && (
             <>
