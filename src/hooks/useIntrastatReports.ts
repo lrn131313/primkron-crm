@@ -72,7 +72,12 @@ export function useIntrastatReports() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from('intrastat_reports').delete().eq('id', id);
+      if (!dealershipId) throw new Error('Neautentificat');
+      const { error } = await supabase
+        .from('intrastat_reports')
+        .delete()
+        .eq('id', id)
+        .eq('dealership_id', dealershipId);
       if (error) throw error;
     },
     onSuccess: () => {
