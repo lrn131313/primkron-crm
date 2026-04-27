@@ -7,11 +7,6 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "14.1"
-  }
   public: {
     Tables: {
       activity_log: {
@@ -1553,6 +1548,67 @@ export type Database = {
           },
         ]
       }
+      comparison_shares: {
+        Row: {
+          car_ids: string[]
+          created_at: string
+          created_by: string | null
+          dealership_id: string
+          expires_at: string | null
+          id: string
+          is_active: boolean
+          label: string | null
+          token: string
+          views_count: number
+        }
+        Insert: {
+          car_ids: string[]
+          created_at?: string
+          created_by?: string | null
+          dealership_id: string
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          label?: string | null
+          token?: string
+          views_count?: number
+        }
+        Update: {
+          car_ids?: string[]
+          created_at?: string
+          created_by?: string | null
+          dealership_id?: string
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          label?: string | null
+          token?: string
+          views_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comparison_shares_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comparison_shares_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comparison_shares_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contract_attachments: {
         Row: {
           contract_id: string | null
@@ -2643,7 +2699,7 @@ export type Database = {
             foreignKeyName: "deal_stage_history_deal_id_fkey"
             columns: ["deal_id"]
             isOneToOne: false
-            referencedRelation: "sales"
+            referencedRelation: "sales_pipeline"
             referencedColumns: ["id"]
           },
           {
@@ -6635,6 +6691,17 @@ export type Database = {
         Args: { p_dealership_id: string; p_test_drive_id: string }
         Returns: undefined
       }
+      _validate_pipeline_stage_transition: {
+        Args: {
+          p_car_id: string
+          p_customer_id: string
+          p_deal_id: string
+          p_dealership_id: string
+          p_new_stage: string
+          p_old_stage: string
+        }
+        Returns: undefined
+      }
       _validate_test_drive_status_transition: {
         Args: { p_current_status: string; p_new_status: string }
         Returns: undefined
@@ -6723,7 +6790,7 @@ export type Database = {
           p_customer_feedback?: string
           p_test_drive_id: string
           p_test_drive_interested?: boolean
-          p_test_drive_km_end: number
+          p_test_drive_km_end?: number
         }
         Returns: Json
       }
@@ -7012,6 +7079,7 @@ export type Database = {
         }[]
       }
       get_shared_car: { Args: { p_token: string }; Returns: Json }
+      get_shared_comparison: { Args: { p_token: string }; Returns: Json }
       get_stale_inventory: {
         Args: { p_days?: number; p_dealership_id: string }
         Returns: {
@@ -7094,6 +7162,26 @@ export type Database = {
       no_show_test_drive: { Args: { p_test_drive_id: string }; Returns: Json }
       normalize_phone: { Args: { p: string }; Returns: string }
       notify_overdue_tasks: { Args: never; Returns: undefined }
+      pipeline_apply_stage_transition: {
+        Args: {
+          p_deal_id: string
+          p_expected_updated_at?: string
+          p_new_stage: string
+        }
+        Returns: {
+          car_id: string
+          closed_date: string
+          customer_id: string
+          deal_name: string
+          id: string
+          loss_reason: string
+          prev_stage: string
+          probability_percentage: number
+          stage: string
+          stage_changed_at: string
+          updated_at: string
+        }[]
+      }
       promote_waitlist: {
         Args: { p_waitlist_entry_id: string }
         Returns: undefined
@@ -7623,3 +7711,4 @@ export const Constants = {
     },
   },
 } as const
+

@@ -28,6 +28,7 @@ import {
 } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { type Car, useCars } from '@/hooks/useCars';
+import { useComparisonShare } from '@/hooks/useComparisonShare';
 import { cn } from '@/lib/utils';
 
 const MAX_CARS = 2;
@@ -47,6 +48,7 @@ const createSlot = (carId: string | null = null): Slot => ({
 
 const CompareIndex = () => {
   const { cars, isLoading } = useCars();
+  const { createShare, isCreating } = useComparisonShare();
   const [searchParams, setSearchParams] = useSearchParams();
   const [slots, setSlots] = useState<Slot[]>(() => [createSlot(), createSlot()]);
   const [openStates, setOpenStates] = useState<Record<string, boolean>>({});
@@ -121,17 +123,25 @@ const CompareIndex = () => {
     window.print();
   };
 
-  const handleCopyLink = useCallback(() => {
-    const ids = selectedIds.filter(Boolean).join(',');
-    const url = `${window.location.origin}${window.location.pathname}?cars=${ids}`;
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(url).then(() => {
-        toast.success('Link copiat în clipboard!');
-      });
-    } else {
-      toast.error('Clipboard nu este disponibil');
+  const handleCopyLink = useCallback(async () => {
+    const ids = selectedIds.filter((id): id is string => Boolean(id));
+    if (ids.length !== 2) {
+      toast.error('Selectează 2 mașini pentru a partaja');
+      return;
     }
-  }, [selectedIds]);
+    if (!navigator.clipboard) {
+      toast.error('Clipboard nu este disponibil');
+      return;
+    }
+    try {
+      const token = await createShare({ carIds: ids });
+      const url = `${window.location.origin}/partajare/comparare/${token}`;
+      await navigator.clipboard.writeText(url);
+      toast.success('Link copiat — valabil 14 zile');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Nu s-a putut crea link-ul');
+    }
+  }, [selectedIds, createShare]);
 
   const getCarLabel = (car: Car) => `${car.make} ${car.model} ${car.year}`;
 
@@ -188,10 +198,14 @@ const CompareIndex = () => {
             variant="outline"
             className="h-8 px-3 text-sm"
             onClick={handleCopyLink}
-            disabled={selectedCars.length < 2}
-            title="Copiază link comparație"
+            disabled={selectedCars.length < 2 || isCreating}
+            title="Copiază link comparație public (14 zile)"
           >
-            <LinkIcon className="mr-2 h-4 w-4" />
+            {isCreating ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <LinkIcon className="mr-2 h-4 w-4" />
+            )}
             <span className="hidden sm:inline">Copiază Link</span>
           </Button>
 
