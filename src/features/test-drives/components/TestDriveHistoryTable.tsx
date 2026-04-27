@@ -281,10 +281,10 @@ export const TestDriveHistoryTable = ({
         <Table className="table-fixed w-full">
           <colgroup>
             <col style={{ width: '4%' }} />
-            <col style={{ width: '30%' }} />
+            <col style={{ width: '24%' }} />
             <col style={{ width: '12%' }} />
             <col style={{ width: '8%' }} />
-            <col style={{ width: '10%' }} />
+            <col style={{ width: '16%' }} />
             <col style={{ width: '11%' }} />
             <col style={{ width: '16%' }} />
             <col style={{ width: '8%' }} />
