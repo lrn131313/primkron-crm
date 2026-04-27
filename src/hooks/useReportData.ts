@@ -107,6 +107,7 @@ const useSignedContracts = () => {
         `)
         .eq('dealership_id', dealershipId)
         .eq('status', 'signed')
+        .is('deleted_at', null)
         .limit(10000);
       if (error) throw error;
       return data as ContractWithCar[];
