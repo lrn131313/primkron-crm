@@ -1,6 +1,5 @@
 import { Check, X as XIcon } from 'lucide-react';
 import { Fragment, useCallback, useMemo, useRef } from 'react';
-import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
 import { Card, CardContent } from '@/components/ui/card';
 import { useIsMobile } from '@/hooks/use-mobile';
 import type { Car } from '@/hooks/useCars';
@@ -175,20 +174,16 @@ export const CompareTable = ({ cars, clientMode, showOnlyDifferences }: CompareT
             <table className="w-full border-collapse">
               <thead className="sticky top-0 z-10">
                 <tr className="border-b bg-muted print:bg-gray-100">
-                  <th className="min-w-[180px] w-[180px] p-4 text-left font-medium text-muted-foreground sticky left-0 bg-muted print:bg-gray-100 z-[15]">
+                  <th className="min-w-[180px] w-[180px] py-2 px-3 text-left text-sm font-medium text-muted-foreground sticky left-0 bg-muted print:bg-gray-100 z-[15]">
                     Specificații
                   </th>
                   {cars.map((car) => (
-                    <th key={car.id} scope="col" className="min-w-[200px] py-3 px-3 text-center">
-                      <div className="flex flex-col items-center gap-1">
-                        <div className="text-sm font-semibold">
-                          {car.make} {car.model}
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                          {car.year} • {car.trim || 'Standard'}
-                        </div>
-                        <CarStatusBadge status={car.status || 'available'} />
-                      </div>
+                    <th
+                      key={car.id}
+                      scope="col"
+                      className="min-w-[200px] py-2 px-3 text-center text-sm font-semibold"
+                    >
+                      {car.make} {car.model}
                     </th>
                   ))}
                 </tr>

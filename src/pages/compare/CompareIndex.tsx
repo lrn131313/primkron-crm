@@ -142,8 +142,6 @@ const CompareIndex = () => {
     }
   }, [selectedIds, createShare]);
 
-  const getCarLabel = (car: Car) => `${car.make} ${car.model} ${car.year}`;
-
   return (
     <div className="space-y-5">
       {/* Header */}
@@ -231,7 +229,6 @@ const CompareIndex = () => {
             setOpen={(open) => handleSetOpen(slot.uid, open)}
             onSelect={(carId) => handleSelect(index, carId)}
             isLoading={isLoading}
-            getCarLabel={getCarLabel}
             placeholder={SIDE_LABELS[index] || 'Alege mașina'}
           />
         ))}
@@ -285,7 +282,6 @@ interface CarSelectorCardProps {
   setOpen: (v: boolean) => void;
   onSelect: (id: string | null) => void;
   isLoading: boolean;
-  getCarLabel: (car: Car) => string;
   placeholder: string;
 }
 
@@ -296,127 +292,111 @@ const CarSelectorCard = ({
   setOpen,
   onSelect,
   isLoading,
-  getCarLabel,
   placeholder,
 }: CarSelectorCardProps) => (
-  <Card className="flex-1 min-w-0">
-    <CardContent className="pt-6 space-y-4">
-      <div className="flex items-center gap-2">
-        <Popover open={open} onOpenChange={setOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              variant="outline"
-              role="combobox"
-              aria-expanded={open}
-              className="w-full justify-between h-8 text-sm"
-              disabled={isLoading}
-            >
-              {isLoading ? (
-                <span className="flex items-center gap-2 text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin shrink-0" />
-                  Se încarcă...
-                </span>
-              ) : selectedCar ? (
-                <span className="flex items-center gap-2 truncate">
-                  <CarIcon className="h-4 w-4 text-muted-foreground shrink-0" />
-                  <span className="font-medium truncate">{getCarLabel(selectedCar)}</span>
-                </span>
-              ) : (
-                <span className="text-muted-foreground">Selectează mașina...</span>
-              )}
-              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-            <Command>
-              <CommandInput placeholder="Caută după marcă, model, VIN..." className="h-8 text-sm" />
-              <CommandList>
-                <CommandEmpty>Nu s-au găsit mașini.</CommandEmpty>
-                <CommandGroup>
-                  {selectedCar && (
-                    <CommandItem
-                      value="goleste selectia"
-                      onSelect={() => {
-                        onSelect(null);
-                        setOpen(false);
-                      }}
-                    >
-                      <span className="text-muted-foreground">Golește selecția</span>
-                    </CommandItem>
-                  )}
-                  {options.map((car) => (
-                    <CommandItem
-                      key={car.id}
-                      value={`${car.make} ${car.model} ${car.year} ${car.vin || ''} ${car.stock_number || ''} ${car.id}`}
-                      onSelect={() => {
-                        onSelect(car.id);
-                        setOpen(false);
-                      }}
-                    >
-                      <Check
-                        className={cn(
-                          'mr-2 h-4 w-4',
-                          selectedCar?.id === car.id ? 'opacity-100' : 'opacity-0'
-                        )}
-                      />
-                      <div className="flex flex-col min-w-0">
-                        <span className="font-medium truncate">{getCarLabel(car)}</span>
-                        <span className="text-xs text-muted-foreground">
-                          {car.stock_number} •{' '}
-                          {{
-                            available: 'Disponibil',
-                            reserved: 'Rezervat',
-                            sold: 'Vândut',
-                            in_transit: 'Pe drum',
-                            in_compliance: 'Conformizare',
-                            sold_pending: 'Vânzare în curs',
-                            pending_documents: 'Documente lipsă',
-                          }[car.status || ''] || car.status}
-                        </span>
-                      </div>
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              </CommandList>
-            </Command>
-          </PopoverContent>
-        </Popover>
-      </div>
-
-      {/* Car preview */}
-      {selectedCar ? (
-        <div className="flex flex-col items-center gap-3 py-4">
-          {selectedCar.primary_image_url ? (
-            <div className="h-40 w-full max-w-[240px] rounded-md overflow-hidden">
-              <img
-                src={selectedCar.primary_image_url}
-                alt={getCarLabel(selectedCar)}
-                className="h-full w-full object-cover object-center"
-              />
-            </div>
-          ) : (
-            <div className="flex h-40 w-full max-w-[240px] items-center justify-center rounded-md bg-muted">
-              <CarIcon className="h-10 w-10 text-muted-foreground/40" />
-            </div>
-          )}
-          <div className="text-center space-y-1">
-            <div className="font-semibold text-lg">
-              {selectedCar.make} {selectedCar.model}
-            </div>
-            <div className="text-sm text-muted-foreground">
-              {selectedCar.year} • {selectedCar.trim || 'Standard'}
-            </div>
-            <CarStatusBadge status={selectedCar.status || 'available'} />
+  <Popover open={open} onOpenChange={setOpen}>
+    <PopoverTrigger asChild>
+      <button
+        type="button"
+        role="combobox"
+        aria-expanded={open}
+        disabled={isLoading}
+        className="flex-1 min-w-0 flex items-center gap-3 h-14 px-3 rounded-md border bg-card text-left hover:bg-muted/50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        {selectedCar?.primary_image_url ? (
+          <img
+            src={selectedCar.primary_image_url}
+            alt=""
+            className="h-10 w-10 rounded object-cover shrink-0"
+          />
+        ) : (
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-muted">
+            <CarIcon className="h-5 w-5 text-muted-foreground/50" />
           </div>
+        )}
+
+        <div className="flex-1 min-w-0">
+          {isLoading ? (
+            <span className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              Se încarcă...
+            </span>
+          ) : selectedCar ? (
+            <>
+              <div className="text-sm font-semibold truncate">
+                {selectedCar.make} {selectedCar.model}
+              </div>
+              <div className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
+                <span className="truncate">
+                  {selectedCar.year} • {selectedCar.trim || 'Standard'}
+                </span>
+                <CarStatusBadge status={selectedCar.status || 'available'} className="shrink-0" />
+              </div>
+            </>
+          ) : (
+            <span className="text-sm text-muted-foreground">{placeholder}</span>
+          )}
         </div>
-      ) : (
-        <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
-          <CarIcon className="h-12 w-12 opacity-30" />
-          <p className="mt-2 text-sm">{placeholder}</p>
-        </div>
-      )}
-    </CardContent>
-  </Card>
+
+        <ChevronsUpDown className="h-4 w-4 shrink-0 text-muted-foreground/60" />
+      </button>
+    </PopoverTrigger>
+    <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+      <Command>
+        <CommandInput placeholder="Caută după marcă, model, VIN..." className="h-8 text-sm" />
+        <CommandList>
+          <CommandEmpty>Nu s-au găsit mașini.</CommandEmpty>
+          <CommandGroup>
+            {selectedCar && (
+              <CommandItem
+                value="goleste selectia"
+                onSelect={() => {
+                  onSelect(null);
+                  setOpen(false);
+                }}
+              >
+                <span className="text-muted-foreground">Golește selecția</span>
+              </CommandItem>
+            )}
+            {options.map((car) => (
+              <CommandItem
+                key={car.id}
+                value={`${car.make} ${car.model} ${car.year} ${car.vin || ''} ${car.stock_number || ''} ${car.id}`}
+                onSelect={() => {
+                  onSelect(car.id);
+                  setOpen(false);
+                }}
+              >
+                <Check
+                  className={cn(
+                    'mr-2 h-4 w-4',
+                    selectedCar?.id === car.id ? 'opacity-100' : 'opacity-0'
+                  )}
+                />
+                <div className="flex flex-col min-w-0">
+                  <span className="font-medium truncate">
+                    {car.make} {car.model} {car.year}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {car.stock_number} •{' '}
+                    {{
+                      available: 'Disponibil',
+                      reserved: 'Rezervat',
+                      sold: 'Vândut',
+                      in_transit: 'Pe drum',
+                      in_compliance: 'Conformizare',
+                      sold_pending: 'Vânzare în curs',
+                      pending_documents: 'Documente lipsă',
+                    }[car.status || ''] || car.status}
+                  </span>
+                </div>
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        </CommandList>
+      </Command>
+    </PopoverContent>
+  </Popover>
 );
 
 export default CompareIndex;
