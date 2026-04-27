@@ -44,7 +44,7 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
           // slow networks, producing stage_changed_at < created_at orderings.
         })
         .select(PIPELINE_DEAL_SELECT)
-        .single();
+        .single<PipelineDeal>();
 
       if (error) throw new Error(translateDbError(error.message));
       return data;
@@ -57,7 +57,7 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
       spliceNewRow<PipelineDeal>(queryClient, {
         flatKey,
         paginatedKey,
-        row: data as unknown as PipelineDeal,
+        row: data,
       });
       queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
       queryClient.invalidateQueries({ queryKey: queryKeys.customers });
@@ -135,7 +135,7 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
         query = query.eq('updated_at', lockUpdatedAt);
       }
 
-      const { data, error } = await query.select(PIPELINE_DEAL_SELECT).single();
+      const { data, error } = await query.select(PIPELINE_DEAL_SELECT).single<PipelineDeal>();
 
       if (error) {
         if (error.code === 'PGRST116') {
@@ -166,7 +166,7 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
           flatKey,
           paginatedKey,
           id: data.id,
-          row: data as unknown as Partial<PipelineDeal>,
+          row: data,
         });
       }
       queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
