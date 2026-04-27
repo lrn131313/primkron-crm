@@ -7,7 +7,7 @@ React 18 · Vite (SWC) · TypeScript · TailwindCSS · shadcn/ui (Radix) · TanS
 Port **8080** — `http://localhost:8080`
 
 ## Done criteria
-- `npx tsc --noEmit` → zero errors (non-negotiable)
+- `npm run typecheck` → zero errors (non-negotiable). Runs `tsc -b --noEmit`, walking `tsconfig.app.json` + `tsconfig.node.json`. Plain `npx tsc --noEmit` reads root `tsconfig.json` (`"files": []`) and silently returns 0 — do NOT use it.
 - `npx vitest run` → all tests green, quote the summary line
 - `npx playwright test` → green when routes/flows touched
 - Browser verify on `http://localhost:8080` (Brave DevTools MCP) — zero console errors required

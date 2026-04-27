@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 
+# TypeScript incremental build cache (regenerated on each `tsc -b` run)
+*.tsbuildinfo
+
 # Environment files (NEVER commit secrets)
 .env
 .env.*

@@ -10,7 +10,7 @@
     "biome:check": "biome check .",
     "biome:write": "biome check --write .",
     "lint": "biome check .",
-    "typecheck": "tsc --noEmit --project tsconfig.app.json",
+    "typecheck": "tsc -b --noEmit",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -86,7 +86,7 @@
   "lint-staged": {
     "*.{ts,tsx}": [
       "biome check --no-errors-on-unmatched --diagnostic-level=error",
-      "bash -c 'npx tsc --noEmit'"
+      "bash -c 'npm run typecheck'"
     ],
     "*.{js,jsx,json,css}": "biome check --no-errors-on-unmatched --diagnostic-level=error"
   },
