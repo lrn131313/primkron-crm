@@ -97,12 +97,12 @@ User delegated all filter-philosophy questions to senior-dev judgment. Locked in
 | Dashboard Antreprenor | **Always-global**. Hide filter bar when tab active. `supportedFilters: []` | Executive overview product. Filters break the model. |
 | Pipeline Forecast | **Selective**. Accepts `agent` + `brand`, ignores `date`. `supportedFilters: ['agent','brand']` | "What's in the funnel now" has no date range. Drill-downs make sense. |
 | Inventory `available` | **Date filter scopes only sold/historical**. Add `text-xs text-muted-foreground` note: *"Stoc curent — independent de filtrul de dată"* | Available stock = today's snapshot by definition. No event sourcing. |
-| LeadReport / LeadFunnel `brands` | **Apply via** `customers.interested_in_make` (verify schema; fallback: contract.car.make). `supportedFilters` includes `brand` only if the join works. | Users expect brand filter to apply if they switch it on. |
+| LeadReport / LeadFunnel `brands` | **Hide brand filter on Lead tab** — `supportedFilters: ['date','agent']`. The schema column `customers.interested_in_make` does NOT exist (verified via grep on `src/integrations/supabase/types.ts`). A `contracts.car.make` join would only filter *converted* leads, not pure ones — semantically wrong for a lead funnel. | Honest UX: no silent ignoring, no schema migration needed. Future iteration: add `customers.interested_in_make` column, then re-enable. |
 | AgentReports `brands` | **Apply via** `sales/pipeline/test_drives.car_id → cars.make`. `supportedFilters: ['date','agent','brand']` | "BMW agent leaderboard" is the obvious user expectation. Join is cheap. |
 
 ## 5. Architecture
 
-3-layer pattern, copied from `src/features/customer-form/`:
+3-layer pattern, faithfully mirroring `src/features/customer-form/` (which has `schema.ts` + `context/` + `hooks/` + `components/` + `mappers/`):
 
 ```
 src/features/reports/
@@ -111,11 +111,23 @@ src/features/reports/
 │   ├── ReportsInstanceContext.tsx     # filters, resetFilters, exportSlotRef (stable)
 │   └── ReportsUiContext.tsx           # activeTab, preset, popover open states (high-frequency)
 ├── hooks/
-│   └── useReportsContext.ts           # combined consumer
+│   ├── useReportsContext.ts           # combined consumer
+│   ├── useInventoryReportData.ts      # split from useReportData.ts
+│   ├── useSalesReportData.ts
+│   ├── useLeadReportData.ts
+│   ├── useLeadFunnelData.ts
+│   ├── useFinancialReportData.ts
+│   ├── useServiceReportData.ts
+│   ├── usePipelineForecastData.ts
+│   ├── useEntrepreneurDashboardData.ts
+│   └── shared/
+│       ├── useReportBaseQueries.ts    # useAllCars, useSignedContracts, useAllCustomers, useProfiles, usePipelineDeals, useCustomerActivity, useServiceOrders, useStageTransitions
+│       └── reportRpcs.ts              # useMonthlySalesRPC, useTopBrandsRPC
 └── components/
     ├── ReportsHeader.tsx
     ├── ReportsFilterBar.tsx           # derives supported filters from active tab config
     ├── ReportsTabsList.tsx            # tabs with visual group dividers
+    ├── _shared/                       # KpiCard, EmptyState, PieChartWithLegend, SortableTableHeader, ExportButtonRow, badgeStyles — usable across tabs
     └── tabs/
         ├── inventory/                 # InventoryTab.tsx + KPICards + AgeDistribution + CostBreakdown + RotationTables + AgingRiskTable
         ├── sales-agents/
@@ -128,29 +140,11 @@ src/features/reports/
         ├── intrastat/
         └── dashboard/                 # was EntrepreneurDashboard
 
-src/components/reports/_shared/
-├── KpiCard.tsx                        # solid bg-card, rounded-lg, h-8 header
-├── EmptyState.tsx
-├── PieChartWithLegend.tsx
-├── SortableTableHeader.tsx            # replaces 70 LOC of inline a11y boilerplate
-├── ExportButtonRow.tsx                # CSV/PDF buttons via portal
-└── badgeStyles.ts                     # getMarginClass, getRiskBadgeClass, getRateBadgeClass
-
-src/hooks/reports/
-├── useInventoryReportData.ts
-├── useSalesReportData.ts
-├── useLeadReportData.ts
-├── useLeadFunnelData.ts
-├── useFinancialReportData.ts
-├── useServiceReportData.ts
-├── usePipelineForecastData.ts
-├── useEntrepreneurDashboardData.ts
-└── shared/
-    ├── useReportBaseQueries.ts        # useAllCars, useSignedContracts, etc.
-    └── reportRpcs.ts                  # useMonthlySalesRPC, useTopBrandsRPC
-
-src/lib/reportUtils.ts                  # daysBetween, daysAgo, inDateRange, fmt, generateMonthlyBuckets, weightedAverage
+src/lib/reportUtils.ts                  # daysBetween, daysAgo, inDateRange, fmt, generateMonthlyBuckets, weightedAverage — pure functions, framework-agnostic
+src/hooks/useReportData.ts              # SHIM during transition: re-exports everything from new locations so 11 production importers don't break mid-track-2 (deleted in Slice 10)
 ```
+
+**Decision: data hooks live INSIDE the feature** (mirroring customer-form which has `hooks/useCustomerFormState.ts` etc. inside the feature). Pure utilities go to `src/lib/`. Shared base queries go to `src/features/reports/hooks/shared/` because they are consumed only by report-domain hooks.
 
 ### `REPORT_TABS` schema
 
@@ -170,7 +164,7 @@ interface ReportTabConfig {
 const REPORT_TABS: readonly ReportTabConfig[] = [
   { id: 'inventory',    label: 'Inventar',              group: 'Operațional',           supportedFilters: ['date','agent','brand'] },
   { id: 'service',      label: 'Service',               group: 'Operațional',           supportedFilters: ['date','agent']         },
-  { id: 'leads',        label: 'Lead-uri',              group: 'Operațional',           supportedFilters: ['date','agent','brand'] },
+  { id: 'leads',        label: 'Lead-uri',              group: 'Operațional',           supportedFilters: ['date','agent']         },
   { id: 'sales',        label: 'Vânzări & Agenți',      group: 'Comercial',             supportedFilters: ['date','agent','brand'] },
   { id: 'sales-detail', label: 'Rapoarte vânzări',      group: 'Comercial',             supportedFilters: ['date','agent','brand'] },
   { id: 'agents',       label: 'Agenți',                group: 'Comercial',             supportedFilters: ['date','agent','brand'] },
@@ -194,13 +188,13 @@ Order = highest user-trust impact first. Each is its own PR with a tight scope a
 | 3 | `usePipelineForecast` accept `filters: { agentIds, brands }` | useReportData.ts:1759 | ~30 | Browser: switching agent changes pipeline KPIs |
 | 4 | `useInventoryReport` date asymmetry — add note on Available KPI | InventoryReports.tsx | ~5 | Visual confirmation |
 | 5 | AgentReports `inRange` null-date inclusion → exclude | AgentReports.tsx:105 | ~1 | Counts drop slightly for messy-data agents |
-| 6 | AgentReports tasks on-time → use `completed_at` (verify schema) | AgentReports.tsx:273-278 | ~5 or disable + Linear ticket | Numbers shift dramatically |
-| 7 | AgentReports KPI "Marjă medie" CompareIndicator → use `avgMargin` baseline | AgentReports.tsx | ~2 | Visual confirmation |
-| 8 | `brands` filter Lead/Agent → schema check + apply via car.make | useReportData.ts | ~50 | Switching brand changes lead/agent counts |
+| 6 | AgentReports tasks on-time → swap `t.created_at` for `t.completed_at` at line 275 (column verified to exist at types.ts:5711) | AgentReports.tsx:273-278 | ~3 | "On-time" rate drops from ~100% (meaningless) to a real percentage |
+| 7 | AgentReports "Marjă medie" CompareIndicator → change `value={selectedAgent.totalMargin}` `avg={teamAvg.totalMargin}` to `avgMargin` on both | AgentReports.tsx:~634 | ~2 | Card displays correct avg vs avg comparison |
+| 8 | `brands` filter for AgentReports only → join via `car_id → cars.make` on pipelineQ + testDrivesQ + sales contracts. **LeadReport/LeadFunnel: brand filter dropped**, supportedFilters becomes `['date','agent']` (no schema column for lead-brand attribution). | useReportData.ts (agent), schema.ts (leads) | ~30 | Switching brand changes agent KPIs; brand control hidden when on Lead tab |
 | 9 | LeadReports + LeadFunnelSection currency hardcoding → useCurrencyFormat | LeadReports.tsx:83, LeadFunnelSection.tsx:267,270,273 | ~10 | Toggle currency, PDF + table reflect |
 | 10 | `useSignedContracts` soft-delete filter (verify schema first) | useReportData.ts:~110 | ~1 | Soft-deleted contract no longer in reports |
 | 11 | `avgDiscountPct` weighted average | useReportData.ts:~788 | ~10 | Manual cross-check vs SQL |
-| 12 | Pipeline conversion-rate denominator — counts stage **exits** (`meta.old_stage`) not entries. Open question: this may be intentional ("probability of moving to X given you left Y") or a bug ("classic funnel rate"). Defer fix until user confirms intent in the PR thread. | useReportData.ts:1786 | ~5 if change | User confirms intent |
+| 12 | Pipeline conversion-rate denominator — counts stage **exits** (`meta.old_stage`) not entries. `stageEntryCounts` declared at line 1798, set at line 1805. Open question: this may be intentional ("probability of moving to X given you left Y") or a bug ("classic funnel rate"). Defer fix until user confirms intent in the PR thread. | useReportData.ts:1798, 1805 | ~5 if change | User confirms intent |
 | 13 | `marginRows` vs `agentSales` cohort unification | useReportData.ts:~742 | ~5 | Totals match between tables |
 | 14 | `.limit(10000)` defensive guard (full removal in Track 2) | useReportData.ts × 7 | ~10 | Sentry message logs when limit hit |
 | 15 | `useCustomerActivity` ordering bound by date window | useReportData.ts:~954 | ~5 | Recent activities reappear in funnel |
@@ -215,13 +209,19 @@ Order = highest user-trust impact first. Each is its own PR with a tight scope a
 - Create `src/features/reports/context/ReportsInstanceContext.tsx` + `ReportsUiContext.tsx`
 - Create `src/features/reports/hooks/useReportsContext.ts`
 - Create `src/lib/reportUtils.ts` (`daysBetween`, `daysAgo`, `inDateRange`, `fmt`, `generateMonthlyBuckets`, `weightedAverage`)
-- Create `src/components/reports/_shared/{KpiCard,EmptyState,PieChartWithLegend,SortableTableHeader,ExportButtonRow,badgeStyles}.tsx`
+- Create `src/features/reports/components/_shared/{KpiCard,EmptyState,PieChartWithLegend,SortableTableHeader,ExportButtonRow,badgeStyles}.tsx`
 - New `ReportsIndex.tsx` consumes context + renders tabs from `REPORT_TABS` + visual group dividers
 - `ReportsFilterBar` hides unsupported controls per tab
 - Switch `useState<HTMLDivElement>` to `useRef` for export slot
 - All 10 existing tab components continue rendering as-is via shim — zero functional change visible to users
 
-**Output**: a new orchestrator + foundation, old tab components untouched.
+**Slice 0 smoke verification (mandatory before merge)**:
+1. `npm run typecheck` → 0 errors
+2. `npx vitest run` → all 1138 tests green
+3. Browser walk: load `/rapoarte`, click each of 10 tabs, verify zero console errors, verify filter bar shows/hides per tab supportedFilters, verify visual group dividers render
+4. Take a screenshot of each tab + paste into the PR description as baseline
+
+**Output**: a new orchestrator + foundation, old tab components untouched, zero behavioural diff.
 
 ### Slices 1–10 — per-tab refactor
 
@@ -246,12 +246,46 @@ Each slice: schema-context-content layering + UI fix + decomposition + DB-side f
 
 For each PR (Track 1 + Track 2):
 
-1. `npm run typecheck` → 0 errors (the canonical command per memory rule, NOT `npx tsc --noEmit`)
-2. `npx vitest run` → all green; quote summary line
+1. `npm run typecheck` → 0 errors (canonical command per memory rule, NOT `npx tsc --noEmit`)
+2. `npx vitest run` → all green; quote summary line in PR description
 3. Per-tab browser check (Brave DevTools MCP) → zero console errors, click through every interactive element including filter changes, exports
-4. For data fixes: cross-check the corrected metric against Supabase with a manual SQL query — paste both numbers in the PR description as "Înainte / După"
+4. For data fixes: cross-check the corrected metric against Supabase with a manual SQL query — paste both numbers in the PR description as "Înainte / După" (template below)
 5. Per memory rule INV-58 (form Enter auto-submit): verify no form changes accidentally enabled
-6. Author email `stanoiloren20@gmail.com` on every commit
+6. Author email `stanoiloren20@gmail.com` on every commit (`-c user.email=...`)
+
+### Branch + PR naming
+
+- **Track 1**: `fix/rapoarte-p0-{N}-{short-description}` — e.g. `fix/rapoarte-p0-1-intrastat-delete-guard`
+- **Track 2**: `refactor/rapoarte-slice-{N}-{tab}` — e.g. `refactor/rapoarte-slice-1-inventory`
+- **PR title**: `fix(rapoarte): {description}` (Track 1) or `refactor(rapoarte): slice {N} — {tab}` (Track 2). Match recent project commit style.
+
+### "Înainte / După" template (Track 1 metric fixes)
+
+Paste in PR description for any fix that changes user-visible numbers:
+
+```markdown
+## Înainte (înainte de fix)
+| Metric | Valoare | Sursa |
+|---|---|---|
+| <metric name> | <buggy value> | UI screenshot OR `useReport...` console.log |
+
+## După (după fix)
+| Metric | Valoare | Sursa |
+|---|---|---|
+| <metric name> | <correct value> | UI screenshot |
+
+## Cross-check (Supabase SQL ground truth)
+\`\`\`sql
+-- Manual query proving the post-fix value matches DB reality
+SELECT ...
+\`\`\`
+Result: <value>  ← matches "După" ✓
+```
+
+### Test coverage expectations
+
+- **Track 1**: existing tests must stay green. New tests are encouraged for fixes that change calculation logic (e.g. `avgDiscountPct` weighted average). Required for fix #6 (tasks on-time) — write a test that distinguishes the bug from the fix, otherwise we can't prove regression-safety.
+- **Track 2 slices**: existing tests for the tab must still pass after the file split. New unit tests for the per-domain hooks are optional but encouraged (target: ≥1 test per extracted hook covering filter application).
 
 ## 9. Risks + mitigations
 
@@ -259,7 +293,7 @@ For each PR (Track 1 + Track 2):
 |---|---|
 | Visual drift at refactor (missed Tailwind classes) | Per-tab live browser check after every slice (mandatory per memory rule) |
 | TypeScript breakage at context split | `npm run typecheck` blocking gate per PR |
-| Test breakage when splitting useReportData.ts | `npx vitest run` blocking gate; fix imports same PR |
+| Test breakage when splitting useReportData.ts | Verified: 0 test files import `useReportData` directly. 11 production files import (10 report components + ReportsIndex). Strategy: Slice 0 leaves `src/hooks/useReportData.ts` as a re-export shim (re-exports from new `src/features/reports/hooks/*` paths) so production imports keep working through Track 2; final cleanup of the shim happens in Slice 10 once every tab has been migrated. `npx vitest run` blocking gate per PR. |
 | User panic on metric changes after Track 1 | "Înainte / După" tables in PR descriptions; optional 7-day in-app banner "Calcul corectat pe DD-MM-YYYY" |
 | Schema mismatch (`tasks.completed_at` may not exist) | Verify schema first; if missing, disable KPI + Linear ticket for migration, do NOT delete component |
 | `.limit(10000)` removal exposes perf gaps | Track 2 slice for affected tab adds DB-side filtering BEFORE removing limit |
