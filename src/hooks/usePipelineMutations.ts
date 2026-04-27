@@ -232,112 +232,24 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
     }) => {
       if (!dealershipId) throw new Error('Dealership invalid');
 
-      // Fail closed: if the pre-read fails the guard rails below would be
-      // skipped (won-deal protection, optimistic lock), allowing destructive
-      // transitions on stale assumptions.
-      const { data: prevDeal, error: prevDealError } = await supabase
-        .from('sales_pipeline')
-        .select('stage, closed_date, customer_id, car_id, updated_at')
-        .eq('id', id)
-        .eq('dealership_id', dealershipId)
-        .is('deleted_at', null)
-        .single();
+      // F3: server-side state machine. The RPC owns the pre-read,
+      // optimistic lock, side-effect calculation (stage_changed_at,
+      // probability, closed_date, loss_reason), and atomic UPDATE. The
+      // BEFORE UPDATE trigger (migration 20260427100000) enforces the
+      // won-deal sale/contract guard automatically — error messages come
+      // back as Romanian-localized SQLSTATE exceptions we re-raise.
+      const { data, error } = await supabase.rpc('pipeline_apply_stage_transition', {
+        p_deal_id: id,
+        p_new_stage: stage,
+        p_expected_updated_at: passedUpdatedAt ?? undefined,
+      });
 
-      if (prevDealError || !prevDeal) {
-        throw new Error('Oportunitatea nu a fost găsită sau nu mai este disponibilă.');
-      }
+      if (error) throw new Error(error.message || 'Nu s-a putut schimba etapa.');
 
-      const lockUpdatedAt = passedUpdatedAt || prevDeal.updated_at;
+      const row = data?.[0];
+      if (!row) throw new Error('Oportunitatea nu a fost găsită sau nu mai este disponibilă.');
 
-      // Block moving a won deal AWAY if it has a linked sale or signed
-      // contract. This includes castigat → pierdut, which would otherwise
-      // orphan the sale + contract on a "lost" lead.
-      if (prevDeal.stage === 'castigat' && stage !== 'castigat') {
-        const { data: linkedSale } = await supabase
-          .from('sales')
-          .select('id')
-          .eq('pipeline_deal_id', id)
-          .is('deleted_at', null)
-          .limit(1)
-          .maybeSingle();
-
-        if (linkedSale) {
-          throw new Error(
-            'Această oportunitate are o vânzare înregistrată. Ștergeți vânzarea înainte de a schimba etapa.'
-          );
-        }
-
-        if (prevDeal.customer_id) {
-          let contractQuery = supabase
-            .from('contracts')
-            .select('id')
-            .eq('customer_id', prevDeal.customer_id)
-            .eq('dealership_id', dealershipId)
-            .eq('status', 'signed')
-            .limit(1);
-
-          if (prevDeal.car_id) {
-            contractQuery = contractQuery.eq('car_id', prevDeal.car_id);
-          }
-
-          const { data: signedContract } = await contractQuery.maybeSingle();
-
-          if (signedContract) {
-            throw new Error(
-              'Această oportunitate are un contract semnat. Anulați contractul înainte de a schimba etapa.'
-            );
-          }
-        }
-      }
-
-      const stageInfo = PIPELINE_STAGES.find((s) => s.value === stage);
-      const isClosed = stage === 'castigat' || stage === 'pierdut';
-      const wasClosed = prevDeal.stage === 'castigat' || prevDeal.stage === 'pierdut';
-
-      const updateData: Record<string, unknown> = {
-        stage,
-        probability_percentage: stageInfo?.probability ?? null,
-        stage_changed_at: new Date().toISOString(),
-      };
-
-      if (isClosed && !wasClosed) {
-        // First close: stamp today as closed_date.
-        updateData.closed_date = new Date().toISOString().split('T')[0];
-      } else if (!isClosed && wasClosed) {
-        // Reopened: clear closed_date and loss_reason if leaving 'pierdut'.
-        updateData.closed_date = null;
-        if (prevDeal.stage === 'pierdut') {
-          updateData.loss_reason = null;
-        }
-      }
-      // closed → closed (castigat ↔ pierdut): keep existing closed_date.
-      // Clear loss_reason on castigat to avoid stale text.
-      if (stage === 'castigat' && prevDeal.stage === 'pierdut') {
-        updateData.loss_reason = null;
-      }
-
-      let query = supabase
-        .from('sales_pipeline')
-        .update(updateData)
-        .eq('id', id)
-        .eq('dealership_id', dealershipId)
-        .is('deleted_at', null);
-
-      if (lockUpdatedAt) {
-        query = query.eq('updated_at', lockUpdatedAt);
-      }
-
-      const { data, error } = await query.select(PIPELINE_DEAL_SELECT).single();
-
-      if (error) {
-        if (error.code === 'PGRST116') {
-          throw new Error(
-            'Oportunitatea a fost modificată de altcineva. Te rugăm să reîncarci pagina.'
-          );
-        }
-        throw new Error(translateDbError(error.message));
-      }
-      return { ...data, prevStage: prevDeal?.stage };
+      return { ...row, prevStage: row.prev_stage };
     },
     onMutate: async ({ id, stage }): Promise<DualShapeContext<PipelineDeal>> => {
       if (!dealershipId) {

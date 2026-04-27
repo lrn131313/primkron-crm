@@ -7,13 +7,12 @@ import type { PipelineDeal } from '@/hooks/usePipeline';
 // ---------------------------------------------------------------------------
 // Supabase mock — controllable resolvers per (table, verb) covering the chain
 // kinds usePipelineMutations exercises:
-//   - sales_pipeline READ   (pre-update / pre-stage / pre-delete reads)
-//   - sales_pipeline UPDATE (updateDeal, updateStage, soft-delete)
+//   - sales_pipeline READ   (pre-update read for updateDeal)
+//   - sales_pipeline UPDATE (updateDeal, soft-delete)
 //   - sales_pipeline INSERT (addDeal)
-//   - sales READ            (won-deal linked-sale guard)
-//   - contracts READ        (won-deal signed-contract guard)
+//   - rpc()                 (F3 pipeline_apply_stage_transition)
 // Per-(table,verb) queue lets a single mutationFn fire several chains in
-// sequence (read → update) without us juggling a single global resolver.
+// sequence (read → update) without juggling a single global resolver.
 // ---------------------------------------------------------------------------
 type Verb = 'read' | 'update' | 'insert';
 // `error` shape is intentionally loose: the hook duck-types it as
@@ -62,8 +61,16 @@ function resolvePending(table: string, verb: Verb, result: ChainResult) {
   }
 }
 
+// RPC mock: queue per-fn results so each test can stage exactly one return.
+const rpcState: Record<string, ChainResult[]> = {};
+function queueRpc(name: string, result: ChainResult) {
+  rpcState[name] ??= [];
+  rpcState[name].push(result);
+}
+
 function resetSupabaseMock() {
   for (const k of Object.keys(supaState)) delete supaState[k];
+  for (const k of Object.keys(rpcState)) delete rpcState[k];
 }
 
 vi.mock('@/integrations/supabase/client', () => {
@@ -102,6 +109,12 @@ vi.mock('@/integrations/supabase/client', () => {
   return {
     supabase: {
       from: vi.fn((table: string) => makeChain(table)),
+      rpc: vi.fn((name: string) => {
+        const queue = rpcState[name] ?? [];
+        const next = queue.shift();
+        if (next) return Promise.resolve(next);
+        return Promise.resolve({ data: null, error: null } as ChainResult);
+      }),
       auth: {
         getSession: vi.fn().mockResolvedValue({ data: { session: null }, error: null }),
         onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
@@ -458,25 +471,22 @@ describe('usePipelineMutations.updateDeal — infinite-query optimistic update',
   });
 });
 
-describe('usePipelineMutations.updateStage — server-side guards', () => {
+describe('usePipelineMutations.updateStage — server-side RPC propagation (F3)', () => {
   beforeEach(resetSupabaseMock);
 
-  it('blocks moving a won deal away when a sale exists', async () => {
+  it('propagates the won-deal sale-guard error from the RPC and rolls back', async () => {
     const client = makeClient();
     const wonRow = baseRow({ id: 'deal-1', stage: 'castigat', closed_date: '2026-04-20' });
     client.setQueryData<Row[]>(flatListKey, [wonRow]);
 
-    queueResult('sales_pipeline', 'read', {
-      data: {
-        stage: 'castigat',
-        closed_date: '2026-04-20',
-        customer_id: wonRow.customer_id,
-        car_id: wonRow.car_id,
-        updated_at: wonRow.updated_at,
+    queueRpc('pipeline_apply_stage_transition', {
+      data: null,
+      error: {
+        code: 'check_violation',
+        message:
+          'Această oportunitate are o vânzare înregistrată. Ștergeți vânzarea înainte de a schimba etapa.',
       },
-      error: null,
     });
-    queueResult('sales', 'read', { data: { id: 'sale-1' }, error: null });
 
     const { result } = renderHook(() => usePipelineMutations(DEALERSHIP_ID), {
       wrapper: wrapper(client),
@@ -485,28 +495,23 @@ describe('usePipelineMutations.updateStage — server-side guards', () => {
     await expect(result.current.updateStage({ id: 'deal-1', stage: 'pierdut' })).rejects.toThrow(
       /vânzare înregistrată/
     );
-
-    // Optimistic patch should have been rolled back to original stage
+    // Optimistic patch was rolled back to the original stage
     expect(client.getQueryData<Row[]>(flatListKey)?.[0].stage).toBe('castigat');
   });
 
-  it('blocks moving a won deal away when a signed contract exists', async () => {
+  it('propagates the won-deal contract-guard error from the RPC and rolls back', async () => {
     const client = makeClient();
     const wonRow = baseRow({ id: 'deal-1', stage: 'castigat', closed_date: '2026-04-20' });
     client.setQueryData<Row[]>(flatListKey, [wonRow]);
 
-    queueResult('sales_pipeline', 'read', {
-      data: {
-        stage: 'castigat',
-        closed_date: '2026-04-20',
-        customer_id: wonRow.customer_id,
-        car_id: wonRow.car_id,
-        updated_at: wonRow.updated_at,
+    queueRpc('pipeline_apply_stage_transition', {
+      data: null,
+      error: {
+        code: 'check_violation',
+        message:
+          'Această oportunitate are un contract semnat. Anulați contractul înainte de a schimba etapa.',
       },
-      error: null,
     });
-    queueResult('sales', 'read', { data: null, error: null });
-    queueResult('contracts', 'read', { data: { id: 'contract-1' }, error: null });
 
     const { result } = renderHook(() => usePipelineMutations(DEALERSHIP_ID), {
       wrapper: wrapper(client),
@@ -515,28 +520,20 @@ describe('usePipelineMutations.updateStage — server-side guards', () => {
     await expect(result.current.updateStage({ id: 'deal-1', stage: 'pierdut' })).rejects.toThrow(
       /contract semnat/
     );
-
     expect(client.getQueryData<Row[]>(flatListKey)?.[0].stage).toBe('castigat');
   });
 
-  it('rejects on optimistic-lock conflict (PGRST116) and rolls back stage', async () => {
+  it('propagates the optimistic-lock conflict error from the RPC and rolls back', async () => {
     const client = makeClient();
     const row = baseRow({ id: 'deal-1', stage: 'nou' });
     client.setQueryData<Row[]>(flatListKey, [row]);
 
-    queueResult('sales_pipeline', 'read', {
-      data: {
-        stage: 'nou',
-        closed_date: null,
-        customer_id: row.customer_id,
-        car_id: row.car_id,
-        updated_at: row.updated_at,
-      },
-      error: null,
-    });
-    queueResult('sales_pipeline', 'update', {
+    queueRpc('pipeline_apply_stage_transition', {
       data: null,
-      error: { code: 'PGRST116', message: 'No rows' },
+      error: {
+        code: 'serialization_failure',
+        message: 'Oportunitatea a fost modificată de altcineva. Te rugăm să reîncarci pagina.',
+      },
     });
 
     const { result } = renderHook(() => usePipelineMutations(DEALERSHIP_ID), {
@@ -546,8 +543,45 @@ describe('usePipelineMutations.updateStage — server-side guards', () => {
     await expect(result.current.updateStage({ id: 'deal-1', stage: 'contactat' })).rejects.toThrow(
       /modificată de altcineva/
     );
-
     expect(client.getQueryData<Row[]>(flatListKey)?.[0].stage).toBe('nou');
+  });
+
+  it('applies a successful stage transition: merges RPC response into both cache shapes', async () => {
+    const client = makeClient();
+    const row = baseRow({ id: 'deal-1', stage: 'nou', probability_percentage: 10 });
+    client.setQueryData<Row[]>(flatListKey, [row]);
+
+    queueRpc('pipeline_apply_stage_transition', {
+      data: [
+        {
+          id: 'deal-1',
+          deal_name: row.deal_name,
+          stage: 'contactat',
+          probability_percentage: 25,
+          stage_changed_at: '2026-04-27T20:00:00Z',
+          closed_date: null,
+          loss_reason: null,
+          updated_at: '2026-04-27T20:00:00Z',
+          customer_id: row.customer_id,
+          car_id: row.car_id,
+          prev_stage: 'nou',
+        },
+      ],
+      error: null,
+    });
+
+    const { result } = renderHook(() => usePipelineMutations(DEALERSHIP_ID), {
+      wrapper: wrapper(client),
+    });
+
+    await result.current.updateStage({ id: 'deal-1', stage: 'contactat' });
+
+    const cached = client.getQueryData<Row[]>(flatListKey)?.[0];
+    expect(cached?.stage).toBe('contactat');
+    expect(cached?.probability_percentage).toBe(25);
+    expect(cached?.updated_at).toBe('2026-04-27T20:00:00Z');
+    // Joined customer field survives the post-success merge
+    expect(cached?.customer?.first_name).toBe('Ion');
   });
 });
 
