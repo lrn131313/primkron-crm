@@ -20,13 +20,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { useAuth } from '@/hooks/useAuth';
 import type { Car } from '@/hooks/useCars';
 import { useServerPdfGenerate } from '@/hooks/useServerPdf';
@@ -42,14 +35,13 @@ interface ShareCarDialogProps {
 interface CarShare {
   id: string;
   token: string;
-  is_active: boolean;
   views_count: number;
   expires_at: string | null;
   created_at: string;
 }
 
 function getShareUrl(token: string): string {
-  return `${window.location.origin}/share/car/${token}`;
+  return `${window.location.origin}/partajare/masina/${token}`;
 }
 
 function CopyButton({ text }: { text: string }) {
@@ -72,74 +64,64 @@ function CopyButton({ text }: { text: string }) {
 export function ShareCarDialog({ car, open, onOpenChange }: ShareCarDialogProps) {
   const { dealershipId, user } = useAuth();
   const queryClient = useQueryClient();
-  const [expiration, setExpiration] = useState<string>('none');
   const pdfGenerator = useServerPdfGenerate();
 
   const shareQueryKey = queryKeys.carShares(car.id);
 
-  // Fetch existing shares
+  // Fetch existing (non-expired) shares
   const { data: shares = [], isLoading } = useQuery({
     queryKey: shareQueryKey,
     queryFn: async () => {
+      const nowIso = new Date().toISOString();
       const { data, error } = await supabase
-        .from('car_shares' as never)
-        .select('id, token, is_active, views_count, expires_at, created_at')
+        .from('car_shares')
+        .select('id, token, views_count, expires_at, created_at')
         .eq('car_id', car.id)
-        .eq('is_active', true)
+        .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      return (data as unknown as CarShare[]) || [];
+      return (data || []) as CarShare[];
     },
     enabled: open && !!car.id,
   });
 
-  // Create share link
+  // Create share link (default 14d expiry — DB DEFAULT applies if expires_at omitted)
   const createMutation = useMutation({
     mutationFn: async () => {
-      let expiresAt: string | null = null;
-      if (expiration === '7d') {
-        expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-      } else if (expiration === '30d') {
-        expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
-      }
-
+      const expiresAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
       const { data, error } = await supabase
-        .from('car_shares' as never)
+        .from('car_shares')
         .insert({
-          dealership_id: dealershipId,
+          dealership_id: dealershipId!,
           car_id: car.id,
           created_by: user?.id,
           expires_at: expiresAt,
-        } as never)
-        .select('id, token, is_active, views_count, expires_at, created_at')
+        })
+        .select('id, token, views_count, expires_at, created_at')
         .single();
 
       if (error) throw error;
-      return data as unknown as CarShare;
+      return data as CarShare;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shareQueryKey });
-      toast.success('Link de partajare generat!');
+      toast.success('Link generat — valabil 14 zile');
     },
     onError: () => {
       toast.error('Eroare la generarea linkului');
     },
   });
 
-  // Deactivate share
-  const deactivateMutation = useMutation({
+  // Hard-delete a share (revoke = forever)
+  const deleteMutation = useMutation({
     mutationFn: async (shareId: string) => {
-      const { error } = await supabase
-        .from('car_shares' as never)
-        .update({ is_active: false } as never)
-        .eq('id', shareId as never);
-
+      const { error } = await supabase.from('car_shares').delete().eq('id', shareId);
       if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shareQueryKey });
-      toast.success('Link dezactivat');
+      toast.success('Link șters');
     },
   });
 
@@ -182,34 +164,18 @@ export function ShareCarDialog({ car, open, onOpenChange }: ShareCarDialogProps)
         </DialogHeader>
 
         <div className="space-y-4">
-          {/* Generate new link */}
-          <div className="flex items-end gap-2">
-            <div className="flex-1">
-              <span className="text-sm font-medium text-muted-foreground">Expirare link</span>
-              <Select value={expiration} onValueChange={setExpiration}>
-                <SelectTrigger className="mt-1">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">Fara expirare</SelectItem>
-                  <SelectItem value="7d">7 zile</SelectItem>
-                  <SelectItem value="30d">30 zile</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <Button
-              onClick={() => createMutation.mutate()}
-              disabled={createMutation.isPending}
-              className="shrink-0"
-            >
-              {createMutation.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin mr-1.5" />
-              ) : (
-                <Plus className="h-4 w-4 mr-1.5" />
-              )}
-              Genereaza link
-            </Button>
-          </div>
+          <Button
+            onClick={() => createMutation.mutate()}
+            disabled={createMutation.isPending}
+            className="w-full"
+          >
+            {createMutation.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin mr-1.5" />
+            ) : (
+              <Plus className="h-4 w-4 mr-1.5" />
+            )}
+            Generează link nou (valabil 14 zile)
+          </Button>
 
           {/* Existing links */}
           {isLoading ? (
@@ -241,7 +207,8 @@ export function ShareCarDialog({ car, open, onOpenChange }: ShareCarDialogProps)
                     variant="ghost"
                     size="icon"
                     className="h-7 w-7 shrink-0 text-destructive hover:text-destructive"
-                    onClick={() => deactivateMutation.mutate(share.id)}
+                    onClick={() => deleteMutation.mutate(share.id)}
+                    title="Șterge link (definitiv)"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>

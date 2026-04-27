@@ -968,7 +968,6 @@ export type Database = {
           dealership_id: string
           expires_at: string | null
           id: string
-          is_active: boolean
           token: string
           views_count: number
         }
@@ -979,7 +978,6 @@ export type Database = {
           dealership_id: string
           expires_at?: string | null
           id?: string
-          is_active?: boolean
           token?: string
           views_count?: number
         }
@@ -990,7 +988,6 @@ export type Database = {
           dealership_id?: string
           expires_at?: string | null
           id?: string
-          is_active?: boolean
           token?: string
           views_count?: number
         }
@@ -1556,7 +1553,6 @@ export type Database = {
           dealership_id: string
           expires_at: string | null
           id: string
-          is_active: boolean
           label: string | null
           token: string
           views_count: number
@@ -1568,7 +1564,6 @@ export type Database = {
           dealership_id: string
           expires_at?: string | null
           id?: string
-          is_active?: boolean
           label?: string | null
           token?: string
           views_count?: number
@@ -1580,7 +1575,6 @@ export type Database = {
           dealership_id?: string
           expires_at?: string | null
           id?: string
-          is_active?: boolean
           label?: string | null
           token?: string
           views_count?: number
