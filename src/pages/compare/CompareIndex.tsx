@@ -4,7 +4,6 @@ import {
   ChevronsUpDown,
   Eye,
   EyeOff,
-  FileText,
   Filter,
   GitCompareArrows,
   Link as LinkIcon,
@@ -12,7 +11,7 @@ import {
   Printer,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
 import { CompareTable } from '@/components/compare/CompareTable';
@@ -146,7 +145,7 @@ const CompareIndex = () => {
   const getCarLabel = (car: Car) => `${car.make} ${car.model} ${car.year}`;
 
   return (
-    <div className="space-y-4 md:space-y-6">
+    <div className="space-y-5">
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
         <div>
@@ -237,35 +236,6 @@ const CompareIndex = () => {
           />
         ))}
       </div>
-
-      {/* CTA buttons when cars selected */}
-      {selectedCars.length >= 2 && !clientMode && (
-        <div className="flex flex-wrap gap-3 print:hidden">
-          {selectedCars.map((car) => (
-            <div
-              key={car.id}
-              className="flex items-center gap-2 rounded-md border px-3 py-2 text-sm"
-            >
-              <span className="font-medium">
-                {car.make} {car.model}
-              </span>
-              <span className="text-muted-foreground">—</span>
-              <Button asChild variant="ghost" className="h-8 px-3 text-sm">
-                <Link to={`/test-drive?carId=${car.id}`}>
-                  <CarIcon className="h-3.5 w-3.5 mr-1" />
-                  Test Drive
-                </Link>
-              </Button>
-              <Button asChild variant="ghost" className="h-8 px-3 text-sm">
-                <Link to={`/masini/${car.id}`}>
-                  <FileText className="h-3.5 w-3.5 mr-1" />
-                  Detalii
-                </Link>
-              </Button>
-            </div>
-          ))}
-        </div>
-      )}
 
       {/* Print header */}
       <div className="hidden print:block mb-4">

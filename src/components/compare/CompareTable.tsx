@@ -148,16 +148,17 @@ export const CompareTable = ({ cars, clientMode, showOnlyDifferences }: CompareT
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-5">
       {/* Table of Contents — quick nav */}
       {sectionIds.length > 2 && (
         <div className="flex items-center gap-2 overflow-x-auto scrollbar-none print:hidden">
-          <span className="text-xs text-muted-foreground shrink-0">Sari la:</span>
+          <span className="text-sm text-muted-foreground shrink-0">Sari la:</span>
           {sectionIds.map((s) => (
             <button
               key={s.id}
+              type="button"
               onClick={() => scrollToSection(s.id)}
-              className="text-xs px-2.5 py-1 rounded-md border bg-card hover:bg-muted/50 transition-colors whitespace-nowrap shrink-0"
+              className="h-8 text-sm px-3 rounded-md border bg-card hover:bg-muted/50 transition-colors whitespace-nowrap shrink-0"
             >
               {s.title}
             </button>
