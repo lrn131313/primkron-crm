@@ -205,16 +205,17 @@ export const AppSidebar = () => {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        {/* CLIENȚI — standalone, no group label */}
+        {/* CLIENȚI — customer record (cross-cutting) */}
         <SidebarGroup>
+          <SidebarGroupLabel>Clienți</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>{renderNavItems(customerItems)}</SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
 
-        {/* VÂNZĂRI — sales funnel */}
+        {/* FLUX VÂNZĂRI — sales funnel (group label distinct from inner "Vânzări" item) */}
         <SidebarGroup>
-          <SidebarGroupLabel>Vânzări</SidebarGroupLabel>
+          <SidebarGroupLabel>Flux Vânzări</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>{renderNavItems(salesItems)}</SidebarMenu>
           </SidebarGroupContent>
