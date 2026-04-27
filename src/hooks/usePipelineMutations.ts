@@ -1,4 +1,4 @@
-import { type InfiniteData, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import {
@@ -9,39 +9,24 @@ import {
 } from '@/hooks/usePipeline';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
+import {
+  type DualShapeContext,
+  mergeServerRow,
+  restoreDeletedRow,
+  rollbackPatch,
+  snapshotAndPatch,
+  snapshotAndRemove,
+  spliceNewRow,
+} from '@/lib/cache/dualShapeOptimisticUpdate';
 import { queryKeys } from '@/lib/queryKeys';
 import { translateDbError } from '@/lib/translateDbError';
-
-// Paginated caches are stored as React Query `InfiniteData<PageShape>` where
-// each page has a `rows: PipelineDeal[]` array. Plain `Array.isArray` would
-// skip these caches silently, so the patching below walks both shapes.
-interface PageShape {
-  rows: PipelineDeal[];
-  hasMore: boolean;
-  cursor: unknown;
-  totalCount: number | null;
-}
-
-type FlatSnapshot = Array<[readonly unknown[], PipelineDeal]>;
-type PageSnapshot = Array<[readonly unknown[], PipelineDeal]>;
-
-interface MutationContext {
-  prevRows: FlatSnapshot;
-  prevPages: PageSnapshot;
-}
-
-function isInfinitePages(value: unknown): value is InfiniteData<PageShape> {
-  if (!value || typeof value !== 'object') return false;
-  const v = value as { pages?: unknown; pageParams?: unknown };
-  if (!Array.isArray(v.pages) || !Array.isArray(v.pageParams)) return false;
-  if (v.pages.length === 0) return true;
-  const first = v.pages[0] as { rows?: unknown } | null;
-  return !!first && Array.isArray(first.rows);
-}
 
 export const usePipelineMutations = (dealershipId: string | undefined) => {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
+
+  const flatKey = [...queryKeys.pipeline, dealershipId];
+  const paginatedKey = [...queryKeys.pipeline, 'paginated', dealershipId];
 
   const addDealMutation = useMutation({
     mutationFn: async (dealData: DealFormData) => {
@@ -67,42 +52,11 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
         queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
         return;
       }
-      // Splice the new row into flat caches so list views reflect the add
-      // immediately. Filtered caches that exclude this row self-correct on
-      // the next refetch.
-      queryClient.setQueriesData<PipelineDeal[]>(
-        { queryKey: [...queryKeys.pipeline, dealershipId] },
-        (old) => {
-          if (!Array.isArray(old)) return old;
-          return [data as unknown as PipelineDeal, ...old.filter((d) => d.id !== data.id)];
-        }
-      );
-      // Splice into every paginated InfiniteData cache: prepend to the first
-      // page so infinite-scroll views see it without waiting for invalidate.
-      queryClient.setQueriesData<InfiniteData<PageShape>>(
-        { queryKey: [...queryKeys.pipeline, 'paginated', dealershipId] },
-        (old) => {
-          if (!isInfinitePages(old) || old.pages.length === 0) return old;
-          const [firstPage, ...rest] = old.pages;
-          return {
-            ...old,
-            pages: [
-              {
-                ...firstPage,
-                rows: [
-                  data as unknown as PipelineDeal,
-                  ...firstPage.rows.filter((d) => d.id !== data.id),
-                ],
-                totalCount:
-                  typeof firstPage.totalCount === 'number'
-                    ? firstPage.totalCount + 1
-                    : firstPage.totalCount,
-              },
-              ...rest,
-            ],
-          };
-        }
-      );
+      spliceNewRow<PipelineDeal>(queryClient, {
+        flatKey,
+        paginatedKey,
+        row: data as unknown as PipelineDeal,
+      });
       // INV-9: logActivity BEFORE invalidate so the activity feed refetch
       // includes the new entry on the next cycle.
       if (profile) {
@@ -207,84 +161,27 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
       }
       return data;
     },
-    onMutate: async ({ id, ...updates }): Promise<MutationContext> => {
+    onMutate: async ({ id, ...updates }): Promise<DualShapeContext<PipelineDeal>> => {
       if (!dealershipId) {
         return { prevRows: [], prevPages: [] };
       }
-      const flatKey = [...queryKeys.pipeline, dealershipId];
-      const paginatedKey = [...queryKeys.pipeline, 'paginated', dealershipId];
-      await queryClient.cancelQueries({ queryKey: flatKey });
-      await queryClient.cancelQueries({ queryKey: paginatedKey });
-
-      const prevRows: FlatSnapshot = [];
-      const prevPages: PageSnapshot = [];
-
-      for (const [key, value] of queryClient.getQueriesData<PipelineDeal[]>({
-        queryKey: flatKey,
-      })) {
-        if (!Array.isArray(value)) continue;
-        const row = value.find((d) => d.id === id);
-        if (row) prevRows.push([key, row]);
-      }
-      for (const [key, value] of queryClient.getQueriesData({ queryKey: paginatedKey })) {
-        if (!isInfinitePages(value)) continue;
-        for (const page of value.pages) {
-          const row = page.rows.find((d) => d.id === id);
-          if (row) prevPages.push([key, row]);
-        }
-      }
-
-      // Strip non-row keys from the optimistic merge (e.g. updated_at lock).
+      // Strip non-row keys (e.g. updated_at lock) from the optimistic patch.
       const { updated_at: _strip, ...rowUpdates } = updates as Record<string, unknown>;
-
-      queryClient.setQueriesData<PipelineDeal[]>({ queryKey: flatKey }, (old) => {
-        if (!Array.isArray(old)) return old;
-        return old.map((d) => (d.id === id ? ({ ...d, ...rowUpdates } as PipelineDeal) : d));
+      return snapshotAndPatch<PipelineDeal>(queryClient, {
+        flatKey,
+        paginatedKey,
+        id,
+        patch: rowUpdates as Partial<PipelineDeal>,
       });
-
-      queryClient.setQueriesData<InfiniteData<PageShape>>({ queryKey: paginatedKey }, (old) => {
-        if (!isInfinitePages(old)) return old;
-        return {
-          ...old,
-          pages: old.pages.map((page) => ({
-            ...page,
-            rows: page.rows.map((d) =>
-              d.id === id ? ({ ...d, ...rowUpdates } as PipelineDeal) : d
-            ),
-          })),
-        };
-      });
-
-      return { prevRows, prevPages };
     },
     onSuccess: async (data) => {
       if (data) {
-        // Merge server truth into caches without dropping joined fields
-        // (customer/car/assigned/sale) that the mutation response lacks.
-        queryClient.setQueriesData<PipelineDeal[]>(
-          { queryKey: [...queryKeys.pipeline, dealershipId] },
-          (old) => {
-            if (!Array.isArray(old)) return old;
-            return old.map((d) =>
-              d.id === data.id ? { ...d, ...(data as unknown as PipelineDeal) } : d
-            );
-          }
-        );
-        queryClient.setQueriesData<InfiniteData<PageShape>>(
-          { queryKey: [...queryKeys.pipeline, 'paginated', dealershipId] },
-          (old) => {
-            if (!isInfinitePages(old)) return old;
-            return {
-              ...old,
-              pages: old.pages.map((page) => ({
-                ...page,
-                rows: page.rows.map((d) =>
-                  d.id === data.id ? { ...d, ...(data as unknown as PipelineDeal) } : d
-                ),
-              })),
-            };
-          }
-        );
+        mergeServerRow<PipelineDeal>(queryClient, {
+          flatKey,
+          paginatedKey,
+          id: data.id,
+          row: data as unknown as Partial<PipelineDeal>,
+        });
       }
       if (profile && data) {
         try {
@@ -317,29 +214,8 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
       toast.success('Modificările au fost salvate.');
     },
     onError: (error, _vars, context) => {
-      const ctx = context as MutationContext | undefined;
-      if (ctx?.prevRows) {
-        for (const [key, prevRow] of ctx.prevRows) {
-          queryClient.setQueryData<PipelineDeal[]>(key, (old) => {
-            if (!Array.isArray(old)) return old;
-            return old.map((d) => (d.id === prevRow.id ? prevRow : d));
-          });
-        }
-      }
-      if (ctx?.prevPages) {
-        for (const [key, prevRow] of ctx.prevPages) {
-          queryClient.setQueryData<InfiniteData<PageShape>>(key, (old) => {
-            if (!isInfinitePages(old)) return old;
-            return {
-              ...old,
-              pages: old.pages.map((page) => ({
-                ...page,
-                rows: page.rows.map((d) => (d.id === prevRow.id ? prevRow : d)),
-              })),
-            };
-          });
-        }
-      }
+      const ctx = context as DualShapeContext<PipelineDeal> | undefined;
+      if (ctx) rollbackPatch<PipelineDeal>(queryClient, ctx);
       toast.error(error.message || 'Nu s-a putut actualiza oportunitatea.');
     },
   });
@@ -463,105 +339,38 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
       }
       return { ...data, prevStage: prevDeal?.stage };
     },
-    onMutate: async ({ id, stage }): Promise<MutationContext> => {
+    onMutate: async ({ id, stage }): Promise<DualShapeContext<PipelineDeal>> => {
       if (!dealershipId) {
         return { prevRows: [], prevPages: [] };
       }
-      const flatKey = [...queryKeys.pipeline, dealershipId];
-      const paginatedKey = [...queryKeys.pipeline, 'paginated', dealershipId];
-      await queryClient.cancelQueries({ queryKey: flatKey });
-      await queryClient.cancelQueries({ queryKey: paginatedKey });
-
-      const prevRows: FlatSnapshot = [];
-      const prevPages: PageSnapshot = [];
-
-      for (const [key, value] of queryClient.getQueriesData<PipelineDeal[]>({
-        queryKey: flatKey,
-      })) {
-        if (!Array.isArray(value)) continue;
-        const row = value.find((d) => d.id === id);
-        if (row) prevRows.push([key, row]);
-      }
-      for (const [key, value] of queryClient.getQueriesData({ queryKey: paginatedKey })) {
-        if (!isInfinitePages(value)) continue;
-        for (const page of value.pages) {
-          const row = page.rows.find((d) => d.id === id);
-          if (row) prevPages.push([key, row]);
-        }
-      }
-
       const stageInfo = PIPELINE_STAGES.find((s) => s.value === stage);
-      const optimisticPatch = {
-        stage,
-        probability_percentage: stageInfo?.probability ?? null,
-      };
-
-      queryClient.setQueriesData<PipelineDeal[]>({ queryKey: flatKey }, (old) => {
-        if (!Array.isArray(old)) return old;
-        return old.map((d) => (d.id === id ? ({ ...d, ...optimisticPatch } as PipelineDeal) : d));
+      return snapshotAndPatch<PipelineDeal>(queryClient, {
+        flatKey,
+        paginatedKey,
+        id,
+        patch: {
+          stage,
+          probability_percentage: stageInfo?.probability ?? null,
+        } as Partial<PipelineDeal>,
       });
-
-      queryClient.setQueriesData<InfiniteData<PageShape>>({ queryKey: paginatedKey }, (old) => {
-        if (!isInfinitePages(old)) return old;
-        return {
-          ...old,
-          pages: old.pages.map((page) => ({
-            ...page,
-            rows: page.rows.map((d) =>
-              d.id === id ? ({ ...d, ...optimisticPatch } as PipelineDeal) : d
-            ),
-          })),
-        };
-      });
-
-      return { prevRows, prevPages };
     },
     onSuccess: async (data) => {
-      // Patch caches with merged stage update (preserve joined fields).
-      queryClient.setQueriesData<PipelineDeal[]>(
-        { queryKey: [...queryKeys.pipeline, dealershipId] },
-        (old) => {
-          if (!Array.isArray(old)) return old;
-          return old.map((d) =>
-            d.id === data.id
-              ? {
-                  ...d,
-                  stage: data.stage,
-                  probability_percentage: data.probability_percentage,
-                  stage_changed_at: data.stage_changed_at,
-                  closed_date: data.closed_date,
-                  loss_reason: data.loss_reason,
-                  updated_at: data.updated_at,
-                }
-              : d
-          );
-        }
-      );
-      queryClient.setQueriesData<InfiniteData<PageShape>>(
-        { queryKey: [...queryKeys.pipeline, 'paginated', dealershipId] },
-        (old) => {
-          if (!isInfinitePages(old)) return old;
-          return {
-            ...old,
-            pages: old.pages.map((page) => ({
-              ...page,
-              rows: page.rows.map((d) =>
-                d.id === data.id
-                  ? {
-                      ...d,
-                      stage: data.stage,
-                      probability_percentage: data.probability_percentage,
-                      stage_changed_at: data.stage_changed_at,
-                      closed_date: data.closed_date,
-                      loss_reason: data.loss_reason,
-                      updated_at: data.updated_at,
-                    }
-                  : d
-              ),
-            })),
-          };
-        }
-      );
+      // Merge server truth WITHOUT the joined customer/car/assigned/sale
+      // fields the cache row already has — pass only the stage-related
+      // columns so mergeServerRow's spread preserves the joins.
+      mergeServerRow<PipelineDeal>(queryClient, {
+        flatKey,
+        paginatedKey,
+        id: data.id,
+        row: {
+          stage: data.stage,
+          probability_percentage: data.probability_percentage,
+          stage_changed_at: data.stage_changed_at,
+          closed_date: data.closed_date,
+          loss_reason: data.loss_reason,
+          updated_at: data.updated_at,
+        } as Partial<PipelineDeal>,
+      });
       if (profile) {
         const newStage = data.stage || 'necunoscut';
         const newLabel = PIPELINE_STAGES.find((s) => s.value === newStage)?.label || newStage;
@@ -593,29 +402,8 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
       }
     },
     onError: (error, _vars, context) => {
-      const ctx = context as MutationContext | undefined;
-      if (ctx?.prevRows) {
-        for (const [key, prevRow] of ctx.prevRows) {
-          queryClient.setQueryData<PipelineDeal[]>(key, (old) => {
-            if (!Array.isArray(old)) return old;
-            return old.map((d) => (d.id === prevRow.id ? prevRow : d));
-          });
-        }
-      }
-      if (ctx?.prevPages) {
-        for (const [key, prevRow] of ctx.prevPages) {
-          queryClient.setQueryData<InfiniteData<PageShape>>(key, (old) => {
-            if (!isInfinitePages(old)) return old;
-            return {
-              ...old,
-              pages: old.pages.map((page) => ({
-                ...page,
-                rows: page.rows.map((d) => (d.id === prevRow.id ? prevRow : d)),
-              })),
-            };
-          });
-        }
-      }
+      const ctx = context as DualShapeContext<PipelineDeal> | undefined;
+      if (ctx) rollbackPatch<PipelineDeal>(queryClient, ctx);
       toast.error(error.message);
     },
   });
@@ -650,52 +438,11 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
         carId: dealData?.car_id,
       };
     },
-    onMutate: async (id): Promise<MutationContext> => {
+    onMutate: async (id): Promise<DualShapeContext<PipelineDeal>> => {
       if (!dealershipId) {
         return { prevRows: [], prevPages: [] };
       }
-      const flatKey = [...queryKeys.pipeline, dealershipId];
-      const paginatedKey = [...queryKeys.pipeline, 'paginated', dealershipId];
-      await queryClient.cancelQueries({ queryKey: flatKey });
-      await queryClient.cancelQueries({ queryKey: paginatedKey });
-
-      const prevRows: FlatSnapshot = [];
-      const prevPages: PageSnapshot = [];
-
-      for (const [key, value] of queryClient.getQueriesData<PipelineDeal[]>({
-        queryKey: flatKey,
-      })) {
-        if (!Array.isArray(value)) continue;
-        const row = value.find((d) => d.id === id);
-        if (row) prevRows.push([key, row]);
-      }
-      for (const [key, value] of queryClient.getQueriesData({ queryKey: paginatedKey })) {
-        if (!isInfinitePages(value)) continue;
-        for (const page of value.pages) {
-          const row = page.rows.find((d) => d.id === id);
-          if (row) prevPages.push([key, row]);
-        }
-      }
-
-      // Optimistically remove the row from both cache shapes so the list
-      // updates immediately without waiting for the server roundtrip.
-      queryClient.setQueriesData<PipelineDeal[]>({ queryKey: flatKey }, (old) => {
-        if (!Array.isArray(old)) return old;
-        return old.filter((d) => d.id !== id);
-      });
-      queryClient.setQueriesData<InfiniteData<PageShape>>({ queryKey: paginatedKey }, (old) => {
-        if (!isInfinitePages(old)) return old;
-        return {
-          ...old,
-          pages: old.pages.map((page) => ({
-            ...page,
-            rows: page.rows.filter((d) => d.id !== id),
-            totalCount: typeof page.totalCount === 'number' ? page.totalCount - 1 : page.totalCount,
-          })),
-        };
-      });
-
-      return { prevRows, prevPages };
+      return snapshotAndRemove<PipelineDeal>(queryClient, { flatKey, paginatedKey, id });
     },
     onSuccess: async (result) => {
       if (profile && result) {
@@ -726,40 +473,8 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
       toast.success('Oportunitatea a fost eliminată.');
     },
     onError: (error, _vars, context) => {
-      const ctx = context as MutationContext | undefined;
-      // Restore the optimistically-removed row in both cache shapes.
-      if (ctx?.prevRows) {
-        for (const [key, prevRow] of ctx.prevRows) {
-          queryClient.setQueryData<PipelineDeal[]>(key, (old) => {
-            if (!Array.isArray(old)) return old;
-            if (old.some((d) => d.id === prevRow.id)) return old;
-            return [...old, prevRow];
-          });
-        }
-      }
-      if (ctx?.prevPages) {
-        for (const [key, prevRow] of ctx.prevPages) {
-          queryClient.setQueryData<InfiniteData<PageShape>>(key, (old) => {
-            if (!isInfinitePages(old) || old.pages.length === 0) return old;
-            const [firstPage, ...rest] = old.pages;
-            if (firstPage.rows.some((d) => d.id === prevRow.id)) return old;
-            return {
-              ...old,
-              pages: [
-                {
-                  ...firstPage,
-                  rows: [prevRow, ...firstPage.rows],
-                  totalCount:
-                    typeof firstPage.totalCount === 'number'
-                      ? firstPage.totalCount + 1
-                      : firstPage.totalCount,
-                },
-                ...rest,
-              ],
-            };
-          });
-        }
-      }
+      const ctx = context as DualShapeContext<PipelineDeal> | undefined;
+      if (ctx) restoreDeletedRow<PipelineDeal>(queryClient, ctx);
       toast.error(error.message);
     },
   });
