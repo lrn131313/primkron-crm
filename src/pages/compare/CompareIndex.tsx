@@ -148,7 +148,7 @@ const CompareIndex = () => {
         <div className="flex items-center gap-2 flex-wrap">
           <Button
             variant={clientMode ? 'default' : 'outline'}
-            size="sm"
+            className="h-8 px-3 text-sm"
             onClick={() => setClientMode(!clientMode)}
             aria-pressed={clientMode}
             title={
@@ -172,7 +172,7 @@ const CompareIndex = () => {
 
           <Button
             variant={showOnlyDifferences ? 'default' : 'outline'}
-            size="sm"
+            className="h-8 px-3 text-sm"
             onClick={() => setShowOnlyDifferences(!showOnlyDifferences)}
             aria-pressed={showOnlyDifferences}
             disabled={selectedCars.length < 2}
@@ -186,7 +186,7 @@ const CompareIndex = () => {
 
           <Button
             variant="outline"
-            size="sm"
+            className="h-8 px-3 text-sm"
             onClick={handleCopyLink}
             disabled={selectedCars.length < 2}
             title="Copiază link comparație"
@@ -197,7 +197,7 @@ const CompareIndex = () => {
 
           <Button
             variant="outline"
-            size="sm"
+            className="h-8 px-3 text-sm"
             onClick={handlePrint}
             disabled={selectedCars.length < 2}
           >
@@ -236,15 +236,15 @@ const CompareIndex = () => {
                 {car.make} {car.model}
               </span>
               <span className="text-muted-foreground">—</span>
-              <Button asChild variant="ghost" size="sm" className="h-7 px-2 text-xs">
+              <Button asChild variant="ghost" className="h-8 px-3 text-sm">
                 <Link to={`/test-drive?carId=${car.id}`}>
-                  <CarIcon className="h-3 w-3 mr-1" />
+                  <CarIcon className="h-3.5 w-3.5 mr-1" />
                   Test Drive
                 </Link>
               </Button>
-              <Button asChild variant="ghost" size="sm" className="h-7 px-2 text-xs">
+              <Button asChild variant="ghost" className="h-8 px-3 text-sm">
                 <Link to={`/masini/${car.id}`}>
-                  <FileText className="h-3 w-3 mr-1" />
+                  <FileText className="h-3.5 w-3.5 mr-1" />
                   Detalii
                 </Link>
               </Button>
@@ -324,7 +324,7 @@ const CarSelectorCard = ({
               variant="outline"
               role="combobox"
               aria-expanded={open}
-              className="w-full justify-between h-11"
+              className="w-full justify-between h-8 text-sm"
               disabled={isLoading}
             >
               {isLoading ? (
@@ -345,7 +345,7 @@ const CarSelectorCard = ({
           </PopoverTrigger>
           <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
             <Command>
-              <CommandInput placeholder="Caută după marcă, model, VIN..." />
+              <CommandInput placeholder="Caută după marcă, model, VIN..." className="h-8 text-sm" />
               <CommandList>
                 <CommandEmpty>Nu s-au găsit mașini.</CommandEmpty>
                 <CommandGroup>
