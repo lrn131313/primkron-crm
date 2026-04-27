@@ -1,5 +1,5 @@
 import { Banknote } from 'lucide-react';
-import type { UseFormReturn } from 'react-hook-form';
+import { useWatch } from 'react-hook-form';
 
 import { DatePicker } from '@/components/ui/date-picker';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -13,15 +13,13 @@ import {
 } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
 import { Textarea } from '@/components/ui/textarea';
-import type { DealFormValues } from '@/hooks/useDealForm';
+import { useDealFormInstance } from '@/features/deal-form/context/DealFormContext';
 import { DEAL_PRIORITIES, LEAD_SOURCES } from '@/hooks/usePipeline';
 
-interface DealCommercialTabProps {
-  form: UseFormReturn<DealFormValues>;
-}
+export const DealCommercialTab = () => {
+  const { form } = useDealFormInstance();
+  const stage = useWatch({ control: form.control, name: 'stage' });
 
-export const DealCommercialTab = ({ form }: DealCommercialTabProps) => {
-  const stage = form.watch('stage');
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
       <p className="text-sm font-semibold text-foreground flex items-center gap-2">

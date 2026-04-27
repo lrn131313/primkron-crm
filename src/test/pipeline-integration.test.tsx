@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { type DealFormValues, dealFormValuesToPayload } from '@/hooks/useDealForm';
 import {
   DEAL_PRIORITIES,
   type DealFormData,
   LEAD_SOURCES,
   PIPELINE_STAGES,
-  PipelineStage,
 } from '@/hooks/usePipeline';
 
 // =============================================================================
@@ -219,6 +219,39 @@ describe('Deal form required fields (DealFormData)', () => {
       car_id: null,
     };
     expect(deal.car_id).toBeNull();
+  });
+});
+
+describe('Deal form payload mapping', () => {
+  it('preserves valid zero values for lost deals', () => {
+    const values: DealFormValues = {
+      customer_id: 'customer-1',
+      car_id: null,
+      assigned_to: 'agent-1',
+      stage: 'pierdut',
+      expected_price: 0,
+      probability_percentage: 0,
+      source: null,
+      priority: null,
+      follow_up_date: null,
+      loss_reason: 'A ales alt dealer',
+    };
+
+    const payload = dealFormValuesToPayload(
+      values,
+      {
+        customer_type: 'business',
+        company_name: 'ACME Auto',
+        first_name: null,
+        last_name: null,
+      },
+      null
+    );
+
+    expect(payload.deal_name).toBe('ACME Auto');
+    expect(payload.expected_price).toBe(0);
+    expect(payload.probability_percentage).toBe(0);
+    expect(payload.loss_reason).toBe('A ales alt dealer');
   });
 });
 

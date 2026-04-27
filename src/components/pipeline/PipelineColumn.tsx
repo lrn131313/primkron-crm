@@ -8,6 +8,9 @@ interface PipelineColumnProps {
   stage: (typeof PIPELINE_STAGES)[number];
   deals: PipelineDeal[];
   onDealClick: (deal: PipelineDeal) => void;
+  onEditDeal?: (deal: PipelineDeal) => void;
+  onDeleteDeal?: (deal: PipelineDeal) => void;
+  onStageChange?: (dealId: string, stage: string) => void;
   onDragStart: (e: React.DragEvent, dealId: string) => void;
   onDragOver: (e: React.DragEvent) => void;
   onDrop: (e: React.DragEvent, stage: string) => void;
@@ -31,6 +34,9 @@ export const PipelineColumn = ({
   stage,
   deals,
   onDealClick,
+  onEditDeal,
+  onDeleteDeal,
+  onStageChange,
   onDragStart,
   onDragOver,
   onDrop,
@@ -42,7 +48,8 @@ export const PipelineColumn = ({
   const bgColor = columnBgColors[stage.value] ?? 'bg-muted/40';
 
   return (
-    <div
+    <section
+      aria-label={`Etapa ${stage.label}`}
       className={cn(
         'flex flex-col rounded-md border border-border/50 w-full h-full',
         bgColor,
@@ -81,6 +88,9 @@ export const PipelineColumn = ({
             key={deal.id}
             deal={deal}
             onClick={() => onDealClick(deal)}
+            onEdit={onEditDeal}
+            onDelete={onDeleteDeal}
+            onStageChange={onStageChange}
             onDragStart={onDragStart}
             isDragging={draggingId === deal.id}
             stagnationThresholds={stagnationThresholds}
@@ -95,6 +105,6 @@ export const PipelineColumn = ({
           </div>
         )}
       </div>
-    </div>
+    </section>
   );
 };

@@ -25,9 +25,9 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import { useDealActivityLog } from '@/hooks/useDealActivityLog';
 import { useDealDetailsStats } from '@/hooks/useDealDetailsStats';
-import { useDealNotes } from '@/hooks/useDealNotes';
-import { useDealStageHistory } from '@/hooks/useDealStageHistory';
-import { usePipeline } from '@/hooks/usePipeline';
+import { useDealNotesCount } from '@/hooks/useDealNotes';
+import { useDealStageHistory, useDealStageHistoryCount } from '@/hooks/useDealStageHistory';
+import { useDealById } from '@/hooks/usePipeline';
 import { usePipelineMutations } from '@/hooks/usePipelineMutations';
 import { useDealDetailPageHeader } from './useDealDetailPageHeader';
 
@@ -50,25 +50,27 @@ const DealDetailPage = () => {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
   const { profile } = useAuth();
-  const { deals, isLoading } = usePipeline({ showClosed: true });
+  const { deal, isLoading } = useDealById(id);
   const { updateStage, deleteDeal, isUpdatingStage, isDeleting } = usePipelineMutations(
     profile?.dealership_id
   );
-  const deal = deals.find((item) => item.id === id) || null;
 
-  const { notes: dealNotes } = useDealNotes(id || null);
-  const { data: activityLog = [], isLoading: activityLoading } = useDealActivityLog(id);
+  const { data: notesCount = 0 } = useDealNotesCount(id);
+  const { data: stageTransitionsCount = 0 } = useDealStageHistoryCount(id);
+  const { data: activityLog = [], isLoading: activityLoading } = useDealActivityLog(id, {
+    enabled: activeTab === 'activitate',
+  });
   const { data: stageHistory = [], isLoading: stageHistoryLoading } = useDealStageHistory(
-    id || null
+    id || null,
+    { enabled: activeTab === 'parcurs' }
   );
 
-  const { notesCount, stageTransitionsCount, weightedValue, daysInStage, isFollowUpOverdue } =
-    useDealDetailsStats({
-      deal,
-      notes: dealNotes,
-      tasks: [],
-      stageHistory,
-    });
+  const { weightedValue, daysInStage, isFollowUpOverdue } = useDealDetailsStats({
+    deal,
+    notesCount,
+    tasks: [],
+    stageTransitionsCount,
+  });
 
   const { sidebarSections, statusOptions, secondaryActions, extraControls, headerIdentity } =
     useDealDetailPageHeader({

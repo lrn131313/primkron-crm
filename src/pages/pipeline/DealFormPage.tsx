@@ -1,13 +1,17 @@
 import { Loader2 } from 'lucide-react';
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import { DealFormContent } from '@/components/pipeline/DealFormContent';
 import { DealFormShell } from '@/components/pipeline/DealFormShell';
 import { Form } from '@/components/ui/form';
+import {
+  type DealFormContextValue,
+  DealFormProvider,
+} from '@/features/deal-form/context/DealFormContext';
 import { useAuth } from '@/hooks/useAuth';
 import { useDealForm } from '@/hooks/useDealForm';
-import { type DealFormData, usePipeline } from '@/hooks/usePipeline';
+import { type DealFormData, useDealById } from '@/hooks/usePipeline';
 import { usePipelineMutations } from '@/hooks/usePipelineMutations';
 
 const DealFormPage = () => {
@@ -21,11 +25,10 @@ const DealFormPage = () => {
   const defaultTab = searchParams.get('tab') || undefined;
 
   const { profile } = useAuth();
-  const { deals, isLoading } = usePipeline(id ? { showClosed: true } : {});
+  const { deal, isLoading } = useDealById(id);
   const { addDeal, updateDeal, isAdding, isUpdating } = usePipelineMutations(
     profile?.dealership_id
   );
-  const deal = id ? deals.find((item) => item.id === id) || null : null;
   const isSubmitting = isAdding || isUpdating;
 
   const closePath = deal?.id ? `/pipeline/oportunitati/${deal.id}` : '/pipeline';
@@ -47,7 +50,7 @@ const DealFormPage = () => {
   const handleSubmit = useCallback(
     async (data: DealFormData) => {
       if (deal) {
-        await updateDeal({ ...data, id: deal.id });
+        await updateDeal({ ...data, id: deal.id, updated_at: deal.updated_at });
         navigate(`/pipeline/oportunitati/${deal.id}`);
         return;
       }
@@ -58,19 +61,7 @@ const DealFormPage = () => {
     [addDeal, deal, navigate, updateDeal]
   );
 
-  const {
-    form,
-    activeTab,
-    handleTabChange,
-    goToNextTab,
-    goToPrevTab,
-    showCloseConfirm,
-    setShowCloseConfirm,
-    handleCloseAttempt,
-    confirmClose,
-    submitForm,
-    teamMembers,
-  } = useDealForm({
+  const hook = useDealForm({
     deal,
     onSubmit: handleSubmit,
     onClose: () => navigate(closePath),
@@ -81,6 +72,17 @@ const DealFormPage = () => {
     onTabChangeExternal: syncTabToUrl,
   });
 
+  const contextValue = useMemo<DealFormContextValue>(
+    () => ({
+      ...hook,
+      deal,
+      isSubmitting,
+      defaultCustomerId,
+      defaultCarId,
+    }),
+    [hook, deal, isSubmitting, defaultCustomerId, defaultCarId]
+  );
+
   if (id && isLoading && !deal) {
     return (
       <div className="flex min-h-[40vh] items-center justify-center">
@@ -90,30 +92,13 @@ const DealFormPage = () => {
   }
 
   return (
-    <Form {...form}>
-      <DealFormShell
-        deal={deal}
-        activeTab={activeTab}
-        isSubmitting={isSubmitting}
-        onClose={handleCloseAttempt}
-        onContinue={goToNextTab}
-        onBack={goToPrevTab}
-        onSubmit={submitForm}
-        showCloseConfirm={showCloseConfirm}
-        setShowCloseConfirm={setShowCloseConfirm}
-        onConfirmClose={confirmClose}
-      >
-        <DealFormContent
-          form={form}
-          deal={deal}
-          activeTab={activeTab}
-          onTabChange={handleTabChange}
-          teamMembers={teamMembers}
-          defaultCustomerId={defaultCustomerId}
-          defaultCarId={defaultCarId}
-        />
-      </DealFormShell>
-    </Form>
+    <DealFormProvider value={contextValue}>
+      <Form {...hook.form}>
+        <DealFormShell>
+          <DealFormContent />
+        </DealFormShell>
+      </Form>
+    </DealFormProvider>
   );
 };
 

@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 
 import type { Json } from '@/integrations/supabase/types';
@@ -15,11 +16,20 @@ export interface DealActivityLogEntry {
   metadata: Json | null;
 }
 
-export function useDealActivityLog(dealId: string | null | undefined) {
+interface UseDealActivityLogOptions {
+  enabled?: boolean;
+}
+
+export function useDealActivityLog(
+  dealId: string | null | undefined,
+  options: UseDealActivityLogOptions = {}
+) {
+  const { profile } = useAuth();
+
   return useQuery({
     queryKey: queryKeys.dealActivityLog(dealId),
     queryFn: async () => {
-      if (!dealId) return [];
+      if (!dealId || !profile?.dealership_id) return [];
 
       const { data, error } = await supabase
         .from('activity_log')
@@ -28,12 +38,13 @@ export function useDealActivityLog(dealId: string | null | undefined) {
         )
         .eq('entity_id', dealId)
         .eq('entity_type', 'sales_pipeline')
+        .eq('dealership_id', profile.dealership_id)
         .order('created_at', { ascending: false })
         .limit(50);
 
       if (error) throw error;
       return (data || []) as DealActivityLogEntry[];
     },
-    enabled: !!dealId,
+    enabled: !!dealId && !!profile?.dealership_id && (options.enabled ?? true),
   });
 }

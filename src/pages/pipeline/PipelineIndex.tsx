@@ -28,6 +28,7 @@ import {
   type PipelineDeal,
   type PipelineFilters as PipelineFiltersType,
   usePipeline,
+  usePipelinePaginated,
 } from '@/hooks/usePipeline';
 import { usePipelineMutations } from '@/hooks/usePipelineMutations';
 import { exportToCSV } from '@/lib/csvExport';
@@ -49,7 +50,11 @@ const PipelineIndex = () => {
   const [isBatchDeleting, setIsBatchDeleting] = useState(false);
 
   const { profile } = useAuth();
-  const { deals, isLoading, error } = usePipeline(filters);
+  const fullPipeline = usePipeline(filters, { enabled: viewMode === 'kanban' });
+  const paginatedPipeline = usePipelinePaginated(filters, { enabled: viewMode === 'list' });
+  const deals = viewMode === 'kanban' ? fullPipeline.deals : paginatedPipeline.deals;
+  const isLoading = viewMode === 'kanban' ? fullPipeline.isLoading : paginatedPipeline.isLoading;
+  const error = viewMode === 'kanban' ? fullPipeline.error : paginatedPipeline.error;
   const { updateStage, deleteDeal } = usePipelineMutations(profile?.dealership_id);
 
   useEffect(() => {
@@ -266,6 +271,8 @@ const PipelineIndex = () => {
         <PipelineKanban
           deals={deals}
           onDealClick={handleDealClick}
+          onEditDeal={handleEditDeal}
+          onDeleteDeal={handleDeleteDeal}
           onUpdateStage={handleUpdateStage}
           onAddDeal={handleAddDeal}
         />
@@ -283,6 +290,9 @@ const PipelineIndex = () => {
           onBatchStatusChange={handleBatchStageChange}
           onBatchDelete={() => setShowBatchDeleteConfirm(true)}
           onBatchExport={handleExportCSV}
+          hasMore={paginatedPipeline.hasMore}
+          onLoadMore={paginatedPipeline.loadMore}
+          isFetchingNextPage={paginatedPipeline.isFetchingNextPage}
         />
       )}
 

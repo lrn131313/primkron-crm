@@ -1,64 +1,38 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type FieldErrors, useForm } from 'react-hook-form';
-import { z } from 'zod';
 
-import { type Car, useCarById } from '@/hooks/useCars';
-import { type Customer, useCustomerById } from '@/hooks/useCustomers';
-import { type DealFormData, PIPELINE_STAGES, type PipelineDeal } from '@/hooks/usePipeline';
+import {
+  createDealFormDefaultValues,
+  dealFormValuesToPayload,
+  dealToFormValues,
+} from '@/features/deal-form/mappers';
+import {
+  DEAL_FORM_TABS,
+  type DealFormValues,
+  dealFormSchema,
+  type TabValue,
+} from '@/features/deal-form/schema';
+import { useCarById } from '@/hooks/useCars';
+import { useCustomerById } from '@/hooks/useCustomers';
+import type { DealFormData, PipelineDeal } from '@/hooks/usePipeline';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
 
-export const dealFormSchema = z
-  .object({
-    customer_id: z.string().min(1, 'Clientul este obligatoriu'),
-    car_id: z.string().optional().nullable(),
-    assigned_to: z.string().min(1, 'Agentul este obligatoriu'),
-    stage: z.string().min(1, 'Stage-ul este obligatoriu'),
-    expected_price: z.coerce.number().min(0).optional().nullable(),
-    probability_percentage: z.number().min(0).max(100).optional().nullable(),
-    source: z.string().optional().nullable(),
-    priority: z.string().optional().nullable(),
-    follow_up_date: z.string().optional().nullable(),
-    loss_reason: z.string().optional().nullable(),
-  })
-  .superRefine((data, ctx) => {
-    if (data.stage === 'pierdut' && !data.loss_reason?.trim()) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['loss_reason'],
-        message: 'Motivul pierderii este obligatoriu pentru deal-urile pierdute',
-      });
-    }
-  });
-
-export type DealFormValues = z.infer<typeof dealFormSchema>;
-
-export const DEAL_FORM_TABS = ['general', 'comercial'] as const;
-export type TabValue = (typeof DEAL_FORM_TABS)[number];
-
-export const DEAL_FORM_STEPS: { value: TabValue; label: string }[] = [
-  { value: 'general', label: 'Bază' },
-  { value: 'comercial', label: 'Comercial' },
-];
-
-const EMPTY_VALUES: DealFormValues = {
-  customer_id: '',
-  car_id: null,
-  assigned_to: '',
-  stage: 'nou',
-  expected_price: null,
-  probability_percentage: 10,
-  source: null,
-  priority: 'medium',
-  follow_up_date: null,
-  loss_reason: null,
-};
+export {
+  dealFormValuesToPayload,
+  getDealCarLabel,
+  getDealCustomerLabel,
+} from '@/features/deal-form/mappers';
+export {
+  DEAL_FORM_STEPS,
+  DEAL_FORM_TABS,
+  type DealFormValues,
+  dealFormSchema,
+  type TabValue,
+} from '@/features/deal-form/schema';
 
 const normalizeTab = (tab?: string): TabValue | null =>
   tab && (DEAL_FORM_TABS as readonly string[]).includes(tab) ? (tab as TabValue) : null;
-
-const normalizeStage = (stage?: string) =>
-  PIPELINE_STAGES.some((item) => item.value === stage) ? stage || 'nou' : 'nou';
 
 export const getTabWithFirstError = (
   errors: FieldErrors<DealFormValues> | Record<string, unknown>
@@ -83,18 +57,6 @@ export const getTabWithFirstError = (
   }
   return null;
 };
-
-export const getDealCustomerLabel = (
-  customer: Pick<Customer, 'customer_type' | 'company_name' | 'first_name' | 'last_name'>
-) => {
-  if (customer.customer_type === 'business') {
-    return customer.company_name || 'Companie';
-  }
-  return `${customer.first_name || ''} ${customer.last_name || ''}`.trim() || 'Client';
-};
-
-export const getDealCarLabel = (car: Pick<Car, 'make' | 'model' | 'year' | 'stock_number'>) =>
-  `${car.make} ${car.model} ${car.year}`.trim();
 
 interface UseDealFormParams {
   deal: PipelineDeal | null;
@@ -125,7 +87,12 @@ export function useDealForm({
 
   const form = useForm<DealFormValues>({
     resolver: zodResolver(dealFormSchema),
-    defaultValues: EMPTY_VALUES,
+    defaultValues: createDealFormDefaultValues({
+      defaultStage,
+      defaultCustomerId,
+      defaultCarId,
+      assignedTo: '',
+    }),
   });
 
   // Watch selected customer/car IDs so we can resolve their labels for
@@ -140,38 +107,19 @@ export function useDealForm({
   const hasSetDefaultAgent = useRef(false);
 
   useEffect(() => {
-    const resolvedStage = normalizeStage(deal?.stage || defaultStage);
-    const resolvedProbability =
-      PIPELINE_STAGES.find((stage) => stage.value === resolvedStage)?.probability ?? 10;
-
     if (deal) {
-      form.reset({
-        customer_id: deal.customer_id,
-        car_id: deal.car_id || null,
-        assigned_to: deal.assigned_to,
-        stage: resolvedStage,
-        expected_price: deal.expected_price,
-        probability_percentage: deal.probability_percentage,
-        source: deal.source || null,
-        priority: deal.priority || 'medium',
-        follow_up_date: deal.follow_up_date || null,
-        loss_reason: deal.loss_reason || null,
-      });
+      form.reset(dealToFormValues(deal));
       return;
     }
 
-    form.reset({
-      customer_id: defaultCustomerId || '',
-      car_id: defaultCarId || null,
-      assigned_to: hasSetDefaultAgent.current ? form.getValues('assigned_to') : '',
-      stage: resolvedStage,
-      expected_price: null,
-      probability_percentage: resolvedProbability,
-      source: null,
-      priority: 'medium',
-      follow_up_date: null,
-      loss_reason: null,
-    });
+    form.reset(
+      createDealFormDefaultValues({
+        defaultStage,
+        defaultCustomerId,
+        defaultCarId,
+        assignedTo: hasSetDefaultAgent.current ? form.getValues('assigned_to') : '',
+      })
+    );
   }, [deal, defaultStage, defaultCustomerId, defaultCarId, form]);
 
   // Set the default agent once on initial load when teamMembers become available
@@ -257,23 +205,7 @@ export function useDealForm({
 
   const handleFormSubmit = useCallback(
     async (values: DealFormValues) => {
-      const customerLabel = selectedCustomer ? getDealCustomerLabel(selectedCustomer) : 'Client';
-      const carLabel = selectedCar ? `${selectedCar.make} ${selectedCar.model}` : '';
-      const dealName = carLabel ? `${customerLabel} - ${carLabel}` : customerLabel;
-
-      await onSubmit({
-        deal_name: dealName,
-        customer_id: values.customer_id,
-        car_id: values.car_id || null,
-        assigned_to: values.assigned_to,
-        stage: values.stage,
-        expected_price: values.expected_price || null,
-        probability_percentage: values.probability_percentage || null,
-        source: values.source || null,
-        priority: values.priority || null,
-        follow_up_date: values.follow_up_date || null,
-        loss_reason: values.stage === 'pierdut' ? values.loss_reason || null : null,
-      });
+      await onSubmit(dealFormValuesToPayload(values, selectedCustomer, selectedCar));
     },
     [selectedCustomer, selectedCar, onSubmit]
   );

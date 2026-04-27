@@ -23,20 +23,22 @@ export interface DealNote {
 export function useDealNotes(dealId: string | null) {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
+  const notesQueryKey = queryKeys.dealNotes(dealId || undefined);
 
   const { data: notes = [], isLoading } = useQuery({
-    queryKey: ['deal-notes', dealId],
+    queryKey: notesQueryKey,
     queryFn: async () => {
-      if (!dealId) return [];
+      if (!dealId || !profile?.dealership_id) return [];
       const { data, error } = await supabase
         .from('deal_notes')
         .select('*, author:profiles!deal_notes_created_by_profiles_fkey(id, full_name, avatar_url)')
         .eq('deal_id', dealId)
+        .eq('dealership_id', profile.dealership_id)
         .order('created_at', { ascending: false });
       if (error) throw error;
       return (data || []) as unknown as DealNote[];
     },
-    enabled: !!dealId,
+    enabled: !!dealId && !!profile?.dealership_id,
   });
 
   const addNote = useMutation({
@@ -56,12 +58,13 @@ export function useDealNotes(dealId: string | null) {
       return data as unknown as DealNote;
     },
     onMutate: async (content) => {
-      await queryClient.cancelQueries({ queryKey: ['deal-notes', dealId] });
-      const previous = queryClient.getQueryData<DealNote[]>(['deal-notes', dealId]);
-      queryClient.setQueryData<DealNote[]>(['deal-notes', dealId], (old = []) => [
+      await queryClient.cancelQueries({ queryKey: notesQueryKey });
+      const previous = queryClient.getQueryData<DealNote[]>(notesQueryKey);
+      if (!dealId) return { previous };
+      queryClient.setQueryData<DealNote[]>(notesQueryKey, (old = []) => [
         {
           id: `optimistic-${crypto.randomUUID()}`,
-          deal_id: dealId!,
+          deal_id: dealId,
           content,
           created_by: profile?.id || '',
           dealership_id: profile?.dealership_id || '',
@@ -79,12 +82,12 @@ export function useDealNotes(dealId: string | null) {
     },
     onError: (_err, _content, context) => {
       if (context?.previous) {
-        queryClient.setQueryData(['deal-notes', dealId], context.previous);
+        queryClient.setQueryData(notesQueryKey, context.previous);
       }
       toast.error('Nu s-a putut adăuga nota.');
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['deal-notes', dealId] });
+      queryClient.invalidateQueries({ queryKey: notesQueryKey });
     },
     onSuccess: async (newNote) => {
       toast.success('Notă adăugată');
@@ -106,19 +109,22 @@ export function useDealNotes(dealId: string | null) {
 
   const updateNote = useMutation({
     mutationFn: async ({ noteId, content }: { noteId: string; content: string }) => {
+      if (!profile?.dealership_id || !dealId) throw new Error('Date invalide');
       const { data, error } = await supabase
         .from('deal_notes')
         .update({ content })
         .eq('id', noteId)
+        .eq('deal_id', dealId)
+        .eq('dealership_id', profile.dealership_id)
         .select('id')
         .maybeSingle();
       if (error) throw error;
       if (!data) throw new Error('Notița nu a fost găsită');
     },
     onMutate: async ({ noteId, content }) => {
-      await queryClient.cancelQueries({ queryKey: ['deal-notes', dealId] });
-      const previous = queryClient.getQueryData<DealNote[]>(['deal-notes', dealId]);
-      queryClient.setQueryData<DealNote[]>(['deal-notes', dealId], (old = []) =>
+      await queryClient.cancelQueries({ queryKey: notesQueryKey });
+      const previous = queryClient.getQueryData<DealNote[]>(notesQueryKey);
+      queryClient.setQueryData<DealNote[]>(notesQueryKey, (old = []) =>
         old.map((n) =>
           n.id === noteId ? { ...n, content, updated_at: new Date().toISOString() } : n
         )
@@ -127,20 +133,20 @@ export function useDealNotes(dealId: string | null) {
     },
     onError: (_err, _vars, context) => {
       if (context?.previous) {
-        queryClient.setQueryData(['deal-notes', dealId], context.previous);
+        queryClient.setQueryData(notesQueryKey, context.previous);
       }
       toast.error('Nu s-a putut actualiza nota.');
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['deal-notes', dealId] });
+      queryClient.invalidateQueries({ queryKey: notesQueryKey });
     },
     onSuccess: async () => {
       toast.success('Notă actualizată');
-      if (profile) {
+      if (profile && dealId) {
         await logActivity({
           actionType: 'note_updated',
           entityType: 'sales_pipeline',
-          entityId: dealId!,
+          entityId: dealId,
           description: 'Notă deal editată',
         });
       }
@@ -152,39 +158,42 @@ export function useDealNotes(dealId: string | null) {
 
   const deleteNote = useMutation({
     mutationFn: async (noteId: string) => {
+      if (!profile?.dealership_id || !dealId) throw new Error('Date invalide');
       const { data, error } = await supabase
         .from('deal_notes')
         .delete()
         .eq('id', noteId)
+        .eq('deal_id', dealId)
+        .eq('dealership_id', profile.dealership_id)
         .select('id')
         .maybeSingle();
       if (error) throw error;
       if (!data) throw new Error('Notița nu a fost găsită');
     },
     onMutate: async (noteId) => {
-      await queryClient.cancelQueries({ queryKey: ['deal-notes', dealId] });
-      const previous = queryClient.getQueryData<DealNote[]>(['deal-notes', dealId]);
-      queryClient.setQueryData<DealNote[]>(['deal-notes', dealId], (old = []) =>
+      await queryClient.cancelQueries({ queryKey: notesQueryKey });
+      const previous = queryClient.getQueryData<DealNote[]>(notesQueryKey);
+      queryClient.setQueryData<DealNote[]>(notesQueryKey, (old = []) =>
         old.filter((n) => n.id !== noteId)
       );
       return { previous };
     },
     onError: (_err, _noteId, context) => {
       if (context?.previous) {
-        queryClient.setQueryData(['deal-notes', dealId], context.previous);
+        queryClient.setQueryData(notesQueryKey, context.previous);
       }
       toast.error('Nu s-a putut șterge nota.');
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['deal-notes', dealId] });
+      queryClient.invalidateQueries({ queryKey: notesQueryKey });
     },
     onSuccess: async () => {
       toast.success('Notă ștearsă');
-      if (profile) {
+      if (profile && dealId) {
         await logActivity({
           actionType: 'note_deleted',
           entityType: 'sales_pipeline',
-          entityId: dealId!,
+          entityId: dealId,
           description: 'Notă deal ștearsă',
         });
       }
@@ -195,4 +204,25 @@ export function useDealNotes(dealId: string | null) {
   });
 
   return { notes, isLoading, addNote, updateNote, deleteNote };
+}
+
+export function useDealNotesCount(dealId: string | null | undefined) {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: [...queryKeys.dealNotes(dealId || undefined), 'count'],
+    queryFn: async () => {
+      if (!dealId || !profile?.dealership_id) return 0;
+
+      const { count, error } = await supabase
+        .from('deal_notes')
+        .select('id', { count: 'exact', head: true })
+        .eq('deal_id', dealId)
+        .eq('dealership_id', profile.dealership_id);
+
+      if (error) throw error;
+      return count ?? 0;
+    },
+    enabled: !!dealId && !!profile?.dealership_id,
+  });
 }

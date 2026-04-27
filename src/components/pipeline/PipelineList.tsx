@@ -1,5 +1,5 @@
 import { ChevronDown, Download, Eye, Plus, Target, Trash2, X } from 'lucide-react';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -28,10 +28,7 @@ import {
 import { useListPagination } from '@/hooks/useListPagination';
 import { PIPELINE_STAGES, type PipelineDeal } from '@/hooks/usePipeline';
 import { useStagnationThresholds } from '@/hooks/useStagnationThresholds';
-import {
-  getDealCustomerName as pipelineGetCustomerName,
-  getDealTitle as pipelineGetDealTitle,
-} from '@/lib/pipelineDealLabel';
+import { getDealTitle as pipelineGetDealTitle } from '@/lib/pipelineDealLabel';
 import { getDaysInStage, isStagnant } from '@/lib/stagnation';
 import { cn } from '@/lib/utils';
 import { PipelineActionsDropdown } from './PipelineActionsDropdown';
@@ -50,6 +47,9 @@ interface PipelineListProps {
   onBatchStatusChange?: (status: string) => void;
   onBatchDelete?: () => void;
   onBatchExport?: () => void;
+  hasMore?: boolean;
+  onLoadMore?: () => void;
+  isFetchingNextPage?: boolean;
 }
 
 const stageTriggerClass = (stage: string | null) => {
@@ -86,8 +86,12 @@ export const PipelineList = ({
   onBatchStatusChange,
   onBatchDelete,
   onBatchExport,
+  hasMore,
+  onLoadMore,
+  isFetchingNextPage,
 }: PipelineListProps) => {
   const listRef = useRef<HTMLDivElement>(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
   const { thresholds: stagnationThresholds } = useStagnationThresholds();
 
   const {
@@ -104,6 +108,20 @@ export const PipelineList = ({
     setPage(next);
     listRef.current?.closest('main')?.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  useEffect(() => {
+    if (!onLoadMore || !hasMore || isFetchingNextPage) return;
+    const sentinel = sentinelRef.current;
+    if (!sentinel) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) onLoadMore();
+      },
+      { rootMargin: '300px' }
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [onLoadMore, hasMore, isFetchingNextPage]);
 
   const toggleSelect = (id: string) => {
     const next = new Set(selectedIds);
@@ -136,7 +154,6 @@ export const PipelineList = ({
   // Pipeline deal label helpers — shared with MobilePipelineView via
   // src/lib/pipelineDealLabel.ts so a deal with a null deal_name renders
   // the same fallback ("Customer - Car" / "Lead fără titlu") in every view.
-  const getCustomerName = pipelineGetCustomerName;
   const getDealTitle = pipelineGetDealTitle;
 
   if (!isLoading && deals.length === 0) {
@@ -175,12 +192,14 @@ export const PipelineList = ({
                 onCheckedChange={() => toggleSelect(deal.id)}
                 onClick={(event) => event.stopPropagation()}
                 className="mt-1 shrink-0"
+                aria-label={`Selectează lead-ul ${getDealTitle(deal)}`}
               />
               <div className="flex-1 min-w-0 space-y-2">
                 <div className="flex items-center gap-2 flex-wrap">
                   <button
                     type="button"
-                    className="font-medium truncate hover:underline text-left w-full"
+                    className="w-full truncate text-left font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                    aria-label={`Deschide lead-ul ${getDealTitle(deal)}`}
                     onClick={(event) => {
                       event.stopPropagation();
                       onView(deal);
@@ -206,6 +225,7 @@ export const PipelineList = ({
                           'h-7 w-[140px] text-xs md:text-xs font-medium px-2.5 py-1',
                           stageTriggerClass(deal.stage)
                         )}
+                        aria-label={`Schimbă etapa pentru ${getDealTitle(deal)}`}
                       >
                         <SelectValue />
                       </SelectTrigger>
@@ -273,7 +293,12 @@ export const PipelineList = ({
                     {onBatchStatusChange && (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="outline" size="sm" className="h-7 text-xs px-2 gap-1">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-7 text-xs px-2 gap-1"
+                            aria-label="Schimbă etapa lead-urilor selectate"
+                          >
                             Etapă
                             <ChevronDown className="h-3 w-3" />
                           </Button>
@@ -318,6 +343,7 @@ export const PipelineList = ({
                       size="sm"
                       className="h-7 w-7 px-0"
                       onClick={() => onSelectionChange(new Set())}
+                      aria-label="Deselectează lead-urile"
                     >
                       <X className="h-3.5 w-3.5" />
                     </Button>
@@ -351,12 +377,14 @@ export const PipelineList = ({
                   <Checkbox
                     checked={selectedIds.has(deal.id)}
                     onCheckedChange={() => toggleSelect(deal.id)}
+                    aria-label={`Selectează lead-ul ${getDealTitle(deal)}`}
                   />
                 </TableCell>
                 <TableCell className="text-xs font-medium truncate">
                   <button
                     type="button"
-                    className="cursor-pointer hover:underline text-left"
+                    className="cursor-pointer text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                    aria-label={`Deschide lead-ul ${getDealTitle(deal)}`}
                     onClick={() => onView(deal)}
                   >
                     {getDealTitle(deal)}
@@ -404,6 +432,7 @@ export const PipelineList = ({
                           'h-7 w-[140px] text-xs md:text-xs font-medium px-2.5 py-1',
                           stageTriggerClass(deal.stage)
                         )}
+                        aria-label={`Schimbă etapa pentru ${getDealTitle(deal)}`}
                       >
                         <SelectValue />
                       </SelectTrigger>
@@ -450,6 +479,11 @@ export const PipelineList = ({
           </TableBody>
         </Table>
       </div>
+
+      {hasMore && <div ref={sentinelRef} aria-hidden="true" className="h-px" />}
+      {isFetchingNextPage && (
+        <p className="py-2 text-center text-sm text-muted-foreground">Se încarcă...</p>
+      )}
 
       <ListPaginationFooter
         page={page}

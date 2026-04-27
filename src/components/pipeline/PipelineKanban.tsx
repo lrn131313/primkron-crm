@@ -11,6 +11,8 @@ const KNOWN_STAGE_VALUES = new Set<string>(PIPELINE_STAGES.map((s) => s.value));
 interface PipelineKanbanProps {
   deals: PipelineDeal[];
   onDealClick: (deal: PipelineDeal) => void;
+  onEditDeal?: (deal: PipelineDeal) => void;
+  onDeleteDeal?: (deal: PipelineDeal) => void;
   onUpdateStage: (dealId: string, stage: string) => void;
   onAddDeal: (stage: string) => void;
 }
@@ -18,6 +20,8 @@ interface PipelineKanbanProps {
 export const PipelineKanban = ({
   deals,
   onDealClick,
+  onEditDeal,
+  onDeleteDeal,
   onUpdateStage,
   onAddDeal,
 }: PipelineKanbanProps) => {
@@ -39,16 +43,19 @@ export const PipelineKanban = ({
 
   const dealsByStage = useMemo(() => {
     const grouped: Record<string, PipelineDeal[]> = {};
-    PIPELINE_STAGES.forEach((stage) => {
+
+    for (const stage of PIPELINE_STAGES) {
       grouped[stage.value] = [];
-    });
-    deals.forEach((deal) => {
+    }
+
+    for (const deal of deals) {
       // Route unknown / legacy stage values (e.g. an old "qualified" rename
       // leftover) to the first column so they remain visible and editable
       // instead of disappearing entirely.
       const stage = deal.stage && grouped[deal.stage] ? deal.stage : PIPELINE_STAGES[0].value;
       grouped[stage].push(deal);
-    });
+    }
+
     return grouped;
   }, [deals]);
 
@@ -106,17 +113,25 @@ export const PipelineKanban = ({
         selectedStage={selectedStage}
         onStageChange={setSelectedStage}
         onDealClick={onDealClick}
+        onEditDeal={onEditDeal}
+        onDeleteDeal={onDeleteDeal}
+        onDealStageChange={onUpdateStage}
         onAddDeal={onAddDeal}
       />
     );
   }
 
   return (
-    <div className="flex-1 overflow-auto min-h-0" onDragEnd={handleDragEnd}>
+    <section
+      aria-label="Pipeline Kanban"
+      className="flex-1 overflow-auto min-h-0"
+      onDragEnd={handleDragEnd}
+    >
       <div className="flex gap-3 pb-4 overflow-x-auto h-full">
         {stages.map((stage) => (
-          <div
+          <section
             key={stage.value}
+            aria-label={`Coloană ${stage.label}`}
             className="min-w-[220px] flex-1 flex flex-col"
             onDragEnter={() => handleDragEnter(stage.value)}
             onDragLeave={handleDragLeave}
@@ -125,6 +140,9 @@ export const PipelineKanban = ({
               stage={stage}
               deals={dealsByStage[stage.value] || []}
               onDealClick={onDealClick}
+              onEditDeal={onEditDeal}
+              onDeleteDeal={onDeleteDeal}
+              onStageChange={onUpdateStage}
               onDragStart={handleDragStart}
               onDragOver={handleDragOver}
               onDrop={(e) => handleDrop(e, stage.value)}
@@ -133,9 +151,9 @@ export const PipelineKanban = ({
               draggingId={draggingId}
               stagnationThresholds={stagnationThresholds}
             />
-          </div>
+          </section>
         ))}
       </div>
-    </div>
+    </section>
   );
 };

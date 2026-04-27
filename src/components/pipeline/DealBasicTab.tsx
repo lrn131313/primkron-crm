@@ -1,5 +1,4 @@
 import { User2 } from 'lucide-react';
-import type { UseFormReturn } from 'react-hook-form';
 
 import { CarCombobox } from '@/components/cars/CarCombobox';
 import { CustomerCombobox } from '@/components/customers/CustomerCombobox';
@@ -11,26 +10,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import type { DealFormValues } from '@/hooks/useDealForm';
-import type { PipelineDeal } from '@/hooks/usePipeline';
+import { useDealFormInstance, useDealFormUi } from '@/features/deal-form/context/DealFormContext';
 import { PIPELINE_STAGES } from '@/hooks/usePipeline';
-import type { TeamMember } from '@/hooks/useTeamMembers';
 
-interface DealBasicTabProps {
-  form: UseFormReturn<DealFormValues>;
-  deal: PipelineDeal | null;
-  teamMembers: TeamMember[];
-  defaultCustomerId?: string;
-  defaultCarId?: string;
-}
+export const DealBasicTab = () => {
+  const { form, deal, teamMembers } = useDealFormInstance();
+  const { defaultCustomerId, defaultCarId } = useDealFormUi();
 
-export const DealBasicTab = ({
-  form,
-  deal,
-  teamMembers,
-  defaultCustomerId,
-  defaultCarId,
-}: DealBasicTabProps) => {
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
       <p className="text-sm font-semibold text-foreground flex items-center gap-2">
@@ -100,11 +86,11 @@ export const DealBasicTab = ({
           name="stage"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-sm">Stage *</FormLabel>
+              <FormLabel className="text-sm">Etapă *</FormLabel>
               <Select onValueChange={field.onChange} value={field.value}>
                 <FormControl>
                   <SelectTrigger className="h-8 text-sm">
-                    <SelectValue placeholder="Stage" />
+                    <SelectValue placeholder="Etapă" />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>

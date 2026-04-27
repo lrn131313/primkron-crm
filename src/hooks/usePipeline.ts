@@ -1,5 +1,11 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import {
+  type ServerFilter,
+  type ServerPaginatedResult,
+  useServerPaginatedQuery,
+} from '@/hooks/useServerPaginatedQuery';
 import { supabase } from '@/integrations/supabase/client';
 import { queryKeys } from '@/lib/queryKeys';
 
@@ -100,9 +106,62 @@ export interface DealFormData {
   follow_up_date?: string | null;
 }
 
-export const usePipeline = (filters: PipelineFilters = {}) => {
+export const PIPELINE_DEAL_SELECT = `
+  *,
+  customer:customers!inner(id, first_name, last_name, company_name, customer_type, phone, email, deleted_at),
+  car:cars(id, make, model, year, list_price),
+  assigned:profiles(id, full_name, avatar_url),
+  sale:sales!sales_pipeline_deal_id_fkey(id)
+`;
+
+interface PipelineQueryOptions {
+  enabled?: boolean;
+}
+
+const ACTIVE_PIPELINE_STAGES: readonly PipelineStage[] = PIPELINE_STAGES.filter(
+  (stage) => stage.value !== 'castigat' && stage.value !== 'pierdut'
+).map((stage) => stage.value);
+
+const buildPipelineServerFilters = (filters: PipelineFilters): ServerFilter[] => {
+  const result: ServerFilter[] = [{ column: 'customer.deleted_at', op: 'is', value: null }];
+  const includeClosed = filters.showClosed === true;
+
+  if (filters.stage && filters.stage.length > 0) {
+    const stages = includeClosed
+      ? filters.stage
+      : filters.stage.filter((stage) => ACTIVE_PIPELINE_STAGES.includes(stage as PipelineStage));
+    result.push({
+      column: 'stage',
+      op: stages.length > 0 ? 'in' : 'eq',
+      value: stages.length > 0 ? stages : '__no_stage__',
+    });
+  } else if (!includeClosed) {
+    result.push({ column: 'stage', op: 'in', value: ACTIVE_PIPELINE_STAGES });
+  }
+
+  if (filters.assignedTo?.length) {
+    result.push({ column: 'assigned_to', op: 'in', value: filters.assignedTo });
+  }
+  if (filters.source?.length) {
+    result.push({ column: 'source', op: 'in', value: filters.source });
+  }
+  if (filters.priority?.length) {
+    result.push({ column: 'priority', op: 'in', value: filters.priority });
+  }
+  if (filters.dateFrom) {
+    result.push({ column: 'created_at', op: 'gte', value: filters.dateFrom });
+  }
+  if (filters.dateTo) {
+    result.push({ column: 'created_at', op: 'lte', value: `${filters.dateTo}T23:59:59.999Z` });
+  }
+
+  return result;
+};
+
+export const usePipeline = (filters: PipelineFilters = {}, options: PipelineQueryOptions = {}) => {
   const { profile } = useAuth();
   const dealershipId = profile?.dealership_id;
+  const enabled = options.enabled ?? true;
 
   const {
     data: deals = [],
@@ -116,13 +175,7 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
 
       let query = supabase
         .from('sales_pipeline')
-        .select(`
-          *,
-          customer:customers!inner(id, first_name, last_name, company_name, customer_type, phone, email, deleted_at),
-          car:cars(id, make, model, year, list_price),
-          assigned:profiles(id, full_name, avatar_url),
-          sale:sales!sales_pipeline_deal_id_fkey(id)
-        `)
+        .select(PIPELINE_DEAL_SELECT)
         .eq('dealership_id', dealershipId)
         .is('deleted_at', null)
         .is('customer.deleted_at', null)
@@ -176,6 +229,9 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
             d.customer?.first_name,
             d.customer?.last_name,
             d.customer?.company_name,
+            d.car?.make,
+            d.car?.model,
+            d.car?.year ? String(d.car.year) : null,
           ].filter(Boolean) as string[];
           return fields.some((f) => normalize(f).includes(term));
         });
@@ -183,7 +239,7 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
 
       return result;
     },
-    enabled: !!dealershipId,
+    enabled: enabled && !!dealershipId,
   });
 
   return {
@@ -191,4 +247,70 @@ export const usePipeline = (filters: PipelineFilters = {}) => {
     isLoading,
     error,
   };
+};
+
+interface UsePipelinePaginatedResult extends ServerPaginatedResult<PipelineDeal> {
+  deals: PipelineDeal[];
+}
+
+export const usePipelinePaginated = (
+  filters: PipelineFilters = {},
+  options: PipelineQueryOptions = {}
+): UsePipelinePaginatedResult => {
+  const { profile } = useAuth();
+  const dealershipId = profile?.dealership_id;
+  const serverFilters = useMemo(() => buildPipelineServerFilters(filters), [filters]);
+
+  const paginated = useServerPaginatedQuery<PipelineDeal>({
+    table: 'sales_pipeline',
+    select: PIPELINE_DEAL_SELECT,
+    dealershipId,
+    filters: serverFilters,
+    search: filters.search,
+    searchColumns: ['deal_name'],
+    sortColumn: 'updated_at',
+    sortDirection: 'desc',
+    pageSize: 25,
+    softDelete: true,
+    queryKeyPrefix: queryKeys.pipeline,
+    enabled: options.enabled ?? true,
+    transform: (rows) => rows as unknown as PipelineDeal[],
+  });
+
+  return {
+    ...paginated,
+    deals: paginated.data,
+  };
+};
+
+export const useDealById = (dealId: string | null | undefined) => {
+  const { profile } = useAuth();
+  const dealershipId = profile?.dealership_id;
+
+  const {
+    data: deal = null,
+    isLoading,
+    error,
+  } = useQuery({
+    placeholderData: keepPreviousData,
+    queryKey: [...queryKeys.deal(dealId || '__none__'), dealershipId],
+    queryFn: async () => {
+      if (!dealId || !dealershipId) return null;
+
+      const { data, error } = await supabase
+        .from('sales_pipeline')
+        .select(PIPELINE_DEAL_SELECT)
+        .eq('id', dealId)
+        .eq('dealership_id', dealershipId)
+        .is('deleted_at', null)
+        .is('customer.deleted_at', null)
+        .maybeSingle();
+
+      if (error) throw error;
+      return (data || null) as PipelineDeal | null;
+    },
+    enabled: !!dealId && !!dealershipId,
+  });
+
+  return { deal, isLoading, error };
 };

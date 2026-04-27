@@ -46,7 +46,12 @@ export function PipelineActionsDropdown({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-        <Button variant="ghost" size="icon" className={triggerClassName || 'h-7 w-7'}>
+        <Button
+          variant="ghost"
+          size="icon"
+          className={triggerClassName || 'h-7 w-7'}
+          aria-label="Deschide acțiunile lead-ului"
+        >
           <MoreVertical className="h-3.5 w-3.5" />
         </Button>
       </DropdownMenuTrigger>
@@ -58,7 +63,7 @@ export function PipelineActionsDropdown({
           }}
         >
           <FileText className="h-4 w-4 mr-2" />
-          Generare Ofertă
+          Generează ofertă
         </DropdownMenuItem>
 
         <DropdownMenuItem
@@ -68,7 +73,7 @@ export function PipelineActionsDropdown({
           }}
         >
           <CheckSquare className="h-4 w-4 mr-2" />
-          Adaugă Task
+          Adaugă sarcină
         </DropdownMenuItem>
 
         {deal.customer_id && (
@@ -125,7 +130,7 @@ export function PipelineActionsDropdown({
           <DropdownMenuSub>
             <DropdownMenuSubTrigger onClick={(e) => e.stopPropagation()}>
               <RefreshCw className="h-4 w-4 mr-2" />
-              Schimbă status
+              Schimbă etapă
             </DropdownMenuSubTrigger>
             <DropdownMenuPortal>
               <DropdownMenuSubContent>

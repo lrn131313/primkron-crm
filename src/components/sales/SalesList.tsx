@@ -27,7 +27,7 @@ import {
 } from '@/components/ui/table';
 import { useListPagination } from '@/hooks/useListPagination';
 import { SALE_STATUSES, type SaleWithRelations } from '@/hooks/useSales';
-import { getSaleTitle, getSaleTypeLabel } from '@/lib/saleLabel';
+import { getSaleCarLabel, getSaleCustomerName, getSaleTypeLabel } from '@/lib/saleLabel';
 import { cn } from '@/lib/utils';
 import { SaleStatusBadge } from './SaleStatusBadge';
 
@@ -183,10 +183,15 @@ export function SalesList({
                 <div className="flex items-center gap-2 flex-wrap">
                   <button
                     type="button"
-                    className="font-medium truncate hover:underline text-left text-primary"
+                    className="text-left text-primary hover:underline"
                     onClick={() => onView(sale)}
                   >
-                    {getSaleTitle(sale)}
+                    <span className="block truncate font-medium">{getSaleCustomerName(sale)}</span>
+                    {getSaleCarLabel(sale) && (
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {getSaleCarLabel(sale)}
+                      </span>
+                    )}
                   </button>
                   <SaleStatusBadge status={sale.status} />
                 </div>
@@ -336,10 +341,15 @@ export function SalesList({
                 <TableCell className="text-xs font-medium truncate">
                   <button
                     type="button"
-                    className="cursor-pointer hover:underline text-left"
+                    className="cursor-pointer text-left hover:underline"
                     onClick={() => onView(sale)}
                   >
-                    {getSaleTitle(sale)}
+                    <span className="block truncate">{getSaleCustomerName(sale)}</span>
+                    {getSaleCarLabel(sale) && (
+                      <span className="block truncate text-[11px] font-normal text-muted-foreground">
+                        {getSaleCarLabel(sale)}
+                      </span>
+                    )}
                   </button>
                 </TableCell>
                 <TableCell className="text-muted-foreground text-xs truncate">

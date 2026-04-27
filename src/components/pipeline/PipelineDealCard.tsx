@@ -3,15 +3,19 @@ import { ro } from 'date-fns/locale';
 import { Building2, CalendarClock, Car, Clock, Euro, HandCoins, User } from 'lucide-react';
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Badge } from '@/components/ui/badge';
+import { badgeVariants } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import type { PipelineDeal } from '@/hooks/usePipeline';
 import { isStagnant } from '@/lib/stagnation';
 import { cn } from '@/lib/utils';
+import { PipelineActionsDropdown } from './PipelineActionsDropdown';
 
 interface PipelineDealCardProps {
   deal: PipelineDeal;
   onClick?: () => void;
+  onEdit?: (deal: PipelineDeal) => void;
+  onDelete?: (deal: PipelineDeal) => void;
+  onStageChange?: (dealId: string, stage: string) => void;
   onDragStart: (e: React.DragEvent, dealId: string) => void;
   isDragging?: boolean;
   stagnationThresholds: Record<string, number>;
@@ -20,6 +24,9 @@ interface PipelineDealCardProps {
 export const PipelineDealCard = ({
   deal,
   onClick,
+  onEdit,
+  onDelete,
+  onStageChange,
   onDragStart,
   isDragging,
   stagnationThresholds,
@@ -86,6 +93,22 @@ export const PipelineDealCard = ({
   const stagnant = useMemo(() => {
     return isStagnant(deal.stage, deal.stage_changed_at || deal.created_at, stagnationThresholds);
   }, [deal.stage, deal.stage_changed_at, deal.created_at, stagnationThresholds]);
+  const saleId = deal.sale?.id;
+
+  const handleActivate = () => {
+    if (onClick) {
+      onClick();
+      return;
+    }
+    navigate(`/pipeline/oportunitati/${deal.id}`);
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.target !== event.currentTarget) return;
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    handleActivate();
+  };
 
   return (
     <Card
@@ -93,19 +116,35 @@ export const PipelineDealCard = ({
         'cursor-grab active:cursor-grabbing rounded-md border hover:bg-muted/50 transition-colors',
         isDragging && 'opacity-50 rotate-2 scale-105'
       )}
+      role="button"
+      tabIndex={0}
+      aria-label={`Deschide oportunitatea pentru ${customerName}`}
       draggable
       onDragStart={(e) => onDragStart(e, deal.id)}
-      onClick={onClick ?? (() => navigate(`/pipeline/oportunitati/${deal.id}`))}
+      onClick={handleActivate}
+      onKeyDown={handleKeyDown}
     >
       <CardContent className="p-4 space-y-2.5">
         {/* Row 1: Customer name */}
-        <div className="flex items-center gap-1.5 min-w-0">
-          {deal.customer?.customer_type === 'business' ? (
-            <Building2 className="h-4 w-4 shrink-0 text-muted-foreground" />
-          ) : (
-            <User className="h-4 w-4 shrink-0 text-muted-foreground" />
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-1.5">
+            {deal.customer?.customer_type === 'business' ? (
+              <Building2 className="h-4 w-4 shrink-0 text-muted-foreground" />
+            ) : (
+              <User className="h-4 w-4 shrink-0 text-muted-foreground" />
+            )}
+            <p className="font-medium text-sm leading-tight truncate">{customerName}</p>
+          </div>
+          {onEdit && onDelete && (
+            <PipelineActionsDropdown
+              deal={deal}
+              onView={() => handleActivate()}
+              onEdit={onEdit}
+              onDelete={onDelete}
+              onStageChange={onStageChange}
+              triggerClassName="h-7 w-7 shrink-0"
+            />
           )}
-          <p className="font-medium text-sm leading-tight truncate">{customerName}</p>
         </div>
 
         {/* Row 2: Car info */}
@@ -133,25 +172,29 @@ export const PipelineDealCard = ({
             )}
           >
             <CalendarClock className="h-3.5 w-3.5 shrink-0" />
-            <span>Follow-up: {followUpInfo.label}</span>
+            <span>Urmărire: {followUpInfo.label}</span>
           </div>
         )}
 
         {/* Sale indicator for won deals — only when there's actually a sale to
             navigate to (a soft-deleted sale would land the user on the bare
             sales list with no context). */}
-        {deal.stage === 'castigat' && deal.sale?.id && (
-          <Badge
-            variant="outline"
-            className="text-[10px] border-green-200 bg-green-50 text-green-700 dark:border-green-800 dark:bg-green-950 dark:text-green-400 w-fit cursor-pointer"
+        {deal.stage === 'castigat' && saleId && (
+          <button
+            type="button"
+            className={cn(
+              badgeVariants({ variant: 'outline' }),
+              'w-fit cursor-pointer border-green-200 bg-green-50 text-[10px] text-green-700 hover:bg-green-100 dark:border-green-800 dark:bg-green-950 dark:text-green-400 dark:hover:bg-green-900'
+            )}
             onClick={(e) => {
               e.stopPropagation();
-              navigate(`/vanzari/${deal.sale!.id}`);
+              navigate(`/vanzari/${saleId}`);
             }}
+            aria-label="Deschide vânzarea asociată"
           >
             <HandCoins className="h-3 w-3 mr-1" />
             Vânzare
-          </Badge>
+          </button>
         )}
 
         {/* Divider */}

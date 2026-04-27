@@ -1,21 +1,19 @@
 import { useMemo } from 'react';
-import type { DealNote } from '@/hooks/useDealNotes';
-import type { StageHistoryEntry } from '@/hooks/useDealStageHistory';
 import type { PipelineDeal } from '@/hooks/usePipeline';
 import type { TaskWithRelations } from '@/hooks/useTasks';
 
 interface UseDealDetailsStatsInput {
   deal: PipelineDeal | null;
-  notes: DealNote[];
+  notesCount: number;
   tasks: TaskWithRelations[];
-  stageHistory: StageHistoryEntry[];
+  stageTransitionsCount: number;
 }
 
 export function useDealDetailsStats({
   deal,
-  notes,
+  notesCount,
   tasks,
-  stageHistory,
+  stageTransitionsCount,
 }: UseDealDetailsStatsInput) {
   return useMemo(() => {
     const activeTasks = tasks.filter(
@@ -50,11 +48,11 @@ export function useDealDetailsStats({
     return {
       activeTasks,
       overdueTasksCount,
-      notesCount: notes.length,
-      stageTransitionsCount: stageHistory.length,
+      notesCount,
+      stageTransitionsCount,
       weightedValue: expectedValue * (probability / 100),
       daysInStage,
       isFollowUpOverdue: Boolean(isOpen && followUpDate && followUpDate < today),
     };
-  }, [deal, notes, stageHistory, tasks]);
+  }, [deal, notesCount, stageTransitionsCount, tasks]);
 }

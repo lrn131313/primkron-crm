@@ -61,9 +61,11 @@ const workspaceItems = [
 
 const workspaceItemsRoleGated = [{ title: 'Task-uri', url: '/sarcini', icon: CheckSquare }];
 
-// CRM — commercial funnel (top → bottom)
-const crmItems = [
-  { title: 'Clienți', url: '/clienti', icon: Users },
+// CLIENȚI — customer record (cross-cutting, standalone)
+const customerItems = [{ title: 'Clienți', url: '/clienti', icon: Users }];
+
+// VÂNZĂRI — sales funnel (Lead → Test Drive → Sale → Invoice → Document)
+const salesItems = [
   { title: 'Lead-uri', url: '/pipeline', icon: Target },
   { title: 'Test Drive', url: '/test-drive', icon: Car },
   { title: 'Vânzări', url: '/vanzari', icon: HandCoins },
@@ -203,11 +205,18 @@ export const AppSidebar = () => {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        {/* CRM */}
+        {/* CLIENȚI — standalone, no group label */}
         <SidebarGroup>
-          <SidebarGroupLabel>CRM</SidebarGroupLabel>
           <SidebarGroupContent>
-            <SidebarMenu>{renderNavItems(crmItems)}</SidebarMenu>
+            <SidebarMenu>{renderNavItems(customerItems)}</SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        {/* VÂNZĂRI — sales funnel */}
+        <SidebarGroup>
+          <SidebarGroupLabel>Vânzări</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>{renderNavItems(salesItems)}</SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
 

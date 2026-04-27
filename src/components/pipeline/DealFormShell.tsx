@@ -12,36 +12,24 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { DEAL_FORM_TABS, type TabValue } from '@/hooks/useDealForm';
-import type { PipelineDeal } from '@/hooks/usePipeline';
+import { useDealFormInstance, useDealFormUi } from '@/features/deal-form/context/DealFormContext';
+import { DEAL_FORM_TABS } from '@/features/deal-form/schema';
 
 interface DealFormShellProps {
   children: ReactNode;
-  deal: PipelineDeal | null;
-  activeTab: TabValue;
-  isSubmitting: boolean;
-  onClose: () => void;
-  onContinue: () => void;
-  onBack: () => void;
-  onSubmit: () => void;
-  showCloseConfirm: boolean;
-  setShowCloseConfirm: (open: boolean) => void;
-  onConfirmClose: () => void;
 }
 
-export const DealFormShell = ({
-  children,
-  deal,
-  activeTab,
-  isSubmitting,
-  onClose,
-  onContinue,
-  onBack,
-  onSubmit,
-  showCloseConfirm,
-  setShowCloseConfirm,
-  onConfirmClose,
-}: DealFormShellProps) => {
+export const DealFormShell = ({ children }: DealFormShellProps) => {
+  const { deal, isSubmitting, submitForm } = useDealFormInstance();
+  const {
+    activeTab,
+    goToNextTab,
+    goToPrevTab,
+    handleCloseAttempt,
+    showCloseConfirm,
+    setShowCloseConfirm,
+    confirmClose,
+  } = useDealFormUi();
   const isLastTab = activeTab === DEAL_FORM_TABS[DEAL_FORM_TABS.length - 1];
 
   return (
@@ -50,7 +38,7 @@ export const DealFormShell = ({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleCloseAttempt}
             className="flex items-center gap-2 rounded-md p-1 pr-2 text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
             title="Înapoi la lead-uri"
           >
@@ -67,7 +55,7 @@ export const DealFormShell = ({
               <span className="font-semibold text-foreground">Editează</span>
             </>
           ) : (
-            <span className="font-semibold text-foreground">Adaugă Lead Nou</span>
+            <span className="font-semibold text-foreground">Adaugă lead nou</span>
           )}
         </div>
       </div>
@@ -85,7 +73,7 @@ export const DealFormShell = ({
             <div className="flex justify-between">
               <div>
                 {activeTab !== DEAL_FORM_TABS[0] && (
-                  <Button type="button" variant="outline" size="sm" onClick={onBack}>
+                  <Button type="button" variant="outline" size="sm" onClick={goToPrevTab}>
                     Înapoi
                   </Button>
                 )}
@@ -95,29 +83,29 @@ export const DealFormShell = ({
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={onClose}
+                  onClick={handleCloseAttempt}
                   aria-label="Anulează"
                 >
                   <X className="h-4 w-4 sm:mr-2" />
                   <span className="hidden sm:inline">Anulează</span>
                 </Button>
                 {deal && !isLastTab && (
-                  <Button type="button" size="sm" onClick={onSubmit} disabled={isSubmitting}>
+                  <Button type="button" size="sm" onClick={submitForm} disabled={isSubmitting}>
                     <Save className="h-4 w-4 mr-2" />
                     {isSubmitting ? 'Se salvează...' : 'Salvează'}
                   </Button>
                 )}
                 {isLastTab ? (
-                  <Button type="button" size="sm" onClick={onSubmit} disabled={isSubmitting}>
+                  <Button type="button" size="sm" onClick={submitForm} disabled={isSubmitting}>
                     {isSubmitting ? (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     ) : deal ? (
                       <Save className="mr-2 h-4 w-4" />
                     ) : null}
-                    {isSubmitting ? 'Se salvează...' : deal ? 'Salvează' : 'Adaugă Lead'}
+                    {isSubmitting ? 'Se salvează...' : deal ? 'Salvează' : 'Adaugă lead'}
                   </Button>
                 ) : (
-                  <Button type="button" size="sm" onClick={onContinue}>
+                  <Button type="button" size="sm" onClick={goToNextTab}>
                     Continuă
                   </Button>
                 )}
@@ -138,7 +126,7 @@ export const DealFormShell = ({
           <AlertDialogFooter>
             <AlertDialogCancel>Continuă editarea</AlertDialogCancel>
             <AlertDialogAction
-              onClick={onConfirmClose}
+              onClick={confirmClose}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               Închide fără salvare

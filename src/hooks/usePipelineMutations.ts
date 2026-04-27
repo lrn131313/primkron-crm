@@ -1,7 +1,12 @@
 import { type InfiniteData, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
-import { type DealFormData, PIPELINE_STAGES, type PipelineDeal } from '@/hooks/usePipeline';
+import {
+  type DealFormData,
+  PIPELINE_DEAL_SELECT,
+  PIPELINE_STAGES,
+  type PipelineDeal,
+} from '@/hooks/usePipeline';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
 import { queryKeys } from '@/lib/queryKeys';
@@ -51,7 +56,7 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
           // share the same clock. JS-side new Date() can drift by seconds on
           // slow networks, producing stage_changed_at < created_at orderings.
         })
-        .select()
+        .select(PIPELINE_DEAL_SELECT)
         .single();
 
       if (error) throw new Error(translateDbError(error.message));
@@ -190,7 +195,7 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
         query = query.eq('updated_at', lockUpdatedAt);
       }
 
-      const { data, error } = await query.select().single();
+      const { data, error } = await query.select(PIPELINE_DEAL_SELECT).single();
 
       if (error) {
         if (error.code === 'PGRST116') {
@@ -298,6 +303,9 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
       }
       queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
       queryClient.invalidateQueries({ queryKey: queryKeys.customers });
+      if (data?.id) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.dealStageHistory(data.id) });
+      }
       if (data?.car_id) {
         queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(data.car_id) });
       }
@@ -443,7 +451,7 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
         query = query.eq('updated_at', lockUpdatedAt);
       }
 
-      const { data, error } = await query.select().single();
+      const { data, error } = await query.select(PIPELINE_DEAL_SELECT).single();
 
       if (error) {
         if (error.code === 'PGRST116') {
@@ -574,6 +582,7 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
       }
       queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
       queryClient.invalidateQueries({ queryKey: queryKeys.customers });
+      queryClient.invalidateQueries({ queryKey: queryKeys.dealStageHistory(data.id) });
       if (data.car_id) {
         queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(data.car_id) });
       }

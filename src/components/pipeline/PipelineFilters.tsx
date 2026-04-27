@@ -1,5 +1,5 @@
 import { ChevronsUpDown, Download, Search, SlidersHorizontal, Trash2, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -36,6 +36,7 @@ interface PipelineFiltersProps {
 
 interface MultiSelectPopoverProps {
   label: string;
+  ariaLabel: string;
   items: { value: string; label: string }[];
   selected: string[];
   open: boolean;
@@ -50,6 +51,7 @@ interface MultiSelectPopoverProps {
 
 const MultiSelectPopover = ({
   label,
+  ariaLabel,
   items,
   selected,
   open,
@@ -60,50 +62,63 @@ const MultiSelectPopover = ({
   optionClassName,
   checkboxClassName,
   resetIconClassName,
-}: MultiSelectPopoverProps) => (
-  <Popover open={open} onOpenChange={onOpenChange}>
-    <PopoverTrigger asChild>
-      <Button
-        variant="outline"
-        size="sm"
-        role="combobox"
-        className={cn(triggerClassName, selected.length > 0 && 'border-primary/50')}
-      >
-        {label}
-        <ChevronsUpDown className="ml-1.5 h-3.5 w-3.5 shrink-0 opacity-50" />
-      </Button>
-    </PopoverTrigger>
-    <PopoverContent className="w-[220px] p-0" align="start">
-      <div className="flex flex-col max-h-[280px] overflow-auto">
-        {items.map((item) => (
-          <label key={item.value} className={optionClassName}>
-            <Checkbox
-              checked={selected.includes(item.value)}
-              onCheckedChange={() => onToggle(item.value)}
-              className={checkboxClassName}
-            />
-            {item.label}
-          </label>
-        ))}
-      </div>
-      {selected.length > 0 && (
-        <>
-          <div className="border-t" />
-          <button
-            type="button"
-            className="flex items-center gap-2 px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
-            onClick={() => {
-              onReset();
-              onOpenChange(false);
-            }}
-          >
-            <X className={resetIconClassName} /> Resetează
-          </button>
-        </>
-      )}
-    </PopoverContent>
-  </Popover>
-);
+}: MultiSelectPopoverProps) => {
+  const listId = useId();
+
+  return (
+    <Popover open={open} onOpenChange={onOpenChange}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          size="sm"
+          role="combobox"
+          aria-label={ariaLabel}
+          aria-expanded={open}
+          className={cn(triggerClassName, selected.length > 0 && 'border-primary/50')}
+        >
+          {label}
+          <ChevronsUpDown className="ml-1.5 h-3.5 w-3.5 shrink-0 opacity-50" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-[220px] p-0" align="start">
+        <div className="flex flex-col max-h-[280px] overflow-auto">
+          {items.map((item) => {
+            const checkboxId = `${listId}-${item.value}`;
+
+            return (
+              <label key={item.value} htmlFor={checkboxId} className={optionClassName}>
+                <Checkbox
+                  id={checkboxId}
+                  checked={selected.includes(item.value)}
+                  onCheckedChange={() => onToggle(item.value)}
+                  className={checkboxClassName}
+                />
+                {item.label}
+              </label>
+            );
+          })}
+        </div>
+        {selected.length > 0 && (
+          <>
+            <div className="border-t" />
+            <button
+              type="button"
+              className="flex items-center gap-2 px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
+              onClick={() => {
+                onReset();
+                onOpenChange(false);
+              }}
+            >
+              <X className={resetIconClassName} /> Resetează
+            </button>
+          </>
+        )}
+      </PopoverContent>
+    </Popover>
+  );
+};
+
+type FilterPopover = 'stage' | 'agent' | 'priority' | 'source' | null;
 
 export const PipelineFilters = ({
   filters,
@@ -117,13 +132,12 @@ export const PipelineFilters = ({
 }: PipelineFiltersProps) => {
   const { members } = useTeamMembers();
   const [searchValue, setSearchValue] = useState(filters.search || '');
-  const [stageOpen, setStageOpen] = useState(false);
-  const [priorityOpen, setPriorityOpen] = useState(false);
-  const [agentOpen, setAgentOpen] = useState(false);
-  const [sourceOpen, setSourceOpen] = useState(false);
+  const [mobilePopoverOpen, setMobilePopoverOpen] = useState<FilterPopover>(null);
+  const [desktopPopoverOpen, setDesktopPopoverOpen] = useState<FilterPopover>(null);
   const [dateOpen, setDateOpen] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [mobileBatchOpen, setMobileBatchOpen] = useState(false);
+  const activeOnlyId = useId();
 
   const selectedStages = filters.stage || [];
   const selectedPriorities = filters.priority || [];
@@ -246,7 +260,8 @@ export const PipelineFilters = ({
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Deal, client, mașină..."
+            placeholder="Lead, client, mașină..."
+            aria-label="Caută lead-uri"
             value={searchValue}
             onChange={(event) => setSearchValue(event.target.value)}
             className="pl-9 h-8"
@@ -256,7 +271,7 @@ export const PipelineFilters = ({
         <div className="flex gap-2">
           <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
             <SheetTrigger asChild>
-              <Button variant="outline" className="flex-1 h-8">
+              <Button variant="outline" className="flex-1 h-8" aria-label="Deschide filtrele">
                 <SlidersHorizontal className="h-4 w-4 mr-2" />
                 Filtre
                 {activeFilterCount > 0 && (
@@ -287,13 +302,14 @@ export const PipelineFilters = ({
                   <p className="text-sm font-medium text-muted-foreground">Status</p>
                   <MultiSelectPopover
                     label={getStageLabel()}
+                    ariaLabel="Filtrează după status"
                     items={PIPELINE_STAGES.map((item) => ({
                       value: item.value,
                       label: item.label,
                     }))}
                     selected={selectedStages}
-                    open={stageOpen}
-                    onOpenChange={setStageOpen}
+                    open={mobilePopoverOpen === 'stage'}
+                    onOpenChange={(open) => setMobilePopoverOpen(open ? 'stage' : null)}
                     onToggle={toggleStage}
                     onReset={() => onFiltersChange({ ...filters, stage: undefined })}
                     triggerClassName={mobileTriggerClass}
@@ -306,13 +322,14 @@ export const PipelineFilters = ({
                   <p className="text-sm font-medium text-muted-foreground">Agent</p>
                   <MultiSelectPopover
                     label={getAgentLabel()}
+                    ariaLabel="Filtrează după agent"
                     items={validMembers.map((item) => ({
                       value: item.id,
                       label: item.full_name,
                     }))}
                     selected={selectedAgents}
-                    open={agentOpen}
-                    onOpenChange={setAgentOpen}
+                    open={mobilePopoverOpen === 'agent'}
+                    onOpenChange={(open) => setMobilePopoverOpen(open ? 'agent' : null)}
                     onToggle={toggleAgent}
                     onReset={() => onFiltersChange({ ...filters, assignedTo: undefined })}
                     triggerClassName={mobileTriggerClass}
@@ -325,13 +342,14 @@ export const PipelineFilters = ({
                   <p className="text-sm font-medium text-muted-foreground">Prioritate</p>
                   <MultiSelectPopover
                     label={getPriorityLabel()}
+                    ariaLabel="Filtrează după prioritate"
                     items={DEAL_PRIORITIES.map((item) => ({
                       value: item.value,
                       label: item.label,
                     }))}
                     selected={selectedPriorities}
-                    open={priorityOpen}
-                    onOpenChange={setPriorityOpen}
+                    open={mobilePopoverOpen === 'priority'}
+                    onOpenChange={(open) => setMobilePopoverOpen(open ? 'priority' : null)}
                     onToggle={togglePriority}
                     onReset={() => onFiltersChange({ ...filters, priority: undefined })}
                     triggerClassName={mobileTriggerClass}
@@ -344,13 +362,14 @@ export const PipelineFilters = ({
                   <p className="text-sm font-medium text-muted-foreground">Sursă</p>
                   <MultiSelectPopover
                     label={getSourceLabel()}
+                    ariaLabel="Filtrează după sursă"
                     items={LEAD_SOURCES.map((item) => ({
                       value: item.value,
                       label: item.label,
                     }))}
                     selected={selectedSources}
-                    open={sourceOpen}
-                    onOpenChange={setSourceOpen}
+                    open={mobilePopoverOpen === 'source'}
+                    onOpenChange={(open) => setMobilePopoverOpen(open ? 'source' : null)}
                     onToggle={toggleSource}
                     onReset={() => onFiltersChange({ ...filters, source: undefined })}
                     triggerClassName={mobileTriggerClass}
@@ -364,6 +383,7 @@ export const PipelineFilters = ({
                   <div className="grid grid-cols-2 gap-2">
                     <Input
                       type="date"
+                      aria-label="Data de început"
                       value={filters.dateFrom || ''}
                       onChange={(event) =>
                         onFiltersChange({ ...filters, dateFrom: event.target.value || undefined })
@@ -372,6 +392,7 @@ export const PipelineFilters = ({
                     />
                     <Input
                       type="date"
+                      aria-label="Data de final"
                       value={filters.dateTo || ''}
                       onChange={(event) =>
                         onFiltersChange({ ...filters, dateTo: event.target.value || undefined })
@@ -381,8 +402,9 @@ export const PipelineFilters = ({
                   </div>
                 </div>
 
-                <label className="flex items-center gap-2 text-sm">
+                <label htmlFor={activeOnlyId} className="flex items-center gap-2 text-sm">
                   <Checkbox
+                    id={activeOnlyId}
                     checked={filters.showClosed === false}
                     onCheckedChange={(checked) =>
                       onFiltersChange({ ...filters, showClosed: !checked })
@@ -530,7 +552,8 @@ export const PipelineFilters = ({
         <div className="relative flex-1 min-w-[160px] max-w-[250px]">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <Input
-            placeholder="Deal, client, mașină..."
+            placeholder="Lead, client, mașină..."
+            aria-label="Caută lead-uri"
             value={searchValue}
             onChange={(event) => setSearchValue(event.target.value)}
             className="pl-8 h-8 text-sm"
@@ -539,10 +562,11 @@ export const PipelineFilters = ({
 
         <MultiSelectPopover
           label={getStageLabel()}
+          ariaLabel="Filtrează după status"
           items={PIPELINE_STAGES.map((item) => ({ value: item.value, label: item.label }))}
           selected={selectedStages}
-          open={stageOpen}
-          onOpenChange={setStageOpen}
+          open={desktopPopoverOpen === 'stage'}
+          onOpenChange={(open) => setDesktopPopoverOpen(open ? 'stage' : null)}
           onToggle={toggleStage}
           onReset={() => onFiltersChange({ ...filters, stage: undefined })}
           triggerClassName={desktopTriggerClass}
@@ -553,10 +577,11 @@ export const PipelineFilters = ({
 
         <MultiSelectPopover
           label={getAgentLabel()}
+          ariaLabel="Filtrează după agent"
           items={validMembers.map((item) => ({ value: item.id, label: item.full_name }))}
           selected={selectedAgents}
-          open={agentOpen}
-          onOpenChange={setAgentOpen}
+          open={desktopPopoverOpen === 'agent'}
+          onOpenChange={(open) => setDesktopPopoverOpen(open ? 'agent' : null)}
           onToggle={toggleAgent}
           onReset={() => onFiltersChange({ ...filters, assignedTo: undefined })}
           triggerClassName={desktopTriggerClass}
@@ -567,10 +592,11 @@ export const PipelineFilters = ({
 
         <MultiSelectPopover
           label={getPriorityLabel()}
+          ariaLabel="Filtrează după prioritate"
           items={DEAL_PRIORITIES.map((item) => ({ value: item.value, label: item.label }))}
           selected={selectedPriorities}
-          open={priorityOpen}
-          onOpenChange={setPriorityOpen}
+          open={desktopPopoverOpen === 'priority'}
+          onOpenChange={(open) => setDesktopPopoverOpen(open ? 'priority' : null)}
           onToggle={togglePriority}
           onReset={() => onFiltersChange({ ...filters, priority: undefined })}
           triggerClassName={desktopTriggerClass}
@@ -581,10 +607,11 @@ export const PipelineFilters = ({
 
         <MultiSelectPopover
           label={getSourceLabel()}
+          ariaLabel="Filtrează după sursă"
           items={LEAD_SOURCES.map((item) => ({ value: item.value, label: item.label }))}
           selected={selectedSources}
-          open={sourceOpen}
-          onOpenChange={setSourceOpen}
+          open={desktopPopoverOpen === 'source'}
+          onOpenChange={(open) => setDesktopPopoverOpen(open ? 'source' : null)}
           onToggle={toggleSource}
           onReset={() => onFiltersChange({ ...filters, source: undefined })}
           triggerClassName={desktopTriggerClass}
@@ -602,6 +629,8 @@ export const PipelineFilters = ({
                 'sm:w-[140px] justify-between font-normal text-sm h-8',
                 (filters.dateFrom || filters.dateTo) && 'border-primary/50'
               )}
+              aria-label="Filtrează după perioadă"
+              aria-expanded={dateOpen}
             >
               {getPeriodLabel()}
               <ChevronsUpDown className="ml-1.5 h-3.5 w-3.5 shrink-0 opacity-50" />
@@ -612,6 +641,7 @@ export const PipelineFilters = ({
               <p className="text-sm font-medium text-muted-foreground">De la</p>
               <Input
                 type="date"
+                aria-label="Data de început"
                 value={filters.dateFrom || ''}
                 onChange={(event) =>
                   onFiltersChange({ ...filters, dateFrom: event.target.value || undefined })
@@ -623,6 +653,7 @@ export const PipelineFilters = ({
               <p className="text-sm font-medium text-muted-foreground">Până la</p>
               <Input
                 type="date"
+                aria-label="Data de final"
                 value={filters.dateTo || ''}
                 onChange={(event) =>
                   onFiltersChange({ ...filters, dateTo: event.target.value || undefined })
@@ -656,6 +687,7 @@ export const PipelineFilters = ({
           size="sm"
           className={cn('text-sm h-8', filters.showClosed === false && 'border-primary/50')}
           onClick={() => onFiltersChange({ ...filters, showClosed: filters.showClosed === false })}
+          aria-pressed={filters.showClosed === false}
         >
           Doar active
         </Button>
