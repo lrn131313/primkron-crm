@@ -239,7 +239,8 @@ const baseRow = (overrides: Partial<Row> = {}): Row => ({
 });
 
 // Build the flat-row response shape returned by `pipeline_update_deal` —
-// no joined relations, but with the prev_stage tag the hook surfaces.
+// mirrors the v2 RETURNS TABLE in 20260427233000. Includes every PATCHABLE
+// column so cache merges can be verified end-to-end.
 const rpcRow = (row: Row, overrides: Partial<Row> = {}, prevStage = row.stage) => ({
   id: row.id,
   deal_name: overrides.deal_name ?? row.deal_name,
@@ -251,6 +252,13 @@ const rpcRow = (row: Row, overrides: Partial<Row> = {}, prevStage = row.stage) =
   updated_at: overrides.updated_at ?? row.updated_at,
   customer_id: overrides.customer_id ?? row.customer_id,
   car_id: overrides.car_id ?? row.car_id,
+  expected_price: overrides.expected_price ?? row.expected_price,
+  notes: overrides.notes ?? row.notes,
+  source: overrides.source ?? row.source,
+  priority: overrides.priority ?? row.priority,
+  follow_up_date: overrides.follow_up_date ?? row.follow_up_date,
+  assigned_to: overrides.assigned_to ?? row.assigned_to,
+  branch_id: null,
   prev_stage: prevStage,
 });
 
@@ -354,6 +362,106 @@ describe('usePipelineMutations.updateDeal — flat-list optimistic update', () =
       /modificată de altcineva/
     );
     expect(client.getQueryData<Row[]>(flatListKey)?.[0].deal_name).toBe('BMW X5');
+  });
+
+  it('preserves user-edited probability on in-stage saves (no flicker)', async () => {
+    // Regression for the v1→v2 BLOCKER: if the form sends `stage` (which
+    // it always does) and the user adjusted the probability slider WITHOUT
+    // changing stage, the optimistic patch must NOT snap probability to
+    // the stage default. The RPC mirrors this by reading p_patch's
+    // probability_percentage when v_stage_changes is false.
+    const client = makeClient();
+    const row = baseRow({ id: 'deal-1', stage: 'negociere', probability_percentage: 80 });
+    client.setQueryData<Row[]>(flatListKey, [row]);
+
+    const { result } = renderHook(() => usePipelineMutations(DEALERSHIP_ID), {
+      wrapper: wrapper(client),
+    });
+
+    const promise = result.current.updateDeal({
+      id: 'deal-1',
+      deal_name: 'BMW X5',
+      customer_id: 'cust-1',
+      assigned_to: 'user-1',
+      stage: 'negociere',
+      probability_percentage: 65,
+    });
+
+    await waitFor(() => {
+      const cached = client.getQueryData<Row[]>(flatListKey)?.[0];
+      // The slider value (65) survives — the stage default (80) does NOT
+      // overwrite it because stage didn't actually change.
+      expect(cached?.probability_percentage).toBe(65);
+    });
+
+    resolvePendingRpc('pipeline_update_deal', {
+      data: [rpcRow(row, { probability_percentage: 65, updated_at: '2026-04-27T20:00:00Z' })],
+      error: null,
+    });
+    await promise;
+
+    expect(client.getQueryData<Row[]>(flatListKey)?.[0].probability_percentage).toBe(65);
+  });
+
+  it('round-trips all PATCHABLE columns from the RPC response into cache', async () => {
+    // Regression for the v1→v2 IMPORTANT finding: the RPC must return
+    // every column the client can write so server-side coercion (NULLIF
+    // on numeric, trimmed strings, etc.) is reflected in the cache.
+    const client = makeClient();
+    const row = baseRow({
+      id: 'deal-1',
+      stage: 'negociere',
+      expected_price: 50000,
+      notes: 'old',
+      source: 'website',
+      priority: 'medium',
+      follow_up_date: null,
+    });
+    client.setQueryData<Row[]>(flatListKey, [row]);
+
+    queueRpc('pipeline_update_deal', {
+      data: [
+        rpcRow(row, {
+          // Server "coerces" the values — these MUST land in cache
+          // even though the optimistic patch had different shape.
+          expected_price: 60000,
+          notes: 'new server-trimmed',
+          source: 'showroom',
+          priority: 'high',
+          follow_up_date: '2026-05-01',
+          updated_at: '2026-04-27T20:00:00Z',
+        }),
+      ],
+      error: null,
+    });
+
+    const { result } = renderHook(() => usePipelineMutations(DEALERSHIP_ID), {
+      wrapper: wrapper(client),
+    });
+
+    await result.current.updateDeal({
+      id: 'deal-1',
+      deal_name: row.deal_name,
+      customer_id: 'cust-1',
+      assigned_to: 'user-1',
+      stage: 'negociere',
+      // Caller's optimistic values would diverge from server reality
+      // if the merge ignored the corresponding RPC return columns.
+      expected_price: 55000,
+      notes: 'caller wrote',
+      source: 'phone',
+      priority: 'low',
+      follow_up_date: '2026-04-30',
+    });
+
+    const cached = client.getQueryData<Row[]>(flatListKey)?.[0];
+    expect(cached?.expected_price).toBe(60000);
+    expect(cached?.notes).toBe('new server-trimmed');
+    expect(cached?.source).toBe('showroom');
+    expect(cached?.priority).toBe('high');
+    expect(cached?.follow_up_date).toBe('2026-05-01');
+    expect(cached?.updated_at).toBe('2026-04-27T20:00:00Z');
+    expect(cached?.customer?.first_name).toBe('Ion');
   });
 
   it('snaps probability to the stage default when stage changes', async () => {
