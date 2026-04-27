@@ -16,6 +16,8 @@ interface PipelineDealCardProps {
   onEdit?: (deal: PipelineDeal) => void;
   onDelete?: (deal: PipelineDeal) => void;
   onStageChange?: (dealId: string, stage: string) => void;
+  /** F5: invoked on hover/focus so the detail page is hot on click. */
+  onPrefetch?: (dealId: string) => void;
   onDragStart: (e: React.DragEvent, dealId: string) => void;
   isDragging?: boolean;
   stagnationThresholds: Record<string, number>;
@@ -27,6 +29,7 @@ export const PipelineDealCard = ({
   onEdit,
   onDelete,
   onStageChange,
+  onPrefetch,
   onDragStart,
   isDragging,
   stagnationThresholds,
@@ -123,6 +126,8 @@ export const PipelineDealCard = ({
       onDragStart={(e) => onDragStart(e, deal.id)}
       onClick={handleActivate}
       onKeyDown={handleKeyDown}
+      onMouseEnter={onPrefetch ? () => onPrefetch(deal.id) : undefined}
+      onFocus={onPrefetch ? () => onPrefetch(deal.id) : undefined}
     >
       <CardContent className="p-4 space-y-2.5">
         {/* Row 1: Customer name */}

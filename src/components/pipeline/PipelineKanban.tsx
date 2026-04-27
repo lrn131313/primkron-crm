@@ -15,6 +15,8 @@ interface PipelineKanbanProps {
   onDeleteDeal?: (deal: PipelineDeal) => void;
   onUpdateStage: (dealId: string, stage: string) => void;
   onAddDeal: (stage: string) => void;
+  /** F5: invoked on card hover/focus so the detail page is hot on click. */
+  onPrefetch?: (dealId: string) => void;
 }
 
 export const PipelineKanban = ({
@@ -24,6 +26,7 @@ export const PipelineKanban = ({
   onDeleteDeal,
   onUpdateStage,
   onAddDeal,
+  onPrefetch,
 }: PipelineKanbanProps) => {
   const isTabletOrSmaller = useIsTabletOrSmaller();
   const { thresholds: stagnationThresholds } = useStagnationThresholds();
@@ -117,6 +120,7 @@ export const PipelineKanban = ({
         onDeleteDeal={onDeleteDeal}
         onDealStageChange={onUpdateStage}
         onAddDeal={onAddDeal}
+        onPrefetch={onPrefetch}
       />
     );
   }
@@ -150,6 +154,7 @@ export const PipelineKanban = ({
               isDragOver={dragOverStage === stage.value}
               draggingId={draggingId}
               stagnationThresholds={stagnationThresholds}
+              onPrefetch={onPrefetch}
             />
           </section>
         ))}

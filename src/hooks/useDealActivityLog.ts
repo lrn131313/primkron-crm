@@ -46,5 +46,9 @@ export function useDealActivityLog(
       return (data || []) as DealActivityLogEntry[];
     },
     enabled: !!dealId && !!profile?.dealership_id && (options.enabled ?? true),
+    // F5: activity log is append-only — every mutation that writes a new
+    // entry already invalidates this key, so stale-time can be longer
+    // without risking out-of-date UI.
+    staleTime: 30_000,
   });
 }

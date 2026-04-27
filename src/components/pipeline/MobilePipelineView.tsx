@@ -32,6 +32,7 @@ interface MobilePipelineViewProps {
   onDeleteDeal?: (deal: PipelineDeal) => void;
   onDealStageChange?: (dealId: string, stage: string) => void;
   onAddDeal: (stage: string) => void;
+  onPrefetch?: (dealId: string) => void;
 }
 
 const STAGE_BORDER_COLORS: Record<string, string> = {
@@ -75,6 +76,7 @@ interface MobileDealCardProps {
   onEditDeal?: (deal: PipelineDeal) => void;
   onDeleteDeal?: (deal: PipelineDeal) => void;
   onStageChange?: (dealId: string, stage: string) => void;
+  onPrefetch?: (dealId: string) => void;
 }
 
 const MobileDealCard = ({
@@ -83,6 +85,7 @@ const MobileDealCard = ({
   onEditDeal,
   onDeleteDeal,
   onStageChange,
+  onPrefetch,
 }: MobileDealCardProps) => {
   const customerName = deal.customer
     ? deal.customer.customer_type === 'business'
@@ -119,6 +122,8 @@ const MobileDealCard = ({
       aria-label={`Deschide lead-ul ${getDealTitle(deal)}`}
       onClick={onClick}
       onKeyDown={handleKeyDown}
+      onMouseEnter={onPrefetch ? () => onPrefetch(deal.id) : undefined}
+      onFocus={onPrefetch ? () => onPrefetch(deal.id) : undefined}
     >
       <CardContent className="p-4">
         <div className="flex items-start justify-between gap-3">
@@ -179,6 +184,7 @@ export const MobilePipelineView = ({
   onDeleteDeal,
   onDealStageChange,
   onAddDeal,
+  onPrefetch,
 }: MobilePipelineViewProps) => {
   const currentStage = stages.find((s) => s.value === selectedStage);
   const deals = dealsByStage[selectedStage] || [];
@@ -243,6 +249,7 @@ export const MobilePipelineView = ({
             onEditDeal={onEditDeal}
             onDeleteDeal={onDeleteDeal}
             onStageChange={onDealStageChange}
+            onPrefetch={onPrefetch}
           />
         ))}
 

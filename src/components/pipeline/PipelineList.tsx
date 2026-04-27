@@ -42,6 +42,8 @@ interface PipelineListProps {
   onDelete: (deal: PipelineDeal) => void;
   onStageChange?: (dealId: string, stage: string) => void;
   onAdd?: () => void;
+  /** F5: invoked on row hover/focus so the detail page is hot on click. */
+  onPrefetch?: (dealId: string) => void;
   selectedIds: Set<string>;
   onSelectionChange: (ids: Set<string>) => void;
   onBatchStatusChange?: (status: string) => void;
@@ -81,6 +83,7 @@ export const PipelineList = ({
   onDelete,
   onStageChange,
   onAdd,
+  onPrefetch,
   selectedIds,
   onSelectionChange,
   onBatchStatusChange,
@@ -372,6 +375,8 @@ export const PipelineList = ({
                   'h-[57px] bg-white dark:bg-background hover:bg-muted/50 [&>td]:py-2 even:bg-muted/30',
                   selectedIds.has(deal.id) && 'bg-primary/5'
                 )}
+                onMouseEnter={onPrefetch ? () => onPrefetch(deal.id) : undefined}
+                onFocus={onPrefetch ? () => onPrefetch(deal.id) : undefined}
               >
                 <TableCell className="pl-4">
                   <Checkbox

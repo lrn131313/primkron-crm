@@ -1,5 +1,10 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import {
+  type InfiniteData,
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import { useCallback, useMemo } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import {
   type ServerFilter,
@@ -7,6 +12,8 @@ import {
   useServerPaginatedQuery,
 } from '@/hooks/useServerPaginatedQuery';
 import { supabase } from '@/integrations/supabase/client';
+import type { PageShape } from '@/lib/cache/dualShapeOptimisticUpdate';
+import { isInfinitePages } from '@/lib/cache/dualShapeOptimisticUpdate';
 import { queryKeys } from '@/lib/queryKeys';
 
 export const PIPELINE_STAGES = [
@@ -283,9 +290,39 @@ export const usePipelinePaginated = (
   };
 };
 
+// F5: scan flat + paginated pipeline caches for a row matching `dealId`.
+// Used as `initialData` for `useDealById` so navigating from the list to
+// the detail page paints instantly with the joined row already in cache.
+function findDealInPipelineCaches(
+  client: ReturnType<typeof useQueryClient>,
+  dealId: string | null | undefined,
+  dealershipId: string | undefined
+): PipelineDeal | undefined {
+  if (!dealId || !dealershipId) return undefined;
+  for (const [, value] of client.getQueriesData<PipelineDeal[]>({
+    queryKey: [...queryKeys.pipeline, dealershipId],
+  })) {
+    if (Array.isArray(value)) {
+      const hit = value.find((d) => d.id === dealId);
+      if (hit) return hit;
+    }
+  }
+  for (const [, value] of client.getQueriesData<InfiniteData<PageShape<PipelineDeal>>>({
+    queryKey: [...queryKeys.pipeline, 'paginated', dealershipId],
+  })) {
+    if (!isInfinitePages<PipelineDeal>(value)) continue;
+    for (const page of value.pages) {
+      const hit = page.rows.find((d) => d.id === dealId);
+      if (hit) return hit;
+    }
+  }
+  return undefined;
+}
+
 export const useDealById = (dealId: string | null | undefined) => {
   const { profile } = useAuth();
   const dealershipId = profile?.dealership_id;
+  const queryClient = useQueryClient();
 
   const {
     data: deal = null,
@@ -310,7 +347,48 @@ export const useDealById = (dealId: string | null | undefined) => {
       return (data || null) as PipelineDeal | null;
     },
     enabled: !!dealId && !!dealershipId,
+    // Seed from list/paginated caches so the detail page paints instantly.
+    // `initialDataUpdatedAt: 0` keeps it stale → React Query refetches in
+    // the background to pick up server-side changes that aren't in the
+    // list snapshot yet (notes count, latest activity log, etc).
+    initialData: () => findDealInPipelineCaches(queryClient, dealId, dealershipId),
+    initialDataUpdatedAt: 0,
   });
 
   return { deal, isLoading, error };
+};
+
+/**
+ * F5: returns a stable callback that prefetches a single deal into the
+ * `useDealById` cache. Wire it to `onMouseEnter` / `onFocus` on row /
+ * card components so the detail page is hot by the time the user clicks.
+ * staleTime 30s avoids burning bandwidth on rapid hover sweeps.
+ */
+export const useDealPrefetch = () => {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+  const dealershipId = profile?.dealership_id;
+
+  return useCallback(
+    (dealId: string | null | undefined) => {
+      if (!dealId || !dealershipId) return;
+      queryClient.prefetchQuery({
+        queryKey: [...queryKeys.deal(dealId), dealershipId],
+        queryFn: async () => {
+          const { data, error } = await supabase
+            .from('sales_pipeline')
+            .select(PIPELINE_DEAL_SELECT)
+            .eq('id', dealId)
+            .eq('dealership_id', dealershipId)
+            .is('deleted_at', null)
+            .is('customer.deleted_at', null)
+            .maybeSingle();
+          if (error) throw error;
+          return (data || null) as PipelineDeal | null;
+        },
+        staleTime: 30_000,
+      });
+    },
+    [queryClient, dealershipId]
+  );
 };

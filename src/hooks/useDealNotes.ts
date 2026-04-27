@@ -39,6 +39,10 @@ export function useDealNotes(dealId: string | null) {
       return (data || []) as unknown as DealNote[];
     },
     enabled: !!dealId && !!profile?.dealership_id,
+    // F5: notes don't change on their own — only via mutations that
+    // explicitly invalidate this key. 30s avoids redundant refetches when
+    // the user toggles between detail-page tabs.
+    staleTime: 30_000,
   });
 
   const addNote = useMutation({

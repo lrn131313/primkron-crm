@@ -27,6 +27,7 @@ import {
   PIPELINE_STAGES,
   type PipelineDeal,
   type PipelineFilters as PipelineFiltersType,
+  useDealPrefetch,
   usePipeline,
   usePipelinePaginated,
 } from '@/hooks/usePipeline';
@@ -56,6 +57,7 @@ const PipelineIndex = () => {
   const isLoading = viewMode === 'kanban' ? fullPipeline.isLoading : paginatedPipeline.isLoading;
   const error = viewMode === 'kanban' ? fullPipeline.error : paginatedPipeline.error;
   const { updateStage, deleteDeal } = usePipelineMutations(profile?.dealership_id);
+  const prefetchDeal = useDealPrefetch();
 
   useEffect(() => {
     localStorage.setItem('pipeline-view-mode', viewMode);
@@ -275,6 +277,7 @@ const PipelineIndex = () => {
           onDeleteDeal={handleDeleteDeal}
           onUpdateStage={handleUpdateStage}
           onAddDeal={handleAddDeal}
+          onPrefetch={prefetchDeal}
         />
       ) : (
         <PipelineList
@@ -285,6 +288,7 @@ const PipelineIndex = () => {
           onDelete={handleDeleteDeal}
           onStageChange={handleUpdateStage}
           onAdd={handleAddDeal}
+          onPrefetch={prefetchDeal}
           selectedIds={selectedDealIds}
           onSelectionChange={setSelectedDealIds}
           onBatchStatusChange={handleBatchStageChange}
