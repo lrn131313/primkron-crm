@@ -382,7 +382,7 @@ export const AgentReports = ({ filters, exportSlotRef }: AgentReportsProps) => {
     return {
       salesCount: agentRows.reduce((s, a) => s + a.salesCount, 0) / count,
       totalRevenue: agentRows.reduce((s, a) => s + a.totalRevenue, 0) / count,
-      totalMargin: agentRows.reduce((s, a) => s + a.totalMargin, 0) / count,
+      avgMargin: agentRows.reduce((s, a) => s + a.avgMargin, 0) / count,
       conversionRate: agentRows.reduce((s, a) => s + a.conversionRate, 0) / count,
       testDriveCount: agentRows.reduce((s, a) => s + a.testDriveCount, 0) / count,
       tasksCompletionRate: agentRows.reduce((s, a) => s + a.tasksCompletionRate, 0) / count,
@@ -633,7 +633,7 @@ export const AgentReports = ({ filters, exportSlotRef }: AgentReportsProps) => {
             <CardContent>
               <p className="text-2xl font-bold">
                 {fmt(selectedAgent.avgMargin)}
-                <CompareIndicator value={selectedAgent.totalMargin} avg={teamAvg.totalMargin} />
+                <CompareIndicator value={selectedAgent.avgMargin} avg={teamAvg.avgMargin} />
               </p>
             </CardContent>
           </Card>
