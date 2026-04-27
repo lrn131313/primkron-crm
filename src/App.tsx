@@ -82,6 +82,7 @@ const ServiceFormPage = lazy(() => import('./pages/service/ServiceFormPage'));
 const ServiceIndex = lazy(() => import('./pages/service/ServiceIndex'));
 const MessagesPage = lazy(() => import('./pages/messages/MessagesPage'));
 const SharedCarPage = lazy(() => import('./pages/share/SharedCarPage'));
+const SharedComparePage = lazy(() => import('./pages/share/SharedComparePage'));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -122,6 +123,14 @@ const App = () => (
                       element={
                         <Suspense fallback={<SuspenseFallback />}>
                           <SharedCarPage />
+                        </Suspense>
+                      }
+                    />
+                    <Route
+                      path="/partajare/comparare/:token"
+                      element={
+                        <Suspense fallback={<SuspenseFallback />}>
+                          <SharedComparePage />
                         </Suspense>
                       }
                     />
