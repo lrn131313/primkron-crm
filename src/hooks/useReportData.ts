@@ -945,12 +945,18 @@ const useCustomerActivity = () => {
     queryKey: ['report-customer-activity', dealershipId],
     queryFn: async () => {
       if (!dealershipId) return [];
+      // Funnel reports use the last ~24 months. Bounding the query window
+      // prevents the 10k cap from silently dropping recent activity (the
+      // previous ASC + limit(10000) truncated newest rows for active dealerships).
+      const earliest = new Date();
+      earliest.setFullYear(earliest.getFullYear() - 2);
       const { data, error } = await supabase
         .from('activity_log')
         .select('customer_id, created_at')
         .eq('dealership_id', dealershipId)
         .not('customer_id', 'is', null)
-        .order('created_at', { ascending: true })
+        .gte('created_at', earliest.toISOString())
+        .order('created_at', { ascending: false })
         .limit(10000);
       if (error) throw error;
       return data as { customer_id: string | null; created_at: string | null }[];
