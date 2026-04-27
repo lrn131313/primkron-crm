@@ -48,10 +48,10 @@ const FeatureRow = ({ feature, cars }: { feature: string; cars: Car[] }) => {
   const allSame = presences.every((p) => p === presences[0]);
 
   return (
-    <tr className="border-b last:border-0 hover:bg-muted/50">
+    <tr className="text-sm border-b last:border-0 hover:bg-muted/50">
       <th
         scope="row"
-        className="p-4 text-left font-normal text-muted-foreground sticky left-0 bg-white dark:bg-background z-[5]"
+        className="py-1.5 px-3 text-left font-normal text-muted-foreground sticky left-0 bg-white dark:bg-background z-[5]"
       >
         {feature}
       </th>
@@ -59,7 +59,7 @@ const FeatureRow = ({ feature, cars }: { feature: string; cars: Car[] }) => {
         <td
           key={car.id}
           className={cn(
-            'p-4 text-center',
+            'py-1.5 px-3 text-center',
             !allSame && presences[i] && 'bg-green-50 dark:bg-green-950/30'
           )}
         >
@@ -227,11 +227,11 @@ export const CompareTable = ({ cars, clientMode, showOnlyDifferences }: CompareT
                         return (
                           <tr
                             key={row.key}
-                            className="border-b last:border-0 hover:bg-muted/50 print:hover:bg-transparent"
+                            className="text-sm border-b last:border-0 hover:bg-muted/50 print:hover:bg-transparent"
                           >
                             <th
                               scope="row"
-                              className="p-4 text-left font-normal text-muted-foreground sticky left-0 bg-white dark:bg-background z-[5] print:bg-white"
+                              className="py-1.5 px-3 text-left font-normal text-muted-foreground sticky left-0 bg-white dark:bg-background z-[5] print:bg-white"
                             >
                               <span className="flex items-center gap-1.5">
                                 {hasDiff && (
@@ -258,7 +258,7 @@ export const CompareTable = ({ cars, clientMode, showOnlyDifferences }: CompareT
                                 <td
                                   key={car.id}
                                   className={cn(
-                                    'p-4 text-center',
+                                    'py-1.5 px-3 text-center',
                                     isWinnerCell &&
                                       'bg-green-50 dark:bg-green-950/30 print:bg-green-50'
                                   )}
