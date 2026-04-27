@@ -12,6 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { type ReportFilters, useLeadFunnel } from '@/hooks/useReportData';
 
 interface LeadFunnelSectionProps {
@@ -33,6 +34,7 @@ const cohortConfig = {
 };
 
 export const LeadFunnelSection = ({ filters }: LeadFunnelSectionProps) => {
+  const fmt = useCurrencyFormat();
   const {
     totalLeads,
     contactedCount,
@@ -263,15 +265,9 @@ export const LeadFunnelSection = ({ filters }: LeadFunnelSectionProps) => {
                         {s.rate}%
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right font-medium">
-                      {s.totalRevenue.toLocaleString('ro-RO')} €
-                    </TableCell>
-                    <TableCell className="text-right font-medium">
-                      {s.totalMargin.toLocaleString('ro-RO')} €
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {s.avgRevenuePerLead.toLocaleString('ro-RO')} €
-                    </TableCell>
+                    <TableCell className="text-right font-medium">{fmt(s.totalRevenue)}</TableCell>
+                    <TableCell className="text-right font-medium">{fmt(s.totalMargin)}</TableCell>
+                    <TableCell className="text-right">{fmt(s.avgRevenuePerLead)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

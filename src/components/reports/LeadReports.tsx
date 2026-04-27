@@ -14,6 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useCurrency } from '@/contexts/CurrencyContext';
 import { type ReportFilters, useLeadReport } from '@/hooks/useReportData';
 import { exportToCSV } from '@/lib/csvExport';
 import { exportToPDF } from '@/lib/pdfExport';
@@ -29,6 +30,7 @@ const conversionChartConfig = {
 };
 
 export const LeadReports = ({ filters, exportSlotRef }: LeadReportsProps) => {
+  const { currency } = useCurrency();
   const {
     totalLeads,
     converted,
@@ -80,7 +82,7 @@ export const LeadReports = ({ filters, exportSlotRef }: LeadReportsProps) => {
     await exportToPDF({
       title: 'Raport Lead-uri',
       subtitle: 'Primkron CRM',
-      currency: 'EUR',
+      currency,
       kpis: [
         { label: 'Total Lead-uri', value: String(totalLeads) },
         { label: 'Câștigate', value: String(converted) },
