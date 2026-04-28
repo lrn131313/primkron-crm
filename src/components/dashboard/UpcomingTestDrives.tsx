@@ -120,11 +120,11 @@ export function UpcomingTestDrives() {
 
                     {/* right: badge */}
                     {today ? (
-                      <Badge className="shrink-0 rounded-md text-[10px] px-1.5 py-0.5">Azi</Badge>
+                      <Badge className="shrink-0 rounded-md text-xs px-1.5 py-0.5">Azi</Badge>
                     ) : date && isValid(date) ? (
                       <Badge
                         variant="outline"
-                        className="shrink-0 rounded-md text-[10px] px-1.5 py-0.5"
+                        className="shrink-0 rounded-md text-xs px-1.5 py-0.5"
                       >
                         {format(date, 'EEE d', { locale: ro })}
                       </Badge>

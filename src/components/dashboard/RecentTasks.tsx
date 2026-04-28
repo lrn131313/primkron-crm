@@ -25,7 +25,7 @@ interface UpcomingTask {
 function getDateBadge(dueDate: string | null) {
   if (!dueDate)
     return (
-      <Badge variant="outline" className="shrink-0 rounded-md text-[10px] px-1.5 py-0.5">
+      <Badge variant="outline" className="shrink-0 rounded-md text-xs px-1.5 py-0.5">
         Fără dată
       </Badge>
     );
@@ -37,23 +37,23 @@ function getDateBadge(dueDate: string | null) {
 
   if (due < now) {
     return (
-      <Badge variant="destructive" className="shrink-0 rounded-md text-[10px] px-1.5 py-0.5">
+      <Badge variant="destructive" className="shrink-0 rounded-md text-xs px-1.5 py-0.5">
         Restant
       </Badge>
     );
   }
   if (isToday(date)) {
-    return <Badge className="shrink-0 rounded-md text-[10px] px-1.5 py-0.5">Azi</Badge>;
+    return <Badge className="shrink-0 rounded-md text-xs px-1.5 py-0.5">Azi</Badge>;
   }
   if (isTomorrow(date)) {
     return (
-      <Badge variant="outline" className="shrink-0 rounded-md text-[10px] px-1.5 py-0.5">
+      <Badge variant="outline" className="shrink-0 rounded-md text-xs px-1.5 py-0.5">
         Mâine
       </Badge>
     );
   }
   return (
-    <Badge variant="outline" className="shrink-0 rounded-md text-[10px] px-1.5 py-0.5">
+    <Badge variant="outline" className="shrink-0 rounded-md text-xs px-1.5 py-0.5">
       {format(date, 'EEE d', { locale: ro })}
     </Badge>
   );

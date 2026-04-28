@@ -21,7 +21,7 @@ const getActionBadge = (actionType: string) => {
     return (
       <Badge
         variant="outline"
-        className="shrink-0 rounded-md text-[10px] px-1.5 py-0.5 bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800"
+        className="shrink-0 rounded-md text-xs px-1.5 py-0.5 bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800"
       >
         Creat
       </Badge>
@@ -29,7 +29,7 @@ const getActionBadge = (actionType: string) => {
   }
   if (actionType.includes('updated')) {
     return (
-      <Badge variant="outline" className="shrink-0 rounded-md text-[10px] px-1.5 py-0.5">
+      <Badge variant="outline" className="shrink-0 rounded-md text-xs px-1.5 py-0.5">
         Modificat
       </Badge>
     );
@@ -38,14 +38,14 @@ const getActionBadge = (actionType: string) => {
     return (
       <Badge
         variant="outline"
-        className="shrink-0 rounded-md text-[10px] px-1.5 py-0.5 bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800"
+        className="shrink-0 rounded-md text-xs px-1.5 py-0.5 bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800"
       >
         Șters
       </Badge>
     );
   }
   return (
-    <Badge variant="outline" className="shrink-0 rounded-md text-[10px] px-1.5 py-0.5">
+    <Badge variant="outline" className="shrink-0 rounded-md text-xs px-1.5 py-0.5">
       Acțiune
     </Badge>
   );
