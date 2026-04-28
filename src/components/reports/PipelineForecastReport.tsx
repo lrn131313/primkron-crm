@@ -15,15 +15,16 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
-import { usePipelineForecast } from '@/hooks/useReportData';
+import { type ReportFilters, usePipelineForecast } from '@/hooks/useReportData';
 import { currencyVal, fmtNum } from '@/lib/csvExport';
 import { exportToPDF } from '@/lib/pdfExport';
 
 interface PipelineForecastReportProps {
+  filters?: ReportFilters;
   exportSlotRef?: HTMLDivElement | null;
 }
 
-export const PipelineForecastReport = ({ exportSlotRef }: PipelineForecastReportProps) => {
+export const PipelineForecastReport = ({ filters, exportSlotRef }: PipelineForecastReportProps) => {
   const { currency } = useCurrency();
   const {
     stageMetrics,
@@ -37,7 +38,7 @@ export const PipelineForecastReport = ({ exportSlotRef }: PipelineForecastReport
     avgDealSize,
     monthlyVelocity,
     isLoading,
-  } = usePipelineForecast();
+  } = usePipelineForecast(filters);
 
   const fmt = useCurrencyFormat();
 

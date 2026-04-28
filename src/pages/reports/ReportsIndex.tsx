@@ -426,7 +426,7 @@ const ReportsIndex = () => {
         </TabsContent>
 
         <TabsContent value="pipeline">
-          <PipelineForecastReport exportSlotRef={exportSlotContainer} />
+          <PipelineForecastReport filters={filters} exportSlotRef={exportSlotContainer} />
         </TabsContent>
 
         <TabsContent value="agents">

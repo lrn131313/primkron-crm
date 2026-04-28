@@ -85,10 +85,10 @@ export const REPORT_TABS: readonly ReportTabConfig[] = [
     id: 'pipeline',
     label: 'Pipeline',
     group: 'Comercial',
-    // TODO Fix #3: usePipelineForecast does not yet read filters — keep
-    // supportedFilters = [] until that lands so the bar doesn't lie about
-    // filters being active. Spec target after Fix #3: ['agent', 'brand'].
-    supportedFilters: [],
+    // Date intentionally excluded — Pipeline reflects current state, not a
+    // historical window; activity-log transitions are filtered in-memo to
+    // match the displayed deal cohort.
+    supportedFilters: ['agent', 'brand'],
   },
   {
     id: 'financial',

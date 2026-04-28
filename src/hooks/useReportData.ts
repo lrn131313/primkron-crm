@@ -1794,14 +1794,39 @@ const ACTIVE_STAGES = PIPELINE_STAGES.filter(
   (s) => s.value !== 'castigat' && s.value !== 'pierdut'
 ).map((s) => s.value);
 
-export const usePipelineForecast = () => {
+export const usePipelineForecast = (filters: ReportFilters = EMPTY_FILTERS) => {
   const dealsQ = usePipelineDeals();
   const transitionsQ = useStageTransitions();
-  const allDeals = dealsQ.data ?? [];
-  const transitions = transitionsQ.data ?? [];
+  const carsQ = useAllCars();
+  const allDealsRaw = dealsQ.data ?? [];
+  const transitionsRaw = transitionsQ.data ?? [];
+  const cars = carsQ.data ?? [];
 
   const data = useMemo((): PipelineForecastData => {
     const now = Date.now();
+
+    // Apply Pipeline-tab filters (agent + brand). Date is intentionally
+    // excluded — Pipeline reflects current state, not a historical window.
+    const carMakeById = new Map(cars.map((c) => [c.id, c.make]));
+    let allDeals = allDealsRaw;
+    if (filters.agentIds.length > 0) {
+      allDeals = allDeals.filter((d) => d.assigned_to && filters.agentIds.includes(d.assigned_to));
+    }
+    if (filters.brands.length > 0) {
+      allDeals = allDeals.filter((d) => {
+        if (!d.car_id) return false;
+        const make = carMakeById.get(d.car_id);
+        return !!make && filters.brands.includes(make);
+      });
+    }
+    // Restrict transition rows to the filtered deal cohort so conversion
+    // metrics align with the deals visible above. Transitions without an
+    // entity_id can't be attributed and are dropped under any active filter.
+    const filteredDealIds = new Set(allDeals.map((d) => d.id));
+    const transitions =
+      filters.agentIds.length === 0 && filters.brands.length === 0
+        ? transitionsRaw
+        : transitionsRaw.filter((t) => t.entity_id && filteredDealIds.has(t.entity_id));
 
     // --- Stage metrics (active deals only) ---
     const stageMetrics: StageMetric[] = ACTIVE_STAGES.map((stageVal) => {
@@ -1963,7 +1988,10 @@ export const usePipelineForecast = () => {
       avgDealSize,
       monthlyVelocity,
     };
-  }, [allDeals, transitions]);
+  }, [allDealsRaw, transitionsRaw, cars, filters.agentIds, filters.brands]);
 
-  return { ...data, isLoading: dealsQ.isLoading || transitionsQ.isLoading };
+  return {
+    ...data,
+    isLoading: dealsQ.isLoading || transitionsQ.isLoading || carsQ.isLoading,
+  };
 };
