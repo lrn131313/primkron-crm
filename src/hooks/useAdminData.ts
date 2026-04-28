@@ -97,16 +97,16 @@ export const useAdminStats = () =>
       const [dealershipsRes, activeRes, usersRes, carsRes, featuresRes] = await Promise.all([
         supabase
           .from('dealerships')
-          .select('*', { count: 'exact', head: true })
+          .select('id', { count: 'exact', head: true })
           .is('deleted_at', null),
         supabase
           .from('dealerships')
-          .select('*', { count: 'exact', head: true })
+          .select('id', { count: 'exact', head: true })
           .is('deleted_at', null)
           .eq('is_active', true),
-        supabase.from('profiles').select('*', { count: 'exact', head: true }),
-        supabase.from('cars').select('*', { count: 'exact', head: true }),
-        supabase.from('feature_definitions').select('*', { count: 'exact', head: true }),
+        supabase.from('profiles').select('id', { count: 'exact', head: true }),
+        supabase.from('cars').select('id', { count: 'exact', head: true }).is('deleted_at', null),
+        supabase.from('feature_definitions').select('id', { count: 'exact', head: true }),
       ]);
 
       const totalDealerships = dealershipsRes.count || 0;

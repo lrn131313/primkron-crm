@@ -1,46 +1,29 @@
 import { format, isValid } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Building2, ChevronRight, Clock, Puzzle, Settings, Shield, TrendingUp } from 'lucide-react';
-import { useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import {
+  AlertTriangle,
+  Building2,
+  ChevronRight,
+  Clock,
+  Puzzle,
+  Settings,
+  Shield,
+  TrendingUp,
+} from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAdminStats, useRecentDealers } from '@/hooks/useAdminData';
-import { useAuth } from '@/hooks/useAuth';
+
+// Auth gating is handled by ProtectedRoute (allowedRoles=['saas_admin']) in App.tsx.
 
 export default function AdminDashboard() {
-  const { role, isLoading: authLoading } = useAuth();
-  const navigate = useNavigate();
-  const { data: stats, isLoading: statsLoading } = useAdminStats();
-  const { data: recentDealers, isLoading: dealersLoading } = useRecentDealers();
-
-  useEffect(() => {
-    if (!authLoading && role !== 'saas_admin') {
-      navigate('/', { replace: true });
-    }
-  }, [role, authLoading, navigate]);
-
-  if (authLoading) {
-    return null;
-  }
-
-  if (role !== 'saas_admin') {
-    return null;
-  }
-
-  if (statsLoading || dealersLoading) {
-    return (
-      <div className="space-y-6">
-        <Skeleton className="h-8 w-48" />
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-20 w-full rounded-md" />
-          ))}
-        </div>
-        <Skeleton className="h-64 w-full" />
-      </div>
-    );
-  }
+  const { data: stats, isLoading: statsLoading, isError: statsError } = useAdminStats();
+  const {
+    data: recentDealers,
+    isLoading: dealersLoading,
+    isError: dealersError,
+  } = useRecentDealers();
 
   return (
     <div className="space-y-8">
@@ -50,37 +33,41 @@ export default function AdminDashboard() {
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-          <p className="text-xs text-muted-foreground">Total Dealeri</p>
-          <p className="text-lg font-bold">{stats?.totalDealerships ?? 0}</p>
+      {statsError ? (
+        <div className="rounded-md border bg-destructive/10 p-3 text-sm flex items-center gap-2">
+          <AlertTriangle className="h-4 w-4 text-destructive" />
+          <span>Nu s-au putut încărca statisticile.</span>
         </div>
-        <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-          <p className="text-xs text-muted-foreground">Dealeri Activi</p>
-          <p className="text-lg font-bold">{stats?.activeDealerships ?? 0}</p>
+      ) : statsLoading ? (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="h-14 w-full rounded-md" />
+          ))}
         </div>
-        <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-          <p className="text-xs text-muted-foreground">În Așteptare</p>
-          <p className="text-lg font-bold">{stats?.pendingDealerships ?? 0}</p>
+      ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          {(
+            [
+              { label: 'Total Dealeri', value: stats?.totalDealerships ?? 0 },
+              { label: 'Dealeri Activi', value: stats?.activeDealerships ?? 0 },
+              { label: 'În Așteptare', value: stats?.pendingDealerships ?? 0 },
+              { label: 'Total Utilizatori', value: stats?.totalUsers ?? 0 },
+              { label: 'Total Mașini', value: stats?.totalCars ?? 0 },
+              { label: 'Features Active', value: stats?.totalFeatures ?? 0 },
+            ] as const
+          ).map((stat) => (
+            <div key={stat.label} className="rounded-md border bg-muted/30 px-3 py-2 text-center">
+              <p className="text-xs text-muted-foreground">{stat.label}</p>
+              <p className="text-lg font-bold">{stat.value}</p>
+            </div>
+          ))}
         </div>
-        <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-          <p className="text-xs text-muted-foreground">Total Utilizatori</p>
-          <p className="text-lg font-bold">{stats?.totalUsers ?? 0}</p>
-        </div>
-        <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-          <p className="text-xs text-muted-foreground">Total Mașini</p>
-          <p className="text-lg font-bold">{stats?.totalCars ?? 0}</p>
-        </div>
-        <div className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-          <p className="text-xs text-muted-foreground">Features Active</p>
-          <p className="text-lg font-bold">{stats?.totalFeatures ?? 0}</p>
-        </div>
-      </div>
+      )}
 
       {/* Quick Actions */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Card className="hover:bg-muted/50 transition-colors">
-          <Link to="/administrare/dealers">
+          <Link to="/administrare/dealers" className="block">
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
@@ -109,7 +96,7 @@ export default function AdminDashboard() {
         </Card>
 
         <Card className="hover:bg-muted/50 transition-colors">
-          <Link to="/administrare/features">
+          <Link to="/administrare/features" className="block">
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
@@ -143,28 +130,42 @@ export default function AdminDashboard() {
           <CardDescription>Ultimii dealeri înregistrați</CardDescription>
         </CardHeader>
         <CardContent>
-          {!recentDealers || recentDealers.length === 0 ? (
+          {dealersError ? (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground py-2">
+              <AlertTriangle className="h-4 w-4 text-destructive" />
+              <span>Nu s-au putut încărca dealerii recenți.</span>
+            </div>
+          ) : dealersLoading ? (
+            <div className="space-y-3">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <Skeleton key={i} className="h-12 w-full rounded-md" />
+              ))}
+            </div>
+          ) : !recentDealers || recentDealers.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-4">
               Niciun dealer înregistrat încă
             </p>
           ) : (
             <div className="space-y-3">
-              {recentDealers.map((dealer) => (
-                <div
-                  key={dealer.id}
-                  className="flex items-center justify-between p-3 bg-muted/50 rounded-md"
-                >
-                  <div className="flex items-center gap-3">
-                    <Building2 className="h-4 w-4 text-muted-foreground" />
-                    <span className="font-medium">{dealer.company_name}</span>
+              {recentDealers.map((dealer) => {
+                const createdAt = dealer.created_at ? new Date(dealer.created_at) : null;
+                return (
+                  <div
+                    key={dealer.id}
+                    className="flex items-center justify-between p-3 bg-muted/50 rounded-md"
+                  >
+                    <div className="flex items-center gap-3">
+                      <Building2 className="h-4 w-4 text-muted-foreground" />
+                      <span className="font-medium">{dealer.company_name}</span>
+                    </div>
+                    <span className="text-sm text-muted-foreground">
+                      {createdAt && isValid(createdAt)
+                        ? format(createdAt, 'dd MMM yyyy', { locale: ro })
+                        : '—'}
+                    </span>
                   </div>
-                  <span className="text-sm text-muted-foreground">
-                    {dealer.created_at && isValid(new Date(dealer.created_at))
-                      ? format(new Date(dealer.created_at), 'dd MMM yyyy', { locale: ro })
-                      : '—'}
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </CardContent>
