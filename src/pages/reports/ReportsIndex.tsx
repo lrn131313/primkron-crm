@@ -6,7 +6,6 @@ import { useLocation } from 'react-router-dom';
 import { AgentReports } from '@/components/reports/AgentReports';
 import { IntrastatReport } from '@/components/reports/IntrastatReport';
 import { InventoryReports } from '@/components/reports/InventoryReports';
-import { LeadReports } from '@/components/reports/LeadReports';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -22,6 +21,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DashboardTab } from '@/features/reports/components/tabs/dashboard/DashboardTab';
 import { FinancialTab } from '@/features/reports/components/tabs/financial/FinancialTab';
+import { LeadsTab } from '@/features/reports/components/tabs/leads/LeadsTab';
 import { PipelineForecastTab } from '@/features/reports/components/tabs/pipeline/PipelineForecastTab';
 import { SalesAgentsTab } from '@/features/reports/components/tabs/sales-agents/SalesAgentsTab';
 import { SalesDetailTab } from '@/features/reports/components/tabs/sales-detail/SalesDetailTab';
@@ -422,7 +422,7 @@ const ReportsIndex = () => {
         </TabsContent>
 
         <TabsContent value="leads">
-          <LeadReports filters={filters} exportSlotRef={exportSlotContainer} />
+          <LeadsTab filters={filters} exportSlotRef={exportSlotContainer} />
         </TabsContent>
 
         <TabsContent value="pipeline">

@@ -20,7 +20,7 @@ import { exportToCSV } from '@/lib/csvExport';
 import { exportToPDF } from '@/lib/pdfExport';
 import { LeadFunnelSection } from './LeadFunnelSection';
 
-interface LeadReportsProps {
+interface LeadsTabProps {
   filters: ReportFilters;
   exportSlotRef?: HTMLDivElement | null;
 }
@@ -29,7 +29,7 @@ const conversionChartConfig = {
   rate: { label: 'Rată Conversie %', color: '#3b82f6' },
 };
 
-export const LeadReports = ({ filters, exportSlotRef }: LeadReportsProps) => {
+export const LeadsTab = ({ filters, exportSlotRef }: LeadsTabProps) => {
   const { currency } = useCurrency();
   const {
     totalLeads,
