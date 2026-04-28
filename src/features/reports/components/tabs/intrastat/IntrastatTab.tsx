@@ -25,7 +25,7 @@ import type { ReportFilters } from '@/hooks/useReportData';
 import { exportToCSV } from '@/lib/csvExport';
 import { safeFormatDate } from '@/lib/utils';
 
-interface IntrastatReportProps {
+interface IntrastatTabProps {
   filters: ReportFilters;
   exportSlotRef: HTMLDivElement | null;
 }
@@ -119,7 +119,7 @@ function getCSVColumns(flow: FlowType) {
   ];
 }
 
-export function IntrastatReport({ filters, exportSlotRef }: IntrastatReportProps) {
+export function IntrastatTab({ filters, exportSlotRef }: IntrastatTabProps) {
   const { cars } = useCars({});
   const { profile } = useAuth();
   const dealershipName =
