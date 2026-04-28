@@ -150,6 +150,7 @@ export const CompareTable = ({
         cars={cars}
         clientMode={clientMode}
         showOnlyDifferences={showOnlyDifferences}
+        pageScroll={pageScroll}
       />
     );
   }

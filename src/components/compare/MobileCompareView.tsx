@@ -17,6 +17,7 @@ interface MobileCompareViewProps {
   cars: Car[];
   clientMode: boolean;
   showOnlyDifferences: boolean;
+  pageScroll?: boolean;
 }
 
 const BooleanCell = ({ value }: { value: boolean | string | number | null }) => {
@@ -43,6 +44,7 @@ export const MobileCompareView = ({
   cars,
   clientMode,
   showOnlyDifferences,
+  pageScroll = false,
 }: MobileCompareViewProps) => {
   const sections = useMemo(() => getVisibleSections(COMPARISON_SECTIONS, clientMode), [clientMode]);
 
@@ -74,7 +76,7 @@ export const MobileCompareView = ({
 
   return (
     <div className="rounded-md border overflow-hidden bg-card">
-      <div className="overflow-auto max-h-[80vh]">
+      <div className={cn(pageScroll ? 'overflow-x-auto' : 'overflow-auto max-h-[80vh]')}>
         <table className="w-full border-collapse" style={{ minWidth: tableMinWidth }}>
           {/* Car headers inside thead — synced scroll with body */}
           <thead className="sticky top-0 z-10">
@@ -103,7 +105,7 @@ export const MobileCompareView = ({
                     <div className="text-[10px] text-muted-foreground">
                       {car.year} • {car.trim || 'Std.'}
                     </div>
-                    <CarStatusBadge status={car.status || 'available'} />
+                    {!clientMode && <CarStatusBadge status={car.status || 'available'} />}
                   </div>
                 </th>
               ))}
