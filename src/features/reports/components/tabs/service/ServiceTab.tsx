@@ -18,7 +18,7 @@ import { type ReportFilters, useServiceReport } from '@/hooks/useReportData';
 import { currencyVal, exportToCSV, fmtNum } from '@/lib/csvExport';
 import { exportToPDF } from '@/lib/pdfExport';
 
-interface ServiceReportsProps {
+interface ServiceTabProps {
   filters: ReportFilters;
   exportSlotRef?: HTMLDivElement | null;
 }
@@ -28,7 +28,7 @@ const revenueChartConfig = {
   revenue: { label: 'Venit', color: '#22c55e' },
 };
 
-export const ServiceReports = ({ filters, exportSlotRef }: ServiceReportsProps) => {
+export const ServiceTab = ({ filters, exportSlotRef }: ServiceTabProps) => {
   const { currency } = useCurrency();
   const {
     totalOrders,

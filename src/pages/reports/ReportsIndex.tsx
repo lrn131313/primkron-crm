@@ -7,7 +7,6 @@ import { AgentReports } from '@/components/reports/AgentReports';
 import { IntrastatReport } from '@/components/reports/IntrastatReport';
 import { InventoryReports } from '@/components/reports/InventoryReports';
 import { LeadReports } from '@/components/reports/LeadReports';
-import { ServiceReports } from '@/components/reports/ServiceReports';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -26,6 +25,7 @@ import { FinancialTab } from '@/features/reports/components/tabs/financial/Finan
 import { PipelineForecastTab } from '@/features/reports/components/tabs/pipeline/PipelineForecastTab';
 import { SalesAgentsTab } from '@/features/reports/components/tabs/sales-agents/SalesAgentsTab';
 import { SalesDetailTab } from '@/features/reports/components/tabs/sales-detail/SalesDetailTab';
+import { ServiceTab } from '@/features/reports/components/tabs/service/ServiceTab';
 import { REPORT_TAB_IDS, REPORT_TABS, tabSupports } from '@/features/reports/schema';
 import { type ReportFilters, useProfiles, useUniqueBrands } from '@/hooks/useReportData';
 import { cn } from '@/lib/utils';
@@ -418,7 +418,7 @@ const ReportsIndex = () => {
         </TabsContent>
 
         <TabsContent value="service">
-          <ServiceReports filters={filters} exportSlotRef={exportSlotContainer} />
+          <ServiceTab filters={filters} exportSlotRef={exportSlotContainer} />
         </TabsContent>
 
         <TabsContent value="leads">
