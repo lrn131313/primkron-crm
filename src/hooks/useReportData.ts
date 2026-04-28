@@ -729,10 +729,14 @@ export const useSalesReport = (filters: ReportFilters = EMPTY_FILTERS) => {
     if (filters.brands.length > 0) {
       contracts = contracts.filter((c) => c.car?.make && filters.brands.includes(c.car.make));
     }
+    // Single cohort: drop contracts whose car FK is missing (orphaned/deleted car).
+    // Keeps marginRows (per-car table) and agentSales (per-agent rollup) on the
+    // same set so totals reconcile across the page — no "agent has 10 sales but
+    // only 8 cars in margin table" inconsistency.
+    contracts = contracts.filter((c) => c.car);
 
     // Margin per sold car
     const marginRows: SaleMarginRow[] = contracts
-      .filter((c) => c.car)
       .map((c) => {
         const salePrice = c.sale_price || 0;
         const totalCost = c.cost_at_signing ?? c.car?.total_cost ?? 0;
