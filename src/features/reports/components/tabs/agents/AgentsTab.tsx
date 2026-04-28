@@ -1,124 +1,33 @@
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, ArrowLeft, ArrowUpDown, Download, Users } from 'lucide-react';
+import { Download } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
+import { useCurrency } from '@/contexts/CurrencyContext';
 import { useAuth } from '@/hooks/useAuth';
 import { type ReportFilters, useAllCars, useProfiles, useSalesReport } from '@/hooks/useReportData';
 import { supabase } from '@/integrations/supabase/client';
 import { currencyVal, exportToCSV } from '@/lib/csvExport';
-import { safeFormatDate } from '@/lib/utils';
-
-// ---------- types ----------
+import { AgentDetailView } from './AgentDetailView';
+import { AgentKPISummary } from './AgentKPISummary';
+import { inRange } from './helpers';
+import { LeaderboardTable } from './LeaderboardTable';
+import type {
+  AgentRow,
+  MonthlyPerformancePoint,
+  PipelineDeal,
+  RecentActivityItem,
+  SortKey,
+  StaleDealItem,
+  TaskRow,
+  TestDriveRow,
+} from './types';
 
 interface AgentsTabProps {
   filters: ReportFilters;
   exportSlotRef?: HTMLDivElement | null;
 }
-
-interface AgentRow {
-  agentId: string;
-  agentName: string;
-  avatarUrl: string | null;
-  salesCount: number;
-  totalRevenue: number;
-  totalMargin: number;
-  avgMargin: number;
-  dealsOpen: number;
-  dealsWon: number;
-  dealsTotal: number;
-  conversionRate: number;
-  testDriveCount: number;
-  testDriveCompleted: number;
-  testDriveInterested: number;
-  tasksTotal: number;
-  tasksCompleted: number;
-  tasksCompletionRate: number;
-  avgCloseDays: number;
-  weightedPipeline: number;
-  staleDeals: number;
-  tasksOnTime: number;
-  tasksOnTimeRate: number;
-  customersAdded: number;
-  tdToSaleConversion: number;
-}
-
-interface PipelineDeal {
-  id: string;
-  assigned_to: string | null;
-  stage: string;
-  expected_price: number | null;
-  deal_name: string | null;
-  probability_percentage: number | null;
-  follow_up_date: string | null;
-  created_at: string;
-  closed_date: string | null;
-  car_id: string | null;
-}
-
-interface TestDriveRow {
-  id: string;
-  assigned_agent_id: string | null;
-  status: string | null;
-  test_drive_interested: boolean | null;
-  test_drive_date: string | null;
-  car_id: string | null;
-}
-
-interface TaskRow {
-  id: string;
-  assigned_to: string | null;
-  status: string | null;
-  due_date: string | null;
-  created_at: string;
-  completed_at: string | null;
-}
-
-type SortKey =
-  | 'agentName'
-  | 'salesCount'
-  | 'totalRevenue'
-  | 'totalMargin'
-  | 'dealsOpen'
-  | 'conversionRate'
-  | 'testDriveCount'
-  | 'tasksCompleted'
-  | 'weightedPipeline'
-  | 'customersAdded';
-
-// ---------- helpers ----------
-
-const inRange = (dateStr: string | null | undefined, from: Date | null, to: Date | null) => {
-  if (!dateStr) return false; // exclude records with missing dates from filtered metrics
-  const d = new Date(dateStr);
-  if (from && d < from) return false;
-  if (to && d > to) return false;
-  return true;
-};
-
-const initials = (name: string) =>
-  name
-    .split(' ')
-    .map((w) => w[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
-
-// ---------- component ----------
 
 export const AgentsTab = ({ filters, exportSlotRef }: AgentsTabProps) => {
   const { currency } = useCurrency();
@@ -411,7 +320,7 @@ export const AgentsTab = ({ filters, exportSlotRef }: AgentsTabProps) => {
   const selectedAgent = agentRows.find((a) => a.agentId === selectedAgentId) || null;
   const selectedProfile = profiles.find((p) => p.id === selectedAgentId) || null;
 
-  const agentPipelineDeals = useMemo(() => {
+  const agentPipelineDeals = useMemo<PipelineDeal[]>(() => {
     if (!selectedAgentId) return [];
     const pipeline = pipelineQ.data || [];
     return pipeline
@@ -422,7 +331,7 @@ export const AgentsTab = ({ filters, exportSlotRef }: AgentsTabProps) => {
   }, [selectedAgentId, pipelineQ.data]);
 
   // Stale deals detail list for selected agent
-  const staleDealsList = useMemo(() => {
+  const staleDealsList = useMemo<StaleDealItem[]>(() => {
     if (!selectedAgentId) return [];
     const pipeline = pipelineQ.data || [];
     const now = new Date();
@@ -441,12 +350,12 @@ export const AgentsTab = ({ filters, exportSlotRef }: AgentsTabProps) => {
       .sort((a, b) => b.daysSince - a.daysSince);
   }, [selectedAgentId, pipelineQ.data]);
 
-  const recentActivity = useMemo(() => {
+  const recentActivity = useMemo<RecentActivityItem[]>(() => {
     if (!selectedAgentId) return [];
     const pipeline = pipelineQ.data || [];
     const testDrives = testDrivesQ.data || [];
 
-    const items: { type: string; label: string; date: string }[] = [];
+    const items: RecentActivityItem[] = [];
 
     pipeline
       .filter((d) => d.assigned_to === selectedAgentId)
@@ -475,10 +384,10 @@ export const AgentsTab = ({ filters, exportSlotRef }: AgentsTabProps) => {
   }, [selectedAgentId, pipelineQ.data, testDrivesQ.data]);
 
   // Monthly performance for chart
-  const monthlyPerformance = useMemo(() => {
+  const monthlyPerformance = useMemo<MonthlyPerformancePoint[]>(() => {
     if (!selectedAgentId) return [];
     const pipeline = pipelineQ.data || [];
-    const months: { month: string; deals: number; testDrives: number }[] = [];
+    const months: MonthlyPerformancePoint[] = [];
     const now = new Date();
 
     for (let i = 5; i >= 0; i--) {
@@ -519,25 +428,14 @@ export const AgentsTab = ({ filters, exportSlotRef }: AgentsTabProps) => {
         { header: 'Tasks finalizate', accessor: (r) => r.tasksCompleted },
         { header: 'Tasks total', accessor: (r) => r.tasksTotal },
         { header: 'Pipeline ponderat', accessor: (r) => currencyVal(r.weightedPipeline, currency) },
-        {
-          header: 'Viteză închidere (zile)',
-          accessor: (r) => r.avgCloseDays,
-        },
+        { header: 'Viteză închidere (zile)', accessor: (r) => r.avgCloseDays },
         { header: 'Tasks la termen %', accessor: (r) => r.tasksOnTimeRate },
-        {
-          header: 'Clienți adăugați',
-          accessor: (r) => r.customersAdded,
-        },
-        {
-          header: 'Conversie TD→Vânzare %',
-          accessor: (r) => r.tdToSaleConversion,
-        },
+        { header: 'Clienți adăugați', accessor: (r) => r.customersAdded },
+        { header: 'Conversie TD→Vânzare %', accessor: (r) => r.tdToSaleConversion },
       ],
       'raport_agenti'
     );
   };
-
-  const fmt = useCurrencyFormat();
 
   if (isLoading) {
     return (
@@ -549,372 +447,28 @@ export const AgentsTab = ({ filters, exportSlotRef }: AgentsTabProps) => {
     );
   }
 
-  // ---------- Comparison indicator ----------
-  const CompareIndicator = ({
-    value,
-    avg,
-    suffix = '',
-    inverse = false,
-  }: {
-    value: number;
-    avg: number;
-    suffix?: string;
-    inverse?: boolean;
-  }) => {
-    if (avg === 0) return null;
-    const diff = Math.round(((value - avg) / avg) * 100);
-    if (diff === 0) return <span className="text-xs text-muted-foreground ml-1">= medie</span>;
-    const isGood = inverse ? diff < 0 : diff > 0;
-    return (
-      <span className={`text-xs ml-1 ${isGood ? 'text-green-600' : 'text-red-500'}`}>
-        {diff > 0 ? '\u2191' : '\u2193'} {Math.abs(diff)}%{suffix}
-      </span>
-    );
-  };
+  const exportButton = (
+    <Button variant="outline" size="sm" className="rounded-md" onClick={handleExportCSV}>
+      <Download className="h-4 w-4 mr-1.5" />
+      CSV
+    </Button>
+  );
 
   // ---------- Agent Detail View ----------
   if (selectedAgent && selectedProfile) {
     return (
       <div className="space-y-4">
-        {/* Export portal */}
-        {exportSlotRef &&
-          createPortal(
-            <Button variant="outline" size="sm" className="rounded-md" onClick={handleExportCSV}>
-              <Download className="h-4 w-4 mr-1.5" />
-              CSV
-            </Button>,
-            exportSlotRef
-          )}
-
-        {/* Back button */}
-        <Button
-          variant="ghost"
-          size="sm"
-          className="rounded-md"
-          onClick={() => setSelectedAgentId(null)}
-        >
-          <ArrowLeft className="h-4 w-4 mr-1.5" />
-          Înapoi la echipă
-        </Button>
-
-        {/* Agent header card */}
-        <Card className="rounded-md">
-          <CardContent className="flex items-center gap-4 pt-6">
-            <Avatar className="h-16 w-16">
-              {selectedProfile.avatar_url && (
-                <AvatarImage src={selectedProfile.avatar_url} alt={selectedAgent.agentName} />
-              )}
-              <AvatarFallback className="text-lg">
-                {initials(selectedAgent.agentName)}
-              </AvatarFallback>
-            </Avatar>
-            <div>
-              <h2 className="text-xl font-semibold">{selectedAgent.agentName}</h2>
-              <p className="text-sm text-muted-foreground">Agent vânzări</p>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* 10 KPI cards */}
-        <div className="grid gap-3 grid-cols-2 md:grid-cols-5">
-          <Card className="rounded-md">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Vânzări</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-2xl font-bold">
-                {selectedAgent.salesCount}
-                <CompareIndicator value={selectedAgent.salesCount} avg={teamAvg.salesCount} />
-              </p>
-            </CardContent>
-          </Card>
-          <Card className="rounded-md">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Venituri</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-2xl font-bold">
-                {fmt(selectedAgent.totalRevenue)}
-                <CompareIndicator value={selectedAgent.totalRevenue} avg={teamAvg.totalRevenue} />
-              </p>
-            </CardContent>
-          </Card>
-          <Card className="rounded-md">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Marjă medie
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-2xl font-bold">
-                {fmt(selectedAgent.avgMargin)}
-                <CompareIndicator value={selectedAgent.avgMargin} avg={teamAvg.avgMargin} />
-              </p>
-            </CardContent>
-          </Card>
-          <Card className="rounded-md">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Rată conversie
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-2xl font-bold">
-                {selectedAgent.conversionRate}%
-                <CompareIndicator
-                  value={selectedAgent.conversionRate}
-                  avg={teamAvg.conversionRate}
-                />
-              </p>
-            </CardContent>
-          </Card>
-          <Card className="rounded-md">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Viteză închidere
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-2xl font-bold">
-                {selectedAgent.avgCloseDays}{' '}
-                <span className="text-sm font-normal text-muted-foreground">zile</span>
-                <CompareIndicator
-                  value={selectedAgent.avgCloseDays}
-                  avg={teamAvg.avgCloseDays}
-                  inverse
-                />
-              </p>
-            </CardContent>
-          </Card>
-          <Card className="rounded-md">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Pipeline ponderat
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-2xl font-bold">{fmt(selectedAgent.weightedPipeline)}</p>
-            </CardContent>
-          </Card>
-          <Card className="rounded-md">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Test drives
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-2xl font-bold">
-                {selectedAgent.testDriveCount}
-                <CompareIndicator
-                  value={selectedAgent.testDriveCount}
-                  avg={teamAvg.testDriveCount}
-                />
-              </p>
-            </CardContent>
-          </Card>
-          <Card className="rounded-md">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Tasks la termen
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-2xl font-bold">
-                {selectedAgent.tasksOnTimeRate}%{' '}
-                <span className="text-sm font-normal text-muted-foreground">
-                  ({selectedAgent.tasksOnTime}/{selectedAgent.tasksCompleted})
-                </span>
-              </p>
-            </CardContent>
-          </Card>
-          <Card className="rounded-md">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Clienți adăugați
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-2xl font-bold">
-                {selectedAgent.customersAdded}
-                <CompareIndicator
-                  value={selectedAgent.customersAdded}
-                  avg={teamAvg.customersAdded}
-                />
-              </p>
-            </CardContent>
-          </Card>
-          <Card className="rounded-md">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Deals stagnante
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p
-                className={`text-2xl font-bold ${
-                  selectedAgent.staleDeals > 3
-                    ? 'text-red-500'
-                    : selectedAgent.staleDeals > 0
-                      ? 'text-amber-500'
-                      : ''
-                }`}
-              >
-                {selectedAgent.staleDeals}
-              </p>
-            </CardContent>
-          </Card>
-          <Card className="rounded-md">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Conversie TD→Vânzare
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-2xl font-bold">
-                {selectedAgent.tdToSaleConversion}%
-                <CompareIndicator
-                  value={selectedAgent.tdToSaleConversion}
-                  avg={teamAvg.tdToSaleConversion}
-                />
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Performance trend */}
-        {monthlyPerformance.length > 0 && (
-          <Card className="rounded-md">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">Performanță — Ultimele 6 luni</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ChartContainer
-                config={{
-                  deals: { label: 'Deals câștigate', color: '#22c55e' },
-                  testDrives: { label: 'Test drives', color: '#3b82f6' },
-                }}
-                className="h-[250px] w-full"
-              >
-                <BarChart data={monthlyPerformance}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="month" tick={{ fontSize: 12 }} />
-                  <YAxis allowDecimals={false} />
-                  <ChartTooltip content={<ChartTooltipContent />} />
-                  <Bar dataKey="deals" fill="#22c55e" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="testDrives" fill="#3b82f6" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ChartContainer>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Stale deals warning */}
-        {staleDealsList.length > 0 && (
-          <Card className="rounded-md border-amber-300 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-700">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
-                <AlertTriangle className="h-4 w-4" />
-                Deals stagnante ({staleDealsList.length})
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ul className="space-y-1">
-                {staleDealsList.map((d) => (
-                  <li key={d.id} className="text-sm flex items-center justify-between">
-                    <span className="font-medium">{d.name}</span>
-                    <span className="text-muted-foreground">
-                      {d.daysSince} zile fără activitate
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Active pipeline table */}
-        <Card className="rounded-md">
-          <CardHeader>
-            <CardTitle className="text-base">Pipeline activ</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {agentPipelineDeals.length === 0 ? (
-              <p className="text-sm text-muted-foreground py-4 text-center">
-                Niciun deal activ în pipeline.
-              </p>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="bg-muted/40 rounded-md text-sm">Deal</TableHead>
-                    <TableHead className="bg-muted/40 rounded-md text-sm">Etapă</TableHead>
-                    <TableHead className="bg-muted/40 rounded-md text-sm text-right">
-                      Preț estimat
-                    </TableHead>
-                    <TableHead className="bg-muted/40 rounded-md text-sm text-right">
-                      Probabilitate
-                    </TableHead>
-                    <TableHead className="bg-muted/40 rounded-md text-sm">Follow-up</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {agentPipelineDeals.map((d) => (
-                    <TableRow key={d.id}>
-                      <TableCell className="text-sm font-medium">
-                        {d.deal_name || 'Deal fără nume'}
-                      </TableCell>
-                      <TableCell className="text-sm">{d.stage}</TableCell>
-                      <TableCell className="text-sm text-right">
-                        {d.expected_price ? fmt(d.expected_price) : '—'}
-                      </TableCell>
-                      <TableCell className="text-sm text-right">
-                        {d.probability_percentage != null ? `${d.probability_percentage}%` : '—'}
-                      </TableCell>
-                      <TableCell className="text-sm">
-                        {safeFormatDate(d.follow_up_date, 'd MMM yyyy') || '—'}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Recent activity */}
-        <Card className="rounded-md">
-          <CardHeader>
-            <CardTitle className="text-base">Activitate recentă</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {recentActivity.length === 0 ? (
-              <p className="text-sm text-muted-foreground py-4 text-center">
-                Nicio activitate recentă.
-              </p>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="bg-muted/40 rounded-md text-sm">Tip</TableHead>
-                    <TableHead className="bg-muted/40 rounded-md text-sm">Detalii</TableHead>
-                    <TableHead className="bg-muted/40 rounded-md text-sm">Data</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {recentActivity.map((item, i) => (
-                    <TableRow key={i}>
-                      <TableCell className="text-sm">{item.type}</TableCell>
-                      <TableCell className="text-sm">{item.label}</TableCell>
-                      <TableCell className="text-sm">
-                        {safeFormatDate(item.date, 'd MMM yyyy') || '—'}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </CardContent>
-        </Card>
+        {exportSlotRef && createPortal(exportButton, exportSlotRef)}
+        <AgentDetailView
+          agent={selectedAgent}
+          avatarUrl={selectedProfile.avatar_url}
+          teamAvg={teamAvg}
+          monthlyPerformance={monthlyPerformance}
+          staleDeals={staleDealsList}
+          pipelineDeals={agentPipelineDeals}
+          recentActivity={recentActivity}
+          onBack={() => setSelectedAgentId(null)}
+        />
       </div>
     );
   }
@@ -922,222 +476,20 @@ export const AgentsTab = ({ filters, exportSlotRef }: AgentsTabProps) => {
   // ---------- Team Overview ----------
   return (
     <div className="space-y-4">
-      {/* Export portal */}
-      {exportSlotRef &&
-        createPortal(
-          <Button variant="outline" size="sm" className="rounded-md" onClick={handleExportCSV}>
-            <Download className="h-4 w-4 mr-1.5" />
-            CSV
-          </Button>,
-          exportSlotRef
-        )}
-
-      {/* KPI cards */}
-      <div className="grid gap-3 grid-cols-2 md:grid-cols-4">
-        <Card className="rounded-md">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Agenți activi
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold flex items-center gap-2">
-              <Users className="h-5 w-5 text-muted-foreground" />
-              {totals.activeAgents}
-            </p>
-          </CardContent>
-        </Card>
-        <Card className="rounded-md">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Total vânzări
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold">{totals.totalSales}</p>
-          </CardContent>
-        </Card>
-        <Card className="rounded-md">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Rată conversie medie
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold">{totals.avgConversion}%</p>
-          </CardContent>
-        </Card>
-        <Card className="rounded-md">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Test drives finalizate
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold">{totals.tdCompleted}</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Leaderboard table */}
-      <Card className="rounded-md">
-        <CardHeader>
-          <CardTitle className="text-base">Clasament agenți</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="bg-muted/40 rounded-md text-sm">
-                  <button
-                    type="button"
-                    className="flex items-center gap-1"
-                    onClick={() => toggleSort('agentName')}
-                  >
-                    Agent
-                    <ArrowUpDown className="h-3.5 w-3.5" />
-                  </button>
-                </TableHead>
-                <TableHead className="bg-muted/40 rounded-md text-sm text-right">
-                  <button
-                    type="button"
-                    className="flex items-center gap-1 ml-auto"
-                    onClick={() => toggleSort('salesCount')}
-                  >
-                    Vânzări
-                    <ArrowUpDown className="h-3.5 w-3.5" />
-                  </button>
-                </TableHead>
-                <TableHead className="bg-muted/40 rounded-md text-sm text-right">
-                  <button
-                    type="button"
-                    className="flex items-center gap-1 ml-auto"
-                    onClick={() => toggleSort('totalRevenue')}
-                  >
-                    Venituri
-                    <ArrowUpDown className="h-3.5 w-3.5" />
-                  </button>
-                </TableHead>
-                <TableHead className="bg-muted/40 rounded-md text-sm text-right">
-                  <button
-                    type="button"
-                    className="flex items-center gap-1 ml-auto"
-                    onClick={() => toggleSort('totalMargin')}
-                  >
-                    Marjă
-                    <ArrowUpDown className="h-3.5 w-3.5" />
-                  </button>
-                </TableHead>
-                <TableHead className="bg-muted/40 rounded-md text-sm text-right">
-                  <button
-                    type="button"
-                    className="flex items-center gap-1 ml-auto"
-                    onClick={() => toggleSort('dealsOpen')}
-                  >
-                    Deals deschise
-                    <ArrowUpDown className="h-3.5 w-3.5" />
-                  </button>
-                </TableHead>
-                <TableHead className="bg-muted/40 rounded-md text-sm text-right">
-                  <button
-                    type="button"
-                    className="flex items-center gap-1 ml-auto"
-                    onClick={() => toggleSort('weightedPipeline')}
-                  >
-                    Pipeline ponderat
-                    <ArrowUpDown className="h-3.5 w-3.5" />
-                  </button>
-                </TableHead>
-                <TableHead className="bg-muted/40 rounded-md text-sm text-right">
-                  <button
-                    type="button"
-                    className="flex items-center gap-1 ml-auto"
-                    onClick={() => toggleSort('conversionRate')}
-                  >
-                    Rată conversie
-                    <ArrowUpDown className="h-3.5 w-3.5" />
-                  </button>
-                </TableHead>
-                <TableHead className="bg-muted/40 rounded-md text-sm text-right">
-                  <button
-                    type="button"
-                    className="flex items-center gap-1 ml-auto"
-                    onClick={() => toggleSort('testDriveCount')}
-                  >
-                    Test drives
-                    <ArrowUpDown className="h-3.5 w-3.5" />
-                  </button>
-                </TableHead>
-                <TableHead className="bg-muted/40 rounded-md text-sm text-right">
-                  <button
-                    type="button"
-                    className="flex items-center gap-1 ml-auto"
-                    onClick={() => toggleSort('tasksCompleted')}
-                  >
-                    Tasks finalizate
-                    <ArrowUpDown className="h-3.5 w-3.5" />
-                  </button>
-                </TableHead>
-                <TableHead className="bg-muted/40 rounded-md text-sm text-right">
-                  <button
-                    type="button"
-                    className="flex items-center gap-1 ml-auto"
-                    onClick={() => toggleSort('customersAdded')}
-                  >
-                    Clienți
-                    <ArrowUpDown className="h-3.5 w-3.5" />
-                  </button>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {sortedRows.length === 0 ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={10}
-                    className="text-center text-sm text-muted-foreground py-8"
-                  >
-                    Niciun agent găsit.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                sortedRows.map((row) => (
-                  <TableRow key={row.agentId} className="cursor-pointer hover:bg-muted/30">
-                    <TableCell>
-                      <button
-                        type="button"
-                        className="flex items-center gap-2 text-sm font-medium hover:underline"
-                        onClick={() => setSelectedAgentId(row.agentId)}
-                      >
-                        <Avatar className="h-7 w-7">
-                          {row.avatarUrl && <AvatarImage src={row.avatarUrl} alt={row.agentName} />}
-                          <AvatarFallback className="text-xs">
-                            {initials(row.agentName)}
-                          </AvatarFallback>
-                        </Avatar>
-                        {row.agentName}
-                      </button>
-                    </TableCell>
-                    <TableCell className="text-sm text-right">{row.salesCount}</TableCell>
-                    <TableCell className="text-sm text-right">{fmt(row.totalRevenue)}</TableCell>
-                    <TableCell className="text-sm text-right">{fmt(row.totalMargin)}</TableCell>
-                    <TableCell className="text-sm text-right">{row.dealsOpen}</TableCell>
-                    <TableCell className="text-sm text-right">
-                      {fmt(row.weightedPipeline)}
-                    </TableCell>
-                    <TableCell className="text-sm text-right">{row.conversionRate}%</TableCell>
-                    <TableCell className="text-sm text-right">{row.testDriveCount}</TableCell>
-                    <TableCell className="text-sm text-right">
-                      {row.tasksCompleted}/{row.tasksTotal}
-                    </TableCell>
-                    <TableCell className="text-sm text-right">{row.customersAdded}</TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+      {exportSlotRef && createPortal(exportButton, exportSlotRef)}
+      <AgentKPISummary
+        activeAgents={totals.activeAgents}
+        totalSales={totals.totalSales}
+        avgConversion={totals.avgConversion}
+        tdCompleted={totals.tdCompleted}
+      />
+      <LeaderboardTable
+        rows={sortedRows}
+        sortKey={sortKey}
+        sortDir={sortDir}
+        onToggleSort={toggleSort}
+        onSelectAgent={setSelectedAgentId}
+      />
     </div>
   );
 };
