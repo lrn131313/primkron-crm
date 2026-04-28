@@ -410,7 +410,7 @@ const ReportsIndex = () => {
         </TabsContent>
 
         <TabsContent value="sales-detail">
-          <SalesReportsPage />
+          <SalesReportsPage filters={filters} />
         </TabsContent>
 
         <TabsContent value="financial">

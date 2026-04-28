@@ -1,30 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
+import { EMPTY_FILTERS, type ReportFilters } from '@/features/reports/schema';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
-
-export type PeriodKey = 'month' | 'quarter' | 'year' | 'all';
-
-function getPeriodRange(period: PeriodKey): { from: string | null; to: string | null } {
-  if (period === 'all') return { from: null, to: null };
-  const now = new Date();
-  const to = now.toISOString();
-  let from: Date;
-  switch (period) {
-    case 'month':
-      from = new Date(now.getFullYear(), now.getMonth(), 1);
-      break;
-    case 'quarter': {
-      const q = Math.floor(now.getMonth() / 3) * 3;
-      from = new Date(now.getFullYear(), q, 1);
-      break;
-    }
-    case 'year':
-      from = new Date(now.getFullYear(), 0, 1);
-      break;
-  }
-  return { from: from.toISOString(), to };
-}
 
 interface SaleRow {
   id: string;
@@ -107,22 +85,28 @@ function useSalesRaw() {
   });
 }
 
-export function useSalesReportData(period: PeriodKey, customFrom?: string, customTo?: string) {
+export function useSalesReportData(filters: ReportFilters = EMPTY_FILTERS) {
   const { data, isLoading } = useSalesRaw();
   const sales = data?.sales || [];
   const payments = data?.payments || [];
   const totalDeals = data?.totalDeals || 0;
 
   return useMemo(() => {
-    const range =
-      period === 'all'
-        ? { from: customFrom || null, to: customTo || null }
-        : getPeriodRange(period);
+    // Date filter — preset or custom range from the shared ReportFilters.
+    // ReportsIndex's preset row sets `from` to 00:00 local on the start day
+    // and `to` to 23:59:59.999 local on the end day, so a single ISO compare
+    // suffices.
+    const fromIso = filters.from ? filters.from.toISOString() : null;
+    const toIso = filters.to ? filters.to.toISOString() : null;
 
-    // Filter sales by period
     const filtered = sales.filter((s) => {
-      if (range.from && s.created_at < range.from) return false;
-      if (range.to && s.created_at > range.to) return false;
+      if (fromIso && s.created_at < fromIso) return false;
+      if (toIso && s.created_at > toIso) return false;
+      if (filters.agentIds.length > 0 && !filters.agentIds.includes(s.agent_id)) return false;
+      if (filters.brands.length > 0) {
+        if (!s.car?.make) return false;
+        if (!filters.brands.includes(s.car.make)) return false;
+      }
       return true;
     });
 
@@ -241,5 +225,5 @@ export function useSalesReportData(period: PeriodKey, customFrom?: string, custo
       paymentsByMethod,
       top5Sales,
     };
-  }, [sales, payments, totalDeals, period, customFrom, customTo, isLoading]);
+  }, [sales, payments, totalDeals, filters, isLoading]);
 }

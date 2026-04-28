@@ -1,7 +1,5 @@
 import { Banknote, HandCoins, Package, ShoppingCart, TrendingUp, Users } from 'lucide-react';
-import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -12,16 +10,14 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { type PeriodKey, useSalesReportData } from '@/hooks/useReportsSalesData';
+import type { ReportFilters } from '@/features/reports/schema';
+import { useSalesReportData } from '@/hooks/useReportsSalesData';
 import { PAYMENT_METHODS } from '@/hooks/useSalePayments';
 import { getStatusLabel, SALE_STATUSES } from '@/hooks/useSales';
 
-const PERIOD_LABELS: Record<PeriodKey, string> = {
-  month: 'Luna curentă',
-  quarter: 'Trimestrul curent',
-  year: 'Anul curent',
-  all: 'Total',
-};
+interface SalesReportsPageProps {
+  filters?: ReportFilters;
+}
 
 function getStatusColor(status: string): string {
   return (
@@ -73,9 +69,7 @@ function DataBar({
   );
 }
 
-export default function SalesReportsPage() {
-  const [period, setPeriod] = useState<PeriodKey>('month');
-
+export default function SalesReportsPage({ filters }: SalesReportsPageProps = {}) {
   const {
     isLoading,
     totalCount,
@@ -90,20 +84,14 @@ export default function SalesReportsPage() {
     totalRemaining,
     paymentsByMethod,
     top5Sales,
-  } = useSalesReportData(period);
+  } = useSalesReportData(filters);
 
   if (isLoading) {
     return (
-      <div className="space-y-4 md:space-y-6">
-        <div>
-          <h1 className="text-xl font-bold">Rapoarte & Analiză</h1>
-          <p className="text-sm text-muted-foreground">Analiză vânzări, plăți și performanță</p>
-        </div>
-        <div className="space-y-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-40 w-full" />
-          ))}
-        </div>
+      <div className="space-y-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <Skeleton key={i} className="h-40 w-full" />
+        ))}
       </div>
     );
   }
@@ -133,29 +121,6 @@ export default function SalesReportsPage() {
 
   return (
     <div className="space-y-4 md:space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-bold">Rapoarte & Analiză</h1>
-          <p className="text-sm text-muted-foreground">Analiză vânzări, plăți și performanță</p>
-        </div>
-      </div>
-
-      {/* Period Selector */}
-      <div className="flex items-center gap-1 rounded-md border bg-muted/30 p-1 w-fit">
-        {(Object.keys(PERIOD_LABELS) as PeriodKey[]).map((key) => (
-          <Button
-            key={key}
-            variant={period === key ? 'default' : 'ghost'}
-            size="sm"
-            onClick={() => setPeriod(key)}
-            className="h-8 px-3 text-sm font-semibold rounded-md"
-          >
-            {PERIOD_LABELS[key]}
-          </Button>
-        ))}
-      </div>
-
       {/* === SALES METRICS === */}
       <div>
         <h2 className="text-base font-semibold mb-3 flex items-center gap-2">
