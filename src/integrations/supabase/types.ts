@@ -6890,6 +6890,7 @@ export type Database = {
         Args: { p_message_id: string }
         Returns: undefined
       }
+      dismiss_notifications: { Args: { p_ids: string[] }; Returns: number }
       edit_team_message: {
         Args: { p_content: string; p_message_id: string }
         Returns: undefined
@@ -7153,6 +7154,7 @@ export type Database = {
         Args: { p_channel_id: string; p_last_message_id: string }
         Returns: undefined
       }
+      mark_notifications_read: { Args: { p_ids: string[] }; Returns: number }
       merge_contract_template: {
         Args: { p_dealership_id: string; p_merge_data: Json }
         Returns: undefined
@@ -7196,6 +7198,7 @@ export type Database = {
         Args: { p_waitlist_entry_id: string }
         Returns: undefined
       }
+      prune_old_notifications: { Args: never; Returns: Json }
       reconcile_dealership_active_status: { Args: never; Returns: undefined }
       record_login_event: {
         Args: { p_user_agent?: string }
