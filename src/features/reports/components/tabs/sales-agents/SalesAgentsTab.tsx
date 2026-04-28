@@ -19,12 +19,12 @@ import { type ReportFilters, useSalesReport } from '@/hooks/useReportData';
 import { currencyVal, exportToCSV, fmtNum } from '@/lib/csvExport';
 import { exportToPDF } from '@/lib/pdfExport';
 
-interface SalesAgentReportsProps {
+interface SalesAgentsTabProps {
   filters: ReportFilters;
   exportSlotRef?: HTMLDivElement | null;
 }
 
-export const SalesAgentReports = ({ filters, exportSlotRef }: SalesAgentReportsProps) => {
+export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) => {
   const { currency } = useCurrency();
   const { marginRows, agentSales, isLoading } = useSalesReport(filters);
   const fmt = useCurrencyFormat();
