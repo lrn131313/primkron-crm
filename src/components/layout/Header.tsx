@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query';
 import {
   AlertTriangle,
   Bell,
@@ -35,33 +34,30 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { useAuth } from '@/hooks/useAuth';
+import { useDealershipInfo } from '@/hooks/useDealershipSettings';
 import { useNotifications } from '@/hooks/useNotifications';
 import { useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
-import { supabase } from '@/integrations/supabase/client';
+
+const getInitials = (name: string) => {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'U';
+  return parts
+    .map((p) => p[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2);
+};
 
 export const Header = () => {
-  const { profile, role, dealershipId, signOut } = useAuth();
+  const { profile, role, signOut } = useAuth();
   const navigate = useNavigate();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const { data: subscription } = useSubscriptionStatus();
 
   const isSaasAdmin = role === 'saas_admin';
 
-  // Fetch dealership info - using distinct key to avoid cache collision with full dealership settings
-  const { data: dealership } = useQuery({
-    queryKey: ['dealership-name', dealershipId],
-    queryFn: async () => {
-      if (!dealershipId) return null;
-      const { data, error } = await supabase
-        .from('dealerships')
-        .select('company_name')
-        .eq('id', dealershipId)
-        .single();
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!dealershipId,
-  });
+  // Reuses cached dealership query shared with settings/contracts modules.
+  const { data: dealership } = useDealershipInfo();
 
   // Get unread count from the notifications hook (shared with NotificationsPopover)
   const { unreadCount } = useNotifications();
@@ -71,17 +67,8 @@ export const Header = () => {
     navigate('/', { replace: true });
   };
 
-  const getInitials = (name: string) => {
-    return name
-      .split(' ')
-      .map((n) => n[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2);
-  };
-
   const getSubscriptionPill = () => {
-    if (!subscription || !dealershipId || isSaasAdmin) return null;
+    if (!subscription || !profile?.dealership_id || isSaasAdmin) return null;
 
     if (subscription.state === 'grace') {
       return (
@@ -112,6 +99,7 @@ export const Header = () => {
     if (
       (subscription.state === 'active' || subscription.state === 'trial') &&
       subscription.daysRemaining !== null &&
+      subscription.daysRemaining > 0 &&
       subscription.daysRemaining <= 7
     ) {
       return (
