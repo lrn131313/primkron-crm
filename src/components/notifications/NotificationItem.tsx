@@ -15,6 +15,35 @@ interface NotificationItemProps {
   onClose: () => void;
 }
 
+// Whitelist of route prefixes a notification's action_url is allowed to point
+// at. Defense-in-depth: even though notification INSERTs are now restricted to
+// SECURITY DEFINER triggers (Slice A), we still gate client-side navigation so
+// a stored notification from before the hardening, or a saas_admin-crafted
+// row, can never redirect a user to an unexpected location.
+const ALLOWED_ROUTE_PREFIX =
+  /^\/(dashboard|calendar|sarcini|clienti|pipeline|test-drive|vanzari|facturi|documente|masini|comparare|alerte|service|rapoarte|mesaje|setari|administrare)(\/|$|\?)/;
+
+function normalizeActionUrl(rawUrl: string): string {
+  // Legacy format: /pipeline?selected=ID → /pipeline/oportunitati/ID, etc.
+  if (rawUrl.includes('?selected=')) {
+    const match = rawUrl.match(/\/([^?]+)\?selected=(.+)/);
+    if (match) {
+      const [, section, id] = match;
+      if (section === 'pipeline') return `/pipeline/oportunitati/${id}`;
+      return `/${section}/${id}`;
+    }
+  }
+  return rawUrl;
+}
+
+function isSafeActionUrl(url: string): boolean {
+  // Must be a relative path starting with `/`. Reject protocol URLs, even if
+  // react-router currently rewrites them to relative paths — version drift in
+  // the future shouldn't open an XSS window.
+  if (!url.startsWith('/') || url.startsWith('//')) return false;
+  return ALLOWED_ROUTE_PREFIX.test(url);
+}
+
 export function NotificationItem({
   notification,
   onMarkAsRead,
@@ -27,21 +56,16 @@ export function NotificationItem({
     if (!notification.is_read) {
       onMarkAsRead(notification.id);
     }
-    if (notification.action_url) {
-      let url = notification.action_url;
-      // Fix old-format URLs: /pipeline?selected=ID → /pipeline/oportunitati/ID
-      if (url.includes('?selected=')) {
-        const match = url.match(/\/([^?]+)\?selected=(.+)/);
-        if (match) {
-          const section = match[1];
-          const id = match[2];
-          if (section === 'pipeline') url = `/pipeline/oportunitati/${id}`;
-          else url = `/${section}/${id}`;
-        }
-      }
-      navigate(url);
-      onClose();
+    if (!notification.action_url) return;
+
+    const target = normalizeActionUrl(notification.action_url);
+    if (!isSafeActionUrl(target)) {
+      console.warn('[notifications] blocked unsafe action_url', notification.action_url);
+      return;
     }
+
+    navigate(target);
+    onClose();
   };
 
   const handleDismiss = (e: React.MouseEvent) => {
@@ -90,6 +114,7 @@ export function NotificationItem({
         <p className="text-[11px] text-muted-foreground/60">{timeAgo}</p>
       </div>
       <button
+        type="button"
         onClick={handleDismiss}
         className="flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity p-0.5 rounded hover:bg-muted"
         aria-label="Închide notificarea"
