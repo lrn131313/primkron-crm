@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
+import { EMPTY_FILTERS, type ReportFilters } from '@/features/reports/schema';
 import { useAuth } from '@/hooks/useAuth';
 import type { Car } from '@/hooks/useCars';
 import type { Contract } from '@/hooks/useContracts';
@@ -7,71 +8,11 @@ import type { Customer } from '@/hooks/useCustomers';
 import { PIPELINE_STAGES } from '@/hooks/usePipeline';
 import { supabase } from '@/integrations/supabase/client';
 import { queryKeys } from '@/lib/queryKeys';
+import { daysAgo, daysBetween, fmt, inDateRange, LIMIT_CAP, warnIfCapped } from '@/lib/reportUtils';
 
-// ---------- FILTER TYPES ----------
-
-export interface ReportFilters {
-  from: Date | null;
-  to: Date | null;
-  agentIds: string[];
-  brands: string[];
-}
-
-export const EMPTY_FILTERS: ReportFilters = { from: null, to: null, agentIds: [], brands: [] };
-
-// ---------- helpers ----------
-function daysBetween(a: string, b: string) {
-  const d1 = new Date(a);
-  const d2 = new Date(b);
-  // Normalize to UTC midnight to avoid DST/time-of-day issues
-  const utc1 = Date.UTC(d1.getFullYear(), d1.getMonth(), d1.getDate());
-  const utc2 = Date.UTC(d2.getFullYear(), d2.getMonth(), d2.getDate());
-  return Math.round((utc2 - utc1) / 86_400_000);
-}
-
-function daysAgo(date: string) {
-  const d = new Date(date);
-  const now = new Date();
-  // Normalize to UTC midnight to avoid DST/time-of-day issues
-  const utcD = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
-  const utcNow = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-  return Math.round((utcNow - utcD) / 86_400_000);
-}
-
-const fmt = (n: number) => Math.round(n * 100) / 100;
-
-// Cap on Supabase report queries. If a query returns exactly this many rows
-// the result is almost certainly truncated — surface it via Sentry so reports
-// stop silently dropping data once a dealership crosses the cap.
-const LIMIT_CAP = 10000;
-
-const warnIfCapped = (table: string, data: unknown[] | null | undefined) => {
-  if (!data || data.length < LIMIT_CAP) return;
-  const err = new Error(
-    `Report query hit ${LIMIT_CAP}-row cap on ${table} — results truncated, paginate or filter`
-  );
-  if (typeof window !== 'undefined' && window.Sentry?.captureException) {
-    window.Sentry.captureException(err, { extra: { table, cap: LIMIT_CAP } });
-  } else {
-    console.warn(err.message);
-  }
-};
-
-const inDateRange = (dateStr: string | null, from: Date | null, to: Date | null): boolean => {
-  if (!dateStr) return false;
-  const d = new Date(dateStr);
-  if (from) {
-    const start = new Date(from);
-    start.setHours(0, 0, 0, 0);
-    if (d < start) return false;
-  }
-  if (to) {
-    const end = new Date(to);
-    end.setHours(23, 59, 59, 999);
-    if (d > end) return false;
-  }
-  return true;
-};
+// Re-export the types so existing consumers (`@/hooks/useReportData`) keep
+// working — schema.ts is the source of truth, this file is the data layer.
+export { EMPTY_FILTERS, type ReportFilters } from '@/features/reports/schema';
 
 // ---------- shared fetch hooks ----------
 
