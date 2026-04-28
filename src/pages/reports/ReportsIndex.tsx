@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { REPORT_TAB_IDS, REPORT_TABS, tabSupports } from '@/features/reports/schema';
 import { type ReportFilters, useProfiles, useUniqueBrands } from '@/hooks/useReportData';
 import { cn } from '@/lib/utils';
 import SalesReportsPage from '@/pages/reports/SalesReportsPage';
@@ -76,22 +77,9 @@ const normalize = (s?: string | null) =>
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '');
 
-const validTabs = [
-  'inventory',
-  'sales',
-  'sales-detail',
-  'financial',
-  'service',
-  'leads',
-  'pipeline',
-  'agents',
-  'intrastat',
-  'dashboard',
-];
-
 const ReportsIndex = () => {
   const location = useLocation();
-  const initialTab = validTabs.includes(location.hash.slice(1))
+  const initialTab = (REPORT_TAB_IDS as readonly string[]).includes(location.hash.slice(1))
     ? location.hash.slice(1)
     : 'inventory';
   const [activeTab, setActiveTab] = useState(initialTab);
@@ -110,15 +98,28 @@ const ReportsIndex = () => {
   const profiles = profilesQ.data || [];
   const allBrands = useUniqueBrands();
 
+  // Active-tab-aware filters: per-tab supportedFilters list zeroes out any
+  // dimension the active tab does not consume. State is preserved across tab
+  // switches (so brand selection isn't lost when you visit Dashboard) but
+  // stale dimensions never reach a hook that would silently ignore them.
   const filters: ReportFilters = useMemo(() => {
-    if (preset === 'custom') {
-      return { from: customFrom || null, to: customTo || null, agentIds, brands };
-    }
-    const { from, to } = getPresetDates(preset);
-    return { from, to, agentIds, brands };
-  }, [preset, customFrom, customTo, agentIds, brands]);
+    const activeFrom = preset === 'custom' ? customFrom || null : getPresetDates(preset).from;
+    const activeTo = preset === 'custom' ? customTo || null : getPresetDates(preset).to;
+    return {
+      from: tabSupports(activeTab, 'date') ? activeFrom : null,
+      to: tabSupports(activeTab, 'date') ? activeTo : null,
+      agentIds: tabSupports(activeTab, 'agent') ? agentIds : [],
+      brands: tabSupports(activeTab, 'brand') ? brands : [],
+    };
+  }, [activeTab, preset, customFrom, customTo, agentIds, brands]);
 
-  const hasActiveFilters = preset !== 'all' || agentIds.length > 0 || brands.length > 0;
+  // hasActiveFilters reflects what the user can actually toggle from this tab,
+  // not stale state from prior tabs — so the "Resetează" button only appears
+  // when the visible filters are non-default.
+  const hasActiveFilters =
+    (tabSupports(activeTab, 'date') && preset !== 'all') ||
+    (tabSupports(activeTab, 'agent') && agentIds.length > 0) ||
+    (tabSupports(activeTab, 'brand') && brands.length > 0);
 
   const resetFilters = () => {
     setPreset('all');
@@ -178,62 +179,39 @@ const ReportsIndex = () => {
         className="space-y-4"
       >
         <TabsList className="w-full flex overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-          <TabsTrigger value="inventory" className="flex-1 shrink-0">
-            Inventar
-          </TabsTrigger>
-          <TabsTrigger value="sales" className="flex-1 shrink-0">
-            Vânzări & Agenți
-          </TabsTrigger>
-          <TabsTrigger value="sales-detail" className="flex-1 shrink-0">
-            Rapoarte vânzări
-          </TabsTrigger>
-          <TabsTrigger value="financial" className="flex-1 shrink-0">
-            Financiar
-          </TabsTrigger>
-          <TabsTrigger value="service" className="flex-1 shrink-0">
-            Service
-          </TabsTrigger>
-          <TabsTrigger value="leads" className="flex-1 shrink-0">
-            Lead-uri
-          </TabsTrigger>
-          <TabsTrigger value="pipeline" className="flex-1 shrink-0">
-            Pipeline
-          </TabsTrigger>
-          <TabsTrigger value="agents" className="flex-1 shrink-0">
-            Agenți
-          </TabsTrigger>
-          <TabsTrigger value="intrastat" className="flex-1 shrink-0">
-            Intrastat
-          </TabsTrigger>
-          <TabsTrigger value="dashboard" className="flex-1 shrink-0">
-            Dashboard Antreprenor
-          </TabsTrigger>
+          {REPORT_TABS.map((tab) => (
+            <TabsTrigger key={tab.id} value={tab.id} className="flex-1 shrink-0">
+              {tab.label}
+            </TabsTrigger>
+          ))}
         </TabsList>
 
-        {/* Filter Bar — below tabs, hidden on tabs that don't support filtering */}
-        {['inventory', 'sales', 'financial', 'service', 'leads', 'agents', 'intrastat'].includes(
-          activeTab
-        ) && (
+        {/* Filter Bar — visible only on tabs whose config declares at least one supported filter */}
+        {(tabSupports(activeTab, 'date') ||
+          tabSupports(activeTab, 'agent') ||
+          tabSupports(activeTab, 'brand')) && (
           <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/30 p-3">
             <Filter className="h-4 w-4 text-muted-foreground" />
 
             {/* Date presets */}
-            <div className="flex items-center gap-1 rounded-md border bg-background p-0.5">
-              {(['all', 'today', '7d', '30d', '90d', 'custom'] as DatePreset[]).map((p) => (
-                <Button
-                  key={p}
-                  variant={preset === p ? 'default' : 'ghost'}
-                  size="sm"
-                  onClick={() => setPreset(p)}
-                  className="h-8 px-2.5 text-sm rounded-md"
-                >
-                  {presetLabel[p]}
-                </Button>
-              ))}
-            </div>
+            {tabSupports(activeTab, 'date') && (
+              <div className="flex items-center gap-1 rounded-md border bg-background p-0.5">
+                {(['all', 'today', '7d', '30d', '90d', 'custom'] as DatePreset[]).map((p) => (
+                  <Button
+                    key={p}
+                    variant={preset === p ? 'default' : 'ghost'}
+                    size="sm"
+                    onClick={() => setPreset(p)}
+                    className="h-8 px-2.5 text-sm rounded-md"
+                  >
+                    {presetLabel[p]}
+                  </Button>
+                ))}
+              </div>
+            )}
 
             {/* Custom date range pickers */}
-            {preset === 'custom' && (
+            {tabSupports(activeTab, 'date') && preset === 'custom' && (
               <div className="flex items-center gap-1.5">
                 <Popover>
                   <PopoverTrigger asChild>
@@ -272,128 +250,132 @@ const ReportsIndex = () => {
             )}
 
             {/* Agent multi-select */}
-            <Popover
-              open={agentOpen}
-              onOpenChange={(open) => {
-                setAgentOpen(open);
-                if (!open) setAgentSearch('');
-              }}
-            >
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  role="combobox"
-                  className={cn(
-                    'justify-between font-normal',
-                    agentIds.length > 0 && 'border-primary/50'
+            {tabSupports(activeTab, 'agent') && (
+              <Popover
+                open={agentOpen}
+                onOpenChange={(open) => {
+                  setAgentOpen(open);
+                  if (!open) setAgentSearch('');
+                }}
+              >
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    className={cn(
+                      'justify-between font-normal',
+                      agentIds.length > 0 && 'border-primary/50'
+                    )}
+                  >
+                    {agentLabel}
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[220px] p-0" align="start">
+                  <Command shouldFilter={false}>
+                    <CommandInput
+                      placeholder="Caută agent..."
+                      value={agentSearch}
+                      onValueChange={setAgentSearch}
+                    />
+                    <CommandList>
+                      <CommandEmpty>Niciun rezultat.</CommandEmpty>
+                      <CommandGroup>
+                        {filteredProfiles.map((p) => (
+                          <CommandItem key={p.id} value={p.id} onSelect={() => toggleAgent(p.id)}>
+                            <Checkbox
+                              checked={agentIds.includes(p.id)}
+                              className="mr-2 pointer-events-none"
+                            />
+                            {p.full_name || 'Agent'}
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                  {agentIds.length > 0 && (
+                    <>
+                      <div className="border-t" />
+                      <button
+                        type="button"
+                        className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
+                        onClick={() => {
+                          setAgentIds([]);
+                          setAgentOpen(false);
+                          setAgentSearch('');
+                        }}
+                      >
+                        <X className="h-3.5 w-3.5" /> Resetează
+                      </button>
+                    </>
                   )}
-                >
-                  {agentLabel}
-                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-[220px] p-0" align="start">
-                <Command shouldFilter={false}>
-                  <CommandInput
-                    placeholder="Caută agent..."
-                    value={agentSearch}
-                    onValueChange={setAgentSearch}
-                  />
-                  <CommandList>
-                    <CommandEmpty>Niciun rezultat.</CommandEmpty>
-                    <CommandGroup>
-                      {filteredProfiles.map((p) => (
-                        <CommandItem key={p.id} value={p.id} onSelect={() => toggleAgent(p.id)}>
-                          <Checkbox
-                            checked={agentIds.includes(p.id)}
-                            className="mr-2 pointer-events-none"
-                          />
-                          {p.full_name || 'Agent'}
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </CommandList>
-                </Command>
-                {agentIds.length > 0 && (
-                  <>
-                    <div className="border-t" />
-                    <button
-                      type="button"
-                      className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
-                      onClick={() => {
-                        setAgentIds([]);
-                        setAgentOpen(false);
-                        setAgentSearch('');
-                      }}
-                    >
-                      <X className="h-3.5 w-3.5" /> Resetează
-                    </button>
-                  </>
-                )}
-              </PopoverContent>
-            </Popover>
+                </PopoverContent>
+              </Popover>
+            )}
 
             {/* Brand multi-select with search */}
-            <Popover
-              open={brandOpen}
-              onOpenChange={(open) => {
-                setBrandOpen(open);
-                if (!open) setBrandSearch('');
-              }}
-            >
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  role="combobox"
-                  className={cn(
-                    'justify-between font-normal',
-                    brands.length > 0 && 'border-primary/50'
+            {tabSupports(activeTab, 'brand') && (
+              <Popover
+                open={brandOpen}
+                onOpenChange={(open) => {
+                  setBrandOpen(open);
+                  if (!open) setBrandSearch('');
+                }}
+              >
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    className={cn(
+                      'justify-between font-normal',
+                      brands.length > 0 && 'border-primary/50'
+                    )}
+                  >
+                    {brandLabel}
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[220px] p-0" align="start">
+                  <Command shouldFilter={false}>
+                    <CommandInput
+                      placeholder="Caută marca..."
+                      value={brandSearch}
+                      onValueChange={setBrandSearch}
+                    />
+                    <CommandList>
+                      <CommandEmpty>Nu s-a găsit nicio marcă.</CommandEmpty>
+                      <CommandGroup>
+                        {filteredBrands.map((b) => (
+                          <CommandItem key={b} value={b} onSelect={() => toggleBrand(b)}>
+                            <Checkbox
+                              checked={brands.includes(b)}
+                              className="mr-2 pointer-events-none"
+                            />
+                            {b}
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                  {brands.length > 0 && (
+                    <>
+                      <div className="border-t" />
+                      <button
+                        type="button"
+                        className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
+                        onClick={() => {
+                          setBrands([]);
+                          setBrandOpen(false);
+                          setBrandSearch('');
+                        }}
+                      >
+                        <X className="h-3.5 w-3.5" /> Resetează
+                      </button>
+                    </>
                   )}
-                >
-                  {brandLabel}
-                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-[220px] p-0" align="start">
-                <Command shouldFilter={false}>
-                  <CommandInput
-                    placeholder="Caută marca..."
-                    value={brandSearch}
-                    onValueChange={setBrandSearch}
-                  />
-                  <CommandList>
-                    <CommandEmpty>Nu s-a găsit nicio marcă.</CommandEmpty>
-                    <CommandGroup>
-                      {filteredBrands.map((b) => (
-                        <CommandItem key={b} value={b} onSelect={() => toggleBrand(b)}>
-                          <Checkbox
-                            checked={brands.includes(b)}
-                            className="mr-2 pointer-events-none"
-                          />
-                          {b}
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </CommandList>
-                </Command>
-                {brands.length > 0 && (
-                  <>
-                    <div className="border-t" />
-                    <button
-                      type="button"
-                      className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors w-full"
-                      onClick={() => {
-                        setBrands([]);
-                        setBrandOpen(false);
-                        setBrandSearch('');
-                      }}
-                    >
-                      <X className="h-3.5 w-3.5" /> Resetează
-                    </button>
-                  </>
-                )}
-              </PopoverContent>
-            </Popover>
+                </PopoverContent>
+              </Popover>
+            )}
 
             {/* Reset */}
             {hasActiveFilters && (
@@ -412,10 +394,12 @@ const ReportsIndex = () => {
           </div>
         )}
 
-        {/* Export slot for tabs without filters (pipeline, dashboard) */}
-        {!['inventory', 'sales', 'financial', 'service', 'leads', 'agents', 'intrastat'].includes(
-          activeTab
-        ) && <div ref={setExportSlotContainer} className="flex items-center gap-2 justify-end" />}
+        {/* Export slot for tabs whose config has no supported filters (no filter bar above) */}
+        {!tabSupports(activeTab, 'date') &&
+          !tabSupports(activeTab, 'agent') &&
+          !tabSupports(activeTab, 'brand') && (
+            <div ref={setExportSlotContainer} className="flex items-center gap-2 justify-end" />
+          )}
 
         <TabsContent value="inventory">
           <InventoryReports filters={filters} exportSlotRef={exportSlotContainer} />
