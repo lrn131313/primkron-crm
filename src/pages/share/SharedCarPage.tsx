@@ -183,21 +183,29 @@ export default function SharedCarPage() {
   const [notFound, setNotFound] = useState(false);
 
   // Public share has no app shell — unlock the global scroll lock from index.css.
+  // html scrolls; body + #root must stay overflow:visible so wheel events chain
+  // through to html. With overflow:auto on body + overscroll-behavior:none from
+  // index.css, body becomes a "non-scrolling scroll container" and swallows wheel.
   useEffect(() => {
     const html = document.documentElement;
     const body = document.body;
     const root = document.getElementById('root');
     const prev = {
       html: { overflow: html.style.overflow, height: html.style.height },
-      body: { overflow: body.style.overflow, height: body.style.height },
+      body: {
+        overflow: body.style.overflow,
+        height: body.style.height,
+        overscrollBehavior: body.style.overscrollBehavior,
+      },
       root: { overflow: root?.style.overflow ?? '', height: root?.style.height ?? '' },
     };
     html.style.overflow = 'auto';
     html.style.height = 'auto';
-    body.style.overflow = 'auto';
+    body.style.overflow = 'visible';
     body.style.height = 'auto';
+    body.style.overscrollBehavior = 'auto';
     if (root) {
-      root.style.overflow = 'auto';
+      root.style.overflow = 'visible';
       root.style.height = 'auto';
     }
     return () => {
@@ -205,6 +213,7 @@ export default function SharedCarPage() {
       html.style.height = prev.html.height;
       body.style.overflow = prev.body.overflow;
       body.style.height = prev.body.height;
+      body.style.overscrollBehavior = prev.body.overscrollBehavior;
       if (root) {
         root.style.overflow = prev.root.overflow;
         root.style.height = prev.root.height;
