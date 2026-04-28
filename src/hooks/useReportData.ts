@@ -40,6 +40,23 @@ function daysAgo(date: string) {
 
 const fmt = (n: number) => Math.round(n * 100) / 100;
 
+// Cap on Supabase report queries. If a query returns exactly this many rows
+// the result is almost certainly truncated — surface it via Sentry so reports
+// stop silently dropping data once a dealership crosses the cap.
+const LIMIT_CAP = 10000;
+
+const warnIfCapped = (table: string, data: unknown[] | null | undefined) => {
+  if (!data || data.length < LIMIT_CAP) return;
+  const err = new Error(
+    `Report query hit ${LIMIT_CAP}-row cap on ${table} — results truncated, paginate or filter`
+  );
+  if (typeof window !== 'undefined' && window.Sentry?.captureException) {
+    window.Sentry.captureException(err, { extra: { table, cap: LIMIT_CAP } });
+  } else {
+    console.warn(err.message);
+  }
+};
+
 const inDateRange = (dateStr: string | null, from: Date | null, to: Date | null): boolean => {
   if (!dateStr) return false;
   const d = new Date(dateStr);
@@ -82,8 +99,9 @@ const useAllCars = () => {
         .select('*')
         .eq('dealership_id', dealershipId)
         .is('deleted_at', null)
-        .limit(10000);
+        .limit(LIMIT_CAP);
       if (error) throw error;
+      warnIfCapped('cars', data);
       return data as Car[];
     },
     enabled: !!dealershipId,
@@ -108,8 +126,9 @@ const useSignedContracts = () => {
         .eq('dealership_id', dealershipId)
         .eq('status', 'signed')
         .is('deleted_at', null)
-        .limit(10000);
+        .limit(LIMIT_CAP);
       if (error) throw error;
+      warnIfCapped('contracts', data);
       return data as ContractWithCar[];
     },
     enabled: !!dealershipId,
@@ -130,8 +149,9 @@ const useAllCustomers = () => {
         .select('*')
         .eq('dealership_id', dealershipId)
         .is('deleted_at', null)
-        .limit(10000);
+        .limit(LIMIT_CAP);
       if (error) throw error;
+      warnIfCapped('customers', data);
       return data as Customer[];
     },
     enabled: !!dealershipId,
@@ -173,8 +193,9 @@ const usePipelineDeals = () => {
         .select('*')
         .eq('dealership_id', dealershipId)
         .is('deleted_at', null)
-        .limit(10000);
+        .limit(LIMIT_CAP);
       if (error) throw error;
+      warnIfCapped('sales_pipeline', data);
       return data;
     },
     enabled: !!dealershipId,
@@ -965,8 +986,9 @@ const useCustomerActivity = () => {
         .not('customer_id', 'is', null)
         .gte('created_at', earliest.toISOString())
         .order('created_at', { ascending: false })
-        .limit(10000);
+        .limit(LIMIT_CAP);
       if (error) throw error;
+      warnIfCapped('activity_log (customer activity, 24mo)', data);
       return data as { customer_id: string | null; created_at: string | null }[];
     },
     enabled: !!dealershipId,
@@ -1505,7 +1527,7 @@ const useServiceOrders = () => {
         .select('*')
         .eq('dealership_id', dealershipId)
         .is('deleted_at', null)
-        .limit(10000);
+        .limit(LIMIT_CAP);
       if (error) {
         // Table might not exist yet — gracefully return empty
         if (error.code === '42P01' || error.message?.includes('does not exist')) {
@@ -1514,6 +1536,7 @@ const useServiceOrders = () => {
         }
         throw error;
       }
+      warnIfCapped('service_orders', data);
       return (data || []) as ServiceOrderRow[];
     },
     enabled: !!dealershipId,
@@ -1747,8 +1770,9 @@ const useStageTransitions = () => {
         .eq('entity_type', 'sales_pipeline')
         .eq('action_type', 'deal_stage_changed')
         .order('created_at', { ascending: true })
-        .limit(10000);
+        .limit(LIMIT_CAP);
       if (error) throw error;
+      warnIfCapped('activity_log (stage transitions)', data);
       return data as {
         entity_id: string | null;
         metadata: Record<string, string> | null;
