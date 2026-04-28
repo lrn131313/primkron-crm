@@ -1,207 +1,221 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  Bell,
-  Clock,
-  Gift,
-  ListTodo,
-  Lock,
-  MessageSquare,
-  Monitor,
-  ShoppingCart,
-} from 'lucide-react';
-import { useCallback, useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
+import { Bell, Car, CarFront, ListTodo, MessageSquare, ShieldAlert, Timer } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import { queryKeys } from '@/lib/queryKeys';
+import type { Database, Json } from '@/integrations/supabase/types';
 
-// -------------------------------------------------------------------
-// Types
-// -------------------------------------------------------------------
+// -----------------------------------------------------------------------------
+// Spec
+// -----------------------------------------------------------------------------
+//
+// Settings page persists `profiles.notification_preferences` (jsonb). The DB
+// helper `should_notify(user_id, type)` reads this column before every INSERT
+// into `notifications`, so toggling here ACTUALLY suppresses notifications at
+// the source.
+//
+// `email` is reserved for a future channel — the column structure already
+// supports it; the UI just doesn't render it yet.
+//
+// Always-on types (subscription/payment/approval/new_dealer_signup) are NOT
+// listed here. They bypass should_notify() and always fire.
+// -----------------------------------------------------------------------------
 
-interface NotificationPreferences {
-  channels: {
-    lead_assigned: { in_app: boolean; email: boolean };
-    task_due: { in_app: boolean; email: boolean };
-    task_overdue: { in_app: boolean; email: boolean };
-    deal_won: { in_app: boolean; email: boolean };
-    deal_lost: { in_app: boolean; email: boolean };
-    test_drive_scheduled: { in_app: boolean; email: boolean };
-    chat_mention: { in_app: boolean; email: boolean };
-    private_message: { in_app: boolean; email: boolean };
-    team_announcement: { in_app: boolean; email: boolean };
-  };
-  quiet_hours: {
-    enabled: boolean;
-    start: string;
-    end: string;
-  };
-  frequency: 'instant' | 'daily_digest';
-  marketing: {
-    newsletter: boolean;
-    special_offers: boolean;
-  };
+type NotificationType = Database['public']['Enums']['notification_type'];
+
+interface ChannelPref {
+  in_app: boolean;
+  email: boolean;
 }
 
-const DEFAULT_NOTIFICATION_PREFS: NotificationPreferences = {
-  channels: {
-    lead_assigned: { in_app: true, email: true },
-    task_due: { in_app: true, email: true },
-    task_overdue: { in_app: true, email: false },
-    deal_won: { in_app: true, email: true },
-    deal_lost: { in_app: true, email: false },
-    test_drive_scheduled: { in_app: true, email: true },
-    chat_mention: { in_app: true, email: false },
-    private_message: { in_app: true, email: false },
-    team_announcement: { in_app: true, email: false },
-  },
-  quiet_hours: { enabled: false, start: '22:00', end: '08:00' },
-  frequency: 'instant',
-  marketing: {
-    newsletter: true,
-    special_offers: false,
-  },
+type ChannelKey = Extract<
+  NotificationType,
+  | 'team_mention'
+  | 'new_chat_message'
+  | 'team_announcement'
+  | 'task_assigned'
+  | 'task_due_soon'
+  | 'task_overdue'
+  | 'test_drive_scheduled'
+  | 'test_drive_today'
+  | 'reservation_expiring_24h'
+  | 'reservation_expiring_2h'
+  | 'reservation_expired'
+  | 'itp_expiring'
+  | 'rca_expiring'
+>;
+
+type ChannelMap = Partial<Record<ChannelKey, ChannelPref>>;
+
+interface NotificationPreferences {
+  channels: ChannelMap;
+}
+
+const TOGGLE_KEYS: ChannelKey[] = [
+  'team_mention',
+  'new_chat_message',
+  'team_announcement',
+  'task_assigned',
+  'task_due_soon',
+  'task_overdue',
+  'test_drive_scheduled',
+  'test_drive_today',
+  'reservation_expiring_24h',
+  'reservation_expiring_2h',
+  'reservation_expired',
+  'itp_expiring',
+  'rca_expiring',
+];
+
+const DEFAULT_PREFS: NotificationPreferences = {
+  channels: TOGGLE_KEYS.reduce<ChannelMap>((acc, key) => {
+    acc[key] = { in_app: true, email: true };
+    return acc;
+  }, {}),
 };
 
-type ChannelKey = keyof NotificationPreferences['channels'];
+// -----------------------------------------------------------------------------
+// UI grouping
+// -----------------------------------------------------------------------------
 
-// -------------------------------------------------------------------
-// Category definitions
-// -------------------------------------------------------------------
-
-interface NotificationItem {
+interface CategoryItem {
   key: ChannelKey;
   label: string;
 }
 
-interface NotificationCategory {
+interface Category {
   title: string;
   icon: React.ReactNode;
-  items: NotificationItem[];
+  items: CategoryItem[];
 }
 
-const CATEGORIES: NotificationCategory[] = [
+const CATEGORIES: Category[] = [
   {
-    title: 'Vânzări',
-    icon: <ShoppingCart className="h-5 w-5" />,
+    title: 'Comunicare',
+    icon: <MessageSquare className="h-5 w-5" />,
     items: [
-      { key: 'lead_assigned', label: 'Lead nou asignat' },
-      { key: 'deal_won', label: 'Deal câștigat' },
-      { key: 'deal_lost', label: 'Deal pierdut' },
-      { key: 'test_drive_scheduled', label: 'Test drive programat' },
+      { key: 'team_mention', label: 'Mențiune (@) în chat' },
+      { key: 'new_chat_message', label: 'Mesaj privat' },
+      { key: 'team_announcement', label: 'Anunț echipă' },
     ],
   },
   {
     title: 'Taskuri',
     icon: <ListTodo className="h-5 w-5" />,
     items: [
-      { key: 'task_due', label: 'Task scadent' },
+      { key: 'task_assigned', label: 'Task asignat' },
+      { key: 'task_due_soon', label: 'Task scadent astăzi' },
       { key: 'task_overdue', label: 'Task depășit' },
     ],
   },
   {
-    title: 'Comunicare',
-    icon: <MessageSquare className="h-5 w-5" />,
+    title: 'Test drive',
+    icon: <Car className="h-5 w-5" />,
     items: [
-      { key: 'chat_mention', label: 'Mențiune chat' },
-      { key: 'private_message', label: 'Mesaj privat' },
-      { key: 'team_announcement', label: 'Anunț echipă' },
+      { key: 'test_drive_scheduled', label: 'Test drive programat' },
+      { key: 'test_drive_today', label: 'Test drive astăzi' },
+    ],
+  },
+  {
+    title: 'Rezervări',
+    icon: <Timer className="h-5 w-5" />,
+    items: [
+      { key: 'reservation_expiring_24h', label: 'Rezervare expiră în 24h' },
+      { key: 'reservation_expiring_2h', label: 'Rezervare expiră în 2h' },
+      { key: 'reservation_expired', label: 'Rezervare expirată' },
+    ],
+  },
+  {
+    title: 'Mașini',
+    icon: <CarFront className="h-5 w-5" />,
+    items: [
+      { key: 'itp_expiring', label: 'ITP expiră' },
+      { key: 'rca_expiring', label: 'RCA expiră' },
     ],
   },
 ];
 
-const SYSTEM_ITEMS = [
-  { label: 'Actualizări produs' },
-  { label: 'Alertă mentenanță' },
-  { label: 'Notificare facturare' },
-];
+// -----------------------------------------------------------------------------
+// Component
+// -----------------------------------------------------------------------------
 
-// -------------------------------------------------------------------
-// NotificationsSection
-// -------------------------------------------------------------------
+function mergePrefs(saved: unknown): NotificationPreferences {
+  if (!saved || typeof saved !== 'object') return DEFAULT_PREFS;
+  const root = saved as { channels?: unknown };
+  const savedChannels =
+    root.channels && typeof root.channels === 'object'
+      ? (root.channels as Record<string, Partial<ChannelPref>>)
+      : {};
+
+  const channels: ChannelMap = {};
+  for (const key of TOGGLE_KEYS) {
+    const fromDefault = DEFAULT_PREFS.channels[key]!;
+    const fromSaved = savedChannels[key];
+    channels[key] = {
+      in_app: typeof fromSaved?.in_app === 'boolean' ? fromSaved.in_app : fromDefault.in_app,
+      email: typeof fromSaved?.email === 'boolean' ? fromSaved.email : fromDefault.email,
+    };
+  }
+  return { channels };
+}
 
 function NotificationsSection() {
-  const { profile } = useAuth();
-  const queryClient = useQueryClient();
+  const { profile, refreshProfile } = useAuth();
 
-  const [prefs, setPrefs] = useState<NotificationPreferences>(() => {
-    const saved = (profile as unknown as Record<string, unknown>)?.notification_preferences;
-    if (saved && typeof saved === 'object') {
-      const savedPrefs = saved as Partial<NotificationPreferences>;
-      return {
-        ...DEFAULT_NOTIFICATION_PREFS,
-        ...savedPrefs,
-        channels: {
-          ...DEFAULT_NOTIFICATION_PREFS.channels,
-          ...(savedPrefs.channels || {}),
-        },
-        marketing: {
-          ...DEFAULT_NOTIFICATION_PREFS.marketing,
-          ...(savedPrefs.marketing || {}),
-        },
-        quiet_hours: {
-          ...DEFAULT_NOTIFICATION_PREFS.quiet_hours,
-          ...(savedPrefs.quiet_hours || {}),
-        },
-      };
-    }
-    return DEFAULT_NOTIFICATION_PREFS;
-  });
-
+  const [prefs, setPrefs] = useState<NotificationPreferences>(() =>
+    mergePrefs(profile?.notification_preferences)
+  );
   const [isDirty, setIsDirty] = useState(false);
 
-  const updateChannel = useCallback(
-    (key: ChannelKey, field: 'in_app' | 'email', value: boolean) => {
-      setPrefs((prev) => ({
+  // Re-sync when the profile resolves later (auth handshake / refreshProfile).
+  // Only resets the form when the user hasn't started editing — otherwise we'd
+  // clobber unsaved changes.
+  useEffect(() => {
+    if (!isDirty) {
+      setPrefs(mergePrefs(profile?.notification_preferences));
+    }
+  }, [profile?.notification_preferences, isDirty]);
+
+  const toggleInApp = useCallback((key: ChannelKey, value: boolean) => {
+    setPrefs((prev) => {
+      const current = prev.channels[key] ?? DEFAULT_PREFS.channels[key]!;
+      return {
         ...prev,
         channels: {
           ...prev.channels,
-          [key]: { ...prev.channels[key], [field]: value },
+          [key]: { ...current, in_app: value },
         },
-      }));
-      setIsDirty(true);
-    },
-    []
-  );
+      };
+    });
+    setIsDirty(true);
+  }, []);
 
   const saveMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (next: NotificationPreferences) => {
       if (!profile?.id) throw new Error('Nu ești autentificat');
-      // notification_preferences column added via migration, not yet in generated types
       const { error } = await supabase
         .from('profiles')
-        .update({
-          notification_preferences: prefs,
-          updated_at: new Date().toISOString(),
-        } as never)
+        .update({ notification_preferences: next as unknown as Json })
         .eq('id', profile.id);
       if (error) throw error;
     },
-    onSuccess: () => {
+    onSuccess: async () => {
+      await refreshProfile();
       setIsDirty(false);
-      queryClient.invalidateQueries({ queryKey: queryKeys.teamMembers });
-      toast.success('Preferințele de notificare au fost salvate.');
+      toast.success('Preferințele au fost salvate.');
     },
-    onError: () => {
-      toast.error('Nu s-a putut salva preferințele.');
+    onError: (err: Error) => {
+      // Surface the error; keep `prefs` as-is so the user can retry.
+      toast.error(err.message ?? 'Nu s-au putut salva preferințele.');
     },
   });
 
   return (
     <div className="space-y-6">
-      {/* Category Cards */}
       {CATEGORIES.map((category) => (
         <Card key={category.title}>
           <CardHeader className="pb-3">
@@ -211,239 +225,64 @@ function NotificationsSection() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {/* Column headers */}
-            <div className="flex items-center justify-end gap-6 mb-2 pr-1">
+            <div className="flex items-center justify-end mb-2 pr-1">
               <span className="text-xs text-muted-foreground font-medium w-[80px] text-center">
                 În aplicație
               </span>
-              <span className="text-xs text-muted-foreground font-medium w-[80px] text-center">
-                Email
-              </span>
             </div>
             <div className="space-y-0">
-              {category.items.map(({ key, label }) => (
-                <div
-                  key={key}
-                  className="flex items-center justify-between py-2.5 border-b last:border-0"
-                >
-                  <span className="text-sm">{label}</span>
-                  <div className="flex items-center gap-6 pr-1">
-                    <div className="w-[80px] flex justify-center">
-                      <Switch
-                        checked={prefs.channels[key].in_app}
-                        onCheckedChange={(v) => updateChannel(key, 'in_app', v)}
-                      />
-                    </div>
-                    <div className="w-[80px] flex justify-center">
-                      <Switch
-                        checked={prefs.channels[key].email}
-                        onCheckedChange={(v) => updateChannel(key, 'email', v)}
-                      />
+              {category.items.map(({ key, label }) => {
+                const inApp = prefs.channels[key]?.in_app ?? true;
+                return (
+                  <div
+                    key={key}
+                    className="flex items-center justify-between py-2.5 border-b last:border-0"
+                  >
+                    <span className="text-sm">{label}</span>
+                    <div className="flex items-center pr-1">
+                      <div className="w-[80px] flex justify-center">
+                        <Switch checked={inApp} onCheckedChange={(v) => toggleInApp(key, v)} />
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </CardContent>
         </Card>
       ))}
 
-      {/* System Card */}
-      <Card>
-        <CardHeader className="pb-3">
-          <div>
-            <CardTitle className="text-base flex items-center gap-2">
-              <Lock className="h-5 w-5" />
-              Sistem
-            </CardTitle>
-            <p className="text-xs text-muted-foreground mt-1">Nu poate fi dezactivat</p>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center justify-end gap-6 mb-2 pr-1">
-            <span className="text-xs text-muted-foreground font-medium w-[80px] text-center">
-              În aplicație
-            </span>
-            <span className="text-xs text-muted-foreground font-medium w-[80px] text-center">
-              Email
-            </span>
-          </div>
-          <div className="space-y-0">
-            {SYSTEM_ITEMS.map(({ label }) => (
-              <div
-                key={label}
-                className="flex items-center justify-between py-2.5 border-b last:border-0"
-              >
-                <span className="text-sm text-muted-foreground">{label}</span>
-                <div className="flex items-center gap-6 pr-1">
-                  <div className="w-[80px] flex justify-center">
-                    <Switch checked disabled />
-                  </div>
-                  <div className="w-[80px] flex justify-center">
-                    <Switch checked disabled />
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Marketing (GDPR) */}
+      {/* Always-on summary — sets expectations so the user understands which
+          notifications can't be silenced. */}
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
-            <Gift className="h-5 w-5" />
-            Marketing (GDPR)
+            <ShieldAlert className="h-5 w-5" />
+            Notificări critice
           </CardTitle>
+          <p className="text-xs text-muted-foreground mt-1">
+            Aceste notificări nu pot fi dezactivate.
+          </p>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center justify-end gap-6 mb-2 pr-1">
-            <span className="text-xs text-muted-foreground font-medium w-[80px] text-center">
-              Email
-            </span>
-          </div>
-          <div className="space-y-0">
-            <div className="flex items-center justify-between py-2.5 border-b">
-              <span className="text-sm">Newsletter & tips</span>
-              <div className="flex items-center pr-1">
-                <div className="w-[80px] flex justify-center">
-                  <Switch
-                    checked={prefs.marketing.newsletter}
-                    onCheckedChange={(v) => {
-                      setPrefs((prev) => ({
-                        ...prev,
-                        marketing: { ...prev.marketing, newsletter: v },
-                      }));
-                      setIsDirty(true);
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center justify-between py-2.5">
-              <span className="text-sm">Oferte speciale</span>
-              <div className="flex items-center pr-1">
-                <div className="w-[80px] flex justify-center">
-                  <Switch
-                    checked={prefs.marketing.special_offers}
-                    onCheckedChange={(v) => {
-                      setPrefs((prev) => ({
-                        ...prev,
-                        marketing: { ...prev.marketing, special_offers: v },
-                      }));
-                      setIsDirty(true);
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
+          <ul className="text-sm space-y-1 text-muted-foreground">
+            <li className="flex items-center gap-2">
+              <Bell className="h-3.5 w-3.5 shrink-0" />
+              Abonament: expirare, plată reușită, plată eșuată
+            </li>
+            <li className="flex items-center gap-2">
+              <Bell className="h-3.5 w-3.5 shrink-0" />
+              Aprobări: cereri trimise / acceptate / respinse
+            </li>
+          </ul>
         </CardContent>
       </Card>
 
-      {/* Frequency */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Monitor className="h-5 w-5" />
-            Frecvență notificări
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium">Mod de trimitere</p>
-              <p className="text-xs text-muted-foreground">
-                Alege dacă primești notificări instant sau în sumar zilnic
-              </p>
-            </div>
-            <Select
-              value={prefs.frequency}
-              onValueChange={(value: 'instant' | 'daily_digest') => {
-                setPrefs((prev) => ({ ...prev, frequency: value }));
-                setIsDirty(true);
-              }}
-            >
-              <SelectTrigger className="w-[160px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="instant">Instant</SelectItem>
-                <SelectItem value="daily_digest">Digest zilnic</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Quiet Hours */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Clock className="h-5 w-5" />
-            Ore liniștite
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium">Activează ore liniștite</p>
-              <p className="text-xs text-muted-foreground">
-                Nu primi notificări în intervalul selectat
-              </p>
-            </div>
-            <Switch
-              checked={prefs.quiet_hours.enabled}
-              onCheckedChange={(v) => {
-                setPrefs((prev) => ({
-                  ...prev,
-                  quiet_hours: { ...prev.quiet_hours, enabled: v },
-                }));
-                setIsDirty(true);
-              }}
-            />
-          </div>
-          {prefs.quiet_hours.enabled && (
-            <div className="flex items-center gap-4 pt-2">
-              <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">De la</Label>
-                <Input
-                  type="time"
-                  value={prefs.quiet_hours.start}
-                  className="w-[120px]"
-                  onChange={(e) => {
-                    setPrefs((prev) => ({
-                      ...prev,
-                      quiet_hours: { ...prev.quiet_hours, start: e.target.value },
-                    }));
-                    setIsDirty(true);
-                  }}
-                />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">Până la</Label>
-                <Input
-                  type="time"
-                  value={prefs.quiet_hours.end}
-                  className="w-[120px]"
-                  onChange={(e) => {
-                    setPrefs((prev) => ({
-                      ...prev,
-                      quiet_hours: { ...prev.quiet_hours, end: e.target.value },
-                    }));
-                    setIsDirty(true);
-                  }}
-                />
-              </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Save */}
       <div className="flex justify-end">
-        <Button onClick={() => saveMutation.mutate()} disabled={!isDirty || saveMutation.isPending}>
+        <Button
+          onClick={() => saveMutation.mutate(prefs)}
+          disabled={!isDirty || saveMutation.isPending}
+        >
           {saveMutation.isPending ? 'Se salvează...' : 'Salvează preferințele'}
         </Button>
       </div>
