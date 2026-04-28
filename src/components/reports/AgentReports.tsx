@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/table';
 import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useAuth } from '@/hooks/useAuth';
-import { type ReportFilters, useProfiles, useSalesReport } from '@/hooks/useReportData';
+import { type ReportFilters, useAllCars, useProfiles, useSalesReport } from '@/hooks/useReportData';
 import { supabase } from '@/integrations/supabase/client';
 import { currencyVal, exportToCSV } from '@/lib/csvExport';
 import { safeFormatDate } from '@/lib/utils';
@@ -126,6 +126,7 @@ export const AgentReports = ({ filters, exportSlotRef }: AgentReportsProps) => {
   const dealershipId = profile?.dealership_id;
   const profilesQ = useProfiles();
   const profiles = profilesQ.data || [];
+  const carsQ = useAllCars();
   const { agentSales, isLoading: salesLoading } = useSalesReport(filters);
 
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null);
@@ -202,22 +203,35 @@ export const AgentReports = ({ filters, exportSlotRef }: AgentReportsProps) => {
     pipelineQ.isLoading ||
     testDrivesQ.isLoading ||
     tasksQ.isLoading ||
-    customersQ.isLoading;
+    customersQ.isLoading ||
+    carsQ.isLoading;
 
   // Build agent rows
   const agentRows = useMemo(() => {
     const pipeline = pipelineQ.data || [];
     const testDrives = testDrivesQ.data || [];
     const tasks = tasksQ.data || [];
+    const cars = carsQ.data || [];
     const salesMap = new Map(agentSales.map((a) => [a.agentId, a]));
+    const carMakeById = new Map(cars.map((c) => [c.id, c.make]));
 
-    // Filter by date range
-    const filteredPipeline = pipeline.filter((d) =>
-      inRange(d.created_at, filters.from, filters.to)
-    );
-    const filteredTestDrives = testDrives.filter((t) =>
-      inRange(t.test_drive_date, filters.from, filters.to)
-    );
+    // Brand filter applies to anything car-attached (pipeline deals + test
+    // drives). Tasks/customers are car-agnostic so brand can't be applied
+    // there; date filter still applies as before. Empty filter list = no-op.
+    const matchesBrand = (carId: string | null | undefined) => {
+      if (filters.brands.length === 0) return true;
+      if (!carId) return false;
+      const make = carMakeById.get(carId);
+      return !!make && filters.brands.includes(make);
+    };
+
+    // Filter by date range + brand (where applicable)
+    const filteredPipeline = pipeline
+      .filter((d) => inRange(d.created_at, filters.from, filters.to))
+      .filter((d) => matchesBrand(d.car_id));
+    const filteredTestDrives = testDrives
+      .filter((t) => inRange(t.test_drive_date, filters.from, filters.to))
+      .filter((t) => matchesBrand(t.car_id));
     const filteredTasks = tasks.filter((t) => inRange(t.created_at, filters.from, filters.to));
 
     // Filter by agentIds
@@ -336,6 +350,7 @@ export const AgentReports = ({ filters, exportSlotRef }: AgentReportsProps) => {
     testDrivesQ.data,
     tasksQ.data,
     customersQ.data,
+    carsQ.data,
     filters,
   ]);
 

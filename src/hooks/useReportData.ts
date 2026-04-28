@@ -86,7 +86,7 @@ type ContractWithCar = Omit<Contract, 'car'> & {
   };
 };
 
-const useAllCars = () => {
+export const useAllCars = () => {
   const { profile } = useAuth();
   const dealershipId = profile?.dealership_id;
 
