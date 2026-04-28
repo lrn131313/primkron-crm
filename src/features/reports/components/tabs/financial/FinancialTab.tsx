@@ -19,12 +19,12 @@ import { type ReportFilters, useFinancialReport } from '@/hooks/useReportData';
 import { currencyVal, exportToCSV, fmtNum } from '@/lib/csvExport';
 import { exportToPDF } from '@/lib/pdfExport';
 
-interface FinancialReportsProps {
+interface FinancialTabProps {
   filters: ReportFilters;
   exportSlotRef?: HTMLDivElement | null;
 }
 
-export const FinancialReports = ({ filters, exportSlotRef }: FinancialReportsProps) => {
+export const FinancialTab = ({ filters, exportSlotRef }: FinancialTabProps) => {
   const { currency } = useCurrency();
   const {
     totalRevenue,
