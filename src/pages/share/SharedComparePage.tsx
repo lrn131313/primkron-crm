@@ -21,6 +21,7 @@ interface SharedComparisonPayload {
     phone: string | null;
     email: string | null;
   };
+  agent: { full_name: string } | null;
   expires_at: string | null;
   label: string | null;
 }
@@ -161,7 +162,7 @@ export default function SharedComparePage() {
     );
   }
 
-  const { cars, dealership } = data;
+  const { cars, dealership, agent } = data;
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -172,6 +173,7 @@ export default function SharedComparePage() {
               <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">{dealership.name}</h1>
               <p className="mt-1 text-sm text-gray-500">
                 Comparație vehicule pregătită pentru tine
+                {agent?.full_name ? ` de ${agent.full_name}` : ''}
               </p>
             </div>
             <div className="flex flex-col gap-1 text-sm sm:items-end">

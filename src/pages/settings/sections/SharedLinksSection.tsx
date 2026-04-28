@@ -29,6 +29,7 @@ interface UnifiedShare {
   views_count: number;
   expires_at: string | null;
   created_at: string;
+  creator_name: string | null;
 }
 
 function buildShareUrl(type: ShareType, token: string): string {
@@ -61,12 +62,12 @@ export default function SharedLinksSection() {
         supabase
           .from('car_shares')
           .select(
-            'id, token, views_count, expires_at, created_at, car_id, cars:car_id(make, model, year)'
+            'id, token, views_count, expires_at, created_at, created_by, car_id, cars:car_id(make, model, year)'
           )
           .order('created_at', { ascending: false }),
         supabase
           .from('comparison_shares')
-          .select('id, token, views_count, expires_at, created_at, car_ids, label')
+          .select('id, token, views_count, expires_at, created_at, created_by, car_ids, label')
           .order('created_at', { ascending: false }),
       ]);
 
@@ -87,6 +88,23 @@ export default function SharedLinksSection() {
         nameById = new Map((cars ?? []).map((c) => [c.id, `${c.make} ${c.model} ${c.year}`]));
       }
 
+      // Batch resolve created_by → full_name (no FK between *_shares.created_by and profiles).
+      const allCreatorIds = Array.from(
+        new Set([
+          ...(carShares.data ?? []).map((s) => s.created_by).filter((v): v is string => !!v),
+          ...(comparisonShares.data ?? []).map((s) => s.created_by).filter((v): v is string => !!v),
+        ])
+      );
+
+      let creatorById = new Map<string, string>();
+      if (allCreatorIds.length > 0) {
+        const { data: profiles } = await supabase
+          .from('profiles')
+          .select('id, full_name')
+          .in('id', allCreatorIds);
+        creatorById = new Map((profiles ?? []).map((p) => [p.id, p.full_name]));
+      }
+
       const carRows: UnifiedShare[] = (carShares.data ?? []).map((s) => {
         const car = (s.cars ?? null) as { make: string; model: string; year: number } | null;
         return {
@@ -97,6 +115,7 @@ export default function SharedLinksSection() {
           views_count: s.views_count,
           expires_at: s.expires_at,
           created_at: s.created_at,
+          creator_name: s.created_by ? (creatorById.get(s.created_by) ?? null) : null,
         };
       });
 
@@ -113,6 +132,7 @@ export default function SharedLinksSection() {
           views_count: s.views_count,
           expires_at: s.expires_at,
           created_at: s.created_at,
+          creator_name: s.created_by ? (creatorById.get(s.created_by) ?? null) : null,
         };
       });
 
@@ -174,6 +194,7 @@ export default function SharedLinksSection() {
               <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground">
                 <th className="px-3 py-2 font-medium">Tip</th>
                 <th className="px-3 py-2 font-medium">Conținut</th>
+                <th className="px-3 py-2 font-medium">Creat de</th>
                 <th className="px-3 py-2 font-medium">Generat</th>
                 <th className="px-3 py-2 font-medium">Expirare</th>
                 <th className="px-3 py-2 text-center font-medium">Vizualizări</th>
@@ -197,6 +218,7 @@ export default function SharedLinksSection() {
                     )}
                   </td>
                   <td className="px-3 py-2 font-medium">{share.label}</td>
+                  <td className="px-3 py-2 text-muted-foreground">{share.creator_name ?? '—'}</td>
                   <td className="px-3 py-2 text-muted-foreground">
                     {format(new Date(share.created_at), 'dd MMM yyyy', { locale: ro })}
                   </td>

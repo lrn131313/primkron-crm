@@ -73,6 +73,7 @@ interface SharedCarData {
     city: string | null;
     county: string | null;
   };
+  agent: { full_name: string } | null;
   expires_at: string | null;
 }
 
@@ -262,7 +263,7 @@ export default function SharedCarPage() {
     );
   }
 
-  const { car, dealership } = data;
+  const { car, dealership, agent } = data;
   const fuelLabel = translate(FUEL_LABELS, car.fuel_type);
   const transLabel = translate(TRANSMISSION_LABELS, car.transmission);
   const driveLabel = translate(DRIVE_LABELS, car.drivetrain);
@@ -462,6 +463,9 @@ export default function SharedCarPage() {
         {/* Dealership contact */}
         <div className="mt-10 rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
           <h2 className="text-lg font-semibold text-gray-900">{dealership.name}</h2>
+          {agent?.full_name && (
+            <p className="mt-1 text-sm text-gray-500">Recomandat de {agent.full_name}</p>
+          )}
           <div className="mt-3 space-y-2 text-sm text-gray-600">
             {dealership.phone && (
               <div className="flex items-center gap-2">
