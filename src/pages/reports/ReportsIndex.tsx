@@ -25,10 +25,10 @@ import {
 } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { SalesDetailTab } from '@/features/reports/components/tabs/sales-detail/SalesDetailTab';
 import { REPORT_TAB_IDS, REPORT_TABS, tabSupports } from '@/features/reports/schema';
 import { type ReportFilters, useProfiles, useUniqueBrands } from '@/hooks/useReportData';
 import { cn } from '@/lib/utils';
-import SalesReportsPage from '@/pages/reports/SalesReportsPage';
 
 export type Currency = 'EUR' | 'RON';
 
@@ -410,7 +410,7 @@ const ReportsIndex = () => {
         </TabsContent>
 
         <TabsContent value="sales-detail">
-          <SalesReportsPage filters={filters} />
+          <SalesDetailTab filters={filters} />
         </TabsContent>
 
         <TabsContent value="financial">
