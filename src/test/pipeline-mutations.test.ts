@@ -880,6 +880,41 @@ describe('usePipelineMutations.addDeal — joined-cache splice', () => {
     expect(cached?.pages[0].totalCount).toBe(2);
   });
 
+  it('whitelists INSERT columns — drops unknown keys and forces dealership_id from context', async () => {
+    // Symmetric hygiene with updateDeal's buildPatch: a future UI-only
+    // field added to DealFormData must NOT silently land in the
+    // sales_pipeline INSERT, and the caller must not be able to override
+    // dealership_id from the form payload.
+    const client = makeClient();
+    client.setQueryData<Row[]>(flatListKey, []);
+
+    const newRow = baseRow({ id: 'deal-new', deal_name: 'Whitelist test' });
+    queueResult('sales_pipeline', 'insert', { data: newRow, error: null });
+
+    const { result } = renderHook(() => usePipelineMutations(DEALERSHIP_ID), {
+      wrapper: wrapper(client),
+    });
+
+    await result.current.addDeal({
+      deal_name: 'Whitelist test',
+      customer_id: 'cust-1',
+      assigned_to: 'user-1',
+      stage: 'nou',
+      // Caller tries to inject foreign tenant + unknown field — both must
+      // be dropped/overridden by buildInsertPayload.
+      ...({ dealership_id: 'attacker-tenant', malicious_field: 'pwn' } as unknown as Record<
+        string,
+        unknown
+      >),
+    } as Parameters<typeof result.current.addDeal>[0]);
+
+    const inserted = supaState['sales_pipeline:insert']?.lastInsert as Record<string, unknown>;
+    expect(inserted.dealership_id).toBe(DEALERSHIP_ID);
+    expect(inserted.deal_name).toBe('Whitelist test');
+    expect(inserted.stage).toBe('nou');
+    expect(inserted).not.toHaveProperty('malicious_field');
+  });
+
   // Suppress unused-warning while preserving the helper for future tests
   // that may need to assert `lastUpdates` shape on UPDATE chains.
   void resolvePending;

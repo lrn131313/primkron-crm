@@ -12,7 +12,7 @@ import {
   type PipelineDeal,
 } from '@/hooks/usePipeline';
 import { supabase } from '@/integrations/supabase/client';
-import type { Json } from '@/integrations/supabase/types';
+import type { Database, Json } from '@/integrations/supabase/types';
 import {
   type DualShapeContext,
   isInfinitePages,
@@ -66,6 +66,25 @@ const buildPatch = (input: Record<string, unknown>): Record<string, unknown> => 
     }
   }
   return patch;
+};
+
+// Whitelist for INSERT. Same hygiene rationale as buildPatch — a future
+// UI-only field added to DealFormData must NOT silently land in the
+// sales_pipeline INSERT. Mirrors PATCHABLE_COLUMNS plus `stage` (which
+// the RPC owns on update but every new row needs explicitly).
+const INSERTABLE_COLUMNS = [...PATCHABLE_COLUMNS, 'stage'] as const;
+
+const buildInsertPayload = (
+  input: Record<string, unknown>,
+  dealershipId: string
+): Record<string, unknown> => {
+  const row: Record<string, unknown> = { dealership_id: dealershipId };
+  for (const key of INSERTABLE_COLUMNS) {
+    if (key in input) {
+      row[key] = input[key];
+    }
+  }
+  return row;
 };
 
 // Walk both Pipeline cache shapes (flat list + infinite paginated) to find
@@ -177,15 +196,23 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
     mutationFn: async (dealData: DealFormData) => {
       if (!dealershipId) throw new Error('Nu s-a putut determina dealership-ul');
 
+      // Whitelisted INSERT — a future UI-only field on DealFormData stays
+      // out of the wire payload. DB DEFAULT NOW() handles stage_changed_at
+      // and created_at so they share the same clock (JS-side new Date()
+      // can drift on slow networks, producing stage_changed_at < created_at
+      // orderings).
+      // The whitelist drops unknown-typed strays. The cast restores the
+      // strong Insert row type for supabase's overload — runtime safety
+      // is enforced by buildInsertPayload + DealFormData's required
+      // fields (deal_name/customer_id/assigned_to/stage), and dealership_id
+      // is set unconditionally by the helper.
+      const payload = buildInsertPayload(
+        dealData as unknown as Record<string, unknown>,
+        dealershipId
+      ) as Database['public']['Tables']['sales_pipeline']['Insert'];
       const { data, error } = await supabase
         .from('sales_pipeline')
-        .insert({
-          ...dealData,
-          dealership_id: dealershipId,
-          // Let the DB DEFAULT NOW() fire so stage_changed_at and created_at
-          // share the same clock. JS-side new Date() can drift by seconds on
-          // slow networks, producing stage_changed_at < created_at orderings.
-        })
+        .insert(payload)
         .select(PIPELINE_DEAL_SELECT)
         .single<PipelineDeal>();
 
