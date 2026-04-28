@@ -756,7 +756,7 @@ export const useSalesReport = (filters: ReportFilters = EMPTY_FILTERS) => {
         revenue: number;
         margin: number;
         discounts: number[];
-        discountPcts: number[];
+        totalListPriceAtDiscount: number; // sum of list prices on discounted sales — basis for weighted % calc
       }
     >();
     contracts.forEach((c) => {
@@ -766,7 +766,7 @@ export const useSalesReport = (filters: ReportFilters = EMPTY_FILTERS) => {
         revenue: 0,
         margin: 0,
         discounts: [],
-        discountPcts: [],
+        totalListPriceAtDiscount: 0,
       };
       entry.sales++;
       entry.revenue += c.sale_price || 0;
@@ -776,29 +776,32 @@ export const useSalesReport = (filters: ReportFilters = EMPTY_FILTERS) => {
       if (listPrice > 0 && c.sale_price && c.sale_price < listPrice) {
         const discount = listPrice - c.sale_price;
         entry.discounts.push(discount);
-        entry.discountPcts.push((discount / listPrice) * 100);
+        entry.totalListPriceAtDiscount += listPrice;
       }
       agentMap.set(agentId, entry);
     });
 
-    const agentSales: AgentSales[] = Array.from(agentMap.entries()).map(([agentId, d]) => ({
-      agentId,
-      agentName: profileMap.get(agentId) || 'Necunoscut',
-      salesCount: d.sales,
-      totalRevenue: d.revenue,
-      totalMargin: fmt(d.margin),
-      avgMargin: d.sales > 0 ? fmt(d.margin / d.sales) : 0,
-      marginPct: d.revenue > 0 ? fmt((d.margin / d.revenue) * 100) : 0,
-      avgDiscount:
-        d.discounts.length > 0
-          ? fmt(d.discounts.reduce((a, b) => a + b, 0) / d.discounts.length)
-          : 0,
-      avgDiscountPct:
-        d.discountPcts.length > 0
-          ? fmt(d.discountPcts.reduce((a, b) => a + b, 0) / d.discountPcts.length)
-          : 0,
-      discountImpact: fmt(d.discounts.reduce((a, b) => a + b, 0)),
-    }));
+    const agentSales: AgentSales[] = Array.from(agentMap.entries()).map(([agentId, d]) => {
+      const totalDiscount = d.discounts.reduce((a, b) => a + b, 0);
+      return {
+        agentId,
+        agentName: profileMap.get(agentId) || 'Necunoscut',
+        salesCount: d.sales,
+        totalRevenue: d.revenue,
+        totalMargin: fmt(d.margin),
+        avgMargin: d.sales > 0 ? fmt(d.margin / d.sales) : 0,
+        marginPct: d.revenue > 0 ? fmt((d.margin / d.revenue) * 100) : 0,
+        avgDiscount: d.discounts.length > 0 ? fmt(totalDiscount / d.discounts.length) : 0,
+        // Weighted average: Σdiscount / ΣlistPrice × 100. Avoids the high-%
+        // bias of arithmetic mean — a 50% discount on a 5k car no longer
+        // outweighs a 5% discount on a 100k car the way the old mean did.
+        avgDiscountPct:
+          d.totalListPriceAtDiscount > 0
+            ? fmt((totalDiscount / d.totalListPriceAtDiscount) * 100)
+            : 0,
+        discountImpact: fmt(totalDiscount),
+      };
+    });
 
     return { marginRows, agentSales };
   }, [allContracts, profiles, filters.from, filters.to, filters.agentIds, filters.brands]);
