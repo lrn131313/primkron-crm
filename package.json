@@ -90,7 +90,8 @@
       "biome check --no-errors-on-unmatched --diagnostic-level=error",
       "bash -c 'npm run typecheck'"
     ],
-    "*.{js,jsx,json,css}": "biome check --no-errors-on-unmatched --diagnostic-level=error"
+    "*.{js,jsx,json,css}": "biome check --no-errors-on-unmatched --diagnostic-level=error",
+    "*.sql": "true"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.7",
