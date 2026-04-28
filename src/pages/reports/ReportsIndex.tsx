@@ -3,7 +3,6 @@ import { ro } from 'date-fns/locale';
 import { CalendarIcon, ChevronsUpDown, Filter, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { AgentReports } from '@/components/reports/AgentReports';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -17,6 +16,7 @@ import {
 } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { AgentsTab } from '@/features/reports/components/tabs/agents/AgentsTab';
 import { DashboardTab } from '@/features/reports/components/tabs/dashboard/DashboardTab';
 import { FinancialTab } from '@/features/reports/components/tabs/financial/FinancialTab';
 import { IntrastatTab } from '@/features/reports/components/tabs/intrastat/IntrastatTab';
@@ -430,7 +430,7 @@ const ReportsIndex = () => {
         </TabsContent>
 
         <TabsContent value="agents">
-          <AgentReports filters={filters} exportSlotRef={exportSlotContainer} />
+          <AgentsTab filters={filters} exportSlotRef={exportSlotContainer} />
         </TabsContent>
 
         <TabsContent value="intrastat">

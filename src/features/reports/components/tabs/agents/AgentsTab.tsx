@@ -25,7 +25,7 @@ import { safeFormatDate } from '@/lib/utils';
 
 // ---------- types ----------
 
-interface AgentReportsProps {
+interface AgentsTabProps {
   filters: ReportFilters;
   exportSlotRef?: HTMLDivElement | null;
 }
@@ -120,7 +120,7 @@ const initials = (name: string) =>
 
 // ---------- component ----------
 
-export const AgentReports = ({ filters, exportSlotRef }: AgentReportsProps) => {
+export const AgentsTab = ({ filters, exportSlotRef }: AgentsTabProps) => {
   const { currency } = useCurrency();
   const { profile } = useAuth();
   const dealershipId = profile?.dealership_id;
