@@ -18,8 +18,6 @@ interface UpcomingTask {
   priority: string;
   status: string;
   due_date: string | null;
-  assigned_profile: { full_name: string | null } | null;
-  task_assignees: { user_id: string; profile: { full_name: string | null } | null }[] | null;
 }
 
 /* ── helpers ── */
@@ -83,11 +81,7 @@ export const RecentTasks = () => {
 
       let query = supabase
         .from('tasks')
-        .select(`
-          id, title, priority, status, due_date,
-          assigned_profile:profiles!tasks_assigned_to_fkey(full_name),
-          task_assignees(user_id, profile:profiles(full_name))
-        `)
+        .select('id, title, priority, status, due_date')
         .eq('dealership_id', dealershipId)
         .not('status', 'in', '("completed","cancelled")')
         .gte('due_date', todayStart)
@@ -97,11 +91,7 @@ export const RecentTasks = () => {
       if (role === 'agent') {
         query = supabase
           .from('tasks')
-          .select(`
-            id, title, priority, status, due_date,
-            assigned_profile:profiles!tasks_assigned_to_fkey(full_name),
-            task_assignees!inner(user_id, profile:profiles(full_name))
-          `)
+          .select('id, title, priority, status, due_date, task_assignees!inner(user_id)')
           .eq('dealership_id', dealershipId)
           .not('status', 'in', '("completed","cancelled")')
           .gte('due_date', todayStart)

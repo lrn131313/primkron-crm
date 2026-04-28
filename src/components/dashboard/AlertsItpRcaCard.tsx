@@ -56,15 +56,24 @@ export function AlertsItpRcaCard() {
     queryFn: async () => {
       const thirtyDaysFromNow = new Date();
       thirtyDaysFromNow.setDate(thirtyDaysFromNow.getDate() + 30);
-      const cutoff = format(thirtyDaysFromNow, 'yyyy-MM-dd');
+      const sixMonthsAgo = new Date();
+      sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+      const upper = format(thirtyDaysFromNow, 'yyyy-MM-dd');
+      const lower = format(sixMonthsAgo, 'yyyy-MM-dd');
 
+      // Match cars whose ITP or RCA falls in [-6 months, +30 days]:
+      //   (itp BETWEEN lower AND upper) OR (rca BETWEEN lower AND upper)
+      // Lower bound prevents pulling years-expired junk that getAlertLevel
+      // would later discard client-side.
       const { data, error } = await supabase
         .from('cars')
         .select('id, make, model, stock_number, itp_expiry_date, rca_expiry_date')
         .eq('dealership_id', dealershipId!)
         .neq('status', 'sold')
         .is('deleted_at', null)
-        .or(`itp_expiry_date.lte.${cutoff},rca_expiry_date.lte.${cutoff}`)
+        .or(
+          `and(itp_expiry_date.gte.${lower},itp_expiry_date.lte.${upper}),and(rca_expiry_date.gte.${lower},rca_expiry_date.lte.${upper})`
+        )
         .order('itp_expiry_date', { ascending: true });
 
       if (error) throw error;

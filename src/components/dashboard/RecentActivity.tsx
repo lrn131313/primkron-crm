@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { formatDistanceToNow } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Activity } from 'lucide-react';
+import { Activity, AlertTriangle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/hooks/useAuth';
@@ -15,23 +15,6 @@ interface ActivityItem {
   user_name: string | null;
   created_at: string | null;
 }
-
-const translateDescription = (desc: string | null): string | null => {
-  if (!desc) return desc;
-  const translations: Record<string, string> = {
-    'Updated customers': 'Client actualizat',
-    'Created customers': 'Client creat',
-    'Deleted customers': 'Client șters',
-    'Updated cars': 'Mașină actualizată',
-    'Created cars': 'Mașină adăugată',
-    'Deleted cars': 'Mașină ștearsă',
-    'Updated contracts': 'Contract actualizat',
-    'Created contracts': 'Contract creat',
-    'Updated tasks': 'Task actualizat',
-    'Created tasks': 'Task creat',
-  };
-  return translations[desc] ?? desc;
-};
 
 const getActionBadge = (actionType: string) => {
   if (actionType.includes('created')) {
@@ -71,7 +54,11 @@ const getActionBadge = (actionType: string) => {
 export const RecentActivity = () => {
   const { dealershipId } = useAuth();
 
-  const { data: activities, isLoading } = useQuery({
+  const {
+    data: activities,
+    isLoading,
+    isError,
+  } = useQuery({
     queryKey: ['recent-activity', dealershipId],
     queryFn: async () => {
       if (!dealershipId) return [];
@@ -87,6 +74,23 @@ export const RecentActivity = () => {
     enabled: !!dealershipId,
     placeholderData: keepPreviousData,
   });
+
+  if (isError) {
+    return (
+      <Card className="h-full flex flex-col">
+        <CardHeader className="shrink-0">
+          <CardTitle className="flex items-center gap-2 text-sm">
+            <Activity className="h-4 w-4 text-[#FF4500]" />
+            Activitate Recentă
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="flex-1 flex items-center gap-2 text-sm text-muted-foreground">
+          <AlertTriangle className="h-4 w-4 text-destructive" />
+          <span>Nu s-a putut încărca activitatea recentă.</span>
+        </CardContent>
+      </Card>
+    );
+  }
 
   if (!isLoading && (!activities || activities.length === 0)) {
     return (
@@ -122,7 +126,7 @@ export const RecentActivity = () => {
             >
               <div className="min-w-0">
                 <p className="text-[13px] font-medium truncate">
-                  {translateDescription(activity.description) || activity.action_type}
+                  {activity.description || activity.action_type}
                 </p>
                 <p className="text-[11px] text-muted-foreground truncate">
                   {activity.user_name || 'Utilizator'}

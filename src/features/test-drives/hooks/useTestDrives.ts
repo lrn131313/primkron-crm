@@ -1,4 +1,5 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { startOfDay } from 'date-fns';
 import { useCallback, useMemo } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -349,16 +350,14 @@ export function useAllTestDrivesPaginated(
 // ============================================================================
 
 export function useUpcomingTestDrives() {
-  const { profile } = useAuth();
-  const dealershipId = profile?.dealership_id;
+  const { dealershipId } = useAuth();
 
   return useQuery({
     queryKey: queryKeys.upcomingTestDrives(dealershipId),
     queryFn: async () => {
       if (!dealershipId) return [];
 
-      const now = new Date();
-      now.setHours(0, 0, 0, 0);
+      const todayStart = startOfDay(new Date()).toISOString();
 
       const { data, error } = await supabase
         .from('test_drives')
@@ -371,13 +370,13 @@ export function useUpcomingTestDrives() {
           car:cars!test_drives_car_id_fkey(make, model, year, stock_number)
         `)
         .eq('dealership_id', dealershipId)
-        .gte('test_drive_date', now.toISOString())
+        .gte('test_drive_date', todayStart)
         .not('status', 'in', '("cancelled","no_show")')
         .order('test_drive_date', { ascending: true })
         .limit(15);
 
       if (error) throw error;
-      return data as unknown as UpcomingTestDrive[];
+      return (data ?? []) as unknown as UpcomingTestDrive[];
     },
     enabled: !!dealershipId,
   });

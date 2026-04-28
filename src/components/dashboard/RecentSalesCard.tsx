@@ -4,8 +4,8 @@ import { ro } from 'date-fns/locale';
 import { HandCoins, ShoppingCart } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -110,28 +110,41 @@ export function RecentSalesCard() {
       </CardHeader>
       <CardContent className="flex-1 flex flex-col">
         <div className="space-y-2">
-          {sales.slice(0, 5).map((sale) => (
-            <div
-              key={sale.id}
-              className="flex items-center justify-between rounded-md p-2.5 cursor-pointer transition-all hover:ring-1 hover:ring-border bg-muted/50"
-              onClick={() => navigate(`/vanzari/${sale.id}`)}
-            >
-              <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-medium truncate">{getCustomerName(sale.customer)}</p>
-                <p className="text-[11px] text-muted-foreground truncate">
-                  {sale.car ? `${sale.car.make} ${sale.car.model}` : '—'}
-                  {' · '}
-                  {formatDistanceToNow(new Date(sale.created_at), {
-                    addSuffix: true,
-                    locale: ro,
-                  })}
-                </p>
+          {sales.slice(0, 5).map((sale) => {
+            const go = () => navigate(`/vanzari/${sale.id}`);
+            return (
+              <div
+                key={sale.id}
+                role="button"
+                tabIndex={0}
+                onClick={go}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    go();
+                  }
+                }}
+                className="flex items-center justify-between rounded-md p-2.5 cursor-pointer transition-all hover:ring-1 hover:ring-border bg-muted/50"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13px] font-medium truncate">
+                    {getCustomerName(sale.customer)}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground truncate">
+                    {sale.car ? `${sale.car.make} ${sale.car.model}` : '—'}
+                    {' · '}
+                    {formatDistanceToNow(new Date(sale.created_at), {
+                      addSuffix: true,
+                      locale: ro,
+                    })}
+                  </p>
+                </div>
+                <span className="text-[13px] font-semibold text-emerald-600 dark:text-emerald-400 shrink-0 ml-3">
+                  {fmt(sale.sale_price)}
+                </span>
               </div>
-              <span className="text-[13px] font-semibold text-emerald-600 dark:text-emerald-400 shrink-0 ml-3">
-                {fmt(sale.sale_price)}
-              </span>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </CardContent>
     </Card>
