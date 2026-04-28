@@ -1,34 +1,26 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { endOfDay, endOfMonth, format, startOfDay, startOfMonth, subDays } from 'date-fns';
+import { endOfMonth, format, startOfDay, startOfMonth } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import type { LucideIcon } from 'lucide-react';
 import { AlertTriangle, Banknote, CheckSquare, Target, Truck } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 
 const ACTIVE_LEAD_STATUSES = ['nou', 'activ', 'de_recontactat'];
-const CLOSED_TASK_STATUSES = '("completed","cancelled")';
-const CLOSED_DEAL_STAGES = '("castigat","pierdut")';
+const CLOSED_TASK_STATUSES = ['completed', 'cancelled'] as const;
 
 interface StatsData {
-  totalCars: number;
-  availableCars: number;
   activeLeads: number;
   openTasks: number;
   overdueTasks: number;
-  activeDeals: number;
-  pipelineValue: number;
   soldThisMonth: number;
   revenueThisMonth: number;
-  testDrivesToday: number;
-  testDrivesMonth: number;
   pendingDeliveries: number;
   nearestDeliveryDate: string | null;
   uncollectedAmount: number;
-  receivedInvoices: number;
-  cronLastRun: string | null;
 }
 
 interface StatCard {
@@ -53,67 +45,51 @@ export const StatsCards = () => {
     queryFn: async (): Promise<StatsData | null> => {
       if (!dealershipId) return null;
 
-      const monthStart = startOfMonth(new Date()).toISOString();
-      const monthEnd = endOfMonth(new Date()).toISOString();
+      // signed_date is a DATE column — pass calendar-day strings to avoid
+      // browser-TZ → UTC drift that would shift "this month" by hours.
+      const monthStartDate = format(startOfMonth(new Date()), 'yyyy-MM-dd');
+      const monthEndDate = format(endOfMonth(new Date()), 'yyyy-MM-dd');
+      // due_date is TIMESTAMPTZ — full ISO timestamp anchored to local midnight
+      // is the right shape; "overdue" = strictly before today's local start.
       const todayStart = startOfDay(new Date()).toISOString();
-      const todayEnd = endOfDay(new Date()).toISOString();
-      const overdueUntil = subDays(startOfDay(new Date()), 1).toISOString().slice(0, 10);
 
       let openTasksQuery = supabase
         .from('tasks')
         .select('id', { count: 'exact', head: true })
         .eq('dealership_id', dealershipId)
-        .not('status', 'in', CLOSED_TASK_STATUSES);
+        .not('status', 'in', `(${CLOSED_TASK_STATUSES.map((s) => `"${s}"`).join(',')})`);
 
       let overdueTasksQuery = supabase
         .from('tasks')
         .select('id', { count: 'exact', head: true })
         .eq('dealership_id', dealershipId)
-        .not('status', 'in', CLOSED_TASK_STATUSES)
-        .lte('due_date', overdueUntil);
+        .not('status', 'in', `(${CLOSED_TASK_STATUSES.map((s) => `"${s}"`).join(',')})`)
+        .lt('due_date', todayStart);
 
       if (role === 'agent' && profile?.id) {
         openTasksQuery = supabase
           .from('tasks')
           .select('id, task_assignees!inner(user_id)', { count: 'exact', head: true })
-          .eq('dealership_id', profile.dealership_id)
+          .eq('dealership_id', dealershipId)
           .eq('task_assignees.user_id', profile.id)
-          .not('status', 'in', CLOSED_TASK_STATUSES);
+          .not('status', 'in', `(${CLOSED_TASK_STATUSES.map((s) => `"${s}"`).join(',')})`);
         overdueTasksQuery = supabase
           .from('tasks')
           .select('id, task_assignees!inner(user_id)', { count: 'exact', head: true })
-          .eq('dealership_id', profile.dealership_id)
+          .eq('dealership_id', dealershipId)
           .eq('task_assignees.user_id', profile.id)
-          .not('status', 'in', CLOSED_TASK_STATUSES)
-          .lt('due_date', overdueUntil);
+          .not('status', 'in', `(${CLOSED_TASK_STATUSES.map((s) => `"${s}"`).join(',')})`)
+          .lt('due_date', todayStart);
       }
 
       const [
-        totalCarsResult,
-        availableCarsResult,
         activeLeadsResult,
         openTasksResult,
         overdueTasksResult,
         monthlySalesResult,
-        testDrivesTodayResult,
-        testDrivesMonthResult,
-        activeDealsResult,
         pendingDeliveriesResult,
         uncollectedResult,
-        receivedInvoicesResult,
-        cronSettingsResult,
       ] = await Promise.all([
-        supabase
-          .from('cars')
-          .select('id', { count: 'exact', head: true })
-          .eq('dealership_id', dealershipId)
-          .is('deleted_at', null),
-        supabase
-          .from('cars')
-          .select('id', { count: 'exact', head: true })
-          .eq('dealership_id', dealershipId)
-          .is('deleted_at', null)
-          .eq('status', 'available'),
         supabase
           .from('customers')
           .select('id', { count: 'exact', head: true })
@@ -128,28 +104,8 @@ export const StatsCards = () => {
           .eq('dealership_id', dealershipId)
           .eq('status', 'signed')
           .in('document_type', ['cvcs', 'cvc_cadru'])
-          .gte('signed_date', monthStart)
-          .lte('signed_date', monthEnd),
-        supabase
-          .from('test_drives')
-          .select('id', { count: 'exact', head: true })
-          .eq('dealership_id', dealershipId)
-          .not('status', 'in', '("cancelled","no_show")')
-          .gte('test_drive_date', todayStart)
-          .lte('test_drive_date', todayEnd),
-        supabase
-          .from('test_drives')
-          .select('id', { count: 'exact', head: true })
-          .eq('dealership_id', dealershipId)
-          .not('status', 'in', '("cancelled","no_show")')
-          .gte('test_drive_date', monthStart)
-          .lte('test_drive_date', monthEnd),
-        supabase
-          .from('sales_pipeline')
-          .select('expected_price')
-          .eq('dealership_id', dealershipId)
-          .is('deleted_at', null)
-          .not('stage', 'in', CLOSED_DEAL_STAGES),
+          .gte('signed_date', monthStartDate)
+          .lte('signed_date', monthEndDate),
         supabase
           .from('sales')
           .select('estimated_delivery_date')
@@ -163,72 +119,52 @@ export const StatsCards = () => {
           .select('remaining_amount')
           .eq('dealership_id', dealershipId)
           .is('deleted_at', null)
-          .neq('status', 'cancelled'),
-        supabase
-          .from('received_invoices')
-          .select('*', { count: 'exact', head: true })
-          .eq('dealership_id', dealershipId),
-        supabase
-          .from('dealership_settings')
-          .select('automations_last_run_at')
-          .eq('dealership_id', dealershipId)
-          .maybeSingle(),
+          .neq('status', 'cancelled')
+          .gt('remaining_amount', 0),
       ]);
 
-      const errors = [
-        totalCarsResult.error,
-        availableCarsResult.error,
-        activeLeadsResult.error,
-        openTasksResult.error,
-        overdueTasksResult.error,
-        monthlySalesResult.error,
-        testDrivesTodayResult.error,
-        testDrivesMonthResult.error,
-        activeDealsResult.error,
-        pendingDeliveriesResult.error,
-        uncollectedResult.error,
-        receivedInvoicesResult.error,
-        cronSettingsResult.error,
-      ].filter(Boolean);
+      const errorEntries: { name: string; error: Error }[] = [
+        { name: 'activeLeads', error: activeLeadsResult.error as Error | null },
+        { name: 'openTasks', error: openTasksResult.error as Error | null },
+        { name: 'overdueTasks', error: overdueTasksResult.error as Error | null },
+        { name: 'monthlySales', error: monthlySalesResult.error as Error | null },
+        { name: 'pendingDeliveries', error: pendingDeliveriesResult.error as Error | null },
+        { name: 'uncollected', error: uncollectedResult.error as Error | null },
+      ].filter((e): e is { name: string; error: Error } => Boolean(e.error));
 
-      if (errors.length > 0) {
-        throw errors[0];
+      if (errorEntries.length > 0) {
+        const first = errorEntries[0];
+        const err = new Error(
+          `Dashboard KPI fetch failed at ${first.name}: ${first.error.message}`
+        );
+        (err as Error & { cause?: unknown }).cause = first.error;
+        throw err;
       }
 
       const monthlySales = monthlySalesResult.data ?? [];
-      const activeDeals = activeDealsResult.data ?? [];
       const pendingDeliveries = pendingDeliveriesResult.data ?? [];
       const uncollectedSales = uncollectedResult.data ?? [];
 
       return {
-        totalCars: totalCarsResult.count ?? 0,
-        availableCars: availableCarsResult.count ?? 0,
         activeLeads: activeLeadsResult.count ?? 0,
         openTasks: openTasksResult.count ?? 0,
         overdueTasks: overdueTasksResult.count ?? 0,
-        activeDeals: activeDeals.length,
-        pipelineValue: activeDeals.reduce((sum, deal) => sum + (deal.expected_price || 0), 0),
         soldThisMonth: monthlySales.length,
         revenueThisMonth: monthlySales.reduce(
           (sum, contract) => sum + (contract.sale_price || 0),
           0
         ),
-        testDrivesToday: testDrivesTodayResult.count ?? 0,
-        testDrivesMonth: testDrivesMonthResult.count ?? 0,
         pendingDeliveries: pendingDeliveries.length,
         nearestDeliveryDate: pendingDeliveries[0]?.estimated_delivery_date ?? null,
         uncollectedAmount: uncollectedSales.reduce((sum, s) => sum + (s.remaining_amount || 0), 0),
-        receivedInvoices: receivedInvoicesResult.count ?? 0,
-        cronLastRun: cronSettingsResult.data?.automations_last_run_at ?? null,
       };
     },
     enabled: !!dealershipId,
     retry: 2,
     refetchInterval: 5 * 60 * 1000,
+    refetchIntervalInBackground: false,
     placeholderData: keepPreviousData,
   });
-
-  const formatRevenue = (value: number) => fmt(value);
 
   // 5 operational KPIs — display-only, not clickable
   const cards: StatCard[] = [
@@ -249,7 +185,7 @@ export const StatsCards = () => {
       bgColor: 'bg-rose-100 dark:bg-rose-950',
     },
     {
-      value: formatRevenue(stats?.revenueThisMonth ?? 0),
+      value: fmt(stats?.revenueThisMonth ?? 0),
       label: 'Vânzări Luna',
       description: `${stats?.soldThisMonth ?? 0} contracte semnate`,
       icon: Banknote,
@@ -267,7 +203,7 @@ export const StatsCards = () => {
       bgColor: 'bg-blue-100 dark:bg-blue-950',
     },
     {
-      value: formatRevenue(stats?.uncollectedAmount ?? 0),
+      value: fmt(stats?.uncollectedAmount ?? 0),
       label: 'Sold neîncasat',
       description: 'resturi de plată active',
       icon: Banknote,
@@ -275,10 +211,6 @@ export const StatsCards = () => {
       bgColor: 'bg-amber-100 dark:bg-amber-950',
     },
   ];
-
-  if (isLoading && !stats) {
-    return null;
-  }
 
   if (isError) {
     return (
@@ -290,6 +222,26 @@ export const StatsCards = () => {
           </div>
         </CardContent>
       </Card>
+    );
+  }
+
+  if (isLoading && !stats) {
+    return (
+      <div className="grid gap-3 grid-cols-2 md:grid-cols-4 lg:grid-cols-5">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <Card key={i}>
+            <CardContent className="pt-4 pb-4 px-4">
+              <div className="flex items-center gap-3">
+                <Skeleton className="h-9 w-9 rounded-md" />
+                <div className="flex-1 space-y-1.5">
+                  <Skeleton className="h-4 w-16" />
+                  <Skeleton className="h-3 w-20" />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
     );
   }
 
