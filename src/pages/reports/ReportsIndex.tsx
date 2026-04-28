@@ -4,7 +4,6 @@ import { CalendarIcon, ChevronsUpDown, Filter, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { AgentReports } from '@/components/reports/AgentReports';
-import { InventoryReports } from '@/components/reports/InventoryReports';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -21,6 +20,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DashboardTab } from '@/features/reports/components/tabs/dashboard/DashboardTab';
 import { FinancialTab } from '@/features/reports/components/tabs/financial/FinancialTab';
 import { IntrastatTab } from '@/features/reports/components/tabs/intrastat/IntrastatTab';
+import { InventoryTab } from '@/features/reports/components/tabs/inventory/InventoryTab';
 import { LeadsTab } from '@/features/reports/components/tabs/leads/LeadsTab';
 import { PipelineForecastTab } from '@/features/reports/components/tabs/pipeline/PipelineForecastTab';
 import { SalesAgentsTab } from '@/features/reports/components/tabs/sales-agents/SalesAgentsTab';
@@ -402,7 +402,7 @@ const ReportsIndex = () => {
           )}
 
         <TabsContent value="inventory">
-          <InventoryReports filters={filters} exportSlotRef={exportSlotContainer} />
+          <InventoryTab filters={filters} exportSlotRef={exportSlotContainer} />
         </TabsContent>
 
         <TabsContent value="sales">

@@ -90,7 +90,7 @@ const sortRotation = <T, K extends keyof T & string>(
   });
 };
 
-interface InventoryReportsProps {
+interface InventoryTabProps {
   filters: ReportFilters;
   exportSlotRef?: HTMLDivElement | null;
 }
@@ -98,7 +98,7 @@ interface InventoryReportsProps {
 type RotSortKey = 'label' | 'avgDays' | 'count';
 type SourceSortKey = 'source' | 'avgDays' | 'count';
 
-export const InventoryReports = ({ filters, exportSlotRef }: InventoryReportsProps) => {
+export const InventoryTab = ({ filters, exportSlotRef }: InventoryTabProps) => {
   const { currency } = useCurrency();
   const {
     ageDistribution,
