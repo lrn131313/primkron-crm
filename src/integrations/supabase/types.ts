@@ -7091,6 +7091,13 @@ export type Database = {
           stock_number: string
         }[]
       }
+      get_stock_status_counts: {
+        Args: { p_dealership_id: string }
+        Returns: {
+          count: number
+          status: string
+        }[]
+      }
       get_test_drive_kpis: {
         Args: { p_dealership_id: string }
         Returns: {

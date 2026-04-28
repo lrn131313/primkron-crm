@@ -19,6 +19,7 @@ const STATUS_CONFIG: Record<string, { label: string; color: string }> = {
   in_transit: { label: 'În tranzit', color: '#8b5cf6' },
   in_compliance: { label: 'În conformare', color: '#f97316' },
   pending_documents: { label: 'Documente lipsă', color: '#ef4444' },
+  unknown: { label: 'Status necunoscut', color: '#94a3b8' },
 };
 
 const chartConfig = Object.fromEntries(
@@ -30,29 +31,21 @@ export function StockStatusChart() {
 
   const { data: statusData, isLoading } = useQuery({
     queryKey: ['stock-status', dealershipId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('cars')
-        .select('status')
-        .eq('dealership_id', dealershipId!)
-        .is('deleted_at', null);
-
+    queryFn: async (): Promise<StatusCount[]> => {
+      if (!dealershipId) return [];
+      const { data, error } = await supabase.rpc('get_stock_status_counts', {
+        p_dealership_id: dealershipId,
+      });
       if (error) throw error;
-
-      const counts: Record<string, number> = {};
-      for (const car of data || []) {
-        const s = car.status || 'available';
-        counts[s] = (counts[s] || 0) + 1;
-      }
-
-      return Object.entries(counts)
-        .map(([status, count]) => ({ status, count }))
-        .filter((d) => d.count > 0)
-        .sort((a, b) => b.count - a.count) as StatusCount[];
+      return (data ?? []).map((row) => ({
+        status: row.status,
+        count: Number(row.count),
+      }));
     },
     enabled: !!dealershipId,
     retry: 2,
     refetchInterval: 5 * 60 * 1000,
+    refetchIntervalInBackground: false,
   });
 
   if (isLoading) {
