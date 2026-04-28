@@ -4,7 +4,6 @@ import { CalendarIcon, ChevronsUpDown, Filter, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { AgentReports } from '@/components/reports/AgentReports';
-import { EntrepreneurDashboard } from '@/components/reports/EntrepreneurDashboard';
 import { FinancialReports } from '@/components/reports/FinancialReports';
 import { IntrastatReport } from '@/components/reports/IntrastatReport';
 import { InventoryReports } from '@/components/reports/InventoryReports';
@@ -25,6 +24,7 @@ import {
 } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { DashboardTab } from '@/features/reports/components/tabs/dashboard/DashboardTab';
 import { SalesDetailTab } from '@/features/reports/components/tabs/sales-detail/SalesDetailTab';
 import { REPORT_TAB_IDS, REPORT_TABS, tabSupports } from '@/features/reports/schema';
 import { type ReportFilters, useProfiles, useUniqueBrands } from '@/hooks/useReportData';
@@ -438,7 +438,7 @@ const ReportsIndex = () => {
         </TabsContent>
 
         <TabsContent value="dashboard">
-          <EntrepreneurDashboard />
+          <DashboardTab />
         </TabsContent>
       </Tabs>
     </div>

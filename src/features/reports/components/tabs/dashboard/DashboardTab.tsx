@@ -4,12 +4,12 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
 import {
   useEntrepreneurDashboard,
   useMonthlySalesRPC,
   useTopBrandsRPC,
 } from '@/hooks/useReportData';
-import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { exportToPDF } from '@/lib/pdfExport';
 
 interface KpiCardProps {
@@ -21,7 +21,7 @@ interface KpiCardProps {
 }
 
 const KpiCard = ({ label, value, subtitle, color = 'text-foreground', change }: KpiCardProps) => (
-  <div className="rounded-md border bg-muted/30 px-3 py-2">
+  <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
     <p className="text-xs text-muted-foreground">{label}</p>
     <p className={`text-lg font-bold ${color}`}>{value}</p>
     {change !== undefined && change !== 0 && (
@@ -36,7 +36,7 @@ const KpiCard = ({ label, value, subtitle, color = 'text-foreground', change }: 
   </div>
 );
 
-export const EntrepreneurDashboard = () => {
+export const DashboardTab = () => {
   const { currency } = useCurrency();
   const {
     totalStockValue,
@@ -55,13 +55,10 @@ export const EntrepreneurDashboard = () => {
     isLoading,
     monthRevenue,
     prevMonthProfit,
-    prevMonthRevenue,
-    prevMonthSalesCount,
   } = useEntrepreneurDashboard();
 
   const monthlySalesRPC = useMonthlySalesRPC();
   const topBrandsRPC = useTopBrandsRPC();
-
   const fmt = useCurrencyFormat();
 
   const handleExportPDF = async () => {
@@ -86,11 +83,22 @@ export const EntrepreneurDashboard = () => {
     return (
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         {Array.from({ length: 9 }).map((_, i) => (
-          <Skeleton key={i} className="h-20 w-full rounded-md" />
+          <Skeleton key={i} className="h-20 w-full rounded-lg" />
         ))}
       </div>
     );
   }
+
+  const stockMargin = totalStockValue - totalStockCost;
+  const stockRiskPct = availableCount > 0 ? Math.round((carsAtRisk / availableCount) * 100) : 0;
+  const capitalEfficiencyPct =
+    totalStockCost > 0
+      ? (((totalStockValue - totalStockCost) / totalStockCost) * 100).toFixed(1)
+      : '0.0';
+  const monthProfitChange =
+    prevMonthProfit > 0
+      ? Math.round(((monthProfit - prevMonthProfit) / prevMonthProfit) * 100)
+      : undefined;
 
   return (
     <div className="space-y-6">
@@ -99,26 +107,24 @@ export const EntrepreneurDashboard = () => {
           <Download className="h-4 w-4 mr-1" /> PDF
         </Button>
       </div>
+
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         <KpiCard
           label="Valoare Stoc (Preț Listare)"
           value={fmt(totalStockValue)}
           subtitle={`${availableCount} mașini disponibile din ${totalCars} total · Venit luna: ${fmt(monthRevenue)}`}
         />
-
         <KpiCard
           label="Cost Total Stoc"
           value={fmt(totalStockCost)}
           subtitle="Investiție curentă în stoc"
         />
-
         <KpiCard
           label="Cash Blocat >90 Zile"
           value={fmt(cashBlocked90)}
           subtitle={`${carsAtRisk} mașini cu risc`}
           color={cashBlocked90 > 0 ? 'text-red-600 dark:text-red-400' : 'text-foreground'}
         />
-
         <KpiCard
           label="Marjă Medie per Mașină"
           value={fmt(avgMargin)}
@@ -129,13 +135,11 @@ export const EntrepreneurDashboard = () => {
               : 'text-red-600 dark:text-red-400'
           }
         />
-
         <KpiCard
           label="Rată Conversie Lead-uri"
           value={`${conversionRate}%`}
           subtitle="Leads câștigate din total"
         />
-
         <KpiCard
           label="Profit Estimat Luna Curentă"
           value={fmt(monthProfit)}
@@ -145,25 +149,18 @@ export const EntrepreneurDashboard = () => {
               ? 'text-emerald-600 dark:text-emerald-400'
               : 'text-red-600 dark:text-red-400'
           }
-          change={
-            prevMonthProfit > 0
-              ? Math.round(((monthProfit - prevMonthProfit) / prevMonthProfit) * 100)
-              : undefined
-          }
+          change={monthProfitChange}
         />
-
         <KpiCard
           label="Lead-uri Active"
           value={String(activeLeads)}
           subtitle="Neîncheiate (în curs)"
         />
-
         <KpiCard
           label="Deal-uri Active Pipeline"
           value={String(activeDeals)}
           subtitle={`Valoare pipeline: ${fmt(pipelineValue)}`}
         />
-
         <KpiCard
           label="Mașini cu Risc (>90 zile)"
           value={String(carsAtRisk)}
@@ -172,7 +169,6 @@ export const EntrepreneurDashboard = () => {
         />
       </div>
 
-      {/* Summary insight */}
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
@@ -182,30 +178,22 @@ export const EntrepreneurDashboard = () => {
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <div className="rounded-md border bg-muted/30 px-3 py-2">
+            <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
               <p className="text-xs text-muted-foreground">Marjă potențială stoc</p>
-              <p className="text-lg font-bold">{fmt(totalStockValue - totalStockCost)}</p>
+              <p className="text-lg font-bold">{fmt(stockMargin)}</p>
             </div>
-            <div className="rounded-md border bg-muted/30 px-3 py-2">
+            <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
               <p className="text-xs text-muted-foreground">% stoc cu risc</p>
-              <p className="text-lg font-bold">
-                {availableCount > 0 ? Math.round((carsAtRisk / availableCount) * 100) : 0}%
-              </p>
+              <p className="text-lg font-bold">{stockRiskPct}%</p>
             </div>
-            <div className="rounded-md border bg-muted/30 px-3 py-2">
+            <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
               <p className="text-xs text-muted-foreground">Eficiență capital</p>
-              <p className="text-lg font-bold">
-                {totalStockCost > 0
-                  ? (((totalStockValue - totalStockCost) / totalStockCost) * 100).toFixed(1)
-                  : '0.0'}
-                %
-              </p>
+              <p className="text-lg font-bold">{capitalEfficiencyPct}%</p>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Vânzări Lunare (RPC) */}
       <div className="grid md:grid-cols-2 gap-6">
         <Card>
           <CardHeader className="pb-3">
@@ -261,3 +249,5 @@ export const EntrepreneurDashboard = () => {
     </div>
   );
 };
+
+export default DashboardTab;
