@@ -1,5 +1,5 @@
 import { Building2 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   Select,
   SelectContent,
@@ -12,25 +12,34 @@ import { useActiveBranches, useDefaultBranch } from '@/hooks/useBranches';
 
 const STORAGE_KEY = 'crm-selected-branch';
 const ALL_BRANCHES_VALUE = '__all__';
+const BRANCH_CHANGED_EVENT = 'branch-changed';
+
+function readStoredBranch(): string | null {
+  const stored = typeof window !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
+  return stored && stored !== ALL_BRANCHES_VALUE ? stored : null;
+}
 
 /**
- * Hook: returns the currently selected branch ID (or null for "all").
- * Other components import this to filter data by branch.
+ * Returns the currently selected branch ID (or null when "all").
+ * Listens to:
+ *   - the in-window `branch-changed` event (fires when this tab writes), and
+ *   - the cross-tab `storage` event (fires when other tabs write).
  */
 export function useCurrentBranch(): string | null {
-  const [branchId, setBranchId] = useState<string | null>(() => {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return stored && stored !== ALL_BRANCHES_VALUE ? stored : null;
-  });
+  const [branchId, setBranchId] = useState<string | null>(() => readStoredBranch());
 
-  // Listen for storage changes from BranchSelector
   useEffect(() => {
-    const handler = () => {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      setBranchId(stored && stored !== ALL_BRANCHES_VALUE ? stored : null);
+    const sync = () => setBranchId(readStoredBranch());
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === STORAGE_KEY || e.key === null) sync();
     };
-    window.addEventListener('branch-changed', handler);
-    return () => window.removeEventListener('branch-changed', handler);
+
+    window.addEventListener(BRANCH_CHANGED_EVENT, sync);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener(BRANCH_CHANGED_EVENT, sync);
+      window.removeEventListener('storage', onStorage);
+    };
   }, []);
 
   return branchId;
@@ -42,31 +51,44 @@ export const BranchSelector = () => {
   const { defaultBranchId } = useDefaultBranch();
   const isOwner = role === 'owner' || role === 'saas_admin';
 
-  // Determine initial value
-  const initialValue = useMemo(() => {
+  // Initial value comes from localStorage if present; otherwise we wait for
+  // defaultBranchId / role data and sync via the effect below.
+  const [selected, setSelected] = useState<string>(() => {
+    const stored = typeof window !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
+    return stored ?? ALL_BRANCHES_VALUE;
+  });
+
+  // Once `defaultBranchId` resolves, sync the selection — but only if the user
+  // never explicitly chose a branch (no localStorage entry yet).
+  useEffect(() => {
     const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) return stored;
-    // Agents default to their assigned branch
-    if (!isOwner && defaultBranchId) return defaultBranchId;
-    // Owners default to all
-    return ALL_BRANCHES_VALUE;
+    if (stored) return;
+    if (!isOwner && defaultBranchId) {
+      setSelected(defaultBranchId);
+    }
   }, [isOwner, defaultBranchId]);
 
-  const [selected, setSelected] = useState(initialValue);
+  // Cross-tab sync: pick up changes from other tabs writing localStorage.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== STORAGE_KEY && e.key !== null) return;
+      const next = localStorage.getItem(STORAGE_KEY);
+      if (next) setSelected(next);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
-  // Sync to localStorage + dispatch event
   const handleChange = useCallback((value: string) => {
     setSelected(value);
     localStorage.setItem(STORAGE_KEY, value);
-    window.dispatchEvent(new Event('branch-changed'));
+    window.dispatchEvent(new Event(BRANCH_CHANGED_EVENT));
   }, []);
 
-  // Don't render if no branches exist
   if (!isLoading && (!branches || branches.length === 0)) {
     return null;
   }
 
-  // For non-owner with a single assigned branch, show label only
   if (!isOwner && defaultBranchId && branches?.length === 1) {
     const branch = branches[0];
     return (
