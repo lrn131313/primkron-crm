@@ -134,19 +134,19 @@ export const PipelineForecastReport = ({ filters, exportSlotRef }: PipelineForec
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-        <div className="rounded-md border bg-muted/30 px-3 py-2">
+        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
           <p className="text-xs text-muted-foreground">Valoare Pipeline</p>
           <p className="text-lg font-bold">{fmt(totalPipelineValue)}</p>
           <p className="text-xs text-muted-foreground">{totalActiveDeals} deal-uri active</p>
         </div>
-        <div className="rounded-md border bg-muted/30 px-3 py-2">
+        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
           <p className="text-xs text-muted-foreground">Valoare Ponderată</p>
           <p className="text-lg font-bold text-blue-600 dark:text-blue-400">
             {fmt(totalWeightedValue)}
           </p>
           <p className="text-xs text-muted-foreground">Ponderat cu probabilitate</p>
         </div>
-        <div className="rounded-md border bg-muted/30 px-3 py-2">
+        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
           <p className="text-xs text-muted-foreground">Rată Câștig (12 luni)</p>
           <p
             className={`text-lg font-bold ${winRate >= 30 ? 'text-green-600 dark:text-green-400' : winRate >= 15 ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400'}`}
@@ -157,12 +157,12 @@ export const PipelineForecastReport = ({ filters, exportSlotRef }: PipelineForec
             Ultimele 90 zile: {dealsWonLast90} câștigate / {dealsLostLast90} pierdute
           </p>
         </div>
-        <div className="rounded-md border bg-muted/30 px-3 py-2">
+        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
           <p className="text-xs text-muted-foreground">Ciclu Mediu Vânzare</p>
           <p className="text-lg font-bold">{avgCycleTimeDays} zile</p>
           <p className="text-xs text-muted-foreground">De la creare la câștig</p>
         </div>
-        <div className="rounded-md border bg-muted/30 px-3 py-2">
+        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
           <p className="text-xs text-muted-foreground">Deal Mediu (câștigat)</p>
           <p className="text-lg font-bold">{fmt(avgDealSize)}</p>
         </div>

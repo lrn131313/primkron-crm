@@ -132,19 +132,19 @@ export const ServiceReports = ({ filters, exportSlotRef }: ServiceReportsProps) 
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div className="rounded-md border bg-muted/30 px-3 py-2">
+        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
           <p className="text-xs text-muted-foreground">Total Comenzi</p>
           <p className="text-lg font-bold">{totalOrders}</p>
         </div>
-        <div className="rounded-md border bg-muted/30 px-3 py-2">
+        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
           <p className="text-xs text-muted-foreground">Finalizate</p>
           <p className="text-lg font-bold text-green-600 dark:text-green-400">{completedOrders}</p>
         </div>
-        <div className="rounded-md border bg-muted/30 px-3 py-2">
+        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
           <p className="text-xs text-muted-foreground">Active</p>
           <p className="text-lg font-bold">{activeOrders}</p>
         </div>
-        <div className="rounded-md border bg-muted/30 px-3 py-2">
+        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
           <p className="text-xs text-muted-foreground">Venit Service</p>
           <p className="text-lg font-bold">{fmt(totalRevenue)}</p>
           <p className="text-xs text-muted-foreground">Val. medie: {fmt(avgOrderValue)}</p>

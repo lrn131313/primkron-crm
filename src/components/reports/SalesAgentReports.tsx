@@ -128,19 +128,19 @@ export const SalesAgentReports = ({ filters, exportSlotRef }: SalesAgentReportsP
       )}
       {/* KPI Summary */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div className="rounded-md border bg-muted/30 px-3 py-2">
+        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
           <p className="text-xs text-muted-foreground">Venit Total</p>
           <p className="text-lg font-bold">{fmt(totalRevenue)}</p>
         </div>
-        <div className="rounded-md border bg-muted/30 px-3 py-2">
+        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
           <p className="text-xs text-muted-foreground">Marjă Totală</p>
           <p className="text-lg font-bold">{fmt(totalMargin)}</p>
         </div>
-        <div className="rounded-md border bg-muted/30 px-3 py-2">
+        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
           <p className="text-xs text-muted-foreground">Contracte Semnate</p>
           <p className="text-lg font-bold">{totalSales}</p>
         </div>
-        <div className="rounded-md border bg-muted/30 px-3 py-2">
+        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
           <p className="text-xs text-muted-foreground">Marjă Medie</p>
           <p className="text-lg font-bold">
             {totalSales > 0 ? fmt(totalMargin / totalSales) : fmt(0)}

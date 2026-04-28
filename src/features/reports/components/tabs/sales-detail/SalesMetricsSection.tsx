@@ -57,27 +57,27 @@ export const SalesMetricsSection = ({
       </h2>
 
       <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 gap-3 mb-4">
-        <div className="rounded-md border bg-muted/30 px-3 py-2">
+        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
           <p className="text-xs text-muted-foreground">Total vânzări</p>
           <p className="text-lg font-bold">{totalCount}</p>
         </div>
-        <div className="rounded-md border bg-muted/30 px-3 py-2">
+        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
           <p className="text-xs text-muted-foreground">Valoare totală</p>
           <p className="text-lg font-bold">{formatRON(totalValue)}</p>
         </div>
-        <div className="rounded-md border bg-muted/30 px-3 py-2">
+        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
           <p className="text-xs text-muted-foreground">Livrate</p>
           <p className="text-lg font-bold">{deliveredCount}</p>
         </div>
-        <div className="rounded-md border bg-muted/30 px-3 py-2">
+        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
           <p className="text-xs text-muted-foreground">Anulate</p>
           <p className="text-lg font-bold text-red-600 dark:text-red-400">{cancelledCount}</p>
         </div>
-        <div className="rounded-md border bg-muted/30 px-3 py-2">
+        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
           <p className="text-xs text-muted-foreground">Conversie pipeline</p>
           <p className="text-lg font-bold">{conversionRate}%</p>
         </div>
-        <div className="rounded-md border bg-muted/30 px-3 py-2">
+        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
           <p className="text-xs text-muted-foreground">Timp mediu livrare</p>
           <p className="text-lg font-bold">{avgDeliveryDays} zile</p>
         </div>

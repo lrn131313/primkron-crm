@@ -127,19 +127,19 @@ export const LeadReports = ({ filters, exportSlotRef }: LeadReportsProps) => {
       )}
       {/* KPI Summary */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div className="rounded-md border bg-muted/30 px-3 py-2">
+        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
           <p className="text-xs text-muted-foreground">Total Lead-uri</p>
           <p className="text-lg font-bold">{totalLeads}</p>
         </div>
-        <div className="rounded-md border bg-muted/30 px-3 py-2">
+        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
           <p className="text-xs text-muted-foreground">Câștigate</p>
           <p className="text-lg font-bold text-green-600 dark:text-green-400">{converted}</p>
         </div>
-        <div className="rounded-md border bg-muted/30 px-3 py-2">
+        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
           <p className="text-xs text-muted-foreground">Rată Conversie</p>
           <p className="text-lg font-bold">{conversionRate}%</p>
         </div>
-        <div className="rounded-md border bg-muted/30 px-3 py-2">
+        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
           <p className="text-xs text-muted-foreground">Pierdute</p>
           <p className="text-lg font-bold text-red-600 dark:text-red-400">{lost}</p>
         </div>

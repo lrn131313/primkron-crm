@@ -75,25 +75,25 @@ export const LeadFunnelSection = ({ filters }: LeadFunnelSectionProps) => {
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-            <div className="rounded-md border bg-muted/30 px-3 py-2">
+            <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
               <p className="text-xs text-muted-foreground">Lead-uri Noi</p>
               <p className="text-lg font-bold">{totalLeads}</p>
             </div>
-            <div className="rounded-md border bg-muted/30 px-3 py-2">
+            <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
               <p className="text-xs text-muted-foreground">Contactați</p>
               <p className="text-lg font-bold text-purple-600 dark:text-purple-400">
                 {contactedCount}
               </p>
               <p className="text-xs text-muted-foreground">{contactedRate}% din total</p>
             </div>
-            <div className="rounded-md border bg-muted/30 px-3 py-2">
+            <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
               <p className="text-xs text-muted-foreground">Test Drive</p>
               <p className="text-lg font-bold text-amber-600 dark:text-amber-400">
                 {testDriveCount}
               </p>
               <p className="text-xs text-muted-foreground">{testDriveRate}% din total</p>
             </div>
-            <div className="rounded-md border bg-muted/30 px-3 py-2">
+            <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
               <p className="text-xs text-muted-foreground">Convertiți (Client)</p>
               <p className="text-lg font-bold text-green-600 dark:text-green-400">
                 {convertedCount}
@@ -151,7 +151,7 @@ export const LeadFunnelSection = ({ filters }: LeadFunnelSectionProps) => {
 
       {/* Timing KPIs */}
       <div className="grid md:grid-cols-2 gap-3">
-        <div className="rounded-md border bg-muted/30 px-4 py-3 flex items-center gap-3">
+        <div className="rounded-lg border bg-card px-4 py-3 shadow-sm flex items-center gap-3">
           <Clock className="h-5 w-5 text-muted-foreground" />
           <div>
             <p className="text-xs text-muted-foreground">Timp Mediu Prim Contact</p>
@@ -161,7 +161,7 @@ export const LeadFunnelSection = ({ filters }: LeadFunnelSectionProps) => {
             </p>
           </div>
         </div>
-        <div className="rounded-md border bg-muted/30 px-4 py-3 flex items-center gap-3">
+        <div className="rounded-lg border bg-card px-4 py-3 shadow-sm flex items-center gap-3">
           <Clock className="h-5 w-5 text-muted-foreground" />
           <div>
             <p className="text-xs text-muted-foreground">Ciclu Lead → Vânzare</p>

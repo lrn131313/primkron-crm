@@ -130,7 +130,7 @@ export const FinancialReports = ({ filters, exportSlotRef }: FinancialReportsPro
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div className="rounded-md border bg-muted/30 px-3 py-2">
+        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
           <p className="text-xs text-muted-foreground">Venit Total</p>
           <p className="text-lg font-bold">{fmt(totalRevenue)}</p>
           <div className="flex items-center gap-1 text-xs">
@@ -152,12 +152,12 @@ export const FinancialReports = ({ filters, exportSlotRef }: FinancialReportsPro
           </div>
         </div>
 
-        <div className="rounded-md border bg-muted/30 px-3 py-2">
+        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
           <p className="text-xs text-muted-foreground">Cost Total</p>
           <p className="text-lg font-bold">{fmt(totalCosts)}</p>
         </div>
 
-        <div className="rounded-md border bg-muted/30 px-3 py-2">
+        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
           <p className="text-xs text-muted-foreground">Profit Net</p>
           <p
             className={`text-lg font-bold ${totalProfit >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}
@@ -183,7 +183,7 @@ export const FinancialReports = ({ filters, exportSlotRef }: FinancialReportsPro
           </div>
         </div>
 
-        <div className="rounded-md border bg-muted/30 px-3 py-2">
+        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
           <p className="text-xs text-muted-foreground">Marjă Profit</p>
           <p className="text-lg font-bold">{profitMarginPct}%</p>
           <p className="text-xs text-muted-foreground">Deal size mediu: {fmt(avgDealSize)}</p>

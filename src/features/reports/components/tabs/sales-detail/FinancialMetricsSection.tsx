@@ -53,19 +53,19 @@ export const FinancialMetricsSection = ({
       </h2>
 
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-4">
-        <div className="rounded-md border bg-muted/30 px-3 py-2">
+        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
           <p className="text-xs text-muted-foreground">Total încasat</p>
           <p className="text-lg font-bold text-green-600 dark:text-green-400">
             {formatRON(totalPaid)}
           </p>
         </div>
-        <div className="rounded-md border bg-muted/30 px-3 py-2">
+        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
           <p className="text-xs text-muted-foreground">Total de încasat</p>
           <p className="text-lg font-bold text-amber-600 dark:text-amber-400">
             {formatRON(totalRemaining)}
           </p>
         </div>
-        <div className="rounded-md border bg-muted/30 px-3 py-2 col-span-2 md:col-span-1">
+        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm col-span-2 md:col-span-1">
           <p className="text-xs text-muted-foreground">Rata de colectare</p>
           <div className="flex items-center gap-2">
             <p className="text-lg font-bold">{collectionRate}%</p>
