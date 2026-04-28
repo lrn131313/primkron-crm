@@ -19,12 +19,12 @@ import { type ReportFilters, usePipelineForecast } from '@/hooks/useReportData';
 import { currencyVal, fmtNum } from '@/lib/csvExport';
 import { exportToPDF } from '@/lib/pdfExport';
 
-interface PipelineForecastReportProps {
+interface PipelineForecastTabProps {
   filters?: ReportFilters;
   exportSlotRef?: HTMLDivElement | null;
 }
 
-export const PipelineForecastReport = ({ filters, exportSlotRef }: PipelineForecastReportProps) => {
+export const PipelineForecastTab = ({ filters, exportSlotRef }: PipelineForecastTabProps) => {
   const { currency } = useCurrency();
   const {
     stageMetrics,
