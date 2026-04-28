@@ -137,8 +137,6 @@ export const queryKeys = {
 
   // Notifications
   notifications: (profileId?: string) => ['notifications', profileId] as const,
-  notificationsUnreadCount: (profileId?: string) =>
-    ['notifications-unread-count', profileId] as const,
 
   // Team
   teamMembers: ['team-members'] as const,
