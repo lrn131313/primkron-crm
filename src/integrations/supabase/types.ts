@@ -7161,6 +7161,9 @@ export type Database = {
       no_show_test_drive: { Args: { p_test_drive_id: string }; Returns: Json }
       normalize_phone: { Args: { p: string }; Returns: string }
       notify_overdue_tasks: { Args: never; Returns: undefined }
+      notify_reservation_warnings: { Args: never; Returns: undefined }
+      notify_tasks_due_soon: { Args: never; Returns: undefined }
+      notify_test_drives_today: { Args: never; Returns: undefined }
       pipeline_update_deal: {
         Args: {
           p_deal_id: string
@@ -7355,6 +7358,13 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      should_notify: {
+        Args: {
+          p_type: Database["public"]["Enums"]["notification_type"]
+          p_user_id: string
+        }
+        Returns: boolean
+      }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
       unaccent: { Args: { "": string }; Returns: string }
@@ -7478,6 +7488,9 @@ export type Database = {
         | "email_bounced"
         | "reservation_expired"
         | "new_chat_message"
+        | "test_drive_today"
+        | "reservation_expiring_24h"
+        | "reservation_expiring_2h"
       payment_method: "cash" | "bank_transfer" | "financing" | "leasing"
       pipeline_stage:
         | "prospect"
@@ -7681,6 +7694,9 @@ export const Constants = {
         "email_bounced",
         "reservation_expired",
         "new_chat_message",
+        "test_drive_today",
+        "reservation_expiring_24h",
+        "reservation_expiring_2h",
       ],
       payment_method: ["cash", "bank_transfer", "financing", "leasing"],
       pipeline_stage: [
