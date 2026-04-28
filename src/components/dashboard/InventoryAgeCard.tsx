@@ -1,9 +1,15 @@
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { differenceInCalendarDays, parseISO } from 'date-fns';
 import { AlertTriangle, Clock, TrendingDown } from 'lucide-react';
 import { useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useCars } from '@/hooks/useCars';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
+
+const STOCK_STATUSES = ['available', 'reserved', 'in_transit', 'in_compliance'] as const;
+const OLD_STOCK_THRESHOLD_DAYS = 90;
 
 interface AgeRange {
   label: string;
@@ -18,58 +24,70 @@ const AGE_RANGES: AgeRange[] = [
   { label: '31-60 zile', min: 31, max: 60, colorClass: 'bg-yellow-500', bgClass: 'bg-yellow-100' },
   { label: '61-90 zile', min: 61, max: 90, colorClass: 'bg-orange-500', bgClass: 'bg-orange-100' },
   { label: '91-120 zile', min: 91, max: 120, colorClass: 'bg-red-400', bgClass: 'bg-red-100' },
-  { label: '120+ zile', min: 121, max: Infinity, colorClass: 'bg-red-600', bgClass: 'bg-red-100' },
+  {
+    label: '121+ zile',
+    min: 121,
+    max: Number.POSITIVE_INFINITY,
+    colorClass: 'bg-red-600',
+    bgClass: 'bg-red-100',
+  },
 ];
 
-function calculateDaysInStock(createdAt: string | null): number {
-  if (!createdAt) return 0;
-  const created = new Date(createdAt);
-  if (Number.isNaN(created.getTime())) return 0;
-  const diff = Date.now() - created.getTime();
-  if (diff < 0) return 0;
-  return Math.floor(diff / (1000 * 60 * 60 * 24));
+function daysInStock(invoiceDate: string): number {
+  const parsed = parseISO(invoiceDate);
+  if (Number.isNaN(parsed.getTime())) return 0;
+  const days = differenceInCalendarDays(new Date(), parsed);
+  return days < 0 ? 0 : days;
 }
 
 export function InventoryAgeCard() {
-  const { cars, isLoading } = useCars({
-    status: ['available', 'reserved', 'in_transit', 'in_compliance'],
+  const { dealershipId } = useAuth();
+
+  const {
+    data: rows = [],
+    isLoading,
+    isError,
+  } = useQuery({
+    queryKey: ['inventory-age', dealershipId],
+    queryFn: async () => {
+      if (!dealershipId) return [];
+      // Lean projection: only invoice_date is needed for age bucketing.
+      // Filtering null invoice_date here keeps the metric consistent with
+      // CarsIndex (`ageRange` filter excludes them) and avoids skewing 0-30.
+      const { data, error } = await supabase
+        .from('cars')
+        .select('id, invoice_date')
+        .eq('dealership_id', dealershipId)
+        .is('deleted_at', null)
+        .in('status', STOCK_STATUSES as unknown as string[])
+        .not('invoice_date', 'is', null);
+      if (error) throw error;
+      return (data ?? []) as { id: string; invoice_date: string }[];
+    },
+    enabled: !!dealershipId,
+    staleTime: 5 * 60 * 1000,
+    placeholderData: keepPreviousData,
   });
 
   const stats = useMemo(() => {
-    if (!cars.length) return null;
-
-    const distribution = AGE_RANGES.map((range) => ({
-      ...range,
-      count: 0,
-    }));
-
+    if (!rows.length) return null;
+    const counts = AGE_RANGES.map(() => 0);
     let oldStockCount = 0;
-
-    cars.forEach((car) => {
-      const days = calculateDaysInStock(car.invoice_date);
-
-      // Count cars older than 90 days
-      if (days > 90) oldStockCount++;
-
-      // Find the matching range
-      for (const range of distribution) {
-        if (days >= range.min && days <= range.max) {
-          range.count++;
-          break;
-        }
-      }
-    });
-
-    const total = cars.length;
-    const oldStockPercentage = Math.round((oldStockCount / total) * 100);
-
+    for (const car of rows) {
+      const days = daysInStock(car.invoice_date);
+      if (days > OLD_STOCK_THRESHOLD_DAYS) oldStockCount++;
+      const idx = AGE_RANGES.findIndex((r) => days >= r.min && days <= r.max);
+      if (idx !== -1) counts[idx]++;
+    }
+    const total = rows.length;
+    const distribution = AGE_RANGES.map((range, i) => ({ ...range, count: counts[i] }));
     return {
       distribution,
       total,
       oldStockCount,
-      oldStockPercentage,
+      oldStockPercentage: Math.round((oldStockCount / total) * 100),
     };
-  }, [cars]);
+  }, [rows]);
 
   if (isLoading) {
     return (
@@ -87,7 +105,21 @@ export function InventoryAgeCard() {
     );
   }
 
-  if (!stats || stats.total === 0) {
+  if (isError) {
+    return (
+      <Card className="h-full flex flex-col">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-sm">
+            <Clock className="h-4 w-4 text-[#FF4500]" />
+            Distribuție Vechime Stoc
+          </CardTitle>
+          <CardDescription>Nu s-au putut încărca datele de inventar</CardDescription>
+        </CardHeader>
+      </Card>
+    );
+  }
+
+  if (!stats) {
     return (
       <Card className="h-full flex flex-col">
         <CardHeader>
@@ -122,6 +154,11 @@ export function InventoryAgeCard() {
                 </span>
               </div>
               <div
+                role="progressbar"
+                aria-label={`${range.label}: ${range.count} mașini, ${percentage}%`}
+                aria-valuenow={percentage}
+                aria-valuemin={0}
+                aria-valuemax={100}
                 className={cn(
                   'h-2 rounded-full overflow-hidden',
                   percentage > 0 ? range.bgClass : 'bg-muted'
@@ -140,7 +177,7 @@ export function InventoryAgeCard() {
           <div className="mt-4 flex items-start gap-2 rounded-md bg-destructive/10 p-3 text-sm">
             <AlertTriangle className="h-4 w-4 text-destructive mt-0.5 flex-shrink-0" />
             <span>
-              <strong>{stats.oldStockCount} mașini</strong> peste 90 zile (
+              <strong>{stats.oldStockCount} mașini</strong> peste {OLD_STOCK_THRESHOLD_DAYS} zile (
               {stats.oldStockPercentage}% din inventar)
             </span>
           </div>
