@@ -33,8 +33,7 @@ const CarsIndex = lazy(() => import('./pages/cars/CarsIndex'));
 const CompareIndex = lazy(() => import('./pages/compare/CompareIndex'));
 const DocumentDetailPage = lazy(() => import('./pages/contracts/DocumentDetailPage'));
 const DocumentsGeneratorPage = lazy(() => import('./pages/contracts/DocumentsGeneratorPage'));
-const DocumentsLayout = lazy(() => import('./pages/contracts/DocumentsLayout'));
-const DocumentsListPage = lazy(() => import('./pages/contracts/DocumentsListPage'));
+const DocumentsIndex = lazy(() => import('./pages/contracts/DocumentsIndex'));
 const CustomerDetailsPage = lazy(() => import('./pages/customers/CustomerDetailsPage'));
 const CustomerEditPage = lazy(() => import('./pages/customers/CustomerEditPage'));
 const CustomerFormPage = lazy(() => import('./pages/customers/CustomerFormPage'));
@@ -226,11 +225,12 @@ const App = () => (
                           }
                         />
                         <Route path="/test-drive" element={<TestDrivesIndex />} />
-                        <Route path="/documente" element={<DocumentsLayout />}>
-                          <Route index element={<Navigate to="/documente/lista" replace />} />
-                          <Route path="lista" element={<DocumentsListPage />} />
-                          <Route path="generator" element={<DocumentsGeneratorPage />} />
-                        </Route>
+                        <Route path="/documente" element={<DocumentsIndex />} />
+                        <Route
+                          path="/documente/lista"
+                          element={<Navigate to="/documente" replace />}
+                        />
+                        <Route path="/documente/generator" element={<DocumentsGeneratorPage />} />
                         <Route
                           path="/documente/:id"
                           element={

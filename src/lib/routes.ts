@@ -61,7 +61,7 @@ export const ROUTES = {
 
   // Documents
   documente: '/documente',
-  documenteLista: '/documente/lista',
+  documenteLista: '/documente',
   documenteGenerator: '/documente/generator',
   documenteDetail: (id: string) => `/documente/${id}` as const,
 

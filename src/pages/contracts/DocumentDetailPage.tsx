@@ -209,7 +209,7 @@ const DocumentDetailPage = () => {
     if (!contract) return;
     try {
       await deleteContract.mutateAsync(contract.id);
-      navigate('/documente/lista');
+      navigate('/documente');
     } catch {
       // Error handled by mutation
     }
@@ -217,7 +217,7 @@ const DocumentDetailPage = () => {
 
   const handleDuplicate = () => {
     if (!contract) return;
-    navigate('/documente/lista', {
+    navigate('/documente', {
       state: {
         duplicateFrom: {
           document_type: contract.document_type,
@@ -434,7 +434,7 @@ const DocumentDetailPage = () => {
                     size="sm"
                     variant="outline"
                     onClick={() => {
-                      navigate('/documente/lista', {
+                      navigate('/documente', {
                         state: {
                           duplicateFrom: {
                             document_type: nextDoc.type,
@@ -511,11 +511,11 @@ const DocumentDetailPage = () => {
       <DetailPageLayout
         isLoading={isLoading}
         entityExists={!error && !!contract}
-        notFoundRedirect="/documente/lista"
+        notFoundRedirect="/documente"
         notFoundMessage="Documentul nu a fost găsit."
         header={
           <DetailPageHeader
-            backTo="/documente/lista"
+            backTo="/documente"
             backLabel="Înapoi la documente"
             identity={headerIdentity}
             status={contract?.status ?? 'draft'}
