@@ -1,8 +1,8 @@
+import { ArrowDown, Hash, Loader2, Megaphone, MessageSquare } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowDown, Loader2, Megaphone, Hash, MessageSquare } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useAuth } from '@/hooks/useAuth';
 import { useMessages } from '@/hooks/messages';
+import { useAuth } from '@/hooks/useAuth';
 import type { TeamMemberContact } from '@/hooks/useChannels';
 import { useTyping } from '@/hooks/useTyping';
 import { MessageBubble } from './MessageBubble';
@@ -122,11 +122,16 @@ export const ChatPanel = ({
     }
   }, [isNearBottom, messages.length]);
 
-  // Mark as read only when user is near bottom (viewing latest messages)
+  // Mark as read only when user is near bottom (viewing latest messages).
+  // Debounced — bursts of N incoming messages used to fire N RPC calls; the
+  // 750ms tail collapses them into one mark_channel_read after the burst
+  // settles. Channel switches still fire immediately via the cleanup path.
   useEffect(() => {
-    if (messages.length > 0 && isNearBottom()) {
+    if (messages.length === 0 || !isNearBottom()) return;
+    const timer = setTimeout(() => {
       markAsRead();
-    }
+    }, 750);
+    return () => clearTimeout(timer);
   }, [channelId, messages.length, markAsRead, isNearBottom]);
 
   // Handle delete
