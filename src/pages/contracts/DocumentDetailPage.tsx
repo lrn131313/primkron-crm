@@ -51,12 +51,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useContractClauses } from '@/hooks/useContractClauses';
+import { useContractDetailsStats } from '@/hooks/useContractDetailsStats';
 import { useContractNotes } from '@/hooks/useContractNotes';
 import {
   CONTRACT_STATUSES,
   type ContractStatus,
-  type ContractType,
-  getContractTypeInfo,
   useContract,
   useContractSnapshot,
   useContracts,
@@ -66,16 +65,6 @@ import {
 import { useServerPdfGenerate, useServerPdfPreview } from '@/hooks/useServerPdf';
 import { supabase } from '@/integrations/supabase/client';
 import { cn, safeFormatDate } from '@/lib/utils';
-
-// --- Sequence map for "Generate Next Document" ---
-const NEXT_DOCUMENT_MAP: Partial<Record<ContractType, { type: ContractType; label: string }>> = {
-  oferta: { type: 'cvcs', label: 'Contract Vânzare-Cumpărare' },
-  cvcs: { type: 'pvr', label: 'Proces Verbal Predare-Primire' },
-  cvc_cadru: { type: 'pvr', label: 'Proces Verbal Predare-Primire' },
-  pvr: { type: 'ditl_inreg', label: 'Luare în Evidență DITL' },
-  ditl_inreg: { type: 'ditl_scot', label: 'Scoatere din Evidență Fiscală' },
-  test_drive: { type: 'oferta', label: 'Ofertă Auto Rulat' },
-};
 
 // --- Valid tabs ---
 const VALID_TABS = ['info', 'note', 'activitate', 'documente', 'clauze'];
@@ -223,20 +212,10 @@ const DocumentDetailPage = () => {
     toast.info('Completează formularul pentru documentul duplicat');
   };
 
-  // Derived data (computed only when contract exists)
-  const typeInfo = contract ? getContractTypeInfo(contract.document_type) : null;
-  const canGeneratePdf = contract
-    ? ['cvcs', 'cvc_cadru', 'oferta', 'pvr'].includes(contract.document_type)
-    : false;
-  const hasPdf = !!contract?.pdf_url;
-  const nextDoc = contract ? NEXT_DOCUMENT_MAP[contract.document_type] : undefined;
+  // Derived stats — extracted to pure hook (Slice 6)
+  const { typeInfo, canGeneratePdf, hasPdf, nextDoc, daysSinceCreation, showFinancial } =
+    useContractDetailsStats(contract);
   const filteredRelated = contract ? relatedDocs.filter((d) => d.id !== contract.id) : [];
-  const daysSinceCreation = contract?.created_at
-    ? Math.floor((Date.now() - new Date(contract.created_at).getTime()) / (1000 * 60 * 60 * 24))
-    : 0;
-  const showFinancial = contract
-    ? ['cvcs', 'cvc_cadru', 'oferta'].includes(contract.document_type)
-    : false;
 
   const getCustomerName = () => {
     if (!contract?.customer) return '—';
