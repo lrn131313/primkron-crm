@@ -1,0 +1,350 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { useAuth } from '@/hooks/useAuth';
+import {
+  type ContractStatus,
+  type CreateContractInput,
+  type UpdateContractInput,
+  getContractStatusInfo,
+  getContractTypeInfo,
+} from '@/hooks/useContracts';
+import { supabase } from '@/integrations/supabase/client';
+import type { Json } from '@/integrations/supabase/types';
+import { logActivity } from '@/lib/activityLogger';
+import { queryKeys } from '@/lib/queryKeys';
+
+const generateContractNumber = (type: string): string => {
+  const prefixes: Record<string, string> = {
+    cvcs: 'CVC',
+    test_drive: 'TD',
+    cvc_cadru: 'CC',
+    oferta: 'OFR',
+    anexa_spec: 'ANX',
+    ditl_inreg: 'DIN',
+    ditl_scot: 'DSC',
+    atestare: 'ATF',
+    pvr: 'PVR',
+  };
+  const prefix = prefixes[type] || 'DOC';
+  const year = new Date().getFullYear();
+  const seq = Date.now().toString().slice(-6);
+  return `${prefix}-${year}-${seq}`;
+};
+
+// ───────────────────────────── CREATE ─────────────────────────────
+
+export const useCreateContract = () => {
+  const queryClient = useQueryClient();
+  const { profile, user } = useAuth();
+
+  return useMutation({
+    mutationFn: async (input: CreateContractInput) => {
+      if (!profile?.dealership_id) throw new Error('Nu ești autentificat');
+
+      const typeInfo = getContractTypeInfo(input.document_type);
+
+      if (typeInfo.requiresCustomer && !input.customer_id) {
+        throw new Error('Clientul este obligatoriu pentru acest tip de document');
+      }
+      if (typeInfo.requiresCar && !input.car_id) {
+        throw new Error('Mașina este obligatorie pentru acest tip de document');
+      }
+      if (!input.customer_id) {
+        throw new Error('Clientul este obligatoriu');
+      }
+
+      const contractNumber = generateContractNumber(input.document_type);
+
+      const { data, error } = await supabase
+        .from('contracts')
+        .insert({
+          dealership_id: profile.dealership_id,
+          created_by: user?.id || null,
+          contract_number: contractNumber,
+          document_type: input.document_type,
+          customer_id: input.customer_id,
+          car_id: input.car_id || null,
+          sale_price: input.sale_price || 0,
+          down_payment: input.down_payment || null,
+          payment_method: input.payment_method || null,
+          signed_date: input.signed_date ? input.signed_date.split('T')[0] : null,
+          notes: input.notes || null,
+          customer_feedback: input.customer_feedback || null,
+          test_drive_date: input.test_drive_date || null,
+          test_drive_route: input.test_drive_route || null,
+          test_drive_duration: input.test_drive_duration || null,
+          test_drive_km_start: input.test_drive_km_start || null,
+          test_drive_km_end: input.test_drive_km_end || null,
+          test_drive_interested: input.test_drive_interested ?? null,
+          assigned_agent_id: input.assigned_agent_id || null,
+          contract_data: input.contract_data
+            ? JSON.parse(JSON.stringify(input.contract_data))
+            : null,
+          status: input.status || 'draft',
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: async (data) => {
+      // logActivity FIRST (INV-9), then invalidate
+      const isTestDrive = data.document_type === 'test_drive';
+      if (profile) {
+        await logActivity({
+          actionType: isTestDrive ? 'test_drive_created' : 'contract_created',
+          entityType: isTestDrive ? 'test_drives' : 'contracts',
+          entityId: data.id,
+          customerId: data.customer_id || undefined,
+          carId: data.car_id || undefined,
+          description: isTestDrive
+            ? `Test drive programat: ${data.contract_number}`
+            : `Document creat: ${data.contract_number}`,
+        });
+      }
+      queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
+      if (isTestDrive) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
+      }
+      queryClient.invalidateQueries({ queryKey: queryKeys.documentActivityLog(data.id) });
+      if (data.customer_id) {
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.customerActivityLog(data.customer_id),
+        });
+      }
+      if (data.car_id) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(data.car_id) });
+      }
+      toast.success(isTestDrive ? 'Test drive programat cu succes' : 'Document creat cu succes');
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || 'Eroare la crearea documentului');
+    },
+  });
+};
+
+// ───────────────────────────── UPDATE ─────────────────────────────
+
+export const useUpdateContract = () => {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async (input: UpdateContractInput) => {
+      const { id, contract_data, signed_date, ...restData } = input;
+
+      const updatePayload: Record<string, unknown> = { ...restData };
+
+      if (signed_date !== undefined) {
+        updatePayload.signed_date = signed_date ? signed_date.split('T')[0] : null;
+      }
+      if (contract_data !== undefined) {
+        updatePayload.contract_data = contract_data
+          ? JSON.parse(JSON.stringify(contract_data))
+          : null;
+      }
+
+      // Capture original for rollback + reverse cascade
+      const { data: prevContract } = await supabase
+        .from('contracts')
+        .select('status, signed_date, document_type, car_id, customer_id, dealership_id')
+        .eq('id', id)
+        .single();
+
+      const { data, error } = await supabase
+        .from('contracts')
+        .update(updatePayload)
+        .eq('id', id)
+        .select(
+          '*, customer:customers!contracts_customer_id_fkey(first_name, last_name, company_name, customer_type)'
+        )
+        .single();
+
+      if (error) throw error;
+
+      // Snapshot customer data on signing (non-blocking)
+      if (input.status === 'signed' && data.customer_id && data.dealership_id) {
+        try {
+          const { data: customerSnapshot } = await supabase
+            .from('customers')
+            .select('*')
+            .eq('id', data.customer_id)
+            .single();
+
+          if (customerSnapshot) {
+            await supabase.from('contract_party_snapshots').insert({
+              contract_id: data.id,
+              customer_id: data.customer_id,
+              dealership_id: data.dealership_id,
+              snapshot_data: customerSnapshot as unknown as Json,
+            });
+          }
+        } catch (snapshotError) {
+          console.error('Failed to create contract party snapshot:', snapshotError);
+        }
+      }
+
+      // Forward cascade: signed sales contract → mark car sold
+      const SALES_CONTRACT_TYPES = ['cvcs', 'cvc_cadru'];
+      const isSalesContract = SALES_CONTRACT_TYPES.includes(data.document_type);
+
+      if (input.status === 'signed' && isSalesContract && data.car_id && data.customer_id) {
+        const { error: cascadeError } = await supabase.rpc('apply_sold_car_cascade', {
+          p_car_id: data.car_id,
+          p_customer_id: data.customer_id,
+          p_dealership_id: data.dealership_id,
+        });
+
+        if (cascadeError) {
+          await supabase
+            .from('contracts')
+            .update({
+              status: prevContract?.status ?? 'generated',
+              signed_date: prevContract?.signed_date ?? null,
+            })
+            .eq('id', id);
+          throw new Error(`Semnarea contractului a eșuat: ${cascadeError.message}`);
+        }
+      }
+
+      // Reverse cascade: signed sales contract reverted
+      const wasSignedSalesContract =
+        prevContract?.status === 'signed' &&
+        SALES_CONTRACT_TYPES.includes(prevContract?.document_type);
+      const isNoLongerSigned = input.status && input.status !== 'signed';
+
+      if (wasSignedSalesContract && isNoLongerSigned && prevContract.car_id) {
+        try {
+          await supabase.rpc('revert_sold_car_cascade', {
+            p_car_id: prevContract.car_id,
+            p_dealership_id: prevContract.dealership_id,
+          });
+          await supabase.from('cars').update({ status: 'available' }).eq('id', prevContract.car_id);
+        } catch (reverseError) {
+          console.error('Reverse cascade failed:', reverseError);
+        }
+      }
+
+      return data;
+    },
+    onSuccess: async (data, variables) => {
+      // logActivity FIRST (INV-9 ordering), then invalidate
+      const isSigned = variables.status === 'signed';
+      if (profile) {
+        const statusLabel = variables.status ? getContractStatusInfo(variables.status).label : null;
+        await logActivity({
+          actionType: isSigned ? 'contract_signed' : 'contract_updated',
+          entityType: 'contracts',
+          entityId: data.id,
+          customerId: data.customer_id || undefined,
+          carId: data.car_id || undefined,
+          description: isSigned
+            ? `Contract semnat: ${data.contract_number}`
+            : statusLabel
+              ? `Document actualizat: ${statusLabel}`
+              : `Document actualizat: ${data.contract_number}`,
+        });
+      }
+
+      queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
+      queryClient.invalidateQueries({ queryKey: queryKeys.contract(data.id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.contractSnapshot(data.id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cars });
+      queryClient.invalidateQueries({ queryKey: queryKeys.reportContracts() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.reportCars() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customers });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
+      if (data.document_type === 'test_drive') {
+        queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
+      }
+      queryClient.invalidateQueries({ queryKey: queryKeys.documentActivityLog(data.id) });
+      if (data.customer_id) {
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.customerActivityLog(data.customer_id),
+        });
+      }
+      if (data.car_id) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(data.car_id) });
+      }
+
+      if (variables.status) {
+        const statusLabel = getContractStatusInfo(variables.status as ContractStatus).label;
+        toast.success('Status actualizat', { description: statusLabel });
+      } else {
+        toast.success('Document actualizat cu succes');
+      }
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || 'Eroare la actualizare');
+    },
+  });
+};
+
+// ───────────────────────────── DELETE ─────────────────────────────
+
+export const useDeleteContract = () => {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { data: contractData } = await supabase
+        .from('contracts')
+        .select('contract_number, customer_id, car_id, document_type')
+        .eq('id', id)
+        .single();
+
+      const { error } = await supabase
+        .from('contracts')
+        .update({ deleted_at: new Date().toISOString() })
+        .eq('id', id);
+
+      if (error) throw error;
+      return {
+        id,
+        contractNumber: contractData?.contract_number,
+        customerId: contractData?.customer_id,
+        carId: contractData?.car_id,
+        documentType: contractData?.document_type,
+      };
+    },
+    onSuccess: async (result) => {
+      const isTestDrive = result?.documentType === 'test_drive';
+
+      if (profile && result) {
+        await logActivity({
+          actionType: isTestDrive ? 'test_drive_deleted' : 'contract_deleted',
+          entityType: isTestDrive ? 'test_drives' : 'contracts',
+          entityId: result.id,
+          customerId: result.customerId || undefined,
+          carId: result.carId || undefined,
+          description: isTestDrive
+            ? `Test drive șters: ${result.contractNumber || ''}`
+            : `Document șters: ${result.contractNumber || ''}`,
+        });
+      }
+
+      queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
+      queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
+      queryClient.invalidateQueries({ queryKey: queryKeys.upcomingTestDrives() });
+      if (result?.customerId) {
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.customerActivityLog(result.customerId),
+        });
+      }
+      if (result?.carId) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(result.carId) });
+      }
+
+      toast.success(isTestDrive ? 'Test drive șters' : 'Document șters');
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || 'Eroare la ștergere');
+    },
+  });
+};
