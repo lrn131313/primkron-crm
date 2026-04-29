@@ -117,6 +117,7 @@ export function TaskInfoDetailTab({ task, isOverdue }: TaskInfoDetailTabProps) {
     contact: 'Contact',
     documentation: 'Documentație',
     delivery: 'Livrare',
+    offer: 'Ofertare',
     other: 'Altele',
   };
   const customer = task.customer;

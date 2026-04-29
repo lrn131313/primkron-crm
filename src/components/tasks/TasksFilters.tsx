@@ -233,24 +233,24 @@ export function TasksFilters({
   const [priorityOpen, setPriorityOpen] = useState(false);
   const [agentOpen, setAgentOpen] = useState(false);
 
-  // Keep a ref to the latest filters to avoid stale closures in debounce
+  // Keep a ref to the latest filters to avoid stale closures.
   const filtersRef = useRef(filters);
   useEffect(() => {
     filtersRef.current = filters;
   }, [filters]);
 
-  // Sync local search if parent clears/changes filters externally
+  // Sync local search if parent clears/changes filters externally.
   useEffect(() => {
     setSearchValue(filters.search || '');
   }, [filters.search]);
 
+  // Push the search term up immediately. useTasksPaginated debounces it once
+  // (300ms) before issuing the network request — debouncing here too would
+  // make every keystroke wait ~600ms before firing.
   useEffect(() => {
-    const timeoutId = setTimeout(() => {
-      if (searchValue !== filtersRef.current.search) {
-        onFiltersChange({ ...filtersRef.current, search: searchValue || undefined });
-      }
-    }, 300);
-    return () => clearTimeout(timeoutId);
+    if (searchValue !== filtersRef.current.search) {
+      onFiltersChange({ ...filtersRef.current, search: searchValue || undefined });
+    }
   }, [searchValue, onFiltersChange]);
 
   const hasDateFilter = !!(filters.dueDateFrom || filters.dueDateTo);

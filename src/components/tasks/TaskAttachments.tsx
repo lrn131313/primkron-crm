@@ -13,6 +13,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -91,7 +92,10 @@ export function TaskAttachments({ taskId }: TaskAttachmentsProps) {
     (files: FileList | null) => {
       if (!files) return;
       Array.from(files).forEach((file) => {
-        if (file.size > MAX_FILE_SIZE) return;
+        if (file.size > MAX_FILE_SIZE) {
+          toast.error(`${file.name}: depășește limita de 10MB.`);
+          return;
+        }
         uploadAttachment.mutate(file);
       });
     },
@@ -145,7 +149,10 @@ export function TaskAttachments({ taskId }: TaskAttachmentsProps) {
       if (files.length > 0) {
         e.preventDefault();
         files.forEach((file) => {
-          if (file.size > MAX_FILE_SIZE) return;
+          if (file.size > MAX_FILE_SIZE) {
+            toast.error(`${file.name || 'fișierul'}: depășește limita de 10MB.`);
+            return;
+          }
           uploadAttachment.mutate(file);
         });
       }

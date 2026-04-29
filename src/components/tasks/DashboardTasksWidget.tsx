@@ -54,60 +54,43 @@ export function DashboardTasksWidget() {
     queryFn: async () => {
       if (!profile?.dealership_id) return { overdue: [], today: [] };
 
-      const baseSelect = `
-        id, title, priority, due_date, status,
-        assigned_profile:profiles!tasks_assigned_to_fkey(id, full_name, avatar_url)
-      `;
+      const isAgent = role === 'agent' && !!profile.id;
+      // Agents need a `!inner` join filtered by their user_id so the row is
+      // dropped if they aren't an assignee. Everyone else uses the lean
+      // select. PostgREST type-parses select literals — keep them inline,
+      // single-line, so the generated types stay accurate.
+      const baseSelect =
+        'id, title, priority, due_date, status, assigned_profile:profiles!tasks_assigned_to_fkey(id, full_name, avatar_url)';
+      const agentSelect = `${baseSelect}, task_assignees!inner(user_id)`;
 
-      // Fetch overdue tasks (due_date < today start, not completed/cancelled)
-      let overdueQuery = supabase
-        .from('tasks')
-        .select(baseSelect)
-        .eq('dealership_id', profile.dealership_id)
-        .not('status', 'in', '("completed","cancelled")')
-        .lt('due_date', todayStart)
-        .order('due_date', { ascending: true })
-        .limit(MAX_ITEMS + 1);
-
-      // Fetch today's tasks (due_date between today start and today end, not completed/cancelled)
-      let todayQuery = supabase
-        .from('tasks')
-        .select(baseSelect)
-        .eq('dealership_id', profile.dealership_id)
-        .not('status', 'in', '("completed","cancelled")')
-        .gte('due_date', todayStart)
-        .lte('due_date', todayEnd)
-        .order('due_date', { ascending: true })
-        .limit(MAX_ITEMS + 1);
-
-      // Agents see only their own tasks
-      if (role === 'agent' && profile.id) {
-        overdueQuery = supabase
+      const buildAgent = () =>
+        supabase
           .from('tasks')
-          .select(`id, title, priority, due_date, status,
-            assigned_profile:profiles!tasks_assigned_to_fkey(id, full_name, avatar_url),
-            task_assignees!inner(user_id)`)
+          .select(agentSelect)
           .eq('dealership_id', profile.dealership_id)
+          .eq('task_assignees.user_id', profile.id ?? '')
           .not('status', 'in', '("completed","cancelled")')
-          .lt('due_date', todayStart)
-          .eq('task_assignees.user_id', profile.id)
           .order('due_date', { ascending: true })
           .limit(MAX_ITEMS + 1);
-        todayQuery = supabase
+
+      const buildBase = () =>
+        supabase
           .from('tasks')
-          .select(`id, title, priority, due_date, status,
-            assigned_profile:profiles!tasks_assigned_to_fkey(id, full_name, avatar_url),
-            task_assignees!inner(user_id)`)
+          .select(baseSelect)
           .eq('dealership_id', profile.dealership_id)
           .not('status', 'in', '("completed","cancelled")')
-          .gte('due_date', todayStart)
-          .lte('due_date', todayEnd)
-          .eq('task_assignees.user_id', profile.id)
           .order('due_date', { ascending: true })
           .limit(MAX_ITEMS + 1);
-      }
 
-      const [overdueResult, todayResult] = await Promise.all([overdueQuery, todayQuery]);
+      const [overdueResult, todayResult] = isAgent
+        ? await Promise.all([
+            buildAgent().lt('due_date', todayStart),
+            buildAgent().gte('due_date', todayStart).lte('due_date', todayEnd),
+          ])
+        : await Promise.all([
+            buildBase().lt('due_date', todayStart),
+            buildBase().gte('due_date', todayStart).lte('due_date', todayEnd),
+          ]);
 
       if (overdueResult.error) throw overdueResult.error;
       if (todayResult.error) throw todayResult.error;

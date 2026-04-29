@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { formValuesToPayload } from '@/features/task-form/mappers';
 import type { TaskFormValues } from '@/features/task-form/schema';
 import type { TaskFormTabValue } from '@/hooks/useTaskForm';
-import { useTasks } from '@/hooks/useTasks';
+import { useTaskMutations } from '@/hooks/useTaskMutations';
 
 function getTaskFormTabWithFirstError(
   errors: FieldErrors<TaskFormValues>
@@ -42,7 +42,10 @@ export function useTaskFormSubmit({
   syncTabToUrl: (tab: TaskFormTabValue) => void;
 }) {
   const navigate = useNavigate();
-  const { addTask, updateTask } = useTasks({});
+  // Use the mutation hook directly — pulling them through useTasks({}) would
+  // also trigger the full LIST query (and useOwnerIds) just to get
+  // addTask/updateTask, wasted bandwidth on every form mount.
+  const { addTask, updateTask } = useTaskMutations();
 
   const submitTask = useCallback(
     async (data: TaskFormValues) => {
