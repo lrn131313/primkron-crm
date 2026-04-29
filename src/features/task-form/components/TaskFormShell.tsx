@@ -77,13 +77,14 @@ export function TaskFormShell({
 
       <div className="pb-6">
         <div className="max-w-3xl mx-auto">
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              onSubmit();
-            }}
-            className="flex flex-col gap-5"
-          >
+          {/*
+            INV-58: form's onSubmit ONLY preventDefaults — every action button
+            is type="button" with an explicit onClick. Calling onSubmit() from
+            the form's onSubmit handler would auto-submit on Enter inside any
+            input (incl. the agent-search popover), saving the task while the
+            user thought they were just navigating tabs.
+          */}
+          <form onSubmit={(event) => event.preventDefault()} className="flex flex-col gap-5">
             {children}
 
             <div className="flex justify-between">
@@ -105,8 +106,27 @@ export function TaskFormShell({
                   <X className="h-4 w-4 sm:mr-2" />
                   <span className="hidden sm:inline">Anulează</span>
                 </Button>
+                {/* Intermediate Save in edit mode on non-last tabs (matches
+                    CustomerFormShell). Lets the user save without forcing a
+                    walk through every tab on a small edit. */}
+                {isEditMode && !isLastTab && (
+                  <Button
+                    type="button"
+                    variant="default"
+                    size="sm"
+                    onClick={onSubmit}
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <Save className="mr-2 h-4 w-4" />
+                    )}
+                    {isSubmitting ? 'Se salvează...' : 'Salvează'}
+                  </Button>
+                )}
                 {isLastTab ? (
-                  <Button type="submit" size="sm" disabled={isSubmitting}>
+                  <Button type="button" size="sm" onClick={onSubmit} disabled={isSubmitting}>
                     {isSubmitting ? (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     ) : (
