@@ -114,7 +114,7 @@ export function TaskFormSchedulingSection({ form }: TaskFormSchedulingSectionPro
                             : 0
                         }
                       >
-                        <CommandInput placeholder="Caută agent..." />
+                        <CommandInput placeholder="Caută agent..." className="h-8 py-0 text-sm" />
                         <CommandList>
                           <CommandEmpty>Niciun agent găsit.</CommandEmpty>
                           <CommandGroup>
