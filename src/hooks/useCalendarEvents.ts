@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { parseISO } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { queryKeys } from '@/lib/queryKeys';
@@ -79,14 +79,92 @@ export const EVENT_LABELS: Record<CalendarEventType, string> = {
   task: 'Sarcină',
 };
 
-function getCustomerName(
-  customer: {
-    first_name: string | null;
-    last_name: string | null;
-    company_name: string | null;
-    customer_type: string;
-  } | null
-): string {
+/* ── narrow row types for join projections ── */
+
+interface CustomerJoin {
+  first_name: string | null;
+  last_name: string | null;
+  company_name: string | null;
+  customer_type: string;
+}
+
+interface CarJoin {
+  make: string;
+  model: string;
+  stock_number: string | null;
+}
+
+interface ProfileNameJoin {
+  full_name: string | null;
+}
+
+interface TestDriveRow {
+  id: string;
+  test_drive_date: string;
+  status: string;
+  customer: CustomerJoin | null;
+  car: CarJoin | null;
+}
+
+interface TaskAssigneeJoin {
+  user_id: string;
+  profile: ProfileNameJoin | null;
+}
+
+interface TaskRow {
+  id: string;
+  title: string | null;
+  due_date: string;
+  status: string | null;
+  priority: string | null;
+  task_type: string | null;
+  assigned_to: string | null;
+  customer: CustomerJoin | null;
+  car: CarJoin | null;
+  assigned_profile: ProfileNameJoin | null;
+  task_assignees: TaskAssigneeJoin[] | null;
+}
+
+interface ContractRow {
+  id: string;
+  contract_number: string | null;
+  sale_price: number | null;
+  signed_date: string;
+  status: string | null;
+  customer: CustomerJoin | null;
+  car: CarJoin | null;
+}
+
+interface SaleRow {
+  id: string;
+  status: string;
+  estimated_delivery_date: string;
+  customer: CustomerJoin | null;
+  car: CarJoin | null;
+}
+
+interface ServiceOrderRow {
+  id: string;
+  order_number: string;
+  status: string;
+  reception_date: string;
+  estimated_completion: string | null;
+  customer: CustomerJoin | null;
+  car: CarJoin | null;
+}
+
+/* ── helpers ── */
+
+// Error constructor with `cause` option is ES2022; tsc target rejects the
+// 2-arg signature. Tiny wrapper assigns cause defensively so Sentry / error
+// boundary can still trace the underlying PostgrestError.
+function makeError(message: string, cause: unknown): Error {
+  const err = new Error(message);
+  (err as Error & { cause?: unknown }).cause = cause;
+  return err;
+}
+
+function getCustomerName(customer: CustomerJoin | null): string {
   if (!customer) return 'Client necunoscut';
   if (customer.customer_type === 'business' && customer.company_name) {
     return customer.company_name;
@@ -94,14 +172,25 @@ function getCustomerName(
   return [customer.first_name, customer.last_name].filter(Boolean).join(' ') || 'Client necunoscut';
 }
 
-function getCarInfo(
-  car: { make: string; model: string; stock_number: string | null } | null
-): string | undefined {
+function getCarInfo(car: CarJoin | null): string | undefined {
   if (!car) return undefined;
   return car.stock_number
     ? `${car.make} ${car.model} (${car.stock_number})`
     : `${car.make} ${car.model}`;
 }
+
+// DATE columns (signed_date, estimated_delivery_date) parse to local midnight.
+// Bumping to a fixed display time keeps DATE-only events visible on time-grid
+// views. Only safe because both source columns are SQL DATE — TIMESTAMPTZ
+// columns must NOT use this heuristic (would silently rewrite real 00:00 events).
+function dateOnlyToDisplay(iso: string, displayHour: number): Date {
+  const d = parseISO(iso);
+  if (Number.isNaN(d.getTime())) return d;
+  d.setHours(displayHour, 0, 0, 0);
+  return d;
+}
+
+/* ── fetchers (each throws on error; queryFn aggregates with Promise.allSettled) ── */
 
 async function fetchTestDrives(
   dealershipId: string,
@@ -120,13 +209,10 @@ async function fetchTestDrives(
     .lte('test_drive_date', endDate);
   if (userId) query = query.eq('assigned_agent_id', userId);
   const { data, error } = await query;
+  if (error) throw makeError(`fetchTestDrives: ${error.message}`, error);
 
-  if (error) {
-    console.error('Error fetching test drives:', error);
-    return [];
-  }
-
-  return (data || []).map((td: any) => ({
+  const rows = (data ?? []) as unknown as TestDriveRow[];
+  return rows.map((td) => ({
     id: `td-${td.id}`,
     type: 'test_drive' as const,
     title: `Test Drive - ${getCustomerName(td.customer)}`,
@@ -143,35 +229,24 @@ async function fetchTasks(
   endDate: string,
   userId?: string | null
 ): Promise<CalendarEvent[]> {
+  // Single base query; userId branch only swaps the join modifier and adds the
+  // assignee filter. Avoids the 40-line copy-paste in the previous version.
+  const select = userId
+    ? 'id, title, due_date, status, priority, task_type, assigned_to, customer:customers!related_customer_id(first_name, last_name, company_name, customer_type), car:cars!related_car_id(make, model, stock_number), assigned_profile:profiles!tasks_assigned_to_fkey(full_name), task_assignees!inner(user_id, profile:profiles(full_name))'
+    : 'id, title, due_date, status, priority, task_type, assigned_to, customer:customers!related_customer_id(first_name, last_name, company_name, customer_type), car:cars!related_car_id(make, model, stock_number), assigned_profile:profiles!tasks_assigned_to_fkey(full_name), task_assignees(user_id, profile:profiles(full_name))';
   let query = supabase
     .from('tasks')
-    .select(
-      'id, title, due_date, status, priority, task_type, assigned_to, related_customer_id, related_car_id, customer:customers!related_customer_id(first_name, last_name, company_name, customer_type), car:cars!related_car_id(make, model, stock_number), assigned_profile:profiles!tasks_assigned_to_fkey(full_name), task_assignees(user_id, profile:profiles(full_name))'
-    )
+    .select(select)
     .eq('dealership_id', dealershipId)
     .not('due_date', 'is', null)
     .gte('due_date', startDate)
     .lte('due_date', endDate);
-  if (userId) {
-    query = supabase
-      .from('tasks')
-      .select(
-        'id, title, due_date, status, priority, task_type, assigned_to, related_customer_id, related_car_id, customer:customers!related_customer_id(first_name, last_name, company_name, customer_type), car:cars!related_car_id(make, model, stock_number), assigned_profile:profiles!tasks_assigned_to_fkey(full_name), task_assignees!inner(user_id, profile:profiles(full_name))'
-      )
-      .eq('dealership_id', dealershipId)
-      .not('due_date', 'is', null)
-      .gte('due_date', startDate)
-      .lte('due_date', endDate)
-      .eq('task_assignees.user_id', userId);
-  }
+  if (userId) query = query.eq('task_assignees.user_id', userId);
   const { data, error } = await query;
+  if (error) throw makeError(`fetchTasks: ${error.message}`, error);
 
-  if (error) {
-    console.error('Error fetching tasks:', error);
-    return [];
-  }
-
-  return (data || []).map((t: any) => ({
+  const rows = (data ?? []) as unknown as TaskRow[];
+  return rows.map((t) => ({
     id: `task-${t.id}`,
     type: 'task' as const,
     taskSubType: (t.task_type || 'other') as TaskSubType,
@@ -179,7 +254,7 @@ async function fetchTasks(
     date: parseISO(t.due_date),
     customerName: t.customer ? getCustomerName(t.customer) : undefined,
     carInfo: getCarInfo(t.car),
-    priority: t.priority,
+    priority: t.priority ?? undefined,
     assignedTo:
       t.task_assignees?.[0]?.profile?.full_name || t.assigned_profile?.full_name || undefined,
     actionUrl: `/sarcini/${t.id}`,
@@ -205,21 +280,14 @@ async function fetchSales(
     .lte('signed_date', endDate);
   if (userId) query = query.eq('assigned_agent_id', userId);
   const { data, error } = await query;
+  if (error) throw makeError(`fetchSales: ${error.message}`, error);
 
-  if (error) {
-    console.error('Error fetching sales:', error);
-    return [];
-  }
-
-  return (data || []).map((s: any) => ({
+  const rows = (data ?? []) as unknown as ContractRow[];
+  return rows.map((s) => ({
     id: `sale-${s.id}`,
     type: 'sale' as const,
     title: `Vânzare ${s.contract_number || ''} - ${getCustomerName(s.customer)}`.trim(),
-    date: (() => {
-      const d = parseISO(s.signed_date);
-      if (d.getHours() === 0 && d.getMinutes() === 0) d.setHours(12, 0, 0, 0);
-      return d;
-    })(),
+    date: dateOnlyToDisplay(s.signed_date, 12),
     customerName: getCustomerName(s.customer),
     carInfo: getCarInfo(s.car),
     actionUrl: '/documente',
@@ -235,7 +303,7 @@ async function fetchDeliveries(
   let query = supabase
     .from('sales')
     .select(
-      'id, status, estimated_delivery_date, customer:customers!customer_id(first_name, last_name, company_name, customer_type), car:cars!car_id(make, model, stock_number), agent:profiles!fk_sale_agent(id)'
+      'id, status, estimated_delivery_date, customer:customers!customer_id(first_name, last_name, company_name, customer_type), car:cars!car_id(make, model, stock_number)'
     )
     .eq('dealership_id', dealershipId)
     .is('deleted_at', null)
@@ -246,25 +314,18 @@ async function fetchDeliveries(
     .lte('estimated_delivery_date', endDate);
   if (userId) query = query.eq('agent_id', userId);
   const { data, error } = await query;
+  if (error) throw makeError(`fetchDeliveries: ${error.message}`, error);
 
-  if (error) {
-    console.error('Error fetching deliveries:', error);
-    return [];
-  }
-
-  return (data || []).map((d: any) => {
+  const rows = (data ?? []) as unknown as SaleRow[];
+  return rows.map((d) => {
     const customerName = getCustomerName(d.customer);
     const carInfo = getCarInfo(d.car);
-    const carLabel = carInfo ? ` - ${d.car?.make} ${d.car?.model}` : '';
+    const carLabel = carInfo && d.car ? ` - ${d.car.make} ${d.car.model}` : '';
     return {
       id: `delivery-${d.id}`,
       type: 'sale' as const,
       title: `Livrare: ${customerName}${carLabel}`,
-      date: (() => {
-        const dt = parseISO(d.estimated_delivery_date);
-        if (dt.getHours() === 0 && dt.getMinutes() === 0) dt.setHours(10, 0, 0, 0);
-        return dt;
-      })(),
+      date: dateOnlyToDisplay(d.estimated_delivery_date, 10),
       customerName,
       carInfo,
       status: d.status,
@@ -291,13 +352,10 @@ async function fetchServiceOrders(
     .lte('reception_date', endDate);
   if (userId) query = query.eq('mechanic_id', userId);
   const { data, error } = await query;
+  if (error) throw makeError(`fetchServiceOrders: ${error.message}`, error);
 
-  if (error) {
-    console.error('Error fetching service orders:', error);
-    return [];
-  }
-
-  return (data || []).map((so: any) => ({
+  const rows = (data ?? []) as unknown as ServiceOrderRow[];
+  return rows.map((so) => ({
     id: `svc-${so.id}`,
     type: 'service' as const,
     title: `Service ${so.order_number || ''} - ${getCustomerName(so.customer)}`.trim(),
@@ -309,22 +367,34 @@ async function fetchServiceOrders(
   }));
 }
 
+/* ── hook ── */
+
+interface UseCalendarEventsOptions {
+  enabled?: boolean;
+}
+
 export function useCalendarEvents(
   dealershipId: string | null,
   startDate: string,
   endDate: string,
-  userId?: string | null
+  userId?: string | null,
+  options?: UseCalendarEventsOptions
 ) {
+  const externalEnabled = options?.enabled ?? true;
+
   const {
     data: events = [],
     isLoading,
+    isError,
     refetch,
   } = useQuery({
-    queryKey: ['calendar-events', dealershipId, startDate, endDate, userId || 'all'],
-    queryFn: async () => {
+    queryKey: [...queryKeys.calendarEvents, dealershipId, startDate, endDate, userId || 'all'],
+    queryFn: async (): Promise<CalendarEvent[]> => {
       if (!dealershipId) return [];
 
-      const [testDrives, tasks, sales, serviceOrders, deliveries] = await Promise.all([
+      // allSettled: a single source failure shouldn't collapse the calendar.
+      // Fetcher errors throw; we collect and surface them via Sentry.
+      const settled = await Promise.allSettled([
         fetchTestDrives(dealershipId, startDate, endDate, userId),
         fetchTasks(dealershipId, startDate, endDate, userId),
         fetchSales(dealershipId, startDate, endDate, userId),
@@ -332,13 +402,36 @@ export function useCalendarEvents(
         fetchDeliveries(dealershipId, startDate, endDate, userId),
       ]);
 
-      return [...testDrives, ...tasks, ...sales, ...serviceOrders, ...deliveries].sort(
-        (a, b) => a.date.getTime() - b.date.getTime()
-      );
+      const errors = settled
+        .filter((r): r is PromiseRejectedResult => r.status === 'rejected')
+        .map((r) => r.reason);
+
+      if (errors.length > 0) {
+        const aggregated = new Error(
+          `Calendar partial failure (${errors.length}/${settled.length} sources): ${errors
+            .map((e: unknown) => (e instanceof Error ? e.message : String(e)))
+            .join(' | ')}`
+        );
+        if (typeof window !== 'undefined' && window.Sentry?.captureException) {
+          window.Sentry.captureException(aggregated, {
+            extra: { dealershipId, startDate, endDate, userId, errors },
+          });
+        } else {
+          console.error(aggregated.message);
+        }
+        // If EVERY source failed, surface as query error (parent shows error UI).
+        if (errors.length === settled.length) throw aggregated;
+      }
+
+      const fulfilled = settled
+        .filter((r): r is PromiseFulfilledResult<CalendarEvent[]> => r.status === 'fulfilled')
+        .flatMap((r) => r.value);
+
+      return fulfilled.sort((a, b) => a.date.getTime() - b.date.getTime());
     },
-    enabled: !!dealershipId,
-    placeholderData: keepPreviousData,
+    enabled: externalEnabled && !!dealershipId && !!startDate && !!endDate,
+    staleTime: 30_000,
   });
 
-  return { events, isLoading, refetch };
+  return { events, isLoading, isError, refetch };
 }

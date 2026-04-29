@@ -2,11 +2,13 @@ import {
   addDays,
   addMonths,
   addWeeks,
+  endOfDay,
   endOfMonth,
   endOfWeek,
   format,
   isValid,
   parseISO,
+  startOfDay,
   startOfMonth,
   startOfWeek,
   subDays,
@@ -29,6 +31,7 @@ import { useCalendarEvents } from '@/hooks/useCalendarEvents';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
 
 const ALL_FILTERS: EventTypeFilter[] = ['test_drive', 'service', 'sale', 'task'];
+const VALID_VIEWS: CalendarViewType[] = ['month', 'week', 'day'];
 
 const LS_KEY_VIEW = 'calendar-view';
 const LS_KEY_FILTERS = 'calendar-filters';
@@ -67,6 +70,12 @@ function loadView(urlView: string | null): CalendarViewType {
   return 'month';
 }
 
+// Returns ISO 8601 UTC strings representing the *local* day boundaries.
+// startOfDay/endOfDay compute based on host TZ; .toISOString() serializes as
+// the equivalent UTC instant. Crucial for TIMESTAMPTZ columns
+// (test_drives.test_drive_date, tasks.due_date, service_orders.reception_date)
+// — sending naked 'yyyy-MM-ddT23:59:59' lets PostgREST parse as UTC, which
+// drifts day boundaries by the local TZ offset (3h in Romania).
 function getDateRange(view: CalendarViewType, date: Date): { startDate: string; endDate: string } {
   let start: Date;
   let end: Date;
@@ -92,8 +101,8 @@ function getDateRange(view: CalendarViewType, date: Date): { startDate: string; 
   }
 
   return {
-    startDate: format(start, 'yyyy-MM-dd'),
-    endDate: `${format(end, 'yyyy-MM-dd')}T23:59:59`,
+    startDate: startOfDay(start).toISOString(),
+    endDate: endOfDay(end).toISOString(),
   };
 }
 
@@ -102,8 +111,6 @@ function parseUrlDate(dateStr: string | null): Date {
   const parsed = parseISO(dateStr);
   return isValid(parsed) ? parsed : new Date();
 }
-
-const VALID_VIEWS: CalendarViewType[] = ['month', 'week', 'day'];
 
 const CalendarTestIndex = () => {
   const { dealershipId, profile, role } = useAuth();
@@ -158,13 +165,20 @@ const CalendarTestIndex = () => {
   );
 
   const agentUserId = useMemo(() => {
-    if (!canFilterAgents) return profile?.id || null;
+    if (!canFilterAgents) return profile?.id ?? null;
     if (selectedAgent === 'all') return null;
-    if (selectedAgent === 'mine') return profile?.id || null;
+    if (selectedAgent === 'mine') return profile?.id ?? null;
     return selectedAgent;
   }, [selectedAgent, profile?.id, canFilterAgents]);
 
-  const { events, isLoading } = useCalendarEvents(dealershipId, startDate, endDate, agentUserId);
+  // Non-admin users MUST wait for profile to load before querying — otherwise
+  // agentUserId === null briefly leaks dealership-wide events to an agent.
+  // Owners / saas_admin and the explicit "all" selection are always allowed.
+  const queryEnabled = canFilterAgents || selectedAgent === 'all' || !!profile?.id;
+
+  const { events, isLoading } = useCalendarEvents(dealershipId, startDate, endDate, agentUserId, {
+    enabled: queryEnabled,
+  });
 
   const filteredEvents = useMemo(
     () =>
