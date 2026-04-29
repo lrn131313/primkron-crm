@@ -270,11 +270,9 @@ export function DocumentIdentityCard({
   return (
     <div className="rounded-xl border border-border bg-card p-5">
       <div className="flex items-center justify-between mb-4 h-8">
-        <h3 className="text-sm font-semibold flex flex-wrap items-center gap-2">
+        <h3 className="text-sm font-semibold flex items-center gap-2">
           <FileText className="h-4 w-4 text-primary" />
           Detalii Document
-          <ContractTypeBadge type={contract.document_type} className="h-6 text-sm" />
-          <ContractStatusBadge status={contract.status} />
         </h3>
         <button
           type="button"

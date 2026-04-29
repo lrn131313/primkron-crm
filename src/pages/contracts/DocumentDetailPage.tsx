@@ -22,7 +22,6 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { DocumentIdentityCard } from '@/components/contracts/DocumentIdentityCard';
-import { ContractTypeBadge } from '@/components/contracts/ContractTypeBadge';
 import {
   ActivityFeed,
   type ActivityFeedEntry,
@@ -316,17 +315,10 @@ const DocumentDetailPage = () => {
   // ── Header identity ──
   const headerIdentity =
     contract && typeInfo ? (
-      <>
-        <h1 className="text-xl font-bold truncate">
-          {typeInfo.label}
-          {contract.customer ? ` — ${getCustomerName()}` : ''}
-        </h1>
-        <ContractTypeBadge
-          type={contract.document_type}
-          showIcon
-          className="h-6 text-sm shrink-0"
-        />
-      </>
+      <h1 className="text-xl font-bold truncate">
+        {typeInfo.label}
+        {contract.customer ? ` — ${getCustomerName()}` : ''}
+      </h1>
     ) : null;
 
   // ── Sidebar sections (INV-1: Info → Note → Activitate → restul) ──
@@ -445,7 +437,6 @@ const DocumentDetailPage = () => {
         },
         {
           id: 'documente',
-          className: 'px-4 pb-4 flex flex-col flex-1 min-h-0 overflow-hidden',
           content: (
             <DocumenteTabContent
               contract={contract}
@@ -635,8 +626,8 @@ function DocumenteTabContent({
   pdfGenerator: ReturnType<typeof useServerPdfGenerate>;
 }) {
   return (
-    <div className="rounded-xl border border-border bg-card p-5 flex-1 flex flex-col min-h-0 overflow-hidden">
-      <div className="shrink-0 flex items-center justify-between mb-4 h-8">
+    <div className="rounded-xl border border-border bg-card p-5">
+      <div className="flex items-center justify-between mb-4 h-8">
         <h3 className="text-sm font-semibold flex items-center gap-2">
           <Eye className="h-4 w-4 text-primary" />
           Document PDF
@@ -688,15 +679,15 @@ function DocumenteTabContent({
           )}
         </div>
       </div>
-      <div className="flex-1 min-h-0">
+      <div>
         {hasPdf ? (
           <iframe
             src={contract.pdf_url!}
-            className="w-full h-full min-h-[500px] rounded-md border"
+            className="w-full min-h-[600px] rounded-md border"
             title={`PDF - ${contract.contract_number}`}
           />
         ) : canGeneratePdf ? (
-          <div className="flex flex-col items-center justify-center h-full min-h-[300px] text-muted-foreground">
+          <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
             <FileOutput className="h-12 w-12 mb-4 opacity-30" />
             <p className="text-sm mb-2">PDF-ul nu a fost generat încă</p>
             <Button
