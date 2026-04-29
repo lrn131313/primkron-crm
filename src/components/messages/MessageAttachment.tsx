@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Download, File, FileText } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -20,28 +20,25 @@ const isImage = (type: string | null): boolean => {
   return type === 'image' || type.startsWith('image/');
 };
 
+const SIGNED_URL_TTL_SECONDS = 3600; // matches createSignedUrl below
+const SIGNED_URL_CACHE_MS = 50 * 60 * 1000; // 50 min — refresh before TTL
+
 export const MessageAttachment = ({ url, type, name, sizeBytes }: MessageAttachmentProps) => {
-  const [signedUrl, setSignedUrl] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const fetchSignedUrl = async () => {
-      try {
-        const { data } = await supabase.storage.from('team-attachments').createSignedUrl(url, 3600);
-        if (!cancelled && data?.signedUrl) {
-          setSignedUrl(data.signedUrl);
-        }
-      } catch {
-        // ignore — attachment may not be accessible
-      }
-    };
-
-    fetchSignedUrl();
-    return () => {
-      cancelled = true;
-    };
-  }, [url]);
+  // Cache signed URL by storage path. Without this, every remount (scroll,
+  // channel switch) regenerated a fresh signed URL — wasting storage API
+  // calls and causing image flicker on slow connections.
+  const { data: signedUrl } = useQuery({
+    queryKey: ['team-attachment-signed-url', url],
+    queryFn: async () => {
+      const { data } = await supabase.storage
+        .from('team-attachments')
+        .createSignedUrl(url, SIGNED_URL_TTL_SECONDS);
+      return data?.signedUrl ?? null;
+    },
+    enabled: !!url,
+    staleTime: SIGNED_URL_CACHE_MS,
+    gcTime: SIGNED_URL_CACHE_MS,
+  });
 
   if (isImage(type)) {
     if (!signedUrl) return null;
