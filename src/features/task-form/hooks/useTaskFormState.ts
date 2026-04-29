@@ -15,12 +15,14 @@ import { supabase } from '@/integrations/supabase/client';
 
 /**
  * Form-state hook: owns the RHF instance, the task query (EDIT mode),
- * the hydratedRef guard and the beforeunload protection. This is the
- * "data" slice of useTaskForm — no tabs, no submit logic.
+ * the hydration signature guard and the beforeunload protection. This
+ * is the "data" slice of useTaskForm — no tabs, no submit logic.
  *
- * INV-22: hydrate once per entity. We guard on a searchSignature of
- * template params so user edits aren't wiped when tab-sync writes
- * `?tab=...` to the URL.
+ * INV-22: hydrate once per entity AND per data version. We track a
+ * signature combining `id` + React Query's `dataUpdatedAt` so refetches
+ * (e.g., after a save invalidates `['task-form', id]`) can re-hydrate
+ * the form with fresh server data. `form.formState.isDirty` protects
+ * in-progress edits from being clobbered by a background refetch.
  */
 export function useTaskFormState() {
   const { id } = useParams<{ id: string }>();
@@ -34,6 +36,7 @@ export function useTaskFormState() {
     data: task,
     isLoading: isTaskLoading,
     error: taskError,
+    dataUpdatedAt,
   } = useQuery<TaskFormTask | null, Error>({
     queryKey: ['task-form', id],
     enabled: isEditMode,
@@ -86,30 +89,32 @@ export function useTaskFormState() {
     searchParams.get('customer') || '',
   ].join('|');
 
-  // INV-22: hydrate once per entity. Don't re-fire on every searchParams
-  // tick (tab sync writes `?tab=...`), which would blow away user edits.
-  const hydratedRef = useRef(false);
-  const taskIdRef = useRef<string | undefined>(undefined);
-  const templateSigRef = useRef<string | undefined>(undefined);
+  // INV-22: hydrate per (entity, data version). Edit-mode signature includes
+  // `dataUpdatedAt` so refetches (after invalidation) re-hydrate with fresh
+  // server values. Create-mode includes `profile?.id` so the default
+  // assignee binds once auth resolves. `isDirty` prevents background
+  // refetches from clobbering in-progress user edits.
+  const lastHydratedSigRef = useRef<string | null>(null);
 
   useEffect(() => {
-    // Edit mode: wait for task data
     if (isEditMode && !task) return;
 
-    const currentId = isEditMode ? id : 'new';
-    const templateChanged = templateSigRef.current !== searchSignature;
+    const sig = isEditMode
+      ? `edit:${id}:${dataUpdatedAt}`
+      : `new:${profile?.id || ''}:${searchSignature}`;
 
-    if (hydratedRef.current && currentId === taskIdRef.current && !templateChanged) {
-      return;
-    }
+    if (lastHydratedSigRef.current === sig) return;
 
-    hydratedRef.current = true;
-    taskIdRef.current = currentId;
-    templateSigRef.current = searchSignature;
+    // First hydration always runs. Subsequent re-hydrations skip if the
+    // user has dirty in-flight edits (e.g., background refetch fires
+    // mid-edit) — saved values match server state, so post-save refetch
+    // landing on a still-dirty form is harmless.
+    if (lastHydratedSigRef.current !== null && form.formState.isDirty) return;
 
+    lastHydratedSigRef.current = sig;
     const values = task ? taskToFormValues(task) : emptyTaskFormValues(profile?.id, searchParams);
     form.reset(values);
-  }, [form, id, isEditMode, profile?.id, searchSignature, task, searchParams]);
+  }, [form, id, isEditMode, profile?.id, searchSignature, task, dataUpdatedAt, searchParams]);
 
   // Warn on unload if form is dirty
   useEffect(() => {

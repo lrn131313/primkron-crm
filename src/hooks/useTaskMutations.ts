@@ -77,11 +77,14 @@ export function useTaskMutations() {
     // Detail-page caches use a separate `['task', id]` key (not under the
     // `['tasks']` prefix) — invalidate them explicitly so the detail page
     // reflects the change after a list-side mutation. taskHistory feeds the
-    // detail Activity tab.
+    // detail Activity tab. `['task-form', id]` is the edit-form's own
+    // query — must invalidate or the next form open hydrates with stale
+    // assignees/fields from the previous edit attempt.
     if (taskId) {
       invalidations.push(
         queryClient.invalidateQueries({ queryKey: queryKeys.task(taskId) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.taskHistory(taskId) })
+        queryClient.invalidateQueries({ queryKey: queryKeys.taskHistory(taskId) }),
+        queryClient.invalidateQueries({ queryKey: ['task-form', taskId] })
       );
     }
     await Promise.all(invalidations);
