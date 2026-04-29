@@ -271,10 +271,10 @@ export const useUpdateContract = () => {
         queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(data.car_id) });
       }
 
-      if (variables.status) {
-        const statusLabel = getContractStatusInfo(variables.status as ContractStatus).label;
-        toast.success('Status actualizat', { description: statusLabel });
-      } else {
+      // INV-50: status-change mutation MUST NOT toast — DetailPageHeader (detail)
+      // and DocumentsIndex.handleStatusChange (list) toast on their own. Only
+      // toast for non-status updates (form save).
+      if (!variables.status) {
         toast.success('Document actualizat cu succes');
       }
     },

@@ -95,8 +95,13 @@ export default function DocumentsIndex() {
     setContractToDelete(contract);
   };
 
-  const handleStatusChange = (contract: Contract, status: ContractStatus) => {
-    updateContract.mutate({ id: contract.id, status });
+  const handleStatusChange = async (contract: Contract, status: ContractStatus) => {
+    try {
+      await updateContract.mutateAsync({ id: contract.id, status });
+      toast.success('Status actualizat!');
+    } catch {
+      // mutation onError already toasts the error
+    }
   };
 
   const confirmDelete = async () => {
