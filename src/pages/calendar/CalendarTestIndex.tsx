@@ -218,6 +218,10 @@ const CalendarTestIndex = () => {
     });
   }, []);
 
+  const handleClearFilters = useCallback(() => {
+    setActiveFilters([]);
+  }, []);
+
   return (
     <div className="space-y-5">
       <div>
@@ -234,6 +238,7 @@ const CalendarTestIndex = () => {
         onNavigate={handleNavigate}
         activeFilters={activeFilters}
         onToggleFilter={handleToggleFilter}
+        onClearFilters={handleClearFilters}
         selectedAgent={canFilterAgents ? selectedAgent : 'mine'}
         onAgentChange={setSelectedAgent}
         agents={canFilterAgents ? agents : []}

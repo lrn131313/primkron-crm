@@ -25,25 +25,30 @@ interface CalendarSidebarProps {
   isMobile?: boolean;
 }
 
-const TYPE_ICONS: Record<CalendarEventType, React.ElementType> = {
-  test_drive: Car,
-  service: Wrench,
-  sale: DollarSign,
-  task: CheckSquare,
-};
-
-const ICON_BG: Record<CalendarEventType, string> = {
-  test_drive: 'bg-blue-50 dark:bg-blue-950/50',
-  service: 'bg-orange-50 dark:bg-orange-950/50',
-  sale: 'bg-green-50 dark:bg-green-950/50',
-  task: 'bg-purple-50 dark:bg-purple-950/50',
-};
-
-const ICON_COLOR: Record<CalendarEventType, string> = {
-  test_drive: 'text-blue-500',
-  service: 'text-orange-500',
-  sale: 'text-green-500',
-  task: 'text-purple-500',
+const TYPE_VISUALS: Record<
+  CalendarEventType,
+  { icon: React.ElementType; iconBg: string; iconColor: string }
+> = {
+  test_drive: {
+    icon: Car,
+    iconBg: 'bg-blue-50 dark:bg-blue-950/50',
+    iconColor: 'text-blue-500',
+  },
+  service: {
+    icon: Wrench,
+    iconBg: 'bg-orange-50 dark:bg-orange-950/50',
+    iconColor: 'text-orange-500',
+  },
+  sale: {
+    icon: DollarSign,
+    iconBg: 'bg-green-50 dark:bg-green-950/50',
+    iconColor: 'text-green-500',
+  },
+  task: {
+    icon: CheckSquare,
+    iconBg: 'bg-purple-50 dark:bg-purple-950/50',
+    iconColor: 'text-purple-500',
+  },
 };
 
 function SidebarContent({ events, onAction }: { events: CalendarEvent[]; onAction?: () => void }) {
@@ -56,9 +61,7 @@ function SidebarContent({ events, onAction }: { events: CalendarEvent[]; onActio
       sale: 0,
       task: 0,
     };
-    events.forEach((e) => {
-      counts[e.type] = (counts[e.type] || 0) + 1;
-    });
+    for (const e of events) counts[e.type]++;
     return counts;
   }, [events]);
 
@@ -79,7 +82,8 @@ function SidebarContent({ events, onAction }: { events: CalendarEvent[]; onActio
         </CardHeader>
         <CardContent className="flex flex-col gap-3 px-3 pb-3">
           {(Object.keys(summary) as CalendarEventType[]).map((type) => {
-            const Icon = TYPE_ICONS[type];
+            const visuals = TYPE_VISUALS[type];
+            const Icon = visuals.icon;
             const colors = EVENT_COLORS[type];
             const count = summary[type];
             return (
@@ -87,11 +91,11 @@ function SidebarContent({ events, onAction }: { events: CalendarEvent[]; onActio
                 key={type}
                 className={cn(
                   'flex items-center justify-between px-2.5 py-2 rounded-md',
-                  ICON_BG[type]
+                  visuals.iconBg
                 )}
               >
                 <div className="flex items-center gap-2">
-                  <Icon className={cn('h-3.5 w-3.5', ICON_COLOR[type])} />
+                  <Icon className={cn('h-3.5 w-3.5', visuals.iconColor)} />
                   <span className="text-[13px] font-medium">{EVENT_LABELS[type]}</span>
                 </div>
                 <span className={cn('text-sm font-bold tabular-nums', colors.text)}>{count}</span>
@@ -115,18 +119,28 @@ function SidebarContent({ events, onAction }: { events: CalendarEvent[]; onActio
             ) : (
               upcomingEvents.map((event) => {
                 const colors = EVENT_COLORS[event.type];
-                const Icon = TYPE_ICONS[event.type];
+                const visuals = TYPE_VISUALS[event.type];
+                const Icon = visuals.icon;
+                const open = () => {
+                  onAction?.();
+                  navigate(event.actionUrl);
+                };
                 return (
                   <div
                     key={event.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={open}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        open();
+                      }
+                    }}
                     className={cn(
-                      'flex items-center gap-2.5 px-2.5 py-2 rounded-md border-l-2 hover:bg-muted/50 transition-colors cursor-pointer',
+                      'flex items-center gap-2.5 px-2.5 py-2 rounded-md border-l-2 hover:bg-muted/50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                       colors.border
                     )}
-                    onClick={() => {
-                      onAction?.();
-                      navigate(event.actionUrl);
-                    }}
                   >
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-medium truncate">
@@ -137,7 +151,7 @@ function SidebarContent({ events, onAction }: { events: CalendarEvent[]; onActio
                         {format(event.date, 'HH:mm')} &bull; {EVENT_LABELS[event.type]}
                       </p>
                     </div>
-                    <Icon className={cn('h-3.5 w-3.5 shrink-0', ICON_COLOR[event.type])} />
+                    <Icon className={cn('h-3.5 w-3.5 shrink-0', visuals.iconColor)} />
                   </div>
                 );
               })
@@ -201,6 +215,7 @@ export function CalendarSidebar({ events, isMobile }: CalendarSidebarProps) {
         <Button
           variant="outline"
           size="sm"
+          aria-label="Deschide sumarul calendarului"
           className="fixed right-4 z-30 shadow-lg gap-1.5 rounded-full px-4 py-2 h-10 bg-background"
           style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1.5rem)' }}
           onClick={() => setSheetOpen(true)}

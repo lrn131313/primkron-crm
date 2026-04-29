@@ -31,6 +31,7 @@ interface CalendarHeaderProps {
   onNavigate: (direction: 'prev' | 'next' | 'today') => void;
   activeFilters: EventTypeFilter[];
   onToggleFilter: (filter: EventTypeFilter) => void;
+  onClearFilters: () => void;
   selectedAgent: string;
   onAgentChange: (value: string) => void;
   agents: AgentOption[];
@@ -90,6 +91,7 @@ export function CalendarHeader({
   onNavigate,
   activeFilters,
   onToggleFilter,
+  onClearFilters,
   selectedAgent,
   onAgentChange,
   agents,
@@ -195,7 +197,7 @@ export function CalendarHeader({
                         type="button"
                         className="flex items-center gap-2 px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted transition-colors"
                         onClick={() => {
-                          activeFilters.forEach((f) => onToggleFilter(f));
+                          onClearFilters();
                           setFilterOpen(false);
                         }}
                       >
@@ -252,14 +254,17 @@ export function CalendarHeader({
                 Azi: {format(new Date(), 'EEEE, d MMMM yyyy', { locale: ro })}
               </p>
             </div>
-            {/* Invisible counterweight — same width as toggle group */}
-            <div className="invisible">
+            {/* Invisible counterweight — width-only mirror of the ToggleGroup
+                to keep the period label centered. aria-hidden + inert prevent
+                the duplicate controls from leaking into the a11y tree. */}
+            <div aria-hidden="true" className="invisible pointer-events-none" {...{ inert: '' }}>
               <ToggleGroup type="single" value="" className="bg-muted rounded-md p-0.5">
                 {viewOptions.map((opt) => (
                   <ToggleGroupItem
                     key={opt.value}
                     value={opt.value}
                     className="text-sm px-2.5 py-1"
+                    tabIndex={-1}
                   >
                     {opt.label}
                   </ToggleGroupItem>
@@ -311,7 +316,7 @@ export function CalendarHeader({
                         type="button"
                         className="flex items-center gap-2 px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted transition-colors"
                         onClick={() => {
-                          activeFilters.forEach((f) => onToggleFilter(f));
+                          onClearFilters();
                           setFilterOpen(false);
                         }}
                       >
