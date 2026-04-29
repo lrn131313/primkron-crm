@@ -1,8 +1,9 @@
-import { CalendarClock, Check, ChevronsUpDown } from 'lucide-react';
+import { CalendarClock, ChevronsUpDown } from 'lucide-react';
 import { useState } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Command,
   CommandEmpty,
@@ -130,14 +131,10 @@ export function TaskFormSchedulingSection({ form }: TaskFormSchedulingSectionPro
                                       field.onChange([...field.value, member.id]);
                                     }
                                   }}
+                                  className="gap-2"
                                 >
-                                  <Check
-                                    className={cn(
-                                      'mr-2 h-4 w-4',
-                                      isSelected ? 'opacity-100' : 'opacity-0'
-                                    )}
-                                  />
-                                  {member.full_name}
+                                  <Checkbox checked={isSelected} className="pointer-events-none" />
+                                  <span>{member.full_name}</span>
                                 </CommandItem>
                               );
                             })}
