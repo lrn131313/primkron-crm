@@ -1,0 +1,148 @@
+import { Check, ChevronsUpDown } from 'lucide-react';
+import { useState } from 'react';
+import { CarCombobox } from '@/components/cars/CarCombobox';
+import { CustomerCombobox } from '@/components/customers/CustomerCombobox';
+import { Button } from '@/components/ui/button';
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command';
+import {
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { useDocumentFormInstance } from '@/features/document-form/context/DocumentFormContext';
+import { useTeamMembers } from '@/hooks/useTeamMembers';
+import { cn } from '@/lib/utils';
+
+export function PartiTab() {
+  const { form } = useDocumentFormInstance();
+  const { members: teamMembers } = useTeamMembers();
+  const [agentSearch, setAgentSearch] = useState('');
+  const [agentOpen, setAgentOpen] = useState(false);
+
+  const filteredAgents = teamMembers.filter((m) => {
+    const term = agentSearch.toLowerCase();
+    return (
+      !term ||
+      m.full_name?.toLowerCase().includes(term) ||
+      m.email?.toLowerCase().includes(term)
+    );
+  });
+
+  const selectedAgentId = form.watch('assigned_agent_id');
+  const selectedAgent = teamMembers.find((m) => m.id === selectedAgentId);
+
+  return (
+    <div className="rounded-xl border border-border bg-card p-5">
+      <div className="flex items-center justify-between mb-4 h-8">
+        <h3 className="text-sm font-semibold">Părți</h3>
+      </div>
+
+      <div className="space-y-4">
+        {/* Customer */}
+        <FormField
+          control={form.control}
+          name="customer_id"
+          render={({ field }) => <CustomerCombobox field={field} label="Client *" />}
+        />
+
+        {/* Car */}
+        <FormField
+          control={form.control}
+          name="car_id"
+          render={({ field }) => (
+            <CarCombobox
+              field={field}
+              label="Mașină"
+              statuses={['available', 'reserved', 'sold_pending', 'sold']}
+              clearable
+            />
+          )}
+        />
+
+        {/* Agent */}
+        <FormField
+          control={form.control}
+          name="assigned_agent_id"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Agent</FormLabel>
+              <Popover open={agentOpen} onOpenChange={setAgentOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    role="combobox"
+                    className={cn(
+                      'w-full justify-between h-8 text-sm font-normal',
+                      !field.value && 'text-muted-foreground'
+                    )}
+                  >
+                    {selectedAgent
+                      ? selectedAgent.full_name || selectedAgent.email
+                      : 'Selectează agentul...'}
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="p-0" align="start">
+                  <Command shouldFilter={false}>
+                    <CommandInput
+                      placeholder="Caută agent..."
+                      value={agentSearch}
+                      onValueChange={setAgentSearch}
+                    />
+                    <CommandList>
+                      <CommandEmpty>Niciun agent găsit.</CommandEmpty>
+                      <CommandGroup>
+                        <CommandItem
+                          onSelect={() => {
+                            field.onChange('');
+                            setAgentOpen(false);
+                          }}
+                        >
+                          <Check
+                            className={cn(
+                              'mr-2 h-4 w-4',
+                              !field.value ? 'opacity-100' : 'opacity-0'
+                            )}
+                          />
+                          Niciun agent
+                        </CommandItem>
+                        {filteredAgents.map((m) => (
+                          <CommandItem
+                            key={m.id}
+                            onSelect={() => {
+                              field.onChange(m.id);
+                              setAgentOpen(false);
+                            }}
+                          >
+                            <Check
+                              className={cn(
+                                'mr-2 h-4 w-4',
+                                field.value === m.id ? 'opacity-100' : 'opacity-0'
+                              )}
+                            />
+                            {m.full_name || m.email}
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      </div>
+    </div>
+  );
+}

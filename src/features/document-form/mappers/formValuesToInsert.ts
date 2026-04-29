@@ -1,0 +1,41 @@
+import type { CreateContractInput, UpdateContractInput } from '@/hooks/useContracts';
+import type { DocumentFormData } from '@/features/document-form/schema';
+
+export function formValuesToInsert(
+  data: DocumentFormData
+): CreateContractInput {
+  const out: CreateContractInput = {
+    document_type: data.document_type,
+    customer_id: data.customer_id || undefined,
+    car_id: data.car_id || undefined,
+    assigned_agent_id: data.assigned_agent_id || undefined,
+    sale_price: data.sale_price ?? undefined,
+    down_payment: data.down_payment ?? undefined,
+    payment_method: data.payment_method || undefined,
+    signed_date: data.signed_date || undefined,
+    notes: data.notes || undefined,
+  };
+
+  // Test drive specifics
+  if (data.document_type === 'test_drive') {
+    out.test_drive_date = data.test_drive_date || undefined;
+    out.test_drive_route = data.test_drive_route || undefined;
+    out.test_drive_duration = data.test_drive_duration ?? undefined;
+    out.test_drive_km_start = data.test_drive_km_start ?? undefined;
+    out.test_drive_km_end = data.test_drive_km_end ?? undefined;
+  }
+
+  // Discount in contract_data blob
+  if (data.discount && data.discount > 0) {
+    out.contract_data = { discount: data.discount };
+  }
+
+  return out;
+}
+
+export function formValuesToUpdate(
+  id: string,
+  data: DocumentFormData
+): UpdateContractInput {
+  return { id, ...formValuesToInsert(data) };
+}

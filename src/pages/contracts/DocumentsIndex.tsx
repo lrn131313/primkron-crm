@@ -2,7 +2,6 @@ import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { ContractFormDialog } from '@/components/contracts/ContractFormDialog';
 import { ContractKPICards } from '@/components/contracts/ContractKPICards';
 import { ContractsFilters } from '@/components/contracts/ContractsFilters';
 import { ContractsList } from '@/components/contracts/ContractsList';
@@ -33,8 +32,6 @@ export default function DocumentsIndex() {
   const navigate = useNavigate();
   const [filters, setFilters] = useState<ContractFilters>({});
   const [contractToDelete, setContractToDelete] = useState<Contract | null>(null);
-  const [editContract, setEditContract] = useState<Contract | null>(null);
-  const [isEditOpen, setIsEditOpen] = useState(false);
   const [selectedContractIds, setSelectedContractIds] = useState<Set<string>>(new Set());
   const [showBatchDeleteConfirm, setShowBatchDeleteConfirm] = useState(false);
 
@@ -87,13 +84,11 @@ export default function DocumentsIndex() {
   };
 
   const handleAdd = () => {
-    navigate('/documente/generator');
+    navigate('/documente/nou');
   };
 
   const handleEdit = (contract: Contract) => {
-    // TODO Slice 5: replace with navigate(`/documente/${contract.id}/editare`)
-    setEditContract(contract);
-    setIsEditOpen(true);
+    navigate(`/documente/${contract.id}/editare`);
   };
 
   const handleDelete = (contract: Contract) => {
@@ -182,14 +177,6 @@ export default function DocumentsIndex() {
         onStatusChange={handleStatusChange}
         selectedIds={selectedContractIds}
         onSelectionChange={setSelectedContractIds}
-      />
-
-      {/* Edit Dialog (Slice 5 will replace with /documente/:id/editare route) */}
-      <ContractFormDialog
-        open={isEditOpen}
-        onOpenChange={setIsEditOpen}
-        contract={editContract}
-        mode="edit"
       />
 
       {/* Delete Confirmation */}

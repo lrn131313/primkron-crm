@@ -3,7 +3,6 @@ import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { ContractFormDialog } from '@/components/contracts/ContractFormDialog';
 import { CustomersFilters } from '@/components/customers/CustomersFilters';
 import { CustomersKpiCards } from '@/components/customers/CustomersKpiCards';
 import { CustomersList } from '@/components/customers/CustomersList';
@@ -21,7 +20,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { ErrorCard } from '@/components/ui/error-card';
 import { useAuth } from '@/hooks/useAuth';
-import type { ContractType } from '@/hooks/useContracts';
 import { useCustomerBatchOps } from '@/hooks/useCustomerBatchOps';
 import {
   type Customer,
@@ -69,10 +67,7 @@ const CustomersIndex = () => {
   // Customer form is now a full page at /clienti/nou
   const [customerToDelete, setCustomerToDelete] = useState<Customer | null>(null);
 
-  // Contract dialog state
-  const [isContractDialogOpen, setIsContractDialogOpen] = useState(false);
-  const [contractDocumentType, setContractDocumentType] = useState<ContractType | undefined>();
-  const [contractCustomerId, setContractCustomerId] = useState<string | undefined>();
+  // Document creation navigates to /documente/nou (Slice 5)
 
   // Task creation now navigates to /sarcini/nou
 
@@ -165,11 +160,9 @@ const CustomersIndex = () => {
     setCustomerToDelete(customer);
   };
 
-  // Action handler for document creation
+  // Action handler for document creation — navigates to form page (Slice 5)
   const handleCreateDocument = (customer: Customer) => {
-    setContractDocumentType(undefined);
-    setContractCustomerId(customer.id);
-    setIsContractDialogOpen(true);
+    navigate(`/documente/nou?customerId=${customer.id}`);
   };
 
   const handleReserveCar = (customer: Customer) => {
@@ -326,20 +319,6 @@ const CustomersIndex = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      {/* Contract Form Dialog */}
-      <ContractFormDialog
-        open={isContractDialogOpen}
-        onOpenChange={(open) => {
-          setIsContractDialogOpen(open);
-          if (!open) {
-            setContractDocumentType(undefined);
-            setContractCustomerId(undefined);
-          }
-        }}
-        defaultDocumentType={contractDocumentType}
-        defaultCustomerId={contractCustomerId}
-      />
 
       {/* Reserve Car Dialog */}
       <ReserveCarDialog

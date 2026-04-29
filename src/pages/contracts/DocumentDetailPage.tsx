@@ -21,7 +21,6 @@ import {
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { ContractFormDialog } from '@/components/contracts/ContractFormDialog';
 import { DocumentIdentityCard } from '@/components/contracts/DocumentIdentityCard';
 import { ContractTypeBadge } from '@/components/contracts/ContractTypeBadge';
 import {
@@ -103,7 +102,6 @@ const DocumentDetailPage = () => {
 
   // State
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-  const [isEditOpen, setIsEditOpen] = useState(false);
   const [showSnapshotDialog, setShowSnapshotDialog] = useState(false);
 
   // Card-level collapse toggle for Detalii Document (must be before conditional returns)
@@ -217,19 +215,11 @@ const DocumentDetailPage = () => {
 
   const handleDuplicate = () => {
     if (!contract) return;
-    navigate('/documente', {
-      state: {
-        duplicateFrom: {
-          document_type: contract.document_type,
-          customer_id: contract.customer_id,
-          car_id: contract.car_id,
-          sale_price: contract.sale_price,
-          down_payment: contract.down_payment,
-          payment_method: contract.payment_method,
-          notes: contract.notes,
-        },
-      },
-    });
+    const params = new URLSearchParams({ type: contract.document_type });
+    if (contract.customer_id) params.set('customerId', contract.customer_id);
+    if (contract.car_id) params.set('carId', contract.car_id);
+    if (contract.sale_price) params.set('salePrice', String(contract.sale_price));
+    navigate(`/documente/nou?${params.toString()}`);
     toast.info('Completează formularul pentru documentul duplicat');
   };
 
@@ -284,7 +274,7 @@ const DocumentDetailPage = () => {
     ? {
         label: 'Editează',
         icon: Pencil,
-        onClick: () => setIsEditOpen(true),
+        onClick: () => navigate(`/documente/${contract.id}/editare`),
       }
     : undefined;
 
@@ -434,15 +424,10 @@ const DocumentDetailPage = () => {
                     size="sm"
                     variant="outline"
                     onClick={() => {
-                      navigate('/documente', {
-                        state: {
-                          duplicateFrom: {
-                            document_type: nextDoc.type,
-                            customer_id: contract.customer_id,
-                            car_id: contract.car_id,
-                          },
-                        },
-                      });
+                      const params = new URLSearchParams({ type: nextDoc.type });
+                      if (contract.customer_id) params.set('customerId', contract.customer_id);
+                      if (contract.car_id) params.set('carId', contract.car_id);
+                      navigate(`/documente/nou?${params.toString()}`);
                     }}
                   >
                     Generează
@@ -561,16 +546,6 @@ const DocumentDetailPage = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      {/* Edit dialog */}
-      {isEditOpen && contract && (
-        <ContractFormDialog
-          open={isEditOpen}
-          onOpenChange={setIsEditOpen}
-          contract={contract}
-          mode="edit"
-        />
-      )}
 
       {/* Contract Party Snapshot Dialog */}
       <Dialog open={showSnapshotDialog} onOpenChange={setShowSnapshotDialog}>
