@@ -349,6 +349,9 @@ export function useAllTestDrivesPaginated(
 // Upcoming test drives (dashboard widget, lighter projection)
 // ============================================================================
 
+const EXCLUDED_UPCOMING_STATUSES = ['cancelled', 'no_show'] as const;
+const EXCLUDED_UPCOMING_STATUSES_FILTER = `(${EXCLUDED_UPCOMING_STATUSES.map((s) => `"${s}"`).join(',')})`;
+
 export function useUpcomingTestDrives() {
   const { dealershipId } = useAuth();
 
@@ -371,11 +374,14 @@ export function useUpcomingTestDrives() {
         `)
         .eq('dealership_id', dealershipId)
         .gte('test_drive_date', todayStart)
-        .not('status', 'in', '("cancelled","no_show")')
+        .not('status', 'in', EXCLUDED_UPCOMING_STATUSES_FILTER)
         .order('test_drive_date', { ascending: true })
         .limit(15);
 
       if (error) throw error;
+      // Supabase's nested-FK join inference treats `customer`/`car` as union
+      // shapes; runtime gives a single object. Double-cast is the accepted
+      // workaround pending a typed-query helper across the codebase.
       return (data ?? []) as unknown as UpcomingTestDrive[];
     },
     enabled: !!dealershipId,

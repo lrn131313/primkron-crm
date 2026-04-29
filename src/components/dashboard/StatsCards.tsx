@@ -11,6 +11,13 @@ import { supabase } from '@/integrations/supabase/client';
 
 const ACTIVE_LEAD_STATUSES = ['nou', 'activ', 'de_recontactat'];
 const CLOSED_TASK_STATUSES = ['completed', 'cancelled'] as const;
+const EXCLUDED_DELIVERY_STATUSES = ['delivered', 'cancelled'] as const;
+
+// PostgREST `in` operator wants a string like `("a","b")`; build it from a
+// typed array so the source of truth stays in TypeScript.
+const pgList = (values: readonly string[]): string => `(${values.map((v) => `"${v}"`).join(',')})`;
+const CLOSED_TASK_STATUSES_FILTER = pgList(CLOSED_TASK_STATUSES);
+const EXCLUDED_DELIVERY_STATUSES_FILTER = pgList(EXCLUDED_DELIVERY_STATUSES);
 
 interface StatsData {
   activeLeads: number;
@@ -57,13 +64,13 @@ export const StatsCards = () => {
         .from('tasks')
         .select('id', { count: 'exact', head: true })
         .eq('dealership_id', dealershipId)
-        .not('status', 'in', `(${CLOSED_TASK_STATUSES.map((s) => `"${s}"`).join(',')})`);
+        .not('status', 'in', CLOSED_TASK_STATUSES_FILTER);
 
       let overdueTasksQuery = supabase
         .from('tasks')
         .select('id', { count: 'exact', head: true })
         .eq('dealership_id', dealershipId)
-        .not('status', 'in', `(${CLOSED_TASK_STATUSES.map((s) => `"${s}"`).join(',')})`)
+        .not('status', 'in', CLOSED_TASK_STATUSES_FILTER)
         .lt('due_date', todayStart);
 
       if (role === 'agent' && profile?.id) {
@@ -72,13 +79,13 @@ export const StatsCards = () => {
           .select('id, task_assignees!inner(user_id)', { count: 'exact', head: true })
           .eq('dealership_id', dealershipId)
           .eq('task_assignees.user_id', profile.id)
-          .not('status', 'in', `(${CLOSED_TASK_STATUSES.map((s) => `"${s}"`).join(',')})`);
+          .not('status', 'in', CLOSED_TASK_STATUSES_FILTER);
         overdueTasksQuery = supabase
           .from('tasks')
           .select('id, task_assignees!inner(user_id)', { count: 'exact', head: true })
           .eq('dealership_id', dealershipId)
           .eq('task_assignees.user_id', profile.id)
-          .not('status', 'in', `(${CLOSED_TASK_STATUSES.map((s) => `"${s}"`).join(',')})`)
+          .not('status', 'in', CLOSED_TASK_STATUSES_FILTER)
           .lt('due_date', todayStart);
       }
 
@@ -111,7 +118,7 @@ export const StatsCards = () => {
           .select('estimated_delivery_date')
           .eq('dealership_id', dealershipId)
           .is('deleted_at', null)
-          .not('status', 'in', '("delivered","cancelled")')
+          .not('status', 'in', EXCLUDED_DELIVERY_STATUSES_FILTER)
           .not('estimated_delivery_date', 'is', null)
           .order('estimated_delivery_date', { ascending: true }),
         supabase

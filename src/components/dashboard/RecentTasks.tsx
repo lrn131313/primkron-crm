@@ -10,6 +10,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 
+const CLOSED_TASK_STATUSES = ['completed', 'cancelled'] as const;
+const CLOSED_TASK_STATUSES_FILTER = `(${CLOSED_TASK_STATUSES.map((s) => `"${s}"`).join(',')})`;
+
 /* ── types ── */
 
 interface UpcomingTask {
@@ -83,7 +86,7 @@ export const RecentTasks = () => {
         .from('tasks')
         .select('id, title, priority, status, due_date')
         .eq('dealership_id', dealershipId)
-        .not('status', 'in', '("completed","cancelled")')
+        .not('status', 'in', CLOSED_TASK_STATUSES_FILTER)
         .gte('due_date', todayStart)
         .order('due_date', { ascending: true })
         .limit(10);
@@ -93,7 +96,7 @@ export const RecentTasks = () => {
           .from('tasks')
           .select('id, title, priority, status, due_date, task_assignees!inner(user_id)')
           .eq('dealership_id', dealershipId)
-          .not('status', 'in', '("completed","cancelled")')
+          .not('status', 'in', CLOSED_TASK_STATUSES_FILTER)
           .gte('due_date', todayStart)
           .eq('task_assignees.user_id', profile.id)
           .order('due_date', { ascending: true })

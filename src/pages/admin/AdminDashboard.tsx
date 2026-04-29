@@ -66,57 +66,73 @@ export default function AdminDashboard() {
 
       {/* Quick Actions */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Card className="hover:bg-muted/50 transition-colors">
-          <Link to="/administrare/dealers" className="block">
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="bg-blue-100 dark:bg-blue-950 p-2 rounded-md">
-                    <Building2 className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                  </div>
-                  <div>
-                    <CardTitle>Administrare Dealeri</CardTitle>
-                    <CardDescription>Acordă acces, șterge dealeri</CardDescription>
-                  </div>
+        {/*
+          Stretched-link pattern: only the <Link> on CardTitle is in the focus
+          tree, but its ::after pseudo-element covers the whole card so the
+          full surface stays clickable. Avoids wrapping multiple semantic
+          blocks (header + content) in a single anchor.
+        */}
+        <Card className="relative hover:bg-muted/50 transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="bg-blue-100 dark:bg-blue-950 p-2 rounded-md">
+                  <Building2 className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                 </div>
-                <ChevronRight className="h-5 w-5 text-muted-foreground" />
+                <div>
+                  <CardTitle>
+                    <Link
+                      to="/administrare/dealers"
+                      className="after:absolute after:inset-0 focus:outline-none"
+                    >
+                      Administrare Dealeri
+                    </Link>
+                  </CardTitle>
+                  <CardDescription>Acordă acces, șterge dealeri</CardDescription>
+                </div>
               </div>
-            </CardHeader>
-            <CardContent>
-              <div className="flex gap-4 text-sm">
-                <span className="text-amber-600 dark:text-amber-400 font-medium">
-                  {stats?.pendingDealerships ?? 0} în așteptare
-                </span>
-                <span className="text-green-600 dark:text-green-400 font-medium">
-                  {stats?.activeDealerships ?? 0} activi
-                </span>
-              </div>
-            </CardContent>
-          </Link>
+              <ChevronRight className="h-5 w-5 text-muted-foreground" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="flex gap-4 text-sm">
+              <span className="text-amber-600 dark:text-amber-400 font-medium">
+                {stats?.pendingDealerships ?? 0} în așteptare
+              </span>
+              <span className="text-green-600 dark:text-green-400 font-medium">
+                {stats?.activeDealerships ?? 0} activi
+              </span>
+            </div>
+          </CardContent>
         </Card>
 
-        <Card className="hover:bg-muted/50 transition-colors">
-          <Link to="/administrare/features" className="block">
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="bg-amber-100 dark:bg-amber-950 p-2 rounded-md">
-                    <Puzzle className="h-5 w-5 text-amber-600 dark:text-amber-400" />
-                  </div>
-                  <div>
-                    <CardTitle>Feature Flags</CardTitle>
-                    <CardDescription>Gestionează features per dealership</CardDescription>
-                  </div>
+        <Card className="relative hover:bg-muted/50 transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="bg-amber-100 dark:bg-amber-950 p-2 rounded-md">
+                  <Puzzle className="h-5 w-5 text-amber-600 dark:text-amber-400" />
                 </div>
-                <ChevronRight className="h-5 w-5 text-muted-foreground" />
+                <div>
+                  <CardTitle>
+                    <Link
+                      to="/administrare/features"
+                      className="after:absolute after:inset-0 focus:outline-none"
+                    >
+                      Feature Flags
+                    </Link>
+                  </CardTitle>
+                  <CardDescription>Gestionează features per dealership</CardDescription>
+                </div>
               </div>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground">
-                {stats?.totalFeatures ?? 0} features definite
-              </p>
-            </CardContent>
-          </Link>
+              <ChevronRight className="h-5 w-5 text-muted-foreground" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground">
+              {stats?.totalFeatures ?? 0} features definite
+            </p>
+          </CardContent>
         </Card>
       </div>
 
