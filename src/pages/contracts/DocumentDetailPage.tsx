@@ -471,12 +471,20 @@ const DocumentDetailPage = () => {
         {
           id: 'activitate',
           content: (
-            <ActivityFeed
-              entries={activityLog as unknown as ActivityFeedEntry[]}
-              isLoading={activityLoading}
-              error={activityError}
-              hideFilters
-            />
+            <div className="rounded-xl border border-border bg-card p-5">
+              <div className="flex items-center justify-between mb-4 h-8">
+                <h3 className="text-sm font-semibold flex items-center gap-2">
+                  <History className="h-4 w-4 text-primary" />
+                  Activitate
+                </h3>
+              </div>
+              <ActivityFeed
+                entries={activityLog as unknown as ActivityFeedEntry[]}
+                isLoading={activityLoading}
+                error={activityError}
+                hideFilters
+              />
+            </div>
           ),
         },
         {
@@ -681,8 +689,8 @@ function DocumenteTabContent({
   pdfGenerator: ReturnType<typeof useServerPdfGenerate>;
 }) {
   return (
-    <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5 flex-1 flex flex-col min-h-0 overflow-hidden">
-      <div className="shrink-0 flex items-center justify-between mb-3">
+    <div className="rounded-xl border border-border bg-card p-5 flex-1 flex flex-col min-h-0 overflow-hidden">
+      <div className="shrink-0 flex items-center justify-between mb-4 h-8">
         <h3 className="text-sm font-semibold flex items-center gap-2">
           <Eye className="h-4 w-4 text-primary" />
           Document PDF
