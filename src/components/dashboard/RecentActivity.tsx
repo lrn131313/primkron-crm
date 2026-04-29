@@ -2,7 +2,6 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { formatDistanceToNow } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import { Activity, AlertTriangle } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -15,41 +14,6 @@ interface ActivityItem {
   user_name: string | null;
   created_at: string | null;
 }
-
-const getActionBadge = (actionType: string) => {
-  if (actionType.includes('created')) {
-    return (
-      <Badge
-        variant="outline"
-        className="shrink-0 rounded-md text-xs px-1.5 py-0.5 bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800"
-      >
-        Creat
-      </Badge>
-    );
-  }
-  if (actionType.includes('updated')) {
-    return (
-      <Badge variant="outline" className="shrink-0 rounded-md text-xs px-1.5 py-0.5">
-        Modificat
-      </Badge>
-    );
-  }
-  if (actionType.includes('deleted')) {
-    return (
-      <Badge
-        variant="outline"
-        className="shrink-0 rounded-md text-xs px-1.5 py-0.5 bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800"
-      >
-        Șters
-      </Badge>
-    );
-  }
-  return (
-    <Badge variant="outline" className="shrink-0 rounded-md text-xs px-1.5 py-0.5">
-      Acțiune
-    </Badge>
-  );
-};
 
 export const RecentActivity = () => {
   const { dealershipId } = useAuth();
@@ -120,26 +84,20 @@ export const RecentActivity = () => {
       <CardContent className="flex-1 flex flex-col">
         <div className="space-y-2">
           {(activities ?? []).slice(0, 5).map((activity) => (
-            <div
-              key={activity.id}
-              className="flex items-center justify-between rounded-md p-2.5 bg-muted/50"
-            >
-              <div className="min-w-0">
-                <p className="text-[13px] font-medium truncate">
-                  {activity.description || activity.action_type}
-                </p>
-                <p className="text-[11px] text-muted-foreground truncate">
-                  {activity.user_name || 'Utilizator'}
-                  {' · '}
-                  {activity.created_at
-                    ? formatDistanceToNow(new Date(activity.created_at), {
-                        addSuffix: true,
-                        locale: ro,
-                      })
-                    : ''}
-                </p>
-              </div>
-              {getActionBadge(activity.action_type)}
+            <div key={activity.id} className="rounded-md p-2.5 bg-muted/50">
+              <p className="text-[13px] font-medium truncate">
+                {activity.description || activity.action_type}
+              </p>
+              <p className="text-[11px] text-muted-foreground truncate">
+                {activity.user_name || 'Utilizator'}
+                {' · '}
+                {activity.created_at
+                  ? formatDistanceToNow(new Date(activity.created_at), {
+                      addSuffix: true,
+                      locale: ro,
+                    })
+                  : ''}
+              </p>
             </div>
           ))}
         </div>

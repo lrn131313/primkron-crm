@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { differenceInCalendarDays, parseISO } from 'date-fns';
-import { AlertTriangle, Clock, TrendingDown } from 'lucide-react';
+import { Clock, TrendingDown } from 'lucide-react';
 import { useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -9,7 +9,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
 
 const STOCK_STATUSES = ['available', 'reserved', 'in_transit', 'in_compliance'] as const;
-const OLD_STOCK_THRESHOLD_DAYS = 90;
 
 interface AgeRange {
   label: string;
@@ -72,21 +71,14 @@ export function InventoryAgeCard() {
   const stats = useMemo(() => {
     if (!rows.length) return null;
     const counts = AGE_RANGES.map(() => 0);
-    let oldStockCount = 0;
     for (const car of rows) {
       const days = daysInStock(car.invoice_date);
-      if (days > OLD_STOCK_THRESHOLD_DAYS) oldStockCount++;
       const idx = AGE_RANGES.findIndex((r) => days >= r.min && days <= r.max);
       if (idx !== -1) counts[idx]++;
     }
     const total = rows.length;
     const distribution = AGE_RANGES.map((range, i) => ({ ...range, count: counts[i] }));
-    return {
-      distribution,
-      total,
-      oldStockCount,
-      oldStockPercentage: Math.round((oldStockCount / total) * 100),
-    };
+    return { distribution, total };
   }, [rows]);
 
   if (isLoading) {
@@ -172,16 +164,6 @@ export function InventoryAgeCard() {
             </div>
           );
         })}
-
-        {stats.oldStockCount > 0 && (
-          <div className="mt-4 flex items-start gap-2 rounded-md bg-destructive/10 p-3 text-sm">
-            <AlertTriangle className="h-4 w-4 text-destructive mt-0.5 flex-shrink-0" />
-            <span>
-              <strong>{stats.oldStockCount} mașini</strong> peste {OLD_STOCK_THRESHOLD_DAYS} zile (
-              {stats.oldStockPercentage}% din inventar)
-            </span>
-          </div>
-        )}
       </CardContent>
     </Card>
   );

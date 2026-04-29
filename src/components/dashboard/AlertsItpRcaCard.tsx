@@ -186,14 +186,14 @@ export function AlertsItpRcaCard() {
                     {alert.level === 'expired' ? (
                       <Badge
                         variant="destructive"
-                        className="shrink-0 rounded-md text-[10px] px-1.5 py-0.5"
+                        className="shrink-0 rounded-md text-xs px-1.5 py-0.5"
                       >
                         Expirat
                       </Badge>
                     ) : (
                       <Badge
                         variant="outline"
-                        className="shrink-0 rounded-md text-[10px] px-1.5 py-0.5"
+                        className="shrink-0 rounded-md text-xs px-1.5 py-0.5"
                       >
                         {alert.daysLeft} {alert.daysLeft === 1 ? 'zi' : 'zile'}
                       </Badge>
