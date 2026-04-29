@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useOwnerIds } from '@/hooks/useOwnerIds';
 import { type ServerFilter, useServerPaginatedQuery } from '@/hooks/useServerPaginatedQuery';
 import { useTaskMutations } from '@/hooks/useTaskMutations';
 import { supabase } from '@/integrations/supabase/client';
@@ -224,18 +225,7 @@ export function useTasks(filters: TasksFilters = {}) {
   const { profile, role } = useAuth();
   const isOwner = role === 'owner';
   const mutations = useTaskMutations();
-
-  // Fetch owner/admin IDs for permission checks (cached 5min, rarely changes)
-  const { data: ownerIds = new Set<string>() } = useQuery({
-    queryKey: ['owner-ids', profile?.dealership_id],
-    queryFn: async () => {
-      if (!profile?.dealership_id) return new Set<string>();
-      const { data } = await supabase.from('user_roles').select('user_id').in('role', ['owner']);
-      return new Set((data ?? []).map((r) => r.user_id));
-    },
-    enabled: !!profile?.dealership_id,
-    staleTime: 5 * 60 * 1000,
-  });
+  const ownerIds = useOwnerIds();
 
   // Debounce search input to avoid firing a query on every keystroke
   const [debouncedSearch, setDebouncedSearch] = useState(filters.search || '');
@@ -438,18 +428,7 @@ export function useTasksPaginated(filters: TasksFilters = {}): UseTasksPaginated
   const { profile, role } = useAuth();
   const isOwner = role === 'owner';
   const mutations = useTaskMutations();
-
-  // Fetch owner IDs for permission checks
-  const { data: ownerIds = new Set<string>() } = useQuery({
-    queryKey: ['owner-ids', profile?.dealership_id],
-    queryFn: async () => {
-      if (!profile?.dealership_id) return new Set<string>();
-      const { data } = await supabase.from('user_roles').select('user_id').in('role', ['owner']);
-      return new Set((data ?? []).map((r) => r.user_id));
-    },
-    enabled: !!profile?.dealership_id,
-    staleTime: 5 * 60 * 1000,
-  });
+  const ownerIds = useOwnerIds();
 
   // Debounce search input — server applies it via ILIKE on title/description.
   const [debouncedSearch, setDebouncedSearch] = useState(filters.search || '');

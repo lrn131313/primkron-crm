@@ -74,10 +74,13 @@ export function useTaskMutations() {
         queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(carId) })
       );
     }
-    // Detail-page Activity tab pulls task_history; invalidate so it refreshes
-    // live after status changes / notes / etc. (see TaskDetailPage).
+    // Detail-page caches use a separate `['task', id]` key (not under the
+    // `['tasks']` prefix) — invalidate them explicitly so the detail page
+    // reflects the change after a list-side mutation. taskHistory feeds the
+    // detail Activity tab.
     if (taskId) {
       invalidations.push(
+        queryClient.invalidateQueries({ queryKey: queryKeys.task(taskId) }),
         queryClient.invalidateQueries({ queryKey: queryKeys.taskHistory(taskId) })
       );
     }
