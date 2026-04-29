@@ -1,4 +1,4 @@
-import { Car, CheckSquare, DollarSign, Wrench } from 'lucide-react';
+import { Car, CheckSquare, Wrench } from 'lucide-react';
 import type { CalendarEventType } from '@/hooks/useCalendarEvents';
 
 // Hex colors matching Tailwind classes used in EVENT_COLORS — used for
@@ -6,7 +6,6 @@ import type { CalendarEventType } from '@/hooks/useCalendarEvents';
 export const TYPE_HEX_COLORS: Record<CalendarEventType, string> = {
   test_drive: '#3b82f6',
   service: '#f97316',
-  sale: '#22c55e',
   task: '#a855f7',
 };
 
@@ -14,7 +13,6 @@ export const TYPE_HEX_COLORS: Record<CalendarEventType, string> = {
 export const DEFAULT_DURATION_MINUTES: Record<CalendarEventType, number> = {
   test_drive: 45,
   service: 60,
-  sale: 30,
   task: 30,
 };
 
@@ -22,7 +20,6 @@ export const DEFAULT_DURATION_MINUTES: Record<CalendarEventType, number> = {
 export const TYPE_ICONS: Record<CalendarEventType, React.ElementType> = {
   test_drive: Car,
   service: Wrench,
-  sale: DollarSign,
   task: CheckSquare,
 };
 
@@ -64,7 +61,7 @@ export function isMoreEvent(value: unknown): value is MoreEventProps {
 export function getSafeEventType(
   type: CalendarEventType | string | null | undefined
 ): CalendarEventType | 'unknown' {
-  if (type === 'test_drive' || type === 'service' || type === 'sale' || type === 'task') {
+  if (type === 'test_drive' || type === 'service' || type === 'task') {
     return type;
   }
   return 'unknown';

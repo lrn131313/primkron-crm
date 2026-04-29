@@ -25,7 +25,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useCalendarEvents } from '@/hooks/useCalendarEvents';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
 
-const ALL_FILTERS: EventTypeFilter[] = ['test_drive', 'service', 'sale', 'task'];
+const ALL_FILTERS: EventTypeFilter[] = ['test_drive', 'service', 'task'];
 const VALID_VIEWS: CalendarViewType[] = ['month', 'week', 'day'];
 
 const LS_KEY_VIEW = 'calendar-view';

@@ -50,7 +50,7 @@ const MOBILE_VIEW_OPTIONS: { value: CalendarViewType; label: string }[] = [
   { value: 'day', label: 'Zi' },
 ];
 
-const FILTER_OPTIONS: EventTypeFilter[] = ['test_drive', 'service', 'sale', 'task'];
+const FILTER_OPTIONS: EventTypeFilter[] = ['test_drive', 'service', 'task'];
 
 function getPeriodLabel(view: CalendarViewType, date: Date): string {
   switch (view) {

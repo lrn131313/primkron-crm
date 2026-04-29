@@ -146,21 +146,21 @@ export function FullCalendarView({
 
       if (isMoreEvent(extended)) {
         const moreProps = extended as MoreEventProps;
-        const eventEl = info.el;
         const isInDayView = info.view.type === 'timeGridDay';
 
         if (isInDayView) {
           setSelectedDay(moreProps.moreDay);
         } else {
-          // Anchor directly to the clicked "+ N mai mult" element so the
-          // popover opens immediately below it, in the same column.
-          const rect = eventEl.getBoundingClientRect();
+          // Anchor at the actual click position. info.el is FullCalendar's
+          // harness which can be larger than the visible "+ N mai mult"
+          // text — using its bottom puts the popover too far down.
+          const ev = info.jsEvent as MouseEvent;
           setHourSlotAnchor({
             day: moreProps.moreDay,
             hour: moreProps.moreHour,
-            x: rect.left,
-            y: rect.bottom + 4,
-            width: rect.width,
+            x: ev.clientX - 8,
+            y: ev.clientY + 8,
+            width: 0,
           });
         }
         return;
@@ -215,7 +215,7 @@ export function FullCalendarView({
             locale="ro"
             firstDay={1}
             slotMinTime="06:00:00"
-            slotMaxTime="23:00:00"
+            slotMaxTime="22:00:00"
             slotDuration={view === 'week' ? '01:00:00' : '00:30:00'}
             height="auto"
             allDaySlot={false}

@@ -1,6 +1,6 @@
 import { format, isBefore, startOfDay } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { BarChart3, Car, CheckSquare, DollarSign, Plus, Wrench } from 'lucide-react';
+import { BarChart3, Car, CheckSquare, Plus, Wrench } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -39,11 +39,6 @@ const TYPE_VISUALS: Record<
     iconBg: 'bg-orange-50 dark:bg-orange-950/50',
     iconColor: 'text-orange-500',
   },
-  sale: {
-    icon: DollarSign,
-    iconBg: 'bg-green-50 dark:bg-green-950/50',
-    iconColor: 'text-green-500',
-  },
   task: {
     icon: CheckSquare,
     iconBg: 'bg-purple-50 dark:bg-purple-950/50',
@@ -58,7 +53,6 @@ function SidebarContent({ events, onAction }: { events: CalendarEvent[]; onActio
     const counts: Record<CalendarEventType, number> = {
       test_drive: 0,
       service: 0,
-      sale: 0,
       task: 0,
     };
     for (const e of events) counts[e.type]++;

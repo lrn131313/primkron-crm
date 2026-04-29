@@ -11,7 +11,6 @@ function eventLabel(event: CalendarEvent): string {
     case 'service':
       return (event.carInfo || event.title || '').trim() || 'Eveniment fără titlu';
     case 'test_drive':
-    case 'sale':
       return (event.customerName || event.title || '').trim() || 'Eveniment fără titlu';
     default:
       return (event.title || '').trim() || 'Eveniment fără titlu';

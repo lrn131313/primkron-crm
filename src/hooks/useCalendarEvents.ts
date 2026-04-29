@@ -3,7 +3,7 @@ import { parseISO } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { queryKeys } from '@/lib/queryKeys';
 
-export type CalendarEventType = 'test_drive' | 'service' | 'sale' | 'task';
+export type CalendarEventType = 'test_drive' | 'service' | 'task';
 
 // Sub-type for tasks (shown in detail popups)
 export type TaskSubType =
@@ -58,12 +58,6 @@ export const EVENT_COLORS: Record<
     dot: 'bg-orange-500',
     border: 'border-orange-500',
   },
-  sale: {
-    bg: 'bg-green-100 dark:bg-green-900/40',
-    text: 'text-green-700 dark:text-green-300',
-    dot: 'bg-green-500',
-    border: 'border-green-500',
-  },
   task: {
     bg: 'bg-purple-100 dark:bg-purple-900/40',
     text: 'text-purple-700 dark:text-purple-300',
@@ -75,7 +69,6 @@ export const EVENT_COLORS: Record<
 export const EVENT_LABELS: Record<CalendarEventType, string> = {
   test_drive: 'Test Drive',
   service: 'Service',
-  sale: 'Vânzare',
   task: 'Sarcină',
 };
 
@@ -125,24 +118,6 @@ interface TaskRow {
   task_assignees: TaskAssigneeJoin[] | null;
 }
 
-interface ContractRow {
-  id: string;
-  contract_number: string | null;
-  sale_price: number | null;
-  signed_date: string;
-  status: string | null;
-  customer: CustomerJoin | null;
-  car: CarJoin | null;
-}
-
-interface SaleRow {
-  id: string;
-  status: string;
-  estimated_delivery_date: string;
-  customer: CustomerJoin | null;
-  car: CarJoin | null;
-}
-
 interface ServiceOrderRow {
   id: string;
   order_number: string;
@@ -177,17 +152,6 @@ function getCarInfo(car: CarJoin | null): string | undefined {
   return car.stock_number
     ? `${car.make} ${car.model} (${car.stock_number})`
     : `${car.make} ${car.model}`;
-}
-
-// DATE columns (signed_date, estimated_delivery_date) parse to local midnight.
-// Bumping to a fixed display time keeps DATE-only events visible on time-grid
-// views. Only safe because both source columns are SQL DATE — TIMESTAMPTZ
-// columns must NOT use this heuristic (would silently rewrite real 00:00 events).
-function dateOnlyToDisplay(iso: string, displayHour: number): Date {
-  const d = parseISO(iso);
-  if (Number.isNaN(d.getTime())) return d;
-  d.setHours(displayHour, 0, 0, 0);
-  return d;
 }
 
 /* ── fetchers (each throws on error; queryFn aggregates with Promise.allSettled) ── */
@@ -261,80 +225,10 @@ async function fetchTasks(
   }));
 }
 
-async function fetchSales(
-  dealershipId: string,
-  startDate: string,
-  endDate: string,
-  userId?: string | null
-): Promise<CalendarEvent[]> {
-  let query = supabase
-    .from('contracts')
-    .select(
-      'id, contract_number, sale_price, signed_date, status, customer:customers(first_name, last_name, company_name, customer_type), car:cars(make, model, stock_number)'
-    )
-    .eq('dealership_id', dealershipId)
-    .in('document_type', ['cvcs', 'cvc_cadru'])
-    .eq('status', 'signed')
-    .not('signed_date', 'is', null)
-    .gte('signed_date', startDate)
-    .lte('signed_date', endDate);
-  if (userId) query = query.eq('assigned_agent_id', userId);
-  const { data, error } = await query;
-  if (error) throw makeError(`fetchSales: ${error.message}`, error);
-
-  const rows = (data ?? []) as unknown as ContractRow[];
-  return rows.map((s) => ({
-    id: `sale-${s.id}`,
-    type: 'sale' as const,
-    title: `Vânzare ${s.contract_number || ''} - ${getCustomerName(s.customer)}`.trim(),
-    date: dateOnlyToDisplay(s.signed_date, 12),
-    customerName: getCustomerName(s.customer),
-    carInfo: getCarInfo(s.car),
-    // No /documente/:id detail route — land on the list directly to skip the
-    // index redirect.
-    actionUrl: '/documente/lista',
-  }));
-}
-
-async function fetchDeliveries(
-  dealershipId: string,
-  startDate: string,
-  endDate: string,
-  userId?: string | null
-): Promise<CalendarEvent[]> {
-  let query = supabase
-    .from('sales')
-    .select(
-      'id, status, estimated_delivery_date, customer:customers!customer_id(first_name, last_name, company_name, customer_type), car:cars!car_id(make, model, stock_number)'
-    )
-    .eq('dealership_id', dealershipId)
-    .is('deleted_at', null)
-    .not('estimated_delivery_date', 'is', null)
-    .neq('status', 'delivered')
-    .neq('status', 'cancelled')
-    .gte('estimated_delivery_date', startDate)
-    .lte('estimated_delivery_date', endDate);
-  if (userId) query = query.eq('agent_id', userId);
-  const { data, error } = await query;
-  if (error) throw makeError(`fetchDeliveries: ${error.message}`, error);
-
-  const rows = (data ?? []) as unknown as SaleRow[];
-  return rows.map((d) => {
-    const customerName = getCustomerName(d.customer);
-    const carInfo = getCarInfo(d.car);
-    const carLabel = carInfo && d.car ? ` - ${d.car.make} ${d.car.model}` : '';
-    return {
-      id: `delivery-${d.id}`,
-      type: 'sale' as const,
-      title: `Livrare: ${customerName}${carLabel}`,
-      date: dateOnlyToDisplay(d.estimated_delivery_date, 10),
-      customerName,
-      carInfo,
-      status: d.status,
-      actionUrl: `/vanzari/${d.id}`,
-    };
-  });
-}
+// Vânzările (contracte semnate) și livrările (estimated_delivery_date) NU
+// apar pe calendar — au doar dată (DATE column, fără oră), iar afișarea cu
+// oră hardcodată (12:00 / 10:00) era înșelătoare. Sunt vizibile în
+// /documente și /vanzari.
 
 async function fetchServiceOrders(
   dealershipId: string,
@@ -399,9 +293,7 @@ export function useCalendarEvents(
       const settled = await Promise.allSettled([
         fetchTestDrives(dealershipId, startDate, endDate, userId),
         fetchTasks(dealershipId, startDate, endDate, userId),
-        fetchSales(dealershipId, startDate, endDate, userId),
         fetchServiceOrders(dealershipId, startDate, endDate, userId),
-        fetchDeliveries(dealershipId, startDate, endDate, userId),
       ]);
 
       const errors = settled

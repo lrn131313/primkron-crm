@@ -66,12 +66,7 @@ describe('getDateRange (audit C1 — TZ correctness)', () => {
 });
 
 describe('getSafeEventType (audit L8)', () => {
-  it.each([
-    'test_drive',
-    'service',
-    'sale',
-    'task',
-  ] as const)('passes through known type %s', (t) => {
+  it.each(['test_drive', 'service', 'task'] as const)('passes through known type %s', (t) => {
     expect(getSafeEventType(t)).toBe(t);
   });
 
