@@ -27,14 +27,14 @@ import {
 } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
-import type { TaskFormValues as _TaskFormValues } from '@/features/task-form/schema';
+import { type TaskFormValues, taskFormSchema } from '@/features/task-form/schema';
 import { TASK_PRIORITIES, TASK_STATUSES, TASK_TYPES } from '@/hooks/useTasks';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { cn } from '@/lib/utils';
 
-export { type TaskFormValues, taskFormSchema } from '@/features/task-form/schema';
-
-type TaskFormValues = _TaskFormValues;
+// Re-export so call-sites that import the dialog wrapper can pick up the
+// schema + value type from a single module.
+export { type TaskFormValues, taskFormSchema };
 
 interface TaskFormFieldsProps {
   form: UseFormReturn<TaskFormValues>;

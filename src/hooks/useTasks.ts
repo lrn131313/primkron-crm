@@ -221,6 +221,17 @@ export function expandTaskStatusesForQuery(statuses: string[]): string[] {
   return Array.from(new Set([...statuses, 'overdue']));
 }
 
+// PostgREST select strings are type-parsed from literals — keep them as
+// inline string literals (not template strings or function returns), or
+// `data` falls back to `ParserError` and the cast to TaskWithRelations[]
+// breaks. We expose two siblings: a default join and the !inner variant
+// used when filtering parent rows by assignee server-side.
+const TASK_SELECT_DEFAULT =
+  '*, task_assignees(user_id, profile:profiles(id, full_name, avatar_url)), assigned_profile:profiles!tasks_assigned_to_fkey(id, full_name, avatar_url), creator:profiles!tasks_created_by_fkey(id, full_name), customer:customers(id, first_name, last_name, company_name, customer_type, deleted_at), car:cars(id, make, model, stock_number, deleted_at)';
+
+const TASK_SELECT_WITH_INNER =
+  '*, task_assignees(user_id, profile:profiles(id, full_name, avatar_url)), my_assignment:task_assignees!inner(user_id), assigned_profile:profiles!tasks_assigned_to_fkey(id, full_name, avatar_url), creator:profiles!tasks_created_by_fkey(id, full_name), customer:customers(id, first_name, last_name, company_name, customer_type, deleted_at), car:cars(id, make, model, stock_number, deleted_at)';
+
 export function useTasks(filters: TasksFilters = {}) {
   const { profile, role } = useAuth();
   const isOwner = role === 'owner';
@@ -266,28 +277,9 @@ export function useTasks(filters: TasksFilters = {}) {
       // Use !inner alias when we need to filter parent rows by assignee (server-side)
       const needsInnerJoin = isAgentFiltered || hasAssignedToFilter;
 
-      const selectStr = needsInnerJoin
-        ? `
-          *,
-          task_assignees(user_id, profile:profiles(id, full_name, avatar_url)),
-          my_assignment:task_assignees!inner(user_id),
-          assigned_profile:profiles!tasks_assigned_to_fkey(id, full_name, avatar_url),
-          creator:profiles!tasks_created_by_fkey(id, full_name),
-          customer:customers(id, first_name, last_name, company_name, customer_type, deleted_at),
-          car:cars(id, make, model, stock_number, deleted_at)
-        `
-        : `
-          *,
-          task_assignees(user_id, profile:profiles(id, full_name, avatar_url)),
-          assigned_profile:profiles!tasks_assigned_to_fkey(id, full_name, avatar_url),
-          creator:profiles!tasks_created_by_fkey(id, full_name),
-          customer:customers(id, first_name, last_name, company_name, customer_type, deleted_at),
-          car:cars(id, make, model, stock_number, deleted_at)
-        `;
-
       let query = supabase
         .from('tasks')
-        .select(selectStr)
+        .select(needsInnerJoin ? TASK_SELECT_WITH_INNER : TASK_SELECT_DEFAULT)
         .eq('dealership_id', profile.dealership_id)
         .abortSignal(signal);
 
@@ -445,24 +437,7 @@ export function useTasksPaginated(filters: TasksFilters = {}): UseTasksPaginated
     !isAgentFiltered && !!filters.assignedTo && filters.assignedTo.length > 0;
   const needsInnerJoin = isAgentFiltered || hasAssignedToFilter;
 
-  const selectStr = needsInnerJoin
-    ? `
-        *,
-        task_assignees(user_id, profile:profiles(id, full_name, avatar_url)),
-        my_assignment:task_assignees!inner(user_id),
-        assigned_profile:profiles!tasks_assigned_to_fkey(id, full_name, avatar_url),
-        creator:profiles!tasks_created_by_fkey(id, full_name),
-        customer:customers(id, first_name, last_name, company_name, customer_type, deleted_at),
-        car:cars(id, make, model, stock_number, deleted_at)
-      `
-    : `
-        *,
-        task_assignees(user_id, profile:profiles(id, full_name, avatar_url)),
-        assigned_profile:profiles!tasks_assigned_to_fkey(id, full_name, avatar_url),
-        creator:profiles!tasks_created_by_fkey(id, full_name),
-        customer:customers(id, first_name, last_name, company_name, customer_type, deleted_at),
-        car:cars(id, make, model, stock_number, deleted_at)
-      `;
+  const selectStr = needsInnerJoin ? TASK_SELECT_WITH_INNER : TASK_SELECT_DEFAULT;
 
   // Build server-side filters from the TasksFilters object.
   const serverFilters = useMemo<ServerFilter[]>(() => {

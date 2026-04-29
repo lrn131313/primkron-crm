@@ -26,12 +26,6 @@ interface DashboardTask {
 
 const MAX_ITEMS = 5;
 
-const _PRIORITY_DOT_COLORS: Record<string, string> = {
-  high: 'bg-orange-500',
-  medium: 'bg-yellow-500',
-  low: 'bg-gray-400 dark:bg-gray-500',
-};
-
 function getInitials(name: string): string {
   return name
     .split(' ')
