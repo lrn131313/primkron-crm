@@ -37,6 +37,17 @@ const LS_KEY_VIEW = 'calendar-view';
 const LS_KEY_FILTERS = 'calendar-filters';
 const LS_KEY_AGENT = 'calendar-agent';
 
+// Tiny safe-storage helper. localStorage.setItem throws in Safari private
+// mode + iOS WebView + quota-exceeded. We never want a render path to
+// fail because we couldn't persist a UI preference — best-effort write.
+function safeWrite(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Persistence is best-effort — fall through silently.
+  }
+}
+
 function loadFilters(): EventTypeFilter[] {
   try {
     const raw = localStorage.getItem(LS_KEY_FILTERS);
@@ -143,17 +154,17 @@ const CalendarTestIndex = () => {
   // Sync state → URL + localStorage
   useEffect(() => {
     setSearchParams({ view, date: format(currentDate, 'yyyy-MM-dd') }, { replace: true });
-    localStorage.setItem(LS_KEY_VIEW, view);
+    safeWrite(LS_KEY_VIEW, view);
   }, [view, currentDate, setSearchParams]);
 
   // Persist filters to localStorage
   useEffect(() => {
-    localStorage.setItem(LS_KEY_FILTERS, JSON.stringify(activeFilters));
+    safeWrite(LS_KEY_FILTERS, JSON.stringify(activeFilters));
   }, [activeFilters]);
 
   // Persist selected agent to localStorage
   useEffect(() => {
-    localStorage.setItem(LS_KEY_AGENT, selectedAgent);
+    safeWrite(LS_KEY_AGENT, selectedAgent);
   }, [selectedAgent]);
 
   // Switching view preserves current date (no reset to today)

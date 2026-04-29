@@ -290,7 +290,9 @@ async function fetchSales(
     date: dateOnlyToDisplay(s.signed_date, 12),
     customerName: getCustomerName(s.customer),
     carInfo: getCarInfo(s.car),
-    actionUrl: '/documente',
+    // No /documente/:id detail route — land on the list directly to skip the
+    // index redirect.
+    actionUrl: '/documente/lista',
   }));
 }
 
