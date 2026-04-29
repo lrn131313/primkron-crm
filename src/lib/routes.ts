@@ -61,8 +61,10 @@ export const ROUTES = {
 
   // Documents
   documente: '/documente',
-  documenteLista: '/documente/lista',
-  documenteGenerator: '/documente/generator',
+  documenteLista: '/documente',
+  documenteNou: '/documente/nou',
+  documenteEdit: (id: string) => `/documente/${id}/editare` as const,
+  documenteGenerator: '/documente/nou',
   documenteDetail: (id: string) => `/documente/${id}` as const,
 
   // Pipeline

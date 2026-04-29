@@ -59,7 +59,7 @@ export function PipelineActionsDropdown({
         <DropdownMenuItem
           onClick={(e) => {
             e.stopPropagation();
-            navigate(`/documente/generator?dealId=${deal.id}`);
+            navigate(`/documente/nou?dealId=${deal.id}`);
           }}
         >
           <FileText className="h-4 w-4 mr-2" />

@@ -307,8 +307,8 @@ export function ServiceDocumenteDetailTab({
             onClick={() =>
               navigate(
                 customerId
-                  ? `/documente/generator?customerId=${customerId}`
-                  : '/documente/generator'
+                  ? `/documente/nou?customerId=${customerId}`
+                  : '/documente/nou'
               )
             }
           >

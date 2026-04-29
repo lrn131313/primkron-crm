@@ -226,7 +226,7 @@ const CustomerDetailsPage = () => {
         setIsTaskFormOpen(true);
       },
       onScheduleTestDriveClick: () => setIsAddTestDriveOpen(true),
-      onGenerateDocumentClick: () => navigate(`/documente/generator?customerId=${id}`),
+      onGenerateDocumentClick: () => navigate(`/documente/nou?customerId=${id}`),
       onDeleteClick: () => setShowDeleteDialog(true),
     });
 

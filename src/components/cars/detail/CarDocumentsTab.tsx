@@ -517,7 +517,7 @@ export function CarDocumentsTab({ car, enabled = true }: { car: Car; enabled?: b
             <FileText className="h-4 w-4 text-primary" />
             Documente
           </h3>
-          <Button size="xs" onClick={() => navigate(`/documente/generator?carId=${car.id}`)}>
+          <Button size="xs" onClick={() => navigate(`/documente/nou?carId=${car.id}`)}>
             <Plus className="h-3.5 w-3.5 mr-1" />
             Document
           </Button>

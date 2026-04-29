@@ -11,7 +11,6 @@ import { CarsKpiCards } from '@/components/cars/CarsKpiCards';
 import { CarsList } from '@/components/cars/CarsList';
 import { IncidentServiceOrderDialog } from '@/components/cars/IncidentServiceOrderDialog';
 import { SoldCascadeDialog } from '@/components/cars/SoldCascadeDialog';
-import { ContractFormDialog } from '@/components/contracts/ContractFormDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -73,10 +72,7 @@ const CarsIndex = () => {
   const [selectedCar, setSelectedCar] = useState<Car | null>(null);
 
   // Document creation state
-  const [isDocumentDialogOpen, setIsDocumentDialogOpen] = useState(false);
-  const [documentCarId, setDocumentCarId] = useState<string | undefined>(undefined);
-  const [documentType, setDocumentType] = useState<ContractType | undefined>(undefined);
-  const [documentSalePrice, setDocumentSalePrice] = useState<number | undefined>(undefined);
+  // Document creation navigates to /documente/nou (Slice 5)
 
   // Reserve dialog state
   const [isReserveDialogOpen, setIsReserveDialogOpen] = useState(false);
@@ -297,10 +293,10 @@ const CarsIndex = () => {
   };
 
   const handleCreateDocument = (car: Car, type?: string) => {
-    setDocumentCarId(car.id);
-    setDocumentType(type as ContractType | undefined);
-    setDocumentSalePrice(car.list_price || undefined);
-    setIsDocumentDialogOpen(true);
+    const params = new URLSearchParams({ carId: car.id });
+    if (type) params.set('type', type);
+    if (car.list_price) params.set('salePrice', String(car.list_price));
+    navigate(`/documente/nou?${params.toString()}`);
   };
 
   const handleReserve = (car: Car) => {
@@ -632,22 +628,6 @@ const CarsIndex = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      {/* Document Creation Dialog */}
-      <ContractFormDialog
-        open={isDocumentDialogOpen}
-        onOpenChange={(open) => {
-          setIsDocumentDialogOpen(open);
-          if (!open) {
-            setDocumentCarId(undefined);
-            setDocumentType(undefined);
-            setDocumentSalePrice(undefined);
-          }
-        }}
-        defaultCarId={documentCarId}
-        defaultDocumentType={documentType}
-        defaultSalePrice={documentSalePrice}
-      />
 
       {/* Reserve Car Dialog */}
       <CarReserveDialog

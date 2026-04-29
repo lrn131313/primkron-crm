@@ -15,7 +15,6 @@ import { CarDetailPage } from '@/components/cars/CarDetailPage';
 import { CarReserveDialog } from '@/components/cars/CarReserveDialog';
 import { IncidentServiceOrderDialog } from '@/components/cars/IncidentServiceOrderDialog';
 import { SoldCascadeDialog } from '@/components/cars/SoldCascadeDialog';
-import { ContractFormDialog } from '@/components/contracts/ContractFormDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -58,9 +57,7 @@ const CarDetailsPage = () => {
   const [carToReserve, setCarToReserve] = useState<Car | null>(null);
 
   // Document dialog
-  const [isDocumentDialogOpen, setIsDocumentDialogOpen] = useState(false);
-  const [documentType, setDocumentType] = useState<ContractType | undefined>(undefined);
-  const [documentSalePrice, setDocumentSalePrice] = useState<number | undefined>(undefined);
+  // Document creation navigates to /documente/nou (Slice 5)
 
   // Test drive dialog
   const [isAddTestDriveOpen, setIsAddTestDriveOpen] = useState(false);
@@ -222,9 +219,10 @@ const CarDetailsPage = () => {
   };
 
   const handleCreateDocument = (car: Car, type?: string) => {
-    setDocumentType((type as ContractType) || undefined);
-    setDocumentSalePrice(car.list_price || undefined);
-    setIsDocumentDialogOpen(true);
+    const params = new URLSearchParams({ carId: car.id });
+    if (type) params.set('type', type);
+    if (car.list_price) params.set('salePrice', String(car.list_price));
+    navigate(`/documente/nou?${params.toString()}`);
   };
 
   const handleDelete = async () => {
@@ -302,16 +300,6 @@ const CarDetailsPage = () => {
         onReserve={handleConfirmReserve}
         isLoading={isUpdating || reserveCarRpc.isPending}
       />
-
-      {isDocumentDialogOpen && (
-        <ContractFormDialog
-          open={isDocumentDialogOpen}
-          onOpenChange={setIsDocumentDialogOpen}
-          defaultCarId={car.id}
-          defaultDocumentType={documentType}
-          defaultSalePrice={documentSalePrice}
-        />
-      )}
 
       <TestDriveAddDialog
         open={isAddTestDriveOpen}

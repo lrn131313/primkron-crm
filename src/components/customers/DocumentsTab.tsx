@@ -501,7 +501,7 @@ export function DocumentsTab({ customerId, enabled }: DocumentsTabProps) {
           <Button
             size="sm"
             className="h-8 text-sm"
-            onClick={() => navigate(`/documente/generator?customerId=${customerId}`)}
+            onClick={() => navigate(`/documente/nou?customerId=${customerId}`)}
           >
             <Plus className="h-3.5 w-3.5 mr-1" />
             Document

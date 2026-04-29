@@ -1,0 +1,103 @@
+import { useCallback, useMemo } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { toast } from 'sonner';
+import { Form } from '@/components/ui/form';
+import { Skeleton } from '@/components/ui/skeleton';
+import { DocumentFormContent } from '@/features/document-form/components/DocumentFormContent';
+import { DocumentFormShell } from '@/features/document-form/components/DocumentFormShell';
+import {
+  type DocumentFormContextValue,
+  DocumentFormProvider,
+} from '@/features/document-form/context/DocumentFormContext';
+import { useDocumentForm } from '@/hooks/useDocumentForm';
+import { useContract, useUpdateContract } from '@/hooks/useContracts';
+
+export default function DocumentEditPage() {
+  const navigate = useNavigate();
+  const { id } = useParams<{ id: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const defaultTab = searchParams.get('tab') || undefined;
+
+  const { data: contract, isLoading } = useContract(id || '');
+  const updateContract = useUpdateContract();
+
+  const handleSubmit = useCallback(
+    async (data) => {
+      if (!id) return;
+      try {
+        await updateContract.mutateAsync({ id, ...data });
+        navigate(`/documente/${id}`);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'Eroare la actualizare');
+        throw error;
+      }
+    },
+    [id, updateContract, navigate]
+  );
+
+  const handleClose = useCallback(() => {
+    navigate(id ? `/documente/${id}` : '/documente');
+  }, [navigate, id]);
+
+  const syncTabToUrl = useCallback(
+    (tab: string) => {
+      setSearchParams(
+        (prev) => {
+          if (tab) prev.set('tab', tab);
+          else prev.delete('tab');
+          return prev;
+        },
+        { replace: true }
+      );
+    },
+    [setSearchParams]
+  );
+
+  const hook = useDocumentForm({
+    contract: contract ?? null,
+    onSubmit: handleSubmit,
+    onClose: handleClose,
+    defaultTab,
+    isEditMode: true,
+    onTabChangeExternal: syncTabToUrl,
+  });
+
+  const contextValue = useMemo<DocumentFormContextValue>(() => hook, [hook]);
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <Skeleton className="h-8 w-48" />
+        <Skeleton className="h-32 w-full" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    );
+  }
+
+  if (!contract) {
+    return (
+      <div className="flex items-center justify-center min-h-[50vh]">
+        <div className="text-center space-y-2">
+          <p className="text-muted-foreground">Documentul nu a fost găsit.</p>
+          <button
+            type="button"
+            onClick={() => navigate('/documente')}
+            className="text-primary hover:text-primary/80 text-sm font-medium"
+          >
+            Înapoi la Documente
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <DocumentFormProvider value={contextValue}>
+      <DocumentFormShell>
+        <Form {...hook.form}>
+          <DocumentFormContent />
+        </Form>
+      </DocumentFormShell>
+    </DocumentFormProvider>
+  );
+}

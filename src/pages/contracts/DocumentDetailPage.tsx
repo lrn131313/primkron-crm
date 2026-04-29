@@ -2,9 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   Banknote,
   Calendar,
-  Car,
   Copy,
-  CreditCard,
   Download,
   ExternalLink,
   Eye,
@@ -12,7 +10,6 @@ import {
   FileText,
   History,
   Info,
-  Link2,
   Loader2,
   MessageSquare,
   Pencil,
@@ -20,14 +17,11 @@ import {
   RefreshCw,
   Scale,
   Trash2,
-  User,
 } from 'lucide-react';
-import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { ContractFormDialog } from '@/components/contracts/ContractFormDialog';
-import { ContractStatusBadge } from '@/components/contracts/ContractStatusBadge';
-import { ContractTypeBadge } from '@/components/contracts/ContractTypeBadge';
+import { DocumentIdentityCard } from '@/components/contracts/DocumentIdentityCard';
 import {
   ActivityFeed,
   type ActivityFeedEntry,
@@ -41,6 +35,7 @@ import {
   useDetailPageTabs,
 } from '@/components/detail-pages';
 import { ContractClausesTab } from '@/components/documents/ContractClausesTab';
+import { ContractFilesCard } from '@/components/documents/ContractFilesCard';
 import { ContractNotesTab } from '@/components/documents/ContractNotesTab';
 import {
   AlertDialog,
@@ -56,12 +51,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useContractClauses } from '@/hooks/useContractClauses';
+import { useContractDetailsStats } from '@/hooks/useContractDetailsStats';
 import { useContractNotes } from '@/hooks/useContractNotes';
 import {
   CONTRACT_STATUSES,
   type ContractStatus,
-  type ContractType,
-  getContractTypeInfo,
   useContract,
   useContractSnapshot,
   useContracts,
@@ -72,147 +66,8 @@ import { useServerPdfGenerate, useServerPdfPreview } from '@/hooks/useServerPdf'
 import { supabase } from '@/integrations/supabase/client';
 import { cn, safeFormatDate } from '@/lib/utils';
 
-// --- Extended types for detail view ---
-
-interface ContractDetailCustomer {
-  id: string;
-  first_name: string | null;
-  last_name: string | null;
-  company_name: string | null;
-  customer_type: string;
-  email: string;
-  phone: string;
-  city: string | null;
-  county: string | null;
-  street: string | null;
-  street_number: string | null;
-  building: string | null;
-  staircase: string | null;
-  floor: string | null;
-  apartment: string | null;
-  postal_code: string | null;
-  cnp: string | null;
-  cui: string | null;
-  id_series: string | null;
-  id_number: string | null;
-  reg_commerce: string | null;
-  representative_cnp: string | null;
-  representative_id_series: string | null;
-  representative_id_number: string | null;
-  representative_first_name: string | null;
-  representative_last_name: string | null;
-  iban: string | null;
-  bank: string | null;
-}
-
-interface ContractDetailCar {
-  id: string;
-  make: string;
-  model: string;
-  year: number;
-  vin: string;
-  stock_number: string;
-  color_exterior: string | null;
-  color_type: string | null;
-  engine: string | null;
-  transmission: string | null;
-  mileage: number | null;
-  list_price: number | null;
-  horsepower: number | null;
-  drivetrain: string | null;
-  fuel_type: string | null;
-  body_type: string | null;
-  engine_serial: string | null;
-  engine_capacity_cc: number | null;
-  emission_standard: string | null;
-  co2_emissions: number | null;
-  civ_series: string | null;
-  features: string[] | null;
-  num_keys: number | null;
-  trim: string | null;
-  doors: number | null;
-  generation: string | null;
-  fabrication_date: string | null;
-  vat_deductible: boolean | null;
-  registered_in_romania: boolean | null;
-  certificat_autenticitate_seria: string | null;
-  certificat_autenticitate_numar: string | null;
-}
-
-interface ContractDetail {
-  test_drive_duration: number | null;
-  test_drive_km_start: number | null;
-  test_drive_km_end: number | null;
-  assigned_agent_id: string | null;
-  customer?: ContractDetailCustomer;
-  car?: ContractDetailCar;
-  contract_data: Record<string, unknown> | null;
-}
-
-interface RelatedSaleCar {
-  make: string;
-  model: string;
-  year: number;
-}
-
-// --- Helper Components ---
-
-const InfoRow = ({
-  label,
-  value,
-  mono,
-}: {
-  label: string;
-  value: React.ReactNode;
-  mono?: boolean;
-}) => {
-  if (value === undefined || value === null || value === '') return null;
-  return (
-    <div className="flex items-center justify-between py-1.5">
-      <span className="text-sm text-muted-foreground">{label}</span>
-      <span className={cn('text-sm font-medium text-right max-w-[60%]', mono && 'font-mono')}>
-        {value}
-      </span>
-    </div>
-  );
-};
-
-const EmptyState = ({
-  icon: Icon,
-  message,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  message: string;
-}) => (
-  <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
-    <Icon className="h-8 w-8 mb-2 opacity-40" />
-    <p className="text-sm">{message}</p>
-  </div>
-);
-
-// --- Sequence map for "Generate Next Document" ---
-const NEXT_DOCUMENT_MAP: Partial<Record<ContractType, { type: ContractType; label: string }>> = {
-  oferta: { type: 'cvcs', label: 'Contract Vânzare-Cumpărare' },
-  cvcs: { type: 'pvr', label: 'Proces Verbal Predare-Primire' },
-  cvc_cadru: { type: 'pvr', label: 'Proces Verbal Predare-Primire' },
-  pvr: { type: 'ditl_inreg', label: 'Luare în Evidență DITL' },
-  ditl_inreg: { type: 'ditl_scot', label: 'Scoatere din Evidență Fiscală' },
-  test_drive: { type: 'oferta', label: 'Ofertă Auto Rulat' },
-};
-
-// --- Payment method labels ---
-const PAYMENT_LABELS: Record<string, string> = {
-  cash: 'Numerar',
-  rate: 'Rate',
-  leasing: 'Leasing',
-  credit_bancar: 'Credit Bancar',
-  rate_dealer: 'Rate Dealer',
-  bank_transfer: 'Transfer Bancar',
-  financing: 'Finanțare',
-};
-
 // --- Valid tabs ---
-const VALID_TABS = ['info', 'documente', 'clauze', 'note', 'activitate'];
+const VALID_TABS = ['info', 'note', 'activitate', 'documente', 'clauze'];
 
 // --- Status trigger colors ---
 const statusTriggerColors: Record<string, string> = {
@@ -236,8 +91,35 @@ const DocumentDetailPage = () => {
 
   // State
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-  const [isEditOpen, setIsEditOpen] = useState(false);
   const [showSnapshotDialog, setShowSnapshotDialog] = useState(false);
+
+  // Card-level collapse toggle for Detalii Document (must be before conditional returns)
+  const detailsStorageKey = `crm:doc_details_expanded:${id}`;
+  const [detailsExpanded, setDetailsExpanded] = useState(() => {
+    try {
+      const saved = localStorage.getItem(detailsStorageKey);
+      return saved !== null ? saved === 'true' : true;
+    } catch {
+      return true;
+    }
+  });
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(detailsStorageKey);
+      setDetailsExpanded(saved !== null ? saved === 'true' : true);
+    } catch {
+      setDetailsExpanded(true);
+    }
+  }, [detailsStorageKey]);
+  const toggleDetails = () => {
+    const next = !detailsExpanded;
+    setDetailsExpanded(next);
+    try {
+      localStorage.setItem(detailsStorageKey, String(next));
+    } catch {
+      /* ignore */
+    }
+  };
 
   // Data
   const { data: contract, isLoading, error } = useContract(id || '');
@@ -314,7 +196,7 @@ const DocumentDetailPage = () => {
     if (!contract) return;
     try {
       await deleteContract.mutateAsync(contract.id);
-      navigate('/documente/lista');
+      navigate('/documente');
     } catch {
       // Error handled by mutation
     }
@@ -322,36 +204,18 @@ const DocumentDetailPage = () => {
 
   const handleDuplicate = () => {
     if (!contract) return;
-    navigate('/documente/lista', {
-      state: {
-        duplicateFrom: {
-          document_type: contract.document_type,
-          customer_id: contract.customer_id,
-          car_id: contract.car_id,
-          sale_price: contract.sale_price,
-          down_payment: contract.down_payment,
-          payment_method: contract.payment_method,
-          notes: contract.notes,
-        },
-      },
-    });
+    const params = new URLSearchParams({ type: contract.document_type });
+    if (contract.customer_id) params.set('customerId', contract.customer_id);
+    if (contract.car_id) params.set('carId', contract.car_id);
+    if (contract.sale_price) params.set('salePrice', String(contract.sale_price));
+    navigate(`/documente/nou?${params.toString()}`);
     toast.info('Completează formularul pentru documentul duplicat');
   };
 
-  // Derived data (computed only when contract exists)
-  const typeInfo = contract ? getContractTypeInfo(contract.document_type) : null;
-  const canGeneratePdf = contract
-    ? ['cvcs', 'cvc_cadru', 'oferta', 'pvr'].includes(contract.document_type)
-    : false;
-  const hasPdf = !!contract?.pdf_url;
-  const nextDoc = contract ? NEXT_DOCUMENT_MAP[contract.document_type] : undefined;
+  // Derived stats — extracted to pure hook (Slice 6)
+  const { typeInfo, canGeneratePdf, hasPdf, nextDoc, daysSinceCreation, showFinancial } =
+    useContractDetailsStats(contract);
   const filteredRelated = contract ? relatedDocs.filter((d) => d.id !== contract.id) : [];
-  const daysSinceCreation = contract?.created_at
-    ? Math.floor((Date.now() - new Date(contract.created_at).getTime()) / (1000 * 60 * 60 * 24))
-    : 0;
-  const showFinancial = contract
-    ? ['cvcs', 'cvc_cadru', 'oferta'].includes(contract.document_type)
-    : false;
 
   const getCustomerName = () => {
     if (!contract?.customer) return '—';
@@ -389,7 +253,7 @@ const DocumentDetailPage = () => {
     ? {
         label: 'Editează',
         icon: Pencil,
-        onClick: () => setIsEditOpen(true),
+        onClick: () => navigate(`/documente/${contract.id}/editare`),
       }
     : undefined;
 
@@ -452,28 +316,19 @@ const DocumentDetailPage = () => {
   // ── Header identity ──
   const headerIdentity =
     contract && typeInfo ? (
-      <>
-        <h1 className="text-xl font-bold truncate">
-          {typeInfo.label}
-          {contract.customer ? ` — ${getCustomerName()}` : ''}
-        </h1>
-        <ContractTypeBadge
-          type={contract.document_type}
-          showIcon
-          className="h-6 text-sm shrink-0"
-        />
-      </>
+      <h1 className="text-xl font-bold truncate">
+        {typeInfo.label}
+        {contract.customer ? ` — ${getCustomerName()}` : ''}
+      </h1>
     ) : null;
 
-  // ── Sidebar sections ──
+  // ── Sidebar sections (INV-1: Info → Note → Activitate → restul) ──
   const sidebarSections: SidebarSection[] = [
     {
       key: 'general',
       label: 'General',
       items: [
         { id: 'info', label: 'Info', Icon: Info },
-        { id: 'documente', label: 'Documente', Icon: FileText },
-        { id: 'clauze', label: 'Clauze', Icon: Scale, count: contractClausesCount || undefined },
         { id: 'note', label: 'Note', Icon: MessageSquare, count: contractNotesCount || undefined },
         {
           id: 'activitate',
@@ -481,6 +336,8 @@ const DocumentDetailPage = () => {
           Icon: History,
           count: activityLog.length || undefined,
         },
+        { id: 'documente', label: 'Documente', Icon: FileText },
+        { id: 'clauze', label: 'Clauze', Icon: Scale, count: contractClausesCount || undefined },
       ],
     },
   ];
@@ -526,7 +383,7 @@ const DocumentDetailPage = () => {
         {
           id: 'info',
           content: (
-            <div className="space-y-5">
+            <div className="flex flex-col gap-5">
               {nextDoc && contract.status === 'signed' && (
                 <div className="p-3 rounded-md border border-primary/30 bg-primary/5 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2 text-sm">
@@ -539,53 +396,30 @@ const DocumentDetailPage = () => {
                     size="sm"
                     variant="outline"
                     onClick={() => {
-                      navigate('/documente/lista', {
-                        state: {
-                          duplicateFrom: {
-                            document_type: nextDoc.type,
-                            customer_id: contract.customer_id,
-                            car_id: contract.car_id,
-                          },
-                        },
-                      });
+                      const params = new URLSearchParams({ type: nextDoc.type });
+                      if (contract.customer_id) params.set('customerId', contract.customer_id);
+                      if (contract.car_id) params.set('carId', contract.car_id);
+                      navigate(`/documente/nou?${params.toString()}`);
                     }}
                   >
                     Generează
                   </Button>
                 </div>
               )}
-              <InfoTabContent
+              <DocumentIdentityCard
                 contract={contract}
-                typeInfo={typeInfo!}
                 snapshot={snapshot}
                 filteredRelated={filteredRelated}
                 relatedSales={relatedSales}
                 daysSinceCreation={daysSinceCreation}
                 showFinancial={showFinancial}
-                getCustomerName={getCustomerName}
-                getCarLabel={getCarLabel}
+                detailsExpanded={detailsExpanded}
+                onToggleDetails={toggleDetails}
+                onShowSnapshot={() => setShowSnapshotDialog(true)}
                 formatCurrency={formatCurrency}
-                showSnapshotDialog={showSnapshotDialog}
-                setShowSnapshotDialog={setShowSnapshotDialog}
               />
             </div>
           ),
-        },
-        {
-          id: 'documente',
-          className: 'px-4 pb-4 flex flex-col flex-1 min-h-0 overflow-hidden',
-          content: (
-            <DocumenteTabContent
-              contract={contract}
-              canGeneratePdf={canGeneratePdf}
-              hasPdf={hasPdf}
-              pdfGenerator={pdfGenerator}
-            />
-          ),
-        },
-        {
-          id: 'clauze',
-          content: <ContractClausesTab contractId={id!} enabled={activeTab === 'clauze'} />,
         },
         {
           id: 'note',
@@ -602,6 +436,24 @@ const DocumentDetailPage = () => {
             />
           ),
         },
+        {
+          id: 'documente',
+          content: (
+            <div className="flex flex-col gap-5">
+              <DocumenteTabContent
+                contract={contract}
+                canGeneratePdf={canGeneratePdf}
+                hasPdf={hasPdf}
+                pdfGenerator={pdfGenerator}
+              />
+              <ContractFilesCard contractId={contract.id} enabled={activeTab === 'documente'} />
+            </div>
+          ),
+        },
+        {
+          id: 'clauze',
+          content: <ContractClausesTab contractId={id!} enabled={activeTab === 'clauze'} />,
+        },
       ]
     : [];
 
@@ -610,11 +462,11 @@ const DocumentDetailPage = () => {
       <DetailPageLayout
         isLoading={isLoading}
         entityExists={!error && !!contract}
-        notFoundRedirect="/documente/lista"
+        notFoundRedirect="/documente"
         notFoundMessage="Documentul nu a fost găsit."
         header={
           <DetailPageHeader
-            backTo="/documente/lista"
+            backTo="/documente"
             backLabel="Înapoi la documente"
             identity={headerIdentity}
             status={contract?.status ?? 'draft'}
@@ -660,16 +512,6 @@ const DocumentDetailPage = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      {/* Edit dialog */}
-      {isEditOpen && contract && (
-        <ContractFormDialog
-          open={isEditOpen}
-          onOpenChange={setIsEditOpen}
-          contract={contract}
-          mode="edit"
-        />
-      )}
 
       {/* Contract Party Snapshot Dialog */}
       <Dialog open={showSnapshotDialog} onOpenChange={setShowSnapshotDialog}>
@@ -774,355 +616,6 @@ const DocumentDetailPage = () => {
   );
 };
 
-// ── Info Tab Content ──────────────────────────────────────────────────
-
-interface InfoTabContentProps {
-  contract: ReturnType<typeof useContract>['data'] & {};
-  typeInfo: ReturnType<typeof getContractTypeInfo>;
-  snapshot: ReturnType<typeof useContractSnapshot>['data'];
-  filteredRelated: ReturnType<typeof useContracts>['data'] extends (infer T)[] ? T[] : never[];
-  relatedSales: Array<{
-    id: string;
-    status: string;
-    sale_price: number;
-    created_at: string;
-    car: unknown;
-  }>;
-  daysSinceCreation: number;
-  showFinancial: boolean;
-  getCustomerName: () => string;
-  getCarLabel: () => string | null;
-  formatCurrency: (value: number | null | undefined, currency?: string) => string;
-  showSnapshotDialog: boolean;
-  setShowSnapshotDialog: (v: boolean) => void;
-}
-
-function InfoTabContent({
-  contract,
-  typeInfo,
-  snapshot,
-  filteredRelated,
-  relatedSales,
-  daysSinceCreation,
-  showFinancial,
-  getCustomerName,
-  getCarLabel,
-  formatCurrency,
-  setShowSnapshotDialog,
-}: InfoTabContentProps) {
-  return (
-    <div className="grid gap-6 md:grid-cols-2">
-      {/* General Info */}
-      <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-        <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-          <FileText className="h-4 w-4 text-primary" /> Informații Document
-        </h3>
-        <div className="space-y-0">
-          <InfoRow
-            label="Nr. Document"
-            value={contract.document_number || contract.contract_number}
-            mono
-          />
-          <InfoRow label="Tip" value={typeInfo.label} />
-          <InfoRow label="Status" value={<ContractStatusBadge status={contract.status} />} />
-          <InfoRow
-            label="Data Creare"
-            value={safeFormatDate(contract.created_at, 'dd MMMM yyyy, HH:mm')}
-          />
-          {contract.signed_date && (
-            <InfoRow
-              label="Data Semnare"
-              value={safeFormatDate(contract.signed_date, 'dd MMMM yyyy')}
-            />
-          )}
-          {contract.creator?.full_name && (
-            <InfoRow label="Agent" value={contract.creator.full_name} />
-          )}
-          <InfoRow label="Zile de la creare" value={daysSinceCreation} />
-        </div>
-      </div>
-
-      {/* Customer Info */}
-      <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-        <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-          <User className="h-4 w-4 text-primary" />
-          Client
-        </h3>
-        <div className="space-y-0">
-          {contract.customer ? (
-            <>
-              <InfoRow
-                label="Nume"
-                value={
-                  <Link
-                    to={`/clienti/${contract.customer_id}`}
-                    className="text-primary hover:underline"
-                  >
-                    {getCustomerName()}
-                  </Link>
-                }
-              />
-              <InfoRow label="Email" value={contract.customer.email} />
-              <InfoRow label="Telefon" value={contract.customer.phone} />
-              {contract.customer.customer_type === 'business' && contract.customer.company_name && (
-                <InfoRow label="Firmă" value={contract.customer.company_name} />
-              )}
-              {((contract.customer as ContractDetailCustomer).cnp ||
-                (contract.customer as ContractDetailCustomer).cui) && (
-                <InfoRow
-                  label={contract.customer.customer_type === 'business' ? 'CUI' : 'CNP'}
-                  value={
-                    contract.customer.customer_type === 'business'
-                      ? (contract.customer as ContractDetailCustomer).cui
-                      : (contract.customer as ContractDetailCustomer).cnp
-                  }
-                  mono
-                />
-              )}
-              {contract.customer.customer_type === 'business' &&
-                ((contract.customer as ContractDetailCustomer).representative_id_series ||
-                  (contract.customer as ContractDetailCustomer).representative_id_number) && (
-                  <InfoRow
-                    label="CI Reprezentant"
-                    value={`seria ${(contract.customer as ContractDetailCustomer).representative_id_series || '—'} nr. ${(contract.customer as ContractDetailCustomer).representative_id_number || '—'}`}
-                    mono
-                  />
-                )}
-            </>
-          ) : (
-            <p className="text-sm text-muted-foreground">Client nespecificat</p>
-          )}
-          {contract.status === 'signed' && snapshot && (
-            <div className="mt-3 pt-3 border-t">
-              <p className="text-xs text-muted-foreground mb-1">
-                Date client salvate la momentul semnării
-              </p>
-              <Button
-                variant="link"
-                size="sm"
-                className="h-auto p-0 text-xs"
-                onClick={() => setShowSnapshotDialog(true)}
-              >
-                Vezi datele de la semnare
-              </Button>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Car Info */}
-      {contract.car && (
-        <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-          <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-            <Car className="h-4 w-4 text-primary" />
-            Vehicul
-          </h3>
-          <div className="space-y-0">
-            <InfoRow
-              label="Model"
-              value={
-                <Link to={`/masini/${contract.car_id}`} className="text-primary hover:underline">
-                  {getCarLabel()}
-                </Link>
-              }
-            />
-            <InfoRow label="VIN" value={contract.car.vin} mono />
-            <InfoRow label="Nr. Stoc" value={contract.car.stock_number} mono />
-            {(contract.car as ContractDetailCar).mileage && (
-              <InfoRow
-                label="Km"
-                value={`${Number((contract.car as ContractDetailCar).mileage).toLocaleString('ro-RO')} km`}
-              />
-            )}
-            {(contract.car as ContractDetailCar).fuel_type && (
-              <InfoRow
-                label="Combustibil"
-                value={(contract.car as ContractDetailCar).fuel_type as string}
-              />
-            )}
-            {(contract.car as ContractDetailCar).engine && (
-              <InfoRow label="Motor" value={(contract.car as ContractDetailCar).engine as string} />
-            )}
-            {(contract.car as ContractDetailCar).transmission && (
-              <InfoRow
-                label="Transmisie"
-                value={(contract.car as ContractDetailCar).transmission as string}
-              />
-            )}
-            {(contract.car as ContractDetailCar).color_exterior && (
-              <InfoRow
-                label="Culoare"
-                value={(contract.car as ContractDetailCar).color_exterior as string}
-              />
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Financial Info */}
-      {showFinancial && (
-        <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-          <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-            <CreditCard className="h-4 w-4 text-primary" />
-            Informații Financiare
-          </h3>
-          <div className="space-y-0">
-            <InfoRow label="Preț Vânzare" value={formatCurrency(contract.sale_price)} />
-            {(contract.down_payment ?? 0) > 0 && (
-              <InfoRow label="Avans" value={formatCurrency(contract.down_payment)} />
-            )}
-            {contract.sale_price > 0 && (contract.down_payment ?? 0) > 0 && (
-              <InfoRow
-                label="Rest de plată"
-                value={formatCurrency(contract.sale_price - contract.down_payment)}
-              />
-            )}
-            {contract.payment_method && (
-              <InfoRow
-                label="Metodă Plată"
-                value={PAYMENT_LABELS[contract.payment_method] || contract.payment_method}
-              />
-            )}
-            {contract.contract_data?.discount && (
-              <InfoRow label="Discount" value={`${contract.contract_data.discount} €`} />
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Test Drive Info */}
-      {contract.document_type === 'test_drive' && (
-        <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-          <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-            <Car className="h-4 w-4 text-primary" />
-            Detalii Test Drive
-          </h3>
-          <div className="space-y-0">
-            {contract.test_drive_date && (
-              <InfoRow
-                label="Data și Ora"
-                value={safeFormatDate(contract.test_drive_date, 'dd MMMM yyyy, HH:mm')}
-              />
-            )}
-            {(contract as unknown as ContractDetail).test_drive_duration && (
-              <InfoRow
-                label="Durată"
-                value={`${(contract as unknown as ContractDetail).test_drive_duration} minute`}
-              />
-            )}
-            {contract.test_drive_route && (
-              <InfoRow label="Traseu" value={contract.test_drive_route} />
-            )}
-            {(contract as unknown as ContractDetail).test_drive_km_start && (
-              <InfoRow
-                label="Km la plecare"
-                value={`${Number((contract as unknown as ContractDetail).test_drive_km_start).toLocaleString('ro-RO')} km`}
-              />
-            )}
-            {(contract as unknown as ContractDetail).test_drive_km_end && (
-              <InfoRow
-                label="Km la sosire"
-                value={`${Number((contract as unknown as ContractDetail).test_drive_km_end).toLocaleString('ro-RO')} km`}
-              />
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Notes */}
-      {contract.notes && (
-        <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5 md:col-span-2">
-          <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-            <MessageSquare className="h-4 w-4 text-primary" /> Observații
-          </h3>
-          <p className="text-sm whitespace-pre-line break-words">{contract.notes}</p>
-        </div>
-      )}
-
-      {/* Related documents + sales */}
-      {(filteredRelated.length > 0 || relatedSales.length > 0) && (
-        <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5 md:col-span-2">
-          <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-            <Link2 className="h-4 w-4 text-primary" />
-            Relații ({filteredRelated.length + relatedSales.length})
-          </h3>
-          <div className="grid gap-6 md:grid-cols-2">
-            {filteredRelated.length > 0 && (
-              <div>
-                <h4 className="text-sm font-medium mb-2">
-                  Documente Relaționate ({filteredRelated.length})
-                </h4>
-                <div className="space-y-2">
-                  {filteredRelated.map((doc) => (
-                    <Link
-                      key={doc.id}
-                      to={`/documente/${doc.id}`}
-                      className="flex items-center justify-between gap-3 rounded-md border p-3 hover:bg-muted/50 transition-colors"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-sm font-medium font-mono">
-                            {doc.contract_number}
-                          </span>
-                          <ContractTypeBadge type={doc.document_type} />
-                          <ContractStatusBadge status={doc.status} />
-                        </div>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          {safeFormatDate(doc.created_at, 'dd MMM yyyy')}
-                        </p>
-                      </div>
-                      {doc.sale_price > 0 && (
-                        <span className="text-sm font-medium shrink-0">
-                          {formatCurrency(doc.sale_price)}
-                        </span>
-                      )}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            )}
-            {relatedSales.length > 0 && (
-              <div>
-                <h4 className="text-sm font-medium mb-2">Vânzări Client ({relatedSales.length})</h4>
-                <div className="space-y-2">
-                  {relatedSales.map((sale) => (
-                    <Link
-                      key={sale.id}
-                      to={`/vanzari/${sale.id}`}
-                      className="flex items-center justify-between gap-3 rounded-md border p-3 hover:bg-muted/50 transition-colors"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          {sale.car && (
-                            <span className="text-sm font-medium">
-                              {(sale.car as RelatedSaleCar).make}{' '}
-                              {(sale.car as RelatedSaleCar).model} (
-                              {(sale.car as RelatedSaleCar).year})
-                            </span>
-                          )}
-                          <Badge variant="outline" className="text-xs rounded-md">
-                            {sale.status}
-                          </Badge>
-                        </div>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          {safeFormatDate(sale.created_at, 'dd MMM yyyy')}
-                        </p>
-                      </div>
-                      <span className="text-sm font-medium shrink-0">
-                        {formatCurrency(sale.sale_price || 0)}
-                      </span>
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
 // ── Documente Tab Content ─────────────────────────────────────────────
 
 function DocumenteTabContent({
@@ -1137,8 +630,8 @@ function DocumenteTabContent({
   pdfGenerator: ReturnType<typeof useServerPdfGenerate>;
 }) {
   return (
-    <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5 flex-1 flex flex-col min-h-0 overflow-hidden">
-      <div className="shrink-0 flex items-center justify-between mb-3">
+    <div className="rounded-xl border border-border bg-card p-5">
+      <div className="flex items-center justify-between mb-4 h-8">
         <h3 className="text-sm font-semibold flex items-center gap-2">
           <Eye className="h-4 w-4 text-primary" />
           Document PDF
@@ -1146,13 +639,13 @@ function DocumenteTabContent({
         <div className="flex items-center gap-2">
           {hasPdf && (
             <>
-              <Button asChild variant="outline" size="sm">
+              <Button asChild variant="outline" size="sm" className="h-8 text-sm">
                 <a href={contract.pdf_url!} target="_blank" rel="noopener noreferrer">
                   <ExternalLink className="h-3.5 w-3.5 mr-1.5" />
                   Deschide
                 </a>
               </Button>
-              <Button asChild variant="outline" size="sm">
+              <Button asChild variant="outline" size="sm" className="h-8 text-sm">
                 <a href={contract.pdf_url!} download>
                   <Download className="h-3.5 w-3.5 mr-1.5" />
                   Descarcă
@@ -1164,6 +657,7 @@ function DocumenteTabContent({
             <Button
               variant={hasPdf ? 'outline' : 'default'}
               size="sm"
+              className="h-8 text-sm"
               disabled={pdfGenerator.isPending}
               onClick={() =>
                 pdfGenerator.mutate({
@@ -1184,20 +678,20 @@ function DocumenteTabContent({
                 ? 'Se generează...'
                 : hasPdf
                   ? 'Regenerează'
-                  : 'Generează PDF'}
+                  : 'Generează'}
             </Button>
           )}
         </div>
       </div>
-      <div className="flex-1 min-h-0">
+      <div>
         {hasPdf ? (
           <iframe
             src={contract.pdf_url!}
-            className="w-full h-full min-h-[500px] rounded-md border"
+            className="w-full min-h-[600px] rounded-md border"
             title={`PDF - ${contract.contract_number}`}
           />
         ) : canGeneratePdf ? (
-          <div className="flex flex-col items-center justify-center h-full min-h-[300px] text-muted-foreground">
+          <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
             <FileOutput className="h-12 w-12 mb-4 opacity-30" />
             <p className="text-sm mb-2">PDF-ul nu a fost generat încă</p>
             <Button
@@ -1216,14 +710,14 @@ function DocumenteTabContent({
               ) : (
                 <FileOutput className="h-4 w-4 mr-2" />
               )}
-              Generează PDF
+              Generează
             </Button>
           </div>
         ) : (
-          <EmptyState
-            icon={FileText}
-            message="Generarea PDF nu este disponibilă pentru acest tip de document."
-          />
+          <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
+            <FileText className="h-8 w-8 mb-2 opacity-40" />
+            <p className="text-sm">Generarea PDF nu este disponibilă pentru acest tip de document.</p>
+          </div>
         )}
       </div>
     </div>

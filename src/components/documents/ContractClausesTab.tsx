@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ArrowDown, ArrowUp, FileText, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Pencil, Plus, Scale, Trash2 } from 'lucide-react';
+import { memo, useState } from 'react';
 
 import {
   AlertDialog,
@@ -13,11 +13,10 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
-import { useContractClauses, type ContractClause } from '@/hooks/useContractClauses';
 import { useAuth } from '@/hooks/useAuth';
+import { type ContractClause, useContractClauses } from '@/hooks/useContractClauses';
 import { formatRelativeDate } from '@/lib/utils';
 
 interface ContractClausesTabProps {
@@ -61,26 +60,21 @@ export const ContractClausesTab = ({ contractId, enabled }: ContractClausesTabPr
   };
 
   return (
-    <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-      <div className="flex items-center justify-between mb-4">
+    <div className="rounded-xl border border-border bg-card p-5 space-y-4">
+      <div className="flex items-center justify-between mb-4 h-8">
         <h3 className="text-sm font-semibold flex items-center gap-2">
-          <FileText className="h-4 w-4 text-primary" />
+          <Scale className="h-4 w-4 text-primary" />
           Clauze suplimentare
         </h3>
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-8 text-sm"
-          onClick={() => setShowAddForm(true)}
-        >
+        <Button size="sm" className="h-8 text-sm" onClick={() => setShowAddForm(true)}>
           <Plus className="h-3.5 w-3.5 mr-1" />
-          Adaugă clauză
+          Clauză
         </Button>
       </div>
 
       <div className="space-y-4">
         {showAddForm && (
-          <div className="space-y-3 p-3 rounded-md border border-border/60 bg-background">
+          <div className="space-y-3 p-3 rounded-md border border-border/60 bg-muted/30">
             <Input
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
@@ -138,8 +132,6 @@ export const ContractClausesTab = ({ contractId, enabled }: ContractClausesTabPr
           </div>
         )}
 
-        {!showAddForm && <Separator />}
-
         {isLoading ? (
           <div className="space-y-3">
             <Skeleton className="h-20 w-full" />
@@ -147,7 +139,7 @@ export const ContractClausesTab = ({ contractId, enabled }: ContractClausesTabPr
           </div>
         ) : totalCount === 0 ? (
           <div className="flex flex-col items-center justify-center py-12 text-center">
-            <FileText className="h-12 w-12 text-muted-foreground/40 mb-3" />
+            <Scale className="h-12 w-12 text-muted-foreground/40 mb-3" />
             <p className="text-sm text-muted-foreground">
               Nu există clauze suplimentare pentru acest contract.
             </p>
@@ -214,7 +206,7 @@ export const ContractClausesTab = ({ contractId, enabled }: ContractClausesTabPr
   );
 };
 
-const ClauseCard = ({
+const ClauseCard = memo(function ClauseCard({
   clause,
   index,
   total,
@@ -248,40 +240,40 @@ const ClauseCard = ({
   onDelete: () => void;
   onMoveUp: () => void;
   onMoveDown: () => void;
-}) => (
-  <div className="group py-3 border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md px-3 bg-background">
-    {isEditing ? (
-      <div className="space-y-3">
-        <Input
-          value={editingTitle}
-          onChange={(e) => onEditingTitleChange(e.target.value)}
-          placeholder="Titlul clauzei"
-          autoFocus
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') onCancelEdit();
-          }}
-        />
-        <Textarea
-          value={editingBody}
-          onChange={(e) => onEditingBodyChange(e.target.value)}
-          rows={3}
-          maxLength={5000}
-          placeholder="Textul clauzei..."
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') onCancelEdit();
-          }}
-        />
-        <div className="flex gap-2 justify-end">
-          <Button variant="ghost" size="xs" onClick={onCancelEdit}>
-            Anulează
-          </Button>
-          <Button size="xs" disabled={!editingTitle.trim() || isSaving} onClick={onSaveEdit}>
-            {isSaving ? 'Se salvează...' : 'Salvează'}
-          </Button>
+}) {
+  return (
+    <div className="group py-3 border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md px-3 bg-muted/30">
+      {isEditing ? (
+        <div className="space-y-3">
+          <Input
+            value={editingTitle}
+            onChange={(e) => onEditingTitleChange(e.target.value)}
+            placeholder="Titlul clauzei"
+            autoFocus
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') onCancelEdit();
+            }}
+          />
+          <Textarea
+            value={editingBody}
+            onChange={(e) => onEditingBodyChange(e.target.value)}
+            rows={3}
+            maxLength={5000}
+            placeholder="Textul clauzei..."
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') onCancelEdit();
+            }}
+          />
+          <div className="flex gap-2 justify-end">
+            <Button variant="ghost" size="xs" onClick={onCancelEdit}>
+              Anulează
+            </Button>
+            <Button size="xs" disabled={!editingTitle.trim() || isSaving} onClick={onSaveEdit}>
+              {isSaving ? 'Se salvează...' : 'Salvează'}
+            </Button>
+          </div>
         </div>
-      </div>
-    ) : (
-      <>
+      ) : (
         <div className="flex items-start justify-between gap-2">
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-1">
@@ -340,7 +332,7 @@ const ClauseCard = ({
             )}
           </div>
         </div>
-      </>
-    )}
-  </div>
-);
+      )}
+    </div>
+  );
+});
