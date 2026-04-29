@@ -35,6 +35,7 @@ import {
   useDetailPageTabs,
 } from '@/components/detail-pages';
 import { ContractClausesTab } from '@/components/documents/ContractClausesTab';
+import { ContractFilesCard } from '@/components/documents/ContractFilesCard';
 import { ContractNotesTab } from '@/components/documents/ContractNotesTab';
 import {
   AlertDialog,
@@ -438,12 +439,15 @@ const DocumentDetailPage = () => {
         {
           id: 'documente',
           content: (
-            <DocumenteTabContent
-              contract={contract}
-              canGeneratePdf={canGeneratePdf}
-              hasPdf={hasPdf}
-              pdfGenerator={pdfGenerator}
-            />
+            <div className="flex flex-col gap-5">
+              <DocumenteTabContent
+                contract={contract}
+                canGeneratePdf={canGeneratePdf}
+                hasPdf={hasPdf}
+                pdfGenerator={pdfGenerator}
+              />
+              <ContractFilesCard contractId={contract.id} enabled={activeTab === 'documente'} />
+            </div>
           ),
         },
         {
@@ -674,7 +678,7 @@ function DocumenteTabContent({
                 ? 'Se generează...'
                 : hasPdf
                   ? 'Regenerează'
-                  : 'Generează PDF'}
+                  : 'Generează'}
             </Button>
           )}
         </div>
@@ -706,7 +710,7 @@ function DocumenteTabContent({
               ) : (
                 <FileOutput className="h-4 w-4 mr-2" />
               )}
-              Generează PDF
+              Generează
             </Button>
           </div>
         ) : (
