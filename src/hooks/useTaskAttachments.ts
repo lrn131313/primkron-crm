@@ -53,9 +53,11 @@ export function useTaskAttachments(taskId: string | null) {
         );
       }
 
-      // Upload to storage
+      // Upload to storage. UUID prevents same-millisecond collisions when the
+      // user pastes / drops multiple files at once (Date.now() repeats inside
+      // a single render frame).
       const fileExt = file.name.split('.').pop();
-      const storagePath = `${profile.dealership_id}/${taskId}/${Date.now()}.${fileExt}`;
+      const storagePath = `${profile.dealership_id}/${taskId}/${crypto.randomUUID()}.${fileExt}`;
 
       const { error: uploadError } = await supabase.storage
         .from('task-attachments')
@@ -85,18 +87,25 @@ export function useTaskAttachments(taskId: string | null) {
       queryClient.invalidateQueries({ queryKey: queryKeys.taskAttachments(taskId ?? undefined) });
       toast.success('Fișierul a fost încărcat.');
     },
-    onError: (error: any) => {
-      toast.error(error.message || 'Nu s-a putut încărca fișierul.');
+    onError: (error: unknown) => {
+      const message = error instanceof Error ? error.message : 'Nu s-a putut încărca fișierul.';
+      toast.error(message);
     },
   });
 
   const deleteAttachment = useMutation({
     mutationFn: async (attachment: TaskAttachment) => {
-      // Delete from storage
-      await supabase.storage.from('task-attachments').remove([attachment.storage_path]);
-      // Delete record
-      const { error } = await supabase.from('task_attachments').delete().eq('id', attachment.id);
+      if (!profile?.dealership_id) throw new Error('Dealership invalid');
+      // Delete the DB row first — if it fails (RLS, network) we still have
+      // the storage object and can retry. Reverse order would orphan storage.
+      const { error } = await supabase
+        .from('task_attachments')
+        .delete()
+        .eq('id', attachment.id)
+        .eq('dealership_id', profile.dealership_id);
       if (error) throw error;
+      // Best-effort storage cleanup. Ignore failure — DB is the source of truth.
+      await supabase.storage.from('task-attachments').remove([attachment.storage_path]);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.taskAttachments(taskId ?? undefined) });

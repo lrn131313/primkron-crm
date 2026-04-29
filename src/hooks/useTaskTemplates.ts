@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from './useAuth';
 import { queryKeys } from '@/lib/queryKeys';
+import { useAuth } from './useAuth';
 
 export interface TaskTemplate {
   id: string;
@@ -74,7 +74,12 @@ export function useTaskTemplates() {
 
   const deleteTemplate = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from('task_templates').delete().eq('id', id);
+      if (!profile?.dealership_id) throw new Error('Dealership invalid');
+      const { error } = await supabase
+        .from('task_templates')
+        .delete()
+        .eq('id', id)
+        .eq('dealership_id', profile.dealership_id);
       if (error) throw error;
     },
     onSuccess: () => {

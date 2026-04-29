@@ -107,10 +107,12 @@ export function useTaskNotes(taskId: string | null) {
 
   const updateNote = useMutation({
     mutationFn: async ({ noteId, content }: { noteId: string; content: string }) => {
+      if (!profile?.dealership_id) throw new Error('Dealership invalid');
       const { data, error } = await supabase
         .from('task_notes')
         .update({ content })
         .eq('id', noteId)
+        .eq('dealership_id', profile.dealership_id)
         .select('id')
         .maybeSingle();
       if (error) throw error;
@@ -153,10 +155,12 @@ export function useTaskNotes(taskId: string | null) {
 
   const deleteNote = useMutation({
     mutationFn: async (noteId: string) => {
+      if (!profile?.dealership_id) throw new Error('Dealership invalid');
       const { data, error } = await supabase
         .from('task_notes')
         .delete()
         .eq('id', noteId)
+        .eq('dealership_id', profile.dealership_id)
         .select('id')
         .maybeSingle();
       if (error) throw error;

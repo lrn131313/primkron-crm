@@ -111,11 +111,12 @@ export default function TaskDetailPage() {
     error,
   } = useQuery({
     queryKey: queryKeys.task(id ?? ''),
-    queryFn: id
-      ? async ({ signal }) => {
-          const { data, error } = await supabase
-            .from('tasks')
-            .select(`
+    queryFn:
+      id && profile?.dealership_id
+        ? async ({ signal }) => {
+            const { data, error } = await supabase
+              .from('tasks')
+              .select(`
               *,
               task_assignees(user_id, profile:profiles(id, full_name, avatar_url)),
               assigned_profile:profiles!tasks_assigned_to_fkey(id, full_name, avatar_url),
@@ -123,13 +124,16 @@ export default function TaskDetailPage() {
               customer:customers!related_customer_id(id, first_name, last_name, company_name, customer_type, phone, email, city, county, cnp, cui, lead_status),
               car:cars!related_car_id(id, make, model, year, stock_number, vin, mileage, list_price, fuel_type, transmission, horsepower, status, vehicle_condition, primary_image_url)
             `)
-            .eq('id', id)
-            .abortSignal(signal)
-            .single();
-          if (error) throw error;
-          return data;
-        }
-      : skipToken,
+              // Defense-in-depth: scope by dealership_id even though RLS
+              // already enforces it. Cheap belt-and-suspenders.
+              .eq('id', id)
+              .eq('dealership_id', profile.dealership_id)
+              .abortSignal(signal)
+              .single();
+            if (error) throw error;
+            return data;
+          }
+        : skipToken,
     refetchOnMount: 'always',
   });
 
@@ -269,7 +273,11 @@ export default function TaskDetailPage() {
 
     try {
       if (!perms.needsRpcForStatus) {
-        const { error } = await supabase.from('tasks').update(updates).eq('id', task.id);
+        const { error } = await supabase
+          .from('tasks')
+          .update(updates)
+          .eq('id', task.id)
+          .eq('dealership_id', dealershipId ?? '');
         if (error) throw error;
       } else if (newStatus === 'completed' || newStatus === 'cancelled') {
         const { error } = await supabase.rpc('complete_assigned_task', {
@@ -328,10 +336,14 @@ export default function TaskDetailPage() {
   };
 
   const handleDelete = async () => {
-    if (!task || isDeleting) return;
+    if (!task || isDeleting || !profile?.dealership_id) return;
     setIsDeleting(true);
     try {
-      const { error } = await supabase.from('tasks').delete().eq('id', task.id);
+      const { error } = await supabase
+        .from('tasks')
+        .delete()
+        .eq('id', task.id)
+        .eq('dealership_id', profile.dealership_id);
       if (error) throw error;
       queryClient.invalidateQueries({ queryKey: queryKeys.tasks });
       setDeleteOpen(false);
