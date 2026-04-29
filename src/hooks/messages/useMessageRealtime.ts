@@ -119,6 +119,9 @@ export function useMessageRealtime(channelId: string | null) {
         },
         (payload) => {
           const updated = payload.new as Record<string, unknown>;
+          const messageId = updated.id as string;
+
+          // Soft-delete → drop from cache
           if (updated.deleted_at) {
             queryClient.setQueryData<InfiniteData<TeamMessage[]>>(
               queryKeys.teamMessages(channelId),
@@ -126,13 +129,35 @@ export function useMessageRealtime(channelId: string | null) {
                 if (!old) return old;
                 return {
                   ...old,
-                  pages: old.pages.map((page) =>
-                    page.filter((m) => m.id !== (updated.id as string))
-                  ),
+                  pages: old.pages.map((page) => page.filter((m) => m.id !== messageId)),
                 };
               }
             );
+            return;
           }
+
+          // Content edit → patch the row in place. Without this, edits made by
+          // other users stay invisible until the 30s staleTime expires.
+          queryClient.setQueryData<InfiniteData<TeamMessage[]>>(
+            queryKeys.teamMessages(channelId),
+            (old) => {
+              if (!old) return old;
+              return {
+                ...old,
+                pages: old.pages.map((page) =>
+                  page.map((m) =>
+                    m.id === messageId
+                      ? {
+                          ...m,
+                          content: (updated.content as string) ?? m.content,
+                          updated_at: (updated.updated_at as string | null) ?? m.updated_at,
+                        }
+                      : m
+                  )
+                ),
+              };
+            }
+          );
         }
       )
       .subscribe();
