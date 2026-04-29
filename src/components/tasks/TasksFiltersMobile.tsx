@@ -1,7 +1,6 @@
 import {
   CheckCircle2,
   ChevronsUpDown,
-  Download,
   Search,
   SlidersHorizontal,
   Trash2,
@@ -31,9 +30,7 @@ import type { TasksFiltersSharedProps } from './TasksFilters';
 interface TasksFiltersMobileProps extends TasksFiltersSharedProps {
   searchValue: string;
   onSearchChange: (value: string) => void;
-  onExport?: () => void;
   selectedCount: number;
-  onBatchExport?: () => void;
   onBatchComplete?: () => void;
   onBatchReassign?: () => void;
   onBatchDelete?: () => void;
@@ -50,9 +47,7 @@ export function TasksFiltersMobile({
   onFiltersChange,
   searchValue,
   onSearchChange,
-  onExport,
   selectedCount,
-  onBatchExport,
   onBatchComplete,
   onBatchReassign,
   onBatchDelete,
@@ -138,19 +133,6 @@ export function TasksFiltersMobile({
             </div>
           </SheetContent>
         </Sheet>
-
-        {selectedCount === 0 && onExport && (
-          <Button
-            variant="outline"
-            size="icon"
-            className="h-8 w-8 shrink-0"
-            onClick={onExport}
-            title="Export CSV"
-            aria-label="Export CSV"
-          >
-            <Download className="h-4 w-4" />
-          </Button>
-        )}
       </div>
 
       {selectedCount > 0 && (
@@ -217,38 +199,22 @@ export function TasksFiltersMobile({
                   )}
                 </div>
               )}
-              {(onBatchExport || onBatchDelete) && (
+              {onBatchDelete && (
                 <>
                   {(onBatchComplete || onBatchReassign) && <div className="border-t mx-4" />}
-                  <div className="p-2 grid grid-cols-2 gap-2">
-                    {onBatchExport && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-9 text-sm"
-                        onClick={() => {
-                          onBatchExport();
-                          setMobileBatchOpen(false);
-                        }}
-                      >
-                        <Download className="h-3.5 w-3.5 mr-1.5" />
-                        Export CSV
-                      </Button>
-                    )}
-                    {onBatchDelete && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-9 text-sm text-destructive hover:text-destructive"
-                        onClick={() => {
-                          onBatchDelete();
-                          setMobileBatchOpen(false);
-                        }}
-                      >
-                        <Trash2 className="h-3.5 w-3.5 mr-1.5" />
-                        Șterge
-                      </Button>
-                    )}
+                  <div className="px-2 pt-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full h-9 text-sm text-destructive hover:text-destructive"
+                      onClick={() => {
+                        onBatchDelete();
+                        setMobileBatchOpen(false);
+                      }}
+                    >
+                      <Trash2 className="h-3.5 w-3.5 mr-1.5" />
+                      Șterge
+                    </Button>
                   </div>
                 </>
               )}

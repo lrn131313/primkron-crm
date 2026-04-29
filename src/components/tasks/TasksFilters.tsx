@@ -195,9 +195,7 @@ export interface TasksFiltersSharedProps {
 interface TasksFiltersProps {
   filters: Filters;
   onFiltersChange: (filters: Filters) => void;
-  onExport?: () => void;
   selectedCount?: number;
-  onBatchExport?: () => void;
   onBatchComplete?: () => void;
   onBatchReassign?: () => void;
   onBatchDelete?: () => void;
@@ -207,9 +205,7 @@ interface TasksFiltersProps {
 export function TasksFilters({
   filters,
   onFiltersChange,
-  onExport,
   selectedCount = 0,
-  onBatchExport,
   onBatchComplete,
   onBatchReassign,
   onBatchDelete,
@@ -343,9 +339,7 @@ export function TasksFilters({
         {...shared}
         searchValue={searchValue}
         onSearchChange={setSearchValue}
-        onExport={onExport}
         selectedCount={selectedCount}
-        onBatchExport={onBatchExport}
         onBatchComplete={onBatchComplete}
         onBatchReassign={onBatchReassign}
         onBatchDelete={onBatchDelete}
@@ -357,12 +351,7 @@ export function TasksFilters({
         activeFilterCount={activeFilterCount}
       />
 
-      <TasksFiltersDesktop
-        {...shared}
-        searchValue={searchValue}
-        onSearchChange={setSearchValue}
-        onExport={onExport}
-      />
+      <TasksFiltersDesktop {...shared} searchValue={searchValue} onSearchChange={setSearchValue} />
     </div>
   );
 }

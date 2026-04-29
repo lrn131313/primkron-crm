@@ -1,5 +1,5 @@
 // Batch-action bar shown in the desktop table header when rows are selected.
-import { CheckCircle2, Download, RefreshCw, Trash2, X } from 'lucide-react';
+import { CheckCircle2, RefreshCw, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 interface TasksBatchBarProps {
@@ -8,7 +8,6 @@ interface TasksBatchBarProps {
   onBatchComplete?: () => void;
   onBatchReassign?: () => void;
   onBatchDelete?: () => void;
-  onBatchExport?: () => void;
 }
 
 export const TasksBatchBar = ({
@@ -17,7 +16,6 @@ export const TasksBatchBar = ({
   onBatchComplete,
   onBatchReassign,
   onBatchDelete,
-  onBatchExport,
 }: TasksBatchBarProps) => {
   return (
     <div className="flex items-center gap-2">
@@ -42,17 +40,6 @@ export const TasksBatchBar = ({
         >
           <RefreshCw className="h-3 w-3" />
           Reasignează
-        </Button>
-      )}
-      {onBatchExport && (
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-7 gap-1 px-2 text-xs"
-          onClick={onBatchExport}
-        >
-          <Download className="h-3 w-3" />
-          Export
         </Button>
       )}
       {onBatchDelete && (

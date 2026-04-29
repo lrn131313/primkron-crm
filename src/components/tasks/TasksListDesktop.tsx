@@ -46,7 +46,6 @@ interface TasksListDesktopProps {
   onBatchComplete?: () => void;
   onBatchReassign?: () => void;
   onBatchDelete?: () => void;
-  onBatchExport?: () => void;
   onClearSelection: () => void;
 }
 
@@ -67,7 +66,6 @@ export function TasksListDesktop({
   onBatchComplete,
   onBatchReassign,
   onBatchDelete,
-  onBatchExport,
   onClearSelection,
 }: TasksListDesktopProps) {
   return (
@@ -101,7 +99,6 @@ export function TasksListDesktop({
                   onBatchComplete={onBatchComplete}
                   onBatchReassign={onBatchReassign}
                   onBatchDelete={onBatchDelete}
-                  onBatchExport={onBatchExport}
                 />
               </TableHead>
             ) : (

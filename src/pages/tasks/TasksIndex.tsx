@@ -1,7 +1,6 @@
 import { LayoutGrid, List, Plus } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { toast } from 'sonner';
 import { TasksFilters as TasksFiltersComponent } from '@/components/tasks/TasksFilters';
 import { TasksKpiCards } from '@/components/tasks/TasksKpiCards';
 import { TasksList } from '@/components/tasks/TasksList';
@@ -26,16 +25,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  TASK_PRIORITIES,
-  TASK_STATUSES,
-  TASK_TYPES,
-  type TasksFilters,
-  type TaskWithRelations,
-  useTasksPaginated,
-} from '@/hooks/useTasks';
+import { type TasksFilters, type TaskWithRelations, useTasksPaginated } from '@/hooks/useTasks';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
-import { exportToCSV } from '@/lib/csvExport';
 import { cn } from '@/lib/utils';
 
 type ViewMode = 'list' | 'typeboard';
@@ -177,51 +168,6 @@ const TasksIndex = () => {
     setBulkReassignTarget('');
   };
 
-  // === Export CSV ===
-  const handleExportCSV = useCallback(() => {
-    const dataToExport = selectedIds.size > 0 ? tasks.filter((t) => selectedIds.has(t.id)) : tasks;
-
-    if (dataToExport.length === 0) {
-      toast.error('Nu sunt task-uri de exportat');
-      return;
-    }
-
-    const statusLabel = (s: string | null) =>
-      TASK_STATUSES.find((st) => st.value === s)?.label || s || '';
-    const priorityLabel = (p: string | null) =>
-      TASK_PRIORITIES.find((pr) => pr.value === p)?.label || p || '';
-    const typeLabel = (t: string | null) =>
-      TASK_TYPES.find((tp) => tp.value === t)?.label || t || '';
-
-    exportToCSV(
-      dataToExport,
-      [
-        { header: 'Titlu', accessor: (t) => t.title || '' },
-        { header: 'Tip', accessor: (t) => typeLabel(t.task_type) },
-        { header: 'Prioritate', accessor: (t) => priorityLabel(t.priority) },
-        { header: 'Status', accessor: (t) => statusLabel(t.status) },
-        {
-          header: 'Assignees',
-          accessor: (t) =>
-            t.task_assignees?.length > 0
-              ? t.task_assignees
-                  .map((a) => a.profile?.full_name || '')
-                  .filter(Boolean)
-                  .join(', ')
-              : t.assigned_profile?.full_name || '',
-        },
-        {
-          header: 'Deadline',
-          accessor: (t) => (t.due_date ? new Date(t.due_date).toLocaleDateString('ro-RO') : ''),
-        },
-        { header: 'Descriere', accessor: (t) => t.description || '' },
-      ],
-      `taskuri_${new Date().toISOString().slice(0, 10)}`
-    );
-
-    toast.success(`${dataToExport.length} task-uri exportate`);
-  }, [tasks, selectedIds]);
-
   if (error)
     return (
       <ErrorCard
@@ -278,13 +224,11 @@ const TasksIndex = () => {
       {/* KPI Cards */}
       <TasksKpiCards />
 
-      {/* Filters (includes Export CSV + Batch Actions) */}
+      {/* Filters + Batch Actions */}
       <TasksFiltersComponent
         filters={filters}
         onFiltersChange={setFilters}
-        onExport={handleExportCSV}
         selectedCount={selectedIds.size}
-        onBatchExport={handleExportCSV}
         onBatchComplete={handleBulkComplete}
         onBatchReassign={() => setBulkReassignOpen(true)}
         onBatchDelete={() => setBulkDeleteOpen(true)}
@@ -311,7 +255,6 @@ const TasksIndex = () => {
           onBatchComplete={handleBulkComplete}
           onBatchReassign={() => setBulkReassignOpen(true)}
           onBatchDelete={() => setBulkDeleteOpen(true)}
-          onBatchExport={handleExportCSV}
           onClearSelection={() => setSelectedIds(new Set())}
         />
       ) : (

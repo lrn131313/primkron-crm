@@ -23,7 +23,6 @@ interface TasksListProps {
   onBatchComplete?: () => void;
   onBatchReassign?: () => void;
   onBatchDelete?: () => void;
-  onBatchExport?: () => void;
   onClearSelection?: () => void;
   /** Infinite-scroll wiring (server keyset pagination) */
   hasMore?: boolean;
@@ -46,7 +45,6 @@ export function TasksList({
   onBatchComplete,
   onBatchReassign,
   onBatchDelete,
-  onBatchExport,
   onClearSelection,
   hasMore,
   onLoadMore,
@@ -183,7 +181,6 @@ export function TasksList({
         onBatchComplete={onBatchComplete}
         onBatchReassign={onBatchReassign}
         onBatchDelete={onBatchDelete}
-        onBatchExport={onBatchExport}
         onClearSelection={clearSelection}
       />
 

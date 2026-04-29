@@ -1,4 +1,4 @@
-import { ArrowLeft, Loader2, Save, X } from 'lucide-react';
+import { ArrowLeft, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import {
@@ -117,21 +117,11 @@ export function TaskFormShell({
                     onClick={onSubmit}
                     disabled={isSubmitting}
                   >
-                    {isSubmitting ? (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    ) : (
-                      <Save className="mr-2 h-4 w-4" />
-                    )}
                     {isSubmitting ? 'Se salvează...' : 'Salvează'}
                   </Button>
                 )}
                 {isLastTab ? (
                   <Button type="button" size="sm" onClick={onSubmit} disabled={isSubmitting}>
-                    {isSubmitting ? (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    ) : (
-                      <Save className="mr-2 h-4 w-4" />
-                    )}
                     {isSubmitting ? 'Se salvează...' : isEditMode ? 'Salvează' : 'Adaugă Task'}
                   </Button>
                 ) : (

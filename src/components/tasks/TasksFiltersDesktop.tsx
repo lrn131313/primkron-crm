@@ -1,4 +1,4 @@
-import { CalendarDays, Download, Search, X } from 'lucide-react';
+import { CalendarDays, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -9,7 +9,6 @@ import { AgentMultiSelect, MultiSelectPopover } from './TasksFilters';
 interface TasksFiltersDesktopProps extends TasksFiltersSharedProps {
   searchValue: string;
   onSearchChange: (value: string) => void;
-  onExport?: () => void;
 }
 
 export function TasksFiltersDesktop({
@@ -17,7 +16,6 @@ export function TasksFiltersDesktop({
   onFiltersChange,
   searchValue,
   onSearchChange,
-  onExport,
   selectedStatuses,
   selectedTypes,
   selectedPriorities,
@@ -154,18 +152,6 @@ export function TasksFiltersDesktop({
         <Button variant="ghost" size="sm" onClick={clearFilters} className="text-sm h-8">
           <X className="h-3 w-3 mr-1" />
           Resetează
-        </Button>
-      )}
-
-      {onExport && (
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onExport}
-          className="ml-auto shrink-0 h-8 text-sm"
-        >
-          <Download className="h-3.5 w-3.5 mr-1" />
-          Export CSV
         </Button>
       )}
     </div>
