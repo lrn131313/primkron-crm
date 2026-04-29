@@ -435,20 +435,12 @@ const DocumentDetailPage = () => {
         {
           id: 'activitate',
           content: (
-            <div className="rounded-xl border border-border bg-card p-5">
-              <div className="flex items-center justify-between mb-4 h-8">
-                <h3 className="text-sm font-semibold flex items-center gap-2">
-                  <History className="h-4 w-4 text-primary" />
-                  Activitate
-                </h3>
-              </div>
-              <ActivityFeed
-                entries={activityLog as unknown as ActivityFeedEntry[]}
-                isLoading={activityLoading}
-                error={activityError}
-                hideFilters
-              />
-            </div>
+            <ActivityFeed
+              entries={activityLog as unknown as ActivityFeedEntry[]}
+              isLoading={activityLoading}
+              error={activityError}
+              hideFilters
+            />
           ),
         },
         {
@@ -652,13 +644,13 @@ function DocumenteTabContent({
         <div className="flex items-center gap-2">
           {hasPdf && (
             <>
-              <Button asChild variant="outline" size="sm">
+              <Button asChild variant="outline" size="sm" className="h-8 text-sm">
                 <a href={contract.pdf_url!} target="_blank" rel="noopener noreferrer">
                   <ExternalLink className="h-3.5 w-3.5 mr-1.5" />
                   Deschide
                 </a>
               </Button>
-              <Button asChild variant="outline" size="sm">
+              <Button asChild variant="outline" size="sm" className="h-8 text-sm">
                 <a href={contract.pdf_url!} download>
                   <Download className="h-3.5 w-3.5 mr-1.5" />
                   Descarcă
@@ -670,6 +662,7 @@ function DocumenteTabContent({
             <Button
               variant={hasPdf ? 'outline' : 'default'}
               size="sm"
+              className="h-8 text-sm"
               disabled={pdfGenerator.isPending}
               onClick={() =>
                 pdfGenerator.mutate({
