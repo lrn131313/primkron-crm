@@ -1,7 +1,7 @@
 import { type InfiniteData, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
-import type { Task, TaskInsert, TaskUpdate, TaskWithRelations } from '@/hooks/useTasks';
+import type { TaskInsert, TaskUpdate, TaskWithRelations } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
 import { queryKeys } from '@/lib/queryKeys';
@@ -42,16 +42,21 @@ function isInfinitePages(value: unknown): value is InfiniteData<PageShape> {
 }
 
 export function useTaskMutations() {
-  const { profile } = useAuth();
+  const { profile, role } = useAuth();
   const queryClient = useQueryClient();
   const dealershipId = profile?.dealership_id;
+  const isOwner = role === 'owner' || role === 'saas_admin';
 
   // Flat cache:       `['tasks', dealershipId, filters]`
   // Paginated cache:  `['tasks', 'paginated', dealershipId, {...}]`
   const flatKey = dealershipId ? [...queryKeys.tasks, dealershipId] : null;
   const paginatedKey = dealershipId ? [...queryKeys.tasks, 'paginated', dealershipId] : null;
 
-  async function invalidateRelated(customerId?: string | null, carId?: string | null) {
+  async function invalidateRelated(
+    customerId?: string | null,
+    carId?: string | null,
+    taskId?: string | null
+  ) {
     // INV-21: Broad `['tasks']` prefix catches flat list, paginated
     // infinite cache, KPI counts, search, and by-id caches.
     const invalidations: Promise<unknown>[] = [
@@ -67,6 +72,13 @@ export function useTaskMutations() {
     if (carId) {
       invalidations.push(
         queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(carId) })
+      );
+    }
+    // Detail-page Activity tab pulls task_history; invalidate so it refreshes
+    // live after status changes / notes / etc. (see TaskDetailPage).
+    if (taskId) {
+      invalidations.push(
+        queryClient.invalidateQueries({ queryKey: queryKeys.taskHistory(taskId) })
       );
     }
     await Promise.all(invalidations);
@@ -117,8 +129,13 @@ export function useTaskMutations() {
     });
   }
 
-  /** Rollback helper — restore per-row snapshots into their original cache keys. */
-  function rollbackSnapshot(ctx: MutationContext) {
+  /**
+   * Rollback helper — restore per-row snapshots into their original cache keys.
+   * `restoreCount` toggles totalCount restoration: pass true after a delete
+   * rolls back so the page count doesn't drift after repeated failures.
+   */
+  function rollbackSnapshot(ctx: MutationContext, options: { restoreCount?: boolean } = {}) {
+    const { restoreCount = false } = options;
     for (const [key, prevRow] of ctx.prevRows) {
       queryClient.setQueryData<TaskWithRelations[]>(key, (old) => {
         if (!Array.isArray(old)) return old;
@@ -144,7 +161,17 @@ export function useTaskMutations() {
           const [firstPage, ...rest] = pages;
           return {
             ...old,
-            pages: [{ ...firstPage, rows: [prevRow, ...firstPage.rows] }, ...rest],
+            pages: [
+              {
+                ...firstPage,
+                rows: [prevRow, ...firstPage.rows],
+                totalCount:
+                  restoreCount && typeof firstPage.totalCount === 'number'
+                    ? firstPage.totalCount + 1
+                    : firstPage.totalCount,
+              },
+              ...rest,
+            ],
           };
         }
         return { ...old, pages };
@@ -202,21 +229,47 @@ export function useTaskMutations() {
     }: TaskUpdate & { id: string; assignee_ids?: string[] }) => {
       if (!dealershipId) throw new Error('Dealership invalid');
 
-      // Atomic update: task fields + assignees in one transaction
-      if (assignee_ids && assignee_ids.length > 0) {
+      // Auto-stamp completed_at on status transitions so the UI doesn't
+      // need to remember to set it on every direct status update.
+      const finalUpdates: TaskUpdate = {
+        ...updates,
+        ...(updates.status === 'completed' && updates.completed_at === undefined
+          ? { completed_at: new Date().toISOString() }
+          : {}),
+        ...(updates.status && updates.status !== 'completed' && updates.completed_at === undefined
+          ? { completed_at: null }
+          : {}),
+      };
+
+      // Contract: assignee_ids === undefined → no change; non-empty → set;
+      // empty array → invalid (every task requires ≥1 assignee, enforced by
+      // both the RPC and the form schema).
+      if (assignee_ids !== undefined) {
+        if (assignee_ids.length === 0) {
+          throw new Error('Trebuie să selectezi cel puțin un agent');
+        }
         const { error } = await supabase.rpc('update_task_with_assignees', {
           p_task_id: id,
-          p_updates: updates,
+          p_updates: finalUpdates,
           p_assignee_ids: assignee_ids,
         });
         if (error) throw error;
-        return { id, ...updates } as Task;
+        // Refetch the full row so onSuccess (activity log + invalidation) has
+        // real title / related_customer_id / related_car_id, not undefined.
+        const { data: refreshed, error: refetchErr } = await supabase
+          .from('tasks')
+          .select()
+          .eq('id', id)
+          .eq('dealership_id', dealershipId)
+          .single();
+        if (refetchErr) throw refetchErr;
+        return refreshed;
       }
 
       // Fields-only update (no assignee change)
       const { data, error } = await supabase
         .from('tasks')
-        .update(updates)
+        .update(finalUpdates)
         .eq('id', id)
         .eq('dealership_id', dealershipId)
         .select()
@@ -254,7 +307,7 @@ export function useTaskMutations() {
           description: desc,
         });
       }
-      await invalidateRelated(data?.related_customer_id, data?.related_car_id);
+      await invalidateRelated(data?.related_customer_id, data?.related_car_id, data?.id);
     },
     onError: (error, _vars, context) => {
       const ctx = context as MutationContext | undefined;
@@ -325,11 +378,13 @@ export function useTaskMutations() {
           description: `Task șters: ${result.title || 'fără titlu'}`,
         });
       }
-      await invalidateRelated(result.customerId, result.carId);
+      await invalidateRelated(result.customerId, result.carId, result.id);
     },
     onError: (error, _vars, context) => {
       const ctx = context as MutationContext | undefined;
-      if (ctx) rollbackSnapshot(ctx);
+      // restoreCount: true so totalCount returns to its pre-optimistic value
+      // (onMutate decremented it; without this, repeated failures drift the UI).
+      if (ctx) rollbackSnapshot(ctx, { restoreCount: true });
       toast.error(error.message || 'Nu s-a putut șterge task-ul.');
     },
   });
@@ -339,30 +394,33 @@ export function useTaskMutations() {
     mutationFn: async (id: string) => {
       if (!dealershipId) throw new Error('Dealership invalid');
 
-      // Try direct update first (works for owner/creator)
-      const { data, error } = await supabase
+      // Try direct update first (works for owner/creator). On RLS block we
+      // get 0 rows back — fall through to the RPC. The fallback survives
+      // even if RLS is later rewritten to raise (we catch + retry).
+      const direct = await supabase
         .from('tasks')
-        .update({
-          status: 'completed',
-          completed_at: new Date().toISOString(),
-        })
+        .update({ status: 'completed', completed_at: new Date().toISOString() })
         .eq('id', id)
         .eq('dealership_id', dealershipId)
         .select()
         .maybeSingle();
 
-      // If RLS blocked (0 rows), fall back to RPC for assigned agents
-      if (!data && !error) {
-        const { error: rpcError } = await supabase.rpc('complete_assigned_task', {
-          p_task_id: id,
-          p_status: 'completed',
-        });
-        if (rpcError) throw rpcError;
-        return { id } as Task;
-      }
-
-      if (error) throw error;
-      return data;
+      if (direct.data) return direct.data;
+      // Direct path failed (RLS 0-rows OR explicit error) → try the RPC.
+      const { error: rpcError } = await supabase.rpc('complete_assigned_task', {
+        p_task_id: id,
+        p_status: 'completed',
+      });
+      if (rpcError) throw rpcError;
+      // Refetch the full row so onSuccess has real fields for the activity log.
+      const { data: refreshed, error: refetchErr } = await supabase
+        .from('tasks')
+        .select()
+        .eq('id', id)
+        .eq('dealership_id', dealershipId)
+        .single();
+      if (refetchErr) throw refetchErr;
+      return refreshed;
     },
     onMutate: async (id): Promise<MutationContext> => {
       if (!flatKey || !paginatedKey) return { prevRows: [], prevPages: [] };
@@ -388,7 +446,7 @@ export function useTaskMutations() {
           description: `Task finalizat: ${data.title}`,
         });
       }
-      await invalidateRelated(data?.related_customer_id, data?.related_car_id);
+      await invalidateRelated(data?.related_customer_id, data?.related_car_id, data?.id);
     },
     onError: (error, _vars, context) => {
       const ctx = context as MutationContext | undefined;
@@ -406,12 +464,22 @@ export function useTaskMutations() {
       id: string;
       status?: 'completed' | 'cancelled';
     }) => {
+      if (!dealershipId) throw new Error('Dealership invalid');
       const { error } = await supabase.rpc('complete_assigned_task', {
         p_task_id: id,
         p_status: status,
       });
       if (error) throw error;
-      return { id, status };
+      // Refetch full row so the activity log gets real title + related ids
+      // (the RPC returns void, and onSuccess needs real fields).
+      const { data: refreshed, error: refetchErr } = await supabase
+        .from('tasks')
+        .select()
+        .eq('id', id)
+        .eq('dealership_id', dealershipId)
+        .single();
+      if (refetchErr) throw refetchErr;
+      return { task: refreshed, status };
     },
     onMutate: async ({ id, status = 'completed' }): Promise<MutationContext> => {
       if (!flatKey || !paginatedKey) return { prevRows: [], prevPages: [] };
@@ -424,10 +492,24 @@ export function useTaskMutations() {
       } as Partial<TaskWithRelations>);
       return ctx;
     },
-    onSuccess: async () => {
-      toast.success('Task-ul a fost marcat ca finalizat.');
+    onSuccess: async ({ task, status }) => {
+      toast.success(
+        status === 'cancelled' ? 'Task-ul a fost anulat.' : 'Task-ul a fost marcat ca finalizat.'
+      );
       // INV-9: logActivity BEFORE invalidateRelated
-      await invalidateRelated();
+      if (profile && task) {
+        await logActivity({
+          actionType: status === 'cancelled' ? 'task_updated' : 'task_completed',
+          entityType: 'tasks',
+          entityId: task.id,
+          customerId: task.related_customer_id || undefined,
+          carId: task.related_car_id || undefined,
+          description:
+            status === 'cancelled' ? `Task anulat: ${task.title}` : `Task finalizat: ${task.title}`,
+          metadata: { new_status: status },
+        });
+      }
+      await invalidateRelated(task?.related_customer_id, task?.related_car_id, task?.id);
     },
     onError: (error, _vars, context) => {
       const ctx = context as MutationContext | undefined;
@@ -437,20 +519,45 @@ export function useTaskMutations() {
   });
 
   // ---- BULK COMPLETE ----
+  // Owner / saas_admin: single bulk UPDATE. Agents can't direct-UPDATE most
+  // tasks (RLS blocks creator-mismatched rows) — without the RPC fan-out
+  // the user sees a green toast while 0 rows are actually affected. Agents
+  // hit `complete_assigned_task` per id; we report partial success.
   const bulkComplete = useMutation({
     mutationFn: async (ids: string[]) => {
       if (!dealershipId) throw new Error('Dealership invalid');
 
-      const { error } = await supabase
-        .from('tasks')
-        .update({ status: 'completed', completed_at: new Date().toISOString() })
-        .in('id', ids)
-        .eq('dealership_id', dealershipId);
+      if (isOwner) {
+        const { error } = await supabase
+          .from('tasks')
+          .update({ status: 'completed', completed_at: new Date().toISOString() })
+          .in('id', ids)
+          .eq('dealership_id', dealershipId);
+        if (error) throw error;
+        return { succeeded: ids.length, failed: 0 };
+      }
 
-      if (error) throw error;
+      // Agent path — per-task RPC. Report partial success; never silently 0/0.
+      const results = await Promise.allSettled(
+        ids.map((id) =>
+          supabase.rpc('complete_assigned_task', { p_task_id: id, p_status: 'completed' })
+        )
+      );
+      const succeeded = results.filter(
+        (r) => r.status === 'fulfilled' && !(r.value as { error: unknown }).error
+      ).length;
+      return { succeeded, failed: ids.length - succeeded };
     },
-    onSuccess: async (_, ids) => {
-      toast.success(`${ids.length} task-uri marcate ca finalizate.`);
+    onSuccess: async ({ succeeded, failed }) => {
+      if (failed > 0 && succeeded === 0) {
+        toast.error(`Nu s-au putut finaliza ${failed} task-uri.`);
+      } else if (failed > 0) {
+        toast.success(
+          `${succeeded} task-uri finalizate, ${failed} nu au putut fi marcate (lipsă permisiuni).`
+        );
+      } else {
+        toast.success(`${succeeded} task-uri marcate ca finalizate.`);
+      }
       await invalidateRelated();
     },
     onError: (error) => {
