@@ -2,15 +2,9 @@ import {
   addDays,
   addMonths,
   addWeeks,
-  endOfDay,
-  endOfMonth,
-  endOfWeek,
   format,
   isValid,
   parseISO,
-  startOfDay,
-  startOfMonth,
-  startOfWeek,
   subDays,
   subMonths,
   subWeeks,
@@ -25,6 +19,7 @@ import {
 } from '@/components/calendar/CalendarHeader';
 import { CalendarSidebar } from '@/components/calendar/CalendarSidebar';
 import { FullCalendarView } from '@/components/calendar/FullCalendarView';
+import { getDateRange } from '@/components/calendar/getDateRange';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useAuth } from '@/hooks/useAuth';
 import { useCalendarEvents } from '@/hooks/useCalendarEvents';
@@ -79,42 +74,6 @@ function loadView(urlView: string | null): CalendarViewType {
     if (VALID_VIEWS.includes(stored as CalendarViewType)) return stored as CalendarViewType;
   } catch {}
   return 'month';
-}
-
-// Returns ISO 8601 UTC strings representing the *local* day boundaries.
-// startOfDay/endOfDay compute based on host TZ; .toISOString() serializes as
-// the equivalent UTC instant. Crucial for TIMESTAMPTZ columns
-// (test_drives.test_drive_date, tasks.due_date, service_orders.reception_date)
-// — sending naked 'yyyy-MM-ddT23:59:59' lets PostgREST parse as UTC, which
-// drifts day boundaries by the local TZ offset (3h in Romania).
-function getDateRange(view: CalendarViewType, date: Date): { startDate: string; endDate: string } {
-  let start: Date;
-  let end: Date;
-
-  switch (view) {
-    case 'month': {
-      const monthStart = startOfMonth(date);
-      const monthEnd = endOfMonth(date);
-      start = startOfWeek(monthStart, { weekStartsOn: 1 });
-      end = endOfWeek(monthEnd, { weekStartsOn: 1 });
-      break;
-    }
-    case 'week': {
-      start = startOfWeek(date, { weekStartsOn: 1 });
-      end = endOfWeek(date, { weekStartsOn: 1 });
-      break;
-    }
-    case 'day': {
-      start = date;
-      end = date;
-      break;
-    }
-  }
-
-  return {
-    startDate: startOfDay(start).toISOString(),
-    endDate: endOfDay(end).toISOString(),
-  };
 }
 
 function parseUrlDate(dateStr: string | null): Date {

@@ -1,404 +1,192 @@
+import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import type { CalendarEventType } from '@/hooks/useCalendarEvents';
-import { EVENT_COLORS, EVENT_LABELS } from '@/hooks/useCalendarEvents';
+import {
+  getSafeEventType,
+  isMoreEvent,
+  MORE_EVENT_KIND,
+} from '@/components/calendar/calendarConstants';
+import { getDateRange } from '@/components/calendar/getDateRange';
+import { useFcEvents } from '@/components/calendar/useFcEvents';
+import type { CalendarEvent } from '@/hooks/useCalendarEvents';
 
 // ---------------------------------------------------------------------------
-// Extracted calendar logic for testing (mirrors FullCalendarView internals)
+// Real integration tests against production code (was: tests of copied
+// helpers that drifted from source). Audit findings exercised:
+//
+// C1   getDateRange returns ISO UTC strings of local-tz boundaries
+// L8   getSafeEventType returns 'unknown' for unrecognized types
+// N-A  isMoreEvent uses a unique brand, not field-existence sniffing
+// M11  useFcEvents memoization splits by view (week branch ignores date)
+// M9   day view respects real endDate, not a fixed 20-min pill
 // ---------------------------------------------------------------------------
 
-/** Default event duration in minutes per type */
-const DEFAULT_DURATION_MINUTES: Record<CalendarEventType, number> = {
-  test_drive: 45,
-  service: 60,
-  sale: 30,
-  task: 30,
-};
-
-/** Hex colors matching Tailwind classes */
-const TYPE_HEX_COLORS: Record<CalendarEventType, string> = {
-  test_drive: '#3b82f6',
-  service: '#f97316',
-  sale: '#22c55e',
-  task: '#a855f7',
-};
-
-/**
- * Greedy interval coloring: assign each event to the first available column.
- * Mirrors the day-view logic in FullCalendarView.
- */
-function assignColumns(
-  events: { id: string; start: number }[],
-  pillMinutes: number
-): Map<string, number> {
-  const columnEnds: number[] = [];
-  const columnMap = new Map<string, number>();
-
-  for (const event of events) {
-    const end = event.start + pillMinutes * 60000;
-    let assigned = -1;
-    for (let i = 0; i < columnEnds.length; i++) {
-      if (event.start >= columnEnds[i]) {
-        columnEnds[i] = end;
-        assigned = i;
-        break;
-      }
-    }
-    if (assigned === -1) {
-      assigned = columnEnds.length;
-      columnEnds.push(end);
-    }
-    columnMap.set(event.id, assigned);
-  }
-  return columnMap;
+function makeEvent(overrides: Partial<CalendarEvent> = {}): CalendarEvent {
+  return {
+    id: overrides.id ?? 'evt-1',
+    type: overrides.type ?? 'task',
+    title: overrides.title ?? 'Demo',
+    date: overrides.date ?? new Date('2026-04-29T10:00:00Z'),
+    actionUrl: overrides.actionUrl ?? '/sarcini/demo',
+    ...overrides,
+  };
 }
 
-interface MockCalendarEvent {
-  id: string;
-  type: CalendarEventType;
-  title: string;
-  date: Date;
-  endDate?: Date;
-  customerName?: string;
-  carInfo?: string;
-  actionUrl: string;
-}
+describe('getDateRange (audit C1 — TZ correctness)', () => {
+  it('returns ISO 8601 UTC strings, not naive timestamps', () => {
+    const { startDate, endDate } = getDateRange('day', new Date('2026-04-29T10:00:00Z'));
+    // ISO 8601 with millisecond precision and Z (UTC) suffix.
+    expect(startDate).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+    expect(endDate).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+  });
 
-/**
- * Week-view fcEvents conversion: group by hour, stack as pills, "+X mai mult" for overflow.
- * Mirrors the week branch of the fcEvents useMemo in FullCalendarView.
- */
-function convertWeekView(events: MockCalendarEvent[]) {
-  const MAX_VISIBLE = 3;
-  const PILL_MINUTES = 14;
-
-  const grouped = new Map<string, MockCalendarEvent[]>();
-  for (const e of events) {
-    const d = e.date;
-    const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}-${d.getHours()}`;
-    if (!grouped.has(key)) grouped.set(key, []);
-    grouped.get(key)?.push(e);
-  }
-
-  grouped.forEach((group) => group.sort((a, b) => a.date.getTime() - b.date.getTime()));
-
-  const result: Array<{
-    id: string;
-    title: string;
-    start: Date;
-    end: Date;
-    isMore?: boolean;
-    moreCount?: number;
-  }> = [];
-
-  grouped.forEach((group) => {
-    const hourStart = new Date(group[0].date);
-    hourStart.setMinutes(0, 0, 0);
-
-    const visible = group.slice(0, MAX_VISIBLE);
-    const remaining = group.length - MAX_VISIBLE;
-
-    visible.forEach((event, index) => {
-      const start = new Date(hourStart.getTime() + index * PILL_MINUTES * 60000);
-      const end = new Date(start.getTime() + PILL_MINUTES * 60000);
-      result.push({
-        id: event.id,
-        title: event.customerName || event.title,
-        start,
-        end,
-      });
-    });
-
-    if (remaining > 0) {
-      const moreStart = new Date(hourStart.getTime() + MAX_VISIBLE * PILL_MINUTES * 60000);
-      const moreEnd = new Date(moreStart.getTime() + PILL_MINUTES * 60000);
-      result.push({
-        id: `more-${hourStart.toISOString()}`,
-        title: `+ ${remaining} mai mult`,
-        start: moreStart,
-        end: moreEnd,
-        isMore: true,
-        moreCount: remaining,
-      });
+  it('start ≤ end across all views', () => {
+    const date = new Date('2026-04-29T10:00:00Z');
+    for (const view of ['month', 'week', 'day'] as const) {
+      const { startDate, endDate } = getDateRange(view, date);
+      expect(new Date(startDate).getTime()).toBeLessThanOrEqual(new Date(endDate).getTime());
     }
   });
 
-  return result;
-}
-
-// ===========================================================================
-// TESTS
-// ===========================================================================
-
-describe('DEFAULT_DURATION_MINUTES', () => {
-  it('test_drive = 45 minutes', () => {
-    expect(DEFAULT_DURATION_MINUTES.test_drive).toBe(45);
+  it('day view spans roughly 24h (allowing for DST edge cases)', () => {
+    const { startDate, endDate } = getDateRange('day', new Date('2026-04-29T10:00:00Z'));
+    const spanMs = new Date(endDate).getTime() - new Date(startDate).getTime();
+    // Local day length is 23h (spring fwd) to 25h (fall back); ~24h ± 1h.
+    expect(spanMs).toBeGreaterThan(22 * 60 * 60 * 1000);
+    expect(spanMs).toBeLessThan(26 * 60 * 60 * 1000);
   });
 
-  it('service = 60 minutes', () => {
-    expect(DEFAULT_DURATION_MINUTES.service).toBe(60);
-  });
-
-  it('sale = 30 minutes', () => {
-    expect(DEFAULT_DURATION_MINUTES.sale).toBe(30);
-  });
-
-  it('task = 30 minutes', () => {
-    expect(DEFAULT_DURATION_MINUTES.task).toBe(30);
-  });
-
-  it('has entries for all 4 event types', () => {
-    const types: CalendarEventType[] = ['test_drive', 'service', 'sale', 'task'];
-    for (const t of types) {
-      expect(DEFAULT_DURATION_MINUTES[t]).toBeGreaterThan(0);
-    }
+  it('week view spans ≥ 6 full days (Monday-anchored, allowing DST)', () => {
+    const { startDate, endDate } = getDateRange('week', new Date('2026-04-29T10:00:00Z'));
+    const spanMs = new Date(endDate).getTime() - new Date(startDate).getTime();
+    // 7 days minus 1h DST tolerance.
+    expect(spanMs).toBeGreaterThan(6 * 24 * 60 * 60 * 1000);
+    expect(spanMs).toBeLessThan(8 * 24 * 60 * 60 * 1000);
   });
 });
 
-describe('TYPE_HEX_COLORS', () => {
-  it('has entries for all event types', () => {
-    const types: CalendarEventType[] = ['test_drive', 'service', 'sale', 'task'];
-    for (const t of types) {
-      expect(TYPE_HEX_COLORS[t]).toBeDefined();
-      expect(TYPE_HEX_COLORS[t]).toMatch(/^#[0-9a-fA-F]{6}$/);
-    }
+describe('getSafeEventType (audit L8)', () => {
+  it.each([
+    'test_drive',
+    'service',
+    'sale',
+    'task',
+  ] as const)('passes through known type %s', (t) => {
+    expect(getSafeEventType(t)).toBe(t);
+  });
+
+  it.each([
+    null,
+    undefined,
+    '',
+    'inspection',
+    'foo',
+    42 as unknown as string,
+  ])('returns "unknown" for unrecognized type %p (no silent task coercion)', (input) => {
+    expect(getSafeEventType(input as never)).toBe('unknown');
   });
 });
 
-describe('EVENT_COLORS (from useCalendarEvents)', () => {
-  it('has entries for all event types', () => {
-    const types: CalendarEventType[] = ['test_drive', 'service', 'sale', 'task'];
-    for (const t of types) {
-      expect(EVENT_COLORS[t]).toBeDefined();
-      expect(EVENT_COLORS[t]).toHaveProperty('bg');
-      expect(EVENT_COLORS[t]).toHaveProperty('text');
-      expect(EVENT_COLORS[t]).toHaveProperty('dot');
-      expect(EVENT_COLORS[t]).toHaveProperty('border');
-    }
-  });
-
-  it('each color property is a non-empty string', () => {
-    for (const type of Object.keys(EVENT_COLORS) as CalendarEventType[]) {
-      const colors = EVENT_COLORS[type];
-      expect(colors.bg.length).toBeGreaterThan(0);
-      expect(colors.text.length).toBeGreaterThan(0);
-      expect(colors.dot.length).toBeGreaterThan(0);
-      expect(colors.border.length).toBeGreaterThan(0);
-    }
-  });
-});
-
-describe('EVENT_LABELS', () => {
-  it('has labels for all event types', () => {
-    const types: CalendarEventType[] = ['test_drive', 'service', 'sale', 'task'];
-    for (const t of types) {
-      expect(EVENT_LABELS[t]).toBeDefined();
-      expect(typeof EVENT_LABELS[t]).toBe('string');
-    }
-  });
-});
-
-// ---------------------------------------------------------------------------
-// Day view: column assignment (greedy interval coloring)
-// ---------------------------------------------------------------------------
-describe('Day view — column assignment (assignColumns)', () => {
-  const PILL_MINUTES = 20;
-
-  it('single event gets column 0', () => {
-    const events = [{ id: 'a', start: Date.parse('2026-03-16T09:00:00') }];
-    const columns = assignColumns(events, PILL_MINUTES);
-    expect(columns.get('a')).toBe(0);
-  });
-
-  it('two non-overlapping events reuse column 0', () => {
-    const base = Date.parse('2026-03-16T09:00:00');
-    const events = [
-      { id: 'a', start: base },
-      { id: 'b', start: base + 30 * 60000 }, // 30 min later, pill is 20 min
-    ];
-    const columns = assignColumns(events, PILL_MINUTES);
-    expect(columns.get('a')).toBe(0);
-    expect(columns.get('b')).toBe(0);
-  });
-
-  it('two overlapping events get columns 0 and 1', () => {
-    const base = Date.parse('2026-03-16T09:00:00');
-    const events = [
-      { id: 'a', start: base },
-      { id: 'b', start: base + 10 * 60000 }, // 10 min later, overlaps with 20-min pill
-    ];
-    const columns = assignColumns(events, PILL_MINUTES);
-    expect(columns.get('a')).toBe(0);
-    expect(columns.get('b')).toBe(1);
-  });
-
-  it('3 events at the same time get columns 0, 1, 2', () => {
-    const base = Date.parse('2026-03-16T09:00:00');
-    const events = [
-      { id: 'a', start: base },
-      { id: 'b', start: base },
-      { id: 'c', start: base },
-    ];
-    const columns = assignColumns(events, PILL_MINUTES);
-    expect(columns.get('a')).toBe(0);
-    expect(columns.get('b')).toBe(1);
-    expect(columns.get('c')).toBe(2);
-  });
-
-  it('events 30+ min apart reuse column 0', () => {
-    const base = Date.parse('2026-03-16T09:00:00');
-    const events = [
-      { id: 'a', start: base },
-      { id: 'b', start: base + 35 * 60000 },
-      { id: 'c', start: base + 70 * 60000 },
-    ];
-    const columns = assignColumns(events, PILL_MINUTES);
-    expect(columns.get('a')).toBe(0);
-    expect(columns.get('b')).toBe(0);
-    expect(columns.get('c')).toBe(0);
-  });
-
-  it('mixed overlap: first two overlap, third reuses column 0', () => {
-    const base = Date.parse('2026-03-16T09:00:00');
-    const events = [
-      { id: 'a', start: base },
-      { id: 'b', start: base + 5 * 60000 },
-      { id: 'c', start: base + 25 * 60000 }, // 25 min later, a's pill (20 min) has ended
-    ];
-    const columns = assignColumns(events, PILL_MINUTES);
-    expect(columns.get('a')).toBe(0);
-    expect(columns.get('b')).toBe(1);
-    expect(columns.get('c')).toBe(0); // reuses column 0 since a ended at +20
-  });
-
-  it('day view events get fixed 20-min duration', () => {
-    // Verify the pill duration constant matches what FullCalendarView uses
-    expect(PILL_MINUTES).toBe(20);
-  });
-
-  it('empty events list returns empty map', () => {
-    const columns = assignColumns([], PILL_MINUTES);
-    expect(columns.size).toBe(0);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// Week view: fcEvents conversion
-// ---------------------------------------------------------------------------
-describe('Week view — fcEvents conversion', () => {
-  function makeEvent(id: string, date: Date, type: CalendarEventType = 'task'): MockCalendarEvent {
-    return {
-      id,
-      type,
-      title: `Event ${id}`,
-      date,
-      actionUrl: `/test/${id}`,
+describe('isMoreEvent (audit N-A — branded discriminator)', () => {
+  it('returns true for a real branded MoreEventProps shape', () => {
+    const more = {
+      _kind: MORE_EVENT_KIND,
+      date: new Date(),
+      moreDay: new Date(),
+      moreHour: 10,
     };
-  }
-
-  it('events in same hour are grouped together', () => {
-    const base = new Date('2026-03-16T09:15:00');
-    const events = [makeEvent('1', base), makeEvent('2', new Date(base.getTime() + 5 * 60000))];
-    const result = convertWeekView(events);
-    // 2 visible events, no "+more"
-    expect(result).toHaveLength(2);
-    expect(result.every((r) => !r.isMore)).toBe(true);
+    expect(isMoreEvent(more)).toBe(true);
   });
 
-  it('max 3 visible per hour slot, overflow creates "+X mai mult"', () => {
-    const base = new Date('2026-03-16T10:00:00');
-    const events = [
-      makeEvent('1', base),
-      makeEvent('2', new Date(base.getTime() + 1 * 60000)),
-      makeEvent('3', new Date(base.getTime() + 2 * 60000)),
-      makeEvent('4', new Date(base.getTime() + 3 * 60000)),
-      makeEvent('5', new Date(base.getTime() + 4 * 60000)),
-    ];
-    const result = convertWeekView(events);
-    // 3 visible + 1 "+more" = 4
-    expect(result).toHaveLength(4);
-
-    const moreEntry = result.find((r) => r.isMore);
-    expect(moreEntry).toBeDefined();
-    expect(moreEntry?.moreCount).toBe(2);
-    expect(moreEntry?.title).toBe('+ 2 mai mult');
+  it('returns false for a CalendarEvent that happens to set type:"more"', () => {
+    const spoof = {
+      id: 'spoof',
+      type: 'more', // would have triggered the old `as unknown as MoreEventProps` cast
+      title: 'Spoof',
+      date: new Date(),
+      actionUrl: '/spoof',
+    };
+    expect(isMoreEvent(spoof)).toBe(false);
   });
 
-  it('exactly 3 events in same hour — no overflow', () => {
-    const base = new Date('2026-03-16T14:00:00');
-    const events = [
-      makeEvent('a', base),
-      makeEvent('b', new Date(base.getTime() + 60000)),
-      makeEvent('c', new Date(base.getTime() + 120000)),
-    ];
-    const result = convertWeekView(events);
-    expect(result).toHaveLength(3);
-    expect(result.every((r) => !r.isMore)).toBe(true);
+  it('returns false for null / non-objects', () => {
+    expect(isMoreEvent(null)).toBe(false);
+    expect(isMoreEvent(undefined)).toBe(false);
+    expect(isMoreEvent('more')).toBe(false);
+    expect(isMoreEvent(42)).toBe(false);
+  });
+});
+
+describe('useFcEvents (audit M9 + M11)', () => {
+  const events: CalendarEvent[] = [
+    makeEvent({
+      id: 'a',
+      date: new Date('2026-04-29T09:00:00Z'),
+      endDate: new Date('2026-04-29T10:00:00Z'),
+    }),
+    makeEvent({
+      id: 'b',
+      date: new Date('2026-04-29T09:30:00Z'),
+      endDate: new Date('2026-04-29T11:00:00Z'),
+    }),
+  ];
+
+  it('day view honors event.endDate (M9 — no fixed 20-min pill)', () => {
+    const { result } = renderHook(() =>
+      useFcEvents(events, 'day', new Date('2026-04-29T09:00:00Z'))
+    );
+    const evA = result.current.find((e) => e.id === 'a');
+    expect(evA).toBeDefined();
+    const start = new Date(evA?.start as Date);
+    const end = new Date(evA?.end as Date);
+    // a is 1h long; previous code clamped every event to 20 min.
+    expect(end.getTime() - start.getTime()).toBe(60 * 60 * 1000);
   });
 
-  it('events in different hours get separate groups', () => {
-    const events = [
-      makeEvent('1', new Date('2026-03-16T09:00:00')),
-      makeEvent('2', new Date('2026-03-16T10:00:00')),
-      makeEvent('3', new Date('2026-03-16T11:00:00')),
-    ];
-    const result = convertWeekView(events);
-    expect(result).toHaveLength(3);
-    // All in different hours, each gets its own group, each at pill index 0
-    const hours = result.map((r) => r.start.getHours());
-    expect(new Set(hours).size).toBe(3);
+  it('week view memo does NOT depend on currentDate (M11)', () => {
+    const { result, rerender } = renderHook(
+      ({ date }: { date: Date }) => useFcEvents(events, 'week', date),
+      { initialProps: { date: new Date('2026-04-29T09:00:00Z') } }
+    );
+    const first = result.current;
+    // Same events, different currentDate — week branch shouldn't recompute.
+    rerender({ date: new Date('2026-04-30T09:00:00Z') });
+    expect(result.current).toBe(first);
   });
 
-  it('pill duration is 14 minutes in week view', () => {
-    const base = new Date('2026-03-16T09:00:00');
-    const events = [makeEvent('1', base)];
-    const result = convertWeekView(events);
-    const durationMs = result[0].end.getTime() - result[0].start.getTime();
-    expect(durationMs).toBe(14 * 60000);
+  it('day view memo DOES depend on currentDate (filter is date-scoped)', () => {
+    const { result, rerender } = renderHook(
+      ({ date }: { date: Date }) => useFcEvents(events, 'day', date),
+      { initialProps: { date: new Date('2026-04-29T09:00:00Z') } }
+    );
+    const first = result.current;
+    rerender({ date: new Date('2026-04-30T09:00:00Z') });
+    // Events on Apr 29 are filtered out → result must change identity AND content.
+    expect(result.current).not.toBe(first);
+    expect(result.current).toHaveLength(0);
   });
 
-  it('pills are stacked: index 0 starts at :00, index 1 at :14, index 2 at :28', () => {
-    const base = new Date('2026-03-16T09:05:00');
-    const events = [
-      makeEvent('a', base),
-      makeEvent('b', new Date(base.getTime() + 60000)),
-      makeEvent('c', new Date(base.getTime() + 120000)),
-    ];
-    const result = convertWeekView(events);
-    // Hour start is :00 regardless of actual event time
-    expect(result[0].start.getMinutes()).toBe(0);
-    expect(result[1].start.getMinutes()).toBe(14);
-    expect(result[2].start.getMinutes()).toBe(28);
+  it('month view memo does NOT depend on currentDate', () => {
+    const { result, rerender } = renderHook(
+      ({ date }: { date: Date }) => useFcEvents(events, 'month', date),
+      { initialProps: { date: new Date('2026-04-29T09:00:00Z') } }
+    );
+    const first = result.current;
+    rerender({ date: new Date('2026-05-15T09:00:00Z') });
+    expect(result.current).toBe(first);
   });
 
-  it('"+more" entry starts at pill index 3 (42 min)', () => {
-    const base = new Date('2026-03-16T09:00:00');
-    const events = [
-      makeEvent('1', base),
-      makeEvent('2', new Date(base.getTime() + 60000)),
-      makeEvent('3', new Date(base.getTime() + 120000)),
-      makeEvent('4', new Date(base.getTime() + 180000)),
-    ];
-    const result = convertWeekView(events);
-    const moreEntry = result.find((r) => r.isMore);
-    expect(moreEntry).toBeDefined();
-    expect(moreEntry?.start.getMinutes()).toBe(42); // 3 * 14
-  });
-
-  it('empty events returns empty array', () => {
-    const result = convertWeekView([]);
-    expect(result).toHaveLength(0);
-  });
-
-  it('uses customerName as title when available', () => {
-    const event = makeEvent('1', new Date('2026-03-16T09:00:00'));
-    event.customerName = 'Ion Popescu';
-    const result = convertWeekView([event]);
-    expect(result[0].title).toBe('Ion Popescu');
-  });
-
-  it('falls back to event title when customerName is missing', () => {
-    const event = makeEvent('1', new Date('2026-03-16T09:00:00'));
-    const result = convertWeekView([event]);
-    expect(result[0].title).toBe('Event 1');
+  it('week view stacks events into pills + emits "+more" for overflow', () => {
+    // 5 events in the same hour → 3 visible + 1 "+2 mai mult" pseudo-event.
+    const stacked: CalendarEvent[] = [1, 2, 3, 4, 5].map((i) =>
+      makeEvent({ id: `x${i}`, date: new Date(`2026-04-29T10:0${i}:00Z`) })
+    );
+    const { result } = renderHook(() =>
+      useFcEvents(stacked, 'week', new Date('2026-04-29T10:00:00Z'))
+    );
+    const more = result.current.find((e) => typeof e.id === 'string' && e.id.startsWith('more-'));
+    expect(more).toBeDefined();
+    expect((more as { extendedProps?: { _kind?: string } } | undefined)?.extendedProps?._kind).toBe(
+      MORE_EVENT_KIND
+    );
   });
 });
