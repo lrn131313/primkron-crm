@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
-import { useAuth } from './useAuth';
 import { queryKeys } from '@/lib/queryKeys';
+import { useAuth } from './useAuth';
 
 type AppRole = Database['public']['Enums']['app_role'];
 
@@ -21,8 +21,13 @@ export interface TeamMember {
   last_login: string | null;
 }
 
-export function useTeamMembers(includeInactive = false) {
+interface UseTeamMembersOptions {
+  enabled?: boolean;
+}
+
+export function useTeamMembers(includeInactive = false, options?: UseTeamMembersOptions) {
   const { profile } = useAuth();
+  const externalEnabled = options?.enabled ?? true;
 
   const {
     data: members = [],
@@ -72,7 +77,7 @@ export function useTeamMembers(includeInactive = false) {
         role: rolesMap.get(p.id) || null,
       })) as TeamMember[];
     },
-    enabled: !!profile?.dealership_id,
+    enabled: externalEnabled && !!profile?.dealership_id,
   });
 
   return { members, isLoading, refetch };

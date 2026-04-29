@@ -124,7 +124,9 @@ const CalendarTestIndex = () => {
   );
   const [activeFilters, setActiveFilters] = useState<EventTypeFilter[]>(loadFilters);
   const [selectedAgent, setSelectedAgent] = useState(loadAgent);
-  const { members } = useTeamMembers();
+  // Only owner / saas_admin sees the per-agent dropdown — skip the team query
+  // entirely for agents to avoid wasted bandwidth and a minor team-roster leak.
+  const { members } = useTeamMembers(false, { enabled: canFilterAgents });
 
   const agents: AgentOption[] = useMemo(
     () => members.map((m) => ({ id: m.id, fullName: m.full_name })),
