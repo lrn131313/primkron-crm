@@ -13,7 +13,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/hooks/useAuth';
@@ -132,8 +131,6 @@ export const ContractClausesTab = ({ contractId, enabled }: ContractClausesTabPr
             </div>
           </div>
         )}
-
-        {!showAddForm && <Separator />}
 
         {isLoading ? (
           <div className="space-y-3">
