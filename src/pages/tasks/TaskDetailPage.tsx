@@ -290,7 +290,6 @@ export default function TaskDetailPage() {
           icon: MessageSquare,
           iconBg: kpiColors.purple.bg,
           iconColor: kpiColors.purple.text,
-          onClick: () => changeTab('note'),
         },
       ],
     }),
@@ -302,7 +301,6 @@ export default function TaskDetailPage() {
       statusLabel,
       normalizedStatus,
       taskNotes.length,
-      changeTab,
     ]
   );
 
