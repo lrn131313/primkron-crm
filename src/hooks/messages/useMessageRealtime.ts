@@ -1,8 +1,34 @@
 import { type InfiniteData, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
+import { useAuth } from '@/hooks/useAuth';
+import type { TeamMember } from '@/hooks/useTeamMembers';
 import { supabase } from '@/integrations/supabase/client';
 import { queryKeys } from '@/lib/queryKeys';
 import { type TeamMessage } from './types';
+
+type SenderShape = NonNullable<TeamMessage['sender']>;
+
+/** Look up sender profile from the team-members cache before hitting the network. */
+function senderFromCache(
+  queryClient: ReturnType<typeof useQueryClient>,
+  dealershipId: string | undefined,
+  senderId: string
+): SenderShape | null {
+  if (!dealershipId) return null;
+  // Try both shapes: includeInactive=false (sidebar) + true (admin views).
+  for (const includeInactive of [false, true]) {
+    const cached = queryClient.getQueryData<TeamMember[]>([
+      'team-members',
+      dealershipId,
+      includeInactive,
+    ]);
+    const hit = cached?.find((m) => m.id === senderId);
+    if (hit) {
+      return { id: hit.id, full_name: hit.full_name, avatar_url: hit.avatar_url };
+    }
+  }
+  return null;
+}
 
 /**
  * Push-model realtime: INSERT/UPDATE/DELETE → cache mutations.
@@ -11,6 +37,7 @@ import { type TeamMessage } from './types';
  */
 export function useMessageRealtime(channelId: string | null) {
   const queryClient = useQueryClient();
+  const { dealershipId } = useAuth();
 
   useEffect(() => {
     if (!channelId) return;
@@ -29,14 +56,21 @@ export function useMessageRealtime(channelId: string | null) {
           const newMsg = payload.new as Record<string, unknown>;
           const senderId = newMsg.sender_id as string | null;
 
-          // Fetch only sender profile (use payload for message data)
-          const fetchSender = senderId
-            ? supabase
-                .from('profiles')
-                .select('id, full_name, avatar_url')
-                .eq('id', senderId)
-                .single()
-            : Promise.resolve({ data: null });
+          // Read the sender from the team-members cache first; fall through to a
+          // network fetch only if the sender isn't there (e.g., a teammate who
+          // joined after the cache was populated). This eliminates the per-INSERT
+          // profile request on the hot path of an active channel.
+          const cachedSender = senderId
+            ? senderFromCache(queryClient, dealershipId, senderId)
+            : null;
+          const fetchSender =
+            !cachedSender && senderId
+              ? supabase
+                  .from('profiles')
+                  .select('id, full_name, avatar_url')
+                  .eq('id', senderId)
+                  .single()
+              : Promise.resolve({ data: cachedSender });
 
           fetchSender.then((senderRes) => {
             const fullMsg: TeamMessage = {
