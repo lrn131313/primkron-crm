@@ -117,22 +117,33 @@ export const MessageInput = ({
     if (!trimmed && !pendingFile) return;
     if (isSending || isUploading) return;
 
-    try {
-      setIsUploading(true);
+    let uploadedPath: string | null = null;
+    let attachmentUrl: string | undefined;
+    let attachmentType: string | undefined;
+    let attachmentName: string | undefined;
+    let attachmentSizeBytes: number | undefined;
 
-      let attachmentUrl: string | undefined;
-      let attachmentType: string | undefined;
-      let attachmentName: string | undefined;
-      let attachmentSizeBytes: number | undefined;
+    setIsUploading(true);
 
-      if (pendingFile) {
+    // Upload first — separate from send so a send failure can clean up the
+    // file. Without this split, a successful upload + failed send leaves an
+    // orphaned object in the team-attachments bucket.
+    if (pendingFile) {
+      try {
         const result = await uploadAttachment(pendingFile);
+        uploadedPath = result.url;
         attachmentUrl = result.url;
         attachmentType = result.type;
         attachmentName = result.name;
         attachmentSizeBytes = result.size;
+      } catch (err) {
+        setIsUploading(false);
+        toast.error('Eroare la încărcarea fișierului');
+        return;
       }
+    }
 
+    try {
       await onSend({
         content: trimmed,
         replyToId: replyTo?.id,
@@ -152,6 +163,15 @@ export const MessageInput = ({
         textareaRef.current.style.height = 'auto';
       }
     } catch (err) {
+      // Send failed AFTER upload succeeded — remove the orphan from storage.
+      if (uploadedPath) {
+        try {
+          await supabase.storage.from('team-attachments').remove([uploadedPath]);
+        } catch {
+          // Best-effort cleanup; if removal fails the file lingers but we
+          // surface the original send error to the user, not a cleanup error.
+        }
+      }
       toast.error('Eroare la trimiterea mesajului');
     } finally {
       setIsUploading(false);
