@@ -81,65 +81,61 @@ function buildWeekFcEvents(events: CalendarEvent[]): EventInput[] {
   return result;
 }
 
+// Fixed pill duration in day view (UX choice — every event is a compact
+// 20-min pill regardless of real duration, so the time-grid stays scannable
+// even when many events overlap or have long durations).
+const DAY_PILL_MINUTES = 20;
+
 function buildDayFcEvents(events: CalendarEvent[], currentDate: Date): EventInput[] {
   // Only include events for the current day.
   const currentDayEvents = events.filter((e) => isSameDay(e.date, currentDate));
   const sorted = [...currentDayEvents].sort((a, b) => a.date.getTime() - b.date.getTime());
 
   // Greedy interval coloring: each event gets the first column whose
-  // last-end is ≤ this event's start. Single pass to assign columns AND
-  // track the running max — fixes M1's previous O(n²) overlap calc.
+  // last-end is ≤ this event's start. Pill duration is fixed at 20 min
+  // for layout — does NOT reflect real event duration in day view.
   const columnEnds: number[] = [];
   const columnMap = new Map<string, number>();
-  const eventEndMs: number[] = [];
 
   for (const event of sorted) {
     const start = event.date.getTime();
-    // M9: respect real endDate; only fall back to default duration when
-    // endDate is missing. Day view used to force every event to 20 min.
-    const realEnd = endOfEvent(event).getTime();
-
+    const end = start + DAY_PILL_MINUTES * 60000;
     let assigned = -1;
     for (let i = 0; i < columnEnds.length; i++) {
       if (start >= columnEnds[i]) {
-        columnEnds[i] = realEnd;
+        columnEnds[i] = end;
         assigned = i;
         break;
       }
     }
     if (assigned === -1) {
       assigned = columnEnds.length;
-      columnEnds.push(realEnd);
+      columnEnds.push(end);
     }
     columnMap.set(event.id, assigned);
-    eventEndMs.push(realEnd);
   }
 
-  // Compute concurrent column count (totalCols) per event in O(n log n)
-  // via a sweep over starts and ends.
+  // Concurrent column count (for mobile percentage-based width).
   const totalColsMap = new Map<string, number>();
-  for (let i = 0; i < sorted.length; i++) {
-    const e = sorted[i];
-    const eStart = e.date.getTime();
-    const eEnd = eventEndMs[i];
+  for (const event of sorted) {
+    const eStart = event.date.getTime();
+    const eEnd = eStart + DAY_PILL_MINUTES * 60000;
     let maxCol = 0;
-    for (let j = 0; j < sorted.length; j++) {
-      const o = sorted[j];
-      const oStart = o.date.getTime();
-      const oEnd = eventEndMs[j];
+    for (const other of sorted) {
+      const oStart = other.date.getTime();
+      const oEnd = oStart + DAY_PILL_MINUTES * 60000;
       if (oStart < eEnd && oEnd > eStart) {
-        const col = columnMap.get(o.id) ?? 0;
-        if (col > maxCol) maxCol = col;
+        maxCol = Math.max(maxCol, columnMap.get(other.id) ?? 0);
       }
     }
-    totalColsMap.set(e.id, maxCol + 1);
+    totalColsMap.set(event.id, maxCol + 1);
   }
 
   return sorted.map((event) => ({
     id: event.id,
     title: event.customerName || event.title,
     start: event.date,
-    end: endOfEvent(event),
+    end: new Date(event.date.getTime() + DAY_PILL_MINUTES * 60000),
     extendedProps: {
       ...event,
       _dayColumn: columnMap.get(event.id) ?? 0,

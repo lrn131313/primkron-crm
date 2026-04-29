@@ -152,13 +152,14 @@ export function FullCalendarView({
         if (isInDayView) {
           setSelectedDay(moreProps.moreDay);
         } else {
-          const colEl = eventEl.closest('.fc-timegrid-col') as HTMLElement | null;
-          const rect = (colEl ?? eventEl).getBoundingClientRect();
+          // Anchor directly to the clicked "+ N mai mult" element so the
+          // popover opens immediately below it, in the same column.
+          const rect = eventEl.getBoundingClientRect();
           setHourSlotAnchor({
             day: moreProps.moreDay,
             hour: moreProps.moreHour,
             x: rect.left,
-            y: eventEl.getBoundingClientRect().top,
+            y: rect.bottom + 4,
             width: rect.width,
           });
         }

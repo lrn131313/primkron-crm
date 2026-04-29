@@ -61,24 +61,15 @@ export function DayEventsDialog({
                 const isUnknown = safeType === 'unknown';
                 const hexColor = isUnknown ? '#94a3b8' : TYPE_HEX_COLORS[safeType];
                 const TypeIcon = isUnknown ? null : TYPE_ICONS[safeType];
-                const open = () => {
-                  onClose();
-                  navigate(event.actionUrl);
-                };
 
                 return (
                   <div
                     key={event.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={open}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        open();
-                      }
+                    onClick={() => {
+                      onClose();
+                      navigate(event.actionUrl);
                     }}
-                    className="rounded-md p-2.5 border-l-3 cursor-pointer hover:bg-muted/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="rounded-md p-2.5 border-l-3 cursor-pointer hover:bg-muted/50 transition-colors"
                     style={{
                       borderLeftColor: hexColor,
                       backgroundColor: `${hexColor}10`,

@@ -17,7 +17,8 @@ import type { CalendarEvent } from '@/hooks/useCalendarEvents';
 // L8   getSafeEventType returns 'unknown' for unrecognized types
 // N-A  isMoreEvent uses a unique brand, not field-existence sniffing
 // M11  useFcEvents memoization splits by view (week branch ignores date)
-// M9   day view respects real endDate, not a fixed 20-min pill
+//
+// Note: day view uses fixed 20-min pills (UX choice, not real durations).
 // ---------------------------------------------------------------------------
 
 function makeEvent(overrides: Partial<CalendarEvent> = {}): CalendarEvent {
@@ -130,7 +131,7 @@ describe('useFcEvents (audit M9 + M11)', () => {
     }),
   ];
 
-  it('day view honors event.endDate (M9 — no fixed 20-min pill)', () => {
+  it('day view uses fixed 20-min pills regardless of event.endDate', () => {
     const { result } = renderHook(() =>
       useFcEvents(events, 'day', new Date('2026-04-29T09:00:00Z'))
     );
@@ -138,8 +139,9 @@ describe('useFcEvents (audit M9 + M11)', () => {
     expect(evA).toBeDefined();
     const start = new Date(evA?.start as Date);
     const end = new Date(evA?.end as Date);
-    // a is 1h long; previous code clamped every event to 20 min.
-    expect(end.getTime() - start.getTime()).toBe(60 * 60 * 1000);
+    // UX choice: every day-view event is a compact 20-min pill, even if
+    // the real event spans 1h. Keeps the time-grid scannable.
+    expect(end.getTime() - start.getTime()).toBe(20 * 60 * 1000);
   });
 
   it('week view memo does NOT depend on currentDate (M11)', () => {

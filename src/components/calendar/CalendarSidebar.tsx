@@ -121,24 +121,15 @@ function SidebarContent({ events, onAction }: { events: CalendarEvent[]; onActio
                 const colors = EVENT_COLORS[event.type];
                 const visuals = TYPE_VISUALS[event.type];
                 const Icon = visuals.icon;
-                const open = () => {
-                  onAction?.();
-                  navigate(event.actionUrl);
-                };
                 return (
                   <div
                     key={event.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={open}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        open();
-                      }
+                    onClick={() => {
+                      onAction?.();
+                      navigate(event.actionUrl);
                     }}
                     className={cn(
-                      'flex items-center gap-2.5 px-2.5 py-2 rounded-md border-l-2 hover:bg-muted/50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      'flex items-center gap-2.5 px-2.5 py-2 rounded-md border-l-2 hover:bg-muted/50 transition-colors cursor-pointer',
                       colors.border
                     )}
                   >

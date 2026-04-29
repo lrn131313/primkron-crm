@@ -141,14 +141,13 @@ export function HourSlotPopover({ anchor, events, onClose }: HourSlotPopoverProp
             const label = rawLabel.trim() || 'Eveniment fără titlu';
 
             return (
-              <button
+              <div
                 key={event.id}
-                type="button"
                 onClick={() => {
                   onClose();
                   navigate(event.actionUrl);
                 }}
-                className="w-full text-left px-2 py-1 cursor-pointer hover:bg-accent/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+                className="px-2 py-1 cursor-pointer hover:bg-accent/50 transition-colors"
               >
                 <div
                   className="flex items-center gap-1.5 rounded-md px-2 py-1"
@@ -161,7 +160,7 @@ export function HourSlotPopover({ anchor, events, onClose }: HourSlotPopoverProp
                     {format(event.date, 'HH:mm')} {label}
                   </span>
                 </div>
-              </button>
+              </div>
             );
           })}
         </div>

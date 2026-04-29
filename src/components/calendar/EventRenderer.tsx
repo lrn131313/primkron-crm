@@ -112,12 +112,11 @@ export function createEventContent({ isMobile }: EventContentRendererOptions) {
               harness.style.setProperty('--day-col-idx', String(col));
               harness.style.setProperty('--day-col-total', String(totalCols));
             } else {
-              // M7 fix: read column width at runtime instead of the hardcoded
-              // 227px. Falls back to 227 only as a last resort if the FC
-              // column hasn't been measured yet.
-              const colEl = harness.closest('.fc-timegrid-col') as HTMLElement | null;
-              const colWidth = colEl?.getBoundingClientRect().width || 227;
-              harness.style.setProperty('--day-col-left', `${col * colWidth}px`);
+              // 227px = sub-column step (matches `width: 225px` in
+              // fullcalendar-overrides.css line 340 + 2px margin-right).
+              // Reading parent .fc-timegrid-col width here would give the
+              // FULL day column (~1500px) and push col=1 off-screen.
+              harness.style.setProperty('--day-col-left', `${col * 227}px`);
             }
           }}
           className="flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs w-full overflow-hidden cursor-pointer transition-colors hover:bg-muted/50"
