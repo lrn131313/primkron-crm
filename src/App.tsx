@@ -268,7 +268,7 @@ const App = () => (
                         <Route path="/facturi" element={<InvoicesPage />} />
                         <Route
                           path="/facturi/nou"
-                          element={<Navigate to="/documente/generator" replace />}
+                          element={<Navigate to="/documente/nou" replace />}
                         />
                         <Route
                           path="/facturi/:id"

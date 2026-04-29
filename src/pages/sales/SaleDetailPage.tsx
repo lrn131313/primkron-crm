@@ -457,7 +457,7 @@ export default function SaleDetailPage() {
     onInvoicesClick: () => changeTab('facturi'),
     onGenerateInvoiceClick: () => navigate(`/facturi/nou?saleId=${id}`),
     onCreateContractClick: () =>
-      navigate(`/documente/generator?customerId=${sale?.customer?.id}&carId=${sale?.car?.id}`),
+      navigate(`/documente/nou?customerId=${sale?.customer?.id}&carId=${sale?.car?.id}`),
     onGenerateProcesVerbalClick: () => {
       if (id) {
         generateProcesVerbal.mutate({

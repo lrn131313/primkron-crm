@@ -186,7 +186,7 @@ export const Header = () => {
                 <UserPlus className="mr-2 h-4 w-4" />
                 Adaugă client
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => navigate('/documente/generator')}>
+              <DropdownMenuItem onClick={() => navigate('/documente/nou')}>
                 <FileText className="mr-2 h-4 w-4" />
                 Document nou
               </DropdownMenuItem>

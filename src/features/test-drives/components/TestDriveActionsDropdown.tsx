@@ -88,7 +88,7 @@ export const TestDriveActionsDropdown = ({
             onClick={(e) => {
               e.stopPropagation();
               navigate(
-                `/documente/generator?customerId=${testDrive.customer_id}${testDrive.car_id ? `&carId=${testDrive.car_id}` : ''}`
+                `/documente/nou?customerId=${testDrive.customer_id}${testDrive.car_id ? `&carId=${testDrive.car_id}` : ''}`
               );
             }}
           >

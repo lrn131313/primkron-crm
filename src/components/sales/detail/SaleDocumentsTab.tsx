@@ -40,7 +40,7 @@ export function SaleDocumentsTab({ customerId, carId, contracts }: SaleDocuments
         <Button
           size="sm"
           className="h-8 text-sm"
-          onClick={() => navigate(`/documente/generator?customerId=${customerId}&carId=${carId}`)}
+          onClick={() => navigate(`/documente/nou?customerId=${customerId}&carId=${carId}`)}
         >
           <Plus className="h-3 w-3" />
           Document
