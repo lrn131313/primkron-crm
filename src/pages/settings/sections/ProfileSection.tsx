@@ -1,9 +1,23 @@
-import { safeFormatDate } from '@/lib/utils';
-import { Calendar, Camera, Clock, FileSignature, Pencil, Trash2, User } from 'lucide-react';
+import { Calendar, Camera, Clock, Pencil, Trash2, User } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ProfileEditDialog } from '@/components/settings/ProfileEditDialog';
-import { getInitials, RoleBadge } from '@/components/settings/shared-utils';
+import { getInitials } from '@/components/settings/shared-utils';
+import { safeFormatDate } from '@/lib/utils';
+
+function roleLabel(role: string | null): string {
+  switch (role) {
+    case 'saas_admin':
+      return 'SaaS Admin';
+    case 'owner':
+      return 'Proprietar';
+    case 'agent':
+      return 'Agent';
+    default:
+      return '—';
+  }
+}
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -199,10 +213,7 @@ function ProfileSection() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-0">
-            <div className="flex items-center justify-between py-1.5">
-              <span className="text-sm text-muted-foreground">Rol</span>
-              <RoleBadge role={role} />
-            </div>
+            <InfoRow label="Rol" value={roleLabel(role)} />
             <InfoRow
               label="Membru din"
               value={safeFormatDate(profile.created_at, 'dd MMM yyyy') ?? '—'}
@@ -213,24 +224,6 @@ function ProfileSection() {
               value={safeFormatDate(profile.last_login, 'dd MMM yyyy, HH:mm') ?? '—'}
               icon={<Clock className="h-3.5 w-3.5" />}
             />
-          </CardContent>
-        </Card>
-
-        {/* Document Signature */}
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2">
-              <FileSignature className="h-5 w-5" />
-              Semnătură Documente
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-0">
-            <InfoRow label="Semnătură Nume" value={profile.full_name} />
-            <InfoRow label="Funcție" value={profile.position} />
-            <InfoRow label="Telefon" value={profile.phone} />
-            <p className="text-xs text-muted-foreground mt-3 pt-3 border-t">
-              Aceste date apar pe documentele generate (contracte, oferte, procese-verbale)
-            </p>
           </CardContent>
         </Card>
       </div>
