@@ -1,5 +1,15 @@
 import type { Factor } from '@supabase/supabase-js';
-import { Key, LogOut, Monitor, ShieldCheck, ShieldOff, Smartphone } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  AlertTriangle,
+  Key,
+  LogOut,
+  Monitor,
+  ShieldCheck,
+  ShieldOff,
+  Smartphone,
+  Trash2,
+} from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { MfaEnrollDialog } from '@/components/auth/MfaEnrollDialog';
@@ -27,9 +37,12 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useAuth } from '@/hooks/useAuth';
 import { useMfa } from '@/hooks/useMfa';
 import { useResetPassword } from '@/hooks/useProfile';
 import { useSessions } from '@/hooks/useSecurityData';
+import { supabase } from '@/integrations/supabase/client';
+import { queryKeys } from '@/lib/queryKeys';
 import { safeFormatDate } from '@/lib/utils';
 
 interface GeoInfo {
@@ -103,6 +116,8 @@ function parseUserAgent(ua: string | null): { device: string; browser: string } 
 }
 
 function SecuritySection() {
+  const { role } = useAuth();
+  const queryClient = useQueryClient();
   const { resetPassword, isLoading: isResettingPassword } = useResetPassword();
   const {
     listFactors,
@@ -112,6 +127,12 @@ function SecuritySection() {
     isLoading: mfaLoading,
   } = useMfa();
   const { data: sessions, isLoading: sessionsLoading, error: sessionsError } = useSessions();
+
+  const [revokingSessionId, setRevokingSessionId] = useState<string | null>(null);
+  const [deleteAccountConfirm, setDeleteAccountConfirm] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
+
+  const isOwner = role === 'owner';
 
   const sessionIps = (sessions || []).map((s) => s.ip).filter(Boolean) as string[];
   const ipGeo = useIpGeo(sessionIps);
@@ -171,6 +192,34 @@ function SecuritySection() {
       toast.error('Eroare la deconectare');
       return;
     }
+    window.location.href = '/';
+  };
+
+  const handleRevokeSession = async (sessionId: string) => {
+    setRevokingSessionId(sessionId);
+    // SECURITY DEFINER RPC `revoke_my_session` validates ownership server-side.
+    const { error } = await supabase.rpc('revoke_my_session', {
+      target_session_id: sessionId,
+    });
+    setRevokingSessionId(null);
+    if (error) {
+      toast.error(error.message || 'Nu s-a putut termina sesiunea');
+      return;
+    }
+    toast.success('Sesiune terminată');
+    queryClient.invalidateQueries({ queryKey: queryKeys.mySessions });
+  };
+
+  const handleDeleteAccount = async () => {
+    setDeletingAccount(true);
+    const { error } = await supabase.rpc('delete_my_dealership');
+    if (error) {
+      setDeletingAccount(false);
+      toast.error(error.message || 'Nu s-a putut șterge contul');
+      return;
+    }
+    // RPC succeeded → cascade deletes everything. Sign out + redirect.
+    await supabase.auth.signOut({ scope: 'global' });
     window.location.href = '/';
   };
 
@@ -374,6 +423,17 @@ function SecuritySection() {
                         )}
                       </div>
                     </div>
+                    {!isCurrent && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 text-destructive hover:text-destructive"
+                        disabled={revokingSessionId === session.session_id}
+                        onClick={() => handleRevokeSession(session.session_id)}
+                      >
+                        {revokingSessionId === session.session_id ? '...' : 'Terminate'}
+                      </Button>
+                    )}
                   </div>
                 );
               })}
@@ -381,6 +441,78 @@ function SecuritySection() {
           )}
         </CardContent>
       </Card>
+
+      {/* Delete dealership — owner only. Cascades through every child table. */}
+      {isOwner && (
+        <Card className="border-destructive/30">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base flex items-center gap-2 text-destructive">
+              <Trash2 className="h-5 w-5" />
+              Șterge contul
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2.5">
+              <AlertTriangle className="h-4 w-4 text-destructive shrink-0 mt-0.5" />
+              <p className="text-sm text-destructive">
+                Această acțiune este <strong>ireversibilă</strong>. Va șterge dealership-ul complet
+                — toate datele (clienți, mașini, deal-uri, documente, facturi, sarcini), toți
+                membrii echipei și toate fișierele încărcate. Abonamentul Stripe trebuie anulat
+                separat din Plan & Facturare.
+              </p>
+            </div>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive" size="sm" className="h-8" disabled={deletingAccount}>
+                  <Trash2 className="h-4 w-4 mr-1.5" />
+                  Șterge contul și toate datele
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle className="text-destructive">
+                    Confirmare ștergere definitivă
+                  </AlertDialogTitle>
+                  <AlertDialogDescription asChild>
+                    <div className="space-y-3 text-sm">
+                      <p>Toate datele dealership-ului vor fi șterse permanent, inclusiv:</p>
+                      <ul className="list-disc list-inside text-xs space-y-0.5 pl-2">
+                        <li>Toți clienții, mașinile, deal-urile și sarcinile</li>
+                        <li>Toate documentele și facturile generate</li>
+                        <li>Toți membrii echipei (conturile lor vor fi șterse)</li>
+                        <li>Toate fișierele încărcate (avatar-uri, contracte, atașamente)</li>
+                        <li>Setările companiei, integrările ANAF și automatizările</li>
+                      </ul>
+                      <p>
+                        Pentru a confirma, scrie <strong className="font-mono">ȘTERGE</strong> mai
+                        jos:
+                      </p>
+                      <Input
+                        value={deleteAccountConfirm}
+                        onChange={(e) => setDeleteAccountConfirm(e.target.value)}
+                        placeholder="ȘTERGE"
+                        className="h-8"
+                      />
+                    </div>
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel className="h-8" onClick={() => setDeleteAccountConfirm('')}>
+                    Renunță
+                  </AlertDialogCancel>
+                  <AlertDialogAction
+                    className="h-8 bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    disabled={deleteAccountConfirm !== 'ȘTERGE' || deletingAccount}
+                    onClick={handleDeleteAccount}
+                  >
+                    {deletingAccount ? 'Se șterge...' : 'Da, șterge definitiv'}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Logout all devices */}
       <Card>
