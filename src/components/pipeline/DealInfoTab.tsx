@@ -47,7 +47,7 @@ export function DealInfoTab({
   const stageLabel = PIPELINE_STAGES.find((stage) => stage.value === deal.stage)?.label || '—';
 
   return (
-    <div className="rounded-xl border border-border bg-card overflow-hidden">
+    <div className="rounded-xl border border-border bg-card p-5">
       <FieldGrid
         bare
         title="Date lead"
