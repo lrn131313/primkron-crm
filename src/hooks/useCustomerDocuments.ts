@@ -35,41 +35,61 @@ interface CustomerDocument {
 
 export type { CustomerDocument };
 
+// Storage path uses a UUID prefix; the original file.name lives in the DB
+// column only (CUST-D6). Extension is normalized to safe lowercase chars so
+// path-decoding round-trips cleanly and signed-URL generation never trips on
+// special characters in the user-supplied filename.
+function sanitizedExtension(fileName: string): string {
+  const dot = fileName.lastIndexOf('.');
+  if (dot < 0 || dot === fileName.length - 1) return '';
+  const raw = fileName.slice(dot + 1).toLowerCase();
+  const safe = raw.replace(/[^a-z0-9]/g, '').slice(0, 12);
+  return safe ? `.${safe}` : '';
+}
+
 export function useCustomerDocuments(customerId: string, options?: { enabled?: boolean }) {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
+  const dealershipId = profile?.dealership_id;
 
   const {
     data: documents = [],
     isLoading,
     isError,
   } = useQuery({
-    queryKey: ['customer-documents', customerId],
+    queryKey: ['customer-documents', customerId, dealershipId],
     queryFn: async () => {
+      // CUST-D4: defense-in-depth — RLS already gates this query, but adding
+      // the explicit tenant filter protects future refactors against a
+      // dropped policy and makes the query intent loud at the call site.
       const { data, error } = await supabase
         .from('customer_documents')
         .select('*')
         .eq('customer_id', customerId)
+        .eq('dealership_id', dealershipId!)
         .is('deleted_at', null)
         .order('created_at', { ascending: false });
       if (error) throw error;
       return (data || []) as CustomerDocument[];
     },
-    enabled: !!customerId && options?.enabled !== false,
+    enabled: !!customerId && !!dealershipId && options?.enabled !== false,
   });
 
   const uploadDocument = useMutation({
     mutationFn: async (file: File) => {
-      if (!profile?.dealership_id) throw new Error('No dealership');
+      if (!dealershipId) throw new Error('No dealership');
 
       const isValid = await validateFileMagicBytes(file);
       if (!isValid) throw new Error('Fișier invalid — conținutul nu corespunde tipului declarat.');
 
+      // CUST-D6: storage key is a UUID + sanitized extension — no
+      // user-controlled segment in the path. Original file.name is preserved
+      // in the DB `file_name` column for display.
       // Path format is part of the Storage RLS contract (migration
       // `20260430100000`): `(storage.foldername(name))[1]` must equal the
       // caller's dealership_id. Don't reorder these segments without also
       // updating the `customer_files_*` policies.
-      const storagePath = `${profile.dealership_id}/customers/${customerId}/${Date.now()}-${file.name}`;
+      const storagePath = `${dealershipId}/customers/${customerId}/${crypto.randomUUID()}${sanitizedExtension(file.name)}`;
       const { error: uploadError } = await supabase.storage
         .from('customer-files')
         .upload(storagePath, file);
@@ -79,21 +99,36 @@ export function useCustomerDocuments(customerId: string, options?: { enabled?: b
       // displayed via short-lived signed URLs created on demand by
       // `useCustomerDocumentSignedUrl`. We persist `storage_path` only;
       // `file_url` was made nullable in the same migration.
-      const { data, error } = await supabase
-        .from('customer_documents')
-        .insert({
-          customer_id: customerId,
-          dealership_id: profile.dealership_id,
-          file_name: file.name,
-          storage_path: storagePath,
-          file_type: file.type,
-          file_size: file.size,
-          uploaded_by: profile.id,
-        })
-        .select()
-        .single();
-      if (error) throw error;
-      return data;
+      //
+      // CUST-D5: storage upload happens before the DB insert. If the insert
+      // fails (RLS, network, constraint), the file would otherwise sit
+      // orphaned in the bucket forever. Surface the original error to the
+      // user but best-effort-clean the orphan first.
+      try {
+        const { data, error } = await supabase
+          .from('customer_documents')
+          .insert({
+            customer_id: customerId,
+            dealership_id: dealershipId,
+            file_name: file.name,
+            storage_path: storagePath,
+            file_type: file.type,
+            file_size: file.size,
+            uploaded_by: profile?.id ?? null,
+          })
+          .select()
+          .single();
+        if (error) throw error;
+        return data;
+      } catch (err) {
+        try {
+          await supabase.storage.from('customer-files').remove([storagePath]);
+        } catch {
+          // Best-effort. The original DB error matters more to the user
+          // than a cleanup failure; surface that instead.
+        }
+        throw err;
+      }
     },
     onSuccess: () => {
       toast.success('Document încărcat cu succes.');
@@ -106,16 +141,17 @@ export function useCustomerDocuments(customerId: string, options?: { enabled?: b
 
   const deleteDocument = useMutation({
     mutationFn: async (docId: string) => {
-      // Read storage_path directly (no more URL splitting — CUST-D7). Old
-      // backfilled rows have it; new rows always have it. Fall back to
-      // file_url-derived path only if a row predates the backfill window
-      // (paranoia, in practice 0 rows after migration `20260430100000`).
+      if (!dealershipId) throw new Error('No dealership');
+
+      // CUST-D3: defense-in-depth tenant filter on the fetch.
       const { data: doc, error: fetchError } = await supabase
         .from('customer_documents')
         .select('storage_path, file_url')
         .eq('id', docId)
-        .single();
+        .eq('dealership_id', dealershipId)
+        .maybeSingle();
       if (fetchError) throw fetchError;
+      if (!doc) throw new Error('Documentul nu a fost găsit.');
 
       let storagePath: string | null = doc.storage_path ?? null;
       if (!storagePath && doc.file_url) {
@@ -124,19 +160,38 @@ export function useCustomerDocuments(customerId: string, options?: { enabled?: b
       }
 
       if (storagePath) {
-        await supabase.storage.from('customer-files').remove([storagePath]);
+        // CUST-D8: surface storage cleanup failures instead of silently
+        // proceeding to delete the DB row. Better the user retries than
+        // discovers later that the bucket holds orphan files.
+        const { error: removeError } = await supabase.storage
+          .from('customer-files')
+          .remove([storagePath]);
+        if (removeError) throw removeError;
       }
 
-      // Hard delete from DB
-      const { error } = await supabase.from('customer_documents').delete().eq('id', docId);
+      // CUST-D2: soft delete (schema has `deleted_at`, SELECT already
+      // filters `is('deleted_at', null)`, so this is the contract). Audit
+      // row preserved; storage object is removed above so PII cannot be
+      // re-accessed even by an admin restore (matches GDPR right-to-erase).
+      // .select() makes silent no-ops loud (e.g., wrong tenant, already
+      // deleted).
+      const { data: updated, error } = await supabase
+        .from('customer_documents')
+        .update({ deleted_at: new Date().toISOString() })
+        .eq('id', docId)
+        .eq('dealership_id', dealershipId)
+        .is('deleted_at', null)
+        .select('id')
+        .maybeSingle();
       if (error) throw error;
+      if (!updated) throw new Error('Documentul nu a fost găsit.');
     },
     onSuccess: () => {
       toast.success('Document șters.');
       queryClient.invalidateQueries({ queryKey: ['customer-documents', customerId] });
     },
-    onError: () => {
-      toast.error('Nu s-a putut șterge documentul.');
+    onError: (err: Error) => {
+      toast.error(err.message || 'Nu s-a putut șterge documentul.');
     },
   });
 
