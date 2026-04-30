@@ -33,6 +33,7 @@ import {
 } from '@/hooks/useAutomationRules';
 import { useRunAutomations } from '@/hooks/useRunAutomations';
 import { supabase } from '@/integrations/supabase/client';
+import { queryKeys } from '@/lib/queryKeys';
 
 const PRIORITY_COLORS: Record<string, string> = {
   low: 'bg-slate-100 text-slate-700',
@@ -63,7 +64,7 @@ function useCronStatus() {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ['cron-status', profile?.dealership_id],
+    queryKey: queryKeys.cronStatus(profile?.dealership_id),
     queryFn: async () => {
       if (!profile?.dealership_id) return null;
       try {

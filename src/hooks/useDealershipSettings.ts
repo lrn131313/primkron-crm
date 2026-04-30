@@ -42,7 +42,7 @@ export const useDealershipInfo = () => {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ['dealership', profile?.dealership_id],
+    queryKey: queryKeys.dealership(profile?.dealership_id),
     staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       if (!profile?.dealership_id) return null;
@@ -66,7 +66,7 @@ export const useDealershipSettings = () => {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ['dealership-settings', profile?.dealership_id],
+    queryKey: queryKeys.dealershipSettings(profile?.dealership_id),
     staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       if (!profile?.dealership_id) return null;
@@ -88,7 +88,8 @@ export const useFullDealershipData = () => {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ['full-dealership-data', profile?.dealership_id],
+    queryKey: queryKeys.fullDealershipData(profile?.dealership_id),
+    staleTime: 5 * 60 * 1000,
     queryFn: async (): Promise<FullDealershipData> => {
       if (!profile?.dealership_id) {
         return { dealership: null, settings: null };
@@ -137,8 +138,7 @@ export const useUpdateDealership = () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.fullDealershipData() });
       toast.success('Datele firmei au fost actualizate');
     },
-    onError: (error) => {
-      console.error('Error updating dealership:', error);
+    onError: () => {
       toast.error('Eroare la actualizarea datelor');
     },
   });
@@ -183,8 +183,7 @@ export const useUpdateDealershipSettings = () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.fullDealershipData() });
       toast.success('Setările au fost actualizate');
     },
-    onError: (error) => {
-      console.error('Error updating settings:', error);
+    onError: () => {
       toast.error('Eroare la actualizarea setărilor');
     },
   });
@@ -232,8 +231,7 @@ export const useUploadBrandingImage = () => {
 
       return data.publicUrl;
     },
-    onError: (error) => {
-      console.error('Error uploading image:', error);
+    onError: () => {
       toast.error('Eroare la încărcarea imaginii');
     },
   });
@@ -272,8 +270,7 @@ export const useDeleteBrandingImage = () => {
 
       if (error) throw error;
     },
-    onError: (error) => {
-      console.error('Error deleting image:', error);
+    onError: () => {
       toast.error('Eroare la ștergerea imaginii');
     },
   });
@@ -284,19 +281,15 @@ export const useSignatureUrl = (signaturePath: string | null) => {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ['signature-url', signaturePath, profile?.dealership_id],
+    queryKey: queryKeys.signatureUrl(signaturePath ?? undefined, profile?.dealership_id),
     queryFn: async () => {
       if (!signaturePath || !profile?.dealership_id) return null;
 
       const { data, error } = await supabase.storage
         .from('dealership_signatures')
-        .createSignedUrl(signaturePath, 3600); // 1 oră
+        .createSignedUrl(signaturePath, 3600);
 
-      if (error) {
-        console.error('Error creating signed URL:', error);
-        return null;
-      }
-
+      if (error) return null;
       return data?.signedUrl || null;
     },
     enabled: !!signaturePath && !!profile?.dealership_id,

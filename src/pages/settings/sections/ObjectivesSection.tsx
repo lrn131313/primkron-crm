@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
 import { Loader2, Save, User } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -23,7 +23,7 @@ import {
   useSaveObjectives,
 } from '@/hooks/useGamification';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
-import { type GamificationPeriod, PERIOD_LABELS, getPeriodBounds } from '@/lib/gamificationPeriod';
+import { type GamificationPeriod, getPeriodBounds, PERIOD_LABELS } from '@/lib/gamificationPeriod';
 
 const METRIC_FIELDS = [
   { key: 'sales_count', label: 'Vânzări', type: 'number' },
@@ -263,8 +263,7 @@ const ObjectivesSection = () => {
       });
 
       toast.success('Obiectivele au fost salvate');
-    } catch (err) {
-      console.error('Failed to save objectives:', err);
+    } catch {
       toast.error('Eroare la salvarea obiectivelor');
     }
   };

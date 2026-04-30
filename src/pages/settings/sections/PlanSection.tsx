@@ -1,5 +1,3 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
   Car,
@@ -14,6 +12,8 @@ import {
   Star,
   Users,
 } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -23,7 +23,7 @@ import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/hooks/useAuth';
-import { useSubscriptionStatus, type SubscriptionState } from '@/hooks/useSubscriptionStatus';
+import { type SubscriptionState, useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { supabase } from '@/integrations/supabase/client';
 import { safeFormatDate } from '@/lib/utils';
@@ -183,7 +183,6 @@ const PlanSection = () => {
 
       if (error) {
         toast.error('Eroare la inițierea plății. Încearcă din nou.');
-        console.error('Checkout error:', error);
         return;
       }
 
@@ -192,9 +191,8 @@ const PlanSection = () => {
       } else {
         toast.error('Nu s-a putut genera link-ul de plată.');
       }
-    } catch (err) {
+    } catch {
       toast.error('Eroare la inițierea plății.');
-      console.error('Checkout error:', err);
     } finally {
       setLoadingPriceId(null);
     }
@@ -211,7 +209,6 @@ const PlanSection = () => {
 
       if (error) {
         toast.error('Eroare la deschiderea portalului de plăți.');
-        console.error('Portal error:', error);
         return;
       }
 
@@ -220,9 +217,8 @@ const PlanSection = () => {
       } else {
         toast.error('Nu s-a putut deschide portalul de plăți.');
       }
-    } catch (err) {
+    } catch {
       toast.error('Eroare la deschiderea portalului.');
-      console.error('Portal error:', err);
     } finally {
       setPortalLoading(false);
     }

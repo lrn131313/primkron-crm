@@ -125,6 +125,7 @@ export const queryKeys = {
   signatureUrl: (signaturePath?: string, dealershipId?: string) =>
     ['signature-url', signaturePath, dealershipId] as const,
   cronStatus: (dealershipId?: string) => ['cron-status', dealershipId] as const,
+  sharedLinks: (dealershipId?: string) => ['shared-links', dealershipId] as const,
 
   // Communication
   communicationLogs: ['communication-logs'] as const,

@@ -18,6 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import { queryKeys } from '@/lib/queryKeys';
 
 type ShareType = 'car' | 'comparison';
 
@@ -51,7 +52,7 @@ export default function SharedLinksSection() {
   const queryClient = useQueryClient();
   const [pendingDelete, setPendingDelete] = useState<UnifiedShare | null>(null);
 
-  const queryKey = ['settings', 'shared-links', dealershipId];
+  const queryKey = queryKeys.sharedLinks(dealershipId);
 
   const { data: shares = [], isLoading } = useQuery({
     queryKey,
@@ -144,8 +145,13 @@ export default function SharedLinksSection() {
 
   const deleteMutation = useMutation({
     mutationFn: async (share: UnifiedShare) => {
+      if (!dealershipId) throw new Error('Nu ești autentificat');
       const table = share.type === 'car' ? 'car_shares' : 'comparison_shares';
-      const { error } = await supabase.from(table).delete().eq('id', share.id);
+      const { error } = await supabase
+        .from(table)
+        .delete()
+        .eq('id', share.id)
+        .eq('dealership_id', dealershipId);
       if (error) throw error;
     },
     onSuccess: () => {
