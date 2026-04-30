@@ -1,11 +1,8 @@
-import { useState } from 'react';
 import { ArrowLeft, Check, Crown, Rocket, Star } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
 
 interface Plan {
   name: string;
@@ -96,18 +93,8 @@ const SETUP_TIERS = [
   },
 ];
 
-function formatPrice(monthlyPrice: number | null, annual: boolean): string {
-  if (monthlyPrice === null) return 'De la €399';
-  if (annual) {
-    const annualMonthly = Math.round((monthlyPrice * 10) / 12);
-    return `€${annualMonthly}`;
-  }
-  return `€${monthlyPrice}`;
-}
-
 const PricingPage = () => {
   const navigate = useNavigate();
-  const [annual, setAnnual] = useState(false);
 
   return (
     <div className="container mx-auto max-w-6xl px-4 py-8">
@@ -129,26 +116,9 @@ const PricingPage = () => {
         </p>
       </div>
 
-      {/* Billing toggle */}
-      <div className="flex items-center justify-center gap-3 mb-8">
-        <Label htmlFor="billing-toggle" className="text-sm cursor-pointer">
-          Lunar
-        </Label>
-        <Switch id="billing-toggle" checked={annual} onCheckedChange={setAnnual} />
-        <Label htmlFor="billing-toggle" className="text-sm cursor-pointer">
-          Anual
-        </Label>
-        {annual && (
-          <Badge variant="secondary" className="ml-1 text-xs">
-            Economisești 2 luni
-          </Badge>
-        )}
-      </div>
-
       {/* Plan cards */}
       <div className="grid gap-6 md:grid-cols-3 mb-12">
         {PLANS.map((plan) => {
-          const price = formatPrice(plan.monthlyPrice, annual);
           const isRecommended = plan.recommended;
 
           return (
@@ -171,7 +141,7 @@ const PricingPage = () => {
                   <CardTitle className="text-lg">{plan.name}</CardTitle>
                 </div>
                 <div className="mt-3">
-                  <span className="text-3xl font-bold">{price}</span>
+                  <span className="text-3xl font-bold">{plan.priceLabel}</span>
                   {plan.monthlyPrice !== null && (
                     <span className="text-muted-foreground text-sm"> / lună</span>
                   )}
