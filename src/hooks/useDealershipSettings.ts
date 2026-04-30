@@ -145,36 +145,36 @@ export const useUpdateDealership = () => {
 };
 
 // Mutation pentru update/create settings (logo, semnătură)
+//
+// SET-M1: dealership_id is NOT accepted from the caller — it is read from
+// the authenticated user's profile. Even if the client tampers, the WITH
+// CHECK on dealership_settings + the BEFORE UPDATE trigger reject the row
+// (see migration 20260430110000).
 export const useUpdateDealershipSettings = () => {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (data: {
-      dealership_id: string;
-      logo_url?: string | null;
-      signature_url?: string | null;
-    }) => {
-      const { dealership_id, ...updateData } = data;
+    mutationFn: async (updateData: { logo_url?: string | null; signature_url?: string | null }) => {
+      if (!profile?.dealership_id) throw new Error('Nu ești autentificat');
+      const dealershipId = profile.dealership_id;
 
-      // Check if settings exist
       const { data: existing } = await supabase
         .from('dealership_settings')
         .select('id')
-        .eq('dealership_id', dealership_id)
-        .single();
+        .eq('dealership_id', dealershipId)
+        .maybeSingle();
 
       if (existing) {
-        // Update existing settings
         const { error } = await supabase
           .from('dealership_settings')
           .update(updateData)
-          .eq('dealership_id', dealership_id);
+          .eq('dealership_id', dealershipId);
         if (error) throw error;
       } else {
-        // Insert new settings
         const { error } = await supabase
           .from('dealership_settings')
-          .insert([{ dealership_id, ...updateData }]);
+          .insert([{ dealership_id: dealershipId, ...updateData }]);
         if (error) throw error;
       }
     },

@@ -198,7 +198,6 @@ export function BrandingTab() {
       {
         onSuccess: (url) => {
           updateSettings.mutate({
-            dealership_id: profile.dealership_id!,
             [type === 'logo' ? 'logo_url' : 'signature_url']: url,
           });
         },
@@ -220,7 +219,6 @@ export function BrandingTab() {
     }
 
     updateSettings.mutate({
-      dealership_id: profile.dealership_id,
       [type === 'logo' ? 'logo_url' : 'signature_url']: null,
     });
 
