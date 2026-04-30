@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Camera, Send, X } from 'lucide-react';
+import { Camera, X } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -229,7 +229,6 @@ export function AddAgentDialog({ open, onOpenChange }: AddAgentDialogProps) {
               Anulează
             </Button>
             <Button type="submit" size="sm" className="h-8" disabled={createAgent.isPending}>
-              <Send className="h-4 w-4 mr-2" />
               {createAgent.isPending ? 'Se trimite...' : 'Trimite Invitație'}
             </Button>
           </DialogFooter>

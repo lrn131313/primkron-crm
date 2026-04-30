@@ -1,16 +1,5 @@
 import type { Factor } from '@supabase/supabase-js';
-import {
-  Activity,
-  Clock,
-  Key,
-  LogIn,
-  LogOut,
-  Monitor,
-  Shield,
-  ShieldCheck,
-  ShieldOff,
-  Smartphone,
-} from 'lucide-react';
+import { Key, LogOut, Monitor, ShieldCheck, ShieldOff, Smartphone } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { MfaEnrollDialog } from '@/components/auth/MfaEnrollDialog';
@@ -38,10 +27,9 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useMfa } from '@/hooks/useMfa';
 import { useResetPassword } from '@/hooks/useProfile';
-import { useLoginHistory, useSessions } from '@/hooks/useSecurityData';
+import { useSessions } from '@/hooks/useSecurityData';
 import { safeFormatDate } from '@/lib/utils';
 
 interface GeoInfo {
@@ -114,19 +102,6 @@ function parseUserAgent(ua: string | null): { device: string; browser: string } 
   return { device, browser };
 }
 
-function actionLabel(action: string): { label: string; icon: typeof LogIn } {
-  switch (action) {
-    case 'login':
-      return { label: 'Autentificare', icon: LogIn };
-    case 'logout':
-      return { label: 'Deconectare', icon: LogOut };
-    case 'user_signedup':
-      return { label: 'Înregistrare', icon: Shield };
-    default:
-      return { label: action, icon: Clock };
-  }
-}
-
 function SecuritySection() {
   const { resetPassword, isLoading: isResettingPassword } = useResetPassword();
   const {
@@ -137,7 +112,6 @@ function SecuritySection() {
     isLoading: mfaLoading,
   } = useMfa();
   const { data: sessions, isLoading: sessionsLoading, error: sessionsError } = useSessions();
-  const { data: loginHistory, isLoading: historyLoading, error: historyError } = useLoginHistory();
 
   const sessionIps = (sessions || []).map((s) => s.ip).filter(Boolean) as string[];
   const ipGeo = useIpGeo(sessionIps);
@@ -333,135 +307,78 @@ function SecuritySection() {
 
       <MfaEnrollDialog open={enrollOpen} onOpenChange={setEnrollOpen} onSuccess={fetchFactors} />
 
-      {/* Account Activity (sessions + login history) */}
+      {/* Sesiuni active — single list, replaces the previous Sesiuni / Istoric tab pair */}
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
-            <Activity className="h-5 w-5" />
-            Activitate cont
+            <Monitor className="h-5 w-5" />
+            Sesiuni active
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <Tabs defaultValue="sessions" className="space-y-4">
-            <TabsList className="grid w-full grid-cols-2 sm:w-auto sm:inline-flex">
-              <TabsTrigger value="sessions" className="gap-1.5">
-                <Monitor className="h-3.5 w-3.5" />
-                Sesiuni active
-              </TabsTrigger>
-              <TabsTrigger value="history" className="gap-1.5">
-                <Clock className="h-3.5 w-3.5" />
-                Istoric autentificări
-              </TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="sessions" className="m-0">
-              {sessionsLoading ? (
-                <div className="space-y-3">
-                  {[1, 2].map((i) => (
-                    <Skeleton key={i} className="h-14 w-full" />
-                  ))}
-                </div>
-              ) : sessionsError ? (
-                <p className="text-sm text-destructive py-4">Eroare la încărcarea sesiunilor.</p>
-              ) : !sessions?.length ? (
-                <p className="text-sm text-muted-foreground py-4">Nicio sesiune activă.</p>
-              ) : (
-                <div className="divide-y max-h-[340px] overflow-y-auto">
-                  {sessions.map((session) => {
-                    const { device, browser } = parseUserAgent(session.user_agent);
-                    const isCurrent = session.is_current;
-                    return (
-                      <div
-                        key={session.session_id}
-                        className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
-                      >
-                        <Monitor className="h-5 w-5 text-muted-foreground shrink-0" />
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="text-sm font-medium">
-                              {browser} — {device}
-                            </span>
-                            {isCurrent && (
-                              <Badge variant="outline" className="text-xs">
-                                Sesiunea curentă
-                              </Badge>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
-                            {session.ip && (
-                              <>
-                                <span>{session.ip}</span>
-                                {ipGeo.get(session.ip) && (
-                                  <>
-                                    <span>·</span>
-                                    <span>
-                                      {[ipGeo.get(session.ip)!.city, ipGeo.get(session.ip)!.country]
-                                        .filter(Boolean)
-                                        .join(', ')}
-                                    </span>
-                                  </>
-                                )}
-                              </>
-                            )}
-                            <span>·</span>
-                            <span>{safeFormatDate(session.updated_at, 'dd MMM yyyy, HH:mm')}</span>
-                            {session.aal === 'aal2' && (
+          {sessionsLoading ? (
+            <div className="space-y-3">
+              {[1, 2].map((i) => (
+                <Skeleton key={i} className="h-14 w-full" />
+              ))}
+            </div>
+          ) : sessionsError ? (
+            <p className="text-sm text-destructive py-4">Eroare la încărcarea sesiunilor.</p>
+          ) : !sessions?.length ? (
+            <p className="text-sm text-muted-foreground py-4">Nicio sesiune activă.</p>
+          ) : (
+            <div className="divide-y max-h-[340px] overflow-y-auto">
+              {sessions.map((session) => {
+                const { device, browser } = parseUserAgent(session.user_agent);
+                const isCurrent = session.is_current;
+                return (
+                  <div
+                    key={session.session_id}
+                    className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
+                  >
+                    <Monitor className="h-5 w-5 text-muted-foreground shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-medium">
+                          {browser} — {device}
+                        </span>
+                        {isCurrent && (
+                          <Badge variant="outline" className="text-xs">
+                            Sesiunea curentă
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
+                        {session.ip && (
+                          <>
+                            <span>{session.ip}</span>
+                            {ipGeo.get(session.ip) && (
                               <>
                                 <span>·</span>
-                                <span className="text-emerald-600 dark:text-emerald-400">2FA</span>
+                                <span>
+                                  {[ipGeo.get(session.ip)!.city, ipGeo.get(session.ip)!.country]
+                                    .filter(Boolean)
+                                    .join(', ')}
+                                </span>
                               </>
                             )}
-                          </div>
-                        </div>
+                          </>
+                        )}
+                        <span>·</span>
+                        <span>{safeFormatDate(session.updated_at, 'dd MMM yyyy, HH:mm')}</span>
+                        {session.aal === 'aal2' && (
+                          <>
+                            <span>·</span>
+                            <span className="text-emerald-600 dark:text-emerald-400">2FA</span>
+                          </>
+                        )}
                       </div>
-                    );
-                  })}
-                </div>
-              )}
-            </TabsContent>
-
-            <TabsContent value="history" className="m-0">
-              {historyLoading ? (
-                <div className="space-y-3">
-                  {[1, 2, 3].map((i) => (
-                    <Skeleton key={i} className="h-10 w-full" />
-                  ))}
-                </div>
-              ) : historyError ? (
-                <p className="text-sm text-destructive py-4">Eroare la încărcarea istoricului.</p>
-              ) : !loginHistory?.length ? (
-                <p className="text-sm text-muted-foreground py-4">Niciun eveniment înregistrat.</p>
-              ) : (
-                <div className="divide-y">
-                  {loginHistory.slice(0, 15).map((entry) => {
-                    const { label, icon: Icon } = actionLabel(entry.action);
-                    return (
-                      <div
-                        key={entry.id}
-                        className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0"
-                      >
-                        <Icon className="h-4 w-4 text-muted-foreground shrink-0" />
-                        <div className="flex-1 min-w-0">
-                          <span className="text-sm">{label}</span>
-                          {entry.provider && (
-                            <span className="text-xs text-muted-foreground ml-1.5">
-                              ({entry.provider})
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-xs text-muted-foreground text-right shrink-0">
-                          <div>{safeFormatDate(entry.created_at, 'dd MMM yyyy, HH:mm')}</div>
-                          {entry.ip_address && (
-                            <div className="text-muted-foreground/60">{entry.ip_address}</div>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </TabsContent>
-          </Tabs>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </CardContent>
       </Card>
 

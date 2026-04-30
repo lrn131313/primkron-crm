@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { formatDistanceToNow } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Clock, Loader2, Play, Plus, Save, Settings2, Trash2, X, Zap } from 'lucide-react';
+import { Clock, Loader2, Play, Plus, Settings2, Trash2, X, Zap } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -392,7 +392,6 @@ export function AutomationRulesTab() {
               onClick={handleSubmit}
               disabled={!isFormValid || createRule.isPending}
             >
-              <Save className="h-4 w-4 mr-2" />
               {createRule.isPending ? 'Se creează...' : 'Creează regula'}
             </Button>
           </DialogFooter>

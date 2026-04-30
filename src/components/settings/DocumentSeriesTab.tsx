@@ -1,4 +1,4 @@
-import { Eye, FileText, Save } from 'lucide-react';
+import { Eye, FileText } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -264,7 +264,6 @@ export function DocumentSeriesTab() {
         <div className="sticky bottom-0 z-10 flex items-center justify-between rounded-md border bg-card p-3 shadow-sm mt-4">
           <span className="text-sm text-muted-foreground">Ai modificări nesalvate</span>
           <Button size="sm" className="h-8" onClick={handleSave} disabled={updateSeries.isPending}>
-            <Save className="h-4 w-4 mr-1" />
             {updateSeries.isPending ? 'Se salvează...' : 'Salvează Modificările'}
           </Button>
         </div>

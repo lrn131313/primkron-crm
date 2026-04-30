@@ -6,7 +6,6 @@ import {
   Pencil,
   Phone,
   Plus,
-  Save,
   Search,
   Trash2,
   X,
@@ -351,17 +350,7 @@ export const BranchesTab = () => {
               onClick={handleSubmit}
               disabled={!form.name.trim() || createBranch.isPending || updateBranch.isPending}
             >
-              {editingBranch ? (
-                <>
-                  <Save className="h-4 w-4 mr-2" />
-                  Salvează
-                </>
-              ) : (
-                <>
-                  <Plus className="h-4 w-4 mr-2" />
-                  Adaugă
-                </>
-              )}
+              {editingBranch ? 'Salvează' : 'Adaugă'}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -129,7 +129,7 @@ function ProfileSection() {
               <User className="h-5 w-5" />
               Profilul Meu
             </CardTitle>
-            <Button variant="outline" size="sm" className="h-8" onClick={() => setIsEditOpen(true)}>
+            <Button size="sm" className="h-8" onClick={() => setIsEditOpen(true)}>
               <Pencil className="h-3.5 w-3.5 mr-1.5" />
               Editează
             </Button>

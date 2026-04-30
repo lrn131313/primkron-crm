@@ -123,11 +123,7 @@ export function AddInvoiceSeriesDialog() {
               className="h-8"
               disabled={!canSubmit || addSeries.isPending}
             >
-              {addSeries.isPending ? (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              ) : (
-                <Plus className="h-4 w-4 mr-2" />
-              )}
+              {addSeries.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
               Adaugă
             </Button>
           </DialogFooter>

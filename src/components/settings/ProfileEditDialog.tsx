@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Save, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -151,7 +151,6 @@ export function ProfileEditDialog({ open, onOpenChange, profile }: ProfileEditDi
               Anulează
             </Button>
             <Button type="submit" size="sm" className="h-8" disabled={updateProfile.isPending}>
-              <Save className="h-4 w-4 mr-2" />
               {updateProfile.isPending ? 'Se salvează...' : 'Salvează'}
             </Button>
           </DialogFooter>

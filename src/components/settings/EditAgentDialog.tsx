@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Save, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -182,7 +182,6 @@ export function EditAgentDialog({ open, onOpenChange, member }: EditAgentDialogP
               className="h-8"
               disabled={updateAgent.isPending || updateAgentRole.isPending}
             >
-              <Save className="h-4 w-4 mr-2" />
               {updateAgent.isPending || updateAgentRole.isPending ? 'Se salvează...' : 'Salvează'}
             </Button>
           </DialogFooter>

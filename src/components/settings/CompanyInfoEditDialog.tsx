@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Loader2, Save, X } from 'lucide-react';
+import { Loader2, X } from 'lucide-react';
 import { useEffect } from 'react';
 import { type UseFormReturn, useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -243,11 +243,7 @@ function FormFooter({ onCancel, isPending }: { onCancel: () => void; isPending: 
         Anulează
       </Button>
       <Button type="submit" size="sm" className="h-8" disabled={isPending}>
-        {isPending ? (
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-        ) : (
-          <Save className="h-4 w-4 mr-2" />
-        )}
+        {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
         Salvează
       </Button>
     </DialogFooter>
