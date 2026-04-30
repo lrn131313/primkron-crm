@@ -24,13 +24,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import {
@@ -47,7 +40,7 @@ import { type TeamMember, useTeamMembers } from '@/hooks/useTeamMembers';
 import { cn } from '@/lib/utils';
 import { AddAgentDialog } from './AddAgentDialog';
 import { EditAgentDialog } from './EditAgentDialog';
-import { getInitials, RoleBadge } from './shared-utils';
+import { getInitials } from './shared-utils';
 import { TeamMemberDetailsSheet } from './TeamMemberDetailsSheet';
 
 function getStatusBadge(isActive: boolean) {
@@ -87,16 +80,16 @@ export function TeamTab() {
     member: TeamMember;
   } | null>(null);
   const [search, setSearch] = useState('');
-  const [roleFilter, setRoleFilter] = useState<string>('all');
 
   const filteredMembers = members.filter((member) => {
-    const matchesSearch =
-      !search ||
-      member.full_name?.toLowerCase().includes(search.toLowerCase()) ||
-      member.email?.toLowerCase().includes(search.toLowerCase()) ||
-      member.position?.toLowerCase().includes(search.toLowerCase());
-    const matchesRole = roleFilter === 'all' || member.role === roleFilter;
-    return matchesSearch && matchesRole;
+    if (!search) return true;
+    const q = search.toLowerCase();
+    return (
+      member.full_name?.toLowerCase().includes(q) ||
+      member.email?.toLowerCase().includes(q) ||
+      member.phone?.toLowerCase().includes(q) ||
+      member.position?.toLowerCase().includes(q)
+    );
   });
 
   const handleDeactivate = (userId: string) => {
@@ -162,7 +155,7 @@ export function TeamTab() {
             Membrii Echipei
           </CardTitle>
           {canManageAgents && (
-            <Button size="sm" variant="outline" onClick={() => setIsAddOpen(true)}>
+            <Button size="sm" className="h-8" onClick={() => setIsAddOpen(true)}>
               <Plus className="h-4 w-4 sm:mr-1" />
               <span className="hidden sm:inline">Adaugă Agent</span>
             </Button>
@@ -170,26 +163,16 @@ export function TeamTab() {
         </CardHeader>
         <CardContent>
           {members.length > 0 && (
-            <div className="flex flex-col sm:flex-row gap-3 mb-4">
+            <div className="mb-4">
               <div className="relative flex-1 min-w-[220px] max-w-sm">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Caută după nume, email..."
+                  placeholder="Caută după nume, email, telefon..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="pl-9"
+                  className="pl-9 h-8 text-sm"
                 />
               </div>
-              <Select value={roleFilter} onValueChange={setRoleFilter}>
-                <SelectTrigger className="sm:w-[140px]">
-                  <SelectValue placeholder="Rol" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Toate Rolurile</SelectItem>
-                  <SelectItem value="owner">Proprietar</SelectItem>
-                  <SelectItem value="agent">Agent</SelectItem>
-                </SelectContent>
-              </Select>
             </div>
           )}
           {members.length === 0 ? (
@@ -200,7 +183,7 @@ export function TeamTab() {
               <h3 className="mt-4 text-lg font-semibold">Niciun membru</h3>
               <p className="mt-1 text-sm text-muted-foreground">Nu există membri în echipă.</p>
               {canManageAgents && (
-                <Button onClick={() => setIsAddOpen(true)} className="mt-4 gap-2">
+                <Button onClick={() => setIsAddOpen(true)} size="sm" className="mt-4 h-8 gap-2">
                   <Plus className="h-4 w-4" />
                   Adaugă primul agent
                 </Button>
@@ -232,8 +215,15 @@ export function TeamTab() {
                       </Avatar>
                       <div className="flex-1 min-w-0">
                         <div className="font-medium truncate">{member.full_name}</div>
-                        <div className="flex items-center gap-2 flex-wrap mt-1">
-                          <RoleBadge role={member.role} />
+                        <div className="text-xs text-muted-foreground truncate mt-0.5">
+                          {member.email}
+                        </div>
+                        {member.phone && (
+                          <div className="text-xs text-muted-foreground truncate">
+                            {member.phone}
+                          </div>
+                        )}
+                        <div className="flex items-center gap-2 flex-wrap mt-1.5">
                           {canManageAgents &&
                           member.id !== profile?.id &&
                           member.role === 'agent' ? (
@@ -267,11 +257,6 @@ export function TeamTab() {
                           ) : (
                             getStatusBadge(member.is_active)
                           )}
-                        </div>
-                        <div className="text-xs text-muted-foreground mt-1">
-                          {member.last_login
-                            ? format(new Date(member.last_login), 'dd MMM, HH:mm', { locale: ro })
-                            : 'Niciodată'}
                         </div>
                       </div>
                       {canManageAgents && member.id !== profile?.id && member.role === 'agent' && (
@@ -319,38 +304,28 @@ export function TeamTab() {
               </div>
 
               {/* Desktop Table View */}
-              <div className="hidden lg:block rounded-md border overflow-auto">
+              <div className="hidden lg:block rounded-md border overflow-auto bg-white dark:bg-background">
                 <Table className="table-fixed w-full">
                   <colgroup>
-                    <col style={{ width: '25%' }} />
-                    <col style={{ width: '20%' }} />
+                    <col style={{ width: '24%' }} />
+                    <col style={{ width: '22%' }} />
+                    <col style={{ width: '14%' }} />
                     <col style={{ width: '12%' }} />
-                    <col style={{ width: '10%' }} />
-                    <col style={{ width: '15%' }} />
-                    <col style={{ width: '13%' }} />
-                    {canManageAgents && <col style={{ width: '5%' }} />}
+                    <col style={{ width: '14%' }} />
+                    <col style={{ width: '11%' }} />
+                    {canManageAgents && <col style={{ width: '3%' }} />}
                   </colgroup>
-                  <TableHeader className="sticky top-0 z-10 bg-muted/40">
-                    <TableRow className="[&>th]:py-1.5 [&>th]:text-[12.5px]">
-                      <TableHead className="h-12 px-4 text-left font-medium text-muted-foreground">
-                        Membru
-                      </TableHead>
-                      <TableHead className="h-12 px-4 text-left font-medium text-muted-foreground">
-                        Email
-                      </TableHead>
-                      <TableHead className="h-12 px-4 text-left font-medium text-muted-foreground">
-                        Poziție
-                      </TableHead>
-                      <TableHead className="h-12 px-4 text-left font-medium text-muted-foreground">
-                        Rol
-                      </TableHead>
-                      <TableHead className="h-12 px-4 text-left font-medium text-muted-foreground">
+                  <TableHeader className="sticky top-0 z-10">
+                    <TableRow className="bg-muted/40 dark:bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
+                      <TableHead className="text-xs uppercase tracking-wider">Membru</TableHead>
+                      <TableHead className="text-xs uppercase tracking-wider">Email</TableHead>
+                      <TableHead className="text-xs uppercase tracking-wider">Telefon</TableHead>
+                      <TableHead className="text-xs uppercase tracking-wider">Poziție</TableHead>
+                      <TableHead className="text-xs uppercase tracking-wider">
                         Ultima logare
                       </TableHead>
-                      <TableHead className="h-12 px-4 text-left font-medium text-muted-foreground">
-                        Status
-                      </TableHead>
-                      {canManageAgents && <TableHead className="h-12 px-4"></TableHead>}
+                      <TableHead className="text-xs uppercase tracking-wider">Status</TableHead>
+                      {canManageAgents && <TableHead />}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -363,7 +338,7 @@ export function TeamTab() {
                         )}
                         onClick={() => setViewingMember(member)}
                       >
-                        <TableCell className="p-4 align-middle">
+                        <TableCell className="align-middle">
                           <div className="flex items-center gap-3">
                             <Avatar className="h-9 w-9">
                               <AvatarImage
@@ -378,28 +353,25 @@ export function TeamTab() {
                           </div>
                         </TableCell>
                         <TableCell
-                          className="p-4 align-middle text-muted-foreground text-sm truncate"
+                          className="align-middle text-muted-foreground text-sm truncate"
                           title={member.email}
                         >
                           {member.email}
                         </TableCell>
-                        <TableCell className="p-4 align-middle text-muted-foreground text-sm truncate">
+                        <TableCell className="align-middle text-muted-foreground text-sm truncate">
+                          {member.phone || '—'}
+                        </TableCell>
+                        <TableCell className="align-middle text-muted-foreground text-sm truncate">
                           {member.position || '—'}
                         </TableCell>
-                        <TableCell className="p-4 align-middle">
-                          <RoleBadge role={member.role} />
-                        </TableCell>
-                        <TableCell className="p-4 align-middle text-muted-foreground text-sm">
+                        <TableCell className="align-middle text-muted-foreground text-sm">
                           {member.last_login
                             ? format(new Date(member.last_login), 'dd MMM yyyy, HH:mm', {
                                 locale: ro,
                               })
                             : 'Niciodată'}
                         </TableCell>
-                        <TableCell
-                          className="p-4 align-middle"
-                          onClick={(e) => e.stopPropagation()}
-                        >
+                        <TableCell className="align-middle" onClick={(e) => e.stopPropagation()}>
                           {canManageAgents &&
                           member.id !== profile?.id &&
                           member.role === 'agent' ? (
@@ -431,10 +403,7 @@ export function TeamTab() {
                           )}
                         </TableCell>
                         {canManageAgents && (
-                          <TableCell
-                            className="p-4 align-middle"
-                            onClick={(e) => e.stopPropagation()}
-                          >
+                          <TableCell className="align-middle" onClick={(e) => e.stopPropagation()}>
                             {member.id !== profile?.id && member.role === 'agent' && (
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
@@ -525,14 +494,14 @@ export function TeamTab() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Anulează</AlertDialogCancel>
+            <AlertDialogCancel className="h-8">Anulează</AlertDialogCancel>
             <AlertDialogAction
               onClick={executeConfirmAction}
-              className={
-                confirmAction?.type === 'delete'
-                  ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90'
-                  : ''
-              }
+              className={cn(
+                'h-8',
+                confirmAction?.type === 'delete' &&
+                  'bg-destructive text-destructive-foreground hover:bg-destructive/90'
+              )}
             >
               {confirmAction?.type === 'delete' ? 'Șterge' : 'Dezactivează'}
             </AlertDialogAction>

@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Camera, X } from 'lucide-react';
+import { Camera, Send, X } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -146,6 +146,7 @@ export function AddAgentDialog({ open, onOpenChange }: AddAgentDialogProps) {
                 type="button"
                 variant="outline"
                 size="sm"
+                className="h-8"
                 onClick={() => document.getElementById('avatar-upload')?.click()}
               >
                 <Camera className="h-4 w-4 mr-2" />
@@ -158,7 +159,12 @@ export function AddAgentDialog({ open, onOpenChange }: AddAgentDialogProps) {
           <div className="grid grid-cols-1 gap-4">
             <div className="space-y-2">
               <Label htmlFor="first_name">Prenume *</Label>
-              <Input id="first_name" {...register('first_name')} placeholder="Ion" />
+              <Input
+                id="first_name"
+                {...register('first_name')}
+                placeholder="Ion"
+                className="h-8 text-sm"
+              />
               {errors.first_name && (
                 <p className="text-sm text-destructive">{errors.first_name.message}</p>
               )}
@@ -166,7 +172,12 @@ export function AddAgentDialog({ open, onOpenChange }: AddAgentDialogProps) {
 
             <div className="space-y-2">
               <Label htmlFor="last_name">Nume *</Label>
-              <Input id="last_name" {...register('last_name')} placeholder="Popescu" />
+              <Input
+                id="last_name"
+                {...register('last_name')}
+                placeholder="Popescu"
+                className="h-8 text-sm"
+              />
               {errors.last_name && (
                 <p className="text-sm text-destructive">{errors.last_name.message}</p>
               )}
@@ -175,30 +186,50 @@ export function AddAgentDialog({ open, onOpenChange }: AddAgentDialogProps) {
 
           <div className="space-y-2">
             <Label htmlFor="email">Email *</Label>
-            <Input id="email" type="email" {...register('email')} placeholder="agent@exemplu.ro" />
+            <Input
+              id="email"
+              type="email"
+              {...register('email')}
+              placeholder="agent@exemplu.ro"
+              className="h-8 text-sm"
+            />
             {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="phone">Telefon</Label>
-            <Input id="phone" {...register('phone')} placeholder="+40 721 234 567" />
+            <Input
+              id="phone"
+              {...register('phone')}
+              placeholder="+40 721 234 567"
+              className="h-8 text-sm"
+            />
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="position">Poziție</Label>
-            <Input id="position" {...register('position')} placeholder="Agent Vânzări" />
+            <Input
+              id="position"
+              {...register('position')}
+              placeholder="Agent Vânzări"
+              className="h-8 text-sm"
+            />
           </div>
 
           <DialogFooter>
             <Button
               type="button"
               variant="outline"
+              size="sm"
+              className="h-8"
               onClick={handleClose}
               disabled={createAgent.isPending}
             >
+              <X className="h-4 w-4 mr-2" />
               Anulează
             </Button>
-            <Button type="submit" disabled={createAgent.isPending}>
+            <Button type="submit" size="sm" className="h-8" disabled={createAgent.isPending}>
+              <Send className="h-4 w-4 mr-2" />
               {createAgent.isPending ? 'Se trimite...' : 'Trimite Invitație'}
             </Button>
           </DialogFooter>

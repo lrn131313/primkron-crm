@@ -9,7 +9,7 @@ const TeamSection = () => {
   const totalSeats = 3; // placeholder until Stripe
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base">Locuri</CardTitle>

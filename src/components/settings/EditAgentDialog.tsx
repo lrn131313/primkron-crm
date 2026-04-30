@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Save, X } from 'lucide-react';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -112,7 +113,12 @@ export function EditAgentDialog({ open, onOpenChange, member }: EditAgentDialogP
           <div className="grid grid-cols-1 gap-4">
             <div className="space-y-2">
               <Label htmlFor="first_name">Prenume *</Label>
-              <Input id="first_name" {...register('first_name')} placeholder="Ion" />
+              <Input
+                id="first_name"
+                {...register('first_name')}
+                placeholder="Ion"
+                className="h-8 text-sm"
+              />
               {errors.first_name && (
                 <p className="text-sm text-destructive">{errors.first_name.message}</p>
               )}
@@ -120,7 +126,12 @@ export function EditAgentDialog({ open, onOpenChange, member }: EditAgentDialogP
 
             <div className="space-y-2">
               <Label htmlFor="last_name">Nume *</Label>
-              <Input id="last_name" {...register('last_name')} placeholder="Popescu" />
+              <Input
+                id="last_name"
+                {...register('last_name')}
+                placeholder="Popescu"
+                className="h-8 text-sm"
+              />
               {errors.last_name && (
                 <p className="text-sm text-destructive">{errors.last_name.message}</p>
               )}
@@ -129,30 +140,49 @@ export function EditAgentDialog({ open, onOpenChange, member }: EditAgentDialogP
 
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
-            <Input id="email" value={member.email} disabled className="bg-muted" />
+            <Input id="email" value={member.email} disabled className="h-8 text-sm bg-muted" />
             <p className="text-xs text-muted-foreground">Emailul nu poate fi modificat</p>
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="phone">Telefon</Label>
-            <Input id="phone" {...register('phone')} placeholder="+40 721 234 567" />
+            <Input
+              id="phone"
+              {...register('phone')}
+              placeholder="+40 721 234 567"
+              className="h-8 text-sm"
+            />
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="position">Poziție</Label>
-            <Input id="position" {...register('position')} placeholder="Agent Vânzări" />
+            <Input
+              id="position"
+              {...register('position')}
+              placeholder="Agent Vânzări"
+              className="h-8 text-sm"
+            />
           </div>
 
           <DialogFooter>
             <Button
               type="button"
               variant="outline"
+              size="sm"
+              className="h-8"
               onClick={handleClose}
               disabled={updateAgent.isPending || updateAgentRole.isPending}
             >
+              <X className="h-4 w-4 mr-2" />
               Anulează
             </Button>
-            <Button type="submit" disabled={updateAgent.isPending || updateAgentRole.isPending}>
+            <Button
+              type="submit"
+              size="sm"
+              className="h-8"
+              disabled={updateAgent.isPending || updateAgentRole.isPending}
+            >
+              <Save className="h-4 w-4 mr-2" />
               {updateAgent.isPending || updateAgentRole.isPending ? 'Se salvează...' : 'Salvează'}
             </Button>
           </DialogFooter>
