@@ -27,7 +27,6 @@ import { type SubscriptionState, useSubscriptionStatus } from '@/hooks/useSubscr
 import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { supabase } from '@/integrations/supabase/client';
 import { safeFormatDate } from '@/lib/utils';
-import ReferralSection from './ReferralSection';
 
 // ---------- Stripe price config ----------
 
@@ -570,9 +569,6 @@ const PlanSection = () => {
           </CardContent>
         </Card>
       )}
-
-      {/* Recomandă — merged into Plan & Facturare per 7-tab restructure */}
-      {isOwner && <ReferralSection />}
     </div>
   );
 };

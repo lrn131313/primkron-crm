@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Building2, CreditCard, FileText, Key, User, Users, Zap } from 'lucide-react';
+import { Building2, CreditCard, FileText, Gift, Key, Plug, User, Users, Zap } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Select,
@@ -23,8 +23,10 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Firmă', path: '/setari/firma', icon: Building2, ownerOnly: true },
   { label: 'Echipă', path: '/setari/echipa', icon: Users, ownerOnly: true },
   { label: 'Documente', path: '/setari/documente', icon: FileText, ownerOnly: true },
+  { label: 'Integrări', path: '/setari/integrari', icon: Plug, ownerOnly: true },
   { label: 'Automatizări', path: '/setari/automatizari', icon: Zap, ownerOnly: true },
   { label: 'Plan & Facturare', path: '/setari/plan', icon: CreditCard, ownerOnly: true },
+  { label: 'Recomandă', path: '/setari/recomanda', icon: Gift, ownerOnly: true },
 ];
 
 function getVisibleItems(isOwner: boolean): NavItem[] {

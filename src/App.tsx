@@ -51,8 +51,10 @@ const SecuritySection = lazy(() => import('./pages/settings/sections/SecuritySec
 const CompanySection = lazy(() => import('./pages/settings/sections/CompanySection'));
 const TeamSection = lazy(() => import('./pages/settings/sections/TeamSection'));
 const DocumentsSection = lazy(() => import('./pages/settings/sections/DocumentsSection'));
+const IntegrationsSection = lazy(() => import('./pages/settings/sections/IntegrationsSection'));
 const AutomationsSection = lazy(() => import('./pages/settings/sections/AutomationsSection'));
 const PlanSection = lazy(() => import('./pages/settings/sections/PlanSection'));
+const ReferralSection = lazy(() => import('./pages/settings/sections/ReferralSection'));
 const PricingPage = lazy(() => import('./pages/pricing/PricingPage'));
 const TaskDetailPage = lazy(() => import('./pages/tasks/TaskDetailPage'));
 const TaskFormPage = lazy(() => import('./pages/tasks/TaskFormPage'));
@@ -280,7 +282,7 @@ const App = () => (
                         <Route path="/calendar" element={<CalendarTestIndex />} />
                         <Route path="/mesaje" element={<MessagesPage />} />
 
-                        {/* Settings — flat 7-tab structure (Claude.ai style) */}
+                        {/* Settings — flat 9-tab structure (Claude.ai style) */}
                         <Route path="/setari" element={<SettingsLayout />}>
                           <Route index element={<Navigate to="/setari/profil" replace />} />
                           <Route path="profil" element={<ProfileSection />} />
@@ -288,8 +290,10 @@ const App = () => (
                           <Route path="firma" element={<CompanySection />} />
                           <Route path="echipa" element={<TeamSection />} />
                           <Route path="documente" element={<DocumentsSection />} />
+                          <Route path="integrari" element={<IntegrationsSection />} />
                           <Route path="automatizari" element={<AutomationsSection />} />
                           <Route path="plan" element={<PlanSection />} />
+                          <Route path="recomanda" element={<ReferralSection />} />
 
                           {/* Redirects from the old 16-tab structure */}
                           <Route
@@ -310,14 +314,10 @@ const App = () => (
                           />
                           <Route
                             path="efactura"
-                            element={<Navigate to="/setari/documente" replace />}
+                            element={<Navigate to="/setari/integrari" replace />}
                           />
                           <Route
                             path="facturare"
-                            element={<Navigate to="/setari/plan" replace />}
-                          />
-                          <Route
-                            path="recomanda"
                             element={<Navigate to="/setari/plan" replace />}
                           />
                           <Route
