@@ -1,5 +1,4 @@
 import { Eye, FileText, Save } from 'lucide-react';
-import { InvoiceSeriesCard } from './InvoiceSeriesCard';
 import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -19,6 +18,7 @@ import {
   useDocumentSeries,
   useUpdateDocumentSeries,
 } from '@/hooks/useDocumentSeries';
+import { InvoiceSeriesCard } from './InvoiceSeriesCard';
 
 function formatPreview(prefix: string, nextNumber: number, padding: number): string {
   return `${prefix}${String(nextNumber).padStart(padding, '0')}`;
@@ -145,18 +145,12 @@ export function DocumentSeriesTab() {
                 <col style={{ width: '20%' }} />
                 <col style={{ width: '25%' }} />
               </colgroup>
-              <TableHeader className="sticky top-0 z-10 bg-muted/40">
-                <TableRow className="[&>th]:py-1.5 [&>th]:text-[12.5px]">
-                  <TableHead className="h-12 px-4 text-left font-medium text-muted-foreground">
-                    Tip Document
-                  </TableHead>
-                  <TableHead className="h-12 px-4 text-left font-medium text-muted-foreground">
-                    Prefix
-                  </TableHead>
-                  <TableHead className="h-12 px-4 text-left font-medium text-muted-foreground">
-                    Nr. Următor
-                  </TableHead>
-                  <TableHead className="h-12 px-4 text-left font-medium text-muted-foreground">
+              <TableHeader className="sticky top-0 z-10">
+                <TableRow className="bg-muted/40 dark:bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
+                  <TableHead className="text-xs uppercase tracking-wider">Tip Document</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">Prefix</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">Nr. Următor</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">
                     <div className="flex items-center gap-1">
                       <Eye className="h-3.5 w-3.5" />
                       Preview
@@ -169,18 +163,18 @@ export function DocumentSeriesTab() {
                   const edit = edits[s.id] || { prefix: s.prefix, next_number: s.next_number };
                   return (
                     <TableRow key={s.id} className="border-b">
-                      <TableCell className="p-4 align-middle font-medium">
+                      <TableCell className="align-middle font-medium">
                         {DOCUMENT_TYPE_LABELS[s.document_type] || s.document_type}
                       </TableCell>
-                      <TableCell className="p-4 align-middle">
+                      <TableCell className="align-middle">
                         <Input
                           value={edit.prefix}
                           onChange={(e) => handleChange(s.id, 'prefix', e.target.value)}
-                          className="w-24"
+                          className="w-24 h-8 text-sm"
                           maxLength={10}
                         />
                       </TableCell>
-                      <TableCell className="p-4 align-middle">
+                      <TableCell className="align-middle">
                         <Input
                           type="number"
                           value={edit.next_number}
@@ -193,11 +187,11 @@ export function DocumentSeriesTab() {
                               handleChange(s.id, 'next_number', 1);
                             }
                           }}
-                          className="w-28"
+                          className="w-28 h-8 text-sm"
                           min={1}
                         />
                       </TableCell>
-                      <TableCell className="p-4 align-middle">
+                      <TableCell className="align-middle">
                         <Badge variant="outline" className="rounded-md font-mono text-sm">
                           {formatPreview(edit.prefix, edit.next_number, s.padding)}
                         </Badge>
@@ -234,6 +228,7 @@ export function DocumentSeriesTab() {
                           value={edit.prefix}
                           onChange={(e) => handleChange(s.id, 'prefix', e.target.value)}
                           maxLength={10}
+                          className="h-8 text-sm"
                         />
                       </div>
                       <div className="space-y-1">
@@ -254,6 +249,7 @@ export function DocumentSeriesTab() {
                             }
                           }}
                           min={1}
+                          className="h-8 text-sm"
                         />
                       </div>
                     </div>
@@ -267,7 +263,7 @@ export function DocumentSeriesTab() {
       {hasChanges && (
         <div className="sticky bottom-0 z-10 flex items-center justify-between rounded-md border bg-card p-3 shadow-sm mt-4">
           <span className="text-sm text-muted-foreground">Ai modificări nesalvate</span>
-          <Button size="sm" onClick={handleSave} disabled={updateSeries.isPending}>
+          <Button size="sm" className="h-8" onClick={handleSave} disabled={updateSeries.isPending}>
             <Save className="h-4 w-4 mr-1" />
             {updateSeries.isPending ? 'Se salvează...' : 'Salvează Modificările'}
           </Button>

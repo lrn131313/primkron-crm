@@ -1,4 +1,4 @@
-import { Loader2, Plus } from 'lucide-react';
+import { Loader2, Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -49,7 +49,7 @@ export function AddInvoiceSeriesDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
+        <Button size="sm" className="h-8">
           <Plus className="h-4 w-4 mr-2" />
           Adaugă serie
         </Button>
@@ -72,6 +72,7 @@ export function AddInvoiceSeriesDialog() {
               onChange={(e) => setPrefix(normalizePrefix(e.target.value))}
               placeholder="Ex: FACT"
               maxLength={10}
+              className="h-8 text-sm"
             />
             {normalizedPrefix.length > 0 && !prefixValid && (
               <p className="text-sm text-destructive">1-10 caractere, doar litere mari și cifre</p>
@@ -85,6 +86,7 @@ export function AddInvoiceSeriesDialog() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Ex: Facturi vânzări auto"
+              className="h-8 text-sm"
             />
           </div>
 
@@ -96,6 +98,7 @@ export function AddInvoiceSeriesDialog() {
               value={declaredAt}
               onChange={(e) => setDeclaredAt(e.target.value)}
               max={today}
+              className="h-8 text-sm"
             />
             {declaredAt && !dateValid && (
               <p className="text-sm text-destructive">Data nu poate fi în viitor</p>
@@ -105,14 +108,26 @@ export function AddInvoiceSeriesDialog() {
           <DialogFooter>
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
+              size="sm"
+              className="h-8"
               onClick={() => setOpen(false)}
               disabled={addSeries.isPending}
             >
+              <X className="h-4 w-4 mr-2" />
               Anulează
             </Button>
-            <Button type="submit" disabled={!canSubmit || addSeries.isPending}>
-              {addSeries.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+            <Button
+              type="submit"
+              size="sm"
+              className="h-8"
+              disabled={!canSubmit || addSeries.isPending}
+            >
+              {addSeries.isPending ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <Plus className="h-4 w-4 mr-2" />
+              )}
               Adaugă
             </Button>
           </DialogFooter>

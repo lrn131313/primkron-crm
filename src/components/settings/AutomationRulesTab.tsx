@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { formatDistanceToNow } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Clock, Loader2, Play, Plus, Settings2, Trash2, Zap } from 'lucide-react';
+import { Clock, Loader2, Play, Plus, Save, Settings2, Trash2, X, Zap } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -200,6 +200,7 @@ export function AutomationRulesTab() {
               <Button
                 size="sm"
                 variant="outline"
+                className="h-8"
                 onClick={() => runAutomations.mutate()}
                 disabled={runAutomations.isPending || rules.length === 0}
               >
@@ -210,7 +211,7 @@ export function AutomationRulesTab() {
                 )}
                 Rulează acum
               </Button>
-              <Button size="sm" onClick={handleOpenDialog}>
+              <Button size="sm" className="h-8" onClick={handleOpenDialog}>
                 <Plus className="h-4 w-4 mr-1" />
                 Adaugă regulă
               </Button>
@@ -284,6 +285,7 @@ export function AutomationRulesTab() {
                 placeholder="ex: Follow-up test drive"
                 value={form.name}
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                className="h-8 text-sm"
               />
             </div>
 
@@ -293,7 +295,7 @@ export function AutomationRulesTab() {
                 value={form.trigger_type}
                 onValueChange={(v) => setForm((f) => ({ ...f, trigger_type: v }))}
               >
-                <SelectTrigger>
+                <SelectTrigger className="h-8 text-sm">
                   <SelectValue placeholder="Selectează..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -313,6 +315,7 @@ export function AutomationRulesTab() {
                 placeholder="ex: Follow-up: {{customer_name}}"
                 value={form.task_title_template}
                 onChange={(e) => setForm((f) => ({ ...f, task_title_template: e.target.value }))}
+                className="h-8 text-sm"
               />
               <p className="text-xs text-muted-foreground">
                 Variabile: {'{{customer_name}}'}, {'{{car_label}}'}
@@ -329,6 +332,7 @@ export function AutomationRulesTab() {
                   setForm((f) => ({ ...f, task_description_template: e.target.value }))
                 }
                 rows={3}
+                className="text-sm"
               />
             </div>
 
@@ -345,6 +349,7 @@ export function AutomationRulesTab() {
                       due_in_days: Number.parseInt(e.target.value, 10) || 0,
                     }))
                   }
+                  className="h-8 text-sm"
                 />
                 <p className="text-xs text-muted-foreground">Negativ = înainte de eveniment</p>
               </div>
@@ -355,7 +360,7 @@ export function AutomationRulesTab() {
                   value={form.priority}
                   onValueChange={(v) => setForm((f) => ({ ...f, priority: v }))}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="h-8 text-sm">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -371,10 +376,22 @@ export function AutomationRulesTab() {
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8"
+              onClick={() => setDialogOpen(false)}
+            >
+              <X className="h-4 w-4 mr-2" />
               Anulează
             </Button>
-            <Button onClick={handleSubmit} disabled={!isFormValid || createRule.isPending}>
+            <Button
+              size="sm"
+              className="h-8"
+              onClick={handleSubmit}
+              disabled={!isFormValid || createRule.isPending}
+            >
+              <Save className="h-4 w-4 mr-2" />
               {createRule.isPending ? 'Se creează...' : 'Creează regula'}
             </Button>
           </DialogFooter>

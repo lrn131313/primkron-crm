@@ -46,7 +46,7 @@ const SecurityOrgSection = () => {
             Accesează jurnalul complet de audit din panoul admin.
           </p>
           {role === 'saas_admin' && (
-            <Button variant="outline" className="rounded-md gap-1.5" asChild>
+            <Button variant="outline" size="sm" className="h-8 rounded-md gap-1.5" asChild>
               <a href="/administrare/jurnal-audit">
                 <ExternalLink className="h-4 w-4" />
                 Deschide Jurnal Audit
@@ -63,10 +63,10 @@ const SecurityOrgSection = () => {
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" className="rounded-md" disabled>
+            <Button variant="outline" size="sm" className="h-8 rounded-md" disabled>
               Exportă Toate Datele
             </Button>
-            <Button variant="destructive" className="rounded-md" disabled>
+            <Button variant="destructive" size="sm" className="h-8 rounded-md" disabled>
               Șterge Contul
             </Button>
           </div>
