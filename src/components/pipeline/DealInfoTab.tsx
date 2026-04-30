@@ -1,4 +1,4 @@
-import { Info, Target } from 'lucide-react';
+import { Info } from 'lucide-react';
 import { FieldGrid } from '@/components/customers/FieldGrid';
 import {
   DEAL_PRIORITIES,
@@ -48,10 +48,16 @@ export function DealInfoTab({
 
   return (
     <div className="rounded-xl border border-border bg-card p-5">
+      <div className="flex items-center justify-between mb-4 h-8">
+        <h3 className="text-sm font-semibold flex items-center gap-2">
+          <Info className="h-4 w-4 text-primary" />
+          Detalii lead
+        </h3>
+      </div>
+
       <FieldGrid
         bare
         title="Date lead"
-        icon={Info}
         fields={[
           { label: 'Etapă', value: stageLabel },
           { label: 'Sursă', value: sourceLabel },
@@ -67,7 +73,6 @@ export function DealInfoTab({
       <FieldGrid
         bare
         title="Semnale"
-        icon={Target}
         fields={[
           { label: 'Probabilitate', value: `${deal.probability_percentage ?? 0}%` },
           { label: 'În etapă', value: daysInStage == null ? '—' : `${daysInStage} zile` },
