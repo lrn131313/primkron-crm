@@ -1,109 +1,43 @@
-import {
-  AlertTriangle,
-  Car,
-  Check,
-  CreditCard,
-  Crown,
-  ExternalLink,
-  HardDrive,
-  Loader2,
-  RefreshCw,
-  Rocket,
-  Star,
-  Users,
-} from 'lucide-react';
+import { AlertTriangle, CreditCard, ExternalLink, Loader2, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Label } from '@/components/ui/label';
-import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/hooks/useAuth';
+import { type StripeInvoice, useBillingOverview } from '@/hooks/useBillingOverview';
 import { type SubscriptionState, useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
-import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { supabase } from '@/integrations/supabase/client';
 import { safeFormatDate } from '@/lib/utils';
 
-// ---------- Stripe price config ----------
+// ---------- Helpers ----------
 
-interface PlanConfig {
-  name: string;
-  icon: typeof Star;
-  monthlyPrice: number;
-  annualMonthlyPrice: number;
-  monthlyPriceId: string;
-  annualPriceId: string;
-  planCode: string; // matches subscription_plans.code
-  seats: number;
-  features: string[];
-  recommended?: boolean;
+function planTagline(planCode: string | null): string {
+  switch (planCode) {
+    case 'basic':
+      return 'Funcționalitățile esențiale pentru un dealership.';
+    case 'premium':
+      return 'Toate funcționalitățile + automatizări și e-Factura.';
+    case 'enterprise':
+      return 'Pachet complet + manager dedicat și SLA garantat.';
+    case 'saas_admin':
+      return 'Acces administrativ complet.';
+    default:
+      return 'Niciun plan activ.';
+  }
 }
-
-const PLANS: PlanConfig[] = [
-  {
-    name: 'Starter',
-    icon: Star,
-    monthlyPrice: 195,
-    annualMonthlyPrice: 163, // ~195 * 10/12
-    monthlyPriceId: 'price_1THnyWDI89ULigW3mexFjAC9',
-    annualPriceId: 'price_1THnyXDI89ULigW3BlGLf0aq',
-    planCode: 'basic',
-    seats: 3,
-    features: [
-      'Dashboard',
-      'Inventar',
-      'Clienți',
-      'Lead-uri',
-      'Documente',
-      'Calendar',
-      '1 punct de lucru',
-    ],
-  },
-  {
-    name: 'Professional',
-    icon: Crown,
-    monthlyPrice: 345,
-    annualMonthlyPrice: 288, // ~345 * 10/12
-    monthlyPriceId: 'price_1THnyXDI89ULigW3LJ5t4mvi',
-    annualPriceId: 'price_1THnyYDI89ULigW3NNZCzkoT',
-    planCode: 'premium',
-    seats: 8,
-    features: [
-      'Totul din Starter +',
-      'Rapoarte avansate',
-      'Automatizări',
-      'e-Factura',
-      'Service',
-      '3 puncte de lucru',
-      'Suport prioritar',
-    ],
-    recommended: true,
-  },
-  {
-    name: 'Business',
-    icon: Rocket,
-    monthlyPrice: 495,
-    annualMonthlyPrice: 413, // ~495 * 10/12
-    monthlyPriceId: 'price_1THnyYDI89ULigW3KklmZTnJ',
-    annualPriceId: 'price_1THnyZDI89ULigW3ZSYRFNnq',
-    planCode: 'enterprise',
-    seats: 20,
-    features: [
-      'Totul din Professional +',
-      'API access',
-      'Puncte de lucru nelimitate',
-      'Manager dedicat',
-      'SLA garantat',
-      'Onboarding personalizat',
-    ],
-  },
-];
-
-// ---------- Badge helpers ----------
 
 function stateBadge(state: SubscriptionState) {
   switch (state) {
@@ -122,22 +56,56 @@ function stateBadge(state: SubscriptionState) {
   }
 }
 
+function invoiceStatusLabel(status: StripeInvoice['status']): {
+  label: string;
+  variant: 'default' | 'secondary' | 'destructive' | 'outline';
+} {
+  switch (status) {
+    case 'paid':
+      return { label: 'Plătită', variant: 'default' };
+    case 'open':
+      return { label: 'Deschisă', variant: 'secondary' };
+    case 'draft':
+      return { label: 'Schiță', variant: 'outline' };
+    case 'uncollectible':
+      return { label: 'Nerecuperată', variant: 'destructive' };
+    case 'void':
+      return { label: 'Anulată', variant: 'outline' };
+    default:
+      return { label: '—', variant: 'outline' };
+  }
+}
+
+function formatStripeAmount(amountMinor: number, currency: string): string {
+  const value = amountMinor / 100;
+  const cur = currency.toUpperCase();
+  return `${value.toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${cur}`;
+}
+
+function brandLabel(brand: string): string {
+  const map: Record<string, string> = {
+    visa: 'Visa',
+    mastercard: 'Mastercard',
+    amex: 'American Express',
+    discover: 'Discover',
+    diners: 'Diners',
+    jcb: 'JCB',
+    unionpay: 'UnionPay',
+  };
+  return map[brand?.toLowerCase()] ?? brand;
+}
+
 // ---------- Component ----------
 
 const PlanSection = () => {
   const { role } = useAuth();
+  const navigate = useNavigate();
   const { data: sub, isLoading: subLoading, refetch } = useSubscriptionStatus();
-  const { members } = useTeamMembers();
+  const { data: billing, isLoading: billingLoading } = useBillingOverview();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [annual, setAnnual] = useState(false);
-  const [loadingPriceId, setLoadingPriceId] = useState<string | null>(null);
   const [portalLoading, setPortalLoading] = useState(false);
 
   const isOwner = role === 'owner' || role === 'saas_admin';
-  const activeCount = members.filter((m) => m.is_active).length;
-  const currentPlan = sub?.planCode ?? 'basic';
-  const maxSeats = currentPlan === 'basic' ? 3 : currentPlan === 'premium' ? 8 : 20;
-  const seatPercent = Math.min((activeCount / maxSeats) * 100, 100);
 
   const expiryLabel = sub?.expiresAt ? (safeFormatDate(sub.expiresAt, 'dd MMMM yyyy') ?? '—') : '—';
   const graceLabel = sub?.graceEndsAt
@@ -145,19 +113,16 @@ const PlanSection = () => {
     : '—';
 
   const showGraceWarning = sub?.state === 'grace' || sub?.state === 'suspended';
-  const showTrialWarning = sub?.state === 'trial' && (sub.daysRemaining ?? 0) <= 14;
   const showExpiryWarning =
     sub?.state === 'active' &&
     sub.daysRemaining !== null &&
     sub.daysRemaining <= 7 &&
     sub.daysRemaining > 0;
 
-  // Has an active Stripe subscription (not trial, not no_subscription)
   const hasStripeSubscription =
     sub?.state === 'active' || sub?.state === 'suspended' || sub?.state === 'grace';
 
-  // ---------- Handle return from Stripe checkout ----------
-
+  // Handle return from Stripe checkout
   useEffect(() => {
     const sessionId = searchParams.get('session_id');
     if (sessionId) {
@@ -165,39 +130,10 @@ const PlanSection = () => {
         'Plata a fost procesată cu succes! Abonamentul tău va fi activat în câteva secunde.'
       );
       refetch();
-      // Clean up URL
       searchParams.delete('session_id');
       setSearchParams(searchParams, { replace: true });
     }
   }, [searchParams, setSearchParams, refetch]);
-
-  // ---------- Checkout handler ----------
-
-  const handleCheckout = useCallback(async (priceId: string) => {
-    setLoadingPriceId(priceId);
-    try {
-      const { data, error } = await supabase.functions.invoke('create-checkout-session', {
-        body: { price_id: priceId },
-      });
-
-      if (error) {
-        toast.error('Eroare la inițierea plății. Încearcă din nou.');
-        return;
-      }
-
-      if (data?.url) {
-        window.location.href = data.url;
-      } else {
-        toast.error('Nu s-a putut genera link-ul de plată.');
-      }
-    } catch {
-      toast.error('Eroare la inițierea plății.');
-    } finally {
-      setLoadingPriceId(null);
-    }
-  }, []);
-
-  // ---------- Portal handler ----------
 
   const handlePortal = useCallback(async () => {
     setPortalLoading(true);
@@ -205,12 +141,10 @@ const PlanSection = () => {
       const { data, error } = await supabase.functions.invoke('create-portal-session', {
         body: {},
       });
-
       if (error) {
         toast.error('Eroare la deschiderea portalului de plăți.');
         return;
       }
-
       if (data?.url) {
         window.location.href = data.url;
       } else {
@@ -223,351 +157,275 @@ const PlanSection = () => {
     }
   }, []);
 
-  // ---------- Plan button logic ----------
-
-  function getPlanButton(plan: PlanConfig) {
-    const priceId = annual ? plan.annualPriceId : plan.monthlyPriceId;
-    const isCurrentPlan = sub?.planCode === plan.planCode;
-    const isLoading = loadingPriceId === priceId;
-
-    if (isCurrentPlan && sub?.state === 'active') {
-      return (
-        <Button variant="outline" className="w-full rounded-md" disabled>
-          Planul tău actual
-        </Button>
-      );
-    }
-
-    // Determine button label
-    let label = 'Abonează-te';
-    if (sub?.state === 'active' && sub?.planCode) {
-      const currentPlanIndex = PLANS.findIndex((p) => p.planCode === sub.planCode);
-      const targetPlanIndex = PLANS.findIndex((p) => p.planCode === plan.planCode);
-      if (targetPlanIndex > currentPlanIndex) {
-        label = 'Upgrade';
-      } else if (targetPlanIndex < currentPlanIndex) {
-        label = 'Downgrade';
-      }
-    }
-
-    return (
-      <Button
-        variant={plan.recommended ? 'default' : 'outline'}
-        className="w-full rounded-md"
-        disabled={isLoading || !isOwner}
-        onClick={() => handleCheckout(priceId)}
-      >
-        {isLoading ? (
-          <>
-            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-            Se procesează...
-          </>
-        ) : (
-          label
-        )}
-      </Button>
-    );
-  }
-
   return (
-    <div className="space-y-6">
-      {/* Current plan + usage row */}
-      <div className="grid gap-4 md:grid-cols-2">
-        {/* Plan Curent */}
-        <Card className="rounded-md">
-          <CardHeader className="pb-3">
-            <div className="flex items-center gap-2">
-              <CreditCard className="h-4 w-4 text-muted-foreground" />
-              <CardTitle className="text-base">Planul Curent</CardTitle>
+    <div className="space-y-10">
+      {/* ---------- Plan header ---------- */}
+      <section>
+        {subLoading ? (
+          <div className="flex items-start gap-4">
+            <Skeleton className="h-12 w-12 rounded-md" />
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-5 w-40" />
+              <Skeleton className="h-4 w-64" />
+              <Skeleton className="h-4 w-56" />
             </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {subLoading ? (
-              <div className="space-y-2">
-                <Skeleton className="h-5 w-32" />
-                <Skeleton className="h-4 w-24" />
-                <Skeleton className="h-9 w-full" />
+            <Skeleton className="h-9 w-28" />
+          </div>
+        ) : (
+          <div className="flex items-start gap-4">
+            <div className="flex h-12 w-12 items-center justify-center rounded-md bg-primary/10 text-primary shrink-0">
+              <CreditCard className="h-6 w-6" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-base font-semibold">{sub?.planName ?? 'Fără abonament'}</h2>
+                {sub ? stateBadge(sub.state) : stateBadge('no_subscription')}
               </div>
-            ) : (
-              <>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium">{sub?.planName ?? 'Fără abonament'}</span>
-                  {sub ? stateBadge(sub.state) : stateBadge('no_subscription')}
-                </div>
-
-                {sub?.expiresAt && (
-                  <div className="space-y-1">
-                    <p className="text-sm text-muted-foreground">
-                      {sub.state === 'trial' ? 'Trial până la' : 'Valabil până la'}
-                    </p>
-                    <p className="text-sm font-medium">{expiryLabel}</p>
-                    {sub.daysRemaining !== null && sub.daysRemaining > 0 && (
-                      <p className="text-xs text-muted-foreground">
-                        {sub.daysRemaining} {sub.daysRemaining === 1 ? 'zi rămasă' : 'zile rămase'}
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                {isOwner && hasStripeSubscription && (
-                  <Button
-                    variant="outline"
-                    className="w-full rounded-md"
-                    disabled={portalLoading}
-                    onClick={handlePortal}
-                  >
-                    {portalLoading ? (
-                      <>
-                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                        Se deschide...
-                      </>
-                    ) : (
-                      <>
-                        <ExternalLink className="h-4 w-4 mr-2" />
-                        Gestionează abonamentul
-                      </>
-                    )}
-                  </Button>
-                )}
-
-                {!isOwner && (
-                  <p className="text-xs text-muted-foreground">
-                    Contactează administratorul pentru modificări de plan.
-                  </p>
-                )}
-              </>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Utilizare */}
-        <Card className="rounded-md">
-          <CardHeader className="pb-3">
-            <div className="flex items-center gap-2">
-              <Users className="h-4 w-4 text-muted-foreground" />
-              <CardTitle className="text-base">Utilizare</CardTitle>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground flex items-center gap-1.5">
-                  <Users className="h-3.5 w-3.5" />
-                  Locuri
-                </span>
-                <span className="font-medium">
-                  {activeCount} / {maxSeats}
-                </span>
-              </div>
-              <Progress value={seatPercent} className="h-2" />
-            </div>
-
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground flex items-center gap-1.5">
-                <Car className="h-3.5 w-3.5" />
-                Mașini
-              </span>
-              <span className="font-medium">— / ∞</span>
-            </div>
-
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground flex items-center gap-1.5">
-                <HardDrive className="h-3.5 w-3.5" />
-                Stocare
-              </span>
-              <span className="font-medium">— / —</span>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Grace period warning */}
-      {showGraceWarning && sub && (
-        <Card className="rounded-md border-red-300 bg-red-50 dark:border-red-700 dark:bg-red-950/30">
-          <CardContent className="flex flex-col items-center gap-3 py-6 sm:flex-row sm:justify-between">
-            <div className="flex items-center gap-3">
-              <AlertTriangle className="h-5 w-5 text-red-600 dark:text-red-400" />
-              <div>
-                <p className="text-sm font-medium text-red-800 dark:text-red-200">
-                  {sub.state === 'suspended'
-                    ? 'Abonament suspendat — plată eșuată'
-                    : 'Perioadă de grație activă'}
+              <p className="text-sm text-muted-foreground mt-0.5">
+                {planTagline(sub?.planCode ?? null)}
+              </p>
+              {sub?.expiresAt && (
+                <p className="text-sm text-muted-foreground mt-0.5">
+                  {sub.state === 'trial'
+                    ? `Trial-ul tău expiră pe ${expiryLabel}.`
+                    : billing?.subscription?.cancel_at_period_end
+                      ? `Abonamentul se anulează pe ${expiryLabel}.`
+                      : `Abonamentul tău se reînnoiește automat pe ${expiryLabel}.`}
                 </p>
-                <p className="text-xs text-red-600 dark:text-red-400">
-                  Accesul CRM expiră pe {graceLabel}
-                  {sub.daysGraceRemaining !== null && sub.daysGraceRemaining > 0 && (
-                    <>
-                      {' '}
-                      ({sub.daysGraceRemaining} {sub.daysGraceRemaining === 1 ? 'zi' : 'zile'})
-                    </>
-                  )}
-                  .
-                </p>
-              </div>
-            </div>
-            {isOwner && (
-              <Button
-                className="rounded-md bg-red-600 hover:bg-red-700 text-white"
-                onClick={handlePortal}
-                disabled={portalLoading}
-              >
-                <RefreshCw className="h-4 w-4 mr-2" />
-                Reînnoiește
-              </Button>
-            )}
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Pre-expiry warning (active, ≤7 days) */}
-      {showExpiryWarning && sub && (
-        <Card className="rounded-md border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-950/30">
-          <CardContent className="flex flex-col items-center gap-3 py-6 sm:flex-row sm:justify-between">
-            <div className="flex items-center gap-3">
-              <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400" />
-              <div>
-                <p className="text-sm font-medium text-amber-800 dark:text-amber-200">
-                  Abonamentul expiră în {sub.daysRemaining}{' '}
-                  {sub.daysRemaining === 1 ? 'zi' : 'zile'}
-                </p>
-                <p className="text-xs text-amber-600 dark:text-amber-400">
-                  Reînnoiește înainte de {expiryLabel} pentru acces neîntrerupt.
-                </p>
-              </div>
-            </div>
-            {isOwner && (
-              <Button
-                className="rounded-md bg-amber-600 hover:bg-amber-700 text-white"
-                onClick={handlePortal}
-                disabled={portalLoading}
-              >
-                <RefreshCw className="h-4 w-4 mr-2" />
-                Reînnoiește
-              </Button>
-            )}
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Trial Banner */}
-      {showTrialWarning && sub && (
-        <Card className="rounded-md border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-950/30">
-          <CardContent className="flex flex-col items-center gap-3 py-6 sm:flex-row sm:justify-between">
-            <div className="flex items-center gap-3">
-              <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400" />
-              <div>
-                <p className="text-sm font-medium text-amber-800 dark:text-amber-200">
-                  {sub.daysRemaining} {sub.daysRemaining === 1 ? 'zi rămasă' : 'zile rămase'} din
-                  perioada de trial
-                </p>
-                <p className="text-xs text-amber-600 dark:text-amber-400">
-                  Alege un plan de mai jos pentru a continua să folosești Primkron.
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* ---------- Plan selection cards ---------- */}
-      {isOwner && (
-        <>
-          <div className="space-y-3">
-            <h3 className="text-lg font-semibold">Alege un plan</h3>
-
-            {/* Billing toggle */}
-            <div className="flex items-center gap-3">
-              <Label htmlFor="billing-toggle" className="text-sm cursor-pointer">
-                Lunar
-              </Label>
-              <Switch id="billing-toggle" checked={annual} onCheckedChange={setAnnual} />
-              <Label htmlFor="billing-toggle" className="text-sm cursor-pointer">
-                Anual
-              </Label>
-              {annual && (
-                <Badge variant="secondary" className="ml-1 text-xs">
-                  Economisești 2 luni
-                </Badge>
               )}
             </div>
+            {isOwner && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 shrink-0"
+                onClick={() => navigate('/planuri')}
+              >
+                Schimbă planul
+              </Button>
+            )}
           </div>
+        )}
+      </section>
 
-          {/* Plan cards */}
-          <div className="grid gap-4 md:grid-cols-3">
-            {PLANS.map((plan) => {
-              const price = annual ? plan.annualMonthlyPrice : plan.monthlyPrice;
-              const isCurrentPlan = sub?.planCode === plan.planCode && sub?.state === 'active';
-
-              return (
-                <Card
-                  key={plan.planCode}
-                  className={`rounded-md relative flex flex-col ${
-                    plan.recommended ? 'border-primary shadow-lg ring-1 ring-primary/20' : ''
-                  } ${isCurrentPlan ? 'ring-2 ring-emerald-500 border-emerald-500' : ''}`}
-                >
-                  {plan.recommended && !isCurrentPlan && (
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                      <Badge className="bg-primary text-primary-foreground rounded-md px-3">
-                        Recomandat
-                      </Badge>
-                    </div>
-                  )}
-                  {isCurrentPlan && (
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                      <Badge className="bg-emerald-600 text-white rounded-md px-3">
-                        Plan activ
-                      </Badge>
-                    </div>
-                  )}
-
-                  <CardHeader className="pb-4 pt-6">
-                    <div className="flex items-center gap-2">
-                      <plan.icon className="h-5 w-5 text-primary" />
-                      <CardTitle className="text-lg">{plan.name}</CardTitle>
-                    </div>
-                    <div className="mt-3">
-                      <span className="text-3xl font-bold">{price} RON</span>
-                      <span className="text-muted-foreground text-sm"> / lună</span>
-                    </div>
-                    <CardDescription className="mt-1">
-                      {plan.seats} utilizatori incluși
-                    </CardDescription>
-                  </CardHeader>
-
-                  <CardContent className="flex-1 flex flex-col">
-                    <ul className="space-y-2.5 flex-1">
-                      {plan.features.map((feature) => (
-                        <li key={feature} className="flex items-start gap-2 text-sm">
-                          <Check className="h-4 w-4 text-emerald-500 mt-0.5 shrink-0" />
-                          <span>{feature}</span>
-                        </li>
-                      ))}
-                    </ul>
-
-                    <div className="mt-6">{getPlanButton(plan)}</div>
-                  </CardContent>
-                </Card>
-              );
-            })}
+      {/* ---------- Warnings ---------- */}
+      {showGraceWarning && sub && (
+        <div className="rounded-md border border-red-300 bg-red-50 dark:border-red-700 dark:bg-red-950/30 px-4 py-3 flex items-center gap-3">
+          <AlertTriangle className="h-5 w-5 text-red-600 dark:text-red-400 shrink-0" />
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium text-red-800 dark:text-red-200">
+              {sub.state === 'suspended'
+                ? 'Abonament suspendat — plată eșuată'
+                : 'Perioadă de grație activă'}
+            </p>
+            <p className="text-xs text-red-600 dark:text-red-400">
+              Accesul CRM expiră pe {graceLabel}
+              {sub.daysGraceRemaining !== null && sub.daysGraceRemaining > 0 && (
+                <>
+                  {' '}
+                  ({sub.daysGraceRemaining} {sub.daysGraceRemaining === 1 ? 'zi' : 'zile'})
+                </>
+              )}
+              .
+            </p>
           </div>
-        </>
+          {isOwner && (
+            <Button
+              size="sm"
+              className="h-8 bg-red-600 hover:bg-red-700 text-white"
+              onClick={handlePortal}
+              disabled={portalLoading}
+            >
+              <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
+              Reînnoiește
+            </Button>
+          )}
+        </div>
       )}
 
-      {/* No Stripe subscription yet — show disabled cancel */}
-      {isOwner && !hasStripeSubscription && sub?.state !== 'no_subscription' && (
-        <Card className="rounded-md">
-          <CardContent className="flex items-center justify-between py-4">
-            <div>
-              <p className="text-sm font-medium">Anulează abonament</p>
-              <p className="text-xs text-muted-foreground">
-                Alege un plan de mai sus pentru a activa abonamentul.
-              </p>
-            </div>
-            <Button variant="outline" className="rounded-md text-destructive" disabled>
-              Anulează
+      {showExpiryWarning && sub && (
+        <div className="rounded-md border border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-950/30 px-4 py-3 flex items-center gap-3">
+          <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0" />
+          <div className="flex-1">
+            <p className="text-sm font-medium text-amber-800 dark:text-amber-200">
+              Abonamentul expiră în {sub.daysRemaining} {sub.daysRemaining === 1 ? 'zi' : 'zile'}
+            </p>
+            <p className="text-xs text-amber-600 dark:text-amber-400">
+              Reînnoiește înainte de {expiryLabel} pentru acces neîntrerupt.
+            </p>
+          </div>
+          {isOwner && (
+            <Button
+              size="sm"
+              className="h-8 bg-amber-600 hover:bg-amber-700 text-white"
+              onClick={handlePortal}
+              disabled={portalLoading}
+            >
+              Reînnoiește
             </Button>
-          </CardContent>
-        </Card>
+          )}
+        </div>
+      )}
+
+      {/* ---------- Payment ---------- */}
+      {isOwner && hasStripeSubscription && (
+        <section className="space-y-3">
+          <h3 className="text-sm font-semibold">Plată</h3>
+          {billingLoading ? (
+            <Skeleton className="h-10 w-full" />
+          ) : billing?.payment_method ? (
+            <div className="flex items-center justify-between gap-4 py-1">
+              <div className="flex items-center gap-3 text-sm">
+                <CreditCard className="h-4 w-4 text-muted-foreground" />
+                <span>
+                  {brandLabel(billing.payment_method.brand)} •••• {billing.payment_method.last4}
+                </span>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8"
+                onClick={handlePortal}
+                disabled={portalLoading}
+              >
+                {portalLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Update'}
+              </Button>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-4 py-1">
+              <p className="text-sm text-muted-foreground">Nicio metodă de plată salvată.</p>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8"
+                onClick={handlePortal}
+                disabled={portalLoading}
+              >
+                {portalLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Adaugă card'}
+              </Button>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* ---------- Invoices ---------- */}
+      {isOwner && hasStripeSubscription && (
+        <section className="space-y-3">
+          <h3 className="text-sm font-semibold">Facturi</h3>
+          {billingLoading ? (
+            <div className="space-y-2">
+              {[1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-9 w-full" />
+              ))}
+            </div>
+          ) : !billing?.invoices?.length ? (
+            <p className="text-sm text-muted-foreground py-1">Nicio factură încă.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground border-b">
+                    <th className="font-medium py-2 pr-4">Data</th>
+                    <th className="font-medium py-2 pr-4">Scadență</th>
+                    <th className="font-medium py-2 pr-4">Total</th>
+                    <th className="font-medium py-2 pr-4">Status</th>
+                    <th className="font-medium py-2 text-right">Acțiuni</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {billing.invoices.map((inv) => {
+                    const statusInfo = invoiceStatusLabel(inv.status);
+                    return (
+                      <tr key={inv.id} className="border-b last:border-0">
+                        <td className="py-2.5 pr-4">
+                          {safeFormatDate(
+                            new Date(inv.created * 1000).toISOString(),
+                            'dd MMM yyyy'
+                          ) ?? '—'}
+                        </td>
+                        <td className="py-2.5 pr-4 text-muted-foreground">
+                          {inv.due_date
+                            ? (safeFormatDate(
+                                new Date(inv.due_date * 1000).toISOString(),
+                                'dd MMM yyyy'
+                              ) ?? '—')
+                            : '—'}
+                        </td>
+                        <td className="py-2.5 pr-4 font-medium">
+                          {formatStripeAmount(inv.total, inv.currency)}
+                        </td>
+                        <td className="py-2.5 pr-4">
+                          <Badge variant={statusInfo.variant} className="font-normal">
+                            {statusInfo.label}
+                          </Badge>
+                        </td>
+                        <td className="py-2.5 text-right">
+                          {inv.hosted_invoice_url ? (
+                            <a
+                              href={inv.hosted_invoice_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-primary underline-offset-4 hover:underline inline-flex items-center gap-1"
+                            >
+                              Vezi
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          ) : (
+                            <span className="text-muted-foreground">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* ---------- Cancellation ---------- */}
+      {isOwner && hasStripeSubscription && (
+        <section className="space-y-3">
+          <h3 className="text-sm font-semibold">Anulare</h3>
+          <div className="flex items-center justify-between gap-4">
+            <p className="text-sm">
+              {billing?.subscription?.cancel_at_period_end
+                ? `Abonamentul va fi anulat pe ${expiryLabel}.`
+                : 'Anulează planul curent.'}
+            </p>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  className="h-8"
+                  disabled={portalLoading || billing?.subscription?.cancel_at_period_end}
+                >
+                  Anulează
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Anulează abonamentul?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Vei fi redirecționat către portalul de plăți Stripe pentru a confirma anularea.
+                    Vei păstra acces până la {expiryLabel}.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel className="h-8">Renunță</AlertDialogCancel>
+                  <AlertDialogAction
+                    className="h-8 bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    onClick={handlePortal}
+                  >
+                    Continuă în portal
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
+        </section>
       )}
     </div>
   );
