@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { ProfileEditDialog } from '@/components/settings/ProfileEditDialog';
 import { getInitials } from '@/components/settings/shared-utils';
 import { safeFormatDate } from '@/lib/utils';
+import NotificationsSection from './NotificationsSection';
 
 function roleLabel(role: string | null): string {
   switch (role) {
@@ -226,6 +227,9 @@ function ProfileSection() {
             />
           </CardContent>
         </Card>
+
+        {/* Notificări — merged into Profil tab per 7-tab restructure */}
+        <NotificationsSection />
       </div>
 
       <ProfileEditDialog open={isEditOpen} onOpenChange={setIsEditOpen} profile={profile} />

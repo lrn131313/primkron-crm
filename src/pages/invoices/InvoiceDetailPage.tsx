@@ -432,7 +432,7 @@ export default function InvoiceDetailPage() {
         </div>
         <div className="flex flex-col sm:flex-row gap-2 justify-center">
           {isOwner && (
-            <Button variant="default" onClick={() => navigate('/setari/efactura')}>
+            <Button variant="default" onClick={() => navigate('/setari/documente')}>
               Mergi la Setări e-Factura
             </Button>
           )}

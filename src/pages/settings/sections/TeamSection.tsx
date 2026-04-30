@@ -1,3 +1,4 @@
+import { BranchesTab } from '@/components/settings/BranchesTab';
 import { TeamTab } from '@/components/settings/TeamTab';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
@@ -25,6 +26,7 @@ const TeamSection = () => {
         </CardContent>
       </Card>
       <TeamTab />
+      <BranchesTab />
     </div>
   );
 };

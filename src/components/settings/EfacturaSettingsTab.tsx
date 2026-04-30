@@ -50,12 +50,12 @@ export function EfacturaSettingsTab() {
     const hash = window.location.hash;
     if (hash.includes('oauth=success')) {
       toast.success('Autentificare ANAF reușită! Token-ul a fost salvat.');
-      window.history.replaceState(null, '', '/setari/efactura');
+      window.history.replaceState(null, '', '/setari/documente');
     } else if (hash.includes('oauth=error')) {
       const params = new URLSearchParams(hash.split('?')[1] || '');
       const message = params.get('message') || 'Eroare la autentificarea cu ANAF';
       toast.error(decodeURIComponent(message), { duration: 8000 });
-      window.history.replaceState(null, '', '/setari/efactura');
+      window.history.replaceState(null, '', '/setari/documente');
     }
   }, []);
 

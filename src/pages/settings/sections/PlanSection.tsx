@@ -5,6 +5,7 @@ import {
   CreditCard,
   Crown,
   ExternalLink,
+  FileText,
   HardDrive,
   Loader2,
   RefreshCw,
@@ -27,6 +28,7 @@ import { type SubscriptionState, useSubscriptionStatus } from '@/hooks/useSubscr
 import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { supabase } from '@/integrations/supabase/client';
 import { safeFormatDate } from '@/lib/utils';
+import ReferralSection from './ReferralSection';
 
 // ---------- Stripe price config ----------
 
@@ -117,7 +119,6 @@ function stateBadge(state: SubscriptionState) {
       return <Badge className="bg-red-600 hover:bg-red-600 text-white">Expirat</Badge>;
     case 'grace':
       return <Badge className="bg-red-500 hover:bg-red-500 text-white">Perioadă de grație</Badge>;
-    case 'no_subscription':
     default:
       return <Badge variant="secondary">Fără abonament</Badge>;
   }
@@ -554,19 +555,26 @@ const PlanSection = () => {
         </>
       )}
 
-      {/* Manage / Cancel via Portal */}
+      {/* Istoric facturi — links to Stripe portal until inline list ships */}
       {isOwner && hasStripeSubscription && (
         <Card className="rounded-md">
-          <CardContent className="flex items-center justify-between py-4">
-            <div>
-              <p className="text-sm font-medium">Gestionează abonamentul</p>
-              <p className="text-xs text-muted-foreground">
-                Schimbă metoda de plată, vezi facturile sau anulează abonamentul.
-              </p>
+          <CardHeader className="pb-3">
+            <div className="flex items-center gap-2">
+              <FileText className="h-4 w-4 text-muted-foreground" />
+              <CardTitle className="text-base">Istoric facturi</CardTitle>
             </div>
+            <CardDescription>
+              Vezi și descarcă facturile emise pentru abonamentul tău.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex items-center justify-between gap-4">
+            <p className="text-sm text-muted-foreground">
+              Facturile sunt disponibile în portalul de plăți Stripe.
+            </p>
             <Button
               variant="outline"
-              className="rounded-md"
+              size="sm"
+              className="h-8 rounded-md"
               disabled={portalLoading}
               onClick={handlePortal}
             >
@@ -574,8 +582,8 @@ const PlanSection = () => {
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
                 <>
-                  <ExternalLink className="h-4 w-4 mr-2" />
-                  Portal plăți
+                  <ExternalLink className="h-4 w-4 mr-1.5" />
+                  Vezi facturile
                 </>
               )}
             </Button>
@@ -588,7 +596,7 @@ const PlanSection = () => {
         <Card className="rounded-md">
           <CardContent className="flex items-center justify-between py-4">
             <div>
-              <p className="text-sm font-medium">Anulează Abonament</p>
+              <p className="text-sm font-medium">Anulează abonament</p>
               <p className="text-xs text-muted-foreground">
                 Alege un plan de mai sus pentru a activa abonamentul.
               </p>
@@ -599,6 +607,9 @@ const PlanSection = () => {
           </CardContent>
         </Card>
       )}
+
+      {/* Recomandă — merged into Plan & Facturare per 7-tab restructure */}
+      {isOwner && <ReferralSection />}
     </div>
   );
 };

@@ -1,12 +1,9 @@
 import { Loader2 } from 'lucide-react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import { NAV_GROUPS, SettingsSidebar } from './SettingsSidebar';
+import { NAV_ITEMS, SettingsSidebar } from './SettingsSidebar';
 
-// Derive owner-only paths from NAV_GROUPS (single source of truth)
-const OWNER_ONLY_PATHS = NAV_GROUPS.flatMap((g) =>
-  g.ownerOnly ? g.items.map((i) => i.path) : g.items.filter((i) => i.ownerOnly).map((i) => i.path)
-);
+const OWNER_ONLY_PATHS = NAV_ITEMS.filter((i) => i.ownerOnly).map((i) => i.path);
 
 const SettingsLayout = () => {
   const { role, isLoading } = useAuth();
