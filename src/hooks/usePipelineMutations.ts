@@ -181,7 +181,6 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
     queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
     queryClient.invalidateQueries({ queryKey: queryKeys.customers });
     queryClient.invalidateQueries({ queryKey: queryKeys.dealActivityLog(deal.id) });
-    queryClient.invalidateQueries({ queryKey: queryKeys.dealStageHistory(deal.id) });
     if (deal.car_id) {
       queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(deal.car_id) });
     }

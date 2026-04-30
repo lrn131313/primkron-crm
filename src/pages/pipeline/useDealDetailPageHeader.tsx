@@ -1,14 +1,4 @@
-import {
-  Car,
-  ExternalLink,
-  History,
-  Info,
-  Mail,
-  MessageSquare,
-  Phone,
-  Trash2,
-  TrendingUp,
-} from 'lucide-react';
+import { Car, ExternalLink, History, Info, Mail, MessageSquare, Phone, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { HeaderAction, SidebarSection, StatusOption } from '@/components/detail-pages';
 import { Button } from '@/components/ui/button';
@@ -31,7 +21,6 @@ const statusTriggerColors: Record<string, string> = {
 interface UseDealDetailPageHeaderInput {
   deal: PipelineDeal | null | undefined;
   notesCount: number;
-  stageTransitionsCount: number;
   onViewCustomerClick: () => void;
   onViewCarClick: () => void;
   onDeleteClick: () => void;
@@ -48,7 +37,6 @@ interface DealDetailPageHeaderResult {
 export function useDealDetailPageHeader({
   deal,
   notesCount,
-  stageTransitionsCount,
   onViewCustomerClick,
   onViewCarClick,
   onDeleteClick,
@@ -61,12 +49,6 @@ export function useDealDetailPageHeader({
         { id: 'info', label: 'Info', Icon: Info },
         { id: 'note', label: 'Note', Icon: MessageSquare, count: notesCount || undefined },
         { id: 'activitate', label: 'Activitate', Icon: History },
-        {
-          id: 'parcurs',
-          label: 'Parcurs',
-          Icon: TrendingUp,
-          count: stageTransitionsCount || undefined,
-        },
       ],
     },
   ];

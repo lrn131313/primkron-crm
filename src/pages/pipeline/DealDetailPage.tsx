@@ -10,7 +10,6 @@ import {
 } from '@/components/detail-pages';
 import { DealActivityTab } from '@/components/pipeline/DealActivityTab';
 import { DealInfoTab } from '@/components/pipeline/DealInfoTab';
-import { DealJourneyTab } from '@/components/pipeline/DealJourneyTab';
 import { DealNotesDetailTab } from '@/components/pipeline/DealNotesDetailTab';
 import {
   AlertDialog,
@@ -26,12 +25,11 @@ import { useAuth } from '@/hooks/useAuth';
 import { useDealActivityLog } from '@/hooks/useDealActivityLog';
 import { useDealDetailsStats } from '@/hooks/useDealDetailsStats';
 import { useDealNotesCount } from '@/hooks/useDealNotes';
-import { useDealStageHistory, useDealStageHistoryCount } from '@/hooks/useDealStageHistory';
 import { useDealById } from '@/hooks/usePipeline';
 import { usePipelineMutations } from '@/hooks/usePipelineMutations';
 import { useDealDetailPageHeader } from './useDealDetailPageHeader';
 
-const VALID_TABS = ['info', 'note', 'activitate', 'parcurs'];
+const VALID_TABS = ['info', 'note', 'activitate'];
 
 function formatCurrency(value: number | null | undefined) {
   if (value == null) return '—';
@@ -56,27 +54,20 @@ const DealDetailPage = () => {
   );
 
   const { data: notesCount = 0 } = useDealNotesCount(id);
-  const { data: stageTransitionsCount = 0 } = useDealStageHistoryCount(id);
   const { data: activityLog = [], isLoading: activityLoading } = useDealActivityLog(id, {
     enabled: activeTab === 'activitate',
   });
-  const { data: stageHistory = [], isLoading: stageHistoryLoading } = useDealStageHistory(
-    id || null,
-    { enabled: activeTab === 'parcurs' }
-  );
 
   const { weightedValue, daysInStage, isFollowUpOverdue } = useDealDetailsStats({
     deal,
     notesCount,
     tasks: [],
-    stageTransitionsCount,
   });
 
   const { sidebarSections, statusOptions, secondaryActions, extraControls, headerIdentity } =
     useDealDetailPageHeader({
       deal,
       notesCount,
-      stageTransitionsCount,
       onViewCustomerClick: () => {
         if (deal?.customer) navigate(`/clienti/${deal.customer.id}`);
       },
@@ -143,10 +134,6 @@ const DealDetailPage = () => {
               isFollowUpOverdue={isFollowUpOverdue}
             />
           ),
-        },
-        {
-          id: 'parcurs',
-          content: <DealJourneyTab entries={stageHistory} isLoading={stageHistoryLoading} />,
         },
         {
           id: 'note',

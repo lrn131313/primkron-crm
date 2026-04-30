@@ -6,15 +6,9 @@ interface UseDealDetailsStatsInput {
   deal: PipelineDeal | null;
   notesCount: number;
   tasks: TaskWithRelations[];
-  stageTransitionsCount: number;
 }
 
-export function useDealDetailsStats({
-  deal,
-  notesCount,
-  tasks,
-  stageTransitionsCount,
-}: UseDealDetailsStatsInput) {
+export function useDealDetailsStats({ deal, notesCount, tasks }: UseDealDetailsStatsInput) {
   return useMemo(() => {
     const activeTasks = tasks.filter(
       (task) => task.status !== 'completed' && task.status !== 'cancelled'
@@ -49,10 +43,9 @@ export function useDealDetailsStats({
       activeTasks,
       overdueTasksCount,
       notesCount,
-      stageTransitionsCount,
       weightedValue: expectedValue * (probability / 100),
       daysInStage,
       isFollowUpOverdue: Boolean(isOpen && followUpDate && followUpDate < today),
     };
-  }, [deal, notesCount, stageTransitionsCount, tasks]);
+  }, [deal, notesCount, tasks]);
 }
