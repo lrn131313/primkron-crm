@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
 import { Copy, Loader2, ShieldCheck } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
@@ -23,7 +23,7 @@ interface MfaEnrollDialogProps {
 type Step = 'loading' | 'scan' | 'verify';
 
 export function MfaEnrollDialog({ open, onOpenChange, onSuccess }: MfaEnrollDialogProps) {
-  const { enroll, challengeAndVerify, isLoading } = useMfa();
+  const { enroll, listFactors, unenroll, challengeAndVerify, isLoading } = useMfa();
   const [step, setStep] = useState<Step>('loading');
   const [qrCode, setQrCode] = useState('');
   const [secret, setSecret] = useState('');
@@ -45,6 +45,20 @@ export function MfaEnrollDialog({ open, onOpenChange, onSuccess }: MfaEnrollDial
 
     const startEnroll = async () => {
       setStep('loading');
+
+      // If a previous enroll attempt was abandoned mid-flow, Supabase still
+      // holds an *unverified* factor with the same friendly name. Re-enrolling
+      // would fail with `mfa_factor_name_conflict`. Clean up first.
+      // (Cast: the SDK's Factor['status'] type narrows to 'verified' here, but
+      // the runtime response includes unverified factors too.)
+      const { data: existing } = await listFactors();
+      const stale = existing?.totp?.find(
+        (f) => (f.status as string) === 'unverified' && f.friendly_name === 'Primkron CRM'
+      );
+      if (stale) {
+        await unenroll(stale.id);
+      }
+
       const { data, error: enrollError } = await enroll('Primkron CRM');
       if (enrollError || !data) {
         toast.error(enrollError?.message || 'Eroare la inițializarea 2FA');
@@ -58,7 +72,7 @@ export function MfaEnrollDialog({ open, onOpenChange, onSuccess }: MfaEnrollDial
     };
 
     startEnroll();
-  }, [open, enroll, onOpenChange]);
+  }, [open, enroll, listFactors, unenroll, onOpenChange]);
 
   useEffect(() => {
     if (step === 'verify' && inputRef.current) {
@@ -163,15 +177,16 @@ export function MfaEnrollDialog({ open, onOpenChange, onSuccess }: MfaEnrollDial
 
         <DialogFooter>
           {step === 'scan' && (
-            <Button onClick={() => setStep('verify')} className="w-full">
+            <Button size="sm" onClick={() => setStep('verify')} className="h-8 w-full">
               Am scanat codul
             </Button>
           )}
           {step === 'verify' && (
             <Button
+              size="sm"
               onClick={handleVerify}
               disabled={code.length !== 6 || isLoading}
-              className="w-full"
+              className="h-8 w-full"
             >
               {isLoading ? <Loader2 className="h-4 w-4 animate-spin mr-1.5" /> : null}
               Verifică și activează
