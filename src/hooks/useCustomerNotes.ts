@@ -1,10 +1,10 @@
-import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
-import { useAuth } from './useAuth';
 import { queryKeys } from '@/lib/queryKeys';
+import { useAuth } from './useAuth';
 
 export interface CustomerNote {
   id: string;
@@ -75,7 +75,9 @@ export function useCustomerNotes(customerId: string | null, options?: { enabled?
       );
       queryClient.setQueryData<CustomerNote[]>(queryKeys.customerNotes(customerId), (old = []) => [
         {
-          id: `optimistic-${Date.now()}`,
+          // CUST-N3: collision-safe optimistic id. Date.now()-ms could
+          // duplicate when two notes are dispatched in the same tick.
+          id: `optimistic-${crypto.randomUUID()}`,
           customer_id: customerId!,
           content,
           created_by: profile?.id || '',
@@ -119,10 +121,17 @@ export function useCustomerNotes(customerId: string | null, options?: { enabled?
 
   const updateNote = useMutation({
     mutationFn: async ({ noteId, content }: { noteId: string; content: string }) => {
+      // CUST-N1: defense-in-depth tenant filter. RLS already gates this on
+      // `created_by = auth.uid()`, but a future RLS regression would leave
+      // the client with no plate. Adding the explicit filter also forces
+      // the query to fail loud (`maybeSingle()` returns null) when a stale
+      // note id is passed from another tenant.
+      if (!profile?.dealership_id) throw new Error('Date invalide');
       const { data, error } = await supabase
         .from('customer_notes')
         .update({ content })
         .eq('id', noteId)
+        .eq('dealership_id', profile.dealership_id)
         .select('id')
         .maybeSingle();
       if (error) throw error;
@@ -165,10 +174,15 @@ export function useCustomerNotes(customerId: string | null, options?: { enabled?
 
   const deleteNote = useMutation({
     mutationFn: async (noteId: string) => {
+      // CUST-N2: defense-in-depth tenant filter (same rationale as N1).
+      // customer_notes has no `deleted_at` column — hard delete is the
+      // intended contract here, unlike customer_documents.
+      if (!profile?.dealership_id) throw new Error('Date invalide');
       const { data, error } = await supabase
         .from('customer_notes')
         .delete()
         .eq('id', noteId)
+        .eq('dealership_id', profile.dealership_id)
         .select('id')
         .maybeSingle();
       if (error) throw error;
