@@ -64,17 +64,30 @@ export const useCustomerMutations = (dealershipId: string | undefined) => {
       // fields, so future bugs surface here instead of silently propagating to
       // the DB (where RLS WITH CHECK + a BEFORE UPDATE trigger would block it
       // anyway, but the error message would be opaque).
-      for (const field of ['dealership_id', 'id', 'added_by', 'created_at'] as const) {
+      // CUST-M2: `deleted_at` belongs in the same set — the soft-delete flow
+      // is the one place that may set it, NEVER a regular update. Allowing
+      // it here would let any caller resurrect a deleted row by sending
+      // `{ deleted_at: null }` in the payload.
+      for (const field of [
+        'dealership_id',
+        'id',
+        'added_by',
+        'created_at',
+        'deleted_at',
+      ] as const) {
         if (field in updates) {
           throw new Error(`Câmp imutabil pe customers: "${field}"`);
         }
       }
 
+      // CUST-M2: never mutate a soft-deleted row through the regular update
+      // path. Returns no row → `.single()` throws PGRST116 → onError fires.
       const { data, error } = await supabase
         .from('customers')
         .update(updates)
         .eq('id', id)
         .eq('dealership_id', dealershipId)
+        .is('deleted_at', null)
         .select()
         .single();
 
@@ -131,13 +144,25 @@ export const useCustomerMutations = (dealershipId: string | undefined) => {
     mutationFn: async (customerId: string) => {
       if (!dealershipId) throw new Error('Dealership invalid');
 
-      const { error } = await supabase
+      // CUST-M3: `.select('id').maybeSingle()` makes the call loud-fail
+      // when the WHERE matches nothing — wrong tenant, nonexistent id,
+      // or already-deleted row. Without this, Supabase's update-with-no-
+      // matching-rows returns no error and the caller sees "deleted
+      // successfully" toast for a no-op.
+      // CUST-M2: `is('deleted_at', null)` blocks double-deletes (which would
+      // otherwise overwrite the original deleted_at timestamp + rerun
+      // invalidations).
+      const { data, error } = await supabase
         .from('customers')
         .update({ deleted_at: new Date().toISOString() })
         .eq('id', customerId)
-        .eq('dealership_id', dealershipId);
+        .eq('dealership_id', dealershipId)
+        .is('deleted_at', null)
+        .select('id')
+        .maybeSingle();
 
       if (error) throw error;
+      if (!data) throw new Error('Clientul nu a fost găsit.');
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.customers });
