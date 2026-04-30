@@ -47,7 +47,6 @@ const PipelineIndex = lazy(() => import('./pages/pipeline/PipelineIndex'));
 const ReportsIndex = lazy(() => import('./pages/reports/ReportsIndex'));
 const SettingsLayout = lazy(() => import('./pages/settings/SettingsLayout'));
 const ProfileSection = lazy(() => import('./pages/settings/sections/ProfileSection'));
-const PreferencesSection = lazy(() => import('./pages/settings/sections/PreferencesSection'));
 const NotificationsSection = lazy(() => import('./pages/settings/sections/NotificationsSection'));
 const SecuritySection = lazy(() => import('./pages/settings/sections/SecuritySection'));
 const CompanySection = lazy(() => import('./pages/settings/sections/CompanySection'));
@@ -236,10 +235,7 @@ const App = () => (
                           path="/documente/generator"
                           element={<Navigate to="/documente/nou" replace />}
                         />
-                        <Route
-                          path="/documente/:id/editare"
-                          element={<DocumentEditPage />}
-                        />
+                        <Route path="/documente/:id/editare" element={<DocumentEditPage />} />
                         <Route
                           path="/documente/:id"
                           element={
@@ -297,7 +293,6 @@ const App = () => (
                         <Route path="/setari" element={<SettingsLayout />}>
                           <Route index element={<Navigate to="/setari/profil" replace />} />
                           <Route path="profil" element={<ProfileSection />} />
-                          <Route path="preferinte" element={<PreferencesSection />} />
                           <Route path="notificari" element={<NotificationsSection />} />
                           <Route path="securitate" element={<SecuritySection />} />
                           <Route path="firma" element={<CompanySection />} />

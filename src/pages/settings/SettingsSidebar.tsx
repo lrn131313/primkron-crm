@@ -6,7 +6,6 @@ import {
   FileText,
   Gift,
   GitBranchPlus,
-  Globe,
   Key,
   Link2,
   MapPin,
@@ -46,7 +45,6 @@ export const NAV_GROUPS: NavGroup[] = [
     title: 'Personal',
     items: [
       { label: 'Profil', path: '/setari/profil', icon: User },
-      { label: 'Preferințe', path: '/setari/preferinte', icon: Globe },
       { label: 'Notificări', path: '/setari/notificari', icon: Bell },
       { label: 'Securitate', path: '/setari/securitate', icon: Key },
     ],

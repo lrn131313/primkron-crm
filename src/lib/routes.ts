@@ -79,7 +79,6 @@ export const ROUTES = {
   // Settings
   setari: '/setari',
   setariProfil: '/setari/profil',
-  setariPreferinte: '/setari/preferinte',
   setariNotificari: '/setari/notificari',
   setariSecuritate: '/setari/securitate',
   setariFirma: '/setari/firma',
