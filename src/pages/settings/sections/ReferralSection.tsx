@@ -169,11 +169,11 @@ const ReferralSection = () => {
       <section className="space-y-3">
         <h3 className="text-sm font-semibold">Link-ul tău de recomandare</h3>
         {codeLoading ? (
-          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-8 w-full max-w-md" />
         ) : codeError ? (
           <p className="text-sm text-destructive">Eroare la generarea codului de recomandare.</p>
         ) : (
-          <div className="flex gap-2">
+          <div className="flex gap-2 max-w-md">
             <Input
               value={referralUrl}
               readOnly
@@ -198,7 +198,7 @@ const ReferralSection = () => {
         )}
 
         {!codeLoading && !codeError && (
-          <div className="space-y-1.5 pt-1">
+          <div className="space-y-1.5 pt-1 max-w-md">
             <div className="flex items-center justify-between text-xs">
               <span className="text-muted-foreground">Recomandări folosite</span>
               <span className="font-medium">
