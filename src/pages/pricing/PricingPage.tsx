@@ -101,7 +101,7 @@ const PricingPage = () => {
       <div className="text-center mb-8">
         <h1 className="text-3xl font-bold tracking-tight">Planuri și prețuri</h1>
         <p className="text-muted-foreground mt-2">
-          15 zile trial gratuit. Fără card la signup. Anulezi oricând.
+          Alege planul potrivit pentru dealership-ul tău. Anulezi oricând.
         </p>
       </div>
 
