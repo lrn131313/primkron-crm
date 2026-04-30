@@ -5,7 +5,6 @@ import {
   CreditCard,
   Crown,
   ExternalLink,
-  FileText,
   HardDrive,
   Loader2,
   RefreshCw,
@@ -553,42 +552,6 @@ const PlanSection = () => {
             })}
           </div>
         </>
-      )}
-
-      {/* Istoric facturi — links to Stripe portal until inline list ships */}
-      {isOwner && hasStripeSubscription && (
-        <Card className="rounded-md">
-          <CardHeader className="pb-3">
-            <div className="flex items-center gap-2">
-              <FileText className="h-4 w-4 text-muted-foreground" />
-              <CardTitle className="text-base">Istoric facturi</CardTitle>
-            </div>
-            <CardDescription>
-              Vezi și descarcă facturile emise pentru abonamentul tău.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex items-center justify-between gap-4">
-            <p className="text-sm text-muted-foreground">
-              Facturile sunt disponibile în portalul de plăți Stripe.
-            </p>
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 rounded-md"
-              disabled={portalLoading}
-              onClick={handlePortal}
-            >
-              {portalLoading ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <>
-                  <ExternalLink className="h-4 w-4 mr-1.5" />
-                  Vezi facturile
-                </>
-              )}
-            </Button>
-          </CardContent>
-        </Card>
       )}
 
       {/* No Stripe subscription yet — show disabled cancel */}

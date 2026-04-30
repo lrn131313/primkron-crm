@@ -215,20 +215,28 @@ function NotificationsSection() {
   });
 
   return (
-    <div className="space-y-6">
-      {CATEGORIES.map((category) => (
-        <Card key={category.title}>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2">
-              {category.icon}
-              {category.title}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-center justify-end mb-2 pr-1">
-              <span className="text-xs text-muted-foreground font-medium w-[80px] text-center">
-                În aplicație
-              </span>
+    <Card>
+      <CardHeader className="pb-3 flex flex-row items-center justify-between space-y-0">
+        <CardTitle className="text-base flex items-center gap-2">
+          <Bell className="h-5 w-5" />
+          Notificări
+        </CardTitle>
+        <Button
+          size="sm"
+          className="h-8"
+          onClick={() => saveMutation.mutate(prefs)}
+          disabled={!isDirty || saveMutation.isPending}
+        >
+          {saveMutation.isPending ? 'Se salvează...' : 'Salvează'}
+        </Button>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        {CATEGORIES.map((category, idx) => (
+          <div key={category.title}>
+            {idx > 0 && <div className="border-t -mx-6 mb-6" />}
+            <div className="flex items-center gap-2 mb-2">
+              <span className="text-muted-foreground">{category.icon}</span>
+              <h3 className="text-sm font-medium">{category.title}</h3>
             </div>
             <div className="space-y-0">
               {category.items.map(({ key, label }) => {
@@ -239,32 +247,24 @@ function NotificationsSection() {
                     className="flex items-center justify-between py-2.5 border-b last:border-0"
                   >
                     <span className="text-sm">{label}</span>
-                    <div className="flex items-center pr-1">
-                      <div className="w-[80px] flex justify-center">
-                        <Switch checked={inApp} onCheckedChange={(v) => toggleInApp(key, v)} />
-                      </div>
-                    </div>
+                    <Switch checked={inApp} onCheckedChange={(v) => toggleInApp(key, v)} />
                   </div>
                 );
               })}
             </div>
-          </CardContent>
-        </Card>
-      ))}
+          </div>
+        ))}
 
-      {/* Always-on summary — sets expectations so the user understands which
-          notifications can't be silenced. */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <ShieldAlert className="h-5 w-5" />
-            Notificări critice
-          </CardTitle>
-          <p className="text-xs text-muted-foreground mt-1">
+        {/* Always-on summary */}
+        <div>
+          <div className="border-t -mx-6 mb-6" />
+          <div className="flex items-center gap-2 mb-2">
+            <ShieldAlert className="h-5 w-5 text-muted-foreground" />
+            <h3 className="text-sm font-medium">Notificări critice</h3>
+          </div>
+          <p className="text-xs text-muted-foreground mb-3">
             Aceste notificări nu pot fi dezactivate.
           </p>
-        </CardHeader>
-        <CardContent>
           <ul className="text-sm space-y-1 text-muted-foreground">
             <li className="flex items-center gap-2">
               <Bell className="h-3.5 w-3.5 shrink-0" />
@@ -275,18 +275,9 @@ function NotificationsSection() {
               Aprobări: cereri trimise / acceptate / respinse
             </li>
           </ul>
-        </CardContent>
-      </Card>
-
-      <div className="flex justify-end">
-        <Button
-          onClick={() => saveMutation.mutate(prefs)}
-          disabled={!isDirty || saveMutation.isPending}
-        >
-          {saveMutation.isPending ? 'Se salvează...' : 'Salvează preferințele'}
-        </Button>
-      </div>
-    </div>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 

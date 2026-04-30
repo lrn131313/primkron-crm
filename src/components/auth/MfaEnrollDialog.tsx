@@ -46,20 +46,38 @@ export function MfaEnrollDialog({ open, onOpenChange, onSuccess }: MfaEnrollDial
     const startEnroll = async () => {
       setStep('loading');
 
-      // If a previous enroll attempt was abandoned mid-flow, Supabase still
-      // holds an *unverified* factor with the same friendly name. Re-enrolling
-      // would fail with `mfa_factor_name_conflict`. Clean up first.
-      // (Cast: the SDK's Factor['status'] type narrows to 'verified' here, but
-      // the runtime response includes unverified factors too.)
-      const { data: existing } = await listFactors();
-      const stale = existing?.totp?.find(
-        (f) => (f.status as string) === 'unverified' && f.friendly_name === 'Primkron CRM'
-      );
-      if (stale) {
+      // Pre-emptive cleanup: a previous abandoned enroll leaves an unverified
+      // factor with the same friendly name → re-enroll would fail with
+      // `mfa_factor_name_conflict`. We scan `all` (not just `totp`) because
+      // some SDK versions filter `totp` to verified factors only.
+      const cleanupByName = async (): Promise<boolean> => {
+        const { data: existing } = await listFactors();
+        const candidates = [...(existing?.all ?? []), ...(existing?.totp ?? [])];
+        const stale = candidates.find(
+          (f) => f.factor_type === 'totp' && f.friendly_name === 'Primkron CRM'
+        );
+        if (!stale) return false;
         await unenroll(stale.id);
+        return true;
+      };
+
+      await cleanupByName();
+
+      let { data, error: enrollError } = await enroll('Primkron CRM');
+
+      // Fallback: if enroll still fails with a name conflict, the proactive
+      // sweep missed something (server-side filter, race, etc). Re-list with
+      // the freshest server state and retry once.
+      if (
+        enrollError &&
+        /already exists|name_conflict/i.test(enrollError.message ?? '') &&
+        (await cleanupByName())
+      ) {
+        const retry = await enroll('Primkron CRM');
+        data = retry.data;
+        enrollError = retry.error;
       }
 
-      const { data, error: enrollError } = await enroll('Primkron CRM');
       if (enrollError || !data) {
         toast.error(enrollError?.message || 'Eroare la inițializarea 2FA');
         onOpenChange(false);
