@@ -75,24 +75,6 @@ const PLANS: Plan[] = [
   },
 ];
 
-const SETUP_TIERS = [
-  {
-    name: 'Start Rapid',
-    price: '€500',
-    features: ['Configurare inițială', 'Import date', 'Training 2h'],
-  },
-  {
-    name: 'Implementare Pro',
-    price: '€1.250',
-    features: ['Configurare completă', 'Import date', 'Training 4h', '2 săptămâni suport'],
-  },
-  {
-    name: 'Parteneriat Strategic',
-    price: '€2.000+',
-    features: ['Custom workflows', 'Integrări custom', 'Training echipă', 'Suport dedicat 1 lună'],
-  },
-];
-
 const PricingPage = () => {
   const navigate = useNavigate();
 
@@ -181,36 +163,6 @@ const PricingPage = () => {
           );
         })}
       </div>
-
-      {/* Setup fee section */}
-      <Card className="rounded-md mb-12">
-        <CardHeader>
-          <CardTitle className="text-lg">Taxă de configurare (setup fee)</CardTitle>
-          <CardDescription>
-            Pachete de implementare pentru a te ajuta să pornești rapid.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-4 sm:grid-cols-3">
-            {SETUP_TIERS.map((tier) => (
-              <div key={tier.name} className="rounded-md border p-4 space-y-3">
-                <div>
-                  <p className="font-medium text-sm">{tier.name}</p>
-                  <p className="text-lg font-bold text-primary">{tier.price}</p>
-                </div>
-                <ul className="space-y-1.5">
-                  {tier.features.map((f) => (
-                    <li key={f} className="flex items-start gap-2 text-sm text-muted-foreground">
-                      <Check className="h-3.5 w-3.5 text-emerald-500 mt-0.5 shrink-0" />
-                      <span>{f}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
 
       {/* Contact */}
       <div className="text-center text-sm text-muted-foreground">
