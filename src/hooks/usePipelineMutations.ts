@@ -178,7 +178,21 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
     car_id?: string | null;
     customer_id?: string | null;
   }) => {
-    queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
+    // PIPE-Q1: optimistic spliceNewRow / mergeServerRow / snapshotAndRemove
+    // already patched the flat + paginated pipeline caches in place via
+    // prefix-match `setQueriesData` (covers every filter-suffix variant).
+    // Broadly invalidating `queryKeys.pipeline` here would refetch and
+    // overwrite that patch — wasted bandwidth + occasional flicker on
+    // slow networks. Mirrors CUST-MQ1 fix.
+    //
+    // What's NOT covered by the optimistic patch:
+    //   * `queryKeys.deal(id)` — useDealById cache (separate root); on
+    //     update we explicitly refresh it so the detail page re-pulls
+    //     joined relations (customer/car/assigned/sale) which the patch
+    //     doesn't touch.
+    //   * Cross-module activity logs and the customers prefix — kept
+    //     broad because no optimistic patch exists for those.
+    queryClient.invalidateQueries({ queryKey: queryKeys.deal(deal.id) });
     queryClient.invalidateQueries({ queryKey: queryKeys.customers });
     queryClient.invalidateQueries({ queryKey: queryKeys.dealActivityLog(deal.id) });
     if (deal.car_id) {
