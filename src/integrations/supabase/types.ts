@@ -2124,8 +2124,9 @@ export type Database = {
           file_name: string
           file_size: number | null
           file_type: string | null
-          file_url: string
+          file_url: string | null
           id: string
+          storage_path: string | null
           uploaded_by: string | null
         }
         Insert: {
@@ -2138,8 +2139,9 @@ export type Database = {
           file_name: string
           file_size?: number | null
           file_type?: string | null
-          file_url: string
+          file_url?: string | null
           id?: string
+          storage_path?: string | null
           uploaded_by?: string | null
         }
         Update: {
@@ -2152,8 +2154,9 @@ export type Database = {
           file_name?: string
           file_size?: number | null
           file_type?: string | null
-          file_url?: string
+          file_url?: string | null
           id?: string
+          storage_path?: string | null
           uploaded_by?: string | null
         }
         Relationships: [

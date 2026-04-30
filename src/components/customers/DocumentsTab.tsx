@@ -21,7 +21,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { type Contract, type ContractStatus, useContracts } from '@/hooks/useContracts';
-import { type CustomerDocument, useCustomerDocuments } from '@/hooks/useCustomerDocuments';
+import {
+  type CustomerDocument,
+  useCustomerDocumentSignedUrl,
+  useCustomerDocuments,
+} from '@/hooks/useCustomerDocuments';
 import { cn } from '@/lib/utils';
 
 interface DocumentsTabProps {
@@ -253,18 +257,25 @@ function UploadedDocumentEntry({
   onDelete: (id: string) => void;
 }) {
   const isImage = isImageFile(doc.file_type, doc.file_name);
+  // Bucket is private (CUST-D1) — fetch a short-lived signed URL keyed by
+  // storage_path. Cached ~50min under the 1h TTL so remounts (scroll, tab
+  // switch) don't re-hit Storage.
+  const { data: signedUrl } = useCustomerDocumentSignedUrl(doc);
+  const open = () => {
+    if (signedUrl) window.open(signedUrl, '_blank', 'noopener,noreferrer');
+  };
 
   return (
     <div
       className="bg-muted/30 rounded-md border border-border/60 p-3 hover:bg-muted/50 transition-colors group cursor-pointer"
-      onClick={() => window.open(doc.file_url, '_blank', 'noopener,noreferrer')}
+      onClick={open}
     >
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1 flex items-center gap-3">
           {/* Thumbnail preview for images, icon for others */}
-          {isImage ? (
+          {isImage && signedUrl ? (
             <img
-              src={doc.file_url}
+              src={signedUrl}
               alt={doc.file_name}
               className="h-10 w-10 rounded-md object-cover shrink-0 border border-border/50"
             />
@@ -298,7 +309,7 @@ function UploadedDocumentEntry({
             title="Descarcă"
             onClick={(e) => {
               e.stopPropagation();
-              window.open(doc.file_url, '_blank', 'noopener,noreferrer');
+              open();
             }}
           >
             <Download className="h-4 w-4" />
