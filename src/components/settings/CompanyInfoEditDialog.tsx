@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, CheckCircle2, Loader2, XCircle } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { Loader2, Save, X } from 'lucide-react';
+import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -29,7 +29,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useUpdateDealership } from '@/hooks/useDealershipSettings';
-import { checkCuiOnAnaf, validateCuiFormat } from '@/lib/efactura/validateCui';
 
 const ROMANIAN_COUNTIES = [
   'Alba',
@@ -209,11 +208,22 @@ export function CompanyInfoEditDialog({
             {section === 'banking' && <BankingFields form={form} />}
 
             <DialogFooter className="gap-2 sm:gap-0">
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-8"
+                onClick={() => onOpenChange(false)}
+              >
+                <X className="h-4 w-4 mr-2" />
                 Anulează
               </Button>
-              <Button type="submit" disabled={updateDealership.isPending}>
-                {updateDealership.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              <Button type="submit" size="sm" className="h-8" disabled={updateDealership.isPending}>
+                {updateDealership.isPending ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Save className="h-4 w-4 mr-2" />
+                )}
                 Salvează
               </Button>
             </DialogFooter>
@@ -255,32 +265,6 @@ function getDefaultValues(section: EditSection, dealership: DealershipInfo) {
 }
 
 function LegalFields({ form }: { form: any }) {
-  const [cuiCheckStatus, setCuiCheckStatus] = useState<'idle' | 'loading' | 'valid' | 'invalid'>(
-    'idle'
-  );
-
-  const handleCheckCui = useCallback(async () => {
-    const cuiValue = form.getValues('cui') || '';
-    if (!validateCuiFormat(cuiValue)) {
-      setCuiCheckStatus('invalid');
-      return;
-    }
-    setCuiCheckStatus('loading');
-    try {
-      const result = await checkCuiOnAnaf(cuiValue);
-      if (result.valid) {
-        setCuiCheckStatus('valid');
-        if (result.name) {
-          form.setValue('company_name', result.name, { shouldDirty: true });
-        }
-      } else {
-        setCuiCheckStatus('invalid');
-      }
-    } catch {
-      setCuiCheckStatus('invalid');
-    }
-  }, [form]);
-
   return (
     <>
       <FormField
@@ -290,7 +274,7 @@ function LegalFields({ form }: { form: any }) {
           <FormItem>
             <FormLabel>Denumire Firmă *</FormLabel>
             <FormControl>
-              <Input placeholder="S.C. Example S.R.L." {...field} />
+              <Input placeholder="S.C. Example S.R.L." className="h-8 text-sm" {...field} />
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -302,42 +286,9 @@ function LegalFields({ form }: { form: any }) {
         render={({ field }) => (
           <FormItem>
             <FormLabel>CUI *</FormLabel>
-            <div className="flex gap-2">
-              <FormControl>
-                <Input
-                  placeholder="RO12345678"
-                  {...field}
-                  onChange={(e) => {
-                    field.onChange(e);
-                    setCuiCheckStatus('idle');
-                  }}
-                />
-              </FormControl>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="shrink-0 gap-1.5 h-9"
-                disabled={cuiCheckStatus === 'loading' || !field.value}
-                onClick={handleCheckCui}
-              >
-                {cuiCheckStatus === 'loading' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                {cuiCheckStatus === 'valid' && (
-                  <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
-                )}
-                {cuiCheckStatus === 'invalid' && <XCircle className="h-3.5 w-3.5 text-red-600" />}
-                {cuiCheckStatus === 'idle' && <Check className="h-3.5 w-3.5" />}
-                Verifică
-              </Button>
-            </div>
-            {cuiCheckStatus === 'valid' && (
-              <p className="text-xs text-green-600 mt-1">
-                CUI valid - denumirea a fost actualizată automat.
-              </p>
-            )}
-            {cuiCheckStatus === 'invalid' && (
-              <p className="text-xs text-red-600 mt-1">CUI invalid sau inexistent în baza ANAF.</p>
-            )}
+            <FormControl>
+              <Input placeholder="RO12345678" className="h-8 text-sm" {...field} />
+            </FormControl>
             <FormMessage />
           </FormItem>
         )}
@@ -349,7 +300,12 @@ function LegalFields({ form }: { form: any }) {
           <FormItem>
             <FormLabel>Nr. Registrul Comerțului</FormLabel>
             <FormControl>
-              <Input placeholder="J40/1234/2020" {...field} value={field.value || ''} />
+              <Input
+                placeholder="J40/1234/2020"
+                className="h-8 text-sm"
+                {...field}
+                value={field.value || ''}
+              />
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -369,7 +325,12 @@ function ContactFields({ form }: { form: any }) {
           <FormItem>
             <FormLabel>Email *</FormLabel>
             <FormControl>
-              <Input type="email" placeholder="contact@firma.ro" {...field} />
+              <Input
+                type="email"
+                placeholder="contact@firma.ro"
+                className="h-8 text-sm"
+                {...field}
+              />
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -382,7 +343,12 @@ function ContactFields({ form }: { form: any }) {
           <FormItem>
             <FormLabel>Telefon</FormLabel>
             <FormControl>
-              <Input placeholder="+40 721 234 567" {...field} value={field.value || ''} />
+              <Input
+                placeholder="+40 721 234 567"
+                className="h-8 text-sm"
+                {...field}
+                value={field.value || ''}
+              />
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -402,7 +368,12 @@ function BankingFields({ form }: { form: any }) {
           <FormItem>
             <FormLabel>Cod Poștal</FormLabel>
             <FormControl>
-              <Input placeholder="500449" {...field} value={field.value || ''} />
+              <Input
+                placeholder="500449"
+                className="h-8 text-sm"
+                {...field}
+                value={field.value || ''}
+              />
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -417,6 +388,7 @@ function BankingFields({ form }: { form: any }) {
             <FormControl>
               <Input
                 placeholder="RO61 BTRL RONC RT0C Q716 1901"
+                className="h-8 text-sm"
                 {...field}
                 value={field.value || ''}
               />
@@ -432,7 +404,12 @@ function BankingFields({ form }: { form: any }) {
           <FormItem>
             <FormLabel>Nume Bancă</FormLabel>
             <FormControl>
-              <Input placeholder="Banca Transilvania" {...field} value={field.value || ''} />
+              <Input
+                placeholder="Banca Transilvania"
+                className="h-8 text-sm"
+                {...field}
+                value={field.value || ''}
+              />
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -445,7 +422,12 @@ function BankingFields({ form }: { form: any }) {
           <FormItem>
             <FormLabel>Sucursală</FormLabel>
             <FormControl>
-              <Input placeholder="Sucursala Brașov" {...field} value={field.value || ''} />
+              <Input
+                placeholder="Sucursala Brașov"
+                className="h-8 text-sm"
+                {...field}
+                value={field.value || ''}
+              />
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -465,7 +447,12 @@ function AddressFields({ form }: { form: any }) {
           <FormItem>
             <FormLabel>Stradă, Număr</FormLabel>
             <FormControl>
-              <Input placeholder="Str. Exemplu nr. 10" {...field} value={field.value || ''} />
+              <Input
+                placeholder="Str. Exemplu nr. 10"
+                className="h-8 text-sm"
+                {...field}
+                value={field.value || ''}
+              />
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -478,7 +465,12 @@ function AddressFields({ form }: { form: any }) {
           <FormItem>
             <FormLabel>Oraș</FormLabel>
             <FormControl>
-              <Input placeholder="București" {...field} value={field.value || ''} />
+              <Input
+                placeholder="București"
+                className="h-8 text-sm"
+                {...field}
+                value={field.value || ''}
+              />
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -492,7 +484,7 @@ function AddressFields({ form }: { form: any }) {
             <FormLabel>Județ</FormLabel>
             <Select onValueChange={field.onChange} value={field.value || ''}>
               <FormControl>
-                <SelectTrigger>
+                <SelectTrigger className="h-8 text-sm">
                   <SelectValue placeholder="Selectează județul" />
                 </SelectTrigger>
               </FormControl>
@@ -515,7 +507,7 @@ function AddressFields({ form }: { form: any }) {
           <FormItem>
             <FormLabel>Țară</FormLabel>
             <FormControl>
-              <Input {...field} value={field.value || 'Romania'} />
+              <Input className="h-8 text-sm" {...field} value={field.value || 'Romania'} />
             </FormControl>
             <FormMessage />
           </FormItem>
