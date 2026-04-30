@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import type { Factor } from '@supabase/supabase-js';
 import {
+  Activity,
   Clock,
   Key,
   LogIn,
@@ -10,8 +11,8 @@ import {
   ShieldOff,
   Smartphone,
 } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import type { Factor } from '@supabase/supabase-js';
 import { MfaEnrollDialog } from '@/components/auth/MfaEnrollDialog';
 import {
   AlertDialog,
@@ -37,6 +38,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useMfa } from '@/hooks/useMfa';
 import { useResetPassword } from '@/hooks/useProfile';
 import { useLoginHistory, useSessions } from '@/hooks/useSecurityData';
@@ -64,10 +66,8 @@ function useIpGeo(ips: string[]) {
 
       await Promise.allSettled(
         uniqueIps.map(async (ip) => {
-          // Skip private/local IPs
           if (ip.startsWith('127.') || ip.startsWith('10.') || ip === 'unknown') return;
 
-          // Check cache
           if (geoCache.has(ip)) {
             const cached = geoCache.get(ip);
             if (cached) results.set(ip, cached);
@@ -171,7 +171,6 @@ function SecuritySection() {
     if (!factor || unenrollCode.length !== 6) return;
     setUnenrollError('');
 
-    // First promote session to AAL2 (required by Supabase to unenroll)
     const { error: verifyError } = await challengeAndVerify(factor.id, unenrollCode);
     if (verifyError) {
       setUnenrollError('Cod incorect. Verifică și încearcă din nou.');
@@ -179,7 +178,6 @@ function SecuritySection() {
       return;
     }
 
-    // Now unenroll with AAL2 session
     const { error } = await unenroll(factor.id);
     if (error) {
       toast.error(error.message || 'Eroare la dezactivarea 2FA');
@@ -218,7 +216,13 @@ function SecuritySection() {
           <p className="text-sm text-muted-foreground mb-4">
             Vei primi un email cu un link pentru resetarea parolei.
           </p>
-          <Button variant="outline" onClick={resetPassword} disabled={isResettingPassword}>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8"
+            onClick={resetPassword}
+            disabled={isResettingPassword}
+          >
             <Key className="h-4 w-4 mr-1.5" />
             {isResettingPassword ? 'Se trimite...' : 'Trimite link de resetare'}
           </Button>
@@ -257,6 +261,8 @@ function SecuritySection() {
                 <>
                   <Button
                     variant="outline"
+                    size="sm"
+                    className="h-8"
                     disabled={mfaLoading}
                     onClick={() => {
                       setUnenrollOpen(true);
@@ -298,9 +304,10 @@ function SecuritySection() {
                       <DialogFooter>
                         <Button
                           variant="destructive"
+                          size="sm"
+                          className="h-8 w-full"
                           onClick={handleUnenroll}
                           disabled={unenrollCode.length !== 6 || mfaLoading}
-                          className="w-full"
                         >
                           Confirmă dezactivarea
                         </Button>
@@ -309,7 +316,12 @@ function SecuritySection() {
                   </Dialog>
                 </>
               ) : (
-                <Button variant="outline" onClick={() => setEnrollOpen(true)}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8"
+                  onClick={() => setEnrollOpen(true)}
+                >
                   <Smartphone className="h-4 w-4 mr-1.5" />
                   Activează 2FA
                 </Button>
@@ -321,129 +333,135 @@ function SecuritySection() {
 
       <MfaEnrollDialog open={enrollOpen} onOpenChange={setEnrollOpen} onSuccess={fetchFactors} />
 
-      {/* Active Sessions */}
+      {/* Account Activity (sessions + login history) */}
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
-            <Monitor className="h-5 w-5" />
-            Sesiuni active
+            <Activity className="h-5 w-5" />
+            Activitate cont
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {sessionsLoading ? (
-            <div className="space-y-3">
-              {[1, 2].map((i) => (
-                <Skeleton key={i} className="h-14 w-full" />
-              ))}
-            </div>
-          ) : sessionsError ? (
-            <p className="text-sm text-destructive py-4">Eroare la încărcarea sesiunilor.</p>
-          ) : !sessions?.length ? (
-            <p className="text-sm text-muted-foreground py-4">Nicio sesiune activă.</p>
-          ) : (
-            <div className="divide-y max-h-[340px] overflow-y-auto">
-              {sessions.map((session) => {
-                const { device, browser } = parseUserAgent(session.user_agent);
-                const isCurrent = session.is_current;
-                return (
-                  <div
-                    key={session.session_id}
-                    className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
-                  >
-                    <Monitor className="h-5 w-5 text-muted-foreground shrink-0" />
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium">
-                          {browser} — {device}
-                        </span>
-                        {isCurrent && (
-                          <Badge variant="outline" className="text-xs">
-                            Sesiunea curentă
-                          </Badge>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
-                        {session.ip && (
-                          <>
-                            <span>{session.ip}</span>
-                            {ipGeo.get(session.ip) && (
+          <Tabs defaultValue="sessions" className="space-y-4">
+            <TabsList className="grid w-full grid-cols-2 sm:w-auto sm:inline-flex">
+              <TabsTrigger value="sessions" className="gap-1.5">
+                <Monitor className="h-3.5 w-3.5" />
+                Sesiuni active
+              </TabsTrigger>
+              <TabsTrigger value="history" className="gap-1.5">
+                <Clock className="h-3.5 w-3.5" />
+                Istoric autentificări
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="sessions" className="m-0">
+              {sessionsLoading ? (
+                <div className="space-y-3">
+                  {[1, 2].map((i) => (
+                    <Skeleton key={i} className="h-14 w-full" />
+                  ))}
+                </div>
+              ) : sessionsError ? (
+                <p className="text-sm text-destructive py-4">Eroare la încărcarea sesiunilor.</p>
+              ) : !sessions?.length ? (
+                <p className="text-sm text-muted-foreground py-4">Nicio sesiune activă.</p>
+              ) : (
+                <div className="divide-y max-h-[340px] overflow-y-auto">
+                  {sessions.map((session) => {
+                    const { device, browser } = parseUserAgent(session.user_agent);
+                    const isCurrent = session.is_current;
+                    return (
+                      <div
+                        key={session.session_id}
+                        className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
+                      >
+                        <Monitor className="h-5 w-5 text-muted-foreground shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-medium">
+                              {browser} — {device}
+                            </span>
+                            {isCurrent && (
+                              <Badge variant="outline" className="text-xs">
+                                Sesiunea curentă
+                              </Badge>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
+                            {session.ip && (
                               <>
-                                <span>·</span>
-                                <span>
-                                  {[ipGeo.get(session.ip)!.city, ipGeo.get(session.ip)!.country]
-                                    .filter(Boolean)
-                                    .join(', ')}
-                                </span>
+                                <span>{session.ip}</span>
+                                {ipGeo.get(session.ip) && (
+                                  <>
+                                    <span>·</span>
+                                    <span>
+                                      {[ipGeo.get(session.ip)!.city, ipGeo.get(session.ip)!.country]
+                                        .filter(Boolean)
+                                        .join(', ')}
+                                    </span>
+                                  </>
+                                )}
                               </>
                             )}
-                          </>
-                        )}
-                        <span>·</span>
-                        <span>{safeFormatDate(session.updated_at, 'dd MMM yyyy, HH:mm')}</span>
-                        {session.aal === 'aal2' && (
-                          <>
                             <span>·</span>
-                            <span className="text-emerald-600 dark:text-emerald-400">2FA</span>
-                          </>
-                        )}
+                            <span>{safeFormatDate(session.updated_at, 'dd MMM yyyy, HH:mm')}</span>
+                            {session.aal === 'aal2' && (
+                              <>
+                                <span>·</span>
+                                <span className="text-emerald-600 dark:text-emerald-400">2FA</span>
+                              </>
+                            )}
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                    );
+                  })}
+                </div>
+              )}
+            </TabsContent>
 
-      {/* Login History */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Clock className="h-5 w-5" />
-            Istoric autentificări
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {historyLoading ? (
-            <div className="space-y-3">
-              {[1, 2, 3].map((i) => (
-                <Skeleton key={i} className="h-10 w-full" />
-              ))}
-            </div>
-          ) : historyError ? (
-            <p className="text-sm text-destructive py-4">Eroare la încărcarea istoricului.</p>
-          ) : !loginHistory?.length ? (
-            <p className="text-sm text-muted-foreground py-4">Niciun eveniment înregistrat.</p>
-          ) : (
-            <div className="divide-y">
-              {loginHistory.slice(0, 15).map((entry) => {
-                const { label, icon: Icon } = actionLabel(entry.action);
-                return (
-                  <div
-                    key={entry.id}
-                    className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0"
-                  >
-                    <Icon className="h-4 w-4 text-muted-foreground shrink-0" />
-                    <div className="flex-1 min-w-0">
-                      <span className="text-sm">{label}</span>
-                      {entry.provider && (
-                        <span className="text-xs text-muted-foreground ml-1.5">
-                          ({entry.provider})
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-xs text-muted-foreground text-right shrink-0">
-                      <div>{safeFormatDate(entry.created_at, 'dd MMM yyyy, HH:mm')}</div>
-                      {entry.ip_address && (
-                        <div className="text-muted-foreground/60">{entry.ip_address}</div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+            <TabsContent value="history" className="m-0">
+              {historyLoading ? (
+                <div className="space-y-3">
+                  {[1, 2, 3].map((i) => (
+                    <Skeleton key={i} className="h-10 w-full" />
+                  ))}
+                </div>
+              ) : historyError ? (
+                <p className="text-sm text-destructive py-4">Eroare la încărcarea istoricului.</p>
+              ) : !loginHistory?.length ? (
+                <p className="text-sm text-muted-foreground py-4">Niciun eveniment înregistrat.</p>
+              ) : (
+                <div className="divide-y">
+                  {loginHistory.slice(0, 15).map((entry) => {
+                    const { label, icon: Icon } = actionLabel(entry.action);
+                    return (
+                      <div
+                        key={entry.id}
+                        className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0"
+                      >
+                        <Icon className="h-4 w-4 text-muted-foreground shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <span className="text-sm">{label}</span>
+                          {entry.provider && (
+                            <span className="text-xs text-muted-foreground ml-1.5">
+                              ({entry.provider})
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-xs text-muted-foreground text-right shrink-0">
+                          <div>{safeFormatDate(entry.created_at, 'dd MMM yyyy, HH:mm')}</div>
+                          {entry.ip_address && (
+                            <div className="text-muted-foreground/60">{entry.ip_address}</div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </TabsContent>
+          </Tabs>
         </CardContent>
       </Card>
 
@@ -461,7 +479,7 @@ function SecuritySection() {
           </p>
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button variant="destructive" disabled={mfaLoading}>
+              <Button variant="destructive" size="sm" className="h-8" disabled={mfaLoading}>
                 <LogOut className="h-4 w-4 mr-1.5" />
                 Deconectare de pe toate dispozitivele
               </Button>
@@ -475,8 +493,8 @@ function SecuritySection() {
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>Anulează</AlertDialogCancel>
-                <AlertDialogAction onClick={handleSignOutGlobal}>
+                <AlertDialogCancel className="h-8">Anulează</AlertDialogCancel>
+                <AlertDialogAction className="h-8" onClick={handleSignOutGlobal}>
                   Deconectează toate
                 </AlertDialogAction>
               </AlertDialogFooter>
