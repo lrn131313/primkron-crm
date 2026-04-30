@@ -27,11 +27,11 @@ import { safeFormatDate } from '@/lib/utils';
 function planTagline(planCode: string | null): string {
   switch (planCode) {
     case 'basic':
-      return 'Funcționalitățile esențiale pentru un dealership.';
+      return 'Funcționalitățile esențiale pentru un dealership — €49 + TVA / lună.';
     case 'premium':
-      return 'Toate funcționalitățile + automatizări și e-Factura.';
+      return 'Test drive, documente, taskuri și mesaje — €79 + TVA / lună.';
     case 'enterprise':
-      return 'Pachet complet + manager dedicat și SLA garantat.';
+      return 'Service, e-Factura ANAF și utilizatori nelimitați — €99 + TVA / lună.';
     case 'saas_admin':
       return 'Acces administrativ complet.';
     default:
