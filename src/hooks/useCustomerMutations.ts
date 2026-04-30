@@ -41,14 +41,22 @@ export const useCustomerMutations = (dealershipId: string | undefined) => {
     },
     onSuccess: (data) => {
       if (!data) {
+        // No row returned (rare INSERT edge case) — fall back to a full
+        // refetch since we have no optimistic patch to lean on.
         queryClient.invalidateQueries({ queryKey: queryKeys.customers });
         return;
       }
       spliceNewRow<Customer>(queryClient, { flatKey, paginatedKey, row: data as Customer });
-      // Broaden invalidation to the full customer prefix so search
-      // (`['customers', 'search', ...]`) and by-id
-      // (`['customers', 'by-id', ...]`) caches are refreshed too.
-      queryClient.invalidateQueries({ queryKey: queryKeys.customers });
+      // CUST-MQ1: invalidate ONLY the sub-caches the optimistic splice
+      // doesn't touch — search and by-id. The flat/paginated caches were
+      // just patched in-place by `spliceNewRow`; broadening the invalidate
+      // to the whole `queryKeys.customers` prefix would refetch and
+      // overwrite that patch (wasted bandwidth + occasional flicker on
+      // slow networks). `setQueriesData({queryKey: flatKey})` is a
+      // prefix match, so every filter-suffix view of the flat list got
+      // the row regardless of its `filters` argument.
+      queryClient.invalidateQueries({ queryKey: [...queryKeys.customers, 'search'] });
+      queryClient.invalidateQueries({ queryKey: [...queryKeys.customers, 'by-id'] });
     },
     onError: (error) => {
       toast.error(error.message || 'Nu s-a putut adăuga clientul.');
@@ -114,7 +122,17 @@ export const useCustomerMutations = (dealershipId: string | undefined) => {
           row: data as Partial<Customer>,
         });
       }
-      queryClient.invalidateQueries({ queryKey: queryKeys.customers });
+      // CUST-MQ1: optimistic merge already updated flat/paginated rows
+      // in place (prefix-matched across every filter view). Only
+      // search + by-id need a refetch. Cross-module relations
+      // (pipeline / contracts / car reservations) keep their broad
+      // invalidate — those don't have an optimistic patch here.
+      if (data) {
+        queryClient.invalidateQueries({ queryKey: [...queryKeys.customers, 'search'] });
+        queryClient.invalidateQueries({ queryKey: [...queryKeys.customers, 'by-id'] });
+      } else {
+        queryClient.invalidateQueries({ queryKey: queryKeys.customers });
+      }
       queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
       queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
       queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
