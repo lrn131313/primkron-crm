@@ -59,6 +59,17 @@ export const useCustomerMutations = (dealershipId: string | undefined) => {
     mutationFn: async ({ id, ...updates }: CustomerUpdate & { id: string }) => {
       if (!dealershipId) throw new Error('Dealership invalid');
 
+      // CUST-M1: customers cannot be transferred between dealerships. Loud-fail
+      // at the source if a payload tries to mutate immutable identity/tenancy
+      // fields, so future bugs surface here instead of silently propagating to
+      // the DB (where RLS WITH CHECK + a BEFORE UPDATE trigger would block it
+      // anyway, but the error message would be opaque).
+      for (const field of ['dealership_id', 'id', 'added_by', 'created_at'] as const) {
+        if (field in updates) {
+          throw new Error(`Câmp imutabil pe customers: "${field}"`);
+        }
+      }
+
       const { data, error } = await supabase
         .from('customers')
         .update(updates)
