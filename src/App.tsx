@@ -46,23 +46,16 @@ const DealFormPage = lazy(() => import('./pages/pipeline/DealFormPage'));
 const PipelineIndex = lazy(() => import('./pages/pipeline/PipelineIndex'));
 const ReportsIndex = lazy(() => import('./pages/reports/ReportsIndex'));
 const SettingsLayout = lazy(() => import('./pages/settings/SettingsLayout'));
+const CompanyEditPage = lazy(() => import('./pages/settings/CompanyEditPage'));
 const ProfileSection = lazy(() => import('./pages/settings/sections/ProfileSection'));
-const PreferencesSection = lazy(() => import('./pages/settings/sections/PreferencesSection'));
-const NotificationsSection = lazy(() => import('./pages/settings/sections/NotificationsSection'));
 const SecuritySection = lazy(() => import('./pages/settings/sections/SecuritySection'));
 const CompanySection = lazy(() => import('./pages/settings/sections/CompanySection'));
 const TeamSection = lazy(() => import('./pages/settings/sections/TeamSection'));
-const BranchesSection = lazy(() => import('./pages/settings/sections/BranchesSection'));
-const SeriesSection = lazy(() => import('./pages/settings/sections/SeriesSection'));
+const DocumentsSection = lazy(() => import('./pages/settings/sections/DocumentsSection'));
+const IntegrationsSection = lazy(() => import('./pages/settings/sections/IntegrationsSection'));
 const AutomationsSection = lazy(() => import('./pages/settings/sections/AutomationsSection'));
-const EfacturaSection = lazy(() => import('./pages/settings/sections/EfacturaSection'));
 const PlanSection = lazy(() => import('./pages/settings/sections/PlanSection'));
-const BillingSection = lazy(() => import('./pages/settings/sections/BillingSection'));
 const ReferralSection = lazy(() => import('./pages/settings/sections/ReferralSection'));
-const SecurityOrgSection = lazy(() => import('./pages/settings/sections/SecurityOrgSection'));
-const ObjectivesSection = lazy(() => import('./pages/settings/sections/ObjectivesSection'));
-const PipelineSection = lazy(() => import('./pages/settings/sections/PipelineSection'));
-const SharedLinksSection = lazy(() => import('./pages/settings/sections/SharedLinksSection'));
 const PricingPage = lazy(() => import('./pages/pricing/PricingPage'));
 const TaskDetailPage = lazy(() => import('./pages/tasks/TaskDetailPage'));
 const TaskFormPage = lazy(() => import('./pages/tasks/TaskFormPage'));
@@ -236,10 +229,7 @@ const App = () => (
                           path="/documente/generator"
                           element={<Navigate to="/documente/nou" replace />}
                         />
-                        <Route
-                          path="/documente/:id/editare"
-                          element={<DocumentEditPage />}
-                        />
+                        <Route path="/documente/:id/editare" element={<DocumentEditPage />} />
                         <Route
                           path="/documente/:id"
                           element={
@@ -293,30 +283,59 @@ const App = () => (
                         <Route path="/calendar" element={<CalendarTestIndex />} />
                         <Route path="/mesaje" element={<MessagesPage />} />
 
-                        {/* Settings — unified with sidebar navigation */}
+                        {/* Settings — flat 9-tab structure (Claude.ai style) */}
                         <Route path="/setari" element={<SettingsLayout />}>
                           <Route index element={<Navigate to="/setari/profil" replace />} />
                           <Route path="profil" element={<ProfileSection />} />
-                          <Route path="preferinte" element={<PreferencesSection />} />
-                          <Route path="notificari" element={<NotificationsSection />} />
-                          <Route path="securitate" element={<SecuritySection />} />
+                          <Route path="cont" element={<SecuritySection />} />
                           <Route path="firma" element={<CompanySection />} />
                           <Route path="echipa" element={<TeamSection />} />
-                          <Route path="puncte-de-lucru" element={<BranchesSection />} />
-                          <Route path="serii" element={<SeriesSection />} />
+                          <Route path="documente" element={<DocumentsSection />} />
+                          <Route path="integrari" element={<IntegrationsSection />} />
                           <Route path="automatizari" element={<AutomationsSection />} />
-                          <Route path="efactura" element={<EfacturaSection />} />
                           <Route path="plan" element={<PlanSection />} />
-                          <Route path="facturare" element={<BillingSection />} />
                           <Route path="recomanda" element={<ReferralSection />} />
-                          <Route path="securitate-org" element={<SecurityOrgSection />} />
-                          <Route path="obiective" element={<ObjectivesSection />} />
-                          <Route path="pipeline" element={<PipelineSection />} />
-                          <Route path="linkuri-partajate" element={<SharedLinksSection />} />
+
+                          {/* Redirects from the old 16-tab structure */}
+                          <Route
+                            path="notificari"
+                            element={<Navigate to="/setari/profil" replace />}
+                          />
+                          <Route
+                            path="securitate"
+                            element={<Navigate to="/setari/cont" replace />}
+                          />
+                          <Route
+                            path="puncte-de-lucru"
+                            element={<Navigate to="/setari/echipa" replace />}
+                          />
+                          <Route
+                            path="serii"
+                            element={<Navigate to="/setari/documente" replace />}
+                          />
+                          <Route
+                            path="efactura"
+                            element={<Navigate to="/setari/integrari" replace />}
+                          />
+                          <Route
+                            path="facturare"
+                            element={<Navigate to="/setari/plan" replace />}
+                          />
+                          <Route
+                            path="securitate-org"
+                            element={<Navigate to="/setari/firma" replace />}
+                          />
+                          <Route
+                            path="linkuri-partajate"
+                            element={<Navigate to="/setari/automatizari" replace />}
+                          />
                         </Route>
 
                         {/* Pricing — separate full page */}
                         <Route path="/planuri" element={<PricingPage />} />
+
+                        {/* Settings sub-pages outside SettingsLayout (full-screen forms) */}
+                        <Route path="/setari/firma/editeaza" element={<CompanyEditPage />} />
 
                         {/* Backward-compatible redirects */}
                         <Route path="/profil" element={<Navigate to="/setari/profil" replace />} />

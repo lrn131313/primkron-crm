@@ -1,3 +1,4 @@
+import { BranchesTab } from '@/components/settings/BranchesTab';
 import { TeamTab } from '@/components/settings/TeamTab';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
@@ -9,7 +10,7 @@ const TeamSection = () => {
   const totalSeats = 3; // placeholder until Stripe
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base">Locuri</CardTitle>
@@ -25,6 +26,7 @@ const TeamSection = () => {
         </CardContent>
       </Card>
       <TeamTab />
+      <BranchesTab />
     </div>
   );
 };

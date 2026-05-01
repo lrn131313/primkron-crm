@@ -1,17 +1,17 @@
-import { useCallback, useEffect, useState } from 'react';
+import type { Factor } from '@supabase/supabase-js';
+import { useQueryClient } from '@tanstack/react-query';
 import {
-  Clock,
+  AlertTriangle,
   Key,
-  LogIn,
   LogOut,
   Monitor,
-  Shield,
   ShieldCheck,
   ShieldOff,
   Smartphone,
+  Trash2,
 } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import type { Factor } from '@supabase/supabase-js';
 import { MfaEnrollDialog } from '@/components/auth/MfaEnrollDialog';
 import {
   AlertDialog,
@@ -37,9 +37,12 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useAuth } from '@/hooks/useAuth';
 import { useMfa } from '@/hooks/useMfa';
 import { useResetPassword } from '@/hooks/useProfile';
-import { useLoginHistory, useSessions } from '@/hooks/useSecurityData';
+import { useSessions } from '@/hooks/useSecurityData';
+import { supabase } from '@/integrations/supabase/client';
+import { queryKeys } from '@/lib/queryKeys';
 import { safeFormatDate } from '@/lib/utils';
 
 interface GeoInfo {
@@ -64,10 +67,8 @@ function useIpGeo(ips: string[]) {
 
       await Promise.allSettled(
         uniqueIps.map(async (ip) => {
-          // Skip private/local IPs
           if (ip.startsWith('127.') || ip.startsWith('10.') || ip === 'unknown') return;
 
-          // Check cache
           if (geoCache.has(ip)) {
             const cached = geoCache.get(ip);
             if (cached) results.set(ip, cached);
@@ -114,20 +115,9 @@ function parseUserAgent(ua: string | null): { device: string; browser: string } 
   return { device, browser };
 }
 
-function actionLabel(action: string): { label: string; icon: typeof LogIn } {
-  switch (action) {
-    case 'login':
-      return { label: 'Autentificare', icon: LogIn };
-    case 'logout':
-      return { label: 'Deconectare', icon: LogOut };
-    case 'user_signedup':
-      return { label: 'Înregistrare', icon: Shield };
-    default:
-      return { label: action, icon: Clock };
-  }
-}
-
 function SecuritySection() {
+  const { role } = useAuth();
+  const queryClient = useQueryClient();
   const { resetPassword, isLoading: isResettingPassword } = useResetPassword();
   const {
     listFactors,
@@ -137,7 +127,12 @@ function SecuritySection() {
     isLoading: mfaLoading,
   } = useMfa();
   const { data: sessions, isLoading: sessionsLoading, error: sessionsError } = useSessions();
-  const { data: loginHistory, isLoading: historyLoading, error: historyError } = useLoginHistory();
+
+  const [revokingSessionId, setRevokingSessionId] = useState<string | null>(null);
+  const [deleteAccountConfirm, setDeleteAccountConfirm] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
+
+  const isOwner = role === 'owner';
 
   const sessionIps = (sessions || []).map((s) => s.ip).filter(Boolean) as string[];
   const ipGeo = useIpGeo(sessionIps);
@@ -171,7 +166,6 @@ function SecuritySection() {
     if (!factor || unenrollCode.length !== 6) return;
     setUnenrollError('');
 
-    // First promote session to AAL2 (required by Supabase to unenroll)
     const { error: verifyError } = await challengeAndVerify(factor.id, unenrollCode);
     if (verifyError) {
       setUnenrollError('Cod incorect. Verifică și încearcă din nou.');
@@ -179,7 +173,6 @@ function SecuritySection() {
       return;
     }
 
-    // Now unenroll with AAL2 session
     const { error } = await unenroll(factor.id);
     if (error) {
       toast.error(error.message || 'Eroare la dezactivarea 2FA');
@@ -202,6 +195,34 @@ function SecuritySection() {
     window.location.href = '/';
   };
 
+  const handleRevokeSession = async (sessionId: string) => {
+    setRevokingSessionId(sessionId);
+    // SECURITY DEFINER RPC `revoke_my_session` validates ownership server-side.
+    const { error } = await supabase.rpc('revoke_my_session', {
+      target_session_id: sessionId,
+    });
+    setRevokingSessionId(null);
+    if (error) {
+      toast.error(error.message || 'Nu s-a putut termina sesiunea');
+      return;
+    }
+    toast.success('Sesiune terminată');
+    queryClient.invalidateQueries({ queryKey: queryKeys.mySessions });
+  };
+
+  const handleDeleteAccount = async () => {
+    setDeletingAccount(true);
+    const { error } = await supabase.rpc('delete_my_dealership');
+    if (error) {
+      setDeletingAccount(false);
+      toast.error(error.message || 'Nu s-a putut șterge contul');
+      return;
+    }
+    // RPC succeeded → cascade deletes everything. Sign out + redirect.
+    await supabase.auth.signOut({ scope: 'global' });
+    window.location.href = '/';
+  };
+
   const hasMfa = factors.length > 0;
 
   return (
@@ -218,7 +239,13 @@ function SecuritySection() {
           <p className="text-sm text-muted-foreground mb-4">
             Vei primi un email cu un link pentru resetarea parolei.
           </p>
-          <Button variant="outline" onClick={resetPassword} disabled={isResettingPassword}>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8"
+            onClick={resetPassword}
+            disabled={isResettingPassword}
+          >
             <Key className="h-4 w-4 mr-1.5" />
             {isResettingPassword ? 'Se trimite...' : 'Trimite link de resetare'}
           </Button>
@@ -257,6 +284,8 @@ function SecuritySection() {
                 <>
                   <Button
                     variant="outline"
+                    size="sm"
+                    className="h-8"
                     disabled={mfaLoading}
                     onClick={() => {
                       setUnenrollOpen(true);
@@ -298,9 +327,10 @@ function SecuritySection() {
                       <DialogFooter>
                         <Button
                           variant="destructive"
+                          size="sm"
+                          className="h-8 w-full"
                           onClick={handleUnenroll}
                           disabled={unenrollCode.length !== 6 || mfaLoading}
-                          className="w-full"
                         >
                           Confirmă dezactivarea
                         </Button>
@@ -309,7 +339,12 @@ function SecuritySection() {
                   </Dialog>
                 </>
               ) : (
-                <Button variant="outline" onClick={() => setEnrollOpen(true)}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8"
+                  onClick={() => setEnrollOpen(true)}
+                >
                   <Smartphone className="h-4 w-4 mr-1.5" />
                   Activează 2FA
                 </Button>
@@ -321,7 +356,7 @@ function SecuritySection() {
 
       <MfaEnrollDialog open={enrollOpen} onOpenChange={setEnrollOpen} onSuccess={fetchFactors} />
 
-      {/* Active Sessions */}
+      {/* Sesiuni active — single list, replaces the previous Sesiuni / Istoric tab pair */}
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
@@ -388,6 +423,17 @@ function SecuritySection() {
                         )}
                       </div>
                     </div>
+                    {!isCurrent && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 text-destructive hover:text-destructive"
+                        disabled={revokingSessionId === session.session_id}
+                        onClick={() => handleRevokeSession(session.session_id)}
+                      >
+                        {revokingSessionId === session.session_id ? '...' : 'Terminate'}
+                      </Button>
+                    )}
                   </div>
                 );
               })}
@@ -396,56 +442,77 @@ function SecuritySection() {
         </CardContent>
       </Card>
 
-      {/* Login History */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Clock className="h-5 w-5" />
-            Istoric autentificări
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {historyLoading ? (
-            <div className="space-y-3">
-              {[1, 2, 3].map((i) => (
-                <Skeleton key={i} className="h-10 w-full" />
-              ))}
+      {/* Delete dealership — owner only. Cascades through every child table. */}
+      {isOwner && (
+        <Card className="border-destructive/30">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base flex items-center gap-2 text-destructive">
+              <Trash2 className="h-5 w-5" />
+              Șterge contul
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2.5">
+              <AlertTriangle className="h-4 w-4 text-destructive shrink-0 mt-0.5" />
+              <p className="text-sm text-destructive">
+                Această acțiune este <strong>ireversibilă</strong>. Va șterge dealership-ul complet
+                — toate datele (clienți, mașini, deal-uri, documente, facturi, sarcini), toți
+                membrii echipei și toate fișierele încărcate. Abonamentul Stripe trebuie anulat
+                separat din Plan & Facturare.
+              </p>
             </div>
-          ) : historyError ? (
-            <p className="text-sm text-destructive py-4">Eroare la încărcarea istoricului.</p>
-          ) : !loginHistory?.length ? (
-            <p className="text-sm text-muted-foreground py-4">Niciun eveniment înregistrat.</p>
-          ) : (
-            <div className="divide-y">
-              {loginHistory.slice(0, 15).map((entry) => {
-                const { label, icon: Icon } = actionLabel(entry.action);
-                return (
-                  <div
-                    key={entry.id}
-                    className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0"
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive" size="sm" className="h-8" disabled={deletingAccount}>
+                  <Trash2 className="h-4 w-4 mr-1.5" />
+                  Șterge contul și toate datele
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle className="text-destructive">
+                    Confirmare ștergere definitivă
+                  </AlertDialogTitle>
+                  <AlertDialogDescription asChild>
+                    <div className="space-y-3 text-sm">
+                      <p>Toate datele dealership-ului vor fi șterse permanent, inclusiv:</p>
+                      <ul className="list-disc list-inside text-xs space-y-0.5 pl-2">
+                        <li>Toți clienții, mașinile, deal-urile și sarcinile</li>
+                        <li>Toate documentele și facturile generate</li>
+                        <li>Toți membrii echipei (conturile lor vor fi șterse)</li>
+                        <li>Toate fișierele încărcate (avatar-uri, contracte, atașamente)</li>
+                        <li>Setările companiei, integrările ANAF și automatizările</li>
+                      </ul>
+                      <p>
+                        Pentru a confirma, scrie <strong className="font-mono">ȘTERGE</strong> mai
+                        jos:
+                      </p>
+                      <Input
+                        value={deleteAccountConfirm}
+                        onChange={(e) => setDeleteAccountConfirm(e.target.value)}
+                        placeholder="ȘTERGE"
+                        className="h-8"
+                      />
+                    </div>
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel className="h-8" onClick={() => setDeleteAccountConfirm('')}>
+                    Renunță
+                  </AlertDialogCancel>
+                  <AlertDialogAction
+                    className="h-8 bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    disabled={deleteAccountConfirm !== 'ȘTERGE' || deletingAccount}
+                    onClick={handleDeleteAccount}
                   >
-                    <Icon className="h-4 w-4 text-muted-foreground shrink-0" />
-                    <div className="flex-1 min-w-0">
-                      <span className="text-sm">{label}</span>
-                      {entry.provider && (
-                        <span className="text-xs text-muted-foreground ml-1.5">
-                          ({entry.provider})
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-xs text-muted-foreground text-right shrink-0">
-                      <div>{safeFormatDate(entry.created_at, 'dd MMM yyyy, HH:mm')}</div>
-                      {entry.ip_address && (
-                        <div className="text-muted-foreground/60">{entry.ip_address}</div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                    {deletingAccount ? 'Se șterge...' : 'Da, șterge definitiv'}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Logout all devices */}
       <Card>
@@ -461,7 +528,7 @@ function SecuritySection() {
           </p>
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button variant="destructive" disabled={mfaLoading}>
+              <Button variant="destructive" size="sm" className="h-8" disabled={mfaLoading}>
                 <LogOut className="h-4 w-4 mr-1.5" />
                 Deconectare de pe toate dispozitivele
               </Button>
@@ -475,8 +542,8 @@ function SecuritySection() {
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>Anulează</AlertDialogCancel>
-                <AlertDialogAction onClick={handleSignOutGlobal}>
+                <AlertDialogCancel className="h-8">Anulează</AlertDialogCancel>
+                <AlertDialogAction className="h-8" onClick={handleSignOutGlobal}>
                   Deconectează toate
                 </AlertDialogAction>
               </AlertDialogFooter>

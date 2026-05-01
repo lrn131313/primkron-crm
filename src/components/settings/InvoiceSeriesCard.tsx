@@ -74,7 +74,13 @@ function InlineEditCell({
       onChange={(e) => setLocalValue(e.target.value)}
       onBlur={handleBlur}
       disabled={disabled}
-      className={field === 'prefix' ? 'w-24 font-mono' : field === 'declared_at' ? 'w-36' : 'w-44'}
+      className={
+        field === 'prefix'
+          ? 'w-24 h-8 text-sm font-mono'
+          : field === 'declared_at'
+            ? 'w-36 h-8 text-sm'
+            : 'w-44 h-8 text-sm'
+      }
       max={type === 'date' ? today : undefined}
       maxLength={field === 'prefix' ? 10 : undefined}
     />
@@ -92,7 +98,7 @@ function SeriesActions({ series }: { series: InvoiceSeries }) {
       {series.is_active ? (
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button variant="ghost" size="sm" className="text-muted-foreground">
+            <Button variant="ghost" size="sm" className="h-8 text-muted-foreground">
               <PauseCircle className="h-4 w-4 mr-1" />
               Dezactivează
             </Button>
@@ -106,8 +112,9 @@ function SeriesActions({ series }: { series: InvoiceSeries }) {
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Anulează</AlertDialogCancel>
+              <AlertDialogCancel className="h-8">Anulează</AlertDialogCancel>
               <AlertDialogAction
+                className="h-8"
                 onClick={() => toggleSeries.mutate({ id: series.id, is_active: false })}
               >
                 {toggleSeries.isPending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
@@ -120,7 +127,7 @@ function SeriesActions({ series }: { series: InvoiceSeries }) {
         <Button
           variant="ghost"
           size="sm"
-          className="text-muted-foreground"
+          className="h-8 text-muted-foreground"
           onClick={() => toggleSeries.mutate({ id: series.id, is_active: true })}
           disabled={toggleSeries.isPending}
         >
@@ -144,9 +151,9 @@ function SeriesActions({ series }: { series: InvoiceSeries }) {
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Anulează</AlertDialogCancel>
+              <AlertDialogCancel className="h-8">Anulează</AlertDialogCancel>
               <AlertDialogAction
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                className="h-8 bg-destructive text-destructive-foreground hover:bg-destructive/90"
                 onClick={() => deleteSeries.mutate(series.id)}
               >
                 {deleteSeries.isPending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
@@ -178,23 +185,18 @@ export function InvoiceSeriesCard() {
 
   return (
     <Card>
-      <CardHeader className="shrink-0 pb-3">
-        <div className="flex items-center justify-between">
-          <div className="space-y-1">
-            <CardTitle className="text-base flex items-center gap-2">
-              <ReceiptText className="h-5 w-5" />
-              Serii Facturi Fiscale
-            </CardTitle>
-            <CardDescription>
-              Serii declarate la ANAF pentru numerotarea facturilor fiscale. Numerotarea este
-              secvențială și fără goluri.
-            </CardDescription>
-          </div>
+      <CardContent className="p-5">
+        <div className="flex items-center justify-between mb-4 h-8">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
+            <ReceiptText className="h-4 w-4 text-primary" />
+            Serii Facturi Fiscale
+          </h3>
           <AddInvoiceSeriesDialog />
         </div>
-      </CardHeader>
-
-      <CardContent>
+        <p className="text-sm text-muted-foreground -mt-2 mb-4">
+          Serii declarate la ANAF pentru numerotarea facturilor fiscale. Numerotarea este
+          secvențială și fără goluri.
+        </p>
         {/* Loading */}
         {isLoading && (
           <div className="space-y-4">
@@ -237,24 +239,16 @@ export function InvoiceSeriesCard() {
                   <col style={{ width: '12%' }} />
                   <col style={{ width: '22%' }} />
                 </colgroup>
-                <TableHeader className="sticky top-0 z-10 bg-muted/40">
-                  <TableRow className="[&>th]:py-1.5 [&>th]:text-[12.5px]">
-                    <TableHead className="h-12 px-4 text-left font-medium text-muted-foreground">
-                      Prefix
-                    </TableHead>
-                    <TableHead className="h-12 px-4 text-left font-medium text-muted-foreground">
-                      Descriere
-                    </TableHead>
-                    <TableHead className="h-12 px-4 text-center font-medium text-muted-foreground">
+                <TableHeader className="sticky top-0 z-10">
+                  <TableRow className="bg-muted/40 dark:bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
+                    <TableHead className="text-xs uppercase tracking-wider">Prefix</TableHead>
+                    <TableHead className="text-xs uppercase tracking-wider">Descriere</TableHead>
+                    <TableHead className="text-xs uppercase tracking-wider text-center">
                       Nr. Curent
                     </TableHead>
-                    <TableHead className="h-12 px-4 text-left font-medium text-muted-foreground">
-                      Declarată la
-                    </TableHead>
-                    <TableHead className="h-12 px-4 text-left font-medium text-muted-foreground">
-                      Status
-                    </TableHead>
-                    <TableHead className="h-12 px-4 text-right font-medium text-muted-foreground">
+                    <TableHead className="text-xs uppercase tracking-wider">Declarată la</TableHead>
+                    <TableHead className="text-xs uppercase tracking-wider">Status</TableHead>
+                    <TableHead className="text-xs uppercase tracking-wider text-right">
                       Acțiuni
                     </TableHead>
                   </TableRow>

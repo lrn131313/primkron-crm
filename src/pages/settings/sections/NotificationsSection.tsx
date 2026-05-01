@@ -1,9 +1,16 @@
 import { useMutation } from '@tanstack/react-query';
-import { Bell, Car, CarFront, ListTodo, MessageSquare, ShieldAlert, Timer } from 'lucide-react';
+import {
+  Bell,
+  Car,
+  CarFront,
+  ListTodo,
+  type LucideIcon,
+  MessageSquare,
+  ShieldAlert,
+  Timer,
+} from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -89,14 +96,14 @@ interface CategoryItem {
 
 interface Category {
   title: string;
-  icon: React.ReactNode;
+  icon: LucideIcon;
   items: CategoryItem[];
 }
 
 const CATEGORIES: Category[] = [
   {
     title: 'Comunicare',
-    icon: <MessageSquare className="h-5 w-5" />,
+    icon: MessageSquare,
     items: [
       { key: 'team_mention', label: 'Mențiune (@) în chat' },
       { key: 'new_chat_message', label: 'Mesaj privat' },
@@ -105,7 +112,7 @@ const CATEGORIES: Category[] = [
   },
   {
     title: 'Taskuri',
-    icon: <ListTodo className="h-5 w-5" />,
+    icon: ListTodo,
     items: [
       { key: 'task_assigned', label: 'Task asignat' },
       { key: 'task_due_soon', label: 'Task scadent astăzi' },
@@ -114,7 +121,7 @@ const CATEGORIES: Category[] = [
   },
   {
     title: 'Test drive',
-    icon: <Car className="h-5 w-5" />,
+    icon: Car,
     items: [
       { key: 'test_drive_scheduled', label: 'Test drive programat' },
       { key: 'test_drive_today', label: 'Test drive astăzi' },
@@ -122,7 +129,7 @@ const CATEGORIES: Category[] = [
   },
   {
     title: 'Rezervări',
-    icon: <Timer className="h-5 w-5" />,
+    icon: Timer,
     items: [
       { key: 'reservation_expiring_24h', label: 'Rezervare expiră în 24h' },
       { key: 'reservation_expiring_2h', label: 'Rezervare expiră în 2h' },
@@ -131,13 +138,37 @@ const CATEGORIES: Category[] = [
   },
   {
     title: 'Mașini',
-    icon: <CarFront className="h-5 w-5" />,
+    icon: CarFront,
     items: [
       { key: 'itp_expiring', label: 'ITP expiră' },
       { key: 'rca_expiring', label: 'RCA expiră' },
     ],
   },
 ];
+
+// -----------------------------------------------------------------------------
+// Section — non-collapsible variant (uppercase tracking-wide title)
+// -----------------------------------------------------------------------------
+
+interface SectionProps {
+  title: string;
+  icon: LucideIcon;
+  children: React.ReactNode;
+}
+
+function Section({ title, icon: Icon, children }: SectionProps) {
+  return (
+    <div className="py-5 px-3.5 first:pt-0 last:pb-0 border-b border-border last:border-b-0">
+      <div className="flex items-center gap-1.5 py-1">
+        <Icon className="h-3.5 w-3.5 text-primary shrink-0" />
+        <span className="text-xs font-bold uppercase tracking-wide text-foreground/80">
+          {title}
+        </span>
+      </div>
+      <div className="mt-1">{children}</div>
+    </div>
+  );
+}
 
 // -----------------------------------------------------------------------------
 // Component
@@ -169,30 +200,12 @@ function NotificationsSection() {
   const [prefs, setPrefs] = useState<NotificationPreferences>(() =>
     mergePrefs(profile?.notification_preferences)
   );
-  const [isDirty, setIsDirty] = useState(false);
 
-  // Re-sync when the profile resolves later (auth handshake / refreshProfile).
-  // Only resets the form when the user hasn't started editing — otherwise we'd
-  // clobber unsaved changes.
+  // Re-sync from server only when the local state isn't mid-mutation — fired
+  // after refreshProfile() in the mutation success handler.
   useEffect(() => {
-    if (!isDirty) {
-      setPrefs(mergePrefs(profile?.notification_preferences));
-    }
-  }, [profile?.notification_preferences, isDirty]);
-
-  const toggleInApp = useCallback((key: ChannelKey, value: boolean) => {
-    setPrefs((prev) => {
-      const current = prev.channels[key] ?? DEFAULT_PREFS.channels[key]!;
-      return {
-        ...prev,
-        channels: {
-          ...prev.channels,
-          [key]: { ...current, in_app: value },
-        },
-      };
-    });
-    setIsDirty(true);
-  }, []);
+    setPrefs(mergePrefs(profile?.notification_preferences));
+  }, [profile?.notification_preferences]);
 
   const saveMutation = useMutation({
     mutationFn: async (next: NotificationPreferences) => {
@@ -205,87 +218,77 @@ function NotificationsSection() {
     },
     onSuccess: async () => {
       await refreshProfile();
-      setIsDirty(false);
-      toast.success('Preferințele au fost salvate.');
     },
     onError: (err: Error) => {
-      // Surface the error; keep `prefs` as-is so the user can retry.
       toast.error(err.message ?? 'Nu s-au putut salva preferințele.');
     },
   });
 
+  // Auto-save on every toggle: optimistic local update + fire-and-forget mutation.
+  const toggleInApp = useCallback(
+    (key: ChannelKey, value: boolean) => {
+      setPrefs((prev) => {
+        const current = prev.channels[key] ?? DEFAULT_PREFS.channels[key]!;
+        const next: NotificationPreferences = {
+          ...prev,
+          channels: {
+            ...prev.channels,
+            [key]: { ...current, in_app: value },
+          },
+        };
+        saveMutation.mutate(next);
+        return next;
+      });
+    },
+    [saveMutation]
+  );
+
   return (
-    <div className="space-y-6">
+    <div className="rounded-xl border border-border bg-card p-5">
+      <div className="flex items-center justify-between mb-4 h-8">
+        <h3 className="text-sm font-semibold flex items-center gap-2">
+          <Bell className="h-4 w-4 text-primary" />
+          Notificări
+        </h3>
+        {saveMutation.isPending && (
+          <span className="text-xs text-muted-foreground">Se salvează...</span>
+        )}
+      </div>
+
       {CATEGORIES.map((category) => (
-        <Card key={category.title}>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2">
-              {category.icon}
-              {category.title}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-center justify-end mb-2 pr-1">
-              <span className="text-xs text-muted-foreground font-medium w-[80px] text-center">
-                În aplicație
-              </span>
-            </div>
-            <div className="space-y-0">
-              {category.items.map(({ key, label }) => {
-                const inApp = prefs.channels[key]?.in_app ?? true;
-                return (
-                  <div
-                    key={key}
-                    className="flex items-center justify-between py-2.5 border-b last:border-0"
-                  >
-                    <span className="text-sm">{label}</span>
-                    <div className="flex items-center pr-1">
-                      <div className="w-[80px] flex justify-center">
-                        <Switch checked={inApp} onCheckedChange={(v) => toggleInApp(key, v)} />
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </CardContent>
-        </Card>
+        <Section key={category.title} title={category.title} icon={category.icon}>
+          <div className="space-y-0">
+            {category.items.map(({ key, label }) => {
+              const inApp = prefs.channels[key]?.in_app ?? true;
+              return (
+                <div
+                  key={key}
+                  className="flex items-center justify-between py-2.5 px-2 rounded-md hover:bg-muted/50 transition-colors"
+                >
+                  <span className="text-sm">{label}</span>
+                  <Switch checked={inApp} onCheckedChange={(v) => toggleInApp(key, v)} />
+                </div>
+              );
+            })}
+          </div>
+        </Section>
       ))}
 
-      {/* Always-on summary — sets expectations so the user understands which
-          notifications can't be silenced. */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <ShieldAlert className="h-5 w-5" />
-            Notificări critice
-          </CardTitle>
-          <p className="text-xs text-muted-foreground mt-1">
-            Aceste notificări nu pot fi dezactivate.
-          </p>
-        </CardHeader>
-        <CardContent>
-          <ul className="text-sm space-y-1 text-muted-foreground">
-            <li className="flex items-center gap-2">
-              <Bell className="h-3.5 w-3.5 shrink-0" />
-              Abonament: expirare, plată reușită, plată eșuată
-            </li>
-            <li className="flex items-center gap-2">
-              <Bell className="h-3.5 w-3.5 shrink-0" />
-              Aprobări: cereri trimise / acceptate / respinse
-            </li>
-          </ul>
-        </CardContent>
-      </Card>
-
-      <div className="flex justify-end">
-        <Button
-          onClick={() => saveMutation.mutate(prefs)}
-          disabled={!isDirty || saveMutation.isPending}
-        >
-          {saveMutation.isPending ? 'Se salvează...' : 'Salvează preferințele'}
-        </Button>
-      </div>
+      <Section title="Notificări critice" icon={ShieldAlert}>
+        <p className="text-xs text-muted-foreground px-2 mt-1 mb-2">
+          Aceste notificări nu pot fi dezactivate.
+        </p>
+        <ul className="text-sm space-y-1.5 text-muted-foreground px-2">
+          <li className="flex items-center gap-2">
+            <Bell className="h-3.5 w-3.5 shrink-0" />
+            Abonament: expirare, plată reușită, plată eșuată
+          </li>
+          <li className="flex items-center gap-2">
+            <Bell className="h-3.5 w-3.5 shrink-0" />
+            Aprobări: cereri trimise / acceptate / respinse
+          </li>
+        </ul>
+      </Section>
     </div>
   );
 }

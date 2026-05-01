@@ -76,24 +76,18 @@ export const ROUTES = {
   // Share
   partajareMasina: (token: string) => `/partajare/masina/${token}` as const,
 
-  // Settings
+  // Settings — flat 9-tab structure
   setari: '/setari',
   setariProfil: '/setari/profil',
-  setariPreferinte: '/setari/preferinte',
-  setariNotificari: '/setari/notificari',
-  setariSecuritate: '/setari/securitate',
+  setariCont: '/setari/cont',
   setariFirma: '/setari/firma',
+  setariFirmaEditeaza: '/setari/firma/editeaza',
   setariEchipa: '/setari/echipa',
-  setariPuncteDeLucru: '/setari/puncte-de-lucru',
-  setariSerii: '/setari/serii',
+  setariDocumente: '/setari/documente',
+  setariIntegrari: '/setari/integrari',
   setariAutomatizari: '/setari/automatizari',
-  setariEfactura: '/setari/efactura',
   setariPlan: '/setari/plan',
-  setariFacturare: '/setari/facturare',
   setariRecomanda: '/setari/recomanda',
-  setariSecuritateOrg: '/setari/securitate-org',
-  setariObiective: '/setari/obiective',
-  setariPipeline: '/setari/pipeline',
 
   // Admin
   administrare: '/administrare',

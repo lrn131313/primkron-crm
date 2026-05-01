@@ -1,9 +1,8 @@
-import { safeFormatDate } from '@/lib/utils';
-import { Calendar, Camera, Clock, FileSignature, Pencil, Trash2, User } from 'lucide-react';
+import { Calendar, Camera, IdCard, Pencil, Trash2, User } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ProfileEditDialog } from '@/components/settings/ProfileEditDialog';
-import { getInitials, RoleBadge } from '@/components/settings/shared-utils';
+import { getInitials } from '@/components/settings/shared-utils';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,35 +15,47 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { useDeleteAvatar, useUploadAvatar } from '@/hooks/useProfile';
+import { safeFormatDate } from '@/lib/utils';
+import NotificationsSection from './NotificationsSection';
 
-// -------------------------------------------------------------------
-function InfoRow({
-  label,
-  value,
-  icon,
-}: {
-  label: string;
-  value?: string | null;
-  icon?: React.ReactNode;
-}) {
+function roleLabel(role: string | null): string {
+  switch (role) {
+    case 'saas_admin':
+      return 'SaaS Admin';
+    case 'owner':
+      return 'Proprietar';
+    case 'agent':
+      return 'Agent';
+    default:
+      return '—';
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Field row — same pattern as CompanyInfoTab field grid item
+// -----------------------------------------------------------------------------
+
+function Field({ label, value }: { label: string; value: string | null | undefined }) {
   return (
-    <div className="flex items-center justify-between py-1.5">
-      <span className="text-sm text-muted-foreground flex items-center gap-2">
-        {icon}
-        {label}
-      </span>
-      <span className="text-sm font-medium text-right max-w-[60%]">{value || '\u2014'}</span>
+    <div className="flex flex-col gap-0.5 py-2.5 px-2 rounded-md hover:bg-muted/50 transition-colors">
+      <span className="text-xs text-muted-foreground uppercase tracking-wide">{label}</span>
+      {value ? (
+        <span className="text-sm font-medium truncate" title={value}>
+          {value}
+        </span>
+      ) : (
+        <span className="text-sm font-medium text-muted-foreground/50">—</span>
+      )}
     </div>
   );
 }
 
-// -------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 // ProfileSection
-// -------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 
 function ProfileSection() {
   const { profile, role, isLoading } = useAuth();
@@ -76,11 +87,11 @@ function ProfileSection() {
 
   if (isLoading) {
     return (
-      <Card>
-        <CardHeader className="pb-3">
-          <Skeleton className="h-6 w-32" />
-        </CardHeader>
-        <CardContent>
+      <div className="space-y-6">
+        <div className="rounded-xl border border-border bg-card p-5">
+          <div className="flex items-center justify-between mb-4 h-8">
+            <Skeleton className="h-5 w-32" />
+          </div>
           <div className="flex items-start gap-6">
             <Skeleton className="h-24 w-24 rounded-full" />
             <div className="space-y-4 flex-1">
@@ -89,39 +100,44 @@ function ProfileSection() {
               <Skeleton className="h-4 w-40" />
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     );
   }
 
   if (!profile) {
     return (
-      <Card>
-        <CardContent className="py-16 text-center">
-          <User className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-          <p className="text-muted-foreground">Nu ești autentificat</p>
-        </CardContent>
-      </Card>
+      <div className="rounded-xl border border-border bg-card p-5 py-16 text-center">
+        <User className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+        <p className="text-muted-foreground">Nu ești autentificat</p>
+      </div>
     );
   }
 
   return (
     <>
       <div className="space-y-6">
-        {/* Profile Card */}
-        <Card>
-          <CardHeader className="shrink-0 flex flex-row items-center justify-between space-y-0 pb-3">
-            <CardTitle className="text-base flex items-center gap-2">
-              <User className="h-5 w-5" />
+        {/* Profile + Account merged into one card (CompanyInfoTab pattern) */}
+        <div className="rounded-xl border border-border bg-card p-5">
+          <div className="flex items-center justify-between mb-4 h-8">
+            <h3 className="text-sm font-semibold flex items-center gap-2">
+              <User className="h-4 w-4 text-primary" />
               Profilul Meu
-            </CardTitle>
-            <Button variant="outline" size="sm" className="h-8" onClick={() => setIsEditOpen(true)}>
-              <Pencil className="h-3.5 w-3.5 mr-1.5" />
+            </h3>
+            <Button size="xs" onClick={() => setIsEditOpen(true)}>
+              <Pencil className="h-3.5 w-3.5 mr-1" />
               Editează
             </Button>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-col md:flex-row items-start gap-6">
+          </div>
+
+          <div className="py-5 px-3.5 first:pt-0 last:pb-0 border-b border-border last:border-b-0">
+            <div className="flex items-center gap-1.5 py-1">
+              <IdCard className="h-3.5 w-3.5 text-primary shrink-0" />
+              <span className="text-xs font-bold uppercase tracking-wide text-foreground/80">
+                Date Personale
+              </span>
+            </div>
+            <div className="flex flex-col md:flex-row items-start gap-6 mt-1">
               {/* Avatar Upload */}
               <div className="relative group">
                 <Avatar className="h-24 w-24 border-2 border-border">
@@ -169,70 +185,47 @@ function ProfileSection() {
                   onChange={handleFileChange}
                 />
               </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="md:hidden mt-2"
-                onClick={handleAvatarClick}
-              >
-                <Camera className="h-4 w-4 mr-1.5" />
-                Schimbă poza
-              </Button>
 
-              {/* Personal Info */}
-              <div className="flex-1 space-y-0 w-full">
-                <InfoRow label="Nume complet" value={profile.full_name} />
-                <InfoRow label="Email" value={profile.email} />
-                <InfoRow label="Telefon" value={profile.phone} />
-                <InfoRow label="Poziție" value={profile.position} />
+              {/* Personal Info — same field grid as CompanyInfoTab */}
+              <div className="grid grid-cols-1 xl:grid-cols-2 flex-1 w-full">
+                <Field label="Nume complet" value={profile.full_name} />
+                <Field label="Email" value={profile.email} />
+                <Field label="Telefon" value={profile.phone} />
+                <Field label="Poziție" value={profile.position} />
               </div>
             </div>
-          </CardContent>
-        </Card>
 
-        {/* Account Info */}
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Calendar className="h-5 w-5" />
-              Informații Cont
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-0">
-            <div className="flex items-center justify-between py-1.5">
-              <span className="text-sm text-muted-foreground">Rol</span>
-              <RoleBadge role={role} />
+            <Button
+              variant="ghost"
+              size="sm"
+              className="md:hidden mt-3"
+              onClick={handleAvatarClick}
+            >
+              <Camera className="h-4 w-4 mr-1.5" />
+              Schimbă poza
+            </Button>
+          </div>
+
+          <div className="py-5 px-3.5 first:pt-0 last:pb-0 border-b border-border last:border-b-0">
+            <div className="flex items-center gap-1.5 py-1">
+              <Calendar className="h-3.5 w-3.5 text-primary shrink-0" />
+              <span className="text-xs font-bold uppercase tracking-wide text-foreground/80">
+                Informații Cont
+              </span>
             </div>
-            <InfoRow
-              label="Membru din"
-              value={safeFormatDate(profile.created_at, 'dd MMM yyyy') ?? '—'}
-              icon={<Calendar className="h-3.5 w-3.5" />}
-            />
-            <InfoRow
-              label="Ultima logare"
-              value={safeFormatDate(profile.last_login, 'dd MMM yyyy, HH:mm') ?? '—'}
-              icon={<Clock className="h-3.5 w-3.5" />}
-            />
-          </CardContent>
-        </Card>
+            <div className="grid grid-cols-1 xl:grid-cols-2 mt-1">
+              <Field label="Rol" value={roleLabel(role)} />
+              <Field label="Membru din" value={safeFormatDate(profile.created_at, 'dd MMM yyyy')} />
+              <Field
+                label="Ultima logare"
+                value={safeFormatDate(profile.last_login, 'dd MMM yyyy, HH:mm')}
+              />
+            </div>
+          </div>
+        </div>
 
-        {/* Document Signature */}
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2">
-              <FileSignature className="h-5 w-5" />
-              Semnătură Documente
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-0">
-            <InfoRow label="Semnătură Nume" value={profile.full_name} />
-            <InfoRow label="Funcție" value={profile.position} />
-            <InfoRow label="Telefon" value={profile.phone} />
-            <p className="text-xs text-muted-foreground mt-3 pt-3 border-t">
-              Aceste date apar pe documentele generate (contracte, oferte, procese-verbale)
-            </p>
-          </CardContent>
-        </Card>
+        {/* Notificări — merged into Profil tab per 7-tab restructure */}
+        <NotificationsSection />
       </div>
 
       <ProfileEditDialog open={isEditOpen} onOpenChange={setIsEditOpen} profile={profile} />

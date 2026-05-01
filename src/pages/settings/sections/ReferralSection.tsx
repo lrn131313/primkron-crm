@@ -1,10 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import { Check, Clock, Copy, Gift, Link, Loader2, Trophy, UserPlus } from 'lucide-react';
+import { Calendar, Check, Copy, Gift, Link2, Sparkles, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -14,21 +13,41 @@ import { safeFormatDate } from '@/lib/utils';
 
 const REFERRAL_BASE_URL = 'https://primkron.ro/ref/';
 
+// Beneficiile pentru dealership-ul recomandat — termenii oficiali oferiți
+// de Primkron pentru orice signup care vine prin link.
+const BENEFITS = [
+  {
+    icon: Calendar,
+    title: '15 zile trial gratuit',
+    description: 'Acces complet la toate funcționalitățile Primkron, fără card de credit.',
+  },
+  {
+    icon: Sparkles,
+    title: '1 lună la 49 € + TVA',
+    description: 'După trial, prima lună de abonament Full la preț redus.',
+  },
+  {
+    icon: Gift,
+    title: '99 € + TVA / lună din luna 2',
+    description: 'Prețul standard se aplică automat dacă rămâne pe pachetul Full.',
+  },
+];
+
 const STEPS = [
   {
-    icon: Link,
-    title: 'Trimite link-ul tău unic',
-    description: 'Copiază link-ul de recomandare și trimite-l unui alt dealership.',
+    icon: Link2,
+    title: 'Trimite link-ul',
+    description: 'Copiază link-ul tău unic și trimite-l unui alt dealership.',
   },
   {
     icon: UserPlus,
-    title: 'Prietenul se înregistrează',
-    description: 'Dealership-ul recomandat își creează un cont folosind link-ul tău.',
+    title: 'Se înregistrează',
+    description: 'Dealership-ul recomandat își creează cont folosind link-ul tău.',
   },
   {
-    icon: Trophy,
-    title: 'Primiți beneficii',
-    description: 'După activarea contului, ambele dealership-uri primesc recompensa.',
+    icon: Sparkles,
+    title: 'Primește beneficiile',
+    description: 'După activare, beneficiile se aplică automat — fără cod, fără pași extra.',
   },
 ];
 
@@ -111,52 +130,78 @@ const ReferralSection = () => {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Link de recomandare */}
-      <Card className="rounded-md">
-        <CardHeader className="pb-3">
-          <div className="flex items-center gap-2">
-            <Gift className="h-4 w-4 text-muted-foreground" />
-            <CardTitle className="text-base">Recomandă Primkron</CardTitle>
+    <div className="space-y-10">
+      {/* ---------- Header ---------- */}
+      <section>
+        <div className="flex items-start gap-4">
+          <div className="flex h-12 w-12 items-center justify-center rounded-md bg-primary/10 text-primary shrink-0">
+            <Gift className="h-6 w-6" />
           </div>
-          <CardDescription>
-            Invită alte dealership-uri și primiți beneficii amândoi.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {codeLoading ? (
-            <Skeleton className="h-9 w-full" />
-          ) : codeError ? (
-            <p className="text-sm text-destructive">Eroare la generarea codului de recomandare.</p>
-          ) : (
-            <div className="flex gap-2">
-              <Input
-                value={referralUrl}
-                readOnly
-                aria-label="Link de recomandare"
-                className="rounded-md font-mono text-sm"
-              />
-              <Button
-                variant="outline"
-                className="rounded-md shrink-0"
-                onClick={handleCopy}
-                disabled={!code}
-              >
-                {copied ? (
-                  <Check className="h-4 w-4 mr-1.5 text-emerald-600" />
-                ) : (
-                  <Copy className="h-4 w-4 mr-1.5" />
-                )}
-                {copied ? 'Copiat!' : 'Copiază'}
-              </Button>
-            </div>
-          )}
+          <div className="flex-1 min-w-0">
+            <h2 className="text-base font-semibold">Recomandă Primkron</h2>
+            <p className="text-sm text-muted-foreground mt-0.5">
+              Invită alte dealership-uri și ajută-i să obțină 15 zile gratuit + prima lună la preț
+              redus.
+            </p>
+          </div>
+        </div>
+      </section>
 
-          {/* Usage counter */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>Recomandări folosite</span>
-              <span>
+      {/* ---------- Beneficii ---------- */}
+      <section className="space-y-4">
+        <h3 className="text-sm font-semibold">Ce primește dealership-ul recomandat</h3>
+        <ul className="space-y-3">
+          {BENEFITS.map((b) => (
+            <li key={b.title} className="flex items-start gap-3">
+              <div className="flex h-8 w-8 items-center justify-center rounded-md bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400 shrink-0">
+                <b.icon className="h-4 w-4" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium">{b.title}</p>
+                <p className="text-xs text-muted-foreground">{b.description}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* ---------- Link de recomandare ---------- */}
+      <section className="space-y-3">
+        <h3 className="text-sm font-semibold">Link-ul tău de recomandare</h3>
+        {codeLoading ? (
+          <Skeleton className="h-8 w-full max-w-md" />
+        ) : codeError ? (
+          <p className="text-sm text-destructive">Eroare la generarea codului de recomandare.</p>
+        ) : (
+          <div className="flex gap-2 max-w-md">
+            <Input
+              value={referralUrl}
+              readOnly
+              aria-label="Link de recomandare"
+              className="h-8 text-sm font-mono"
+            />
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 shrink-0"
+              onClick={handleCopy}
+              disabled={!code}
+            >
+              {copied ? (
+                <Check className="h-3.5 w-3.5 mr-1.5 text-emerald-600" />
+              ) : (
+                <Copy className="h-3.5 w-3.5 mr-1.5" />
+              )}
+              {copied ? 'Copiat' : 'Copiază'}
+            </Button>
+          </div>
+        )}
+
+        {!codeLoading && !codeError && (
+          <div className="space-y-1.5 pt-1 max-w-md">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-muted-foreground">Recomandări folosite</span>
+              <span className="font-medium">
                 {usedCount} / {maxUses}
               </span>
             </div>
@@ -164,106 +209,79 @@ const ReferralSection = () => {
               value={maxUses > 0 ? Math.min(100, (usedCount / maxUses) * 100) : 0}
               className="h-1.5"
             />
-            {remaining === 0 ? (
-              <p className="text-xs text-amber-600 dark:text-amber-400">
-                Ai atins limita de recomandări.
-              </p>
-            ) : (
-              <p className="text-xs text-muted-foreground">
-                Mai poți recomanda {remaining} {remaining === 1 ? 'dealership' : 'dealership-uri'}.
-              </p>
-            )}
+            <p className="text-xs text-muted-foreground">
+              {remaining === 0
+                ? 'Ai atins limita de recomandări.'
+                : `Mai poți recomanda ${remaining} ${
+                    remaining === 1 ? 'dealership' : 'dealership-uri'
+                  }.`}
+            </p>
           </div>
-        </CardContent>
-      </Card>
+        )}
+      </section>
 
-      {/* Cum funcționează */}
-      <Card className="rounded-md">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">Cum funcționează</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-4 sm:grid-cols-3">
-            {STEPS.map((step, i) => (
-              <div key={step.title} className="flex flex-col items-center text-center gap-2 p-4">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
-                  <span className="text-sm font-bold">{i + 1}</span>
-                </div>
-                <step.icon className="h-5 w-5 text-muted-foreground" />
+      {/* ---------- Cum funcționează ---------- */}
+      <section className="space-y-4">
+        <h3 className="text-sm font-semibold">Cum funcționează</h3>
+        <ol className="space-y-3">
+          {STEPS.map((step, i) => (
+            <li key={step.title} className="flex items-start gap-3">
+              <div className="flex h-7 w-7 items-center justify-center rounded-full border bg-muted text-xs font-semibold shrink-0">
+                {i + 1}
+              </div>
+              <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium">{step.title}</p>
                 <p className="text-xs text-muted-foreground">{step.description}</p>
               </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {/* ---------- Istoric ---------- */}
+      <section className="space-y-3">
+        <h3 className="text-sm font-semibold">Istoric recomandări</h3>
+        {statsLoading ? (
+          <div className="space-y-2">
+            {[1, 2].map((i) => (
+              <Skeleton key={i} className="h-10 w-full" />
             ))}
           </div>
-        </CardContent>
-      </Card>
-
-      {/* Recompense */}
-      <Card className="rounded-md border-emerald-300 bg-emerald-50 dark:border-emerald-700 dark:bg-emerald-950/30">
-        <CardContent className="flex items-center gap-3 py-5">
-          <Trophy className="h-5 w-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-          <div>
-            <p className="text-sm font-medium text-emerald-800 dark:text-emerald-200">
-              Beneficii pentru tine și prietenul tău
-            </p>
-            <p className="text-xs text-emerald-600 dark:text-emerald-400">
-              Recompensa se aplică automat după activarea contului recomandat. Detalii în curând.
-            </p>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Istoric recomandări */}
-      <Card className="rounded-md">
-        <CardHeader className="pb-3">
-          <div className="flex items-center gap-2">
-            <Clock className="h-4 w-4 text-muted-foreground" />
-            <CardTitle className="text-base">Istoric recomandări</CardTitle>
-          </div>
-        </CardHeader>
-        <CardContent>
-          {statsLoading ? (
-            <div className="space-y-3">
-              {[1, 2].map((i) => (
-                <Skeleton key={i} className="h-10 w-full" />
-              ))}
-            </div>
-          ) : statsError ? (
-            <p className="text-sm text-destructive py-4">Eroare la încărcarea istoricului.</p>
-          ) : !stats?.referrals?.length ? (
-            <div className="flex flex-col items-center justify-center py-8 text-center">
-              <Gift className="h-10 w-10 text-muted-foreground/40 mb-3" />
-              <p className="text-sm text-muted-foreground">Nu ai recomandări încă.</p>
-              <p className="text-xs text-muted-foreground mt-1">
-                Trimite link-ul tău pentru a începe.
-              </p>
-            </div>
-          ) : (
-            <div className="divide-y">
-              {stats.referrals.map((ref) => {
-                const statusInfo = STATUS_LABELS[ref.status] || STATUS_LABELS.pending;
-                return (
-                  <div
-                    key={ref.id}
-                    className="flex items-center justify-between py-3 first:pt-0 last:pb-0"
-                  >
-                    <div>
-                      <p className="text-sm font-medium">{ref.email || 'Email necunoscut'}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {safeFormatDate(ref.created_at, 'dd MMM yyyy')}
-                        {ref.activated_at && (
-                          <> · Activat {safeFormatDate(ref.activated_at, 'dd MMM yyyy')}</>
-                        )}
-                      </p>
-                    </div>
-                    <Badge variant={statusInfo.variant}>{statusInfo.label}</Badge>
+        ) : statsError ? (
+          <p className="text-sm text-destructive">Eroare la încărcarea istoricului.</p>
+        ) : !stats?.referrals?.length ? (
+          <p className="text-sm text-muted-foreground">
+            Nu ai recomandări încă. Trimite link-ul tău pentru a începe.
+          </p>
+        ) : (
+          <div className="divide-y">
+            {stats.referrals.map((ref) => {
+              const statusInfo = STATUS_LABELS[ref.status] || STATUS_LABELS.pending;
+              return (
+                <div
+                  key={ref.id}
+                  className="flex items-center justify-between py-2.5 first:pt-0 last:pb-0"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium truncate">
+                      {ref.email || 'Email necunoscut'}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {safeFormatDate(ref.created_at, 'dd MMM yyyy')}
+                      {ref.activated_at && (
+                        <> · Activat {safeFormatDate(ref.activated_at, 'dd MMM yyyy')}</>
+                      )}
+                    </p>
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                  <Badge variant={statusInfo.variant} className="font-normal">
+                    {statusInfo.label}
+                  </Badge>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
     </div>
   );
 };

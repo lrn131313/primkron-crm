@@ -54,7 +54,7 @@ const customerFormSchema = z.object({
   representative_position: z.string().optional(),
 });
 
-// Dealership banking schema (matches CompanyInfoEditDialog.tsx)
+// Dealership banking schema (matches CompanyEditPage.tsx)
 const bankingSchema = z.object({
   postal_code: z.string().optional().nullable(),
   iban: z.string().optional().nullable(),

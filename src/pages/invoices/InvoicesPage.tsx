@@ -14,9 +14,8 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
-import { StornoInvoiceDialog } from '@/components/invoices/StornoInvoiceDialog';
-import { canStorno } from '@/lib/stornoValidation';
 import { Link, useNavigate } from 'react-router-dom';
+import { StornoInvoiceDialog } from '@/components/invoices/StornoInvoiceDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -58,6 +57,7 @@ import {
   useSpvSyncInfo,
   useSyncSpvInbox,
 } from '@/hooks/useReceivedInvoices';
+import { canStorno } from '@/lib/stornoValidation';
 
 function ReceivedInvoicesTab() {
   const { receivedInvoices, isLoading } = useReceivedInvoices();
@@ -274,7 +274,7 @@ export default function InvoicesPage() {
           Pentru a folosi secțiunea de facturi, conectează-te mai întâi la ANAF SPV din setările
           e-Factura. Poți folosi un token manual sau conectarea automată OAuth2.
         </p>
-        <Button onClick={() => navigate('/setari/efactura')} className="gap-2">
+        <Button onClick={() => navigate('/setari/integrari')} className="gap-2">
           <Settings className="h-4 w-4" />
           Mergi la Setări e-Factura
         </Button>

@@ -17,3 +17,7 @@ verify_jwt = false
 
 [functions.accept-invite]
 verify_jwt = false
+
+# Stripe webhooks NU trimit Bearer token — verifică prin signature header.
+[functions.stripe-webhook]
+verify_jwt = false

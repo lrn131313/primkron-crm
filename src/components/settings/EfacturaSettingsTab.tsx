@@ -50,12 +50,12 @@ export function EfacturaSettingsTab() {
     const hash = window.location.hash;
     if (hash.includes('oauth=success')) {
       toast.success('Autentificare ANAF reușită! Token-ul a fost salvat.');
-      window.history.replaceState(null, '', '/setari/efactura');
+      window.history.replaceState(null, '', '/setari/integrari');
     } else if (hash.includes('oauth=error')) {
       const params = new URLSearchParams(hash.split('?')[1] || '');
       const message = params.get('message') || 'Eroare la autentificarea cu ANAF';
       toast.error(decodeURIComponent(message), { duration: 8000 });
-      window.history.replaceState(null, '', '/setari/efactura');
+      window.history.replaceState(null, '', '/setari/integrari');
     }
   }, []);
 
@@ -214,6 +214,7 @@ export function EfacturaSettingsTab() {
               <Button
                 variant="outline"
                 size="sm"
+                className="h-8"
                 onClick={handleTestConnection}
                 disabled={testConnection.isPending}
               >
@@ -229,6 +230,7 @@ export function EfacturaSettingsTab() {
               <Button
                 variant="outline"
                 size="sm"
+                className="h-8"
                 onClick={handleRefreshToken}
                 disabled={refreshToken.isPending}
               >
@@ -246,7 +248,7 @@ export function EfacturaSettingsTab() {
                 size="sm"
                 onClick={handleDisconnect}
                 disabled={disconnectAnaf.isPending}
-                className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                className="h-8 text-red-600 hover:text-red-700 hover:bg-red-50"
               >
                 {disconnectAnaf.isPending ? (
                   <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
@@ -289,7 +291,7 @@ export function EfacturaSettingsTab() {
                 value={clientId}
                 onChange={(e) => setClientId(e.target.value)}
                 placeholder="Client ID de la ANAF..."
-                className="font-mono text-sm"
+                className="h-8 font-mono text-sm"
               />
             </div>
 
@@ -301,11 +303,13 @@ export function EfacturaSettingsTab() {
                 value={clientSecret}
                 onChange={(e) => setClientSecret(e.target.value)}
                 placeholder="Client Secret de la ANAF..."
-                className="font-mono text-sm"
+                className="h-8 font-mono text-sm"
               />
             </div>
 
             <Button
+              size="sm"
+              className="h-8"
               onClick={handleConnectOAuth}
               disabled={!clientId.trim() || !clientSecret.trim() || isConnecting}
             >
@@ -377,7 +381,7 @@ export function EfacturaSettingsTab() {
               value={token}
               onChange={(e) => setToken(e.target.value)}
               placeholder="Lipește tokenul OAuth2 de la ANAF..."
-              className="font-mono text-sm"
+              className="h-8 font-mono text-sm"
             />
           </div>
 
@@ -388,7 +392,12 @@ export function EfacturaSettingsTab() {
             </Label>
           </div>
 
-          <Button onClick={handleSaveToken} disabled={!token.trim() || saveToken.isPending}>
+          <Button
+            size="sm"
+            className="h-8"
+            onClick={handleSaveToken}
+            disabled={!token.trim() || saveToken.isPending}
+          >
             {saveToken.isPending ? (
               <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
             ) : (

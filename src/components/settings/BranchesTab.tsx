@@ -8,6 +8,7 @@ import {
   Plus,
   Search,
   Trash2,
+  X,
 } from 'lucide-react';
 import { useState } from 'react';
 import {
@@ -133,17 +134,17 @@ export const BranchesTab = () => {
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0 pb-4">
-        <CardTitle className="flex items-center gap-2">
-          <Building2 className="h-5 w-5" />
-          Puncte de lucru
-        </CardTitle>
-        <Button size="sm" onClick={openCreate}>
-          <Plus className="h-4 w-4 mr-1" />
-          Adaugă
-        </Button>
-      </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="p-5 space-y-4">
+        <div className="flex items-center justify-between mb-4 h-8">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
+            <Building2 className="h-4 w-4 text-primary" />
+            Puncte de lucru
+          </h3>
+          <Button size="xs" onClick={openCreate}>
+            <Plus className="h-3.5 w-3.5 mr-1" />
+            Adaugă
+          </Button>
+        </div>
         {/* Search */}
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -151,7 +152,7 @@ export const BranchesTab = () => {
             placeholder="Caută punct de lucru..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
+            className="pl-9 h-8 text-sm"
           />
         </div>
 
@@ -209,7 +210,7 @@ export const BranchesTab = () => {
 
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="shrink-0">
+                    <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0">
                       <MoreVertical className="h-4 w-4" />
                     </Button>
                   </DropdownMenuTrigger>
@@ -252,6 +253,7 @@ export const BranchesTab = () => {
                   value={form.name}
                   onChange={(e) => updateField('name', e.target.value)}
                   placeholder="ex: Sediu Central"
+                  className="h-8 text-sm"
                 />
               </div>
               <div className="space-y-2">
@@ -261,6 +263,7 @@ export const BranchesTab = () => {
                   value={form.code ?? ''}
                   onChange={(e) => updateField('code', e.target.value)}
                   placeholder="ex: BUC-01"
+                  className="h-8 text-sm"
                 />
               </div>
             </div>
@@ -272,6 +275,7 @@ export const BranchesTab = () => {
                 value={form.address ?? ''}
                 onChange={(e) => updateField('address', e.target.value)}
                 placeholder="Strada, nr."
+                className="h-8 text-sm"
               />
             </div>
 
@@ -282,6 +286,7 @@ export const BranchesTab = () => {
                   id="branch-city"
                   value={form.city ?? ''}
                   onChange={(e) => updateField('city', e.target.value)}
+                  className="h-8 text-sm"
                 />
               </div>
               <div className="space-y-2">
@@ -290,6 +295,7 @@ export const BranchesTab = () => {
                   id="branch-county"
                   value={form.county ?? ''}
                   onChange={(e) => updateField('county', e.target.value)}
+                  className="h-8 text-sm"
                 />
               </div>
             </div>
@@ -301,6 +307,7 @@ export const BranchesTab = () => {
                   id="branch-phone"
                   value={form.phone ?? ''}
                   onChange={(e) => updateField('phone', e.target.value)}
+                  className="h-8 text-sm"
                 />
               </div>
               <div className="space-y-2">
@@ -310,6 +317,7 @@ export const BranchesTab = () => {
                   type="email"
                   value={form.email ?? ''}
                   onChange={(e) => updateField('email', e.target.value)}
+                  className="h-8 text-sm"
                 />
               </div>
             </div>
@@ -327,10 +335,18 @@ export const BranchesTab = () => {
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8"
+              onClick={() => setDialogOpen(false)}
+            >
+              <X className="h-4 w-4 mr-2" />
               Anulează
             </Button>
             <Button
+              size="sm"
+              className="h-8"
               onClick={handleSubmit}
               disabled={!form.name.trim() || createBranch.isPending || updateBranch.isPending}
             >
@@ -351,10 +367,10 @@ export const BranchesTab = () => {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Anulează</AlertDialogCancel>
+            <AlertDialogCancel className="h-8">Anulează</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="h-8 bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               Șterge
             </AlertDialogAction>

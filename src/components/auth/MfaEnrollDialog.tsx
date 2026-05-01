@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
 import { Copy, Loader2, ShieldCheck } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
@@ -23,7 +23,7 @@ interface MfaEnrollDialogProps {
 type Step = 'loading' | 'scan' | 'verify';
 
 export function MfaEnrollDialog({ open, onOpenChange, onSuccess }: MfaEnrollDialogProps) {
-  const { enroll, challengeAndVerify, isLoading } = useMfa();
+  const { enroll, listFactors, unenroll, challengeAndVerify, isLoading } = useMfa();
   const [step, setStep] = useState<Step>('loading');
   const [qrCode, setQrCode] = useState('');
   const [secret, setSecret] = useState('');
@@ -45,7 +45,39 @@ export function MfaEnrollDialog({ open, onOpenChange, onSuccess }: MfaEnrollDial
 
     const startEnroll = async () => {
       setStep('loading');
-      const { data, error: enrollError } = await enroll('Primkron CRM');
+
+      // Pre-emptive cleanup: a previous abandoned enroll leaves an unverified
+      // factor with the same friendly name → re-enroll would fail with
+      // `mfa_factor_name_conflict`. We scan `all` (not just `totp`) because
+      // some SDK versions filter `totp` to verified factors only.
+      const cleanupByName = async (): Promise<boolean> => {
+        const { data: existing } = await listFactors();
+        const candidates = [...(existing?.all ?? []), ...(existing?.totp ?? [])];
+        const stale = candidates.find(
+          (f) => f.factor_type === 'totp' && f.friendly_name === 'Primkron CRM'
+        );
+        if (!stale) return false;
+        await unenroll(stale.id);
+        return true;
+      };
+
+      await cleanupByName();
+
+      let { data, error: enrollError } = await enroll('Primkron CRM');
+
+      // Fallback: if enroll still fails with a name conflict, the proactive
+      // sweep missed something (server-side filter, race, etc). Re-list with
+      // the freshest server state and retry once.
+      if (
+        enrollError &&
+        /already exists|name_conflict/i.test(enrollError.message ?? '') &&
+        (await cleanupByName())
+      ) {
+        const retry = await enroll('Primkron CRM');
+        data = retry.data;
+        enrollError = retry.error;
+      }
+
       if (enrollError || !data) {
         toast.error(enrollError?.message || 'Eroare la inițializarea 2FA');
         onOpenChange(false);
@@ -58,7 +90,7 @@ export function MfaEnrollDialog({ open, onOpenChange, onSuccess }: MfaEnrollDial
     };
 
     startEnroll();
-  }, [open, enroll, onOpenChange]);
+  }, [open, enroll, listFactors, unenroll, onOpenChange]);
 
   useEffect(() => {
     if (step === 'verify' && inputRef.current) {
@@ -163,15 +195,16 @@ export function MfaEnrollDialog({ open, onOpenChange, onSuccess }: MfaEnrollDial
 
         <DialogFooter>
           {step === 'scan' && (
-            <Button onClick={() => setStep('verify')} className="w-full">
+            <Button size="sm" onClick={() => setStep('verify')} className="h-8 w-full">
               Am scanat codul
             </Button>
           )}
           {step === 'verify' && (
             <Button
+              size="sm"
               onClick={handleVerify}
               disabled={code.length !== 6 || isLoading}
-              className="w-full"
+              className="h-8 w-full"
             >
               {isLoading ? <Loader2 className="h-4 w-4 animate-spin mr-1.5" /> : null}
               Verifică și activează
