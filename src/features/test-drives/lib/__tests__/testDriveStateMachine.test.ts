@@ -12,14 +12,9 @@ import {
 
 describe('testDriveStateMachine — TS surface', () => {
   it('exposes dropdown options for every user-selectable status', () => {
-    // `in_progress` is server-managed (set by check_in_test_drive RPC),
-    // never user-selectable from the dropdown — hence excluded from
-    // STATUS_OPTIONS by design.
-    const dropdownStatuses = TEST_DRIVE_STATUSES.filter((s) => s !== 'in_progress');
-    for (const s of dropdownStatuses) {
+    for (const s of TEST_DRIVE_STATUSES) {
       expect(STATUS_OPTIONS.find((o) => o.value === s)).toBeDefined();
     }
-    expect(STATUS_OPTIONS.find((o) => o.value === 'in_progress')).toBeUndefined();
   });
 
   it('every status maps to a transition list including itself (idempotent)', () => {
@@ -119,11 +114,9 @@ describe('testDriveStateMachine — DB parity', () => {
       m = ruleRegex.exec(body);
     }
 
-    // Contract: TS dropdown transitions ⊆ DB allowed transitions. DB may have
-    // more (e.g. `scheduled → in_progress` is reachable only via the
-    // check_in_test_drive RPC, never via dropdown). TS may NOT introduce a
-    // transition the DB rejects — that would route through direct UPDATE and
-    // bypass server validation.
+    // Contract: TS dropdown transitions ⊆ DB allowed transitions. TS may NOT
+    // introduce a transition the DB rejects — that would route through direct
+    // UPDATE and bypass server validation.
     for (const status of TEST_DRIVE_STATUSES) {
       const tsTargets = ALLOWED_STATUS_TRANSITIONS[status].filter((t) => t !== status);
       const dbTargets = new Set((dbRules[status] || []).filter((t) => t !== status));

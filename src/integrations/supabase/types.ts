@@ -6676,14 +6676,6 @@ export type Database = {
         Returns: Json
       }
       check_and_update_streak: { Args: { p_agent_id: string }; Returns: Json }
-      check_in_test_drive: {
-        Args: {
-          p_test_drive_checklist?: Json
-          p_test_drive_id: string
-          p_test_drive_km_start: number
-        }
-        Returns: Json
-      }
       check_itp_rca_expiring: { Args: never; Returns: Json }
       check_rate_limit: {
         Args: {
@@ -6830,18 +6822,6 @@ export type Database = {
           match_reasons: string[]
           match_score: number
           phone: string
-        }[]
-      }
-      get_active_td_for_car: {
-        Args: { p_car_id: string }
-        Returns: {
-          customer_company_name: string
-          customer_first_name: string
-          customer_id: string
-          customer_last_name: string
-          customer_type: string
-          td_id: string
-          td_status: string
         }[]
       }
       get_active_test_drive_for_car: {

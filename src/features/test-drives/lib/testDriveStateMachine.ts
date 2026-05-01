@@ -7,11 +7,10 @@
 
 import type { StatusOption } from '@/components/detail-pages';
 
-export type TestDriveStatus = 'scheduled' | 'in_progress' | 'completed' | 'cancelled' | 'no_show';
+export type TestDriveStatus = 'scheduled' | 'completed' | 'cancelled' | 'no_show';
 
 export const TEST_DRIVE_STATUSES: readonly TestDriveStatus[] = [
   'scheduled',
-  'in_progress',
   'completed',
   'cancelled',
   'no_show',
@@ -43,14 +42,8 @@ export const STATUS_OPTIONS: StatusOption[] = [
 // `cancelled` and `no_show` are recoverable: revert to `scheduled` to undo a
 // wrong-cancel / wrong-no-show. `completed` is terminal (KM + feedback already
 // recorded — restoring would corrupt the audit trail).
-//
-// `in_progress` is server-managed (set by the `check_in_test_drive` RPC) and
-// not user-selectable from the dropdown — STATUS_OPTIONS deliberately excludes
-// it. The `scheduled → in_progress` transition is included here for parity
-// with the DB validator so `canTransition()` returns the truth.
 export const ALLOWED_STATUS_TRANSITIONS: Record<TestDriveStatus, readonly TestDriveStatus[]> = {
-  scheduled: ['scheduled', 'in_progress', 'completed', 'cancelled', 'no_show'],
-  in_progress: ['in_progress', 'completed', 'cancelled'],
+  scheduled: ['scheduled', 'completed', 'cancelled', 'no_show'],
   completed: ['completed'],
   cancelled: ['cancelled', 'scheduled'],
   no_show: ['no_show', 'scheduled'],
