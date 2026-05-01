@@ -17,7 +17,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { ErrorCard } from '@/components/ui/error-card';
-import { useAuth } from '@/hooks/useAuth';
 import {
   type SalesFilters as FiltersType,
   getSaleFinancialSubstatus,
@@ -28,8 +27,8 @@ import {
 
 export default function SalesIndex() {
   const navigate = useNavigate();
-  const { role } = useAuth();
-  const canCreate = role === 'owner' || role === 'saas_admin';
+  // V-M27 — orice utilizator autentificat poate crea vânzări (aliniat cu
+  // Customer/Test Drive/Pipeline). RLS gate-uiește cross-tenancy server-side.
   const [filters, setFilters] = useState<FiltersType>({});
   const [selectedSaleIds, setSelectedSaleIds] = useState<Set<string>>(new Set());
   const [isBatchDeleting, setIsBatchDeleting] = useState(false);
@@ -207,12 +206,10 @@ export default function SalesIndex() {
             Gestionează vânzările din Pipeline și fluxul de livrare.
           </p>
         </div>
-        {canCreate && (
-          <Button size="sm" onClick={() => navigate('/vanzari/nou')}>
-            <Plus className="mr-2 h-4 w-4" />
-            Adaugă vânzare
-          </Button>
-        )}
+        <Button size="sm" onClick={() => navigate('/vanzari/nou')}>
+          <Plus className="mr-2 h-4 w-4" />
+          Adaugă vânzare
+        </Button>
       </div>
 
       <SalesKpiCards sales={sales} />
@@ -234,7 +231,7 @@ export default function SalesIndex() {
         onView={(sale) => navigate(`/vanzari/${sale.id}`)}
         onEdit={(sale) => navigate(`/vanzari/${sale.id}/editare`)}
         onStatusChange={handleStatusChange}
-        onAdd={canCreate ? () => navigate('/vanzari/nou') : undefined}
+        onAdd={() => navigate('/vanzari/nou')}
         selectedIds={selectedSaleIds}
         onSelectionChange={setSelectedSaleIds}
         onBatchStatusChange={handleBatchStatusChange}

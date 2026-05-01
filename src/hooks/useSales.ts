@@ -271,11 +271,10 @@ export function useSaleById(id?: string) {
 }
 
 export function useCreateSale() {
-  const { profile, role } = useAuth();
+  const { profile } = useAuth();
   const branchId = useCurrentBranch();
   const queryClient = useQueryClient();
   const dealershipId = profile?.dealership_id;
-  const canCreate = role === 'owner' || role === 'saas_admin';
 
   return useMutation({
     mutationFn: async (
@@ -284,10 +283,10 @@ export function useCreateSale() {
       if (!dealershipId || !profile?.id) {
         throw new Error('Utilizator neautentificat');
       }
-      if (!canCreate) {
-        throw new Error('Doar owner/admin poate crea manual o vânzare.');
-      }
 
+      // V-M27 — role gate dropped. Aliniat cu Customer/TestDrive/Pipeline:
+      // orice utilizator autentificat din dealership poate crea o vânzare
+      // manuală. RLS server-side gate-uiește cross-tenancy.
       const insertData: SaleInsert = {
         ...input,
         dealership_id: dealershipId,
