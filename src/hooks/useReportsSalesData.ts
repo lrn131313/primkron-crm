@@ -121,8 +121,9 @@ export function useSalesReportData(filters: ReportFilters = EMPTY_FILTERS) {
       return true;
     });
 
-    const activeSales = filtered.filter((s) => s.status !== 'cancelled');
-    const cancelledSales = filtered.filter((s) => s.status === 'cancelled');
+    // V-M17 — post-cleanup, the only "lost" terminal status is `pierdut`.
+    const activeSales = filtered.filter((s) => s.status !== 'pierdut');
+    const cancelledSales = filtered.filter((s) => s.status === 'pierdut');
 
     // --- Sales metrics ---
     const totalCount = activeSales.length;
@@ -165,7 +166,7 @@ export function useSalesReportData(filters: ReportFilters = EMPTY_FILTERS) {
 
     // Average delivery time (days)
     const deliveredSales = activeSales.filter(
-      (s) => s.status === 'delivered' && s.actual_delivery_date && s.created_at
+      (s) => s.status === 'livrat' && s.actual_delivery_date && s.created_at
     );
     let avgDeliveryDays = 0;
     if (deliveredSales.length > 0) {

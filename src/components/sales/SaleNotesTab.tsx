@@ -114,7 +114,7 @@ export const SaleNotesTab = ({ saleId, enabled }: SaleNotesTabProps) => {
                   disabled={!newNote.trim() || addNote.isPending}
                   onClick={handleSubmit}
                 >
-                  {addNote.isPending ? 'Se adaugă...' : 'Adaugă'}
+                  {addNote.isPending ? 'Se adaugă...' : 'Salvează'}
                 </Button>
               </div>
             </div>
@@ -123,7 +123,7 @@ export const SaleNotesTab = ({ saleId, enabled }: SaleNotesTabProps) => {
           <button
             type="button"
             onClick={() => setNoteInputFocused(true)}
-            className="w-full flex items-center gap-3 rounded-md border border-border/60 bg-muted/30 px-3 h-10 text-sm text-muted-foreground hover:border-border hover:bg-muted/50 transition-colors text-left"
+            className="w-full flex items-center gap-3 rounded-md border border-border/60 bg-muted/30 px-3 h-8 text-sm text-muted-foreground hover:border-border hover:bg-muted/50 transition-colors text-left"
           >
             Scrie o notă...
           </button>

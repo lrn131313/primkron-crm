@@ -306,7 +306,7 @@ export function SaleInfoTab({
       </div>
 
       {/* Below-grid (full-width) */}
-      {sale.status === 'cancelled' && (
+      {sale.status === 'pierdut' && (
         <div className="rounded-xl border border-destructive/30 bg-card p-5">
           <div className="flex items-center justify-between mb-4 h-8">
             <h3 className="text-sm font-semibold text-destructive">Anulare</h3>

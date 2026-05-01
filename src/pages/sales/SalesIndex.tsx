@@ -140,17 +140,13 @@ export default function SalesIndex() {
   const handleBatchDelete = useCallback(async () => {
     const ids = Array.from(selectedSaleIds);
     setIsBatchDeleting(true);
-    let deleted = 0;
-    const failedIds: string[] = [];
-
-    for (const id of ids) {
-      try {
-        await deleteSale.mutateAsync(id);
-        deleted++;
-      } catch {
-        failedIds.push(id);
-      }
-    }
+    // V-M16 — fire each delete in parallel via Promise.allSettled instead of
+    // sequentially. Each delete still goes through useDeleteSaleMutation so
+    // we keep the optimistic-lock + activity-log path; we just don't pay
+    // network round-trip latency per row.
+    const results = await Promise.allSettled(ids.map((id) => deleteSale.mutateAsync(id)));
+    const failedIds = ids.filter((_id, i) => results[i].status === 'rejected');
+    const deleted = ids.length - failedIds.length;
 
     setIsBatchDeleting(false);
     setShowBatchDeleteConfirm(false);

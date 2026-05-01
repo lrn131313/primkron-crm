@@ -211,9 +211,11 @@ export function SalesFilters({
   };
 
   const getFinancialLabel = () => {
-    if (selectedFinancial.length === 0) return 'Plată';
+    if (selectedFinancial.length === 0) return 'Stare plată';
     if (selectedFinancial.length === 1)
-      return FINANCIAL_STATUSES.find((s) => s.value === selectedFinancial[0])?.label || 'Plată';
+      return (
+        FINANCIAL_STATUSES.find((s) => s.value === selectedFinancial[0])?.label || 'Stare plată'
+      );
     return `${selectedFinancial.length} plăți`;
   };
 
@@ -276,7 +278,7 @@ export function SalesFilters({
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-sm font-medium text-muted-foreground">Plată</label>
+        <label className="text-sm font-medium text-muted-foreground">Stare plată</label>
         <MultiSelectPopover
           open={mobileFinancialOpen}
           onOpenChange={setMobileFinancialOpen}

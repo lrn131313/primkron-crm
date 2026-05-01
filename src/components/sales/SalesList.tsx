@@ -1,4 +1,14 @@
-import { ChevronDown, Download, Eye, MoreVertical, Pencil, Plus, Trash2, X } from 'lucide-react';
+import {
+  ChevronDown,
+  Download,
+  Eye,
+  MoreVertical,
+  Pencil,
+  Plus,
+  Trash2,
+  TrendingUp,
+  X,
+} from 'lucide-react';
 import { useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -146,7 +156,7 @@ export function SalesList({
     return (
       <div className="flex flex-col items-center justify-center py-16 text-center">
         <div className="rounded-full bg-muted p-4">
-          <Eye className="h-12 w-12 text-muted-foreground" />
+          <TrendingUp className="h-12 w-12 text-muted-foreground" />
         </div>
         <h3 className="mt-4 text-lg font-semibold">Nu există vânzări</h3>
         {onAdd && (

@@ -32,7 +32,7 @@ export function useCarSale(carId: string | null | undefined) {
         )
         .eq('car_id', carId)
         .is('deleted_at', null)
-        .not('status', 'eq', 'cancelled')
+        .not('status', 'eq', 'pierdut')
         .abortSignal(signal)
         .order('created_at', { ascending: false })
         .limit(1)

@@ -28,7 +28,7 @@ export function SalePaymentsTab({
   onDeletePayment,
 }: SalePaymentsTabProps) {
   const fmt = useCurrencyFormat();
-  const isCancelled = saleStatus === 'cancelled';
+  const isCancelled = saleStatus === 'pierdut';
 
   return (
     <div className="rounded-xl border border-border bg-card p-5">

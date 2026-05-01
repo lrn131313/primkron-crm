@@ -29,12 +29,6 @@ describe('useSales — pure exports', () => {
         'pregatire_livrare',
         'livrat',
         'pierdut',
-        'waiting_payment',
-        'preparation',
-        'documents',
-        'ready',
-        'delivered',
-        'cancelled',
       ]);
     });
 
@@ -75,12 +69,14 @@ describe('useSales — pure exports', () => {
   // ---------------------------------------------------------------------------
   describe('getStatusLabel', () => {
     it('returns the Romanian label for known statuses', () => {
-      expect(getStatusLabel('waiting_payment')).toBe('Așteptare plată');
-      expect(getStatusLabel('preparation')).toBe('Pregătire');
-      expect(getStatusLabel('documents')).toBe('Documente');
-      expect(getStatusLabel('ready')).toBe('Gata de livrare');
-      expect(getStatusLabel('delivered')).toBe('Livrat');
-      expect(getStatusLabel('cancelled')).toBe('Anulat');
+      expect(getStatusLabel('prospect')).toBe('Prospect');
+      expect(getStatusLabel('calificat')).toBe('Calificat');
+      expect(getStatusLabel('oferta')).toBe('Ofertă');
+      expect(getStatusLabel('negociere')).toBe('Negociere');
+      expect(getStatusLabel('castigat')).toBe('Câștigat');
+      expect(getStatusLabel('pregatire_livrare')).toBe('Pregătire livrare');
+      expect(getStatusLabel('livrat')).toBe('Livrat');
+      expect(getStatusLabel('pierdut')).toBe('Pierdut');
     });
 
     it('returns the raw value when status is unknown', () => {

@@ -43,7 +43,7 @@ export function useSaleForm({ sale, defaultTab, fixedCustomerId, fixedCarId }: U
       agent_id: sale?.agent_id || profile?.id || '',
       sale_price: sale?.sale_price || 0,
       discount_amount: sale?.discount_amount || 0,
-      status: sale?.status || 'waiting_payment',
+      status: sale?.status || 'castigat',
       payment_method: sale?.payment_method || '',
       sale_type: sale?.sale_type || 'retail',
       delivery_type: sale?.delivery_type || 'dealership',

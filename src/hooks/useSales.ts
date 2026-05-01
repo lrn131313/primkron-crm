@@ -151,49 +151,6 @@ export const SALE_STATUSES = [
       'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800',
     probability: 0,
   },
-  // Legacy post-decision stages (backward compatibility)
-  {
-    value: 'waiting_payment',
-    label: 'Așteptare plată',
-    color:
-      'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800',
-    probability: 90,
-  },
-  {
-    value: 'preparation',
-    label: 'Pregătire',
-    color:
-      'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800',
-    probability: 92,
-  },
-  {
-    value: 'documents',
-    label: 'Documente',
-    color:
-      'bg-purple-100 text-purple-700 border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800',
-    probability: 95,
-  },
-  {
-    value: 'ready',
-    label: 'Gata de livrare',
-    color:
-      'bg-cyan-100 text-cyan-700 border-cyan-200 dark:bg-cyan-950 dark:text-cyan-300 dark:border-cyan-800',
-    probability: 98,
-  },
-  {
-    value: 'delivered',
-    label: 'Livrat',
-    color:
-      'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800',
-    probability: 100,
-  },
-  {
-    value: 'cancelled',
-    label: 'Anulat',
-    color:
-      'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800',
-    probability: 0,
-  },
 ] as const;
 
 export const LOST_REASONS = [

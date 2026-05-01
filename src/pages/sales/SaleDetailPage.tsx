@@ -236,7 +236,7 @@ export default function SaleDetailPage() {
 
   const changeStatus = async (newStatus: string) => {
     await updateField({ status: newStatus as SaleWithRelations['status'] });
-    if (newStatus === 'delivered' && id) {
+    if (newStatus === 'livrat' && id) {
       toast.success('Vânzare livrată! Generează Procesul Verbal?', {
         duration: 10000,
         action: {
@@ -318,13 +318,13 @@ export default function SaleDetailPage() {
     ? CHECKLIST_ITEMS.filter((item) => sale[item.key as keyof typeof sale] === true).length
     : 0;
   const progress = Math.round((checkedCount / CHECKLIST_ITEMS.length) * 100);
-  const isTerminal = sale?.status === 'delivered' || sale?.status === 'cancelled';
+  const isTerminal = sale?.status === 'livrat' || sale?.status === 'pierdut';
   const canDeliver = sale
     ? checkedCount === CHECKLIST_ITEMS.length &&
       ((sale.remaining_amount || 0) <= 0 || sale.is_financially_secured) &&
       !isTerminal
     : false;
-  const canGeneratePV = sale?.status === 'delivered' || sale?.status === 'ready';
+  const canGeneratePV = sale?.status === 'livrat' || sale?.status === 'pregatire_livrare';
   const incompleteChecklist = CHECKLIST_ITEMS.length - checkedCount;
 
   const {
@@ -612,7 +612,7 @@ export default function SaleDetailPage() {
                 }
                 etransportError={sale.etransport_error ?? null}
                 deliveryAddress={sale.delivery_address || ''}
-                disabled={sale.status === 'cancelled'}
+                disabled={sale.status === 'pierdut'}
               />
             ) : (
               <EmptyTabState

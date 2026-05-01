@@ -99,7 +99,7 @@ export function useSaleDetailPageHeader({
       value: status.value,
       label: status.label,
       triggerClass: statusTriggerColors[baseColor],
-      disabled: status.value === 'delivered' && !canDeliver,
+      disabled: status.value === 'livrat' && !canDeliver,
     };
   });
 
@@ -108,7 +108,7 @@ export function useSaleDetailPageHeader({
       label: 'Adaugă Plată',
       icon: Banknote,
       onClick: onPaymentsClick,
-      visibleStatuses: SALE_STATUSES.filter((status) => status.value !== 'cancelled').map(
+      visibleStatuses: SALE_STATUSES.filter((status) => status.value !== 'pierdut').map(
         (status) => status.value
       ),
     },

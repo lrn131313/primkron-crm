@@ -100,7 +100,7 @@ function createMockSaleWithRelations(
     car_id: 'car-1',
     agent_id: 'user-1',
     branch_id: null,
-    status: 'waiting_payment',
+    status: 'castigat',
     substatus: { financial: 'unpaid' },
     sale_price: 50000,
     discount_amount: 0,
@@ -242,7 +242,7 @@ describe('SalesList — rendering', () => {
           list_price: 45000,
           primary_image_url: null,
         },
-        status: 'preparation',
+        status: 'pregatire_livrare',
       }),
       createMockSaleWithRelations({
         id: 'sale-2',
@@ -281,7 +281,7 @@ describe('SalesList — rendering', () => {
           list_price: 35000,
           primary_image_url: null,
         },
-        status: 'delivered',
+        status: 'livrat',
       }),
     ];
 
@@ -471,14 +471,16 @@ describe('SalesList — rendering', () => {
 
 import { FinancialBadge, SaleStatusBadge } from '@/components/sales/SaleStatusBadge';
 
-describe('SaleStatusBadge — all 6 statuses', () => {
+describe('SaleStatusBadge — all 8 statuses (post-2026 enum)', () => {
   it.each([
-    ['waiting_payment', 'Așteptare plată'],
-    ['preparation', 'Pregătire'],
-    ['documents', 'Documente'],
-    ['ready', 'Gata de livrare'],
-    ['delivered', 'Livrat'],
-    ['cancelled', 'Anulat'],
+    ['prospect', 'Prospect'],
+    ['calificat', 'Calificat'],
+    ['oferta', 'Ofertă'],
+    ['negociere', 'Negociere'],
+    ['castigat', 'Câștigat'],
+    ['pregatire_livrare', 'Pregătire livrare'],
+    ['livrat', 'Livrat'],
+    ['pierdut', 'Pierdut'],
   ] as const)('renders badge for status "%s" with label "%s"', (status, label) => {
     render(<SaleStatusBadge status={status} />);
     expect(screen.getByText(label)).toBeInTheDocument();
@@ -490,7 +492,7 @@ describe('SaleStatusBadge — all 6 statuses', () => {
   });
 
   it('applies custom className', () => {
-    const { container } = render(<SaleStatusBadge status="delivered" className="custom-class" />);
+    const { container } = render(<SaleStatusBadge status="livrat" className="custom-class" />);
     const badge = container.querySelector('[class*="custom-class"]');
     expect(badge).toBeInTheDocument();
   });
@@ -733,8 +735,8 @@ describe('translateDbError — all translations', () => {
 // ============================================================================
 
 describe('SALE_STATUSES — data integrity', () => {
-  it('has exactly 14 statuses', () => {
-    expect(SALE_STATUSES).toHaveLength(14);
+  it('has exactly 8 statuses (post-2026 enum)', () => {
+    expect(SALE_STATUSES).toHaveLength(8);
   });
 
   it('contains all expected values', () => {
@@ -748,12 +750,6 @@ describe('SALE_STATUSES — data integrity', () => {
       'pregatire_livrare',
       'livrat',
       'pierdut',
-      'waiting_payment',
-      'preparation',
-      'documents',
-      'ready',
-      'delivered',
-      'cancelled',
     ]);
   });
 
@@ -1005,13 +1001,13 @@ describe('SalesKpiCards — KPI rendering', () => {
     expect(screen.getAllByText('0').length).toBeGreaterThanOrEqual(3);
   });
 
-  it('calculates pending (not delivered/cancelled) correctly', () => {
+  it('calculates pending (not livrat/pierdut) correctly', () => {
     const sales = [
-      createMockSaleWithRelations({ id: 's1', status: 'waiting_payment' }),
-      createMockSaleWithRelations({ id: 's2', status: 'preparation' }),
-      createMockSaleWithRelations({ id: 's3', status: 'delivered' }),
-      createMockSaleWithRelations({ id: 's4', status: 'cancelled' }),
-      createMockSaleWithRelations({ id: 's5', status: 'ready' }),
+      createMockSaleWithRelations({ id: 's1', status: 'castigat' }),
+      createMockSaleWithRelations({ id: 's2', status: 'pregatire_livrare' }),
+      createMockSaleWithRelations({ id: 's3', status: 'livrat' }),
+      createMockSaleWithRelations({ id: 's4', status: 'pierdut' }),
+      createMockSaleWithRelations({ id: 's5', status: 'oferta' }),
     ];
 
     render(
@@ -1020,15 +1016,15 @@ describe('SalesKpiCards — KPI rendering', () => {
       </MemoryRouter>
     );
 
-    // 3 pending (waiting_payment, preparation, ready)
+    // 3 pending (castigat, pregatire_livrare, oferta)
     expect(screen.getByText('3')).toBeInTheDocument();
   });
 
-  it('counts delivered sales', () => {
+  it('counts delivered (livrat) sales', () => {
     const sales = [
-      createMockSaleWithRelations({ id: 's1', status: 'delivered' }),
-      createMockSaleWithRelations({ id: 's2', status: 'delivered' }),
-      createMockSaleWithRelations({ id: 's3', status: 'waiting_payment' }),
+      createMockSaleWithRelations({ id: 's1', status: 'livrat' }),
+      createMockSaleWithRelations({ id: 's2', status: 'livrat' }),
+      createMockSaleWithRelations({ id: 's3', status: 'castigat' }),
     ];
 
     render(

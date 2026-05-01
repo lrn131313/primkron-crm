@@ -25,7 +25,7 @@ export function SaleFormNotesTab() {
                   {...field}
                   rows={8}
                   placeholder="Adaugă context comercial, observații sau pașii următori"
-                  className="min-h-[160px] resize-none text-sm"
+                  className="min-h-[160px] resize-none text-sm bg-muted/30"
                 />
               </FormControl>
               <FormMessage />
