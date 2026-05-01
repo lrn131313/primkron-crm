@@ -283,12 +283,14 @@ function ProfileSection() {
             </Button>
           </Section>
 
-          <Section
-            title="Informații Cont"
-            icon={Calendar}
-            storageKey={`crm:setari_profil_cont:${sid}`}
-          >
-            <div className="grid grid-cols-1 xl:grid-cols-2">
+          <div className="py-5 px-3.5 first:pt-0 last:pb-0 border-b border-border last:border-b-0">
+            <div className="flex items-center gap-1.5 py-1">
+              <Calendar className="h-3.5 w-3.5 text-primary shrink-0" />
+              <span className="text-xs font-bold uppercase tracking-wide text-foreground/80">
+                Informații Cont
+              </span>
+            </div>
+            <div className="grid grid-cols-1 xl:grid-cols-2 mt-1">
               <Field label="Rol" value={roleLabel(role)} />
               <Field label="Membru din" value={safeFormatDate(profile.created_at, 'dd MMM yyyy')} />
               <Field
@@ -296,7 +298,7 @@ function ProfileSection() {
                 value={safeFormatDate(profile.last_login, 'dd MMM yyyy, HH:mm')}
               />
             </div>
-          </Section>
+          </div>
         </div>
 
         {/* Notificări — merged into Profil tab per 7-tab restructure */}
