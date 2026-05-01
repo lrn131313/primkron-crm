@@ -3,7 +3,6 @@ import { ArrowLeft, Building2, Landmark, Loader2, Mail, MapPin } from 'lucide-re
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
-import { toast } from 'sonner';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import {
@@ -142,10 +141,7 @@ const CompanyEditPage = () => {
     updateDealership.mutate(
       { id: dealership.id, ...values },
       {
-        onSuccess: () => {
-          toast.success('Datele firmei au fost actualizate');
-          navigate('/setari/firma');
-        },
+        onSuccess: () => navigate('/setari/firma'),
       }
     );
   };
