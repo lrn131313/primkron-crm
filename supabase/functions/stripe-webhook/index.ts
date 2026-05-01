@@ -5,13 +5,13 @@ import Stripe from 'https://esm.sh/stripe@14.x?target=deno';
 
 const VALID_PRICE_IDS: Record<string, string> = {
   // Monthly
-  'price_1THnyWDI89ULigW3mexFjAC9': 'basic',       // Starter 195 RON/mo
-  'price_1THnyXDI89ULigW3LJ5t4mvi': 'premium',      // Professional 345 RON/mo
-  'price_1THnyYDI89ULigW3KklmZTnJ': 'enterprise',   // Business 495 RON/mo
+  price_1THnyWDI89ULigW3mexFjAC9: 'basic', // Starter 195 RON/mo
+  price_1THnyXDI89ULigW3LJ5t4mvi: 'premium', // Professional 345 RON/mo
+  price_1THnyYDI89ULigW3KklmZTnJ: 'enterprise', // Business 495 RON/mo
   // Annual
-  'price_1THnyXDI89ULigW3BlGLf0aq': 'basic',        // Starter annual
-  'price_1THnyYDI89ULigW3NNZCzkoT': 'premium',      // Professional annual
-  'price_1THnyZDI89ULigW3ZSYRFNnq': 'enterprise',   // Business annual
+  price_1THnyXDI89ULigW3BlGLf0aq: 'basic', // Starter annual
+  price_1THnyYDI89ULigW3NNZCzkoT: 'premium', // Professional annual
+  price_1THnyZDI89ULigW3ZSYRFNnq: 'enterprise', // Business annual
 };
 
 function mapPriceIdToPlanCode(priceId: string): string {
@@ -128,9 +128,8 @@ Deno.serve(async (req) => {
         const planCode = mapPriceIdToPlanCode(priceId);
         const planId = await getPlanId(supabase, planCode);
 
-        const { error: upsertError } = await supabase
-          .from('subscriptions')
-          .upsert({
+        const { error: upsertError } = await supabase.from('subscriptions').upsert(
+          {
             dealership_id: dealershipId,
             status: 'active',
             plan_id: planId,
@@ -139,7 +138,9 @@ Deno.serve(async (req) => {
             current_period_start: new Date(subscription.current_period_start * 1000).toISOString(),
             current_period_end: new Date(subscription.current_period_end * 1000).toISOString(),
             activated_at: new Date().toISOString(),
-          }, { onConflict: 'dealership_id' });
+          },
+          { onConflict: 'dealership_id' }
+        );
         if (upsertError) throw upsertError;
 
         console.log(`Activated subscription for dealership ${dealershipId}, plan: ${planCode}`);
@@ -218,6 +219,51 @@ Deno.serve(async (req) => {
         if (failError) throw failError;
 
         console.log(`Payment failed for subscription ${subscriptionId}, status set to suspended`);
+        break;
+      }
+
+      case 'setup_intent.succeeded': {
+        // Triggered after PaymentMethodDialog → confirmSetup() success.
+        // Stripe attaches the PM to the customer but does NOT auto-set it as
+        // default_payment_method on the customer (that's only auto-done when
+        // a SetupIntent is created with mandate options for subscriptions).
+        // We do it explicitly so the next invoice charges the new card.
+        const setupIntent = event.data.object as Stripe.SetupIntent;
+        const customerId = setupIntent.customer as string | null;
+        const paymentMethodId = setupIntent.payment_method as string | null;
+
+        if (!customerId || !paymentMethodId) {
+          console.warn('setup_intent.succeeded missing customer or payment_method');
+          break;
+        }
+
+        await stripe.customers.update(customerId, {
+          invoice_settings: { default_payment_method: paymentMethodId },
+        });
+
+        // Also propagate to the active subscription (if any) so the next
+        // invoice picks up the new PM. Stripe falls back to customer default,
+        // but explicit subscription.default_payment_method takes precedence.
+        const subscriptions = await stripe.subscriptions.list({
+          customer: customerId,
+          status: 'all',
+          limit: 5,
+        });
+        for (const subscription of subscriptions.data) {
+          if (
+            subscription.status === 'active' ||
+            subscription.status === 'trialing' ||
+            subscription.status === 'past_due'
+          ) {
+            await stripe.subscriptions.update(subscription.id, {
+              default_payment_method: paymentMethodId,
+            });
+          }
+        }
+
+        console.log(
+          `setup_intent.succeeded — set default PM ${paymentMethodId} on customer ${customerId}`
+        );
         break;
       }
 

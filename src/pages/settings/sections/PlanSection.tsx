@@ -1,7 +1,11 @@
 import { AlertTriangle, CreditCard, ExternalLink, Loader2, RefreshCw } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
+
+// Lazy-loaded so @stripe/stripe-js (~150KB) only ships when user opens the dialog.
+const PaymentMethodDialog = lazy(() => import('@/components/billing/PaymentMethodDialog'));
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -104,6 +108,7 @@ const PlanSection = () => {
   const { data: billing, isLoading: billingLoading } = useBillingOverview();
   const [searchParams, setSearchParams] = useSearchParams();
   const [portalLoading, setPortalLoading] = useState(false);
+  const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
 
   const isOwner = role === 'owner' || role === 'saas_admin';
 
@@ -268,7 +273,9 @@ const PlanSection = () => {
       )}
 
       {/* ---------- Payment ---------- */}
-      {isOwner && hasStripeSubscription && (
+      {/* Always show for owners — even on trial they need to be able to add a
+          card before the subscription kicks in. Otherwise: chicken-and-egg. */}
+      {isOwner && (
         <section className="space-y-3">
           <h3 className="text-sm font-semibold">Plată</h3>
           {billingLoading ? (
@@ -285,10 +292,9 @@ const PlanSection = () => {
                 variant="outline"
                 size="sm"
                 className="h-8"
-                onClick={handlePortal}
-                disabled={portalLoading}
+                onClick={() => setPaymentDialogOpen(true)}
               >
-                {portalLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Update'}
+                Update
               </Button>
             </div>
           ) : (
@@ -298,14 +304,20 @@ const PlanSection = () => {
                 variant="outline"
                 size="sm"
                 className="h-8"
-                onClick={handlePortal}
-                disabled={portalLoading}
+                onClick={() => setPaymentDialogOpen(true)}
               >
-                {portalLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Adaugă card'}
+                Adaugă card
               </Button>
             </div>
           )}
         </section>
+      )}
+
+      {/* Payment method dialog — Stripe Elements, lazy-loaded only when opened. */}
+      {paymentDialogOpen && (
+        <Suspense fallback={null}>
+          <PaymentMethodDialog open={paymentDialogOpen} onOpenChange={setPaymentDialogOpen} />
+        </Suspense>
       )}
 
       {/* ---------- Invoices ---------- */}
