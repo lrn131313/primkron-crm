@@ -7336,14 +7336,6 @@ export type Database = {
         Args: { _dealership_id: string; _user_id: string }
         Returns: boolean
       }
-      revoke_my_session: {
-        Args: { target_session_id: string }
-        Returns: undefined
-      }
-      delete_my_dealership: {
-        Args: Record<PropertyKey, never>
-        Returns: undefined
-      }
     }
     Enums: {
       app_role: "saas_admin" | "owner" | "agent"
