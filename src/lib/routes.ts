@@ -81,6 +81,7 @@ export const ROUTES = {
   setariProfil: '/setari/profil',
   setariCont: '/setari/cont',
   setariFirma: '/setari/firma',
+  setariFirmaEditeaza: '/setari/firma/editeaza',
   setariEchipa: '/setari/echipa',
   setariDocumente: '/setari/documente',
   setariIntegrari: '/setari/integrari',

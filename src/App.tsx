@@ -46,6 +46,7 @@ const DealFormPage = lazy(() => import('./pages/pipeline/DealFormPage'));
 const PipelineIndex = lazy(() => import('./pages/pipeline/PipelineIndex'));
 const ReportsIndex = lazy(() => import('./pages/reports/ReportsIndex'));
 const SettingsLayout = lazy(() => import('./pages/settings/SettingsLayout'));
+const CompanyEditPage = lazy(() => import('./pages/settings/CompanyEditPage'));
 const ProfileSection = lazy(() => import('./pages/settings/sections/ProfileSection'));
 const SecuritySection = lazy(() => import('./pages/settings/sections/SecuritySection'));
 const CompanySection = lazy(() => import('./pages/settings/sections/CompanySection'));
@@ -332,6 +333,9 @@ const App = () => (
 
                         {/* Pricing — separate full page */}
                         <Route path="/planuri" element={<PricingPage />} />
+
+                        {/* Settings sub-pages outside SettingsLayout (full-screen forms) */}
+                        <Route path="/setari/firma/editeaza" element={<CompanyEditPage />} />
 
                         {/* Backward-compatible redirects */}
                         <Route path="/profil" element={<Navigate to="/setari/profil" replace />} />
