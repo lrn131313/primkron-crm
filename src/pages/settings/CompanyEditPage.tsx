@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, Building2, Landmark, Loader2, Mail, MapPin } from 'lucide-react';
-import { useEffect } from 'react';
+import { ArrowLeft, Building2, Landmark, Loader2, Mail, MapPin, Save, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import { z } from 'zod';
@@ -13,6 +13,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
+import { FormStepper } from '@/components/ui/form-stepper';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -22,7 +23,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useDealershipInfo, useUpdateDealership } from '@/hooks/useDealershipSettings';
 
 const ROMANIAN_COUNTIES = [
@@ -70,7 +70,13 @@ const ROMANIAN_COUNTIES = [
   'Vrancea',
 ];
 
-// Single combined schema — same fields as the 4 dialog schemas, merged.
+const STEPS = [
+  { value: 'legal', label: 'Date Legale' },
+  { value: 'contact', label: 'Contact' },
+  { value: 'address', label: 'Adresă' },
+  { value: 'banking', label: 'Date Bancare' },
+];
+
 const companyFormSchema = z.object({
   company_name: z.string().min(1, 'Denumirea firmei este obligatorie'),
   cui: z
@@ -96,6 +102,7 @@ const CompanyEditPage = () => {
   const navigate = useNavigate();
   const { data: dealership, isLoading } = useDealershipInfo();
   const updateDealership = useUpdateDealership();
+  const [activeStep, setActiveStep] = useState<string>('legal');
 
   const form = useForm<CompanyFormValues>({
     resolver: zodResolver(companyFormSchema),
@@ -116,7 +123,6 @@ const CompanyEditPage = () => {
     },
   });
 
-  // Hydrate from server once it loads.
   useEffect(() => {
     if (!dealership) return;
     form.reset({
@@ -136,340 +142,400 @@ const CompanyEditPage = () => {
     });
   }, [dealership, form]);
 
-  const handleSubmit = (values: CompanyFormValues) => {
+  const onClose = () => navigate('/setari/firma');
+
+  const onSubmit = (values: CompanyFormValues) => {
     if (!dealership) return;
-    updateDealership.mutate(
-      { id: dealership.id, ...values },
-      {
-        onSuccess: () => navigate('/setari/firma'),
-      }
-    );
+    updateDealership.mutate({ id: dealership.id, ...values }, { onSuccess: onClose });
   };
+
+  const currentIdx = STEPS.findIndex((s) => s.value === activeStep);
+  const isFirstStep = currentIdx === 0;
+  const isLastStep = currentIdx === STEPS.length - 1;
+  const onContinue = () => {
+    if (!isLastStep) setActiveStep(STEPS[currentIdx + 1].value);
+  };
+  const onBack = () => {
+    if (!isFirstStep) setActiveStep(STEPS[currentIdx - 1].value);
+  };
+  const handleSave = () => form.handleSubmit(onSubmit)();
 
   if (isLoading || !dealership) {
     return (
-      <div className="space-y-4">
-        <Skeleton className="h-9 w-32" />
-        <Skeleton className="h-7 w-64" />
-        <Skeleton className="h-10 w-full max-w-md" />
-        <div className="space-y-3">
-          <Skeleton className="h-9 w-full max-w-md" />
-          <Skeleton className="h-9 w-full max-w-md" />
-          <Skeleton className="h-9 w-full max-w-md" />
+      <div className="flex flex-col gap-5">
+        <Skeleton className="h-8 w-64" />
+        <div className="max-w-3xl mx-auto w-full space-y-5">
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-48 w-full" />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
-      <Button
-        variant="ghost"
-        size="sm"
-        className="h-8 -ml-2"
-        onClick={() => navigate('/setari/firma')}
-      >
-        <ArrowLeft className="h-4 w-4 mr-1.5" />
-        Înapoi la Firmă
-      </Button>
-
-      <div>
-        <h1 className="text-xl font-bold">Editează datele firmei</h1>
-        <p className="text-sm text-muted-foreground">
-          Datele apar pe facturile fiscale, contracte și pe documentele generate de aplicație.
-        </p>
+    <div className="flex flex-col gap-5">
+      {/* ── PAGE HEADER (breadcrumbs) ── */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors p-1 pr-2 rounded-md hover:bg-muted/50"
+            title="Înapoi la Firmă"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Setări
+          </button>
+          <span className="text-muted-foreground/50">/</span>
+          <span className="text-muted-foreground">{dealership.company_name || 'Firmă'}</span>
+          <span className="text-muted-foreground/50">/</span>
+          <span className="font-semibold text-foreground">Editează</span>
+        </div>
       </div>
 
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
-          <Tabs defaultValue="legal" className="w-full">
-            <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 sm:w-auto">
-              <TabsTrigger value="legal" className="gap-1.5">
-                <Building2 className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Date Legale</span>
-                <span className="sm:hidden">Legale</span>
-              </TabsTrigger>
-              <TabsTrigger value="contact" className="gap-1.5">
-                <Mail className="h-3.5 w-3.5" />
-                Contact
-              </TabsTrigger>
-              <TabsTrigger value="address" className="gap-1.5">
-                <MapPin className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Adresă</span>
-                <span className="sm:hidden">Adr.</span>
-              </TabsTrigger>
-              <TabsTrigger value="banking" className="gap-1.5">
-                <Landmark className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Date Bancare</span>
-                <span className="sm:hidden">Banca</span>
-              </TabsTrigger>
-            </TabsList>
+      {/* ── FORM BODY ── */}
+      <div className="pb-6">
+        <div className="max-w-3xl mx-auto">
+          <Form {...form}>
+            <form onSubmit={(e) => e.preventDefault()} className="flex flex-col gap-5">
+              <FormStepper steps={STEPS} activeStep={activeStep} onStepChange={setActiveStep} />
 
-            {/* Date Legale */}
-            <TabsContent value="legal" className="mt-5 space-y-4 max-w-2xl">
-              <FormField
-                control={form.control}
-                name="company_name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Denumire Firmă *</FormLabel>
-                    <FormControl>
-                      <Input placeholder="S.C. Example S.R.L." className="h-8 text-sm" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="cui"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>CUI *</FormLabel>
-                    <FormControl>
-                      <Input placeholder="RO12345678" className="h-8 text-sm" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="reg_commerce"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Nr. Registrul Comerțului</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="J40/1234/2020"
-                        className="h-8 text-sm"
-                        {...field}
-                        value={field.value ?? ''}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </TabsContent>
-
-            {/* Contact */}
-            <TabsContent value="contact" className="mt-5 space-y-4 max-w-2xl">
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Email</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="email"
-                        placeholder="contact@firma.ro"
-                        className="h-8 text-sm"
-                        {...field}
-                        value={field.value ?? ''}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="phone"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Telefon</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="0712 345 678"
-                        className="h-8 text-sm"
-                        {...field}
-                        value={field.value ?? ''}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </TabsContent>
-
-            {/* Adresă */}
-            <TabsContent value="address" className="mt-5 space-y-4 max-w-2xl">
-              <FormField
-                control={form.control}
-                name="address"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Stradă, Număr</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="Str. Principală, Nr. 10"
-                        className="h-8 text-sm"
-                        {...field}
-                        value={field.value ?? ''}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="city"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Oraș</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="București"
-                          className="h-8 text-sm"
-                          {...field}
-                          value={field.value ?? ''}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="county"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Județ</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value ?? undefined}>
+              {/* Date Legale */}
+              {activeStep === 'legal' && (
+                <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+                  <h3 className="text-sm font-semibold flex items-center gap-2">
+                    <Building2 className="h-4 w-4 text-primary" />
+                    Date Legale
+                  </h3>
+                  <FormField
+                    control={form.control}
+                    name="company_name"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Denumire Firmă *</FormLabel>
                         <FormControl>
-                          <SelectTrigger className="h-8 text-sm">
-                            <SelectValue placeholder="Alege județul" />
-                          </SelectTrigger>
+                          <Input
+                            {...field}
+                            className="h-8 text-sm"
+                            placeholder="S.C. Example S.R.L."
+                          />
                         </FormControl>
-                        <SelectContent>
-                          {ROMANIAN_COUNTIES.map((c) => (
-                            <SelectItem key={c} value={c}>
-                              {c}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-              <FormField
-                control={form.control}
-                name="country"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Țară</FormLabel>
-                    <FormControl>
-                      <Input className="h-8 text-sm" {...field} value={field.value ?? ''} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="postal_code"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Cod Poștal</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="010000"
-                        className="h-8 text-sm"
-                        {...field}
-                        value={field.value ?? ''}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </TabsContent>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="cui"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>CUI *</FormLabel>
+                          <FormControl>
+                            <Input {...field} className="h-8 text-sm" placeholder="RO12345678" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="reg_commerce"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Nr. Reg. Comerț</FormLabel>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              value={field.value ?? ''}
+                              className="h-8 text-sm"
+                              placeholder="J40/1234/2020"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
+              )}
 
-            {/* Date Bancare */}
-            <TabsContent value="banking" className="mt-5 space-y-4 max-w-2xl">
-              <FormField
-                control={form.control}
-                name="iban"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>IBAN</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="RO49AAAA1B31007593840000"
-                        className="h-8 text-sm font-mono"
-                        {...field}
-                        value={field.value ?? ''}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="bank_name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Banca</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="Banca Transilvania"
-                          className="h-8 text-sm"
-                          {...field}
-                          value={field.value ?? ''}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="bank_branch"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Sucursală</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="Cluj-Napoca"
-                          className="h-8 text-sm"
-                          {...field}
-                          value={field.value ?? ''}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-            </TabsContent>
-          </Tabs>
+              {/* Contact */}
+              {activeStep === 'contact' && (
+                <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+                  <h3 className="text-sm font-semibold flex items-center gap-2">
+                    <Mail className="h-4 w-4 text-primary" />
+                    Contact
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="email"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Email</FormLabel>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              value={field.value ?? ''}
+                              type="email"
+                              className="h-8 text-sm"
+                              placeholder="contact@firma.ro"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="phone"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Telefon</FormLabel>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              value={field.value ?? ''}
+                              className="h-8 text-sm"
+                              placeholder="0712 345 678"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
+              )}
 
-          <div className="flex items-center justify-end gap-2 pt-4 border-t max-w-2xl">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-8"
-              onClick={() => navigate('/setari/firma')}
-              disabled={updateDealership.isPending}
-            >
-              Anulează
-            </Button>
-            <Button type="submit" size="sm" className="h-8" disabled={updateDealership.isPending}>
-              {updateDealership.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
-              Salvează
-            </Button>
-          </div>
-        </form>
-      </Form>
+              {/* Adresă */}
+              {activeStep === 'address' && (
+                <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+                  <h3 className="text-sm font-semibold flex items-center gap-2">
+                    <MapPin className="h-4 w-4 text-primary" />
+                    Adresă
+                  </h3>
+                  <FormField
+                    control={form.control}
+                    name="address"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Stradă, Număr</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            value={field.value ?? ''}
+                            className="h-8 text-sm"
+                            placeholder="Str. Principală, Nr. 10"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="city"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Oraș</FormLabel>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              value={field.value ?? ''}
+                              className="h-8 text-sm"
+                              placeholder="București"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="county"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Județ</FormLabel>
+                          <Select onValueChange={field.onChange} value={field.value ?? undefined}>
+                            <FormControl>
+                              <SelectTrigger className="h-8 text-sm">
+                                <SelectValue placeholder="Alege județul" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {ROMANIAN_COUNTIES.map((c) => (
+                                <SelectItem key={c} value={c}>
+                                  {c}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="country"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Țară</FormLabel>
+                          <FormControl>
+                            <Input {...field} value={field.value ?? ''} className="h-8 text-sm" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="postal_code"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Cod Poștal</FormLabel>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              value={field.value ?? ''}
+                              className="h-8 text-sm"
+                              placeholder="010000"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Date Bancare */}
+              {activeStep === 'banking' && (
+                <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+                  <h3 className="text-sm font-semibold flex items-center gap-2">
+                    <Landmark className="h-4 w-4 text-primary" />
+                    Date Bancare
+                  </h3>
+                  <FormField
+                    control={form.control}
+                    name="iban"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>IBAN</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            value={field.value ?? ''}
+                            className="h-8 text-sm font-mono"
+                            placeholder="RO49AAAA1B31007593840000"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="bank_name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Banca</FormLabel>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              value={field.value ?? ''}
+                              className="h-8 text-sm"
+                              placeholder="Banca Transilvania"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="bank_branch"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Sucursală</FormLabel>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              value={field.value ?? ''}
+                              className="h-8 text-sm"
+                              placeholder="Cluj-Napoca"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* ── Action buttons ── */}
+              <div className="flex justify-between">
+                <div>
+                  {!isFirstStep && (
+                    <Button type="button" variant="outline" size="sm" onClick={onBack}>
+                      Înapoi
+                    </Button>
+                  )}
+                </div>
+                <div className="flex gap-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={onClose}
+                    aria-label="Anulează"
+                  >
+                    <X className="h-4 w-4 sm:mr-2" />
+                    <span className="hidden sm:inline">Anulează</span>
+                  </Button>
+                  {!isLastStep && (
+                    <Button
+                      type="button"
+                      variant="default"
+                      size="sm"
+                      onClick={handleSave}
+                      disabled={updateDealership.isPending}
+                    >
+                      {updateDealership.isPending ? (
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      ) : (
+                        <Save className="h-4 w-4 mr-2" />
+                      )}
+                      Salvează
+                    </Button>
+                  )}
+                  {isLastStep ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={handleSave}
+                      disabled={updateDealership.isPending}
+                    >
+                      {updateDealership.isPending ? 'Se salvează...' : 'Salvează'}
+                    </Button>
+                  ) : (
+                    <Button type="button" size="sm" onClick={onContinue}>
+                      Continuă
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </form>
+          </Form>
+        </div>
+      </div>
     </div>
   );
 };
