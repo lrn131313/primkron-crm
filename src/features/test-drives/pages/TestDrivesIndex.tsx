@@ -338,6 +338,7 @@ const TestDrivesIndex = () => {
                 placeholder="ex: 45280"
                 value={dialogs.kmEndValue}
                 onChange={(e) => dispatch({ type: 'set_km_value', value: e.target.value })}
+                className="h-8 text-sm"
               />
               {dialogs.kmEndValue &&
                 dialogs.data?.test_drive_km_start != null &&
@@ -359,10 +360,17 @@ const TestDrivesIndex = () => {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => dispatch({ type: 'close' })}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 text-sm"
+              onClick={() => dispatch({ type: 'close' })}
+            >
               Anulează
             </Button>
             <Button
+              size="sm"
+              className="h-8 text-sm"
               onClick={confirmKmEnd}
               disabled={
                 !dialogs.kmEndValue ||
