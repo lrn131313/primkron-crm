@@ -469,7 +469,8 @@ describe('SalesList — rendering', () => {
 // 2. SALE STATUS BADGE COMPONENTS
 // ============================================================================
 
-import { FinancialBadge, SaleStatusBadge } from '@/components/sales/SaleStatusBadge';
+import { FinancialBadge } from '@/components/sales/FinancialBadge';
+import { SaleStatusBadge } from '@/components/sales/SaleStatusBadge';
 
 describe('SaleStatusBadge — all 8 statuses (post-2026 enum)', () => {
   it.each([

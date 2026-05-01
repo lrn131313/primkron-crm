@@ -22,7 +22,7 @@ import {
   type SidebarSection,
   type StatusOption,
 } from '@/components/detail-pages';
-import { FinancialBadge } from '@/components/sales/SaleStatusBadge';
+import { FinancialBadge } from '@/components/sales/FinancialBadge';
 import { Button } from '@/components/ui/button';
 import { SALE_STATUSES, type SaleWithRelations } from '@/hooks/useSales';
 
