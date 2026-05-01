@@ -3,7 +3,6 @@ import {
   Bell,
   Car,
   CarFront,
-  ChevronDown,
   ListTodo,
   type LucideIcon,
   MessageSquare,
@@ -16,7 +15,6 @@ import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import type { Database, Json } from '@/integrations/supabase/types';
-import { cn } from '@/lib/utils';
 
 // -----------------------------------------------------------------------------
 // Spec
@@ -149,70 +147,25 @@ const CATEGORIES: Category[] = [
 ];
 
 // -----------------------------------------------------------------------------
-// Section (matches CompanyInfoTab pattern: uppercase tracking-wide title +
-// chevron + persisted collapse state)
+// Section — non-collapsible variant (uppercase tracking-wide title)
 // -----------------------------------------------------------------------------
 
 interface SectionProps {
   title: string;
   icon: LucideIcon;
-  storageKey: string;
-  defaultExpanded?: boolean;
   children: React.ReactNode;
 }
 
-function Section({
-  title,
-  icon: Icon,
-  storageKey,
-  defaultExpanded = true,
-  children,
-}: SectionProps) {
-  const [expanded, setExpanded] = useState(() => {
-    try {
-      const saved = localStorage.getItem(storageKey);
-      return saved !== null ? saved === 'true' : defaultExpanded;
-    } catch {
-      return defaultExpanded;
-    }
-  });
-
-  const toggle = () => {
-    const next = !expanded;
-    setExpanded(next);
-    try {
-      localStorage.setItem(storageKey, String(next));
-    } catch {
-      /* ignore */
-    }
-  };
-
+function Section({ title, icon: Icon, children }: SectionProps) {
   return (
     <div className="py-5 px-3.5 first:pt-0 last:pb-0 border-b border-border last:border-b-0">
-      <button
-        type="button"
-        onClick={toggle}
-        aria-expanded={expanded}
-        className="flex items-center gap-1.5 py-1 cursor-pointer"
-      >
+      <div className="flex items-center gap-1.5 py-1">
         <Icon className="h-3.5 w-3.5 text-primary shrink-0" />
         <span className="text-xs font-bold uppercase tracking-wide text-foreground/80">
           {title}
         </span>
-        <ChevronDown
-          className={cn(
-            'h-3.5 w-3.5 text-muted-foreground transition-transform duration-200',
-            expanded && 'rotate-180'
-          )}
-        />
-      </button>
-
-      <div
-        className="grid overflow-hidden transition-[grid-template-rows] duration-300 ease-in-out"
-        style={{ gridTemplateRows: expanded ? '1fr' : '0fr' }}
-      >
-        <div className="min-h-0 mt-1">{children}</div>
       </div>
+      <div className="mt-1">{children}</div>
     </div>
   );
 }
@@ -303,12 +256,7 @@ function NotificationsSection() {
       </div>
 
       {CATEGORIES.map((category) => (
-        <Section
-          key={category.title}
-          title={category.title}
-          icon={category.icon}
-          storageKey={`crm:setari_notif_${category.title.toLowerCase().replace(/\s+/g, '_')}:${profile?.id ?? 'anon'}`}
-        >
+        <Section key={category.title} title={category.title} icon={category.icon}>
           <div className="space-y-0">
             {category.items.map(({ key, label }) => {
               const inApp = prefs.channels[key]?.in_app ?? true;
@@ -326,12 +274,7 @@ function NotificationsSection() {
         </Section>
       ))}
 
-      <Section
-        title="Notificări critice"
-        icon={ShieldAlert}
-        storageKey={`crm:setari_notif_critice:${profile?.id ?? 'anon'}`}
-        defaultExpanded={false}
-      >
+      <Section title="Notificări critice" icon={ShieldAlert}>
         <p className="text-xs text-muted-foreground px-2 mt-1 mb-2">
           Aceste notificări nu pot fi dezactivate.
         </p>
