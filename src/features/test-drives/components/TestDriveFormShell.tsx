@@ -99,7 +99,7 @@ export function TestDriveFormShell({
               </Button>
               <Button type="button" size="sm" onClick={onSubmit} disabled={isSubmitting}>
                 {isEditMode && <Save className="h-4 w-4 mr-2" />}
-                {isSubmitting ? 'Se salvează...' : isEditMode ? 'Salvează' : 'Adaugă Test Drive'}
+                {isSubmitting ? 'Se salvează...' : isEditMode ? 'Salvează' : 'Programează'}
               </Button>
             </div>
           </form>
