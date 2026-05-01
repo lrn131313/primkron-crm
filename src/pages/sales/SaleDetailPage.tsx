@@ -512,10 +512,12 @@ export default function SaleDetailPage() {
                 </div>
               </div>
               <div className="rounded-xl border border-border bg-card p-5">
-                <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-                  <Truck className="h-4 w-4 text-primary" />
-                  Status Livrare
-                </h3>
+                <div className="flex items-center justify-between mb-4 h-8">
+                  <h3 className="text-sm font-semibold flex items-center gap-2">
+                    <Truck className="h-4 w-4 text-primary" />
+                    Status Livrare
+                  </h3>
+                </div>
                 <div className="space-y-0">
                   <InfoRow
                     label="Status"

@@ -30,10 +30,12 @@ export function SaleFinanceTab({
   return (
     <div className="grid gap-5 md:grid-cols-2">
       <div className="rounded-xl border border-border bg-card p-5">
-        <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 text-primary" />
-          Status Finanțare
-        </h3>
+        <div className="flex items-center justify-between mb-4 h-8">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 text-primary" />
+            Status Finanțare
+          </h3>
+        </div>
         <div className="space-y-0">
           <InfoRow label="Tip finanțare" value={sale.financing_type || null} />
           <InfoRow label="Metodă plată" value={sale.payment_method || null} />
@@ -90,10 +92,12 @@ const FinancingDetailsCard = ({
 
   return (
     <div className="rounded-xl border border-border bg-card p-5">
-      <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-        <CreditCard className="h-4 w-4 text-primary" />
-        Detalii Finanțare
-      </h3>
+      <div className="flex items-center justify-between mb-4 h-8">
+        <h3 className="text-sm font-semibold flex items-center gap-2">
+          <CreditCard className="h-4 w-4 text-primary" />
+          Detalii Finanțare
+        </h3>
+      </div>
       <div className="space-y-3">
         <div className="space-y-1.5">
           <Label htmlFor="financier" className="text-sm">

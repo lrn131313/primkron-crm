@@ -1,4 +1,4 @@
-import { AlertTriangle, Loader2, Plus } from 'lucide-react';
+import { AlertTriangle, Loader2, Plus, Save } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -103,6 +103,7 @@ export function AddPaymentDialog({
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 required
+                className="h-8 text-sm"
               />
               {method === 'cash' && Number.parseFloat(amount) > 10000 && (
                 <div className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-800 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
@@ -117,7 +118,7 @@ export function AddPaymentDialog({
             <div className="space-y-2">
               <Label htmlFor="pay-type">Tip</Label>
               <Select value={type} onValueChange={(v) => setType(v as 'payment' | 'refund')}>
-                <SelectTrigger id="pay-type">
+                <SelectTrigger id="pay-type" className="h-8 text-sm">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -132,7 +133,7 @@ export function AddPaymentDialog({
             <div className="space-y-2">
               <Label htmlFor="pay-method">Metodă</Label>
               <Select value={method} onValueChange={setMethod}>
-                <SelectTrigger id="pay-method">
+                <SelectTrigger id="pay-method" className="h-8 text-sm">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -152,6 +153,7 @@ export function AddPaymentDialog({
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 required
+                className="h-8 text-sm"
               />
             </div>
           </div>
@@ -163,6 +165,7 @@ export function AddPaymentDialog({
               value={receiptNumber}
               onChange={(e) => setReceiptNumber(e.target.value)}
               placeholder="Opțional"
+              className="h-8 text-sm"
             />
           </div>
 
@@ -178,11 +181,21 @@ export function AddPaymentDialog({
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-8 text-sm"
+              onClick={() => setOpen(false)}
+            >
               Anulează
             </Button>
-            <Button type="submit" disabled={addPayment.isPending}>
-              {addPayment.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            <Button type="submit" size="sm" className="h-8 text-sm" disabled={addPayment.isPending}>
+              {addPayment.isPending ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Save className="mr-2 h-4 w-4" />
+              )}
               Salvează
             </Button>
           </div>

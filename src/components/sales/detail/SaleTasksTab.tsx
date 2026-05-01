@@ -35,8 +35,8 @@ export function SaleTasksTab({ tasks, onAddTask }: SaleTasksTabProps) {
           <ListTodo className="h-4 w-4 text-primary" />
           Task-uri ({tasks.length})
         </h3>
-        <Button size="xs" onClick={onAddTask}>
-          <Plus className="h-3 w-3" />
+        <Button size="sm" className="h-8 text-sm" onClick={onAddTask}>
+          <Plus className="h-3.5 w-3.5 mr-1" />
           Sarcină
         </Button>
       </div>
