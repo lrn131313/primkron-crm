@@ -93,7 +93,7 @@ function PaymentMethodForm({ onSuccess, onCancel }: PaymentMethodFormProps) {
         </p>
       )}
 
-      <DialogFooter className="gap-2 sm:gap-0">
+      <DialogFooter className="pt-5 !mt-0">
         <Button
           type="button"
           variant="outline"
@@ -219,8 +219,32 @@ export default function PaymentMethodDialog({
                 theme: 'stripe',
                 variables: {
                   colorPrimary: 'hsl(222.2 47.4% 11.2%)',
+                  colorText: 'hsl(222.2 47.4% 11.2%)',
                   borderRadius: '6px',
                   fontFamily: 'system-ui, -apple-system, sans-serif',
+                  fontSizeBase: '14px',
+                  spacingUnit: '4px',
+                },
+                // Match the rest of the app: 32px-high inputs (INV-59).
+                // 14px font + 20px line-height + 6px×2 padding = 32px.
+                rules: {
+                  '.Input': {
+                    padding: '6px 8px',
+                    fontSize: '14px',
+                    lineHeight: '20px',
+                  },
+                  '.Label': {
+                    fontSize: '13px',
+                    fontWeight: '500',
+                    marginBottom: '4px',
+                  },
+                  '.Tab': {
+                    padding: '6px 12px',
+                    fontSize: '13px',
+                  },
+                  '.Block': {
+                    padding: '12px',
+                  },
                 },
               },
             }}
