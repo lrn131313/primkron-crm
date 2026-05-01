@@ -1,13 +1,4 @@
-import {
-  Calendar,
-  Camera,
-  ChevronDown,
-  IdCard,
-  type LucideIcon,
-  Pencil,
-  Trash2,
-  User,
-} from 'lucide-react';
+import { Calendar, Camera, IdCard, Pencil, Trash2, User } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ProfileEditDialog } from '@/components/settings/ProfileEditDialog';
@@ -27,7 +18,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { useDeleteAvatar, useUploadAvatar } from '@/hooks/useProfile';
-import { cn, safeFormatDate } from '@/lib/utils';
+import { safeFormatDate } from '@/lib/utils';
 import NotificationsSection from './NotificationsSection';
 
 function roleLabel(role: string | null): string {
@@ -41,74 +32,6 @@ function roleLabel(role: string | null): string {
     default:
       return '—';
   }
-}
-
-// -----------------------------------------------------------------------------
-// Section — matches CompanyInfoTab pattern (uppercase tracking-wide title +
-// collapsible chevron + persisted state)
-// -----------------------------------------------------------------------------
-
-interface SectionProps {
-  title: string;
-  icon: LucideIcon;
-  storageKey: string;
-  defaultExpanded?: boolean;
-  children: React.ReactNode;
-}
-
-function Section({
-  title,
-  icon: Icon,
-  storageKey,
-  defaultExpanded = true,
-  children,
-}: SectionProps) {
-  const [expanded, setExpanded] = useState(() => {
-    try {
-      const saved = localStorage.getItem(storageKey);
-      return saved !== null ? saved === 'true' : defaultExpanded;
-    } catch {
-      return defaultExpanded;
-    }
-  });
-
-  const toggle = () => {
-    const next = !expanded;
-    setExpanded(next);
-    try {
-      localStorage.setItem(storageKey, String(next));
-    } catch {
-      /* ignore */
-    }
-  };
-
-  return (
-    <div className="py-5 px-3.5 first:pt-0 last:pb-0 border-b border-border last:border-b-0">
-      <button
-        type="button"
-        onClick={toggle}
-        aria-expanded={expanded}
-        className="flex items-center gap-1.5 py-1 cursor-pointer"
-      >
-        <Icon className="h-3.5 w-3.5 text-primary shrink-0" />
-        <span className="text-xs font-bold uppercase tracking-wide text-foreground/80">
-          {title}
-        </span>
-        <ChevronDown
-          className={cn(
-            'h-3.5 w-3.5 text-muted-foreground transition-transform duration-200',
-            expanded && 'rotate-180'
-          )}
-        />
-      </button>
-      <div
-        className="grid overflow-hidden transition-[grid-template-rows] duration-300 ease-in-out"
-        style={{ gridTemplateRows: expanded ? '1fr' : '0fr' }}
-      >
-        <div className="min-h-0 mt-1">{children}</div>
-      </div>
-    </div>
-  );
 }
 
 // -----------------------------------------------------------------------------
@@ -191,8 +114,6 @@ function ProfileSection() {
     );
   }
 
-  const sid = profile.id;
-
   return (
     <>
       <div className="space-y-6">
@@ -209,11 +130,13 @@ function ProfileSection() {
             </Button>
           </div>
 
-          <Section
-            title="Date Personale"
-            icon={IdCard}
-            storageKey={`crm:setari_profil_personale:${sid}`}
-          >
+          <div className="py-5 px-3.5 first:pt-0 last:pb-0 border-b border-border last:border-b-0">
+            <div className="flex items-center gap-1.5 py-1">
+              <IdCard className="h-3.5 w-3.5 text-primary shrink-0" />
+              <span className="text-xs font-bold uppercase tracking-wide text-foreground/80">
+                Date Personale
+              </span>
+            </div>
             <div className="flex flex-col md:flex-row items-start gap-6 mt-1">
               {/* Avatar Upload */}
               <div className="relative group">
@@ -281,7 +204,7 @@ function ProfileSection() {
               <Camera className="h-4 w-4 mr-1.5" />
               Schimbă poza
             </Button>
-          </Section>
+          </div>
 
           <div className="py-5 px-3.5 first:pt-0 last:pb-0 border-b border-border last:border-b-0">
             <div className="flex items-center gap-1.5 py-1">
