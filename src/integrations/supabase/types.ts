@@ -26,6 +26,7 @@ export type Database = {
           entity_type: string | null
           id: string
           metadata: Json | null
+          sale_id: string | null
           user_id: string | null
           user_name: string | null
         }
@@ -40,6 +41,7 @@ export type Database = {
           entity_type?: string | null
           id?: string
           metadata?: Json | null
+          sale_id?: string | null
           user_id?: string | null
           user_name?: string | null
         }
@@ -54,6 +56,7 @@ export type Database = {
           entity_type?: string | null
           id?: string
           metadata?: Json | null
+          sale_id?: string | null
           user_id?: string | null
           user_name?: string | null
         }
@@ -98,6 +101,13 @@ export type Database = {
             columns: ["dealership_id"]
             isOneToOne: false
             referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activity_log_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
             referencedColumns: ["id"]
           },
           {
@@ -2119,7 +2129,6 @@ export type Database = {
           customer_id: string
           deal_id: string | null
           dealership_id: string
-          deleted_at: string | null
           description: string | null
           file_name: string
           file_size: number | null
@@ -2134,7 +2143,6 @@ export type Database = {
           customer_id: string
           deal_id?: string | null
           dealership_id: string
-          deleted_at?: string | null
           description?: string | null
           file_name: string
           file_size?: number | null
@@ -2149,7 +2157,6 @@ export type Database = {
           customer_id?: string
           deal_id?: string | null
           dealership_id?: string
-          deleted_at?: string | null
           description?: string | null
           file_name?: string
           file_size?: number | null
@@ -4048,6 +4055,88 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "saas_pending_approvals"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      sale_documents: {
+        Row: {
+          created_at: string
+          dealership_id: string
+          description: string | null
+          file_name: string
+          file_size: number | null
+          file_type: string | null
+          id: string
+          sale_id: string
+          storage_path: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          dealership_id: string
+          description?: string | null
+          file_name: string
+          file_size?: number | null
+          file_type?: string | null
+          id?: string
+          sale_id: string
+          storage_path: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          dealership_id?: string
+          description?: string | null
+          file_name?: string
+          file_size?: number | null
+          file_type?: string | null
+          id?: string
+          sale_id?: string
+          storage_path?: string
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sale_documents_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sale_documents_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sale_documents_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sale_documents_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sale_documents_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sale_documents_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "user_task_workload"
+            referencedColumns: ["user_id"]
           },
         ]
       }
@@ -6950,6 +7039,7 @@ export type Database = {
           title: string
         }[]
       }
+      get_sale_activity_counts: { Args: { p_sale_id: string }; Returns: Json }
       get_service_stats: {
         Args: { p_dealership_id: string }
         Returns: {
