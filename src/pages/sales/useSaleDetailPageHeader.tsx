@@ -22,7 +22,6 @@ import {
   type SidebarSection,
   type StatusOption,
 } from '@/components/detail-pages';
-import { FinancialBadge } from '@/components/sales/FinancialBadge';
 import { Button } from '@/components/ui/button';
 import { SALE_STATUSES, type SaleWithRelations } from '@/hooks/useSales';
 
@@ -30,7 +29,6 @@ type CurrencyFormatter = (ronValue: number | null | undefined, decimals?: number
 
 interface UseSaleDetailPageHeaderInput {
   sale: SaleWithRelations | null;
-  financial: string;
   customerName: string;
   carLabel: string;
   canDeliver: boolean;
@@ -42,7 +40,6 @@ interface UseSaleDetailPageHeaderInput {
   tasksCount: number;
   fmt: CurrencyFormatter;
   onPaymentsClick: () => void;
-  onInvoicesClick: () => void;
   onGenerateInvoiceClick: () => void;
   onCreateContractClick: () => void;
   onGenerateProcesVerbalClick: () => void;
@@ -70,7 +67,6 @@ const statusTriggerColors: Record<string, string> = {
 
 export function useSaleDetailPageHeader({
   sale,
-  financial,
   customerName,
   carLabel,
   canDeliver,
@@ -82,7 +78,6 @@ export function useSaleDetailPageHeader({
   tasksCount,
   fmt,
   onPaymentsClick,
-  onInvoicesClick,
   onGenerateInvoiceClick,
   onCreateContractClick,
   onGenerateProcesVerbalClick,
@@ -172,7 +167,6 @@ export function useSaleDetailPageHeader({
   const headerIdentity = sale ? (
     <>
       <h1 className="text-xl font-bold truncate">{titleDisplay}</h1>
-      <FinancialBadge financial={financial} className="h-6 text-xs shrink-0" />
     </>
   ) : null;
 
@@ -245,7 +239,6 @@ export function useSaleDetailPageHeader({
         icon: Receipt,
         iconBg: kpiColors.purple.bg,
         iconColor: kpiColors.purple.text,
-        onClick: onInvoicesClick,
       },
     ],
   };

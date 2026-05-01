@@ -2,7 +2,6 @@ import { AlertTriangle, Loader2, RefreshCw, Send, Truck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -116,47 +115,43 @@ export function EtransportCard({
   };
 
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <div className="flex items-center justify-between">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Truck className="h-4 w-4" />
-            e-Transport ANAF
-          </CardTitle>
-          <div className="flex items-center gap-2">
-            {etransportUit && (
-              <Badge className="bg-green-100 text-green-700 border-green-200 font-mono">
-                UIT: {etransportUit}
-              </Badge>
-            )}
-            <Badge variant="outline" className={statusColor}>
-              {statusLabel}
+    <div className="rounded-xl border border-border bg-card p-5">
+      <div className="flex items-center justify-between mb-4 h-8">
+        <h3 className="text-sm font-semibold flex items-center gap-2">
+          <Truck className="h-4 w-4 text-primary" />
+          e-Transport ANAF
+        </h3>
+        <div className="flex items-center gap-2">
+          {etransportUit && (
+            <Badge className="bg-green-100 text-green-700 border-green-200 font-mono">
+              UIT: {etransportUit}
             </Badge>
-          </div>
+          )}
+          <Badge variant="outline" className={statusColor}>
+            {statusLabel}
+          </Badge>
         </div>
-        {needsTransport && etransportStatus === 'not_required' && (
-          <p className="text-xs text-amber-600 mt-1">
-            Vânzare &gt;10.000 RON — poate necesita declarație e-Transport dacă livrarea se face cu
-            transport rutier.
-          </p>
-        )}
-      </CardHeader>
+      </div>
+      {needsTransport && etransportStatus === 'not_required' && (
+        <p className="text-xs text-amber-600 mb-4">
+          Vânzare &gt;10.000 RON — poate necesita declarație e-Transport dacă livrarea se face cu
+          transport rutier.
+        </p>
+      )}
 
       {/* Error display */}
       {etransportStatus === 'error' && etransportError && (
-        <CardContent className="pt-0 pb-3">
-          <div className="flex items-start gap-2 rounded-md bg-red-50 border border-red-200 p-3">
-            <AlertTriangle className="h-4 w-4 text-red-500 mt-0.5 shrink-0" />
-            <div>
-              <p className="text-sm font-medium text-red-700">Eroare ANAF</p>
-              <p className="text-xs text-red-600 mt-0.5">{etransportError}</p>
-            </div>
+        <div className="flex items-start gap-2 rounded-md bg-red-50 border border-red-200 p-3 mb-4">
+          <AlertTriangle className="h-4 w-4 text-red-500 mt-0.5 shrink-0" />
+          <div>
+            <p className="text-sm font-medium text-red-700">Eroare ANAF</p>
+            <p className="text-xs text-red-600 mt-0.5">{etransportError}</p>
           </div>
-        </CardContent>
+        </div>
       )}
 
       {expanded && (
-        <CardContent className="space-y-4">
+        <div className="space-y-4">
           {/* Vehicle transport */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
@@ -340,16 +335,14 @@ export function EtransportCard({
                 )}
             </div>
           )}
-        </CardContent>
+        </div>
       )}
 
       {!expanded && (
-        <CardContent className="pt-0">
-          <Button variant="ghost" size="sm" className="text-xs" onClick={() => setExpanded(true)}>
-            {etransportStatus === 'not_required' ? 'Creează declarație' : 'Editează declarație'}
-          </Button>
-        </CardContent>
+        <Button variant="ghost" size="sm" className="text-xs" onClick={() => setExpanded(true)}>
+          {etransportStatus === 'not_required' ? 'Creează declarație' : 'Editează declarație'}
+        </Button>
       )}
-    </Card>
+    </div>
   );
 }

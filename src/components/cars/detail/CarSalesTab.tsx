@@ -93,7 +93,7 @@ export function CarSalesTab({ carId, enabled = true }: CarSalesTabProps) {
 
       {/* Content */}
       {isLoading ? (
-        <div className="space-y-3">
+        <div className="space-y-2">
           {[1, 2].map((i) => (
             <div key={i} className="rounded-md border border-border/60 p-3">
               <div className="flex items-center gap-2 mb-2">

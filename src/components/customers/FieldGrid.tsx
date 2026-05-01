@@ -13,6 +13,8 @@ export interface FieldDef {
   href?: string;
   /** When href is set, whether to open in a new tab (default: false — internal nav) */
   hrefTarget?: '_blank' | '_self';
+  /** Optional Tailwind classes appended to the value span (e.g. 'text-amber-600 font-semibold') */
+  valueClassName?: string;
 }
 
 interface FieldGridProps {
@@ -145,7 +147,7 @@ const FieldCell = ({
   field: FieldDef;
   onCopy: (label: string, value: string) => void;
 }) => {
-  const { label, value, copyable = false, linkType, href, hrefTarget } = field;
+  const { label, value, copyable = false, linkType, href, hrefTarget, valueClassName } = field;
   const isEmpty = value == null || value === '';
   const [copied, setCopied] = useState(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout>>(null);
@@ -200,7 +202,7 @@ const FieldCell = ({
     }
 
     return (
-      <span className="text-sm font-medium truncate" title={value!}>
+      <span className={cn('text-sm font-medium truncate', valueClassName)} title={value!}>
         {value}
       </span>
     );

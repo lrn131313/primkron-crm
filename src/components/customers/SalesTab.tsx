@@ -76,7 +76,7 @@ export function SalesTab({ customerId, enabled }: SalesTabProps) {
 
       {/* Content */}
       {isLoading ? (
-        <div className="space-y-3">
+        <div className="space-y-2">
           {[1, 2].map((i) => (
             <div key={i} className="rounded-md border border-border/60 p-3">
               <div className="flex items-center gap-2 mb-2">
@@ -98,7 +98,7 @@ export function SalesTab({ customerId, enabled }: SalesTabProps) {
           Niciun deal pentru acest client.
         </p>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-2">
           {sales.map((sale) => {
             const financial = getFinancialStatus(sale);
             const lost = isLost(sale.status);

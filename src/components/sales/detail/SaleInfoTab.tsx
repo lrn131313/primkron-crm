@@ -1,20 +1,7 @@
-import {
-  Banknote,
-  Building2,
-  Car,
-  CreditCard,
-  ExternalLink,
-  Gauge,
-  Hash,
-  Info,
-  Mail,
-  MapPin,
-  Package,
-  Phone,
-  User as UserIcon,
-} from 'lucide-react';
+import { Car, ExternalLink, Info, Package, Phone } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
+import { FieldGrid } from '@/components/customers/FieldGrid';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Separator } from '@/components/ui/separator';
@@ -26,7 +13,7 @@ import {
 } from '@/hooks/useCommunicationLogs';
 import type { SaleWithRelations } from '@/hooks/useSales';
 import { cn, safeFormatDate } from '@/lib/utils';
-import { CopyField, InfoRow, VinCopyField } from './SaleDetailFields';
+import { InfoRow } from './SaleDetailFields';
 
 const SALE_EXTRAS = [
   'CASCO (asigurare)',
@@ -43,7 +30,7 @@ interface SaleInfoTabProps {
   carLabel: string;
   carSpecs: string;
   latestComm: CommunicationLog | null;
-  onSaveFinancingDetails: (details: Record<string, unknown>) => void;
+  onSaveFinancingDetails: (details: Record<string, unknown>, opts?: { silent?: boolean }) => void;
   isSavingFinancingDetails: boolean;
 }
 
@@ -62,147 +49,25 @@ export function SaleInfoTab({
   const financingDetails = (sale.financing_details as Record<string, unknown>) || {};
   const saleExtras = (financingDetails.sale_extras as string[]) || [];
 
+  const isBusiness = sale.customer?.customer_type === 'business';
+  const repName =
+    sale.customer &&
+    (sale.customer.representative_first_name || sale.customer.representative_last_name)
+      ? `${sale.customer.representative_first_name || ''} ${sale.customer.representative_last_name || ''}`.trim()
+      : null;
+
+  const hasSidebar = !!sale.trade_in_car_id;
+
   return (
     <div className="flex flex-col gap-5">
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-3 items-start">
+      <div
+        className={cn(
+          'grid grid-cols-1 gap-3 items-start',
+          hasSidebar && 'lg:grid-cols-[1fr_360px]'
+        )}
+      >
+        {/* LEFT — single catchall card with FieldGrid sections (INV-31, INV-33) */}
         <div className="flex flex-col gap-5">
-          {/* LEFT — main entity context */}
-          <div className="rounded-xl border border-border bg-card p-5">
-            <div className="flex items-center justify-between mb-4 h-8">
-              <h3 className="text-sm font-semibold flex items-center gap-2">
-                {sale.customer?.customer_type === 'business' ? (
-                  <Building2 className="h-4 w-4 text-primary" />
-                ) : (
-                  <UserIcon className="h-4 w-4 text-primary" />
-                )}
-                Client
-              </h3>
-              {sale.customer && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7"
-                  onClick={() => navigate(`/clienti/${sale.customer?.id}`)}
-                  aria-label="Deschide profil client"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </Button>
-              )}
-            </div>
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <span className="font-semibold text-sm">{customerName}</span>
-              </div>
-              {sale.customer?.customer_type === 'business' &&
-                (sale.customer.representative_first_name ||
-                  sale.customer.representative_last_name) && (
-                  <p className="text-sm text-muted-foreground">
-                    Repr:{' '}
-                    {`${sale.customer.representative_first_name || ''} ${sale.customer.representative_last_name || ''}`.trim()}
-                  </p>
-                )}
-              {sale.customer?.customer_type === 'business' &&
-                (sale.customer.representative_id_series ||
-                  sale.customer.representative_id_number) && (
-                  <p className="text-sm text-muted-foreground font-mono">
-                    CI Repr: seria {sale.customer.representative_id_series || '—'} nr.{' '}
-                    {sale.customer.representative_id_number || '—'}
-                  </p>
-                )}
-              {(sale.customer?.cnp || sale.customer?.cui) && (
-                <CopyField
-                  label={sale.customer.customer_type === 'business' ? 'CUI' : 'CNP'}
-                  value={
-                    sale.customer.customer_type === 'business'
-                      ? sale.customer.cui || ''
-                      : sale.customer.cnp || ''
-                  }
-                />
-              )}
-              {sale.customer?.phone && (
-                <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-                  <Phone className="h-3.5 w-3.5 shrink-0" />
-                  <a href={`tel:${sale.customer.phone}`} className="hover:underline">
-                    {sale.customer.phone}
-                  </a>
-                </p>
-              )}
-              {sale.customer?.email && (
-                <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-                  <Mail className="h-3.5 w-3.5 shrink-0" />
-                  <a href={`mailto:${sale.customer.email}`} className="hover:underline truncate">
-                    {sale.customer.email}
-                  </a>
-                </p>
-              )}
-              {sale.customer?.city && (
-                <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-                  <MapPin className="h-3.5 w-3.5 shrink-0" />
-                  {sale.customer.city}
-                  {sale.customer?.county ? `, ${sale.customer.county}` : ''}
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-border bg-card p-5">
-            <div className="flex items-center justify-between mb-4 h-8">
-              <h3 className="text-sm font-semibold flex items-center gap-2">
-                <Car className="h-4 w-4 text-primary" />
-                Mașină
-              </h3>
-              {sale.car && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7"
-                  onClick={() => navigate(`/masini/${sale.car?.id}`)}
-                  aria-label="Deschide detalii mașină"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </Button>
-              )}
-            </div>
-            <div className="space-y-2">
-              <div className="flex items-start gap-3">
-                {sale.car?.primary_image_url ? (
-                  <img
-                    src={sale.car.primary_image_url}
-                    alt={carLabel}
-                    className="w-16 h-12 rounded-md object-cover shrink-0 border"
-                  />
-                ) : (
-                  <div className="w-16 h-12 rounded-md bg-muted flex items-center justify-center shrink-0 border">
-                    <Car className="h-5 w-5 text-muted-foreground" />
-                  </div>
-                )}
-                <div className="min-w-0">
-                  <span className="font-semibold text-sm">{carLabel}</span>
-                  {carSpecs && <p className="text-xs text-muted-foreground mt-0.5">{carSpecs}</p>}
-                </div>
-              </div>
-              <div className="space-y-1.5 pt-1">
-                {sale.car?.stock_number && (
-                  <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-                    <Hash className="h-3.5 w-3.5 shrink-0" /> Stoc: {sale.car.stock_number}
-                  </p>
-                )}
-                {sale.car?.vin && <VinCopyField vin={sale.car.vin} />}
-                {sale.car?.mileage != null && (
-                  <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-                    <Gauge className="h-3.5 w-3.5 shrink-0" />{' '}
-                    {sale.car.mileage.toLocaleString('ro-RO')} km
-                  </p>
-                )}
-                {sale.car?.list_price != null && (
-                  <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-                    <CreditCard className="h-3.5 w-3.5 shrink-0" /> {fmt(sale.car.list_price)}
-                  </p>
-                )}
-              </div>
-            </div>
-          </div>
-
           <div className="rounded-xl border border-border bg-card p-5">
             <div className="flex items-center justify-between mb-4 h-8">
               <h3 className="text-sm font-semibold flex items-center gap-2">
@@ -210,63 +75,167 @@ export function SaleInfoTab({
                 Detalii Vânzare
               </h3>
             </div>
-            <div className="space-y-0">
-              <InfoRow label="Agent" value={sale.agent?.full_name} />
-              <InfoRow label="Metodă plată" value={sale.payment_method || '—'} />
-              <InfoRow label="Tip vânzare" value={sale.sale_type || 'retail'} />
-              <InfoRow label="Finanțare" value={sale.financing_type || null} />
-              <InfoRow label="Creat" value={safeFormatDate(sale.created_at, 'dd MMM yyyy')} />
-              {sale.updated_at && sale.updated_at !== sale.created_at && (
-                <InfoRow
-                  label="Actualizat"
-                  value={safeFormatDate(sale.updated_at, 'dd MMM yyyy')}
-                />
-              )}
-            </div>
-          </div>
-        </div>
 
-        {/* RIGHT — financial sidebar */}
-        <div className="flex flex-col gap-5">
-          <div className="rounded-xl border border-border bg-card p-5">
-            <div className="flex items-center justify-between mb-4 h-8">
-              <h3 className="text-sm font-semibold flex items-center gap-2">
-                <Banknote className="h-4 w-4 text-primary" />
-                Sumar Financiar
-              </h3>
-            </div>
-            <div className="space-y-0">
-              <InfoRow label="Preț vânzare" value={fmt(sale.sale_price)} />
-              <InfoRow
-                label="Discount"
-                value={sale.discount_amount > 0 ? fmt(sale.discount_amount) : null}
-              />
-              <InfoRow label="Achitat" value={fmt(sale.total_paid)} />
-              <Separator className="my-1" />
-              <div className="flex items-start justify-between py-1.5">
-                <span className="text-sm text-muted-foreground shrink-0">Rest de plată</span>
-                <span
-                  className={cn(
-                    'text-sm font-medium',
-                    (sale.remaining_amount || 0) > 0 ? 'text-red-600' : 'text-green-600'
-                  )}
-                >
-                  {fmt(sale.remaining_amount || 0)}
-                </span>
+            <div>
+              <div>
+                <FieldGrid
+                  title="Client"
+                  bare
+                  collapsible
+                  defaultExpanded
+                  storageKey={`crm:sale_section_client:${sale.id}`}
+                  fields={[
+                    {
+                      label: 'Nume',
+                      value: sale.customer ? customerName : null,
+                      href: sale.customer ? `/clienti/${sale.customer.id}` : undefined,
+                      hrefTarget: '_blank',
+                    },
+                    {
+                      label: 'Tip',
+                      value: sale.customer?.customer_type
+                        ? isBusiness
+                          ? 'Persoană Juridică'
+                          : 'Persoană Fizică'
+                        : null,
+                    },
+                    ...(isBusiness
+                      ? [
+                          {
+                            label: 'CUI',
+                            value: sale.customer?.cui ?? null,
+                            copyable: true,
+                          },
+                          { label: 'Reprezentant', value: repName },
+                        ]
+                      : [
+                          {
+                            label: 'CNP',
+                            value: sale.customer?.cnp ?? null,
+                            copyable: true,
+                          },
+                        ]),
+                    {
+                      label: 'Telefon',
+                      value: sale.customer?.phone ?? null,
+                      copyable: true,
+                      linkType: 'phone',
+                    },
+                    {
+                      label: 'Email',
+                      value: sale.customer?.email ?? null,
+                      copyable: true,
+                      linkType: 'email',
+                    },
+                    { label: 'Oraș', value: sale.customer?.city ?? null },
+                    { label: 'Județ', value: sale.customer?.county ?? null },
+                  ]}
+                />
+
+                <FieldGrid
+                  title="Mașină"
+                  bare
+                  collapsible
+                  defaultExpanded
+                  storageKey={`crm:sale_section_car:${sale.id}`}
+                  fields={[
+                    {
+                      label: 'Mașină',
+                      value: sale.car ? carLabel : null,
+                      href: sale.car ? `/masini/${sale.car.id}` : undefined,
+                      hrefTarget: '_blank',
+                    },
+                    { label: 'Specificații', value: carSpecs || null },
+                    { label: 'VIN', value: sale.car?.vin ?? null, copyable: true },
+                    {
+                      label: 'Nr. Stoc',
+                      value: sale.car?.stock_number ?? null,
+                      copyable: true,
+                    },
+                    {
+                      label: 'Kilometraj',
+                      value:
+                        sale.car?.mileage != null
+                          ? `${sale.car.mileage.toLocaleString('ro-RO')} km`
+                          : null,
+                    },
+                    {
+                      label: 'Preț Listat',
+                      value: sale.car?.list_price != null ? fmt(sale.car.list_price) : null,
+                    },
+                  ]}
+                />
+
+                <FieldGrid
+                  title="Vânzare"
+                  bare
+                  collapsible
+                  defaultExpanded
+                  storageKey={`crm:sale_section_vanzare:${sale.id}`}
+                  fields={[
+                    { label: 'Agent', value: sale.agent?.full_name ?? null },
+                    { label: 'Tip vânzare', value: sale.sale_type || 'retail' },
+                    { label: 'Metodă plată', value: sale.payment_method ?? null },
+                    { label: 'Finanțare', value: sale.financing_type ?? null },
+                    {
+                      label: 'Creat',
+                      value: safeFormatDate(sale.created_at, 'dd MMM yyyy'),
+                    },
+                    {
+                      label: 'Actualizat',
+                      value:
+                        sale.updated_at && sale.updated_at !== sale.created_at
+                          ? safeFormatDate(sale.updated_at, 'dd MMM yyyy')
+                          : null,
+                    },
+                  ]}
+                />
+
+                <FieldGrid
+                  title="Sumar Financiar"
+                  bare
+                  collapsible
+                  defaultExpanded
+                  storageKey={`crm:sale_section_financiar:${sale.id}`}
+                  fields={[
+                    { label: 'Preț vânzare', value: fmt(sale.sale_price) },
+                    {
+                      label: 'Discount',
+                      value: sale.discount_amount > 0 ? fmt(sale.discount_amount) : null,
+                    },
+                    { label: 'Achitat', value: fmt(sale.total_paid) },
+                    {
+                      label: 'Rest de plată',
+                      value: fmt(sale.remaining_amount || 0),
+                      valueClassName: (() => {
+                        const remaining = sale.remaining_amount || 0;
+                        if (remaining <= 0) return undefined;
+                        const paid = sale.total_paid || 0;
+                        return paid > 0
+                          ? 'text-amber-600 dark:text-amber-400 font-semibold'
+                          : 'text-red-600 dark:text-red-400 font-semibold';
+                      })(),
+                    },
+                  ]}
+                />
               </div>
             </div>
           </div>
 
+          {/* Produse adiționale moved here per user request — sub cardul de detalii */}
           <SaleExtrasCard
             extras={saleExtras}
             onToggle={(extra, checked) => {
               const next = checked ? [...saleExtras, extra] : saleExtras.filter((e) => e !== extra);
-              onSaveFinancingDetails({ ...financingDetails, sale_extras: next });
+              onSaveFinancingDetails({ ...financingDetails, sale_extras: next }, { silent: true });
             }}
             isPending={isSavingFinancingDetails}
           />
+        </div>
 
-          {sale.trade_in_car_id && (
+        {/* RIGHT — aux sidebar (only when trade-in exists) */}
+        {hasSidebar && (
+          <div className="flex flex-col gap-5">
             <div className="rounded-xl border border-border bg-card p-5">
               <div className="flex items-center justify-between mb-4 h-8">
                 <h3 className="text-sm font-semibold flex items-center gap-2">
@@ -301,8 +270,8 @@ export function SaleInfoTab({
                 )}
               </div>
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Below-grid (full-width) */}

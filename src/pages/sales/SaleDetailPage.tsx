@@ -4,13 +4,8 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { LogCommunicationDialog } from '@/components/customers/LogCommunicationDialog';
-import {
-  ActivityFeed,
-  type ActivityFeedEntry,
-  DetailPageHeader,
-  DetailPageLayout,
-  useDetailPageTabs,
-} from '@/components/detail-pages';
+import { DetailPageHeader, DetailPageLayout, useDetailPageTabs } from '@/components/detail-pages';
+import { SaleActivityTab } from '@/components/sales/detail/SaleActivityTab';
 import { EmptyTabState, InfoRow } from '@/components/sales/detail/SaleDetailFields';
 import {
   SaleDocumentsTab,
@@ -177,28 +172,6 @@ export default function SaleDetailPage() {
     enabled: !!id && !!profile?.dealership_id,
   });
 
-  const {
-    data: activityLog = [],
-    isLoading: activityLoading,
-    error: activityError,
-  } = useQuery({
-    queryKey: ['sale-activity-log', id],
-    queryFn: async () => {
-      if (!id) return [];
-      const { data, error } = await supabase
-        .from('activity_log')
-        .select(
-          'id, action_type, entity_type, entity_id, description, user_name, created_at, metadata'
-        )
-        .or(`entity_id.eq.${id},metadata->>sale_id.eq.${id}`)
-        .order('created_at', { ascending: false })
-        .limit(50);
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!id,
-  });
-
   const { totalCount: saleNotesCount } = useSaleNotes(id ?? null, {
     enabled: !!id,
   });
@@ -225,10 +198,13 @@ export default function SaleDetailPage() {
   const toggleFinanciallySecured = (value: boolean) =>
     updateField({ is_financially_secured: value });
 
-  const saveFinancingDetails = async (details: Record<string, unknown>) => {
+  const saveFinancingDetails = async (
+    details: Record<string, unknown>,
+    opts?: { silent?: boolean }
+  ) => {
     try {
       await updateField({ financing_details: details as Json });
-      toast.success('Detalii finanțare salvate.');
+      if (!opts?.silent) toast.success('Detalii finanțare salvate.');
     } catch {
       // toast already fired by mutation onError
     }
@@ -337,7 +313,6 @@ export default function SaleDetailPage() {
     kpiConfigs,
   } = useSaleDetailPageHeader({
     sale,
-    financial,
     customerName,
     carLabel,
     canDeliver,
@@ -349,7 +324,6 @@ export default function SaleDetailPage() {
     tasksCount: saleTasks.length,
     fmt,
     onPaymentsClick: () => changeTab('plati'),
-    onInvoicesClick: () => changeTab('facturi'),
     onGenerateInvoiceClick: () => navigate(`/facturi/nou?saleId=${id}`),
     onCreateContractClick: () =>
       navigate(`/documente/nou?customerId=${sale?.customer?.id}&carId=${sale?.car?.id}`),
@@ -407,13 +381,7 @@ export default function SaleDetailPage() {
         },
         {
           id: 'activitate',
-          content: (
-            <ActivityFeed
-              entries={activityLog as unknown as ActivityFeedEntry[]}
-              isLoading={activityLoading}
-              error={activityError}
-            />
-          ),
+          content: <SaleActivityTab saleId={sale.id} enabled={activeTab === 'activitate'} />,
         },
         {
           id: 'plati',
@@ -433,9 +401,11 @@ export default function SaleDetailPage() {
           id: 'documente',
           content: (
             <SaleDocumentsTab
+              saleId={sale.id}
               customerId={sale.customer?.id}
               carId={sale.car?.id}
               contracts={relatedContracts as SaleRelatedContract[]}
+              enabled={activeTab === 'documente'}
             />
           ),
         },

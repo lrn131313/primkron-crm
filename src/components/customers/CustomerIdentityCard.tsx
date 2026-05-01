@@ -1,8 +1,8 @@
-// Date Client card — contact + identification fields, collapsible
-import { Building2, ChevronDown, User as UserIcon } from 'lucide-react';
+// Date Client card — contact + identification fields
+import { Info } from 'lucide-react';
 import { type FieldDef, FieldGrid } from '@/components/customers/FieldGrid';
 import type { Customer } from '@/hooks/useCustomers';
-import { cn, safeFormatDate } from '@/lib/utils';
+import { safeFormatDate } from '@/lib/utils';
 
 function getContactFields(customer: Customer): FieldDef[] {
   return [
@@ -39,25 +39,14 @@ function getContactFields(customer: Customer): FieldDef[] {
 interface CustomerIdentityCardProps {
   customer: Customer;
   missingFields: string[];
-  detailsExpanded: boolean;
-  onToggleDetails: () => void;
 }
 
-export function CustomerIdentityCard({
-  customer,
-  missingFields,
-  detailsExpanded,
-  onToggleDetails,
-}: CustomerIdentityCardProps) {
+export function CustomerIdentityCard({ customer, missingFields }: CustomerIdentityCardProps) {
   return (
     <div className="rounded-xl border border-border bg-card p-5">
       <div className="flex items-center justify-between mb-4 h-8">
         <h3 className="text-sm font-semibold flex flex-wrap items-center gap-2">
-          {customer.customer_type === 'business' ? (
-            <Building2 className="h-4 w-4 text-primary" />
-          ) : (
-            <UserIcon className="h-4 w-4 text-primary" />
-          )}
+          <Info className="h-4 w-4 text-primary" />
           Date Client
           {missingFields.length > 0 && (
             <span className="font-normal text-amber-600 dark:text-amber-400 basis-full sm:basis-auto">
@@ -65,26 +54,10 @@ export function CustomerIdentityCard({
             </span>
           )}
         </h3>
-        <button
-          type="button"
-          onClick={onToggleDetails}
-          className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
-        >
-          {detailsExpanded ? 'Ascunde' : 'Arată'}
-          <ChevronDown
-            className={cn(
-              'h-3 w-3 transition-transform duration-200',
-              detailsExpanded && 'rotate-180'
-            )}
-          />
-        </button>
       </div>
 
-      <div
-        className="grid overflow-hidden transition-[grid-template-rows] duration-300 ease-in-out"
-        style={{ gridTemplateRows: detailsExpanded ? '1fr' : '0fr' }}
-      >
-        <div className="min-h-0 overflow-hidden">
+      <div>
+        <div>
           {customer.customer_type === 'individual' ? (
             <>
               {/* PF: Contact */}

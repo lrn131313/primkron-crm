@@ -7,8 +7,6 @@ import type { Customer } from '@/hooks/useCustomers';
 interface CustomerInfoTabProps {
   customer: Customer;
   missingFields: string[];
-  detailsExpanded: boolean;
-  onToggleDetails: () => void;
   dealContextEditing: boolean;
   onDealContextEditingChange: (editing: boolean) => void;
 }
@@ -16,8 +14,6 @@ interface CustomerInfoTabProps {
 export function CustomerInfoTab({
   customer,
   missingFields,
-  detailsExpanded,
-  onToggleDetails,
   dealContextEditing,
   onDealContextEditingChange,
 }: CustomerInfoTabProps) {
@@ -27,12 +23,7 @@ export function CustomerInfoTab({
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-3 items-start">
         {/* LEFT — Date Client (contact + identificare + note) */}
         <div className="flex flex-col gap-5">
-          <CustomerIdentityCard
-            customer={customer}
-            missingFields={missingFields}
-            detailsExpanded={detailsExpanded}
-            onToggleDetails={onToggleDetails}
-          />
+          <CustomerIdentityCard customer={customer} missingFields={missingFields} />
         </div>
 
         {/* RIGHT SIDEBAR — Context Vânzare + Status & GDPR */}

@@ -1,5 +1,5 @@
 import { Pencil } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ActivityTab } from '@/components/customers/ActivityTab';
@@ -61,38 +61,6 @@ const CustomerDetailsPage = () => {
   const { activeTab, changeTab } = useDetailPageTabs({ validTabs: VALID_TABS });
 
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-
-  // Card-level collapse toggle for Date Client (must be before conditional returns)
-  const detailsStorageKey = `crm:details_expanded:${id}`;
-  const [detailsExpanded, setDetailsExpanded] = useState(() => {
-    try {
-      const saved = localStorage.getItem(detailsStorageKey);
-      return saved !== null ? saved === 'true' : true;
-    } catch {
-      return true;
-    }
-  });
-  // React Router v6 reuses the page component on :id change, so the
-  // lazy useState initializer above only runs for the first customer.
-  // Re-sync from localStorage when the storage key shifts (i.e. when
-  // the user navigates from one customer to another in-app).
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(detailsStorageKey);
-      setDetailsExpanded(saved !== null ? saved === 'true' : true);
-    } catch {
-      setDetailsExpanded(true);
-    }
-  }, [detailsStorageKey]);
-  const toggleDetails = () => {
-    const next = !detailsExpanded;
-    setDetailsExpanded(next);
-    try {
-      localStorage.setItem(detailsStorageKey, String(next));
-    } catch {
-      /* ignore */
-    }
-  };
 
   const [dealContextEditing, setDealContextEditing] = useState(false);
   const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
@@ -239,8 +207,6 @@ const CustomerDetailsPage = () => {
             <CustomerInfoTab
               customer={customer}
               missingFields={missingFields}
-              detailsExpanded={detailsExpanded}
-              onToggleDetails={toggleDetails}
               dealContextEditing={dealContextEditing}
               onDealContextEditingChange={setDealContextEditing}
             />
