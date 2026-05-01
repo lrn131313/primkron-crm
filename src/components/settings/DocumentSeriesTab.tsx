@@ -129,13 +129,13 @@ export function DocumentSeriesTab() {
   return (
     <div className="space-y-5">
       <Card>
-        <CardHeader className="shrink-0 pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <FileText className="h-5 w-5" />
-            Serii Documente
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
+        <CardContent className="p-5">
+          <div className="flex items-center justify-between mb-4 h-8">
+            <h3 className="text-sm font-semibold flex items-center gap-2">
+              <FileText className="h-4 w-4 text-primary" />
+              Serii Documente
+            </h3>
+          </div>
           {/* Desktop Table */}
           <div className="hidden md:block rounded-md border overflow-auto">
             <Table className="table-fixed w-full">

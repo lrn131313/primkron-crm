@@ -185,23 +185,18 @@ export function InvoiceSeriesCard() {
 
   return (
     <Card>
-      <CardHeader className="shrink-0 pb-3">
-        <div className="flex items-center justify-between">
-          <div className="space-y-1">
-            <CardTitle className="text-base flex items-center gap-2">
-              <ReceiptText className="h-5 w-5" />
-              Serii Facturi Fiscale
-            </CardTitle>
-            <CardDescription>
-              Serii declarate la ANAF pentru numerotarea facturilor fiscale. Numerotarea este
-              secvențială și fără goluri.
-            </CardDescription>
-          </div>
+      <CardContent className="p-5">
+        <div className="flex items-center justify-between mb-4 h-8">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
+            <ReceiptText className="h-4 w-4 text-primary" />
+            Serii Facturi Fiscale
+          </h3>
           <AddInvoiceSeriesDialog />
         </div>
-      </CardHeader>
-
-      <CardContent>
+        <p className="text-sm text-muted-foreground -mt-2 mb-4">
+          Serii declarate la ANAF pentru numerotarea facturilor fiscale. Numerotarea este
+          secvențială și fără goluri.
+        </p>
         {/* Loading */}
         {isLoading && (
           <div className="space-y-4">

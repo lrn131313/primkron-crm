@@ -134,17 +134,17 @@ export const BranchesTab = () => {
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0 pb-4">
-        <CardTitle className="flex items-center gap-2">
-          <Building2 className="h-5 w-5" />
-          Puncte de lucru
-        </CardTitle>
-        <Button size="sm" className="h-8" onClick={openCreate}>
-          <Plus className="h-4 w-4 mr-1" />
-          Adaugă
-        </Button>
-      </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="p-5 space-y-4">
+        <div className="flex items-center justify-between mb-4 h-8">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
+            <Building2 className="h-4 w-4 text-primary" />
+            Puncte de lucru
+          </h3>
+          <Button size="xs" onClick={openCreate}>
+            <Plus className="h-3.5 w-3.5 mr-1" />
+            Adaugă
+          </Button>
+        </div>
         {/* Search */}
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />

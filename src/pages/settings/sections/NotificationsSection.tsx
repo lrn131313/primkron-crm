@@ -2,7 +2,6 @@ import { useMutation } from '@tanstack/react-query';
 import { Bell, Car, CarFront, ListTodo, MessageSquare, ShieldAlert, Timer } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/hooks/useAuth';
@@ -169,30 +168,12 @@ function NotificationsSection() {
   const [prefs, setPrefs] = useState<NotificationPreferences>(() =>
     mergePrefs(profile?.notification_preferences)
   );
-  const [isDirty, setIsDirty] = useState(false);
 
-  // Re-sync when the profile resolves later (auth handshake / refreshProfile).
-  // Only resets the form when the user hasn't started editing — otherwise we'd
-  // clobber unsaved changes.
+  // Re-sync from server only when the local state isn't mid-mutation — fired
+  // after refreshProfile() in the mutation success handler.
   useEffect(() => {
-    if (!isDirty) {
-      setPrefs(mergePrefs(profile?.notification_preferences));
-    }
-  }, [profile?.notification_preferences, isDirty]);
-
-  const toggleInApp = useCallback((key: ChannelKey, value: boolean) => {
-    setPrefs((prev) => {
-      const current = prev.channels[key] ?? DEFAULT_PREFS.channels[key]!;
-      return {
-        ...prev,
-        channels: {
-          ...prev.channels,
-          [key]: { ...current, in_app: value },
-        },
-      };
-    });
-    setIsDirty(true);
-  }, []);
+    setPrefs(mergePrefs(profile?.notification_preferences));
+  }, [profile?.notification_preferences]);
 
   const saveMutation = useMutation({
     mutationFn: async (next: NotificationPreferences) => {
@@ -205,30 +186,41 @@ function NotificationsSection() {
     },
     onSuccess: async () => {
       await refreshProfile();
-      setIsDirty(false);
-      toast.success('Preferințele au fost salvate.');
     },
     onError: (err: Error) => {
-      // Surface the error; keep `prefs` as-is so the user can retry.
       toast.error(err.message ?? 'Nu s-au putut salva preferințele.');
     },
   });
 
+  // Auto-save on every toggle: optimistic local update + fire-and-forget mutation.
+  const toggleInApp = useCallback(
+    (key: ChannelKey, value: boolean) => {
+      setPrefs((prev) => {
+        const current = prev.channels[key] ?? DEFAULT_PREFS.channels[key]!;
+        const next: NotificationPreferences = {
+          ...prev,
+          channels: {
+            ...prev.channels,
+            [key]: { ...current, in_app: value },
+          },
+        };
+        saveMutation.mutate(next);
+        return next;
+      });
+    },
+    [saveMutation]
+  );
+
   return (
     <Card>
-      <CardHeader className="pb-3 flex flex-row items-center justify-between space-y-0">
+      <CardHeader className="pb-3 flex flex-row items-center justify-between space-y-0 h-8">
         <CardTitle className="text-base flex items-center gap-2">
           <Bell className="h-5 w-5" />
           Notificări
         </CardTitle>
-        <Button
-          size="sm"
-          className="h-8"
-          onClick={() => saveMutation.mutate(prefs)}
-          disabled={!isDirty || saveMutation.isPending}
-        >
-          {saveMutation.isPending ? 'Se salvează...' : 'Salvează'}
-        </Button>
+        {saveMutation.isPending && (
+          <span className="text-xs text-muted-foreground">Se salvează...</span>
+        )}
       </CardHeader>
       <CardContent className="space-y-6">
         {CATEGORIES.map((category, idx) => (

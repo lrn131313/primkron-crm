@@ -149,19 +149,19 @@ export function TeamTab() {
   return (
     <>
       <Card>
-        <CardHeader className="shrink-0 flex flex-row items-center justify-between space-y-0 pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Users className="h-5 w-5" />
-            Membrii Echipei
-          </CardTitle>
-          {canManageAgents && (
-            <Button size="sm" className="h-8" onClick={() => setIsAddOpen(true)}>
-              <Plus className="h-4 w-4 sm:mr-1" />
-              <span className="hidden sm:inline">Adaugă Agent</span>
-            </Button>
-          )}
-        </CardHeader>
-        <CardContent>
+        <CardContent className="p-5">
+          <div className="flex items-center justify-between mb-4 h-8">
+            <h3 className="text-sm font-semibold flex items-center gap-2">
+              <Users className="h-4 w-4 text-primary" />
+              Membrii Echipei
+            </h3>
+            {canManageAgents && (
+              <Button size="xs" onClick={() => setIsAddOpen(true)}>
+                <Plus className="h-3.5 w-3.5 sm:mr-1" />
+                <span className="hidden sm:inline">Adaugă Agent</span>
+              </Button>
+            )}
+          </div>
           {members.length > 0 && (
             <div className="mb-4">
               <div className="relative flex-1 min-w-[220px] max-w-sm">

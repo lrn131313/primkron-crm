@@ -125,17 +125,17 @@ function ProfileSection() {
       <div className="space-y-6">
         {/* Profile Card */}
         <Card>
-          <CardHeader className="shrink-0 flex flex-row items-center justify-between space-y-0 pb-3">
-            <CardTitle className="text-base flex items-center gap-2">
-              <User className="h-5 w-5" />
-              Profilul Meu
-            </CardTitle>
-            <Button size="sm" className="h-8" onClick={() => setIsEditOpen(true)}>
-              <Pencil className="h-3.5 w-3.5 mr-1.5" />
-              Editează
-            </Button>
-          </CardHeader>
-          <CardContent>
+          <CardContent className="p-5">
+            <div className="flex items-center justify-between mb-4 h-8">
+              <h3 className="text-sm font-semibold flex items-center gap-2">
+                <User className="h-4 w-4 text-primary" />
+                Profilul Meu
+              </h3>
+              <Button size="xs" onClick={() => setIsEditOpen(true)}>
+                <Pencil className="h-3.5 w-3.5 mr-1" />
+                Editează
+              </Button>
+            </div>
             <div className="flex flex-col md:flex-row items-start gap-6">
               {/* Avatar Upload */}
               <div className="relative group">
@@ -207,13 +207,13 @@ function ProfileSection() {
 
         {/* Account Info */}
         <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Calendar className="h-5 w-5" />
-              Informații Cont
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-0">
+          <CardContent className="p-5 space-y-0">
+            <div className="flex items-center justify-between mb-4 h-8">
+              <h3 className="text-sm font-semibold flex items-center gap-2">
+                <Calendar className="h-4 w-4 text-primary" />
+                Informații Cont
+              </h3>
+            </div>
             <InfoRow label="Rol" value={roleLabel(role)} />
             <InfoRow
               label="Membru din"
