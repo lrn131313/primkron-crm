@@ -20,6 +20,7 @@ import { ErrorCard } from '@/components/ui/error-card';
 import { useAuth } from '@/hooks/useAuth';
 import {
   type SalesFilters as FiltersType,
+  getSaleFinancialSubstatus,
   SALE_STATUSES,
   type SaleWithRelations,
   useSalesPaginated,
@@ -89,8 +90,7 @@ export default function SalesIndex() {
     const carLabel = (sale: SaleWithRelations) =>
       sale.car ? `${sale.car.make} ${sale.car.model}` : '';
 
-    const financial = (sale: SaleWithRelations) =>
-      (sale.substatus as Record<string, string>)?.financial || 'unpaid';
+    const financial = (sale: SaleWithRelations) => getSaleFinancialSubstatus(sale.substatus);
 
     const headers = [
       'Status',

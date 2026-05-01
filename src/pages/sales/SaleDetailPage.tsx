@@ -47,6 +47,7 @@ import { useCommunicationLogs } from '@/hooks/useCommunicationLogs';
 import { useSaleNotes } from '@/hooks/useSaleNotes';
 import { type SalePayment, useSalePayments } from '@/hooks/useSalePayments';
 import {
+  getSaleFinancialSubstatus,
   SALE_STATUSES,
   type SaleWithRelations,
   useDeleteSaleMutation,
@@ -297,9 +298,7 @@ export default function SaleDetailPage() {
 
   /* ── derived values ── */
 
-  const financial = sale
-    ? (sale.substatus as Record<string, string>)?.financial || 'unpaid'
-    : 'unpaid';
+  const financial = sale ? getSaleFinancialSubstatus(sale.substatus) : 'unpaid';
   const customerName = sale?.customer
     ? sale.customer.customer_type === 'business'
       ? sale.customer.company_name || '—'

@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { toast } from 'sonner';
 import { useCurrentBranch } from '@/components/layout/BranchSelector';
 import {
@@ -516,17 +516,33 @@ export function useDeleteSaleMutation() {
   });
 }
 
+// V-M25 — safe accessor for the JSONB substatus column. Avoids the unchecked
+// `as Record<string, string>` cast scattered across the codebase: returns the
+// `financial` substatus or 'unpaid' fallback without ever throwing.
+export function getSaleFinancialSubstatus(substatus: unknown): string {
+  if (typeof substatus === 'object' && substatus !== null) {
+    const fin = (substatus as { financial?: unknown }).financial;
+    if (typeof fin === 'string') return fin;
+  }
+  return 'unpaid';
+}
+
 export function useSales(filters: SalesFilters = {}) {
   const { profile, role } = useAuth();
   const branchId = useCurrentBranch();
 
-  const [debouncedSearch, setDebouncedSearch] = useState(filters.search || '');
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(filters.search || ''), 300);
-    return () => clearTimeout(timer);
-  }, [filters.search]);
+  // V-M13 — debounce removed (SalesFilters already debounces 300ms); the
+  // doubled debounce gave us 600ms perceived latency on every keystroke.
+  const search = filters.search || '';
 
-  const { search: _search, ...serverFilters } = filters;
+  // V-M24 — memoize the server-filter slice so the query key is stable
+  // across renders (mirrors useSalesPaginated). Without this, the key
+  // identity flipped every parent render and React Query reran the
+  // query for the same input.
+  const serverFilters = useMemo(() => {
+    const { search: _search, ...rest } = filters;
+    return rest;
+  }, [filters]);
 
   const {
     data: sales = [],
@@ -568,10 +584,13 @@ export function useSales(filters: SalesFilters = {}) {
         query = query.in('agent_id', filters.agentIds);
       }
       if (filters.dateFrom) {
-        query = query.gte('created_at', filters.dateFrom);
+        // V-M23 — strip any time component the caller passed in (defensive:
+        // future date inputs may bind to ISO with time, and we want a
+        // start-of-day match).
+        query = query.gte('created_at', filters.dateFrom.split('T')[0]);
       }
       if (filters.dateTo) {
-        query = query.lte('created_at', `${filters.dateTo}T23:59:59`);
+        query = query.lte('created_at', `${filters.dateTo.split('T')[0]}T23:59:59`);
       }
 
       query = query.order('updated_at', { ascending: false });
@@ -585,15 +604,14 @@ export function useSales(filters: SalesFilters = {}) {
 
       // Client-side financial status filter
       if (filters.financialStatus?.length) {
-        filtered = filtered.filter((s) => {
-          const fin = (s.substatus as Record<string, string>)?.financial || 'unpaid';
-          return filters.financialStatus?.includes(fin);
-        });
+        filtered = filtered.filter((s) =>
+          filters.financialStatus?.includes(getSaleFinancialSubstatus(s.substatus))
+        );
       }
 
       // Client-side search
-      if (!debouncedSearch?.trim()) return filtered;
-      const term = normalize(debouncedSearch.trim());
+      if (!search.trim()) return filtered;
+      const term = normalize(search.trim());
       return filtered.filter((s) => {
         const customerName = [
           s.customer?.first_name,
@@ -616,6 +634,19 @@ export function useSales(filters: SalesFilters = {}) {
   const deleteSale = useDeleteSaleMutation();
 
   return { sales, isLoading, error, updateSale, deleteSale };
+}
+
+/**
+ * V-M14 — unified mutation surface for sales (mirrors useCustomerMutations /
+ * useTestDriveMutations). Prefer consumers go through this hook instead of
+ * importing useCreateSale / useUpdateSaleMutation / useDeleteSaleMutation
+ * piecemeal — keeps optimistic-cache shape decisions in one place.
+ */
+export function useSalesMutations() {
+  const createSale = useCreateSale();
+  const updateSale = useUpdateSaleMutation();
+  const deleteSale = useDeleteSaleMutation();
+  return { createSale, updateSale, deleteSale };
 }
 
 // ============================================================================
@@ -658,11 +689,26 @@ export function useSalesPaginated(filters: SalesFilters = {}): UseSalesPaginated
     if (filters.agentIds?.length) {
       result.push({ column: 'agent_id', op: 'in', value: filters.agentIds });
     }
+    // V-M20 — financialStatus is now applied server-side. The substatus column
+    // is JSONB; `substatus->>financial` projects the text scalar so .in() can
+    // match the user's selection without a client-side filter pass.
+    if (filters.financialStatus?.length) {
+      result.push({
+        column: 'substatus->>financial',
+        op: 'in',
+        value: filters.financialStatus,
+      });
+    }
     if (filters.dateFrom) {
-      result.push({ column: 'created_at', op: 'gte', value: filters.dateFrom });
+      result.push({ column: 'created_at', op: 'gte', value: filters.dateFrom.split('T')[0] });
     }
     if (filters.dateTo) {
-      result.push({ column: 'created_at', op: 'lte', value: `${filters.dateTo}T23:59:59` });
+      // V-M23 — tolerate ISO timestamps from datepicker components.
+      result.push({
+        column: 'created_at',
+        op: 'lte',
+        value: `${filters.dateTo.split('T')[0]}T23:59:59`,
+      });
     }
 
     return result;
@@ -673,6 +719,7 @@ export function useSalesPaginated(filters: SalesFilters = {}): UseSalesPaginated
     filters.status,
     filters.agentId,
     filters.agentIds,
+    filters.financialStatus,
     filters.dateFrom,
     filters.dateTo,
   ]);
