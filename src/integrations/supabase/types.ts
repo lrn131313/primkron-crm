@@ -7195,14 +7195,12 @@ export type Database = {
           created_by: string
           customer_company_name: string
           customer_email: string
-          customer_feedback: string
           customer_first_name: string
           customer_id: string
           customer_last_name: string
           customer_phone: string
           customer_type: string
           id: string
-          notes: string
           status: string
           test_drive_checklist: Json
           test_drive_date: string
