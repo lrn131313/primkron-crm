@@ -30,7 +30,6 @@ interface CustomerDocument {
   description: string | null;
   uploaded_by: string | null;
   created_at: string;
-  deleted_at: string | null;
 }
 
 export type { CustomerDocument };
@@ -67,7 +66,6 @@ export function useCustomerDocuments(customerId: string, options?: { enabled?: b
         .select('*')
         .eq('customer_id', customerId)
         .eq('dealership_id', dealershipId!)
-        .is('deleted_at', null)
         .order('created_at', { ascending: false });
       if (error) throw error;
       return (data || []) as CustomerDocument[];
@@ -169,22 +167,18 @@ export function useCustomerDocuments(customerId: string, options?: { enabled?: b
         if (removeError) throw removeError;
       }
 
-      // CUST-D2: soft delete (schema has `deleted_at`, SELECT already
-      // filters `is('deleted_at', null)`, so this is the contract). Audit
-      // row preserved; storage object is removed above so PII cannot be
-      // re-accessed even by an admin restore (matches GDPR right-to-erase).
-      // .select() makes silent no-ops loud (e.g., wrong tenant, already
-      // deleted).
-      const { data: updated, error } = await supabase
+      // Hard delete: storage object was removed above (GDPR), audit trail
+      // lives in `activity_log`, no recycle bin UI exists. `.select()` on the
+      // delete makes silent no-ops loud (e.g., wrong tenant).
+      const { data: deleted, error } = await supabase
         .from('customer_documents')
-        .update({ deleted_at: new Date().toISOString() })
+        .delete()
         .eq('id', docId)
         .eq('dealership_id', dealershipId)
-        .is('deleted_at', null)
         .select('id')
         .maybeSingle();
       if (error) throw error;
-      if (!updated) throw new Error('Documentul nu a fost găsit.');
+      if (!deleted) throw new Error('Documentul nu a fost găsit.');
     },
     onSuccess: () => {
       toast.success('Document șters.');

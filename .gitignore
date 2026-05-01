@@ -69,3 +69,4 @@ AGENTS.md
 
 # Responsive smoke test screenshots
 tests/smoke/screenshots/
+.vercel
