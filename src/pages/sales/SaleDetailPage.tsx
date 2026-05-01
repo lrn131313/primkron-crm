@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Circle, Loader2, Package, Pencil, Printer, Truck } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -46,13 +46,16 @@ import { useAuth } from '@/hooks/useAuth';
 import { useCommunicationLogs } from '@/hooks/useCommunicationLogs';
 import { useSaleNotes } from '@/hooks/useSaleNotes';
 import { type SalePayment, useSalePayments } from '@/hooks/useSalePayments';
-import { SALE_STATUSES, type SaleWithRelations, useDeleteSaleMutation } from '@/hooks/useSales';
+import {
+  SALE_STATUSES,
+  type SaleWithRelations,
+  useDeleteSaleMutation,
+  useUpdateSaleMutation,
+} from '@/hooks/useSales';
 import { useServerPdfGenerate } from '@/hooks/useServerPdf';
 import { useTasks } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
-import { logActivity } from '@/lib/activityLogger';
-import { translateDbError } from '@/lib/translateDbError';
 import { safeFormatDate } from '@/lib/utils';
 import { useSaleDetailPageHeader } from './useSaleDetailPageHeader';
 
@@ -136,8 +139,9 @@ export default function SaleDetailPage() {
     enabled: !!id,
   });
 
-  const { payments, addPayment, deletePayment } = useSalePayments(id);
+  const { payments, addPayment, updatePayment, deletePayment } = useSalePayments(id);
   const generateProcesVerbal = useServerPdfGenerate();
+  const updateSaleMutation = useUpdateSaleMutation();
   const deleteSaleMutation = useDeleteSaleMutation();
   const { logs: commLogs } = useCommunicationLogs(sale?.customer?.id ?? null);
   const latestComm = commLogs[0] ?? null;
@@ -218,130 +222,55 @@ export default function SaleDetailPage() {
   });
 
   /* ══════════ mutations ══════════ */
+  // V-M1 — all sale field updates (checklist toggles, financing flag/details,
+  // status change) route through `useUpdateSaleMutation`. The 5 ad-hoc inline
+  // mutations that lived here previously bypassed the optimistic-lock + cross-
+  // cache invalidation + activity-log path — see `audit_findings_register.md`
+  // V-M1/V-S5/V-S17/V-M7 for the trace.
 
-  const updatePayment = useMutation({
-    mutationFn: async ({ paymentId, data }: { paymentId: string; data: Partial<SalePayment> }) => {
-      const { error } = await supabase.from('sale_payments').update(data).eq('id', paymentId);
-      if (error) throw error;
-      return data;
-    },
-    onSuccess: async (data) => {
-      if (profile) {
-        await logActivity({
-          actionType: 'update',
-          entityType: 'sale_payments',
-          entityId: id,
-          customerId: sale?.customer?.id,
-          carId: sale?.car?.id,
-          description:
-            data.amount != null ? `Plată editată: ${fmt(Number(data.amount))}` : 'Plată editată',
-          metadata: { sale_id: id },
-        });
-      }
-      toast.success('Plată actualizată.');
-      queryClient.invalidateQueries({ queryKey: ['sale-payments', profile?.dealership_id, id] });
-      queryClient.invalidateQueries({ queryKey: ['sale', id] });
-      queryClient.invalidateQueries({ queryKey: ['sales'] });
-      queryClient.invalidateQueries({ queryKey: ['sale-activity-log', id] });
-      setPaymentDialog(null);
-    },
-    onError: (err) => toast.error(err.message || 'Nu s-a putut actualiza plata.'),
-  });
+  const updateField = (patch: Partial<SaleWithRelations>) => {
+    if (!id || !sale) return Promise.reject(new Error('Vânzarea nu a fost găsită.'));
+    return updateSaleMutation.mutateAsync({
+      id,
+      version: sale.version ?? undefined,
+      ...patch,
+    });
+  };
 
-  const toggleChecklist = useMutation({
-    mutationFn: async ({ key, value }: { key: ChecklistKey; value: boolean }) => {
-      if (!id) throw new Error('Missing ID');
-      const { error } = await supabase
-        .from('sales')
-        .update({ [key]: value })
-        .eq('id', id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      refetch();
-      queryClient.invalidateQueries({ queryKey: ['sales'] });
-    },
-    onError: (err) => toast.error(err.message),
-  });
+  const toggleChecklist = (key: ChecklistKey, value: boolean) =>
+    updateField({ [key]: value } as Partial<SaleWithRelations>);
 
-  const toggleFinanciallySecured = useMutation({
-    mutationFn: async (value: boolean) => {
-      if (!id) throw new Error('Missing ID');
-      const { error } = await supabase
-        .from('sales')
-        .update({ is_financially_secured: value })
-        .eq('id', id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      refetch();
-      queryClient.invalidateQueries({ queryKey: ['sales'] });
-    },
-    onError: (err) => toast.error(err.message),
-  });
+  const toggleFinanciallySecured = (value: boolean) =>
+    updateField({ is_financially_secured: value });
 
-  const saveFinancingDetails = useMutation({
-    mutationFn: async (details: Record<string, unknown>) => {
-      if (!id) throw new Error('Missing ID');
-      const { error } = await supabase
-        .from('sales')
-        .update({ financing_details: details as Json })
-        .eq('id', id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
+  const saveFinancingDetails = async (details: Record<string, unknown>) => {
+    try {
+      await updateField({ financing_details: details as Json });
       toast.success('Detalii finanțare salvate.');
-      refetch();
-      queryClient.invalidateQueries({ queryKey: ['sales'] });
-    },
-    onError: (err) => toast.error(err.message),
-  });
+    } catch {
+      // toast already fired by mutation onError
+    }
+  };
 
-  const changeStatus = useMutation({
-    mutationFn: async (newStatus: string) => {
-      if (!id) throw new Error('Missing ID');
-      const { error } = await supabase.from('sales').update({ status: newStatus }).eq('id', id);
-      if (error) throw error;
-      return newStatus;
-    },
-    onSuccess: async (newStatus) => {
-      const newLabel = SALE_STATUSES.find((s) => s.value === newStatus)?.label || newStatus;
-      if (profile) {
-        await logActivity({
-          actionType: 'status_change',
-          entityType: 'sale',
-          entityId: id,
-          customerId: sale?.customer?.id,
-          carId: sale?.car?.id,
-          description: `Vânzare actualizată: ${newLabel}`,
-          metadata: { sale_id: id, old_status: sale?.status, new_status: newStatus },
-        });
-      }
-      if (newStatus === 'delivered') {
-        toast.success('Vânzare livrată! Generează Procesul Verbal?', {
-          duration: 10000,
-          action: {
-            label: 'Generează',
-            onClick: () => {
-              if (id)
-                generateProcesVerbal.mutate({
-                  entityType: 'sale',
-                  entityId: id,
-                  documentType: 'proces_verbal',
-                });
-            },
+  const changeStatus = async (newStatus: string) => {
+    await updateField({ status: newStatus as SaleWithRelations['status'] });
+    if (newStatus === 'delivered' && id) {
+      toast.success('Vânzare livrată! Generează Procesul Verbal?', {
+        duration: 10000,
+        action: {
+          label: 'Generează',
+          onClick: () => {
+            generateProcesVerbal.mutate({
+              entityType: 'sale',
+              entityId: id,
+              documentType: 'proces_verbal',
+            });
           },
-        });
-      }
-      // INV-50: status-change toast is fired by DetailPageHeader; mutation stays silent.
-      refetch();
-      queryClient.invalidateQueries({ queryKey: ['sales'] });
-      queryClient.invalidateQueries({ queryKey: ['sale-activity-log', id] });
-    },
-    onError: (err) => {
-      toast.error(translateDbError(err.message) || 'Nu s-a putut actualiza statusul.');
-    },
-  });
+        },
+      });
+    }
+    // INV-50 — DetailPageHeader fires the status-change toast itself.
+  };
 
   /* ── handlers ── */
 
@@ -382,21 +311,7 @@ export default function SaleDetailPage() {
   };
 
   const handleDeletePayment = (payment: SalePayment) => {
-    deletePayment.mutate(payment.id, {
-      onSuccess: async () => {
-        if (!profile) return;
-        await logActivity({
-          actionType: 'delete',
-          entityType: 'sale_payments',
-          entityId: id,
-          customerId: sale?.customer?.id,
-          carId: sale?.car?.id,
-          description: `Plată ștearsă: ${fmt(payment.amount)}`,
-          metadata: { sale_id: id },
-        });
-        queryClient.invalidateQueries({ queryKey: ['sale-activity-log', id] });
-      },
-    });
+    deletePayment.mutate(payment.id);
   };
 
   /* ── derived values ── */
@@ -501,8 +416,8 @@ export default function SaleDetailPage() {
               carLabel={carLabel}
               carSpecs={carSpecs}
               latestComm={latestComm}
-              onSaveFinancingDetails={(details) => saveFinancingDetails.mutate(details)}
-              isSavingFinancingDetails={saveFinancingDetails.isPending}
+              onSaveFinancingDetails={saveFinancingDetails}
+              isSavingFinancingDetails={updateSaleMutation.isPending}
             />
           ),
         },
@@ -554,10 +469,10 @@ export default function SaleDetailPage() {
             <SaleFinanceTab
               sale={sale}
               isTerminal={isTerminal}
-              isTogglingFinanciallySecured={toggleFinanciallySecured.isPending}
-              onToggleFinanciallySecured={(value) => toggleFinanciallySecured.mutate(value)}
-              onSaveFinancingDetails={(details) => saveFinancingDetails.mutate(details)}
-              isSavingFinancingDetails={saveFinancingDetails.isPending}
+              isTogglingFinanciallySecured={updateSaleMutation.isPending}
+              onToggleFinanciallySecured={toggleFinanciallySecured}
+              onSaveFinancingDetails={saveFinancingDetails}
+              isSavingFinancingDetails={updateSaleMutation.isPending}
             />
           ),
         },
@@ -606,10 +521,10 @@ export default function SaleDetailPage() {
                         </div>
                         <Switch
                           checked={done}
-                          disabled={isTerminal || toggleChecklist.isPending}
-                          onCheckedChange={(checked) =>
-                            toggleChecklist.mutate({ key: item.key, value: checked })
-                          }
+                          disabled={isTerminal || updateSaleMutation.isPending}
+                          onCheckedChange={(checked) => {
+                            void toggleChecklist(item.key, checked);
+                          }}
                         />
                       </div>
                     );
@@ -760,9 +675,9 @@ export default function SaleDetailPage() {
                 setDeliverConfirm(true);
                 throw new Error('SUPPRESS_TOAST');
               }
-              await changeStatus.mutateAsync(v);
+              await changeStatus(v);
             }}
-            isStatusDisabled={changeStatus.isPending}
+            isStatusDisabled={updateSaleMutation.isPending}
             primaryAction={{
               label: 'Editează',
               icon: Pencil,
@@ -787,7 +702,14 @@ export default function SaleDetailPage() {
           payment={paymentDialog.payment}
           mode={paymentDialog.mode}
           onClose={() => setPaymentDialog(null)}
-          onSave={(paymentId, data) => updatePayment.mutate({ paymentId, data })}
+          onSave={(paymentId, data) =>
+            updatePayment.mutate(
+              { paymentId, data },
+              {
+                onSuccess: () => setPaymentDialog(null),
+              }
+            )
+          }
           isSaving={updatePayment.isPending}
         />
       )}
@@ -805,17 +727,14 @@ export default function SaleDetailPage() {
             <AlertDialogCancel>Anulează</AlertDialogCancel>
             <AlertDialogAction
               className="bg-green-600 hover:bg-green-700"
-              disabled={changeStatus.isPending}
+              disabled={updateSaleMutation.isPending}
               onClick={(e) => {
                 e.preventDefault();
-                changeStatus.mutate('delivered', {
-                  onSuccess: () => setDeliverConfirm(false),
-                  onError: () => setDeliverConfirm(false),
-                });
+                changeStatus('delivered').finally(() => setDeliverConfirm(false));
               }}
             >
-              {changeStatus.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Confirmă
-              livrarea
+              {updateSaleMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Confirmă livrarea
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

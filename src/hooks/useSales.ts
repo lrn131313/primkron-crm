@@ -345,33 +345,57 @@ export function useCreateSale() {
 
       return data;
     },
-    onSuccess: async (data) => {
+    onSuccess: (data) => {
       toast.success('Vânzare creată.');
+      // V-M22 — invalidate FIRST, log activity in fire-and-forget mode.
+      invalidateSaleCaches(queryClient, data);
       if (profile) {
-        await logActivity({
+        void logActivity({
           actionType: 'sale_created',
           entityType: 'sale',
           entityId: data.id,
           customerId: data.customer_id || undefined,
           carId: data.car_id || undefined,
           description: `Vânzare creată: ${getStatusLabel(data.status)}`,
-        });
-      }
-
-      queryClient.invalidateQueries({ queryKey: queryKeys.sales });
-      queryClient.invalidateQueries({ queryKey: queryKeys.sale(data.id) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.saleActivityLog(data.id) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.customerSales(data.customer_id) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog(data.customer_id) });
-      if (data.car_id) {
-        queryClient.invalidateQueries({ queryKey: queryKeys.carSale(data.car_id) });
-        queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(data.car_id) });
+        }).catch(() => {});
       }
     },
     onError: (error) => {
       toast.error(error.message || 'Nu s-a putut crea vânzarea.');
     },
   });
+}
+
+// Fields the client may NEVER overwrite via useUpdateSaleMutation. Server-side
+// triggers + RLS enforce most of these; the whitelist guard is belt-and-suspenders
+// so we fail fast in dev with a meaningful error instead of round-tripping a
+// silently-rejected update.
+const SALE_IMMUTABLE_FIELDS = [
+  'dealership_id',
+  'id',
+  'added_by',
+  'created_at',
+  'deleted_at',
+] as const;
+
+function invalidateSaleCaches(
+  queryClient: ReturnType<typeof useQueryClient>,
+  data: { id: string; customer_id: string | null; car_id: string | null }
+) {
+  queryClient.invalidateQueries({ queryKey: queryKeys.sales });
+  queryClient.invalidateQueries({ queryKey: queryKeys.sale(data.id) });
+  queryClient.invalidateQueries({ queryKey: queryKeys.saleActivityLog(data.id) });
+  if (data.customer_id) {
+    queryClient.invalidateQueries({ queryKey: queryKeys.customerSales(data.customer_id) });
+    queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog(data.customer_id) });
+  }
+  if (data.car_id) {
+    queryClient.invalidateQueries({ queryKey: queryKeys.carSale(data.car_id) });
+    queryClient.invalidateQueries({ queryKey: queryKeys.carSales(data.car_id) });
+    queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(data.car_id) });
+  }
+  // Reports cache — match by prefix so every (role, profileId) variant clears.
+  queryClient.invalidateQueries({ queryKey: ['sales-report-raw'] });
 }
 
 export function useUpdateSaleMutation() {
@@ -387,6 +411,13 @@ export function useUpdateSaleMutation() {
     }: SaleUpdate & { id: string; version?: number }) => {
       if (!dealershipId) throw new Error('Dealership invalid');
 
+      // V-M2 / V-S8 — reject immutable fields client-side.
+      for (const field of SALE_IMMUTABLE_FIELDS) {
+        if (field in updates) {
+          throw new Error(`Câmp imutabil: ${field}`);
+        }
+      }
+
       const payload = version != null ? { ...updates, version: version + 1 } : updates;
 
       const { data, error } = await supabase
@@ -394,11 +425,15 @@ export function useUpdateSaleMutation() {
         .update(payload)
         .eq('id', id)
         .eq('dealership_id', dealershipId)
+        .is('deleted_at', null)
         .select()
         .single();
 
       if (error) {
-        if (error.message?.includes('Conflict: sale was modified')) {
+        // V-M26 — prefer error.code over message match (P0001 = RAISE EXCEPTION).
+        const isOptimisticConflict =
+          error.code === 'P0001' || error.message?.includes('Conflict: sale was modified');
+        if (isOptimisticConflict) {
           throw new Error(
             'Vânzarea a fost modificată de alt utilizator. Reîncarcă pagina și încearcă din nou.'
           );
@@ -408,29 +443,28 @@ export function useUpdateSaleMutation() {
 
       return data;
     },
-    onSuccess: async (data) => {
+    onSuccess: (data) => {
+      if (!data) return;
+      // V-M22 — invalidate FIRST so the activity-feed re-fetch sees the new
+      // server state, then fire-and-forget the activity log write.
+      invalidateSaleCaches(queryClient, data);
       // Toast deferred to call sites so status-change vs form-save can show
       // distinct messages (INV-50 pattern).
-      if (profile && data) {
-        await logActivity({
+      if (profile) {
+        void logActivity({
           actionType: 'sale_updated',
           entityType: 'sale',
           entityId: data.id,
           customerId: data.customer_id || undefined,
           carId: data.car_id || undefined,
           description: `Vânzare actualizată: ${getStatusLabel(data.status)}`,
+        }).catch(() => {
+          // Activity log is best-effort; never block the user on a logging failure.
         });
       }
-      queryClient.invalidateQueries({ queryKey: queryKeys.saleActivityLog(data.id) });
     },
     onError: (error) => {
       toast.error(error.message || 'Nu s-a putut actualiza vânzarea.');
-    },
-    onSettled: (data) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.sales });
-      if (data) {
-        queryClient.invalidateQueries({ queryKey: queryKeys.sale(data.id) });
-      }
     },
   });
 }
@@ -443,16 +477,35 @@ export function useDeleteSaleMutation() {
   return useMutation({
     mutationFn: async (id: string) => {
       if (!dealershipId) throw new Error('Dealership invalid');
-      const { error } = await supabase
+      // V-M3 — soft-delete with `is('deleted_at', null)` guard so we don't
+      // overwrite an existing tombstone, plus `.select().maybeSingle()` so we
+      // can detect the "row not found / already deleted" case explicitly.
+      const { data, error } = await supabase
         .from('sales')
         .update({ deleted_at: new Date().toISOString() })
         .eq('id', id)
-        .eq('dealership_id', dealershipId);
+        .eq('dealership_id', dealershipId)
+        .is('deleted_at', null)
+        .select('id, customer_id, car_id, status')
+        .maybeSingle();
       if (error) throw error;
-      return id;
+      if (!data) throw new Error('Vânzarea nu a fost găsită.');
+      return data;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.sales });
+    onSuccess: (data) => {
+      // V-M4 — full cross-cache invalidation (mirror useCreateSale 7-key set).
+      invalidateSaleCaches(queryClient, data);
+      // V-M5 — log the deletion as a sale_deleted activity so the feed shows it.
+      if (profile) {
+        void logActivity({
+          actionType: 'sale_deleted',
+          entityType: 'sale',
+          entityId: data.id,
+          customerId: data.customer_id || undefined,
+          carId: data.car_id || undefined,
+          description: `Vânzare ștearsă (${getStatusLabel(data.status)})`,
+        }).catch(() => {});
+      }
       toast.success('Vânzare ștearsă.');
     },
     onError: (error) => {

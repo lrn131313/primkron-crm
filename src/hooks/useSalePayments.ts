@@ -1,12 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { supabase } from '@/integrations/supabase/client';
-import type { Tables, TablesInsert } from '@/integrations/supabase/types';
+import type { Tables, TablesInsert, TablesUpdate } from '@/integrations/supabase/types';
+import { logActivity } from '@/lib/activityLogger';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuth } from './useAuth';
 
 export type SalePayment = Tables<'sale_payments'>;
 export type SalePaymentInsert = TablesInsert<'sale_payments'>;
+export type SalePaymentUpdate = TablesUpdate<'sale_payments'>;
 
 export const PAYMENT_METHODS = [
   { value: 'cash', label: 'Numerar' },
@@ -21,13 +24,30 @@ export const PAYMENT_METHODS = [
 export function useSalePayments(saleId: string | undefined) {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
+  const fmt = useCurrencyFormat();
+  const dealershipId = profile?.dealership_id;
+
+  const invalidatePaymentCaches = (customerId?: string | null, carId?: string | null) => {
+    queryClient.invalidateQueries({ queryKey: ['sale-payments'] });
+    queryClient.invalidateQueries({ queryKey: queryKeys.sale(saleId) });
+    queryClient.invalidateQueries({ queryKey: queryKeys.sales });
+    queryClient.invalidateQueries({ queryKey: queryKeys.saleActivityLog(saleId) });
+    if (customerId) {
+      queryClient.invalidateQueries({ queryKey: queryKeys.customerSales(customerId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog(customerId) });
+    }
+    if (carId) {
+      queryClient.invalidateQueries({ queryKey: queryKeys.carSale(carId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(carId) });
+    }
+  };
 
   const {
     data: payments = [],
     isLoading,
     error,
   } = useQuery({
-    queryKey: ['sale-payments', profile?.dealership_id, saleId],
+    queryKey: ['sale-payments', dealershipId, saleId],
     queryFn: async () => {
       if (!saleId) return [];
       const { data, error } = await supabase
@@ -45,7 +65,7 @@ export function useSalePayments(saleId: string | undefined) {
     mutationFn: async (
       payment: Omit<SalePaymentInsert, 'dealership_id' | 'created_by' | 'sale_id'>
     ) => {
-      if (!profile?.dealership_id || !profile?.id || !saleId) {
+      if (!dealershipId || !profile?.id || !saleId) {
         throw new Error('Date lipsă');
       }
       const { data, error } = await supabase
@@ -53,35 +73,106 @@ export function useSalePayments(saleId: string | undefined) {
         .insert({
           ...payment,
           sale_id: saleId,
-          dealership_id: profile.dealership_id,
+          dealership_id: dealershipId,
           created_by: profile.id,
         })
-        .select()
+        .select('*, sale:sales!fk_sale_payment_sale(customer_id, car_id)')
         .single();
       if (error) throw error;
-      return data;
+      return data as SalePayment & { sale: { customer_id: string | null; car_id: string | null } };
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       toast.success('Plată înregistrată.');
-      queryClient.invalidateQueries({ queryKey: ['sale-payments'] });
-      queryClient.invalidateQueries({ queryKey: ['sale', saleId] });
-      queryClient.invalidateQueries({ queryKey: queryKeys.sales });
+      invalidatePaymentCaches(data.sale?.customer_id, data.sale?.car_id);
+      if (profile && saleId) {
+        void logActivity({
+          actionType: 'payment_added',
+          entityType: 'sale',
+          entityId: saleId,
+          customerId: data.sale?.customer_id || undefined,
+          carId: data.sale?.car_id || undefined,
+          description: `Plată înregistrată: ${fmt(Number(data.amount))}`,
+          metadata: { sale_id: saleId, payment_id: data.id },
+        }).catch(() => {});
+      }
     },
     onError: (error) => {
       toast.error(error.message || 'Nu s-a putut înregistra plata.');
     },
   });
 
+  const updatePayment = useMutation({
+    mutationFn: async ({ paymentId, data }: { paymentId: string; data: SalePaymentUpdate }) => {
+      if (!dealershipId) throw new Error('Dealership invalid');
+      const { data: row, error } = await supabase
+        .from('sale_payments')
+        .update(data)
+        .eq('id', paymentId)
+        .eq('dealership_id', dealershipId)
+        .select('*, sale:sales!fk_sale_payment_sale(customer_id, car_id)')
+        .maybeSingle();
+      if (error) throw error;
+      if (!row) throw new Error('Plata nu a fost găsită.');
+      return row as SalePayment & {
+        sale: { customer_id: string | null; car_id: string | null };
+      };
+    },
+    onSuccess: (data) => {
+      toast.success('Plată actualizată.');
+      invalidatePaymentCaches(data.sale?.customer_id, data.sale?.car_id);
+      if (profile && saleId) {
+        void logActivity({
+          actionType: 'payment_updated',
+          entityType: 'sale',
+          entityId: saleId,
+          customerId: data.sale?.customer_id || undefined,
+          carId: data.sale?.car_id || undefined,
+          description: `Plată editată: ${fmt(Number(data.amount))}`,
+          metadata: { sale_id: saleId, payment_id: data.id },
+        }).catch(() => {});
+      }
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Nu s-a putut actualiza plata.');
+    },
+  });
+
   const deletePayment = useMutation({
     mutationFn: async (paymentId: string) => {
-      const { error } = await supabase.from('sale_payments').delete().eq('id', paymentId);
+      if (!dealershipId) throw new Error('Dealership invalid');
+      // V-S2 — dealership filter + .select().maybeSingle() so we know what we
+      // deleted (for activity log + cache invalidation) and so RLS bypass is
+      // impossible if the policy ever drifts.
+      const { data, error } = await supabase
+        .from('sale_payments')
+        .delete()
+        .eq('id', paymentId)
+        .eq('dealership_id', dealershipId)
+        .select('id, amount, sale_id, sale:sales!fk_sale_payment_sale(customer_id, car_id)')
+        .maybeSingle();
       if (error) throw error;
+      if (!data) throw new Error('Plata nu a fost găsită.');
+      return data as {
+        id: string;
+        amount: number;
+        sale_id: string;
+        sale: { customer_id: string | null; car_id: string | null } | null;
+      };
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       toast.success('Plată ștearsă.');
-      queryClient.invalidateQueries({ queryKey: ['sale-payments'] });
-      queryClient.invalidateQueries({ queryKey: ['sale', saleId] });
-      queryClient.invalidateQueries({ queryKey: queryKeys.sales });
+      invalidatePaymentCaches(data.sale?.customer_id, data.sale?.car_id);
+      if (profile && saleId) {
+        void logActivity({
+          actionType: 'payment_deleted',
+          entityType: 'sale',
+          entityId: saleId,
+          customerId: data.sale?.customer_id || undefined,
+          carId: data.sale?.car_id || undefined,
+          description: `Plată ștearsă: ${fmt(Number(data.amount))}`,
+          metadata: { sale_id: saleId, payment_id: data.id },
+        }).catch(() => {});
+      }
     },
     onError: (error) => {
       toast.error(error.message || 'Nu s-a putut șterge plata.');
@@ -93,5 +184,5 @@ export function useSalePayments(saleId: string | undefined) {
     0
   );
 
-  return { payments, isLoading, error, addPayment, deletePayment, totalPaid };
+  return { payments, isLoading, error, addPayment, updatePayment, deletePayment, totalPaid };
 }
