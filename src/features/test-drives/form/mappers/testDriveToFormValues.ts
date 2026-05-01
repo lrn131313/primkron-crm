@@ -4,7 +4,7 @@ import type { TestDriveDetail } from '@/features/test-drives/hooks/useTestDriveB
 /**
  * Hydrates the page form from an existing test drive (EDIT mode). Date is
  * normalised to `YYYY-MM-DDTHH:mm` so the DateTimePicker mounts with the
- * saved slot. `notes` stays empty — per-entity notes live in the
+ * saved slot. `notes` and `customer_feedback` stay empty — both live in the
  * `test_drive_notes` table and are managed on the detail page, not the form.
  */
 export function testDriveToFormValues(
@@ -25,6 +25,6 @@ export function testDriveToFormValues(
     status: testDrive.status || 'scheduled',
     test_drive_interested: testDrive.test_drive_interested === true,
     notes: '',
-    customer_feedback: testDrive.customer_feedback || '',
+    customer_feedback: '',
   };
 }

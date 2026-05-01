@@ -37,7 +37,8 @@ describe('testDriveToFormValues', () => {
     expect(out.test_drive_km_end).toBe(12050);
     expect(out.status).toBe('completed');
     expect(out.test_drive_interested).toBe(true);
-    expect(out.customer_feedback).toBe('Foarte mulțumit');
+    // customer_feedback always resets — lives in test_drive_notes table
+    expect(out.customer_feedback).toBe('');
   });
 
   it('normalises the date to local YYYY-MM-DDTHH:mm for DateTimePicker', () => {
@@ -73,9 +74,10 @@ describe('testDriveToFormValues', () => {
     expect(out.assigned_agent_id).toBe('profile-99');
   });
 
-  it('always resets the form `notes` field — notes live in test_drive_notes table', () => {
-    const out = testDriveToFormValues(detailFixture({ notes: 'old form note' }));
+  it('always resets the form `notes` and `customer_feedback` fields — both live in test_drive_notes table', () => {
+    const out = testDriveToFormValues(detailFixture());
     expect(out.notes).toBe('');
+    expect(out.customer_feedback).toBe('');
   });
 
   it('defaults status to "scheduled" when missing', () => {

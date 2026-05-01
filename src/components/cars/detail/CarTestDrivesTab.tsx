@@ -300,13 +300,6 @@ function TestDriveCard({
               )}
           </div>
 
-          {/* Row 3b: customer feedback (completed only) */}
-          {isCompleted && td.customer_feedback && (
-            <p className="text-xs text-muted-foreground italic mt-1 truncate">
-              {td.customer_feedback}
-            </p>
-          )}
-
           {/* Removed checklist row — warning shown inline in metadata */}
         </div>
 

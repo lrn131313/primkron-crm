@@ -6062,7 +6062,7 @@ export type Database = {
       }
       test_drive_incidents: {
         Row: {
-          car_id: string
+          car_id: string | null
           created_at: string
           damage_zones: string | null
           dealership_id: string
@@ -6079,7 +6079,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
-          car_id: string
+          car_id?: string | null
           created_at?: string
           damage_zones?: string | null
           dealership_id: string
@@ -6096,7 +6096,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          car_id?: string
+          car_id?: string | null
           created_at?: string
           damage_zones?: string | null
           dealership_id?: string
@@ -6258,13 +6258,11 @@ export type Database = {
           contract_id: string | null
           created_at: string
           created_by: string | null
-          customer_feedback: string | null
           customer_id: string
           dealership_id: string
           fuel_level_end: string | null
           fuel_level_start: string | null
           id: string
-          notes: string | null
           status: string
           test_drive_checklist: Json | null
           test_drive_date: string | null
@@ -6282,13 +6280,11 @@ export type Database = {
           contract_id?: string | null
           created_at?: string
           created_by?: string | null
-          customer_feedback?: string | null
           customer_id: string
           dealership_id: string
           fuel_level_end?: string | null
           fuel_level_start?: string | null
           id?: string
-          notes?: string | null
           status?: string
           test_drive_checklist?: Json | null
           test_drive_date?: string | null
@@ -6306,13 +6302,11 @@ export type Database = {
           contract_id?: string | null
           created_at?: string
           created_by?: string | null
-          customer_feedback?: string | null
           customer_id?: string
           dealership_id?: string
           fuel_level_end?: string | null
           fuel_level_start?: string | null
           id?: string
-          notes?: string | null
           status?: string
           test_drive_checklist?: Json | null
           test_drive_date?: string | null

@@ -71,7 +71,7 @@ export function TestDriveEditDialog({ open, onOpenChange, testDrive }: TestDrive
         status: testDrive.status || 'scheduled',
         test_drive_interested: testDrive.test_drive_interested === true,
         notes: '',
-        customer_feedback: testDrive.customer_feedback || '',
+        customer_feedback: '',
       });
     }
   }, [testDrive, open, form, profile?.id]);

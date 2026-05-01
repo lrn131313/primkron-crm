@@ -92,66 +92,6 @@ export function useUpdateChecklist() {
   });
 }
 
-// ─── Customer Feedback ───
-
-export function useUpdateCustomerFeedback() {
-  const queryClient = useQueryClient();
-  const { profile } = useAuth();
-
-  return useMutation<
-    { id: string; customer_id: string | null; car_id: string | null },
-    unknown,
-    { id: string; feedback: string },
-    MutationContext
-  >({
-    mutationFn: async ({ id, feedback }) => {
-      if (!profile?.dealership_id) throw new Error('Dealership ID required');
-      const { data, error } = await supabase
-        .from('test_drives')
-        .update({
-          customer_feedback: feedback,
-          updated_at: new Date().toISOString(),
-        } as Record<string, unknown>)
-        .eq('id', id)
-        .eq('dealership_id', profile.dealership_id)
-        .select('id, customer_id, car_id')
-        .single();
-      if (error) throw error;
-      return data as { id: string; customer_id: string | null; car_id: string | null };
-    },
-    onMutate: async ({ id, feedback }) => {
-      if (!profile?.dealership_id) return undefined;
-      return applyOptimisticTestDriveUpdate(queryClient, id, profile.dealership_id, {
-        customer_feedback: feedback,
-      });
-    },
-    onSuccess: async (data) => {
-      invalidateTestDriveCaches(queryClient, {
-        id: data.id,
-        customerId: data.customer_id,
-        carId: data.car_id,
-        dealershipId: profile?.dealership_id,
-      });
-      toast.success('Feedback salvat');
-      if (profile) {
-        await logActivity({
-          actionType: 'customer_feedback_updated',
-          entityType: 'test_drive',
-          entityId: data.id,
-          description: 'Test drive actualizat: feedback client',
-          customerId: data.customer_id || undefined,
-          carId: data.car_id || undefined,
-        });
-        queryClient.invalidateQueries({ queryKey: queryKeys.testDriveActivityPrefix });
-      }
-    },
-    onError: (_err, variables, ctx) => {
-      rollbackOptimisticTestDriveUpdate(queryClient, ctx, variables.id, profile?.dealership_id);
-      toast.error('Eroare la salvarea feedback-ului');
-    },
-  });
-}
-
 // ─── Activity Log ───
 
 export interface ActivityEntry {

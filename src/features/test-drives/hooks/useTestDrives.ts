@@ -21,8 +21,6 @@ export interface TestDriveWithRelations {
   test_drive_interested: boolean | null;
   assigned_agent_id: string | null;
   status: string | null;
-  notes: string | null;
-  customer_feedback: string | null;
   test_drive_checklist: Record<string, boolean> | null;
   contract_id: string | null;
   customer_id: string;
@@ -139,8 +137,6 @@ function mapRpcRowToTestDrive(
     test_drive_interested: row.test_drive_interested as boolean | null,
     assigned_agent_id: row.assigned_agent_id as string | null,
     status: row.status as string | null,
-    notes: row.notes as string | null,
-    customer_feedback: (row.customer_feedback as string | null) ?? null,
     test_drive_checklist: (row.test_drive_checklist as Record<string, boolean> | null) ?? null,
     contract_id: (row.contract_id as string | null) ?? null,
     customer_id: row.customer_id as string,
@@ -416,8 +412,6 @@ export function useTestDrivesByCar(carId: string | undefined) {
           test_drive_interested,
           assigned_agent_id,
           status,
-          notes,
-          customer_feedback,
           test_drive_checklist,
           contract_id,
           customer_id,
@@ -484,8 +478,6 @@ function mapSelectRowToTestDrive(
     test_drive_interested: row.test_drive_interested as boolean | null,
     assigned_agent_id: (row.assigned_agent_id as string | null) ?? null,
     status: row.status as string | null,
-    notes: (row.notes as string | null) ?? null,
-    customer_feedback: (row.customer_feedback as string | null) ?? null,
     test_drive_checklist: (row.test_drive_checklist as Record<string, boolean> | null) ?? null,
     contract_id: (row.contract_id as string | null) ?? null,
     customer_id: row.customer_id as string,
