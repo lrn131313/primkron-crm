@@ -974,69 +974,10 @@ describe('SalesList — pagination', () => {
 // 9. SALES KPI CARDS
 // ============================================================================
 
-import { SalesKpiCards } from '@/components/sales/SalesKpiCards';
-
-describe('SalesKpiCards — KPI rendering', () => {
-  it('renders all 4 KPI card labels', () => {
-    render(
-      <MemoryRouter>
-        <SalesKpiCards sales={[]} />
-      </MemoryRouter>
-    );
-
-    expect(screen.getByText('Vânzări luna curentă')).toBeInTheDocument();
-    expect(screen.getByText('În așteptare')).toBeInTheDocument();
-    expect(screen.getByText('Neîncasat')).toBeInTheDocument();
-    expect(screen.getByText('Livrate')).toBeInTheDocument();
-  });
-
-  it('shows 0 values when no sales', () => {
-    render(
-      <MemoryRouter>
-        <SalesKpiCards sales={[]} />
-      </MemoryRouter>
-    );
-
-    // "0" should appear for counts, "0 RON" for unpaid
-    expect(screen.getAllByText('0').length).toBeGreaterThanOrEqual(3);
-  });
-
-  it('calculates pending (not livrat/pierdut) correctly', () => {
-    const sales = [
-      createMockSaleWithRelations({ id: 's1', status: 'castigat' }),
-      createMockSaleWithRelations({ id: 's2', status: 'pregatire_livrare' }),
-      createMockSaleWithRelations({ id: 's3', status: 'livrat' }),
-      createMockSaleWithRelations({ id: 's4', status: 'pierdut' }),
-      createMockSaleWithRelations({ id: 's5', status: 'oferta' }),
-    ];
-
-    render(
-      <MemoryRouter>
-        <SalesKpiCards sales={sales} />
-      </MemoryRouter>
-    );
-
-    // 3 pending (castigat, pregatire_livrare, oferta)
-    expect(screen.getByText('3')).toBeInTheDocument();
-  });
-
-  it('counts delivered (livrat) sales', () => {
-    const sales = [
-      createMockSaleWithRelations({ id: 's1', status: 'livrat' }),
-      createMockSaleWithRelations({ id: 's2', status: 'livrat' }),
-      createMockSaleWithRelations({ id: 's3', status: 'castigat' }),
-    ];
-
-    render(
-      <MemoryRouter>
-        <SalesKpiCards sales={sales} />
-      </MemoryRouter>
-    );
-
-    // 2 delivered
-    expect(screen.getByText('2')).toBeInTheDocument();
-  });
-});
+// V-U4/V-U5 — SalesKpiCards no longer takes a `sales` prop. Each KPI runs
+// its own count/sum query against Supabase via React Query, so coverage of
+// "client-side aggregation across SaleWithRelations[]" is obsolete here.
+// The new KPI logic is tested via Reports + manual browser verification.
 
 // ============================================================================
 // 10. SALESINDEX PAGE — ERROR STATE

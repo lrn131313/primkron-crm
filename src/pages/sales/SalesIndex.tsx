@@ -212,7 +212,7 @@ export default function SalesIndex() {
         </Button>
       </div>
 
-      <SalesKpiCards sales={sales} />
+      <SalesKpiCards />
 
       <SalesFilters
         filters={filters}

@@ -354,6 +354,9 @@ function invalidateSaleCaches(
   }
   // Reports cache — match by prefix so every (role, profileId) variant clears.
   queryClient.invalidateQueries({ queryKey: ['sales-report-raw'] });
+  // KPI cache — same prefix story so the count cards on /vanzari refresh
+  // on every create/update/delete regardless of (role, profileId, branch).
+  queryClient.invalidateQueries({ queryKey: queryKeys.salesKpisPrefix });
 }
 
 export function useUpdateSaleMutation() {

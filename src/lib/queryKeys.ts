@@ -102,6 +102,9 @@ export const queryKeys = {
     ['sale-contracts', customerId, carId] as const,
   salesReportRaw: (dealershipId?: string, role?: string, profileId?: string) =>
     ['sales-report-raw', dealershipId, role, profileId] as const,
+  salesKpis: (dealershipId?: string, role?: string, profileId?: string, branchId?: string | null) =>
+    ['sales-kpis', dealershipId, role, profileId, branchId ?? null] as const,
+  salesKpisPrefix: ['sales-kpis'] as const,
 
   // Invoices
   invoices: (dealershipId?: string) => ['invoices', dealershipId] as const,
