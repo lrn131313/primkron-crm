@@ -10,6 +10,12 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables, TablesInsert, TablesUpdate } from '@/integrations/supabase/types';
 import { logActivity } from '@/lib/activityLogger';
+import {
+  type DualShapeContext,
+  mergeServerRow,
+  rollbackPatch,
+  snapshotAndPatch,
+} from '@/lib/cache/dualShapeOptimisticUpdate';
 import { queryKeys } from '@/lib/queryKeys';
 import { translateDbError } from '@/lib/translateDbError';
 import { useAuth } from './useAuth';
@@ -364,6 +370,13 @@ export function useUpdateSaleMutation() {
   const queryClient = useQueryClient();
   const dealershipId = profile?.dealership_id;
 
+  // V-M15 — optimistic-cache keys. Both shapes are prefix-matched so every
+  // (role, branch, filters) variant of the list cache gets patched.
+  // useSales:           ['sales', dealershipId, ...]
+  // useSalesPaginated:  ['sales', 'paginated', dealershipId, ...]
+  const flatKey = [...queryKeys.sales, dealershipId] as const;
+  const paginatedKey = [...queryKeys.sales, 'paginated', dealershipId] as const;
+
   return useMutation({
     mutationFn: async ({
       id,
@@ -404,13 +417,36 @@ export function useUpdateSaleMutation() {
 
       return data;
     },
+    // V-M15 — optimistic patch: instant UI feedback on status changes,
+    // checklist toggles, financing edits. Roll back on error.
+    onMutate: async ({
+      id,
+      version: _version,
+      ...updates
+    }): Promise<DualShapeContext<SaleWithRelations>> => {
+      if (!dealershipId) {
+        return { prevRows: [], prevPages: [] };
+      }
+      return snapshotAndPatch<SaleWithRelations>(queryClient, {
+        flatKey,
+        paginatedKey,
+        id,
+        patch: updates as Partial<SaleWithRelations>,
+      });
+    },
     onSuccess: (data) => {
       if (!data) return;
-      // V-M22 — invalidate FIRST so the activity-feed re-fetch sees the new
-      // server state, then fire-and-forget the activity log write.
+      // Merge server response into the optimistic row so server-computed fields
+      // (updated_at, version bump, joined relations) replace the stale local copy.
+      mergeServerRow<SaleWithRelations>(queryClient, {
+        flatKey,
+        paginatedKey,
+        id: data.id,
+        row: data as Partial<SaleWithRelations>,
+      });
+      // V-M22 — invalidate sub-caches the optimistic merge doesn't touch
+      // (sale(id), activity logs, customer/car cross-references, KPI counts).
       invalidateSaleCaches(queryClient, data);
-      // Toast deferred to call sites so status-change vs form-save can show
-      // distinct messages (INV-50 pattern).
       if (profile) {
         void logActivity({
           actionType: 'sale_updated',
@@ -424,7 +460,9 @@ export function useUpdateSaleMutation() {
         });
       }
     },
-    onError: (error) => {
+    onError: (error, _vars, context) => {
+      const ctx = context as DualShapeContext<SaleWithRelations> | undefined;
+      if (ctx) rollbackPatch<SaleWithRelations>(queryClient, ctx);
       toast.error(error.message || 'Nu s-a putut actualiza vânzarea.');
     },
   });
