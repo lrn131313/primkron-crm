@@ -231,9 +231,7 @@ export function useTestDriveMutations() {
 
   const createOrReplace = useMutation({
     mutationFn: async (input: CreateOrReplaceTestDriveInput) => {
-      if (!dealershipId) throw new Error('Dealership ID is required');
       const { data, error } = await supabase.rpc('create_or_replace_test_drive', {
-        p_dealership_id: dealershipId,
         p_customer_id: input.customer_id,
         p_car_id: input.car_id,
         p_assigned_agent_id: input.assigned_agent_id || null,

@@ -6717,38 +6717,21 @@ export type Database = {
         }
         Returns: Json
       }
-      create_or_replace_test_drive:
-        | {
-            Args: {
-              p_assigned_agent_id?: string
-              p_car_id: string
-              p_customer_id: string
-              p_dealership_id: string
-              p_force_replace?: boolean
-              p_notes?: string
-              p_test_drive_date?: string
-              p_test_drive_duration?: number
-              p_test_drive_km_start?: number
-              p_test_drive_route?: string
-            }
-            Returns: Json
-          }
-        | {
-            Args: {
-              p_assigned_agent_id?: string
-              p_car_id: string
-              p_customer_feedback?: string
-              p_customer_id: string
-              p_dealership_id: string
-              p_force_replace?: boolean
-              p_notes?: string
-              p_test_drive_date?: string
-              p_test_drive_duration?: number
-              p_test_drive_km_start?: number
-              p_test_drive_route?: string
-            }
-            Returns: Json
-          }
+      create_or_replace_test_drive: {
+        Args: {
+          p_assigned_agent_id?: string
+          p_car_id: string
+          p_customer_feedback?: string
+          p_customer_id: string
+          p_force_replace?: boolean
+          p_notes?: string
+          p_test_drive_date?: string
+          p_test_drive_duration?: number
+          p_test_drive_km_start?: number
+          p_test_drive_route?: string
+        }
+        Returns: Json
+      }
       create_owner_dealership: {
         Args: { p_email: string; p_user_id: string }
         Returns: string
@@ -6810,6 +6793,7 @@ export type Database = {
         Args: { assignee_ids: string[]; task_payload: Json }
         Returns: string
       }
+      delete_my_dealership: { Args: never; Returns: undefined }
       delete_team_message: {
         Args: { p_message_id: string }
         Returns: undefined
@@ -7184,6 +7168,10 @@ export type Database = {
       revert_sold_car_cascade: {
         Args: { p_car_id: string; p_dealership_id: string }
         Returns: Json
+      }
+      revoke_my_session: {
+        Args: { target_session_id: string }
+        Returns: undefined
       }
       save_gamification_objectives: {
         Args: {
