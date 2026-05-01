@@ -28,18 +28,18 @@ import { safeFormatDate } from '@/lib/utils';
 
 // ---------- Helpers ----------
 
-function planTagline(planCode: string | null): string {
+function planPriceLabel(planCode: string | null): string {
   switch (planCode) {
     case 'basic':
-      return 'Funcționalitățile esențiale pentru un dealership — €49 + TVA / lună.';
+      return '€49 + TVA / lună';
     case 'premium':
-      return 'Test drive, documente, taskuri și mesaje — €79 + TVA / lună.';
+      return '€79 + TVA / lună';
     case 'enterprise':
-      return 'Service, e-Factura ANAF și utilizatori nelimitați — €99 + TVA / lună.';
+      return '€99 + TVA / lună';
     case 'saas_admin':
-      return 'Acces administrativ complet.';
+      return 'Acces administrativ';
     default:
-      return 'Niciun plan activ.';
+      return '—';
   }
 }
 
@@ -166,49 +166,44 @@ const PlanSection = () => {
     <div className="space-y-10">
       {/* ---------- Plan header ---------- */}
       <section>
+        {/* INV-9: header h-8 + button on same row */}
+        <div className="flex items-center justify-between mb-4 h-8">
+          <h3 className="text-sm font-semibold">Plan</h3>
+          {isOwner && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8"
+              onClick={() => navigate('/planuri')}
+            >
+              Schimbă planul
+            </Button>
+          )}
+        </div>
         {subLoading ? (
-          <div className="flex items-start gap-4">
-            <Skeleton className="h-12 w-12 rounded-md" />
-            <div className="flex-1 space-y-2">
-              <Skeleton className="h-5 w-40" />
-              <Skeleton className="h-4 w-64" />
-              <Skeleton className="h-4 w-56" />
-            </div>
-            <Skeleton className="h-9 w-28" />
+          <div className="space-y-1.5">
+            <Skeleton className="h-5 w-32" />
+            <Skeleton className="h-4 w-64" />
           </div>
         ) : (
-          <div className="flex items-start gap-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-md bg-primary/10 text-primary shrink-0">
-              <CreditCard className="h-6 w-6" />
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-sm font-medium">{sub?.planName ?? 'Fără abonament'}</span>
+              {sub ? stateBadge(sub.state) : stateBadge('no_subscription')}
             </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-base font-semibold">{sub?.planName ?? 'Fără abonament'}</h2>
-                {sub ? stateBadge(sub.state) : stateBadge('no_subscription')}
-              </div>
-              <p className="text-sm text-muted-foreground mt-0.5">
-                {planTagline(sub?.planCode ?? null)}
-              </p>
+            <p className="text-sm text-muted-foreground">
+              {planPriceLabel(sub?.planCode ?? null)}
               {sub?.expiresAt && (
-                <p className="text-sm text-muted-foreground mt-0.5">
+                <>
+                  {' · '}
                   {sub.state === 'trial'
-                    ? `Trial-ul tău expiră pe ${expiryLabel}.`
+                    ? `Trial expiră pe ${expiryLabel}`
                     : billing?.subscription?.cancel_at_period_end
-                      ? `Abonamentul se anulează pe ${expiryLabel}.`
-                      : `Abonamentul tău se reînnoiește automat pe ${expiryLabel}.`}
-                </p>
+                      ? `Se anulează pe ${expiryLabel}`
+                      : `Se reînnoiește automat pe ${expiryLabel}`}
+                </>
               )}
-            </div>
-            {isOwner && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8 shrink-0"
-                onClick={() => navigate('/planuri')}
-              >
-                Schimbă planul
-              </Button>
-            )}
+            </p>
           </div>
         )}
       </section>
