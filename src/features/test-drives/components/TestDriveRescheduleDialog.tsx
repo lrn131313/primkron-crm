@@ -1,5 +1,6 @@
 import { Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import {
@@ -19,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { supabase } from '@/integrations/supabase/client';
 
 export interface RescheduleValues {
   date: string;
@@ -32,6 +34,10 @@ export interface TestDriveRescheduleDialogProps {
   defaultRoute?: string | null;
   isPending: boolean;
   onSubmit: (values: RescheduleValues) => Promise<void> | void;
+  /** Car id used for overlap pre-check; required to call check_td_overlap. */
+  carId?: string | null;
+  /** Current test drive id to exclude from overlap check (otherwise self-overlap). */
+  testDriveId?: string;
 }
 
 export function TestDriveRescheduleDialog({
@@ -40,10 +46,13 @@ export function TestDriveRescheduleDialog({
   defaultRoute,
   isPending,
   onSubmit,
+  carId,
+  testDriveId,
 }: TestDriveRescheduleDialogProps) {
   const [date, setDate] = useState('');
   const [route, setRoute] = useState('');
   const [duration, setDuration] = useState('');
+  const [checkingOverlap, setCheckingOverlap] = useState(false);
 
   // Reset on close — local state should not persist between sessions
   useEffect(() => {
@@ -51,11 +60,39 @@ export function TestDriveRescheduleDialog({
       setDate('');
       setRoute('');
       setDuration('');
+      setCheckingOverlap(false);
     }
   }, [open]);
 
-  const submit = () => {
-    if (!date || isPending) return;
+  const submit = async () => {
+    if (!date || isPending || checkingOverlap) return;
+
+    // TD-X2: pre-check overlap on the same car (mirroring Add/Edit dialogs).
+    // The reschedule_test_drive RPC has no built-in overlap guard; without
+    // this check the user could reschedule into an active slot for the same
+    // car and end up with two scheduled TDs at conflicting times.
+    if (carId && duration) {
+      setCheckingOverlap(true);
+      try {
+        const { data: hasOverlap, error } = await supabase.rpc('check_td_overlap', {
+          p_car_id: carId,
+          p_date: date,
+          p_duration_minutes: parseInt(duration, 10),
+          p_exclude_td_id: testDriveId ?? null,
+        });
+        if (error) throw error;
+        if (hasOverlap) {
+          toast.error('Există deja un test drive activ pe această mașină în intervalul selectat.');
+          return;
+        }
+      } catch (err) {
+        toast.error('Nu s-a putut verifica suprapunerea cu alte test drive-uri.');
+        return;
+      } finally {
+        setCheckingOverlap(false);
+      }
+    }
+
     void onSubmit({ date, route, duration });
   };
 
@@ -142,8 +179,15 @@ export function TestDriveRescheduleDialog({
           >
             Anulează
           </Button>
-          <Button size="sm" className="h-8 text-sm" onClick={submit} disabled={!date || isPending}>
-            {isPending && <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />}
+          <Button
+            size="sm"
+            className="h-8 text-sm"
+            onClick={submit}
+            disabled={!date || isPending || checkingOverlap}
+          >
+            {(isPending || checkingOverlap) && (
+              <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />
+            )}
             Reprogramează
           </Button>
         </DialogFooter>

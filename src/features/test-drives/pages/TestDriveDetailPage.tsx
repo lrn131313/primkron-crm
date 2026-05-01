@@ -224,7 +224,7 @@ export default function TestDriveDetailPage() {
     } else if (status === 'no_show') {
       await noShowTd.mutateAsync({ id: td.id });
     } else if (status === 'completed') {
-      await completeTd.mutateAsync({ id: td.id, km_end: null as unknown as number });
+      await completeTd.mutateAsync({ id: td.id, km_end: null });
     } else {
       await updateStatus.mutateAsync({ id: td.id, status });
     }
@@ -466,6 +466,8 @@ export default function TestDriveDetailPage() {
         defaultRoute={td.test_drive_route}
         isPending={updateTd.isPending}
         onSubmit={handleReschedule}
+        carId={td.car_id}
+        testDriveId={td.id}
       />
     </>
   );

@@ -32,7 +32,7 @@ export interface RescheduleInput {
 
 export interface CompleteInput {
   id: string;
-  km_end: number;
+  km_end: number | null;
   feedback?: string | null;
   interested?: boolean | null;
 }
@@ -66,8 +66,17 @@ export function useTestDriveCommands() {
       );
       toast.error(mapTestDriveError(error));
     },
-    onSettled: (_data, _error, { id }) => {
-      invalidateTestDriveCaches(queryClient, { id, dealershipId });
+    onSettled: (_data, _error, { id }, context) => {
+      // TD-U6: derive customer_id/car_id from optimistic context so cross-
+      // module activity-log caches (Customer detail, Car detail) refresh too.
+      const ctx = context as MutationContext | undefined;
+      const snap = ctx?.prevRows?.[0]?.[1] ?? ctx?.prevPages?.[0]?.[1];
+      invalidateTestDriveCaches(queryClient, {
+        id,
+        customerId: snap?.customer_id ?? null,
+        carId: snap?.car_id ?? null,
+        dealershipId,
+      });
     },
   });
 
@@ -92,8 +101,17 @@ export function useTestDriveCommands() {
       );
       toast.error(mapTestDriveError(error));
     },
-    onSettled: (_data, _error, { id }) => {
-      invalidateTestDriveCaches(queryClient, { id, dealershipId });
+    onSettled: (_data, _error, { id }, context) => {
+      // TD-U6: derive customer_id/car_id from optimistic context so cross-
+      // module activity-log caches (Customer detail, Car detail) refresh too.
+      const ctx = context as MutationContext | undefined;
+      const snap = ctx?.prevRows?.[0]?.[1] ?? ctx?.prevPages?.[0]?.[1];
+      invalidateTestDriveCaches(queryClient, {
+        id,
+        customerId: snap?.customer_id ?? null,
+        carId: snap?.car_id ?? null,
+        dealershipId,
+      });
     },
   });
 
@@ -127,8 +145,17 @@ export function useTestDriveCommands() {
       );
       toast.error(mapTestDriveError(error));
     },
-    onSettled: (_data, _error, { id }) => {
-      invalidateTestDriveCaches(queryClient, { id, dealershipId });
+    onSettled: (_data, _error, { id }, context) => {
+      // TD-U6: derive customer_id/car_id from optimistic context so cross-
+      // module activity-log caches (Customer detail, Car detail) refresh too.
+      const ctx = context as MutationContext | undefined;
+      const snap = ctx?.prevRows?.[0]?.[1] ?? ctx?.prevPages?.[0]?.[1];
+      invalidateTestDriveCaches(queryClient, {
+        id,
+        customerId: snap?.customer_id ?? null,
+        carId: snap?.car_id ?? null,
+        dealershipId,
+      });
     },
   });
 
@@ -162,8 +189,17 @@ export function useTestDriveCommands() {
       );
       toast.error(mapTestDriveError(error));
     },
-    onSettled: (_data, _error, { id }) => {
-      invalidateTestDriveCaches(queryClient, { id, dealershipId });
+    onSettled: (_data, _error, { id }, context) => {
+      // TD-U6: derive customer_id/car_id from optimistic context so cross-
+      // module activity-log caches (Customer detail, Car detail) refresh too.
+      const ctx = context as MutationContext | undefined;
+      const snap = ctx?.prevRows?.[0]?.[1] ?? ctx?.prevPages?.[0]?.[1];
+      invalidateTestDriveCaches(queryClient, {
+        id,
+        customerId: snap?.customer_id ?? null,
+        carId: snap?.car_id ?? null,
+        dealershipId,
+      });
     },
   });
 

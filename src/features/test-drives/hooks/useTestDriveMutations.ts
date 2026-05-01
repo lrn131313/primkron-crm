@@ -92,15 +92,32 @@ export function useTestDriveMutations() {
       const isStatusOnly = Object.keys(updates).length === 1 && 'status' in updates;
       const targetStatus = updates.status;
 
-      // INV-55: cancel/no_show MUST go through state-machine RPCs so server-side
-      // audit trail + transition validation always run, regardless of caller.
-      if (isStatusOnly && (targetStatus === 'cancelled' || targetStatus === 'no_show')) {
-        const rpcName = targetStatus === 'cancelled' ? 'cancel_test_drive' : 'no_show_test_drive';
-        const args =
-          targetStatus === 'cancelled'
-            ? { p_test_drive_id: id, p_reason: null }
-            : { p_test_drive_id: id };
-        const { error: rpcError } = await supabase.rpc(rpcName, args);
+      // INV-55: cancel/no_show/completed MUST go through state-machine RPCs so
+      // server-side audit trail + transition validation always run, regardless
+      // of caller. Direct UPDATE on these states would bypass the RPC and skip
+      // the activity_log row.
+      if (
+        isStatusOnly &&
+        (targetStatus === 'cancelled' || targetStatus === 'no_show' || targetStatus === 'completed')
+      ) {
+        let rpcError: { message: string } | null = null;
+        if (targetStatus === 'cancelled') {
+          ({ error: rpcError } = await supabase.rpc('cancel_test_drive', {
+            p_test_drive_id: id,
+            p_reason: null,
+          }));
+        } else if (targetStatus === 'no_show') {
+          ({ error: rpcError } = await supabase.rpc('no_show_test_drive', {
+            p_test_drive_id: id,
+          }));
+        } else {
+          ({ error: rpcError } = await supabase.rpc('complete_test_drive', {
+            p_test_drive_id: id,
+            p_test_drive_km_end: null,
+            p_customer_feedback: null,
+            p_test_drive_interested: null,
+          }));
+        }
         if (rpcError) throw rpcError;
         // Refetch the canonical row so cache patches stay in sync.
         const { data, error: fetchErr } = await supabase
