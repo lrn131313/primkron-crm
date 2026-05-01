@@ -276,39 +276,30 @@ const PlanSection = () => {
       {/* Always show for owners — even on trial they need to be able to add a
           card before the subscription kicks in. Otherwise: chicken-and-egg. */}
       {isOwner && (
-        <section className="space-y-3">
-          <h3 className="text-sm font-semibold">Plată</h3>
+        <section>
+          {/* INV-9: header h-8 + button on same row */}
+          <div className="flex items-center justify-between mb-4 h-8">
+            <h3 className="text-sm font-semibold">Plată</h3>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8"
+              onClick={() => setPaymentDialogOpen(true)}
+            >
+              {billing?.payment_method ? 'Update' : 'Adaugă card'}
+            </Button>
+          </div>
           {billingLoading ? (
-            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-6 w-48" />
           ) : billing?.payment_method ? (
-            <div className="flex items-center justify-between gap-4 py-1">
-              <div className="flex items-center gap-3 text-sm">
-                <CreditCard className="h-4 w-4 text-muted-foreground" />
-                <span>
-                  {brandLabel(billing.payment_method.brand)} •••• {billing.payment_method.last4}
-                </span>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8"
-                onClick={() => setPaymentDialogOpen(true)}
-              >
-                Update
-              </Button>
+            <div className="flex items-center gap-3 text-sm">
+              <CreditCard className="h-4 w-4 text-muted-foreground" />
+              <span>
+                {brandLabel(billing.payment_method.brand)} •••• {billing.payment_method.last4}
+              </span>
             </div>
           ) : (
-            <div className="flex items-center justify-between gap-4 py-1">
-              <p className="text-sm text-muted-foreground">Nicio metodă de plată salvată.</p>
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8"
-                onClick={() => setPaymentDialogOpen(true)}
-              >
-                Adaugă card
-              </Button>
-            </div>
+            <p className="text-sm text-muted-foreground">Nicio metodă de plată salvată.</p>
           )}
         </section>
       )}
@@ -322,8 +313,11 @@ const PlanSection = () => {
 
       {/* ---------- Invoices ---------- */}
       {isOwner && hasStripeSubscription && (
-        <section className="space-y-3">
-          <h3 className="text-sm font-semibold">Facturi</h3>
+        <section>
+          {/* INV-9: header h-8 even without right-side action */}
+          <div className="flex items-center justify-between mb-4 h-8">
+            <h3 className="text-sm font-semibold">Facturi</h3>
+          </div>
           {billingLoading ? (
             <div className="space-y-2">
               {[1, 2, 3].map((i) => (
@@ -398,14 +392,10 @@ const PlanSection = () => {
 
       {/* ---------- Cancellation ---------- */}
       {isOwner && hasStripeSubscription && (
-        <section className="space-y-3">
-          <h3 className="text-sm font-semibold">Anulare</h3>
-          <div className="flex items-center justify-between gap-4">
-            <p className="text-sm">
-              {billing?.subscription?.cancel_at_period_end
-                ? `Abonamentul va fi anulat pe ${expiryLabel}.`
-                : 'Anulează planul curent.'}
-            </p>
+        <section>
+          {/* INV-9: header h-8 + button on same row */}
+          <div className="flex items-center justify-between mb-4 h-8">
+            <h3 className="text-sm font-semibold">Anulare</h3>
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button
@@ -437,6 +427,11 @@ const PlanSection = () => {
               </AlertDialogContent>
             </AlertDialog>
           </div>
+          <p className="text-sm">
+            {billing?.subscription?.cancel_at_period_end
+              ? `Abonamentul va fi anulat pe ${expiryLabel}.`
+              : 'Anulează planul curent.'}
+          </p>
         </section>
       )}
     </div>
