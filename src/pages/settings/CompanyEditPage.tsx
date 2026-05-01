@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, Building2, Landmark, Loader2, Mail, MapPin, Save, X } from 'lucide-react';
+import { ArrowLeft, Building2, Landmark, Mail, MapPin, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
@@ -175,7 +175,7 @@ const CompanyEditPage = () => {
   return (
     <div className="flex flex-col gap-5">
       {/* ── PAGE HEADER (breadcrumbs) ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm min-h-8">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -508,12 +508,7 @@ const CompanyEditPage = () => {
                       onClick={handleSave}
                       disabled={updateDealership.isPending}
                     >
-                      {updateDealership.isPending ? (
-                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      ) : (
-                        <Save className="h-4 w-4 mr-2" />
-                      )}
-                      Salvează
+                      {updateDealership.isPending ? 'Se salvează...' : 'Salvează'}
                     </Button>
                   )}
                   {isLastStep ? (
