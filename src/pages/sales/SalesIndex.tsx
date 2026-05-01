@@ -238,6 +238,9 @@ export default function SalesIndex() {
         onBatchDelete={() => setShowBatchDeleteConfirm(true)}
         onBatchExport={handleExport}
         onClearSelection={() => setSelectedSaleIds(new Set())}
+        hasMore={hasMore}
+        onLoadMore={loadMore}
+        isFetchingNextPage={isFetchingNextPage}
       />
 
       <AlertDialog open={showBatchDeleteConfirm} onOpenChange={setShowBatchDeleteConfirm}>

@@ -9,7 +9,7 @@ import {
   TrendingUp,
   X,
 } from 'lucide-react';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -54,6 +54,10 @@ interface SalesListProps {
   onBatchDelete?: () => void;
   onBatchExport?: () => void;
   onClearSelection?: () => void;
+  /** V-U17 — server keyset pagination wiring (mirrors CustomersList) */
+  hasMore?: boolean;
+  onLoadMore?: () => void;
+  isFetchingNextPage?: boolean;
 }
 
 function saleStatusTriggerClass(status: string) {
@@ -115,8 +119,12 @@ export function SalesList({
   onBatchDelete,
   onBatchExport,
   onClearSelection,
+  hasMore,
+  onLoadMore,
+  isFetchingNextPage,
 }: SalesListProps) {
   const listRef = useRef<HTMLDivElement>(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
 
   const {
     page,
@@ -127,6 +135,24 @@ export function SalesList({
     paginated: paginatedSales,
     goToPage: setPage,
   } = useListPagination(sales);
+
+  // V-U17 — IntersectionObserver pe sentinel: când userul navighează la o
+  // pagină pentru care nu sunt încă rânduri în buffer (sau scrolează jos pe
+  // pagina curentă), declanșează server load-more. Mirror direct
+  // CustomersList:79-91.
+  useEffect(() => {
+    if (!onLoadMore || !hasMore || isFetchingNextPage) return;
+    const sentinel = sentinelRef.current;
+    if (!sentinel) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) onLoadMore();
+      },
+      { rootMargin: '300px' }
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [onLoadMore, hasMore, isFetchingNextPage]);
 
   const goToPage = (next: number) => {
     setPage(next);
@@ -452,6 +478,9 @@ export function SalesList({
           </TableBody>
         </Table>
       </div>
+
+      {/* V-U17 — sentinel pentru auto-load-more pe scroll/page-change */}
+      <div ref={sentinelRef} aria-hidden="true" className="h-px" />
 
       <ListPaginationFooter
         page={page}
