@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import { ChevronRight, Plus, TrendingUp } from 'lucide-react';
@@ -7,7 +6,7 @@ import { FinancialBadge, SaleStatusBadge } from '@/components/sales/SaleStatusBa
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
-import { supabase } from '@/integrations/supabase/client';
+import { useCustomerSales } from '@/hooks/useCustomerSales';
 
 interface SalesTabProps {
   customerId: string;
@@ -18,28 +17,23 @@ export function SalesTab({ customerId, enabled }: SalesTabProps) {
   const navigate = useNavigate();
   const fmt = useCurrencyFormat();
 
+  // V-M10 — consume the shared hook so the customer-sales cache is hit once
+  // per (customer, dealership) and writes from useSalesMutations invalidate
+  // both this list and the Customer KPI in one go.
   const {
-    data: sales = [],
+    data: salesData = [],
     isLoading,
     isError,
-  } = useQuery({
-    queryKey: ['customer-sales', customerId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('sales')
-        .select(
-          'id, status, sale_price, remaining_amount, substatus, created_at, car:cars!car_id(make, model, year, vin)'
-        )
-        .eq('customer_id', customerId)
-        .is('deleted_at', null)
-        .order('created_at', { ascending: false })
-        .limit(50);
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!customerId && enabled,
-    staleTime: 30_000,
-  });
+  } = useCustomerSales(enabled ? customerId : undefined);
+  const sales = salesData as Array<{
+    id: string;
+    status: string;
+    sale_price: number | null;
+    remaining_amount: number | null;
+    substatus: unknown;
+    created_at: string;
+    car: { make: string; model: string; year: number; vin: string | null } | null;
+  }>;
 
   if (!enabled) return null;
 

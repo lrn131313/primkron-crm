@@ -1,10 +1,10 @@
-import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
-import { useAuth } from './useAuth';
 import { queryKeys } from '@/lib/queryKeys';
+import { useAuth } from './useAuth';
 
 export interface SaleNote {
   id: string;
@@ -27,20 +27,23 @@ export function useSaleNotes(saleId: string | null, options?: { enabled?: boolea
   const { profile } = useAuth();
   const queryClient = useQueryClient();
   const [visibleCount, setVisibleCount] = useState(NOTES_PAGE_SIZE);
+  const dealershipId = profile?.dealership_id;
 
   const { data: notes = [], isLoading } = useQuery({
-    queryKey: queryKeys.saleNotes(saleId),
+    queryKey: [...queryKeys.saleNotes(saleId), dealershipId],
     queryFn: async () => {
-      if (!saleId) return [];
+      if (!saleId || !dealershipId) return [];
+      // V-S14 — defense-in-depth dealership filter (RLS already enforces this).
       const { data, error } = await supabase
         .from('sale_notes')
         .select('*, author:profiles!sale_notes_created_by_profiles_fkey(id, full_name, avatar_url)')
         .eq('sale_id', saleId)
+        .eq('dealership_id', dealershipId)
         .order('created_at', { ascending: false });
       if (error) throw error;
       return data as SaleNote[];
     },
-    enabled: (options?.enabled ?? true) && !!saleId,
+    enabled: (options?.enabled ?? true) && !!saleId && !!dealershipId,
   });
 
   const visibleNotes = notes.slice(0, visibleCount);
@@ -113,10 +116,17 @@ export function useSaleNotes(saleId: string | null, options?: { enabled?: boolea
 
   const updateNote = useMutation({
     mutationFn: async ({ noteId, content }: { noteId: string; content: string }) => {
+      if (!dealershipId || !profile?.id) throw new Error('Date lipsă');
+      // V-S7 — only the note's author may update it, and only within the
+      // current dealership. RLS already enforces this; the explicit filters
+      // here turn a silently-rejected update into an explicit "not found"
+      // error in the UI.
       const { data, error } = await supabase
         .from('sale_notes')
         .update({ content })
         .eq('id', noteId)
+        .eq('dealership_id', dealershipId)
+        .eq('created_by', profile.id)
         .select('id')
         .maybeSingle();
       if (error) throw error;
@@ -157,10 +167,14 @@ export function useSaleNotes(saleId: string | null, options?: { enabled?: boolea
 
   const deleteNote = useMutation({
     mutationFn: async (noteId: string) => {
+      if (!dealershipId || !profile?.id) throw new Error('Date lipsă');
+      // V-S7 — same dealership + same author guard as updateNote.
       const { data, error } = await supabase
         .from('sale_notes')
         .delete()
         .eq('id', noteId)
+        .eq('dealership_id', dealershipId)
+        .eq('created_by', profile.id)
         .select('id')
         .maybeSingle();
       if (error) throw error;

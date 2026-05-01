@@ -28,8 +28,8 @@ export function useSalePayments(saleId: string | undefined) {
   const dealershipId = profile?.dealership_id;
 
   const invalidatePaymentCaches = (customerId?: string | null, carId?: string | null) => {
-    queryClient.invalidateQueries({ queryKey: ['sale-payments'] });
-    queryClient.invalidateQueries({ queryKey: queryKeys.sale(saleId) });
+    queryClient.invalidateQueries({ queryKey: queryKeys.salePaymentsPrefix });
+    queryClient.invalidateQueries({ queryKey: queryKeys.salePrefix });
     queryClient.invalidateQueries({ queryKey: queryKeys.sales });
     queryClient.invalidateQueries({ queryKey: queryKeys.saleActivityLog(saleId) });
     if (customerId) {
@@ -47,18 +47,21 @@ export function useSalePayments(saleId: string | undefined) {
     isLoading,
     error,
   } = useQuery({
-    queryKey: ['sale-payments', dealershipId, saleId],
+    queryKey: queryKeys.salePayments(dealershipId, saleId),
     queryFn: async () => {
-      if (!saleId) return [];
+      if (!saleId || !dealershipId) return [];
+      // V-S13 — defense-in-depth dealership filter on top of RLS so a stray
+      // bug in policy SQL can't leak across dealerships from this hook.
       const { data, error } = await supabase
         .from('sale_payments')
         .select('*')
         .eq('sale_id', saleId)
+        .eq('dealership_id', dealershipId)
         .order('payment_date', { ascending: false });
       if (error) throw error;
       return data as SalePayment[];
     },
-    enabled: !!saleId,
+    enabled: !!saleId && !!dealershipId,
   });
 
   const addPayment = useMutation({
@@ -68,12 +71,26 @@ export function useSalePayments(saleId: string | undefined) {
       if (!dealershipId || !profile?.id || !saleId) {
         throw new Error('Date lipsă');
       }
+      // V-S12 — derive dealership_id from the sale itself (composite FK already
+      // enforces this at the DB layer; this just makes the source-of-truth
+      // explicit so a profile_id desync can't slip a payment under the wrong
+      // dealership when the FK check is one day relaxed).
+      const { data: saleRow, error: saleErr } = await supabase
+        .from('sales')
+        .select('dealership_id, customer_id, car_id')
+        .eq('id', saleId)
+        .eq('dealership_id', dealershipId)
+        .is('deleted_at', null)
+        .maybeSingle();
+      if (saleErr) throw saleErr;
+      if (!saleRow) throw new Error('Vânzarea nu a fost găsită.');
+
       const { data, error } = await supabase
         .from('sale_payments')
         .insert({
           ...payment,
           sale_id: saleId,
-          dealership_id: dealershipId,
+          dealership_id: saleRow.dealership_id,
           created_by: profile.id,
         })
         .select('*, sale:sales!fk_sale_payment_sale(customer_id, car_id)')

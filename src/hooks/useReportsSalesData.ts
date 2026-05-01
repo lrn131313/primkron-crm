@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { EMPTY_FILTERS, type ReportFilters } from '@/features/reports/schema';
 import { supabase } from '@/integrations/supabase/client';
+import { queryKeys } from '@/lib/queryKeys';
 import { useAuth } from './useAuth';
 
 interface SaleRow {
@@ -38,7 +39,7 @@ interface PaymentRow {
 function useSalesRaw() {
   const { profile, role } = useAuth();
   return useQuery({
-    queryKey: ['sales-report-raw', profile?.dealership_id, role, profile?.id],
+    queryKey: queryKeys.salesReportRaw(profile?.dealership_id, role, profile?.id),
     queryFn: async () => {
       if (!profile?.dealership_id) return { sales: [], payments: [], totalDeals: 0 };
 
@@ -59,21 +60,31 @@ function useSalesRaw() {
         salesQuery = salesQuery.eq('agent_id', profile.id);
       }
 
+      // V-M11 — apply the same role/branch scoping to the conversion-rate
+      // denominator (pipeline deals count). Without this, an agent saw their
+      // own sales numerator over the entire dealership's deals denominator
+      // and the conversion-rate KPI was systematically underreported.
+      let dealsQuery = supabase
+        .from('sales_pipeline')
+        .select('id', { count: 'exact', head: true })
+        .eq('dealership_id', profile.dealership_id)
+        .is('deleted_at', null);
+      if (role === 'agent' && profile.id) {
+        dealsQuery = dealsQuery.eq('assigned_to', profile.id);
+      }
+
       const [salesRes, paymentsRes, dealsRes] = await Promise.all([
         salesQuery.order('created_at', { ascending: false }),
         supabase
           .from('sale_payments')
           .select('id, sale_id, amount, payment_method, type, payment_date')
           .eq('dealership_id', profile.dealership_id),
-        supabase
-          .from('sales_pipeline')
-          .select('id', { count: 'exact', head: true })
-          .eq('dealership_id', profile.dealership_id)
-          .is('deleted_at', null),
+        dealsQuery,
       ]);
 
       if (salesRes.error) throw salesRes.error;
       if (paymentsRes.error) throw paymentsRes.error;
+      if (dealsRes.error) throw dealsRes.error;
 
       return {
         sales: (salesRes.data || []) as SaleRow[],

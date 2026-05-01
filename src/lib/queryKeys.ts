@@ -88,9 +88,11 @@ export const queryKeys = {
 
   // Sales
   sales: ['sales'] as const,
-  sale: (id?: string) => ['sale', id] as const,
+  sale: (id?: string, dealershipId?: string) => ['sale', id, dealershipId] as const,
+  salePrefix: ['sale'] as const,
   salePayments: (dealershipId?: string, saleId?: string) =>
     ['sale-payments', dealershipId, saleId] as const,
+  salePaymentsPrefix: ['sale-payments'] as const,
   saleActivityLog: (saleId?: string) => ['sale-activity-log', saleId] as const,
   saleTasks: (saleId?: string) => ['sale-tasks', saleId] as const,
   saleServiceOrders: (carId?: string) => ['sale-service-orders', carId] as const,

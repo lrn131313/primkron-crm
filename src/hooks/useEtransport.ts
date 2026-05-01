@@ -2,8 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
-import { useAuth } from './useAuth';
 import { queryKeys } from '@/lib/queryKeys';
+import { useAuth } from './useAuth';
 
 // ============================================================================
 // TYPES
@@ -84,7 +84,7 @@ export function useSaveEtransportData() {
       if (error) throw error;
     },
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.sale() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.salePrefix });
       queryClient.invalidateQueries({ queryKey: queryKeys.sales });
       if (profile) {
         logActivity({
@@ -128,7 +128,7 @@ export function useSendEtransportDeclaration() {
       return response;
     },
     onSuccess: (data, variables) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.sale() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.salePrefix });
       queryClient.invalidateQueries({ queryKey: queryKeys.sales });
 
       if (profile) {
@@ -180,7 +180,7 @@ export function useCheckEtransportStatus() {
       return response;
     },
     onSuccess: (data, variables) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.sale() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.salePrefix });
       if (data?.uit && profile) {
         logActivity({
           actionType: 'etransport_confirmed',

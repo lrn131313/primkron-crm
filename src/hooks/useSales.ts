@@ -296,7 +296,7 @@ export function useSaleById(id?: string) {
   const dealershipId = profile?.dealership_id;
 
   return useQuery({
-    queryKey: queryKeys.sale(id),
+    queryKey: queryKeys.sale(id, dealershipId),
     queryFn: async () => {
       if (!id || !dealershipId) return null;
       const { data, error } = await supabase
@@ -383,7 +383,9 @@ function invalidateSaleCaches(
   data: { id: string; customer_id: string | null; car_id: string | null }
 ) {
   queryClient.invalidateQueries({ queryKey: queryKeys.sales });
-  queryClient.invalidateQueries({ queryKey: queryKeys.sale(data.id) });
+  // Use the single-key prefix so we hit every (id, dealershipId) variant the
+  // factory could have produced — Etransport hooks etc. invalidate the same way.
+  queryClient.invalidateQueries({ queryKey: queryKeys.salePrefix });
   queryClient.invalidateQueries({ queryKey: queryKeys.saleActivityLog(data.id) });
   if (data.customer_id) {
     queryClient.invalidateQueries({ queryKey: queryKeys.customerSales(data.customer_id) });
