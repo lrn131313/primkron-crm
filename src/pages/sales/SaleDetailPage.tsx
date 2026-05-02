@@ -517,7 +517,6 @@ export default function SaleDetailPage() {
                   <div className="flex items-center gap-2">
                     {canGeneratePV && (
                       <Button
-                        variant="outline"
                         size="sm"
                         className="h-8 gap-1.5"
                         disabled={generateProcesVerbal.isPending}
