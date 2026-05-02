@@ -1,4 +1,4 @@
-import { ArrowLeft, X } from 'lucide-react';
+import { ArrowLeft, Save, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import {
   AlertDialog,
@@ -88,21 +88,22 @@ export function SaleFormShell({ children }: SaleFormShellProps) {
                   <span className="hidden sm:inline">Anulează</span>
                 </Button>
                 {activeTab === 'livrare' ? (
-                  // Last tab: only Salvează (no Continuă, no icon).
+                  // Last tab: only Salvează (primary, no icon, no Continuă).
                   <Button type="button" size="sm" onClick={handleSubmit} disabled={isSubmitting}>
                     {isSubmitting ? 'Se salvează...' : 'Salvează'}
                   </Button>
                 ) : (
-                  // Non-last tab: Salvează intermediar (edit mode) + Continuă.
+                  // Non-last tab: Salvează intermediar (primary + Save icon, edit mode only)
+                  // + Continuă. Match Customer canonical (CustomerFormShell.tsx:318-329).
                   <>
                     {sale && (
                       <Button
                         type="button"
-                        variant="outline"
                         size="sm"
                         onClick={handleSubmit}
                         disabled={isSubmitting}
                       >
+                        <Save className="h-4 w-4 mr-2" />
                         {isSubmitting ? 'Se salvează...' : 'Salvează'}
                       </Button>
                     )}
