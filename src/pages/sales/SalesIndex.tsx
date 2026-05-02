@@ -346,14 +346,12 @@ function DeleteSaleDialog({
               {isLoadingImpact ? (
                 <p className="text-sm text-muted-foreground">Se calculează impactul…</p>
               ) : items.length > 0 ? (
-                <div className="space-y-1.5 rounded-md border border-destructive/30 bg-destructive/5 p-3">
+                <div className="space-y-1.5 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-left">
                   <p className="text-sm font-medium text-foreground">Vor fi șterse:</p>
                   <ul className="space-y-0.5 text-sm">
                     {items.map((it) => (
-                      <li key={it.label} className="flex items-center gap-2">
-                        <span className="inline-flex h-5 min-w-[1.5rem] items-center justify-center rounded bg-destructive/10 px-1.5 text-xs font-semibold text-destructive">
-                          {it.count}
-                        </span>
+                      <li key={it.label} className="flex items-baseline gap-2">
+                        <span className="tabular-nums w-4 text-right">{it.count}</span>
                         <span>{it.label}</span>
                       </li>
                     ))}
