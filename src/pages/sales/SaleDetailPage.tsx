@@ -5,6 +5,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { LogCommunicationDialog } from '@/components/customers/LogCommunicationDialog';
 import { DetailPageHeader, DetailPageLayout, useDetailPageTabs } from '@/components/detail-pages';
+import { DeleteSaleDialog } from '@/components/sales/DeleteSaleDialog';
 import { SaleActivityTab } from '@/components/sales/detail/SaleActivityTab';
 import { EmptyTabState, InfoRow } from '@/components/sales/detail/SaleDetailFields';
 import {
@@ -770,30 +771,12 @@ export default function SaleDetailPage() {
         </AlertDialogContent>
       </AlertDialog>
 
-      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Confirmare ștergere</AlertDialogTitle>
-            <AlertDialogDescription>
-              Sigur doriți să ștergeți vânzarea <strong>{titleDisplay}</strong>? Această acțiune nu
-              poate fi anulată.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Anulează</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={(e) => {
-                e.preventDefault();
-                handleDelete();
-              }}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              disabled={deleteSaleMutation.isPending}
-            >
-              {deleteSaleMutation.isPending ? 'Se șterge...' : 'Șterge'}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DeleteSaleDialog
+        saleId={showDeleteDialog && id ? id : null}
+        onClose={() => setShowDeleteDialog(false)}
+        onConfirm={handleDelete}
+        isDeleting={deleteSaleMutation.isPending}
+      />
 
       {/* Confirm dialog: livrare cu plată incompletă + auto-flip is_financially_secured */}
       <AlertDialog open={securedConfirmOpen} onOpenChange={setSecuredConfirmOpen}>
