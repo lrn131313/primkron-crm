@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { AddPaymentDialog } from '@/components/sales/AddPaymentDialog';
 import { SalesFilters } from '@/components/sales/SalesFilters';
 import { SalesKpiCards } from '@/components/sales/SalesKpiCards';
 import { SalesList } from '@/components/sales/SalesList';
@@ -17,6 +18,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { ErrorCard } from '@/components/ui/error-card';
+import { useSalePayments } from '@/hooks/useSalePayments';
 import {
   type SalesFilters as FiltersType,
   getSaleFinancialSubstatus,
@@ -33,6 +35,9 @@ export default function SalesIndex() {
   const [selectedSaleIds, setSelectedSaleIds] = useState<Set<string>>(new Set());
   const [isBatchDeleting, setIsBatchDeleting] = useState(false);
   const [showBatchDeleteConfirm, setShowBatchDeleteConfirm] = useState(false);
+  // Row-level action state
+  const [paymentSale, setPaymentSale] = useState<SaleWithRelations | null>(null);
+  const [deleteSaleTarget, setDeleteSaleTarget] = useState<SaleWithRelations | null>(null);
 
   const {
     data: sales,
@@ -231,6 +236,8 @@ export default function SalesIndex() {
         onView={(sale) => navigate(`/vanzari/${sale.id}`)}
         onEdit={(sale) => navigate(`/vanzari/${sale.id}/editare`)}
         onStatusChange={handleStatusChange}
+        onAddPayment={(sale) => setPaymentSale(sale)}
+        onDelete={(sale) => setDeleteSaleTarget(sale)}
         onAdd={() => navigate('/vanzari/nou')}
         selectedIds={selectedSaleIds}
         onSelectionChange={setSelectedSaleIds}
@@ -267,6 +274,73 @@ export default function SalesIndex() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Row-level: Adaugă plată — controlled mode, mounted only when paymentSale set */}
+      {paymentSale && (
+        <RowPaymentDialog
+          sale={paymentSale}
+          onOpenChange={(open) => {
+            if (!open) setPaymentSale(null);
+          }}
+        />
+      )}
+
+      {/* Row-level: Șterge vânzare — confirmation */}
+      <AlertDialog
+        open={!!deleteSaleTarget}
+        onOpenChange={(open) => {
+          if (!open) setDeleteSaleTarget(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Șterge vânzarea</AlertDialogTitle>
+            <AlertDialogDescription>
+              Sigur vrei să ștergi această vânzare? Acțiunea este ireversibilă.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Anulează</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={deleteSale.isPending}
+              onClick={async (e) => {
+                e.preventDefault();
+                if (!deleteSaleTarget) return;
+                try {
+                  await deleteSale.mutateAsync(deleteSaleTarget.id);
+                  toast.success('Vânzare ștearsă.');
+                  setDeleteSaleTarget(null);
+                } catch {
+                  // mutation handles error toast
+                }
+              }}
+            >
+              {deleteSale.isPending ? 'Se șterge...' : 'Șterge'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
+  );
+}
+
+// Mounts useSalePayments only when needed — keeps the per-sale hook out of the
+// main render path and avoids a heavy query for every list render.
+function RowPaymentDialog({
+  sale,
+  onOpenChange,
+}: {
+  sale: SaleWithRelations;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const { addPayment } = useSalePayments(sale.id);
+  return (
+    <AddPaymentDialog
+      addPayment={addPayment}
+      remainingAmount={sale.remaining_amount || 0}
+      open={true}
+      onOpenChange={onOpenChange}
+    />
   );
 }

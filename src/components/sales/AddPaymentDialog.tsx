@@ -24,14 +24,27 @@ interface AddPaymentDialogProps {
   addPayment: ReturnType<typeof useSalePayments>['addPayment'];
   remainingAmount: number;
   triggerVariant?: 'default' | 'sidebar';
+  /** Controlled mode — when set, the built-in trigger is hidden and the
+   * caller manages open/close. Used for row-action dropdowns where the
+   * dialog opens from a menu click rather than its own button. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 export function AddPaymentDialog({
   addPayment,
   remainingAmount,
   triggerVariant = 'default',
+  open: controlledOpen,
+  onOpenChange: controlledOnOpenChange,
 }: AddPaymentDialogProps) {
-  const [open, setOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const isControlled = controlledOpen !== undefined;
+  const open = isControlled ? controlledOpen : uncontrolledOpen;
+  const setOpen = (next: boolean) => {
+    if (isControlled) controlledOnOpenChange?.(next);
+    else setUncontrolledOpen(next);
+  };
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState('bank_transfer');
   const [type, setType] = useState<'payment' | 'refund'>('payment');
@@ -73,19 +86,21 @@ export function AddPaymentDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        {triggerVariant === 'sidebar' ? (
-          <Button variant="outline" size="sm" className="w-full justify-start gap-2">
-            <Plus className="h-4 w-4" />
-            Adaugă plată
-          </Button>
-        ) : (
-          <Button size="sm" className="h-8 gap-1.5 text-sm">
-            <Plus className="h-4 w-4" />
-            Adaugă plată
-          </Button>
-        )}
-      </DialogTrigger>
+      {!isControlled && (
+        <DialogTrigger asChild>
+          {triggerVariant === 'sidebar' ? (
+            <Button variant="outline" size="sm" className="w-full justify-start gap-2">
+              <Plus className="h-4 w-4" />
+              Adaugă plată
+            </Button>
+          ) : (
+            <Button size="sm" className="h-8 gap-1.5 text-sm">
+              <Plus className="h-4 w-4" />
+              Adaugă plată
+            </Button>
+          )}
+        </DialogTrigger>
+      )}
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Înregistrează plată</DialogTitle>

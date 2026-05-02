@@ -1,10 +1,12 @@
 import {
+  Banknote,
   ChevronDown,
   Download,
   Eye,
   MoreVertical,
   Pencil,
   Plus,
+  RefreshCw,
   Trash2,
   TrendingUp,
   X,
@@ -17,6 +19,10 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { ListPaginationFooter } from '@/components/ui/list-pagination-footer';
@@ -47,6 +53,8 @@ interface SalesListProps {
   onView: (sale: SaleWithRelations) => void;
   onEdit?: (sale: SaleWithRelations) => void;
   onStatusChange?: (sale: SaleWithRelations, newStatus: string) => void;
+  onAddPayment?: (sale: SaleWithRelations) => void;
+  onDelete?: (sale: SaleWithRelations) => void;
   onAdd?: () => void;
   selectedIds?: Set<string>;
   onSelectionChange?: (ids: Set<string>) => void;
@@ -69,6 +77,9 @@ interface SaleActionsDropdownProps {
   sale: SaleWithRelations;
   onView: (sale: SaleWithRelations) => void;
   onEdit?: (sale: SaleWithRelations) => void;
+  onAddPayment?: (sale: SaleWithRelations) => void;
+  onStatusChange?: (sale: SaleWithRelations, newStatus: string) => void;
+  onDelete?: (sale: SaleWithRelations) => void;
   showViewAction?: boolean;
 }
 
@@ -76,8 +87,12 @@ function SaleActionsDropdown({
   sale,
   onView,
   onEdit,
+  onAddPayment,
+  onStatusChange,
+  onDelete,
   showViewAction = true,
 }: SaleActionsDropdownProps) {
+  const allowAddPayment = !!onAddPayment && sale.status !== 'pierdut';
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -86,6 +101,15 @@ function SaleActionsDropdown({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">
+        {allowAddPayment && (
+          <>
+            <DropdownMenuItem onSelect={() => onAddPayment!(sale)}>
+              <Banknote className="mr-2 h-4 w-4" />
+              Adaugă plată
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        )}
         {showViewAction && (
           <DropdownMenuItem onSelect={() => onView(sale)}>
             <Eye className="mr-2 h-4 w-4" />
@@ -96,6 +120,34 @@ function SaleActionsDropdown({
           <DropdownMenuItem onSelect={() => onEdit(sale)}>
             <Pencil className="mr-2 h-4 w-4" />
             Editează
+          </DropdownMenuItem>
+        )}
+        {onStatusChange && (
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <RefreshCw className="mr-2 h-4 w-4" />
+              Schimbă status
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              {SALE_STATUSES.map((status) => (
+                <DropdownMenuItem
+                  key={status.value}
+                  disabled={status.value === sale.status}
+                  onSelect={() => onStatusChange(sale, status.value)}
+                >
+                  {status.label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        )}
+        {onDelete && (
+          <DropdownMenuItem
+            onSelect={() => onDelete(sale)}
+            className="text-destructive focus:text-destructive"
+          >
+            <Trash2 className="mr-2 h-4 w-4" />
+            Șterge
           </DropdownMenuItem>
         )}
       </DropdownMenuContent>
@@ -112,6 +164,8 @@ export function SalesList({
   onView,
   onEdit,
   onStatusChange,
+  onAddPayment,
+  onDelete,
   onAdd,
   selectedIds = EMPTY_SET,
   onSelectionChange = NOOP_SELECTION,
@@ -253,7 +307,14 @@ export function SalesList({
                 </div>
               </div>
               <div className="flex items-center gap-0.5">
-                <SaleActionsDropdown sale={sale} onView={onView} onEdit={onEdit} />
+                <SaleActionsDropdown
+                  sale={sale}
+                  onView={onView}
+                  onEdit={onEdit}
+                  onAddPayment={onAddPayment}
+                  onStatusChange={onStatusChange}
+                  onDelete={onDelete}
+                />
               </div>
             </div>
           </Card>
@@ -469,6 +530,9 @@ export function SalesList({
                       sale={sale}
                       onView={onView}
                       onEdit={onEdit}
+                      onAddPayment={onAddPayment}
+                      onStatusChange={onStatusChange}
+                      onDelete={onDelete}
                       showViewAction={false}
                     />
                   </div>
