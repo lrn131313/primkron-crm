@@ -378,16 +378,26 @@ export function SaleDocumentsTab({
                       <p className="text-sm font-medium truncate">
                         {contract.contract_number || '—'}
                       </p>
-                      <p className="text-xs text-muted-foreground">
-                        {typeInfo.label}
-                        {contract.signed_date &&
-                          ` · ${format(new Date(contract.signed_date), 'dd MMM yyyy', { locale: ro })}`}
-                      </p>
+                      <div className="flex items-center gap-1.5 mt-0.5 flex-wrap text-xs text-muted-foreground">
+                        {contract.signed_date && (
+                          <>
+                            <span className="flex items-center gap-1">
+                              <Calendar className="h-3 w-3" />
+                              {format(new Date(contract.signed_date), 'dd MMM yyyy', {
+                                locale: ro,
+                              })}
+                            </span>
+                            <span className="text-muted-foreground/40">•</span>
+                          </>
+                        )}
+                        <span>{typeInfo.label}</span>
+                        <span className="text-muted-foreground/40">•</span>
+                        <Badge variant="outline" className="text-[10px] py-0 px-1.5 h-4">
+                          {statusInfo?.label || contract.status || 'Draft'}
+                        </Badge>
+                      </div>
                     </div>
                   </div>
-                  <Badge variant="outline" className="shrink-0 text-xs">
-                    {statusInfo?.label || contract.status || 'Draft'}
-                  </Badge>
                 </button>
               );
             })}

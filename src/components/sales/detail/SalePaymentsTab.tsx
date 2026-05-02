@@ -1,7 +1,6 @@
-import { Banknote, Trash2 } from 'lucide-react';
+import { Banknote, Calendar, Pencil, Trash2 } from 'lucide-react';
 
 import { AddPaymentDialog } from '@/components/sales/AddPaymentDialog';
-import { PaymentActionButtons } from '@/components/sales/PaymentViewEditDialog';
 import { Button } from '@/components/ui/button';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { PAYMENT_METHODS, type SalePayment, type useSalePayments } from '@/hooks/useSalePayments';
@@ -44,49 +43,78 @@ export function SalePaymentsTab({
       {payments.length === 0 ? (
         <EmptyTabState icon={Banknote} message="Nicio plată înregistrată." />
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-3">
           {payments.map((payment) => (
+            // biome-ignore lint/a11y/useKeyWithClickEvents: view dialog trigger
+            // biome-ignore lint/a11y/noStaticElementInteractions: card click area
             <div
               key={payment.id}
-              className="flex items-center justify-between rounded-md border border-border/60 bg-muted/30 p-3 transition-colors hover:bg-muted/50"
+              className="group rounded-md border border-border/60 bg-muted/30 p-3 transition-all hover:border-border hover:shadow-sm cursor-pointer"
             >
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span
-                    className={cn(
-                      'text-sm font-medium',
-                      payment.type === 'refund' && 'text-red-600'
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex-1 min-w-0" onClick={() => onViewPayment(payment)}>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span
+                      className={cn(
+                        'text-sm font-medium',
+                        payment.type === 'refund' && 'text-red-600'
+                      )}
+                    >
+                      {payment.type === 'refund' ? '- ' : '+ '}
+                      {fmt(payment.amount)}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5 mt-1 flex-wrap text-xs text-muted-foreground">
+                    <span className="flex items-center gap-1">
+                      <Calendar className="h-3 w-3" />
+                      {safeFormatDate(payment.payment_date, 'dd MMM yyyy')}
+                    </span>
+                    <span className="text-muted-foreground/40">•</span>
+                    <span>
+                      {PAYMENT_METHODS.find((method) => method.value === payment.payment_method)
+                        ?.label || payment.payment_method}
+                    </span>
+                    {payment.receipt_number && (
+                      <>
+                        <span className="text-muted-foreground/40">•</span>
+                        <span>{payment.receipt_number}</span>
+                      </>
                     )}
-                  >
-                    {payment.type === 'refund' ? '- ' : '+ '}
-                    {fmt(payment.amount)}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    {PAYMENT_METHODS.find((method) => method.value === payment.payment_method)
-                      ?.label || payment.payment_method}
-                  </span>
+                    {payment.notes && (
+                      <>
+                        <span className="text-muted-foreground/40">•</span>
+                        <span className="truncate">{payment.notes}</span>
+                      </>
+                    )}
+                  </div>
                 </div>
-                <div className="text-xs text-muted-foreground mt-0.5">
-                  {safeFormatDate(payment.payment_date, 'dd MMM yyyy')}
-                  {payment.receipt_number && ` · ${payment.receipt_number}`}
-                  {payment.notes && ` · ${payment.notes}`}
-                </div>
-              </div>
-              <div className="flex items-center gap-0.5 shrink-0">
-                <PaymentActionButtons
-                  onView={() => onViewPayment(payment)}
-                  onEdit={!isCancelled ? () => onEditPayment(payment) : undefined}
-                />
                 {!isCancelled && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                    onClick={() => onDeletePayment(payment)}
-                    title="Șterge"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
+                  <div className="flex gap-0.5 shrink-0 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onEditPayment(payment);
+                      }}
+                      aria-label="Editează plata"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 text-destructive hover:text-destructive"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onDeletePayment(payment);
+                      }}
+                      aria-label="Șterge plata"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
                 )}
               </div>
             </div>

@@ -1,5 +1,5 @@
 import { isPast } from 'date-fns';
-import { Plus, Receipt } from 'lucide-react';
+import { Calendar, Plus, Receipt } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 import { Badge } from '@/components/ui/badge';
@@ -72,19 +72,37 @@ export function SaleInvoicesTab({ saleId, invoices }: SaleInvoicesTabProps) {
                   <Receipt className="h-4 w-4 text-muted-foreground shrink-0" />
                   <div className="min-w-0">
                     <p className="text-sm font-medium truncate">{invoice.invoice_number || '—'}</p>
-                    <p className={cn('text-xs text-muted-foreground', isOverdue && 'text-red-600')}>
-                      {safeFormatDate(invoice.issue_date, 'dd MMM yyyy')}
-                      {invoice.due_date &&
-                        ` · Scadent: ${safeFormatDate(invoice.due_date, 'dd MMM yyyy')}`}
-                      {isOverdue && ' · Depășit'}
-                    </p>
+                    <div
+                      className={cn(
+                        'flex items-center gap-1.5 mt-0.5 flex-wrap text-xs text-muted-foreground',
+                        isOverdue && 'text-red-600'
+                      )}
+                    >
+                      <span className="flex items-center gap-1">
+                        <Calendar className="h-3 w-3" />
+                        {safeFormatDate(invoice.issue_date, 'dd MMM yyyy')}
+                      </span>
+                      {invoice.due_date && (
+                        <>
+                          <span className="text-muted-foreground/40">•</span>
+                          <span>Scadent: {safeFormatDate(invoice.due_date, 'dd MMM yyyy')}</span>
+                        </>
+                      )}
+                      {isOverdue && (
+                        <>
+                          <span className="text-muted-foreground/40">•</span>
+                          <span>Depășit</span>
+                        </>
+                      )}
+                      <span className="text-muted-foreground/40">•</span>
+                      <Badge variant="outline" className="text-[10px] py-0 px-1.5 h-4">
+                        {ANAF_LABELS[invoice.anaf_status || ''] || invoice.anaf_status || 'Draft'}
+                      </Badge>
+                    </div>
                   </div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="shrink-0">
                   <span className="text-sm font-medium">{fmt(invoice.total_with_vat || 0)}</span>
-                  <Badge variant="outline" className="text-xs">
-                    {ANAF_LABELS[invoice.anaf_status || ''] || invoice.anaf_status || 'Draft'}
-                  </Badge>
                 </div>
               </button>
             );
