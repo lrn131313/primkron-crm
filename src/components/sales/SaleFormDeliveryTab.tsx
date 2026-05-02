@@ -1,5 +1,6 @@
 import { Truck } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DatePicker } from '@/components/ui/date-picker';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import {
@@ -83,7 +84,11 @@ export function SaleFormDeliveryTab() {
               <FormItem>
                 <FormLabel className="text-sm">Livrare estimată</FormLabel>
                 <FormControl>
-                  <Input {...field} type="date" className="h-8 text-sm" />
+                  <DatePicker
+                    value={field.value || ''}
+                    onChange={field.onChange}
+                    className="h-8 text-sm"
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -97,7 +102,11 @@ export function SaleFormDeliveryTab() {
               <FormItem>
                 <FormLabel className="text-sm">Livrat la</FormLabel>
                 <FormControl>
-                  <Input {...field} type="date" className="h-8 text-sm" />
+                  <DatePicker
+                    value={field.value || ''}
+                    onChange={field.onChange}
+                    className="h-8 text-sm"
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
