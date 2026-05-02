@@ -87,19 +87,29 @@ export function SaleFormShell({ children }: SaleFormShellProps) {
                   <X className="h-4 w-4 sm:mr-2" />
                   <span className="hidden sm:inline">Anulează</span>
                 </Button>
-                {sale && activeTab !== 'livrare' && (
-                  <Button type="button" size="sm" onClick={handleSubmit} disabled={isSubmitting}>
-                    {isSubmitting ? 'Se salvează...' : 'Salvează'}
-                  </Button>
-                )}
                 {activeTab === 'livrare' ? (
+                  // Last tab: only Salvează (no Continuă, no icon).
                   <Button type="button" size="sm" onClick={handleSubmit} disabled={isSubmitting}>
                     {isSubmitting ? 'Se salvează...' : 'Salvează'}
                   </Button>
                 ) : (
-                  <Button type="button" size="sm" onClick={handleContinue}>
-                    Continuă
-                  </Button>
+                  // Non-last tab: Salvează intermediar (edit mode) + Continuă.
+                  <>
+                    {sale && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleSubmit}
+                        disabled={isSubmitting}
+                      >
+                        {isSubmitting ? 'Se salvează...' : 'Salvează'}
+                      </Button>
+                    )}
+                    <Button type="button" size="sm" onClick={handleContinue}>
+                      Continuă
+                    </Button>
+                  </>
                 )}
               </div>
             </div>
