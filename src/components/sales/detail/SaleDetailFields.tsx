@@ -22,6 +22,25 @@ export const InfoRow = ({
   );
 };
 
+/**
+ * Stacked detail row — label-above-value pattern (INV-30). Use inside a
+ * `grid grid-cols-1 xl:grid-cols-2 gap-x-4` to render an info-tab style
+ * 2-column detail card. Falls back to "—" so the row stays present for
+ * layout consistency.
+ */
+export const DetailRow = ({
+  label,
+  value,
+}: {
+  label: string;
+  value: string | null | undefined;
+}) => (
+  <div className="group flex flex-col gap-0.5 py-2.5 px-2 rounded-md transition-colors hover:bg-muted/50">
+    <span className="text-xs text-muted-foreground uppercase tracking-wide">{label}</span>
+    <div className="text-sm font-medium">{value || '—'}</div>
+  </div>
+);
+
 export const EmptyTabState = ({ icon: Icon, message }: { icon: LucideIcon; message: string }) => (
   <div className="flex flex-col items-center justify-center py-12 text-center">
     <div className="rounded-full bg-muted p-3">

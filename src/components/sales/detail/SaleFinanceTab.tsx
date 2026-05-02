@@ -5,10 +5,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
 import type { SaleWithRelations } from '@/hooks/useSales';
-import { InfoRow } from './SaleDetailFields';
+import { DetailRow } from './SaleDetailFields';
 
 interface SaleFinanceTabProps {
   sale: SaleWithRelations;
@@ -28,7 +27,8 @@ export function SaleFinanceTab({
   isSavingFinancingDetails,
 }: SaleFinanceTabProps) {
   return (
-    <div className="grid gap-5 md:grid-cols-2">
+    <div className="flex flex-col gap-5">
+      {/* Status Finanțare — full-width card with 2-col stacked detail rows + toggle row */}
       <div className="rounded-xl border border-border bg-card p-5">
         <div className="flex items-center justify-between mb-4 h-8">
           <h3 className="text-sm font-semibold flex items-center gap-2">
@@ -36,32 +36,40 @@ export function SaleFinanceTab({
             Status Finanțare
           </h3>
         </div>
-        <div className="space-y-0">
-          <InfoRow label="Tip finanțare" value={sale.financing_type || null} />
-          <InfoRow label="Metodă plată" value={sale.payment_method || null} />
-          <Separator className="my-2" />
-          <div className="flex items-center justify-between py-1.5">
-            <div className="text-sm text-muted-foreground">Finanțare securizată</div>
-            <div className="flex items-center gap-2">
-              {sale.is_financially_secured ? (
-                <Badge
-                  variant="outline"
-                  className="border-green-200 bg-green-50 text-green-700 text-xs"
-                >
-                  Finanțare confirmată
-                </Badge>
-              ) : (
-                <span className="text-xs text-muted-foreground">Neconfirmată</span>
-              )}
-              <Switch
-                checked={sale.is_financially_secured ?? false}
-                disabled={isTerminal || isTogglingFinanciallySecured}
-                onCheckedChange={onToggleFinanciallySecured}
-              />
-            </div>
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-x-4">
+          <DetailRow label="Tip finanțare" value={sale.financing_type || null} />
+          <DetailRow label="Metodă plată" value={sale.payment_method || null} />
+        </div>
+        <div className="mt-3 flex items-center justify-between rounded-md border border-border/60 bg-muted/30 px-3 py-2.5">
+          <div className="flex flex-col gap-0.5">
+            <span className="text-xs text-muted-foreground uppercase tracking-wide">
+              Finanțare securizată
+            </span>
+            <span className="text-xs text-muted-foreground">
+              Bifează dacă clientul are finanțare aprobată (leasing, credit auto).
+            </span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {sale.is_financially_secured ? (
+              <Badge
+                variant="outline"
+                className="border-green-200 bg-green-50 text-green-700 text-xs"
+              >
+                Confirmată
+              </Badge>
+            ) : (
+              <span className="text-xs text-muted-foreground">Neconfirmată</span>
+            )}
+            <Switch
+              checked={sale.is_financially_secured ?? false}
+              disabled={isTerminal || isTogglingFinanciallySecured}
+              onCheckedChange={onToggleFinanciallySecured}
+            />
           </div>
         </div>
       </div>
+
+      {/* Detalii Finanțare — separate card below */}
       <FinancingDetailsCard
         financingDetails={(sale.financing_details as Record<string, string>) || {}}
         onSave={onSaveFinancingDetails}
@@ -98,7 +106,7 @@ const FinancingDetailsCard = ({
           Detalii Finanțare
         </h3>
       </div>
-      <div className="space-y-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div className="space-y-1.5">
           <Label htmlFor="financier" className="text-sm">
             Finanțator
@@ -109,6 +117,7 @@ const FinancingDetailsCard = ({
             value={form.financier}
             onChange={(event) => setForm({ ...form, financier: event.target.value })}
             disabled={disabled}
+            className="h-8 text-sm"
           />
         </div>
         <div className="space-y-1.5">
@@ -121,6 +130,7 @@ const FinancingDetailsCard = ({
             value={form.approval_number}
             onChange={(event) => setForm({ ...form, approval_number: event.target.value })}
             disabled={disabled}
+            className="h-8 text-sm"
           />
         </div>
         <div className="space-y-1.5">
@@ -134,6 +144,7 @@ const FinancingDetailsCard = ({
             value={form.down_payment}
             onChange={(event) => setForm({ ...form, down_payment: event.target.value })}
             disabled={disabled}
+            className="h-8 text-sm"
           />
         </div>
         <div className="space-y-1.5">
@@ -146,11 +157,14 @@ const FinancingDetailsCard = ({
             value={form.contract_duration}
             onChange={(event) => setForm({ ...form, contract_duration: event.target.value })}
             disabled={disabled}
+            className="h-8 text-sm"
           />
         </div>
+      </div>
+      <div className="flex justify-end mt-4">
         <Button
-          className="w-full gap-1.5"
           size="sm"
+          className="gap-1.5"
           disabled={disabled || isPending}
           onClick={() => onSave(form)}
         >

@@ -7,7 +7,7 @@ import { LogCommunicationDialog } from '@/components/customers/LogCommunicationD
 import { DetailPageHeader, DetailPageLayout, useDetailPageTabs } from '@/components/detail-pages';
 import { DeleteSaleDialog } from '@/components/sales/DeleteSaleDialog';
 import { SaleActivityTab } from '@/components/sales/detail/SaleActivityTab';
-import { EmptyTabState, InfoRow } from '@/components/sales/detail/SaleDetailFields';
+import { DetailRow, EmptyTabState, InfoRow } from '@/components/sales/detail/SaleDetailFields';
 import {
   SaleDocumentsTab,
   type SaleRelatedContract,
@@ -506,23 +506,91 @@ export default function SaleDetailPage() {
         {
           id: 'checklist',
           content: (
-            <div className="grid gap-5 md:grid-cols-2">
+            <div className="flex flex-col gap-5">
+              {/* Status Livrare — full-width card, 2-col stacked detail rows (info-tab style) */}
+              <div className="rounded-xl border border-border bg-card p-5">
+                <div className="flex items-center justify-between mb-4 h-8">
+                  <h3 className="text-sm font-semibold flex items-center gap-2">
+                    <Truck className="h-4 w-4 text-primary" />
+                    Status Livrare
+                  </h3>
+                  <div className="flex items-center gap-2">
+                    {canGeneratePV && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-8 gap-1.5"
+                        disabled={generateProcesVerbal.isPending}
+                        onClick={() => {
+                          if (id)
+                            generateProcesVerbal.mutate({
+                              entityType: 'sale',
+                              entityId: id,
+                              documentType: 'proces_verbal',
+                            });
+                        }}
+                      >
+                        {generateProcesVerbal.isPending ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Printer className="h-4 w-4" />
+                        )}
+                        Generează Proces Verbal
+                      </Button>
+                    )}
+                    {canDeliver && (
+                      <Button
+                        size="sm"
+                        className="h-8 gap-1.5 bg-green-600 hover:bg-green-700"
+                        onClick={() => setDeliverConfirm(true)}
+                      >
+                        <Truck className="h-4 w-4" />
+                        Marchează livrat
+                      </Button>
+                    )}
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-x-4">
+                  <DetailRow
+                    label="Status"
+                    value={SALE_STATUSES.find((s) => s.value === sale.status)?.label || sale.status}
+                  />
+                  <DetailRow
+                    label="Pregătire"
+                    value={`${checkedCount}/${CHECKLIST_ITEMS.length} (${progress}%)`}
+                  />
+                  <DetailRow
+                    label="Plată"
+                    value={
+                      financial === 'fully_paid'
+                        ? 'Completă'
+                        : financial === 'partially_paid'
+                          ? 'Parțială'
+                          : 'Neplătit'
+                    }
+                  />
+                  <DetailRow
+                    label="Livrare estimată"
+                    value={safeFormatDate(sale.estimated_delivery_date, 'dd MMMM yyyy')}
+                  />
+                  <DetailRow
+                    label="Livrat la"
+                    value={safeFormatDate(sale.actual_delivery_date, 'dd MMMM yyyy')}
+                  />
+                  <DetailRow
+                    label="Contract semnat"
+                    value={safeFormatDate(sale.contract_signed_at, 'dd MMMM yyyy')}
+                  />
+                </div>
+              </div>
+
+              {/* Checklist — separate card below */}
               <div className="rounded-xl border border-border bg-card p-5">
                 <div className="flex items-center justify-between mb-4 h-8">
                   <h3 className="text-sm font-semibold flex items-center gap-2">
                     <Package className="h-4 w-4 text-primary" />
                     Checklist ({checkedCount}/{CHECKLIST_ITEMS.length})
                   </h3>
-                  {canDeliver && (
-                    <Button
-                      size="sm"
-                      className="gap-1.5 bg-green-600 hover:bg-green-700"
-                      onClick={() => setDeliverConfirm(true)}
-                    >
-                      <Truck className="h-4 w-4" />
-                      Marchează livrat
-                    </Button>
-                  )}
                 </div>
                 <div className="h-2 rounded-full bg-muted overflow-hidden mb-4">
                   <div
@@ -557,84 +625,6 @@ export default function SaleDetailPage() {
                     );
                   })}
                 </div>
-              </div>
-              <div className="rounded-xl border border-border bg-card p-5">
-                <div className="flex items-center justify-between mb-4 h-8">
-                  <h3 className="text-sm font-semibold flex items-center gap-2">
-                    <Truck className="h-4 w-4 text-primary" />
-                    Status Livrare
-                  </h3>
-                </div>
-                <div className="space-y-0">
-                  <InfoRow
-                    label="Status"
-                    value={SALE_STATUSES.find((s) => s.value === sale.status)?.label || sale.status}
-                  />
-                  <InfoRow
-                    label="Pregătire"
-                    value={`${checkedCount}/${CHECKLIST_ITEMS.length} (${progress}%)`}
-                  />
-                  <InfoRow
-                    label="Plată"
-                    value={
-                      financial === 'fully_paid'
-                        ? 'Completă'
-                        : financial === 'partially_paid'
-                          ? 'Parțială'
-                          : 'Neplătit'
-                    }
-                  />
-                  <Separator className="my-2" />
-                  <InfoRow
-                    label="Livrare estimată"
-                    value={safeFormatDate(sale.estimated_delivery_date, 'dd MMMM yyyy')}
-                  />
-                  <InfoRow
-                    label="Livrat la"
-                    value={safeFormatDate(sale.actual_delivery_date, 'dd MMMM yyyy')}
-                  />
-                  <InfoRow
-                    label="Contract semnat"
-                    value={safeFormatDate(sale.contract_signed_at, 'dd MMMM yyyy')}
-                  />
-                </div>
-                {canDeliver && (
-                  <>
-                    <Separator className="my-3" />
-                    <Button
-                      className="w-full gap-1.5 bg-green-600 hover:bg-green-700"
-                      onClick={() => setDeliverConfirm(true)}
-                    >
-                      <Truck className="h-4 w-4" />
-                      Marchează livrat
-                    </Button>
-                  </>
-                )}
-                {canGeneratePV && (
-                  <>
-                    <Separator className="my-3" />
-                    <Button
-                      variant="outline"
-                      className="w-full gap-1.5"
-                      disabled={generateProcesVerbal.isPending}
-                      onClick={() => {
-                        if (id)
-                          generateProcesVerbal.mutate({
-                            entityType: 'sale',
-                            entityId: id,
-                            documentType: 'proces_verbal',
-                          });
-                      }}
-                    >
-                      {generateProcesVerbal.isPending ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Printer className="h-4 w-4" />
-                      )}
-                      Generează Proces Verbal
-                    </Button>
-                  </>
-                )}
               </div>
             </div>
           ),
