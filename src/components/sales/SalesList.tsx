@@ -80,7 +80,6 @@ interface SaleActionsDropdownProps {
   onAddPayment?: (sale: SaleWithRelations) => void;
   onStatusChange?: (sale: SaleWithRelations, newStatus: string) => void;
   onDelete?: (sale: SaleWithRelations) => void;
-  showViewAction?: boolean;
 }
 
 function SaleActionsDropdown({
@@ -90,7 +89,6 @@ function SaleActionsDropdown({
   onAddPayment,
   onStatusChange,
   onDelete,
-  showViewAction = true,
 }: SaleActionsDropdownProps) {
   const allowAddPayment = !!onAddPayment && sale.status !== 'pierdut';
   return (
@@ -110,12 +108,10 @@ function SaleActionsDropdown({
             <DropdownMenuSeparator />
           </>
         )}
-        {showViewAction && (
-          <DropdownMenuItem onSelect={() => onView(sale)}>
-            <Eye className="mr-2 h-4 w-4" />
-            Detalii
-          </DropdownMenuItem>
-        )}
+        <DropdownMenuItem onSelect={() => onView(sale)}>
+          <Eye className="mr-2 h-4 w-4" />
+          Detalii
+        </DropdownMenuItem>
         {onEdit && (
           <DropdownMenuItem onSelect={() => onEdit(sale)}>
             <Pencil className="mr-2 h-4 w-4" />
@@ -516,16 +512,6 @@ export function SalesList({
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-0.5">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7"
-                      onClick={() => onView(sale)}
-                      title="Detalii"
-                      aria-label="Detalii vânzare"
-                    >
-                      <Eye className="h-3.5 w-3.5 text-muted-foreground" />
-                    </Button>
                     <SaleActionsDropdown
                       sale={sale}
                       onView={onView}
@@ -533,7 +519,6 @@ export function SalesList({
                       onAddPayment={onAddPayment}
                       onStatusChange={onStatusChange}
                       onDelete={onDelete}
-                      showViewAction={false}
                     />
                   </div>
                 </TableCell>
