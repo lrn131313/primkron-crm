@@ -321,13 +321,12 @@ export function SalesList({
         <Table className="table-fixed w-full">
           <colgroup>
             <col style={{ width: '4%' }} />
-            <col style={{ width: '20%' }} />
-            <col style={{ width: '7%' }} />
+            <col style={{ width: '22%' }} />
+            <col style={{ width: '8%' }} />
+            <col style={{ width: '13%' }} />
+            <col style={{ width: '10%' }} />
+            <col style={{ width: '8%' }} />
             <col style={{ width: '11%' }} />
-            <col style={{ width: '9%' }} />
-            <col style={{ width: '9%' }} />
-            <col style={{ width: '7%' }} />
-            <col style={{ width: '9%' }} />
             <col style={{ width: '16%' }} />
             <col style={{ width: '8%' }} />
           </colgroup>
@@ -341,7 +340,7 @@ export function SalesList({
                 />
               </TableHead>
               {someSelected || allPageSelected ? (
-                <TableHead colSpan={9}>
+                <TableHead colSpan={8}>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-medium whitespace-nowrap">
                       {selectedIds.size} selectați
@@ -404,7 +403,6 @@ export function SalesList({
                   <TableHead className="text-xs uppercase tracking-wider">Vânzare</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Tip</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Agent</TableHead>
-                  <TableHead className="text-xs uppercase tracking-wider">Data</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Sumă</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Rest</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Livrare</TableHead>
@@ -450,15 +448,6 @@ export function SalesList({
                 </TableCell>
                 <TableCell className="text-muted-foreground text-xs truncate">
                   {sale.agent?.full_name || '—'}
-                </TableCell>
-                <TableCell className="text-muted-foreground text-xs truncate">
-                  {sale.created_at
-                    ? new Date(sale.created_at).toLocaleDateString('ro-RO', {
-                        day: '2-digit',
-                        month: 'short',
-                        year: 'numeric',
-                      })
-                    : '—'}
                 </TableCell>
                 <TableCell className="text-xs font-medium">
                   {sale.sale_price.toLocaleString('ro-RO')} RON
@@ -512,6 +501,16 @@ export function SalesList({
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-0.5">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7"
+                      onClick={() => onView(sale)}
+                      title="Detalii"
+                      aria-label="Detalii vânzare"
+                    >
+                      <Eye className="h-3.5 w-3.5 text-muted-foreground" />
+                    </Button>
                     <SaleActionsDropdown
                       sale={sale}
                       onView={onView}
