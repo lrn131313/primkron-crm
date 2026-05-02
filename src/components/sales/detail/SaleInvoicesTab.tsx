@@ -40,7 +40,7 @@ export function SaleInvoicesTab({ saleId, invoices }: SaleInvoicesTabProps) {
       <div className="flex items-center justify-between mb-4 h-8">
         <h3 className="text-sm font-semibold flex items-center gap-2">
           <Receipt className="h-4 w-4 text-primary" />
-          Facturi ({invoices.length})
+          Facturi
         </h3>
         <Button
           size="sm"

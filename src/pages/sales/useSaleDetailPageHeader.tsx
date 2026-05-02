@@ -165,9 +165,7 @@ export function useSaleDetailPageHeader({
   ) : null;
 
   const headerIdentity = sale ? (
-    <>
-      <h1 className="text-xl font-bold truncate">{titleDisplay}</h1>
-    </>
+    <h1 className="text-xl font-bold truncate">{titleDisplay}</h1>
   ) : null;
 
   const sidebarSections: SidebarSection[] = [
@@ -206,7 +204,9 @@ export function useSaleDetailPageHeader({
     {
       key: 'interactiuni',
       label: 'Interacțiuni',
-      items: [{ id: 'sarcini', label: 'Sarcini', Icon: ListTodo, count: tasksCount || undefined }],
+      items: [
+        { id: 'sarcini', label: 'Sarcini', Icon: ClipboardList, count: tasksCount || undefined },
+      ],
     },
   ];
 

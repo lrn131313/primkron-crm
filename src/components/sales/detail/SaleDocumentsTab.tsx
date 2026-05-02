@@ -120,6 +120,7 @@ function UploadedDocumentEntry({
 
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: focusable button via inner controls
+    // biome-ignore lint/a11y/noStaticElementInteractions: card click area
     <div
       className="bg-muted/30 rounded-md border border-border/60 p-3 hover:bg-muted/50 transition-colors group cursor-pointer"
       onClick={open}
@@ -200,6 +201,7 @@ function UploadZone({
   const dragCounter = useRef(0);
 
   return (
+    // biome-ignore lint/a11y/useSemanticElements: cannot use <button> — contains a nested <input type="file">
     <div
       role="button"
       tabIndex={0}
@@ -342,7 +344,7 @@ export function SaleDocumentsTab({
         <div className="flex items-center justify-between mb-4 h-8">
           <h3 className="text-sm font-semibold flex items-center gap-2">
             <FileText className="h-4 w-4 text-primary" />
-            Documente asociate ({contracts.length})
+            Documente asociate
           </h3>
           <Button
             size="sm"

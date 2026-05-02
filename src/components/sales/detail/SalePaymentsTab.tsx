@@ -35,7 +35,7 @@ export function SalePaymentsTab({
       <div className="flex items-center justify-between mb-4 h-8">
         <h3 className="text-sm font-semibold flex items-center gap-2">
           <Banknote className="h-4 w-4 text-primary" />
-          Plăți ({payments.length})
+          Plăți
         </h3>
         {!isCancelled && (
           <AddPaymentDialog addPayment={addPayment} remainingAmount={remainingAmount} />

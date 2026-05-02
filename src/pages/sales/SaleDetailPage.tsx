@@ -18,7 +18,7 @@ import {
   type SaleRelatedInvoice,
 } from '@/components/sales/detail/SaleInvoicesTab';
 import { SalePaymentsTab } from '@/components/sales/detail/SalePaymentsTab';
-import { type SaleRelatedTask, SaleTasksTab } from '@/components/sales/detail/SaleTasksTab';
+import { SaleTasksTab } from '@/components/sales/detail/SaleTasksTab';
 import { EtransportCard } from '@/components/sales/EtransportCard';
 import { PaymentViewEditDialog } from '@/components/sales/PaymentViewEditDialog';
 import { SaleNotesTab } from '@/components/sales/SaleNotesTab';
@@ -124,17 +124,18 @@ export default function SaleDetailPage() {
   const latestComm = commLogs[0] ?? null;
   const { addTask } = useTasks();
 
-  const { data: saleTasks = [] } = useQuery({
-    queryKey: ['sale-tasks', id],
+  // Lightweight count for sidebar badge — full task list is fetched by
+  // `SaleTasksTab` via `useTasks({ saleId })` only when the tab is active.
+  const { data: saleTasksCount = 0 } = useQuery({
+    queryKey: ['sale-tasks-count', id],
     queryFn: async () => {
-      if (!id) return [];
-      const { data, error } = await supabase
+      if (!id) return 0;
+      const { count, error } = await supabase
         .from('tasks')
-        .select('*, assigned_user:profiles!assigned_to(full_name)')
-        .eq('related_sale_id', id)
-        .order('created_at', { ascending: false });
+        .select('id', { count: 'exact', head: true })
+        .eq('related_sale_id', id);
       if (error) throw error;
-      return data || [];
+      return count ?? 0;
     },
     enabled: !!id,
   });
@@ -321,7 +322,7 @@ export default function SaleDetailPage() {
     contractsCount: relatedContracts.length,
     invoicesCount: saleInvoices.length,
     incompleteChecklist,
-    tasksCount: saleTasks.length,
+    tasksCount: saleTasksCount,
     fmt,
     onPaymentsClick: () => changeTab('plati'),
     onGenerateInvoiceClick: () => navigate(`/facturi/nou?saleId=${id}`),
@@ -595,8 +596,10 @@ export default function SaleDetailPage() {
           id: 'sarcini',
           content: (
             <SaleTasksTab
-              tasks={saleTasks as SaleRelatedTask[]}
-              onAddTask={() => setIsTaskFormOpen(true)}
+              saleId={sale.id}
+              customerId={sale.customer?.id}
+              carId={sale.car?.id}
+              enabled={activeTab === 'sarcini'}
             />
           ),
         },

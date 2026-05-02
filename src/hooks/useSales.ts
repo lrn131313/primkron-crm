@@ -404,9 +404,13 @@ export function useUpdateSaleMutation() {
         .single();
 
       if (error) {
-        // V-M26 — prefer error.code over message match (P0001 = RAISE EXCEPTION).
-        const isOptimisticConflict =
-          error.code === 'P0001' || error.message?.includes('Conflict: sale was modified');
+        // P0001 e codul default pentru RAISE EXCEPTION (incl. validate_delivery,
+        // restrict_financial_secured, etc.) — checking ONLY codul ar masca toate
+        // sub același mesaj de "modificată de alt utilizator". Detectăm
+        // optimistic_lock prin string match exact pe mesajul ridicat de
+        // fn_sales_optimistic_lock; restul P0001 trec prin translateDbError ca
+        // să surface cauza reală (ex. "PDI necompletat").
+        const isOptimisticConflict = !!error.message?.includes('Conflict: sale was modified');
         if (isOptimisticConflict) {
           throw new Error(
             'Vânzarea a fost modificată de alt utilizator. Reîncarcă pagina și încearcă din nou.'

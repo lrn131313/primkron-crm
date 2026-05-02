@@ -23,6 +23,7 @@ export interface TasksFilters {
   dueDateTo?: string;
   customerId?: string;
   carId?: string;
+  saleId?: string;
   agentOnly?: boolean;
 }
 
@@ -270,7 +271,11 @@ export function useTasks(filters: TasksFilters = {}) {
       // Agent on /tasks page: filter to assigned tasks only via !inner join
       // Owner with assignedTo filter: also use !inner for server-side filtering
       const isAgentFiltered =
-        role === 'agent' && !!profile.id && !filters.customerId && !filters.carId;
+        role === 'agent' &&
+        !!profile.id &&
+        !filters.customerId &&
+        !filters.carId &&
+        !filters.saleId;
       const hasAssignedToFilter =
         !isAgentFiltered && filters.assignedTo && filters.assignedTo.length > 0;
 
@@ -286,7 +291,7 @@ export function useTasks(filters: TasksFilters = {}) {
       if (isAgentFiltered) {
         query = query.eq('my_assignment.user_id', profile.id);
       } else if (hasAssignedToFilter) {
-        query = query.in('my_assignment.user_id', filters.assignedTo!);
+        query = query.in('my_assignment.user_id', filters.assignedTo ?? []);
       }
 
       if (filters.status && filters.status.length > 0) {
@@ -329,8 +334,15 @@ export function useTasks(filters: TasksFilters = {}) {
         query = query.eq('related_car_id', filters.carId);
       }
 
+      if (filters.saleId) {
+        query = query.eq('related_sale_id', filters.saleId);
+      }
+
       if (filters.agentOnly) {
-        query = query.is('related_customer_id', null).is('related_car_id', null);
+        query = query
+          .is('related_customer_id', null)
+          .is('related_car_id', null)
+          .is('related_sale_id', null);
       }
 
       if (filters.dueDateFrom && !Number.isNaN(Date.parse(filters.dueDateFrom))) {
