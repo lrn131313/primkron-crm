@@ -36,6 +36,35 @@ function getContactFields(customer: Customer): FieldDef[] {
   ];
 }
 
+function getStatusGdprFields(customer: Customer): FieldDef[] {
+  return [
+    {
+      label: 'GDPR',
+      value: customer.gdpr_consent ? '✓ Da' : '✗ Nu',
+      valueClassName: customer.gdpr_consent
+        ? 'text-green-700 dark:text-green-400'
+        : 'text-red-600 dark:text-red-400',
+    },
+    {
+      label: 'Marketing',
+      value: customer.marketing_consent ? '✓ Da' : 'Nu',
+      valueClassName: customer.marketing_consent
+        ? 'text-blue-700 dark:text-blue-400'
+        : 'text-muted-foreground',
+    },
+    { label: 'Sursă', value: customer.lead_source },
+    {
+      label: 'Ul. contact',
+      value: safeFormatDate(customer.last_contact_date, 'dd MMM yyyy'),
+    },
+    {
+      label: 'Adăugat',
+      value: safeFormatDate(customer.created_at, 'dd MMM yyyy'),
+      valueClassName: 'text-muted-foreground',
+    },
+  ];
+}
+
 interface CustomerIdentityCardProps {
   customer: Customer;
   missingFields: string[];
@@ -114,6 +143,16 @@ export function CustomerIdentityCard({ customer, missingFields }: CustomerIdenti
                   { label: 'Bancă', value: customer.bank },
                   { label: 'IBAN', value: customer.iban, copyable: true },
                 ]}
+              />
+
+              {/* PF: Status & GDPR */}
+              <FieldGrid
+                title="Status & GDPR"
+                collapsible
+                bare
+                defaultExpanded
+                storageKey={`crm:section_pf_status:${customer.id}`}
+                fields={getStatusGdprFields(customer)}
               />
             </>
           ) : (
@@ -239,6 +278,16 @@ export function CustomerIdentityCard({ customer, missingFields }: CustomerIdenti
                   { label: 'Bancă', value: customer.bank },
                   { label: 'IBAN', value: customer.iban, copyable: true },
                 ]}
+              />
+
+              {/* PJ: Status & GDPR */}
+              <FieldGrid
+                title="Status & GDPR"
+                collapsible
+                bare
+                defaultExpanded
+                storageKey={`crm:section_pj_status:${customer.id}`}
+                fields={getStatusGdprFields(customer)}
               />
             </>
           )}
