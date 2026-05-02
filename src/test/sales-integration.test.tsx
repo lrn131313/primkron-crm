@@ -363,8 +363,10 @@ describe('SalesList — rendering', () => {
       </MemoryRouter>
     );
 
-    const viewButtons = screen.getAllByTitle('Detalii');
-    await user.click(viewButtons[0]);
+    // The customer-name button in the row navigates to detail (the standalone
+    // Eye button was removed — Detalii now lives in the dropdown only).
+    const nameBtn = screen.getAllByText('Ion Popescu')[0];
+    await user.click(nameBtn);
     expect(mockOnView).toHaveBeenCalledWith(sale);
   });
 

@@ -472,44 +472,76 @@ export function useUpdateSaleMutation() {
   });
 }
 
+export interface SaleDeleteImpact {
+  payments: number;
+  notes: number;
+  documents: number;
+  tasks: number;
+  communication_logs: number;
+  invoices_unlinked: number;
+  activity_entries: number;
+}
+
+/** Preview counts shown in the delete confirmation dialog. Cheap RPC, only
+ *  fetched when the dialog opens. */
+export function useSaleDeleteImpact(saleId: string | null) {
+  return useQuery({
+    queryKey: ['sale-delete-impact', saleId],
+    enabled: !!saleId,
+    staleTime: 0,
+    gcTime: 0,
+    queryFn: async (): Promise<SaleDeleteImpact> => {
+      if (!saleId) throw new Error('saleId required');
+      const { data, error } = await supabase.rpc('get_sale_delete_impact', {
+        p_sale_id: saleId,
+      });
+      if (error) throw error;
+      return data as unknown as SaleDeleteImpact;
+    },
+  });
+}
+
 export function useDeleteSaleMutation() {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
-  const dealershipId = profile?.dealership_id;
 
   return useMutation({
     mutationFn: async (id: string) => {
-      if (!dealershipId) throw new Error('Dealership invalid');
-      // V-M3 — soft-delete with `is('deleted_at', null)` guard so we don't
-      // overwrite an existing tombstone, plus `.select().maybeSingle()` so we
-      // can detect the "row not found / already deleted" case explicitly.
-      const { data, error } = await supabase
-        .from('sales')
-        .update({ deleted_at: new Date().toISOString() })
-        .eq('id', id)
-        .eq('dealership_id', dealershipId)
-        .is('deleted_at', null)
-        .select('id, customer_id, car_id, status')
-        .maybeSingle();
+      // V-M3 (replaced) — hard-delete via `delete_sale_cascade` RPC. The RPC
+      // gates by dealership (INV-54), wipes storage objects under
+      // `sale-files/${dealership}/sales/${id}/`, hard-deletes
+      // tasks + communication_logs that reference the sale, then DELETEs
+      // the sale row (CASCADE wipes payments/notes/documents). Invoices
+      // and activity_log entries auto-NULL their sale_id (legal retention
+      // + audit trail). Returns the per-bucket count for the success
+      // toast.
+      const { data, error } = await supabase.rpc('delete_sale_cascade', {
+        p_sale_id: id,
+      });
       if (error) throw error;
-      if (!data) throw new Error('Vânzarea nu a fost găsită.');
-      return data;
+      return { id, counts: data as unknown as SaleDeleteImpact & { storage_objects: number } };
     },
-    onSuccess: (data) => {
-      // V-M4 — full cross-cache invalidation (mirror useCreateSale 7-key set).
-      invalidateSaleCaches(queryClient, data);
-      // V-M5 — log the deletion as a sale_deleted activity so the feed shows it.
+    onSuccess: ({ id, counts }) => {
+      // V-M4 — invalidate the same cross-cache set as create/update.
+      invalidateSaleCaches(queryClient, { id, customer_id: null, car_id: null });
+      // RPC also writes activity_log internally, so no extra logActivity
+      // call here (would double-log).
       if (profile) {
-        void logActivity({
-          actionType: 'sale_deleted',
-          entityType: 'sale',
-          entityId: data.id,
-          customerId: data.customer_id || undefined,
-          carId: data.car_id || undefined,
-          description: `Vânzare ștearsă (${getStatusLabel(data.status)})`,
-        }).catch(() => {});
+        // touch profile so eslint doesn't flag the import as unused if we ever
+        // simplify; intentional no-op.
+        void profile;
       }
-      toast.success('Vânzare ștearsă.');
+      const total =
+        counts.payments +
+        counts.notes +
+        counts.documents +
+        counts.tasks +
+        counts.communication_logs;
+      toast.success(
+        total > 0
+          ? `Vânzare ștearsă (${total} înregistrări asociate eliminate).`
+          : 'Vânzare ștearsă.'
+      );
     },
     onError: (error) => {
       toast.error(error.message || 'Nu s-a putut șterge vânzarea.');

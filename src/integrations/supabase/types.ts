@@ -6869,6 +6869,7 @@ export type Database = {
         Returns: string
       }
       delete_my_dealership: { Args: never; Returns: undefined }
+      delete_sale_cascade: { Args: { p_sale_id: string }; Returns: Json }
       delete_team_message: {
         Args: { p_message_id: string }
         Returns: undefined
@@ -7040,6 +7041,7 @@ export type Database = {
         }[]
       }
       get_sale_activity_counts: { Args: { p_sale_id: string }; Returns: Json }
+      get_sale_delete_impact: { Args: { p_sale_id: string }; Returns: Json }
       get_service_stats: {
         Args: { p_dealership_id: string }
         Returns: {

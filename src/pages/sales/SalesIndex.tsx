@@ -24,6 +24,7 @@ import {
   getSaleFinancialSubstatus,
   SALE_STATUSES,
   type SaleWithRelations,
+  useSaleDeleteImpact,
   useSalesPaginated,
 } from '@/hooks/useSales';
 
@@ -285,43 +286,109 @@ export default function SalesIndex() {
         />
       )}
 
-      {/* Row-level: Șterge vânzare — confirmation */}
-      <AlertDialog
-        open={!!deleteSaleTarget}
-        onOpenChange={(open) => {
-          if (!open) setDeleteSaleTarget(null);
+      {/* Row-level: Șterge vânzare — confirmation cu preview impact */}
+      <DeleteSaleDialog
+        sale={deleteSaleTarget}
+        onClose={() => setDeleteSaleTarget(null)}
+        onConfirm={async (id) => {
+          try {
+            await deleteSale.mutateAsync(id);
+            setDeleteSaleTarget(null);
+          } catch {
+            // mutation handles error toast
+          }
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Șterge vânzarea</AlertDialogTitle>
-            <AlertDialogDescription>
-              Sigur vrei să ștergi această vânzare? Acțiunea este ireversibilă.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Anulează</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              disabled={deleteSale.isPending}
-              onClick={async (e) => {
-                e.preventDefault();
-                if (!deleteSaleTarget) return;
-                try {
-                  await deleteSale.mutateAsync(deleteSaleTarget.id);
-                  toast.success('Vânzare ștearsă.');
-                  setDeleteSaleTarget(null);
-                } catch {
-                  // mutation handles error toast
-                }
-              }}
-            >
-              {deleteSale.isPending ? 'Se șterge...' : 'Șterge'}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        isDeleting={deleteSale.isPending}
+      />
     </div>
+  );
+}
+
+function DeleteSaleDialog({
+  sale,
+  onClose,
+  onConfirm,
+  isDeleting,
+}: {
+  sale: SaleWithRelations | null;
+  onClose: () => void;
+  onConfirm: (id: string) => void;
+  isDeleting: boolean;
+}) {
+  const { data: impact, isLoading: isLoadingImpact } = useSaleDeleteImpact(sale?.id ?? null);
+
+  const items: Array<{ label: string; count: number }> = impact
+    ? [
+        { label: 'plăți', count: impact.payments },
+        { label: 'note', count: impact.notes },
+        { label: 'documente încărcate', count: impact.documents },
+        { label: 'sarcini', count: impact.tasks },
+        { label: 'log-uri comunicare', count: impact.communication_logs },
+      ].filter((it) => it.count > 0)
+    : [];
+
+  return (
+    <AlertDialog
+      open={!!sale}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Șterge vânzarea</AlertDialogTitle>
+          <AlertDialogDescription asChild>
+            <div className="space-y-3">
+              <p>
+                Această acțiune <strong>șterge definitiv</strong> vânzarea și toate datele asociate.
+                Nu poate fi anulată.
+              </p>
+              {isLoadingImpact ? (
+                <p className="text-sm text-muted-foreground">Se calculează impactul…</p>
+              ) : items.length > 0 ? (
+                <div className="space-y-1.5 rounded-md border border-destructive/30 bg-destructive/5 p-3">
+                  <p className="text-sm font-medium text-foreground">Vor fi șterse:</p>
+                  <ul className="space-y-0.5 text-sm">
+                    {items.map((it) => (
+                      <li key={it.label} className="flex items-center gap-2">
+                        <span className="inline-flex h-5 min-w-[1.5rem] items-center justify-center rounded bg-destructive/10 px-1.5 text-xs font-semibold text-destructive">
+                          {it.count}
+                        </span>
+                        <span>{it.label}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Vânzarea nu are înregistrări asociate.
+                </p>
+              )}
+              {impact && impact.invoices_unlinked > 0 && (
+                <p className="rounded-md bg-amber-50 border border-amber-200 p-2.5 text-xs text-amber-900 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
+                  <strong>Notă:</strong> {impact.invoices_unlinked}{' '}
+                  {impact.invoices_unlinked === 1 ? 'factură va rămâne' : 'facturi vor rămâne'} în
+                  evidență (deconectate de la vânzare) — păstrate pentru ANAF / contabilitate.
+                </p>
+              )}
+            </div>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Anulează</AlertDialogCancel>
+          <AlertDialogAction
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            disabled={isDeleting}
+            onClick={(e) => {
+              e.preventDefault();
+              if (sale) onConfirm(sale.id);
+            }}
+          >
+            {isDeleting ? 'Se șterge...' : 'Șterge definitiv'}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 
