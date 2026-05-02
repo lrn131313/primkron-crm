@@ -1,9 +1,11 @@
-import { AlertTriangle, Loader2, Plus, Save } from 'lucide-react';
+import { AlertTriangle, Loader2, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { DatePicker } from '@/components/ui/date-picker';
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -61,8 +63,7 @@ export function AddPaymentDialog({
     setNotes('');
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = () => {
     const numAmount = Number.parseFloat(amount);
     if (!numAmount || numAmount <= 0) return;
 
@@ -101,37 +102,41 @@ export function AddPaymentDialog({
           )}
         </DialogTrigger>
       )}
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Înregistrează plată</DialogTitle>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="pay-amount">Sumă (RON)</Label>
-              <Input
-                id="pay-amount"
-                type="number"
-                step="0.01"
-                min="0.01"
-                placeholder={remainingAmount > 0 ? remainingAmount.toString() : '0'}
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                required
-                className="h-8 text-sm"
-              />
-              {method === 'cash' && Number.parseFloat(amount) > 10000 && (
-                <div className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-800 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>
-                    Atenție: Plafon numerar depășit! Limita legală este de 10.000 RON/zi per
-                    persoană fizică (Legea 70/2015).
-                  </span>
-                </div>
-              )}
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="pay-type">Tip</Label>
+        <div className="space-y-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="pay-amount" className="text-sm">
+              Sumă (RON)
+            </Label>
+            <Input
+              id="pay-amount"
+              type="number"
+              step="0.01"
+              min="0.01"
+              placeholder={remainingAmount > 0 ? remainingAmount.toString() : '0'}
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              className="h-8 text-sm"
+            />
+            {method === 'cash' && Number.parseFloat(amount) > 10000 && (
+              <div className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-800 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>
+                  Atenție: Plafon numerar depășit! Limita legală este de 10.000 RON/zi per persoană
+                  fizică (Legea 70/2015).
+                </span>
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="pay-type" className="text-sm">
+                Tip
+              </Label>
               <Select value={type} onValueChange={(v) => setType(v as 'payment' | 'refund')}>
                 <SelectTrigger id="pay-type" className="h-8 text-sm">
                   <SelectValue />
@@ -142,11 +147,10 @@ export function AddPaymentDialog({
                 </SelectContent>
               </Select>
             </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="pay-method">Metodă</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="pay-method" className="text-sm">
+                Metodă
+              </Label>
               <Select value={method} onValueChange={setMethod}>
                 <SelectTrigger id="pay-method" className="h-8 text-sm">
                   <SelectValue />
@@ -160,21 +164,17 @@ export function AddPaymentDialog({
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="pay-date">Data</Label>
-              <Input
-                id="pay-date"
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                required
-                className="h-8 text-sm"
-              />
-            </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="pay-receipt">Nr. chitanță / factură</Label>
+          <div className="space-y-1.5">
+            <Label className="text-sm">Data</Label>
+            <DatePicker value={date} onChange={setDate} className="h-8 text-sm" />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="pay-receipt" className="text-sm">
+              Nr. chitanță / factură
+            </Label>
             <Input
               id="pay-receipt"
               value={receiptNumber}
@@ -184,37 +184,36 @@ export function AddPaymentDialog({
             />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="pay-notes">Note</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="pay-notes" className="text-sm">
+              Note
+            </Label>
             <Textarea
               id="pay-notes"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Opțional"
               rows={2}
+              className="text-sm resize-none min-h-[56px]"
             />
           </div>
+        </div>
 
-          <div className="flex justify-end gap-2 pt-2">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-8 text-sm"
-              onClick={() => setOpen(false)}
-            >
-              Anulează
-            </Button>
-            <Button type="submit" size="sm" className="h-8 text-sm" disabled={addPayment.isPending}>
-              {addPayment.isPending ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <Save className="mr-2 h-4 w-4" />
-              )}
-              Salvează
-            </Button>
-          </div>
-        </form>
+        <DialogFooter className="pt-1">
+          <Button variant="outline" className="h-8" onClick={() => setOpen(false)}>
+            Anulează
+          </Button>
+          <Button className="h-8" onClick={handleSubmit} disabled={addPayment.isPending}>
+            {addPayment.isPending ? (
+              <>
+                <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                Se salvează...
+              </>
+            ) : (
+              'Salvează'
+            )}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
