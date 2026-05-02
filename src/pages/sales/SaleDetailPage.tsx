@@ -34,8 +34,16 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
+import { Textarea } from '@/components/ui/textarea';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useAuth } from '@/hooks/useAuth';
 import { useCommunicationLogs } from '@/hooks/useCommunicationLogs';
@@ -43,6 +51,7 @@ import { useSaleNotes } from '@/hooks/useSaleNotes';
 import { type SalePayment, useSalePayments } from '@/hooks/useSalePayments';
 import {
   getSaleFinancialSubstatus,
+  LOST_REASONS,
   SALE_STATUSES,
   type SaleWithRelations,
   useDeleteSaleMutation,
@@ -96,6 +105,13 @@ export default function SaleDetailPage() {
   /* ── UI state ── */
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [deliverConfirm, setDeliverConfirm] = useState(false);
+  // Confirmation when changing to 'livrat' with payment incomplete +
+  // is_financially_secured = false. Flips the flag on confirm.
+  const [securedConfirmOpen, setSecuredConfirmOpen] = useState(false);
+  // Pierdut dialog — DB constraint chk_lost_reason_required forces a reason.
+  const [lostDialogOpen, setLostDialogOpen] = useState(false);
+  const [lostReasonValue, setLostReasonValue] = useState<string>('');
+  const [lostReasonDetail, setLostReasonDetail] = useState<string>('');
   const [paymentDialog, setPaymentDialog] = useState<{
     payment: SalePayment;
     mode: 'view' | 'edit';
@@ -212,6 +228,28 @@ export default function SaleDetailPage() {
   };
 
   const changeStatus = async (newStatus: string) => {
+    if (!sale) return;
+
+    // Pierdut: DB constraint chk_lost_reason_required forces lost_reason.
+    // Open dialog instead of mutating directly — user picks from LOST_REASONS.
+    if (newStatus === 'pierdut') {
+      setLostReasonValue('');
+      setLostReasonDetail('');
+      setLostDialogOpen(true);
+      return;
+    }
+
+    // Livrat with remaining payment + is_financially_secured = false:
+    // confirm with user, then flip the flag and proceed.
+    if (
+      newStatus === 'livrat' &&
+      (sale.remaining_amount || 0) > 0 &&
+      !sale.is_financially_secured
+    ) {
+      setSecuredConfirmOpen(true);
+      return;
+    }
+
     await updateField({ status: newStatus as SaleWithRelations['status'] });
     if (newStatus === 'livrat' && id) {
       toast.success('Vânzare livrată! Generează Procesul Verbal?', {
@@ -229,6 +267,43 @@ export default function SaleDetailPage() {
       });
     }
     // INV-50 — DetailPageHeader fires the status-change toast itself.
+  };
+
+  const confirmSecuredAndDeliver = async () => {
+    setSecuredConfirmOpen(false);
+    await updateField({
+      status: 'livrat' as SaleWithRelations['status'],
+      is_financially_secured: true,
+    });
+    if (id) {
+      toast.success('Vânzare livrată cu finanțare securizată.', {
+        duration: 10000,
+        action: {
+          label: 'Generează Proces Verbal',
+          onClick: () => {
+            generateProcesVerbal.mutate({
+              entityType: 'sale',
+              entityId: id,
+              documentType: 'proces_verbal',
+            });
+          },
+        },
+      });
+    }
+  };
+
+  const confirmLost = async () => {
+    if (!lostReasonValue) {
+      toast.error('Selectează motivul pierderii.');
+      return;
+    }
+    setLostDialogOpen(false);
+    await updateField({
+      status: 'pierdut' as SaleWithRelations['status'],
+      lost_reason: lostReasonValue,
+      lost_reason_detail: lostReasonDetail.trim() || null,
+      cancelled_at: new Date().toISOString(),
+    });
   };
 
   /* ── handlers ── */
@@ -685,7 +760,7 @@ export default function SaleDetailPage() {
               disabled={updateSaleMutation.isPending}
               onClick={(e) => {
                 e.preventDefault();
-                changeStatus('delivered').finally(() => setDeliverConfirm(false));
+                changeStatus('livrat').finally(() => setDeliverConfirm(false));
               }}
             >
               {updateSaleMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -715,6 +790,89 @@ export default function SaleDetailPage() {
               disabled={deleteSaleMutation.isPending}
             >
               {deleteSaleMutation.isPending ? 'Se șterge...' : 'Șterge'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Confirm dialog: livrare cu plată incompletă + auto-flip is_financially_secured */}
+      <AlertDialog open={securedConfirmOpen} onOpenChange={setSecuredConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Livrare cu rest de plată</AlertDialogTitle>
+            <AlertDialogDescription>
+              Această vânzare are <strong>{fmt(sale?.remaining_amount || 0)}</strong> rest de plată.
+              Confirmi că finanțarea este securizată sau plata este garantată post-livrare? La
+              confirm vom marca <em>Finanțare securizată</em> pe vânzare și vom trece statusul pe
+              livrat.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Anulează</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-green-600 hover:bg-green-700"
+              disabled={updateSaleMutation.isPending}
+              onClick={(e) => {
+                e.preventDefault();
+                void confirmSecuredAndDeliver();
+              }}
+            >
+              {updateSaleMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Confirmă livrarea
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Pierdut dialog: cere lost_reason (DB constraint chk_lost_reason_required) */}
+      <AlertDialog open={lostDialogOpen} onOpenChange={setLostDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Marchează vânzarea ca pierdută</AlertDialogTitle>
+            <AlertDialogDescription>
+              Selectează motivul pierderii. Acțiunea este reversibilă (poți reveni la un alt status
+              oricând).
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="flex flex-col gap-3 py-2">
+            <div className="flex flex-col gap-1.5">
+              <span className="text-sm font-medium">Motiv</span>
+              <Select value={lostReasonValue} onValueChange={setLostReasonValue}>
+                <SelectTrigger className="h-8 text-sm">
+                  <SelectValue placeholder="Selectează..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {LOST_REASONS.map((r) => (
+                    <SelectItem key={r.value} value={r.value}>
+                      {r.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <span className="text-sm font-medium">Detalii (opțional)</span>
+              <Textarea
+                value={lostReasonDetail}
+                onChange={(e) => setLostReasonDetail(e.target.value)}
+                placeholder="Context suplimentar..."
+                className="text-sm"
+                rows={3}
+              />
+            </div>
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Anulează</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-red-600 hover:bg-red-700"
+              disabled={!lostReasonValue || updateSaleMutation.isPending}
+              onClick={(e) => {
+                e.preventDefault();
+                void confirmLost();
+              }}
+            >
+              {updateSaleMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Marchează pierdută
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

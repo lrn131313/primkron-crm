@@ -52,7 +52,6 @@ export function useSaleForm({ sale, defaultTab, fixedCustomerId, fixedCarId }: U
       delivery_address: sale?.delivery_address || '',
       delivery_notes: sale?.delivery_notes || '',
       is_financially_secured: sale?.is_financially_secured ?? false,
-      notes: sale?.notes || '',
       lost_reason: sale?.lost_reason || '',
       lost_reason_detail: sale?.lost_reason_detail || '',
     }),

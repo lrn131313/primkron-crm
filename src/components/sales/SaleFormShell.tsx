@@ -1,4 +1,4 @@
-import { ArrowLeft, Save, X } from 'lucide-react';
+import { ArrowLeft, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import {
   AlertDialog,
@@ -87,16 +87,14 @@ export function SaleFormShell({ children }: SaleFormShellProps) {
                   <X className="h-4 w-4 sm:mr-2" />
                   <span className="hidden sm:inline">Anulează</span>
                 </Button>
-                {sale && activeTab !== 'note' && (
+                {sale && activeTab !== 'livrare' && (
                   <Button type="button" size="sm" onClick={handleSubmit} disabled={isSubmitting}>
-                    <Save className="h-4 w-4 mr-2" />
                     {isSubmitting ? 'Se salvează...' : 'Salvează'}
                   </Button>
                 )}
-                {activeTab === 'note' ? (
+                {activeTab === 'livrare' ? (
                   <Button type="button" size="sm" onClick={handleSubmit} disabled={isSubmitting}>
-                    <Save className="h-4 w-4 mr-2" />
-                    {isSubmitting ? 'Se salvează...' : sale ? 'Salvează' : 'Creează vânzarea'}
+                    {isSubmitting ? 'Se salvează...' : 'Salvează'}
                   </Button>
                 ) : (
                   <Button type="button" size="sm" onClick={handleContinue}>

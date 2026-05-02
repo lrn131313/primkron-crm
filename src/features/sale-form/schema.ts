@@ -24,13 +24,12 @@ export const SALE_DELIVERY_TYPES = [
   { value: 'transport', label: 'Transport' },
 ] as const;
 
-export const SALE_FORM_TABS = ['general', 'livrare', 'note'] as const;
+export const SALE_FORM_TABS = ['general', 'livrare'] as const;
 export type SaleFormTab = (typeof SALE_FORM_TABS)[number];
 
 export const SALE_FORM_STEPS: Array<{ value: SaleFormTab; label: string }> = [
   { value: 'general', label: 'Bază' },
   { value: 'livrare', label: 'Livrare' },
-  { value: 'note', label: 'Note' },
 ];
 
 export const saleFormSchema = z
@@ -49,7 +48,6 @@ export const saleFormSchema = z
     delivery_address: z.string().optional(),
     delivery_notes: z.string().optional(),
     is_financially_secured: z.boolean().default(false),
-    notes: z.string().optional(),
     lost_reason: z.string().optional(),
     lost_reason_detail: z.string().optional(),
   })
@@ -98,7 +96,6 @@ const FIELD_TAB_MAP: Partial<Record<keyof SaleFormValues, SaleFormTab>> = {
   delivery_address: 'livrare',
   delivery_notes: 'livrare',
   is_financially_secured: 'livrare',
-  notes: 'note',
 };
 
 export function normalizeSaleFormTab(defaultTab?: string): SaleFormTab {

@@ -27,7 +27,6 @@ export function formValuesToSalePayload(values: SaleFormValues): SaleFormPayload
     delivery_address: emptyToNull(values.delivery_address),
     delivery_notes: emptyToNull(values.delivery_notes),
     is_financially_secured: values.is_financially_secured,
-    notes: emptyToNull(values.notes),
     lost_reason: emptyToNull(values.lost_reason),
     lost_reason_detail: emptyToNull(values.lost_reason_detail),
   };
