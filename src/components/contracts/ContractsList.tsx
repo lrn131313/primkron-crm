@@ -6,16 +6,15 @@ import {
   Eye,
   FileOutput,
   FileText,
-  Handshake,
   Loader2,
   MoreVertical,
   Pencil,
   Plus,
+  RefreshCw,
   Trash2,
   X,
 } from 'lucide-react';
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -140,7 +139,6 @@ export const ContractsList = ({
   const [currentPage, setCurrentPage] = useState(1);
   const [generatingId, setGeneratingId] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const navigate = useNavigate();
   const pdfGenerator = useServerPdfGenerate();
 
   const totalPages = Math.max(1, Math.ceil(contracts.length / ITEMS_PER_PAGE));
@@ -346,19 +344,6 @@ export const ContractsList = ({
                       </a>
                     </DropdownMenuItem>
                   )}
-                  {contract.customer_id && contract.car_id && (
-                    <DropdownMenuItem
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        navigate(
-                          `/pipeline?customerId=${contract.customer_id}&carId=${contract.car_id}`
-                        );
-                      }}
-                    >
-                      <Handshake className="mr-2 h-4 w-4" />
-                      Caută deal asociat
-                    </DropdownMenuItem>
-                  )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     onClick={(e) => {
@@ -381,7 +366,7 @@ export const ContractsList = ({
                   {onStatusChange && (
                     <DropdownMenuSub>
                       <DropdownMenuSubTrigger>
-                        <ChevronDown className="mr-2 h-4 w-4" />
+                        <RefreshCw className="mr-2 h-4 w-4" />
                         Schimbă status
                       </DropdownMenuSubTrigger>
                       <DropdownMenuPortal>
@@ -658,19 +643,6 @@ export const ContractsList = ({
                             </a>
                           </DropdownMenuItem>
                         )}
-                        {contract.customer_id && contract.car_id && (
-                          <DropdownMenuItem
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              navigate(
-                                `/pipeline?customerId=${contract.customer_id}&carId=${contract.car_id}`
-                              );
-                            }}
-                          >
-                            <Handshake className="mr-2 h-4 w-4" />
-                            Caută deal asociat
-                          </DropdownMenuItem>
-                        )}
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
                           onClick={(e) => {
@@ -693,7 +665,7 @@ export const ContractsList = ({
                         {onStatusChange && (
                           <DropdownMenuSub>
                             <DropdownMenuSubTrigger>
-                              <ChevronDown className="mr-2 h-4 w-4" />
+                              <RefreshCw className="mr-2 h-4 w-4" />
                               Schimbă status
                             </DropdownMenuSubTrigger>
                             <DropdownMenuPortal>
