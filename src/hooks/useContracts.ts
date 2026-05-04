@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import { queryKeys } from '@/lib/queryKeys';
 
 // Re-export mutations from extracted hook (Slice 3 — separate concerns)
 export {
@@ -230,7 +231,9 @@ export const useContracts = (filters?: ContractFilters) => {
 
   return useQuery({
     placeholderData: keepPreviousData,
-    queryKey: ['contracts', profile?.dealership_id, filters],
+    // D-M16: queryKey uses the shared `queryKeys.contracts` prefix so
+    // mutations invalidating with the same factory key match this query.
+    queryKey: [...queryKeys.contracts, profile?.dealership_id, filters],
     queryFn: async () => {
       if (!profile?.dealership_id) return [];
 
@@ -288,7 +291,10 @@ export const useContract = (id: string) => {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ['contract', id, profile?.dealership_id],
+    // D-M16: extend `queryKeys.contract(id)` with dealership_id so cache
+    // evicts on tenant switch but `invalidateQueries({ queryKey:
+    // queryKeys.contract(id) })` still matches via prefix.
+    queryKey: [...queryKeys.contract(id), profile?.dealership_id],
     queryFn: async () => {
       // D-M6: defense-in-depth tenant filter + soft-delete filter.
       // RLS already gates this query, but explicit dealership_id makes the
@@ -330,7 +336,9 @@ export const useContractSnapshot = (contractId: string) => {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ['contract-snapshot', contractId, profile?.dealership_id],
+    // D-M16: factory key + dealership tail; invalidation via
+    // `queryKeys.contractSnapshot(id)` matches as prefix.
+    queryKey: [...queryKeys.contractSnapshot(contractId), profile?.dealership_id],
     queryFn: async () => {
       // D-M7: defense-in-depth tenant filter on the snapshot query.
       const { data, error } = await supabase
