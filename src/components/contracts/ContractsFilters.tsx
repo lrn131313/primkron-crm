@@ -1,4 +1,12 @@
-import { ChevronsUpDown, Download, Search, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import {
+  CalendarDays,
+  ChevronsUpDown,
+  Download,
+  Search,
+  SlidersHorizontal,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Badge } from '@/components/ui/badge';
@@ -166,10 +174,18 @@ export const ContractsFilters = ({
   const selectedStatuses = filters.statuses || [];
   const selectedAgents = filters.agentIds || [];
 
+  const hasDateFilter = !!filters.dateFrom || !!filters.dateTo;
+  const dateLabel = hasDateFilter
+    ? `${filters.dateFrom || '...'} → ${filters.dateTo || '...'}`
+    : null;
+
+  const clearDateRange = () => {
+    onFiltersChange({ ...filters, dateFrom: undefined, dateTo: undefined });
+  };
+
   const hasActiveFilters =
     !!filters.search ||
-    !!filters.dateFrom ||
-    !!filters.dateTo ||
+    hasDateFilter ||
     selectedTypes.length > 0 ||
     selectedStatuses.length > 0 ||
     selectedAgents.length > 0;
@@ -273,21 +289,63 @@ export const ContractsFilters = ({
         width="sm:w-[150px]"
       />
 
-      <div className="flex items-center gap-2">
-        <Input
-          type="date"
-          value={filters.dateFrom || ''}
-          onChange={(e) => onFiltersChange({ ...filters, dateFrom: e.target.value || undefined })}
-          className="h-8 text-sm w-[140px]"
-        />
-        <span className="text-xs text-muted-foreground">–</span>
-        <Input
-          type="date"
-          value={filters.dateTo || ''}
-          onChange={(e) => onFiltersChange({ ...filters, dateTo: e.target.value || undefined })}
-          className="h-8 text-sm w-[140px]"
-        />
-      </div>
+      {/* D-U4: Perioadă popover button — Test Drive / Tasks parity. */}
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button
+            variant={hasDateFilter ? 'secondary' : 'outline'}
+            size="sm"
+            className="h-8 gap-1.5 text-sm"
+          >
+            <CalendarDays className="h-3.5 w-3.5" />
+            {dateLabel || 'Perioadă'}
+            {hasDateFilter && (
+              <button
+                type="button"
+                className="ml-1 cursor-pointer"
+                aria-label="Șterge perioada"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  clearDateRange();
+                }}
+              >
+                <X className="h-3 w-3" />
+              </button>
+            )}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-auto p-3" align="start">
+          <div className="space-y-2">
+            <div className="space-y-1">
+              <label className="text-sm font-medium text-muted-foreground">De la</label>
+              <Input
+                type="date"
+                value={filters.dateFrom || ''}
+                onChange={(e) =>
+                  onFiltersChange({ ...filters, dateFrom: e.target.value || undefined })
+                }
+                className="w-[160px] h-8 text-sm"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-sm font-medium text-muted-foreground">Până la</label>
+              <Input
+                type="date"
+                value={filters.dateTo || ''}
+                onChange={(e) =>
+                  onFiltersChange({ ...filters, dateTo: e.target.value || undefined })
+                }
+                className="w-[160px] h-8 text-sm"
+              />
+            </div>
+            {hasDateFilter && (
+              <Button variant="ghost" size="sm" className="w-full text-sm" onClick={clearDateRange}>
+                <X className="h-3 w-3 mr-1" /> Șterge perioadă
+              </Button>
+            )}
+          </div>
+        </PopoverContent>
+      </Popover>
     </>
   );
 
