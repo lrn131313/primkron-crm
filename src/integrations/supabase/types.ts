@@ -1912,6 +1912,8 @@ export type Database = {
         Row: {
           aml_check_status: string | null
           assigned_agent_id: string | null
+          body_html: string | null
+          body_json: Json | null
           car_id: string | null
           contract_data: Json | null
           contract_number: string
@@ -1949,10 +1951,13 @@ export type Database = {
           test_drive_km_start: number | null
           test_drive_route: string | null
           updated_at: string | null
+          version: number
         }
         Insert: {
           aml_check_status?: string | null
           assigned_agent_id?: string | null
+          body_html?: string | null
+          body_json?: Json | null
           car_id?: string | null
           contract_data?: Json | null
           contract_number: string
@@ -1990,10 +1995,13 @@ export type Database = {
           test_drive_km_start?: number | null
           test_drive_route?: string | null
           updated_at?: string | null
+          version?: number
         }
         Update: {
           aml_check_status?: string | null
           assigned_agent_id?: string | null
+          body_html?: string | null
+          body_json?: Json | null
           car_id?: string | null
           contract_data?: Json | null
           contract_number?: string
@@ -2031,6 +2039,7 @@ export type Database = {
           test_drive_km_start?: number | null
           test_drive_route?: string | null
           updated_at?: string | null
+          version?: number
         }
         Relationships: [
           {

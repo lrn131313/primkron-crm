@@ -4,7 +4,6 @@ import {
   Calendar,
   Copy,
   Download,
-  ExternalLink,
   Eye,
   FileOutput,
   FileText,
@@ -21,6 +20,7 @@ import {
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { DocumentEditor } from '@/components/contracts/DocumentEditor';
 import { DocumentIdentityCard } from '@/components/contracts/DocumentIdentityCard';
 import {
   ActivityFeed,
@@ -47,7 +47,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useContractClauses } from '@/hooks/useContractClauses';
@@ -64,10 +63,14 @@ import {
 } from '@/hooks/useContracts';
 import { useServerPdfGenerate, useServerPdfPreview } from '@/hooks/useServerPdf';
 import { supabase } from '@/integrations/supabase/client';
-import { cn, safeFormatDate } from '@/lib/utils';
+import { safeFormatDate } from '@/lib/utils';
 
 // --- Valid tabs ---
-const VALID_TABS = ['info', 'note', 'activitate', 'documente', 'clauze'];
+// D-U6 Slice 4a: tab `documente` renamed to `document` (singular). The new
+// tab hosts the Tiptap-based <DocumentEditor> + the existing
+// `ContractFilesCard` (attachments). The old plain PDF-preview tab is gone —
+// the editor doubles as the preview.
+const VALID_TABS = ['info', 'note', 'activitate', 'document', 'clauze'];
 
 // --- Status trigger colors ---
 const statusTriggerColors: Record<string, string> = {
@@ -227,7 +230,7 @@ const DocumentDetailPage = () => {
     );
   };
 
-  const getCarLabel = () => {
+  const _getCarLabel = () => {
     if (!contract?.car) return null;
     return `${contract.car.make} ${contract.car.model} (${contract.car.year})`;
   };
@@ -336,7 +339,7 @@ const DocumentDetailPage = () => {
           Icon: History,
           count: activityLog.length || undefined,
         },
-        { id: 'documente', label: 'Documente', Icon: FileText },
+        { id: 'document', label: 'Document', Icon: FileText },
         { id: 'clauze', label: 'Clauze', Icon: Scale, count: contractClausesCount || undefined },
       ],
     },
@@ -437,16 +440,11 @@ const DocumentDetailPage = () => {
           ),
         },
         {
-          id: 'documente',
+          id: 'document',
           content: (
             <div className="flex flex-col gap-5">
-              <DocumenteTabContent
-                contract={contract}
-                canGeneratePdf={canGeneratePdf}
-                hasPdf={hasPdf}
-                pdfGenerator={pdfGenerator}
-              />
-              <ContractFilesCard contractId={contract.id} enabled={activeTab === 'documente'} />
+              <DocumentEditor contract={contract} />
+              <ContractFilesCard contractId={contract.id} enabled={activeTab === 'document'} />
             </div>
           ),
         },
@@ -615,113 +613,5 @@ const DocumentDetailPage = () => {
     </>
   );
 };
-
-// ── Documente Tab Content ─────────────────────────────────────────────
-
-function DocumenteTabContent({
-  contract,
-  canGeneratePdf,
-  hasPdf,
-  pdfGenerator,
-}: {
-  contract: NonNullable<ReturnType<typeof useContract>['data']>;
-  canGeneratePdf: boolean;
-  hasPdf: boolean;
-  pdfGenerator: ReturnType<typeof useServerPdfGenerate>;
-}) {
-  return (
-    <div className="rounded-xl border border-border bg-card p-5">
-      <div className="flex items-center justify-between mb-4 h-8">
-        <h3 className="text-sm font-semibold flex items-center gap-2">
-          <Eye className="h-4 w-4 text-primary" />
-          Document PDF
-        </h3>
-        <div className="flex items-center gap-2">
-          {hasPdf && (
-            <>
-              <Button asChild variant="outline" size="sm" className="h-8 text-sm">
-                <a href={contract.pdf_url!} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink className="h-3.5 w-3.5 mr-1.5" />
-                  Deschide
-                </a>
-              </Button>
-              <Button asChild variant="outline" size="sm" className="h-8 text-sm">
-                <a href={contract.pdf_url!} download>
-                  <Download className="h-3.5 w-3.5 mr-1.5" />
-                  Descarcă
-                </a>
-              </Button>
-            </>
-          )}
-          {canGeneratePdf && (
-            <Button
-              variant={hasPdf ? 'outline' : 'default'}
-              size="sm"
-              className="h-8 text-sm"
-              disabled={pdfGenerator.isPending}
-              onClick={() =>
-                pdfGenerator.mutate({
-                  entityType: 'contract',
-                  entityId: contract.id,
-                  documentType: contract.document_type,
-                })
-              }
-            >
-              {pdfGenerator.isPending ? (
-                <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
-              ) : hasPdf ? (
-                <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
-              ) : (
-                <FileOutput className="h-3.5 w-3.5 mr-1.5" />
-              )}
-              {pdfGenerator.isPending
-                ? 'Se generează...'
-                : hasPdf
-                  ? 'Regenerează'
-                  : 'Generează'}
-            </Button>
-          )}
-        </div>
-      </div>
-      <div>
-        {hasPdf ? (
-          <iframe
-            src={contract.pdf_url!}
-            className="w-full min-h-[600px] rounded-md border"
-            title={`PDF - ${contract.contract_number}`}
-          />
-        ) : canGeneratePdf ? (
-          <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
-            <FileOutput className="h-12 w-12 mb-4 opacity-30" />
-            <p className="text-sm mb-2">PDF-ul nu a fost generat încă</p>
-            <Button
-              variant="default"
-              disabled={pdfGenerator.isPending}
-              onClick={() =>
-                pdfGenerator.mutate({
-                  entityType: 'contract',
-                  entityId: contract.id,
-                  documentType: contract.document_type,
-                })
-              }
-            >
-              {pdfGenerator.isPending ? (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              ) : (
-                <FileOutput className="h-4 w-4 mr-2" />
-              )}
-              Generează
-            </Button>
-          </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
-            <FileText className="h-8 w-8 mb-2 opacity-40" />
-            <p className="text-sm">Generarea PDF nu este disponibilă pentru acest tip de document.</p>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
 
 export default DocumentDetailPage;
