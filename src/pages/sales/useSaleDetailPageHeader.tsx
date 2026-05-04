@@ -185,6 +185,7 @@ export function useSaleDetailPageHeader({
         { id: 'plati', label: 'Plăți', Icon: Banknote, count: paymentsCount || undefined },
         { id: 'documente', label: 'Documente', Icon: FileText, count: contractsCount || undefined },
         { id: 'facturi', label: 'Facturi', Icon: Receipt, count: invoicesCount || undefined },
+        { id: 'etransport', label: 'e-Transport', Icon: Truck },
         { id: 'finantare', label: 'Finanțare', Icon: CreditCard },
       ],
     },
@@ -198,7 +199,6 @@ export function useSaleDetailPageHeader({
           Icon: ClipboardList,
           alertCount: incompleteChecklist || undefined,
         },
-        { id: 'etransport', label: 'e-Transport', Icon: Truck },
       ],
     },
     {
