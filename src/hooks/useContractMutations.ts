@@ -392,6 +392,67 @@ export const useUpdateContract = () => {
   });
 };
 
+// ────────────────────── UPDATE BODY (Tiptap editor) ────────────────────────
+//
+// D-U6 Slice 4b — narrow-scope mutation that only touches the editor
+// payload (`body_json` + `body_html`). Kept separate from
+// `useUpdateContract` because:
+//   * fires on every debounced keystroke; the heavy cascade orchestration
+//     in `useUpdateContract` (snapshots, sold-car cascade, etc.) is wrong
+//     for tap-tap-tap edits.
+//   * uses the new `version` column for optimistic concurrency — server
+//     trigger `bump_contracts_version()` increments on every UPDATE, so a
+//     stale client tail-loaded with `version=N` while another tab saved
+//     `version=N+1` will see a zero-row result and reload.
+//   * does NOT toast on every save — the `<DocumentEditor>` already shows
+//     a "Salvat" indicator. Hot-path noise is bad UX.
+
+export interface UpdateContractBodyInput {
+  id: string;
+  body_json: Json;
+  body_html: string;
+  expected_version: number;
+}
+
+export const useUpdateContractBody = () => {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async (input: UpdateContractBodyInput) => {
+      if (!profile?.dealership_id) throw new Error('Nu ești autentificat');
+      const dealershipId = profile.dealership_id;
+
+      const { data, error } = await supabase
+        .from('contracts')
+        .update({ body_json: input.body_json, body_html: input.body_html })
+        .eq('id', input.id)
+        .eq('dealership_id', dealershipId)
+        .eq('version', input.expected_version)
+        .select('id, version, body_json, body_html')
+        .maybeSingle();
+
+      if (error) throw error;
+      if (!data) {
+        throw new Error(
+          'Documentul a fost modificat din altă parte. Reîncarcă pagina pentru ultima versiune.'
+        );
+      }
+      return data;
+    },
+    onSuccess: (data) => {
+      // Update only the specific cache entries that matter — broad
+      // invalidation here would re-fetch the list mid-typing and the
+      // editor would jitter.
+      queryClient.invalidateQueries({ queryKey: queryKeys.contract(data.id) });
+    },
+    onError: (error: Error) => {
+      // Toast only on failure — saved-state indicator handles success.
+      toast.error(error.message || 'Eroare la salvarea documentului');
+    },
+  });
+};
+
 // ───────────────────────────── DELETE ─────────────────────────────
 
 export const useDeleteContract = () => {

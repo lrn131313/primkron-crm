@@ -47,6 +47,13 @@ export interface Contract {
   test_drive_interested: boolean | null;
   assigned_agent_id: string | null;
   contract_data: Record<string, unknown> | null;
+  // D-U6 Slice 4b — Tiptap editor payload. `body_json` is the source of
+  // truth for the editor; `body_html` is the rendered HTML used by the PDF
+  // generator. `version` is the optimistic-lock counter bumped by the
+  // `bump_contracts_version` BEFORE UPDATE trigger.
+  body_json: Record<string, unknown> | null;
+  body_html: string | null;
+  version: number;
   created_at: string;
   updated_at: string;
   created_by: string | null;
