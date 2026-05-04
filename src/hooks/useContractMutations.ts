@@ -165,33 +165,72 @@ export const useUpdateContract = () => {
 
       if (error) throw error;
 
-      // Snapshot customer data on signing (non-blocking)
-      if (input.status === 'signed' && data.customer_id && data.dealership_id) {
-        try {
-          const { data: customerSnapshot } = await supabase
-            .from('customers')
-            .select('*')
-            .eq('id', data.customer_id)
-            .single();
+      // ── Cascade orchestration (D-M3 / D-M4 / D-M14) ─────────────────────
+      // Three transitions matter:
+      //   * `justSigned`  — first time hitting 'signed' (snapshot + apply cascade)
+      //   * `justUnsigned` — leaving 'signed' (revert cascade for the old car)
+      //   * `carSwapWhileSigned` — staying signed but car_id changed (revert old,
+      //     apply new). D-M14 — without this, the previous car stays flagged
+      //     `sold` forever.
+      //
+      // Snapshot insert moved to AFTER the forward cascade succeeds so a
+      // failed cascade can't leave behind an orphan snapshot row (D-M4).
+      const SALES_CONTRACT_TYPES = ['cvcs', 'cvc_cadru'];
+      const isSalesType = SALES_CONTRACT_TYPES.includes(data.document_type);
+      const wasSalesType = SALES_CONTRACT_TYPES.includes(prevContract.document_type);
 
-          if (customerSnapshot) {
-            await supabase.from('contract_party_snapshots').insert({
-              contract_id: data.id,
-              customer_id: data.customer_id,
-              dealership_id: data.dealership_id,
-              snapshot_data: customerSnapshot as unknown as Json,
-            });
-          }
-        } catch (snapshotError) {
-          console.error('Failed to create contract party snapshot:', snapshotError);
+      const prevStatus = prevContract.status;
+      const newStatus = input.status;
+
+      const justSigned = prevStatus !== 'signed' && newStatus === 'signed';
+      const justUnsigned = prevStatus === 'signed' && newStatus && newStatus !== 'signed';
+      const stillSigned =
+        prevStatus === 'signed' && (newStatus === undefined || newStatus === 'signed');
+      const carIdChanged = prevContract.car_id != null && data.car_id !== prevContract.car_id;
+
+      const rollbackContract = async (reason: Error): Promise<never> => {
+        await supabase
+          .from('contracts')
+          .update({
+            status: prevContract.status,
+            signed_date: prevContract.signed_date,
+          })
+          .eq('id', id)
+          .eq('dealership_id', dealershipId);
+        throw reason;
+      };
+
+      // D-M14: signed sales contract had its car swapped — revert the OLD
+      // car before re-applying the cascade for the NEW car below.
+      if (wasSalesType && stillSigned && carIdChanged && prevContract.car_id) {
+        const { error: revertOldError } = await supabase.rpc('revert_sold_car_cascade', {
+          p_car_id: prevContract.car_id,
+          p_dealership_id: prevContract.dealership_id,
+        });
+        if (revertOldError) {
+          await rollbackContract(
+            new Error(`Eliberarea mașinii anterioare a eșuat: ${revertOldError.message}`)
+          );
+        }
+        const { error: oldCarUpdateError } = await supabase
+          .from('cars')
+          .update({ status: 'available' })
+          .eq('id', prevContract.car_id)
+          .eq('dealership_id', prevContract.dealership_id);
+        if (oldCarUpdateError) {
+          throw new Error(`Mașina anterioară nu a fost eliberată: ${oldCarUpdateError.message}`);
         }
       }
 
-      // Forward cascade: signed sales contract → mark car sold
-      const SALES_CONTRACT_TYPES = ['cvcs', 'cvc_cadru'];
-      const isSalesContract = SALES_CONTRACT_TYPES.includes(data.document_type);
+      // Forward cascade: fires on draft→signed transition OR when staying
+      // signed but with a fresh car_id (D-M14).
+      const needsForwardCascade =
+        isSalesType &&
+        data.car_id != null &&
+        data.customer_id != null &&
+        (justSigned || (wasSalesType && stillSigned && carIdChanged));
 
-      if (input.status === 'signed' && isSalesContract && data.car_id && data.customer_id) {
+      if (needsForwardCascade && data.car_id && data.customer_id) {
         const { error: cascadeError } = await supabase.rpc('apply_sold_car_cascade', {
           p_car_id: data.car_id,
           p_customer_id: data.customer_id,
@@ -199,47 +238,55 @@ export const useUpdateContract = () => {
         });
 
         if (cascadeError) {
-          await supabase
-            .from('contracts')
-            .update({
-              status: prevContract?.status ?? 'generated',
-              signed_date: prevContract?.signed_date ?? null,
-            })
-            .eq('id', id);
-          throw new Error(`Semnarea contractului a eșuat: ${cascadeError.message}`);
+          await rollbackContract(
+            new Error(`Semnarea contractului a eșuat: ${cascadeError.message}`)
+          );
         }
       }
 
-      // Reverse cascade: signed sales contract reverted
-      const wasSignedSalesContract =
-        prevContract?.status === 'signed' &&
-        SALES_CONTRACT_TYPES.includes(prevContract?.document_type);
-      const isNoLongerSigned = input.status && input.status !== 'signed';
+      // D-M3 / D-M4: snapshot only on transition draft→signed, AFTER the
+      // forward cascade succeeded. Previously fired on every UPDATE where
+      // status==='signed' (so re-saving an already-signed contract added
+      // duplicate snapshots) and ran BEFORE the cascade (so a cascade
+      // rollback orphaned the snapshot row). Supabase JS doesn't throw on
+      // Postgres errors, so the result `.error` must be checked explicitly
+      // — the previous try/catch only caught JS exceptions.
+      if (justSigned && data.customer_id && data.dealership_id) {
+        const { data: customerSnapshot, error: customerFetchError } = await supabase
+          .from('customers')
+          .select('*')
+          .eq('id', data.customer_id)
+          .eq('dealership_id', dealershipId)
+          .maybeSingle();
 
-      if (wasSignedSalesContract && isNoLongerSigned && prevContract.car_id) {
-        // D-M2: supabase.rpc returns `{ error }` rather than throwing on
-        // Postgres failures, so the previous `try/catch` swallowed every
-        // RPC error and then ran `cars.update({status:'available'})`
-        // unconditionally. Result: contract un-signed but `sold_at`/
-        // `sold_to` still set on the car (or vice versa). Now we check
-        // the error explicitly, roll the contract back if the RPC fails,
-        // and only flip car.status after the RPC succeeds. Per RPC
-        // contract (20260320200000:75-77) the caller owns the status
-        // field — RPC clears `sold_at`/`sold_to` only.
+        if (customerFetchError) {
+          console.error('Snapshot pre-fetch failed:', customerFetchError);
+        } else if (customerSnapshot) {
+          const { error: snapshotInsertError } = await supabase
+            .from('contract_party_snapshots')
+            .insert({
+              contract_id: data.id,
+              customer_id: data.customer_id,
+              dealership_id: data.dealership_id,
+              snapshot_data: customerSnapshot as unknown as Json,
+            });
+          if (snapshotInsertError) {
+            console.error('Snapshot insert failed:', snapshotInsertError);
+          }
+        }
+      }
+
+      // Reverse cascade: signed sales contract un-signed (status flipped off).
+      if (wasSalesType && justUnsigned && prevContract.car_id) {
         const { error: revertError } = await supabase.rpc('revert_sold_car_cascade', {
           p_car_id: prevContract.car_id,
           p_dealership_id: prevContract.dealership_id,
         });
 
         if (revertError) {
-          await supabase
-            .from('contracts')
-            .update({
-              status: prevContract.status,
-              signed_date: prevContract.signed_date,
-            })
-            .eq('id', id);
-          throw new Error(`Reversarea contractului a eșuat: ${revertError.message}`);
+          await rollbackContract(
+            new Error(`Reversarea contractului a eșuat: ${revertError.message}`)
+          );
         }
 
         const { error: carUpdateError } = await supabase
