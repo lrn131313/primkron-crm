@@ -120,6 +120,9 @@ export const useUpdateContract = () => {
 
   return useMutation({
     mutationFn: async (input: UpdateContractInput) => {
+      if (!profile?.dealership_id) throw new Error('Nu ești autentificat');
+      const dealershipId = profile.dealership_id;
+
       const { id, contract_data, signed_date, ...restData } = input;
 
       const updatePayload: Record<string, unknown> = { ...restData };
@@ -133,17 +136,28 @@ export const useUpdateContract = () => {
           : null;
       }
 
-      // Capture original for rollback + reverse cascade
-      const { data: prevContract } = await supabase
+      // D-M8 / D-M9: capture original for rollback + reverse cascade.
+      // Defense-in-depth tenant filter on the pre-fetch + explicit error
+      // check (RLS already gates, but a missing row used to fall through
+      // to `prevContract?.status` null-refs downstream).
+      const { data: prevContract, error: prevError } = await supabase
         .from('contracts')
         .select('status, signed_date, document_type, car_id, customer_id, dealership_id')
         .eq('id', id)
-        .single();
+        .eq('dealership_id', dealershipId)
+        .maybeSingle();
 
+      if (prevError) throw prevError;
+      if (!prevContract) throw new Error('Documentul nu a fost găsit');
+
+      // D-M8: tenant filter on the UPDATE itself — RLS would reject a
+      // cross-tenant write but adding the filter makes intent explicit
+      // and surfaces silent no-ops as zero-row results.
       const { data, error } = await supabase
         .from('contracts')
         .update(updatePayload)
         .eq('id', id)
+        .eq('dealership_id', dealershipId)
         .select(
           '*, customer:customers!contracts_customer_id_fkey(first_name, last_name, company_name, customer_type)'
         )
@@ -244,19 +258,35 @@ export const useUpdateContract = () => {
     onSuccess: async (data, variables) => {
       // logActivity FIRST (INV-9 ordering), then invalidate
       const isSigned = variables.status === 'signed';
+      const isTestDrive = data.document_type === 'test_drive';
       if (profile) {
         const statusLabel = variables.status ? getContractStatusInfo(variables.status).label : null;
+        // D-M5: entityType + actionType + description must branch on
+        // document_type, mirroring CREATE/DELETE. Previously all three
+        // were hard-coded to the contract path even for test drives,
+        // so the test_drive Activity feed silently skipped UPDATE rows
+        // (filter `entity_type='test_drives'` matched nothing).
         await logActivity({
-          actionType: isSigned ? 'contract_signed' : 'contract_updated',
-          entityType: 'contracts',
+          actionType: isTestDrive
+            ? isSigned
+              ? 'test_drive_completed'
+              : 'test_drive_updated'
+            : isSigned
+              ? 'contract_signed'
+              : 'contract_updated',
+          entityType: isTestDrive ? 'test_drives' : 'contracts',
           entityId: data.id,
           customerId: data.customer_id || undefined,
           carId: data.car_id || undefined,
-          description: isSigned
-            ? `Contract semnat: ${data.contract_number}`
-            : statusLabel
-              ? `Document actualizat: ${statusLabel}`
-              : `Document actualizat: ${data.contract_number}`,
+          description: isTestDrive
+            ? statusLabel
+              ? `Test drive actualizat: ${statusLabel}`
+              : `Test drive actualizat: ${data.contract_number}`
+            : isSigned
+              ? `Contract semnat: ${data.contract_number}`
+              : statusLabel
+                ? `Document actualizat: ${statusLabel}`
+                : `Document actualizat: ${data.contract_number}`,
         });
       }
 
@@ -304,16 +334,20 @@ export const useDeleteContract = () => {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      // D-S2 / D-M15: pre-fetch must include `status` and `dealership_id`
-      // so we can detect when soft-delete targets a signed sales contract
-      // (in which case the car would otherwise stay locked `sold` forever).
-      // Error must be checked — `.single()` returns `{error}` when the row
-      // is invisible to RLS.
+      if (!profile?.dealership_id) throw new Error('Nu ești autentificat');
+      const dealershipId = profile.dealership_id;
+
+      // D-S2 / D-M15 / D-M8: pre-fetch must include `status` so we can
+      // detect when soft-delete targets a signed sales contract (in which
+      // case the car would otherwise stay locked `sold` forever). Error
+      // must be checked — `.single()` returns `{error}` when the row is
+      // invisible to RLS. Defense-in-depth tenant filter added for D-M8.
       const { data: contractData, error: fetchError } = await supabase
         .from('contracts')
         .select('contract_number, customer_id, car_id, document_type, status, dealership_id')
         .eq('id', id)
-        .single();
+        .eq('dealership_id', dealershipId)
+        .maybeSingle();
 
       if (fetchError) throw fetchError;
       if (!contractData) throw new Error('Documentul nu a fost găsit');
@@ -351,10 +385,12 @@ export const useDeleteContract = () => {
         }
       }
 
+      // D-M8: tenant filter on the soft-delete UPDATE itself.
       const { error } = await supabase
         .from('contracts')
         .update({ deleted_at: new Date().toISOString() })
-        .eq('id', id);
+        .eq('id', id)
+        .eq('dealership_id', dealershipId);
 
       if (error) throw error;
       return {

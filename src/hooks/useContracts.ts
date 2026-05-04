@@ -17,8 +17,8 @@ import { supabase } from '@/integrations/supabase/client';
 // Re-export mutations from extracted hook (Slice 3 — separate concerns)
 export {
   useCreateContract,
-  useUpdateContract,
   useDeleteContract,
+  useUpdateContract,
 } from '@/hooks/useContractMutations';
 
 // Types
@@ -288,8 +288,13 @@ export const useContract = (id: string) => {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ['contract', id],
+    queryKey: ['contract', id, profile?.dealership_id],
     queryFn: async () => {
+      // D-M6: defense-in-depth tenant filter + soft-delete filter.
+      // RLS already gates this query, but explicit dealership_id makes the
+      // query intent loud at the call site and protects future refactors.
+      // `deleted_at IS NULL` matches the list query's filter — soft-deleted
+      // contracts must not surface to the detail page either.
       const { data, error } = await supabase
         .from('contracts')
         .select(`
@@ -310,25 +315,29 @@ export const useContract = (id: string) => {
           )
         `)
         .eq('id', id)
-        .single();
+        .eq('dealership_id', profile?.dealership_id ?? '')
+        .is('deleted_at', null)
+        .maybeSingle();
 
       if (error) throw error;
-      return data as Contract;
+      return data as Contract | null;
     },
     enabled: !!id && !!profile?.dealership_id,
   });
 };
 
-
-
 export const useContractSnapshot = (contractId: string) => {
+  const { profile } = useAuth();
+
   return useQuery({
-    queryKey: ['contract-snapshot', contractId],
+    queryKey: ['contract-snapshot', contractId, profile?.dealership_id],
     queryFn: async () => {
+      // D-M7: defense-in-depth tenant filter on the snapshot query.
       const { data, error } = await supabase
         .from('contract_party_snapshots')
         .select('*')
         .eq('contract_id', contractId)
+        .eq('dealership_id', profile?.dealership_id ?? '')
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();
@@ -336,7 +345,6 @@ export const useContractSnapshot = (contractId: string) => {
       if (error) throw error;
       return data;
     },
-    enabled: !!contractId,
+    enabled: !!contractId && !!profile?.dealership_id,
   });
 };
-
