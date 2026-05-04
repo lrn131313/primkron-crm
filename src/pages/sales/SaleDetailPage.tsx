@@ -47,7 +47,6 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useAuth } from '@/hooks/useAuth';
-import { useCommunicationLogs } from '@/hooks/useCommunicationLogs';
 import { useSaleNotes } from '@/hooks/useSaleNotes';
 import { type SalePayment, useSalePayments } from '@/hooks/useSalePayments';
 import {
@@ -137,8 +136,6 @@ export default function SaleDetailPage() {
   const generateProcesVerbal = useServerPdfGenerate();
   const updateSaleMutation = useUpdateSaleMutation();
   const deleteSaleMutation = useDeleteSaleMutation();
-  const { logs: commLogs } = useCommunicationLogs(sale?.customer?.id ?? null);
-  const latestComm = commLogs[0] ?? null;
   const { addTask } = useTasks();
 
   // Lightweight count for sidebar badge — full task list is fetched by
@@ -446,7 +443,6 @@ export default function SaleDetailPage() {
               customerName={customerName}
               carLabel={carLabel}
               carSpecs={carSpecs}
-              latestComm={latestComm}
               onSaveFinancingDetails={saveFinancingDetails}
               isSavingFinancingDetails={updateSaleMutation.isPending}
             />

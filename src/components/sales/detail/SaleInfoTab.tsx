@@ -1,4 +1,4 @@
-import { Car, ExternalLink, Info, Package, Phone } from 'lucide-react';
+import { Car, ExternalLink, Info, Package } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 import { FieldGrid } from '@/components/customers/FieldGrid';
@@ -6,11 +6,6 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Separator } from '@/components/ui/separator';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
-import {
-  CHANNEL_LABELS,
-  type CommunicationLog,
-  DIRECTION_LABELS,
-} from '@/hooks/useCommunicationLogs';
 import type { SaleWithRelations } from '@/hooks/useSales';
 import { cn, safeFormatDate } from '@/lib/utils';
 import { InfoRow } from './SaleDetailFields';
@@ -29,7 +24,6 @@ interface SaleInfoTabProps {
   customerName: string;
   carLabel: string;
   carSpecs: string;
-  latestComm: CommunicationLog | null;
   onSaveFinancingDetails: (details: Record<string, unknown>, opts?: { silent?: boolean }) => void;
   isSavingFinancingDetails: boolean;
 }
@@ -39,7 +33,6 @@ export function SaleInfoTab({
   customerName,
   carLabel,
   carSpecs,
-  latestComm,
   onSaveFinancingDetails,
   isSavingFinancingDetails,
 }: SaleInfoTabProps) {
@@ -285,29 +278,6 @@ export function SaleInfoTab({
             value={safeFormatDate(sale.cancelled_at, 'dd MMMM yyyy, HH:mm')}
           />
           <InfoRow label="Motiv" value={sale.cancellation_reason} />
-        </div>
-      )}
-
-      {latestComm && (
-        <div className="rounded-xl border border-border bg-card p-5">
-          <div className="flex items-center justify-between mb-4 h-8">
-            <h3 className="text-sm font-semibold flex items-center gap-2">
-              <Phone className="h-4 w-4 text-primary" />
-              Ultima comunicare
-            </h3>
-          </div>
-          <div className="text-sm space-y-1">
-            <p className="font-medium">
-              {CHANNEL_LABELS[latestComm.channel]} &middot; {DIRECTION_LABELS[latestComm.direction]}
-            </p>
-            {latestComm.subject && (
-              <p className="text-muted-foreground line-clamp-1">{latestComm.subject}</p>
-            )}
-            <p className="text-xs text-muted-foreground">
-              {latestComm.agent?.full_name || 'Necunoscut'} &middot;{' '}
-              {safeFormatDate(latestComm.created_at, 'dd MMM yyyy, HH:mm')}
-            </p>
-          </div>
         </div>
       )}
     </div>
