@@ -13,7 +13,11 @@ import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { type ContractFile, useContractFiles } from '@/hooks/useContractFiles';
+import {
+  type ContractFile,
+  useContractFileSignedUrl,
+  useContractFiles,
+} from '@/hooks/useContractFiles';
 import { cn, safeFormatDate } from '@/lib/utils';
 
 const MAX_FILE_SIZE = 25 * 1024 * 1024; // 25MB
@@ -163,6 +167,8 @@ interface FileEntryProps {
 function FileEntry({ file, onDelete }: FileEntryProps) {
   const Icon = getFileIcon(file.file_type);
   const sizeLabel = bytesToHuman(file.file_size);
+  // Bucket is private (D-S1) — resolve via short-lived signed URL.
+  const { data: signedUrl } = useContractFileSignedUrl(file.storage_path);
   return (
     <div className="group flex items-center gap-3 rounded-md border border-border/60 bg-muted/30 hover:bg-muted/50 transition-colors p-3">
       <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
@@ -182,8 +188,20 @@ function FileEntry({ file, onDelete }: FileEntryProps) {
         </div>
       </div>
       <div className="flex items-center gap-1 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shrink-0">
-        <Button asChild variant="ghost" size="icon" className="h-8 w-8" title="Descarcă">
-          <a href={file.file_url} download={file.file_name}>
+        <Button
+          asChild
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8"
+          title="Descarcă"
+          disabled={!signedUrl}
+        >
+          <a
+            href={signedUrl ?? '#'}
+            download={file.file_name}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             <Download className="h-3.5 w-3.5" />
           </a>
         </Button>

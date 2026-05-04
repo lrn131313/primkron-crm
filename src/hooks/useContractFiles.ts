@@ -10,7 +10,6 @@ export interface ContractFile {
   dealership_id: string;
   file_name: string;
   storage_path: string;
-  file_url: string;
   file_type: string | null;
   file_size: number | null;
   uploaded_by: string | null;
@@ -19,10 +18,10 @@ export interface ContractFile {
 
 const BUCKET = 'contract-files';
 
-function publicUrl(storagePath: string): string {
-  const { data } = supabase.storage.from(BUCKET).getPublicUrl(storagePath);
-  return data.publicUrl;
-}
+// Mirrors customer-files: short-lived signed URL keyed by storage path,
+// cached just under TTL so remounts (scroll, tab switch) reuse it.
+const SIGNED_URL_TTL_SECONDS = 3600;
+const SIGNED_URL_CACHE_MS = 50 * 60 * 1000;
 
 export function useContractFiles(contractId: string, options?: { enabled?: boolean }) {
   const { profile } = useAuth();
@@ -42,10 +41,7 @@ export function useContractFiles(contractId: string, options?: { enabled?: boole
         .eq('contract_id', contractId)
         .order('created_at', { ascending: false });
       if (error) throw error;
-      return (data || []).map((row) => ({
-        ...row,
-        file_url: publicUrl(row.storage_path),
-      })) as ContractFile[];
+      return (data || []) as ContractFile[];
     },
     enabled: !!contractId && options?.enabled !== false,
   });
@@ -60,9 +56,7 @@ export function useContractFiles(contractId: string, options?: { enabled?: boole
       }
 
       const storagePath = `${profile.dealership_id}/${contractId}/${Date.now()}-${file.name}`;
-      const { error: uploadError } = await supabase.storage
-        .from(BUCKET)
-        .upload(storagePath, file);
+      const { error: uploadError } = await supabase.storage.from(BUCKET).upload(storagePath, file);
       if (uploadError) throw uploadError;
 
       const { data, error } = await supabase
@@ -103,7 +97,10 @@ export function useContractFiles(contractId: string, options?: { enabled?: boole
       if (fetchError) throw fetchError;
 
       if (row?.storage_path) {
-        await supabase.storage.from(BUCKET).remove([row.storage_path]);
+        const { error: removeError } = await supabase.storage
+          .from(BUCKET)
+          .remove([row.storage_path]);
+        if (removeError) throw removeError;
       }
 
       const { error } = await supabase.from('contract_attachments').delete().eq('id', fileId);
@@ -119,4 +116,24 @@ export function useContractFiles(contractId: string, options?: { enabled?: boole
   });
 
   return { files, isLoading, isError, uploadFile, deleteFile };
+}
+
+/**
+ * Resolve a `contract-files` storage path to a fresh signed URL.
+ * Bucket is private (D-S1) — never use `getPublicUrl` here.
+ */
+export function useContractFileSignedUrl(storagePath: string | null | undefined) {
+  return useQuery({
+    queryKey: ['contract-file-signed-url', storagePath],
+    queryFn: async () => {
+      if (!storagePath) return null;
+      const { data } = await supabase.storage
+        .from(BUCKET)
+        .createSignedUrl(storagePath, SIGNED_URL_TTL_SECONDS);
+      return data?.signedUrl ?? null;
+    },
+    enabled: !!storagePath,
+    staleTime: SIGNED_URL_CACHE_MS,
+    gcTime: SIGNED_URL_CACHE_MS,
+  });
 }
