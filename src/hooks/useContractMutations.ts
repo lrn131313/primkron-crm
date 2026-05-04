@@ -203,14 +203,39 @@ export const useUpdateContract = () => {
       const isNoLongerSigned = input.status && input.status !== 'signed';
 
       if (wasSignedSalesContract && isNoLongerSigned && prevContract.car_id) {
-        try {
-          await supabase.rpc('revert_sold_car_cascade', {
-            p_car_id: prevContract.car_id,
-            p_dealership_id: prevContract.dealership_id,
-          });
-          await supabase.from('cars').update({ status: 'available' }).eq('id', prevContract.car_id);
-        } catch (reverseError) {
-          console.error('Reverse cascade failed:', reverseError);
+        // D-M2: supabase.rpc returns `{ error }` rather than throwing on
+        // Postgres failures, so the previous `try/catch` swallowed every
+        // RPC error and then ran `cars.update({status:'available'})`
+        // unconditionally. Result: contract un-signed but `sold_at`/
+        // `sold_to` still set on the car (or vice versa). Now we check
+        // the error explicitly, roll the contract back if the RPC fails,
+        // and only flip car.status after the RPC succeeds. Per RPC
+        // contract (20260320200000:75-77) the caller owns the status
+        // field — RPC clears `sold_at`/`sold_to` only.
+        const { error: revertError } = await supabase.rpc('revert_sold_car_cascade', {
+          p_car_id: prevContract.car_id,
+          p_dealership_id: prevContract.dealership_id,
+        });
+
+        if (revertError) {
+          await supabase
+            .from('contracts')
+            .update({
+              status: prevContract.status,
+              signed_date: prevContract.signed_date,
+            })
+            .eq('id', id);
+          throw new Error(`Reversarea contractului a eșuat: ${revertError.message}`);
+        }
+
+        const { error: carUpdateError } = await supabase
+          .from('cars')
+          .update({ status: 'available' })
+          .eq('id', prevContract.car_id)
+          .eq('dealership_id', prevContract.dealership_id);
+
+        if (carUpdateError) {
+          throw new Error(`Mașina nu a fost marcată disponibilă: ${carUpdateError.message}`);
         }
       }
 
