@@ -264,7 +264,16 @@ export const useUpdateContract = () => {
           .maybeSingle();
 
         if (customerFetchError) {
-          console.error('Snapshot pre-fetch failed:', customerFetchError);
+          // D-MY-LOW1: log to Sentry when present so silent snapshot
+          // failures stop disappearing in production. console.error is
+          // kept for local dev where the SDK isn't loaded.
+          if (typeof window !== 'undefined' && window.Sentry?.captureException) {
+            window.Sentry.captureException(customerFetchError, {
+              extra: { phase: 'snapshot.fetch_customer', contractId: data.id },
+            });
+          } else {
+            console.error('Snapshot pre-fetch failed:', customerFetchError);
+          }
         } else if (customerSnapshot) {
           const { error: snapshotInsertError } = await supabase
             .from('contract_party_snapshots')
@@ -275,7 +284,13 @@ export const useUpdateContract = () => {
               snapshot_data: customerSnapshot as unknown as Json,
             });
           if (snapshotInsertError) {
-            console.error('Snapshot insert failed:', snapshotInsertError);
+            if (typeof window !== 'undefined' && window.Sentry?.captureException) {
+              window.Sentry.captureException(snapshotInsertError, {
+                extra: { phase: 'snapshot.insert', contractId: data.id },
+              });
+            } else {
+              console.error('Snapshot insert failed:', snapshotInsertError);
+            }
           }
         }
       }
