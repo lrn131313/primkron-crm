@@ -4,32 +4,14 @@ import { useAuth } from '@/hooks/useAuth';
 import {
   type ContractStatus,
   type CreateContractInput,
-  type UpdateContractInput,
   getContractStatusInfo,
   getContractTypeInfo,
+  type UpdateContractInput,
 } from '@/hooks/useContracts';
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
 import { logActivity } from '@/lib/activityLogger';
 import { queryKeys } from '@/lib/queryKeys';
-
-const generateContractNumber = (type: string): string => {
-  const prefixes: Record<string, string> = {
-    cvcs: 'CVC',
-    test_drive: 'TD',
-    cvc_cadru: 'CC',
-    oferta: 'OFR',
-    anexa_spec: 'ANX',
-    ditl_inreg: 'DIN',
-    ditl_scot: 'DSC',
-    atestare: 'ATF',
-    pvr: 'PVR',
-  };
-  const prefix = prefixes[type] || 'DOC';
-  const year = new Date().getFullYear();
-  const seq = Date.now().toString().slice(-6);
-  return `${prefix}-${year}-${seq}`;
-};
 
 // ───────────────────────────── CREATE ─────────────────────────────
 
@@ -53,14 +35,19 @@ export const useCreateContract = () => {
         throw new Error('Clientul este obligatoriu');
       }
 
-      const contractNumber = generateContractNumber(input.document_type);
-
+      // `contract_number` is populated atomically by the
+      // `generate_contract_number` BEFORE INSERT trigger (migration
+      // 20260310100000) — race-safe via `pg_advisory_xact_lock`. The
+      // trigger overwrites NEW.contract_number unconditionally, so we
+      // pass an empty placeholder; generated Supabase types still mark
+      // the column NOT NULL, which is why the value can't simply be
+      // omitted here.
       const { data, error } = await supabase
         .from('contracts')
         .insert({
           dealership_id: profile.dealership_id,
           created_by: user?.id || null,
-          contract_number: contractNumber,
+          contract_number: '',
           document_type: input.document_type,
           customer_id: input.customer_id,
           car_id: input.car_id || null,
