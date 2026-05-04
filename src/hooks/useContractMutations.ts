@@ -304,11 +304,52 @@ export const useDeleteContract = () => {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      const { data: contractData } = await supabase
+      // D-S2 / D-M15: pre-fetch must include `status` and `dealership_id`
+      // so we can detect when soft-delete targets a signed sales contract
+      // (in which case the car would otherwise stay locked `sold` forever).
+      // Error must be checked — `.single()` returns `{error}` when the row
+      // is invisible to RLS.
+      const { data: contractData, error: fetchError } = await supabase
         .from('contracts')
-        .select('contract_number, customer_id, car_id, document_type')
+        .select('contract_number, customer_id, car_id, document_type, status, dealership_id')
         .eq('id', id)
         .single();
+
+      if (fetchError) throw fetchError;
+      if (!contractData) throw new Error('Documentul nu a fost găsit');
+
+      // D-S2: signed sales contract being soft-deleted → revert the
+      // sold-car cascade BEFORE marking deleted_at, so the car/pipeline
+      // state matches the (effectively absent) contract. Mirrors the
+      // reverse-cascade path in useUpdateContract — including throwing
+      // on RPC failure rather than swallowing.
+      const SALES_CONTRACT_TYPES = ['cvcs', 'cvc_cadru'];
+      const isSignedSalesContract =
+        contractData.status === 'signed' &&
+        SALES_CONTRACT_TYPES.includes(contractData.document_type) &&
+        contractData.car_id != null;
+
+      if (isSignedSalesContract && contractData.car_id) {
+        const { error: revertError } = await supabase.rpc('revert_sold_car_cascade', {
+          p_car_id: contractData.car_id,
+          p_dealership_id: contractData.dealership_id,
+        });
+        if (revertError) {
+          throw new Error(
+            `Reversarea contractului semnat a eșuat: ${revertError.message}. Documentul nu a fost șters.`
+          );
+        }
+        const { error: carUpdateError } = await supabase
+          .from('cars')
+          .update({ status: 'available' })
+          .eq('id', contractData.car_id)
+          .eq('dealership_id', contractData.dealership_id);
+        if (carUpdateError) {
+          throw new Error(
+            `Mașina nu a fost marcată disponibilă: ${carUpdateError.message}. Documentul nu a fost șters.`
+          );
+        }
+      }
 
       const { error } = await supabase
         .from('contracts')
