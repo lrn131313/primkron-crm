@@ -25,14 +25,15 @@ export const useCreateContract = () => {
 
       const typeInfo = getContractTypeInfo(input.document_type);
 
+      // D-M12: rely on `typeInfo.requiresCustomer` only; the previous
+      // unconditional `if (!input.customer_id)` after this branch made
+      // the typeInfo check dead code and prevented future internal-only
+      // document types (requiresCustomer: false) from being created.
       if (typeInfo.requiresCustomer && !input.customer_id) {
         throw new Error('Clientul este obligatoriu pentru acest tip de document');
       }
       if (typeInfo.requiresCar && !input.car_id) {
         throw new Error('Mașina este obligatorie pentru acest tip de document');
-      }
-      if (!input.customer_id) {
-        throw new Error('Clientul este obligatoriu');
       }
 
       // `contract_number` is populated atomically by the
@@ -42,6 +43,12 @@ export const useCreateContract = () => {
       // pass an empty placeholder; generated Supabase types still mark
       // the column NOT NULL, which is why the value can't simply be
       // omitted here.
+      // D-M11: nullable numeric fields use `?? null` so a legit `0`
+      // (e.g. zero down-payment) is preserved instead of being coerced
+      // to NULL by the truthy-`||` fallback.
+      // D-M17: contract_data passed straight through; Supabase JS
+      // serialises JSONB natively, so the `JSON.parse(JSON.stringify())`
+      // deep-clone was wasteful and could lose Date/undefined values.
       const { data, error } = await supabase
         .from('contracts')
         .insert({
@@ -49,25 +56,23 @@ export const useCreateContract = () => {
           created_by: user?.id || null,
           contract_number: '',
           document_type: input.document_type,
-          customer_id: input.customer_id,
-          car_id: input.car_id || null,
-          sale_price: input.sale_price || 0,
-          down_payment: input.down_payment || null,
-          payment_method: input.payment_method || null,
+          customer_id: input.customer_id ?? null,
+          car_id: input.car_id ?? null,
+          sale_price: input.sale_price ?? 0,
+          down_payment: input.down_payment ?? null,
+          payment_method: input.payment_method ?? null,
           signed_date: input.signed_date ? input.signed_date.split('T')[0] : null,
-          notes: input.notes || null,
-          customer_feedback: input.customer_feedback || null,
-          test_drive_date: input.test_drive_date || null,
-          test_drive_route: input.test_drive_route || null,
-          test_drive_duration: input.test_drive_duration || null,
-          test_drive_km_start: input.test_drive_km_start || null,
-          test_drive_km_end: input.test_drive_km_end || null,
+          notes: input.notes ?? null,
+          customer_feedback: input.customer_feedback ?? null,
+          test_drive_date: input.test_drive_date ?? null,
+          test_drive_route: input.test_drive_route ?? null,
+          test_drive_duration: input.test_drive_duration ?? null,
+          test_drive_km_start: input.test_drive_km_start ?? null,
+          test_drive_km_end: input.test_drive_km_end ?? null,
           test_drive_interested: input.test_drive_interested ?? null,
-          assigned_agent_id: input.assigned_agent_id || null,
-          contract_data: input.contract_data
-            ? JSON.parse(JSON.stringify(input.contract_data))
-            : null,
-          status: input.status || 'draft',
+          assigned_agent_id: input.assigned_agent_id ?? null,
+          contract_data: (input.contract_data as Json | undefined) ?? null,
+          status: input.status ?? 'draft',
         })
         .select()
         .single();
@@ -131,9 +136,8 @@ export const useUpdateContract = () => {
         updatePayload.signed_date = signed_date ? signed_date.split('T')[0] : null;
       }
       if (contract_data !== undefined) {
-        updatePayload.contract_data = contract_data
-          ? JSON.parse(JSON.stringify(contract_data))
-          : null;
+        // D-M17: pass through directly; Supabase JS serialises JSONB.
+        updatePayload.contract_data = (contract_data as Json | null) ?? null;
       }
 
       // D-M8 / D-M9: capture original for rollback + reverse cascade.
