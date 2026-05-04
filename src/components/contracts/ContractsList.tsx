@@ -44,7 +44,12 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { CONTRACT_STATUSES, type Contract, type ContractStatus } from '@/hooks/useContracts';
+import {
+  CONTRACT_STATUSES,
+  type Contract,
+  type ContractStatus,
+  getContractTypeInfo,
+} from '@/hooks/useContracts';
 import { useServerPdfGenerate } from '@/hooks/useServerPdf';
 import { cn, safeFormatDate } from '@/lib/utils';
 import { ContractStatusBadge } from './ContractStatusBadge';
@@ -406,14 +411,18 @@ export const ContractsList = ({
 
       <div className="hidden lg:block rounded-md border overflow-auto bg-white dark:bg-background">
         <Table className="table-fixed w-full">
+          {/* D-U3: Numar + Tip merged into a single `Document` column.
+              Status (16%) and Acțiuni (8%) widths preserved per spec;
+              the 22% freed up redistributed across Document (22%, was
+              12+10), Client/Mașină (24%, +2), Data (11%, +1), Agent
+              (11%), Valoare (8%, +1). */}
           <colgroup>
             <col style={{ width: '4%' }} />
-            <col style={{ width: '12%' }} />
-            <col style={{ width: '10%' }} />
             <col style={{ width: '22%' }} />
-            <col style={{ width: '10%' }} />
+            <col style={{ width: '24%' }} />
             <col style={{ width: '11%' }} />
-            <col style={{ width: '7%' }} />
+            <col style={{ width: '11%' }} />
+            <col style={{ width: '8%' }} />
             <col style={{ width: '16%' }} />
             <col style={{ width: '8%' }} />
           </colgroup>
@@ -427,7 +436,7 @@ export const ContractsList = ({
                 />
               </TableHead>
               {someSelected ? (
-                <TableHead colSpan={8}>
+                <TableHead colSpan={7}>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-medium whitespace-nowrap">
                       {selectedIds.size} selectați
@@ -487,8 +496,7 @@ export const ContractsList = ({
                 </TableHead>
               ) : (
                 <>
-                  <TableHead className="text-xs uppercase tracking-wider">Număr</TableHead>
-                  <TableHead className="text-xs uppercase tracking-wider">Tip</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">Document</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">
                     Client / Mașină
                   </TableHead>
@@ -518,13 +526,20 @@ export const ContractsList = ({
                     onCheckedChange={() => toggleSelect(contract.id)}
                   />
                 </TableCell>
-                <TableCell className="text-xs font-medium truncate">
-                  <span className="cursor-pointer hover:underline" onClick={() => onView(contract)}>
+                <TableCell className="text-xs">
+                  <div
+                    className="font-medium truncate cursor-pointer hover:underline"
+                    title={contract.contract_number}
+                    onClick={() => onView(contract)}
+                  >
                     {contract.contract_number}
-                  </span>
-                </TableCell>
-                <TableCell>
-                  <ContractTypeBadge type={contract.document_type} />
+                  </div>
+                  <div
+                    className="text-muted-foreground truncate text-xs"
+                    title={getContractTypeInfo(contract.document_type).label}
+                  >
+                    {getContractTypeInfo(contract.document_type).label}
+                  </div>
                 </TableCell>
                 <TableCell className="text-xs">
                   <div className="font-medium text-xs truncate" title={getCustomerName(contract)}>
