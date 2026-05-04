@@ -1,4 +1,4 @@
-import { EditorContent, useEditor } from '@tiptap/react';
+import { EditorContent, type JSONContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import {
   Bold,
@@ -19,6 +19,9 @@ import { Button } from '@/components/ui/button';
 import { useUpdateContractBody } from '@/hooks/useContractMutations';
 import type { Contract, ContractStatus } from '@/hooks/useContracts';
 import { cn } from '@/lib/utils';
+import { DocumentVariablesProvider } from './document-editor/documentVariablesContext';
+import { PLACEHOLDER_TEMPLATE } from './document-editor/placeholderTemplate';
+import { ContractVariable } from './document-editor/variableNode';
 
 /**
  * D-U6 Slice 4b — Tiptap editor mounted on top of the 4a scaffold.
@@ -57,25 +60,48 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
   const readOnly = isReadOnly(contract.status);
   const updateBody = useUpdateContractBody();
 
-  const initialContent = useMemo(() => contract.body_json ?? null, [contract.id]);
+  // D-U6 Slice 4c — when a contract has no saved body yet, fall back to
+  // the single placeholder template (PLACEHOLDER_TEMPLATE). The template
+  // sits in editor memory only; it is NOT auto-saved. The first user
+  // edit triggers the debounced save and persists whatever they end up
+  // with — opening then closing without typing leaves body_json NULL and
+  // the next visit re-renders the template fresh.
+  const initialContent: JSONContent = useMemo(() => {
+    const stored = contract.body_json as JSONContent | null;
+    if (stored && typeof stored === 'object') return stored;
+    return PLACEHOLDER_TEMPLATE;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contract.id]);
 
   const editor = useEditor(
     {
       extensions: [
         StarterKit.configure({
-          // Tab characters break the document layout; let Tiptap insert
-          // a regular space instead. Heading sizes are restricted to
-          // h1/h2/h3 — anything deeper makes the doc look noisy.
+          // Heading sizes are restricted to h1/h2/h3 — anything deeper
+          // makes the doc look noisy.
           heading: { levels: [1, 2, 3] },
         }),
+        ContractVariable,
       ],
-      // biome-ignore lint/suspicious/noExplicitAny: Tiptap accepts JSONContent or HTML; body_json is JSONB at the DB layer.
-      content: (initialContent as any) ?? '<p></p>',
+      content: initialContent,
       editable: !readOnly,
       editorProps: {
         attributes: {
-          class:
-            'prose prose-sm max-w-none focus:outline-none min-h-[260mm] font-serif text-[14px] leading-relaxed',
+          // Tailwind `prose` plugin is installed but not registered in the
+          // global config. Style headings + lists directly via attribute
+          // selectors so the editor renders Word-like output without
+          // toggling a global plugin (and risking spillover styling on
+          // other long-form content).
+          class: cn(
+            'focus:outline-none min-h-[260mm] font-serif text-[14px] leading-relaxed',
+            '[&_h1]:text-2xl [&_h1]:font-bold [&_h1]:mt-6 [&_h1]:mb-3 [&_h1]:first:mt-0',
+            '[&_h2]:text-lg [&_h2]:font-semibold [&_h2]:mt-5 [&_h2]:mb-2',
+            '[&_h3]:text-base [&_h3]:font-semibold [&_h3]:mt-4 [&_h3]:mb-2',
+            '[&_p]:my-2',
+            '[&_ul]:list-disc [&_ul]:pl-6 [&_ul]:my-2',
+            '[&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:my-2',
+            '[&_strong]:font-semibold'
+          ),
         },
       },
     },
@@ -125,6 +151,34 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
   // ── Toolbar wiring ────────────────────────────────────────────────────
   const toolbarDisabled = !editor || readOnly;
 
+  return (
+    <DocumentVariablesProvider contract={contract}>
+      <DocumentEditorChrome
+        contract={contract}
+        editor={editor}
+        readOnly={readOnly}
+        saveState={saveState}
+        toolbarDisabled={toolbarDisabled}
+      />
+    </DocumentVariablesProvider>
+  );
+}
+
+interface ChromeProps {
+  contract: Contract;
+  editor: ReturnType<typeof useEditor>;
+  readOnly: boolean;
+  saveState: 'idle' | 'saving' | 'saved' | 'error';
+  toolbarDisabled: boolean;
+}
+
+function DocumentEditorChrome({
+  contract,
+  editor,
+  readOnly,
+  saveState,
+  toolbarDisabled,
+}: ChromeProps) {
   return (
     <div className="rounded-xl border border-border bg-card p-5">
       <div className="flex items-center justify-between mb-4 h-8 gap-2">
