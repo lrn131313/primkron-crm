@@ -195,13 +195,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       });
     }
     const message = error instanceof Error ? error.message : 'Eroare necunoscută';
-    console.error('[submit-to-docuseal] Error:', message);
+    const stack = error instanceof Error ? error.stack : undefined;
+    console.error('[submit-to-docuseal] Error:', message, stack);
     return res.status(500).json({
       error:
         message.startsWith('Eroare') || message.startsWith('Nu ')
           ? message
-          : 'Trimiterea la semnare a eșuat.',
+          : `Trimiterea la semnare a eșuat: ${message}`,
       code: 'SUBMIT_FAILED',
+      debug: { message, stack: stack?.split('\n').slice(0, 6) },
     });
   }
 }
