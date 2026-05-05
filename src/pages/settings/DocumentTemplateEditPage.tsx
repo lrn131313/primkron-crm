@@ -13,6 +13,7 @@ import {
   Loader2,
   Redo,
   Save,
+  SeparatorHorizontal,
   Sparkles,
   Strikethrough,
   Undo,
@@ -21,6 +22,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { DocumentVariablesProvider } from '@/components/contracts/document-editor/documentVariablesContext';
+import { PageBreak } from '@/components/contracts/document-editor/pageBreakNode';
 import { PLACEHOLDER_TEMPLATE } from '@/components/contracts/document-editor/placeholderTemplate';
 import { ContractVariable } from '@/components/contracts/document-editor/variableNode';
 import { Button } from '@/components/ui/button';
@@ -71,7 +73,11 @@ export default function DocumentTemplateEditPage() {
 
   const editor = useEditor(
     {
-      extensions: [StarterKit.configure({ heading: { levels: [1, 2, 3] } }), ContractVariable],
+      extensions: [
+        StarterKit.configure({ heading: { levels: [1, 2, 3] } }),
+        ContractVariable,
+        PageBreak,
+      ],
       content: initialContent,
       onUpdate: () => setHasChanges(true),
       editorProps: {
@@ -252,6 +258,13 @@ export default function DocumentTemplateEditPage() {
               active={editor?.isActive('orderedList') ?? false}
               disabled={toolbarDisabled}
               onClick={() => editor?.chain().focus().toggleOrderedList().run()}
+            />
+            <Divider />
+            <ToolbarBtn
+              icon={SeparatorHorizontal}
+              label="Pagină nouă"
+              disabled={toolbarDisabled}
+              onClick={() => editor?.chain().focus().insertPageBreak().run()}
             />
             <Divider />
             <ToolbarBtn

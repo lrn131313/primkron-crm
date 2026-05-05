@@ -11,6 +11,7 @@ import {
   ListOrdered,
   Lock,
   Redo,
+  SeparatorHorizontal,
   Strikethrough,
   Undo,
 } from 'lucide-react';
@@ -21,6 +22,7 @@ import type { Contract, ContractStatus } from '@/hooks/useContracts';
 import { cn } from '@/lib/utils';
 import { DocumentActions } from './document-editor/DocumentActions';
 import { DocumentVariablesProvider } from './document-editor/documentVariablesContext';
+import { PageBreak } from './document-editor/pageBreakNode';
 import { PLACEHOLDER_TEMPLATE } from './document-editor/placeholderTemplate';
 import { ContractVariable } from './document-editor/variableNode';
 
@@ -85,6 +87,7 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
           heading: { levels: [1, 2, 3] },
         }),
         ContractVariable,
+        PageBreak,
       ],
       content: initialContent,
       editable: !readOnly,
@@ -254,6 +257,13 @@ function DocumentEditorChrome({
             active={editor?.isActive('orderedList') ?? false}
             disabled={toolbarDisabled}
             onClick={() => editor?.chain().focus().toggleOrderedList().run()}
+          />
+          <Divider />
+          <ToolbarBtn
+            icon={SeparatorHorizontal}
+            label="Pagină nouă"
+            disabled={toolbarDisabled}
+            onClick={() => editor?.chain().focus().insertPageBreak().run()}
           />
           <Divider />
           <ToolbarBtn

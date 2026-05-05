@@ -49,6 +49,17 @@ th { background: #f3f4f6; font-weight: 700; }
 .page-break { page-break-before: always; }
 .no-break { page-break-inside: avoid; }
 
+/* D-U6 Slice 7 — Tiptap pageBreak node serialised as
+   <div data-page-break="true" class="document-page-break"></div> in body_html.
+   The editor renders dashed dividers with a label; the PDF must drop the
+   visual treatment and force a page break instead. */
+.document-page-break {
+  page-break-after: always;
+  break-after: page;
+  height: 0;
+  visibility: hidden;
+}
+
 .header { text-align: center; margin-bottom: 12pt; }
 .footer { font-size: 8pt; color: #999; text-align: center; margin-top: 20pt; }
 
