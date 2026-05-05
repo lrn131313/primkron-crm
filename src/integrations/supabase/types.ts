@@ -7051,6 +7051,16 @@ export type Database = {
       }
       get_sale_activity_counts: { Args: { p_sale_id: string }; Returns: Json }
       get_sale_delete_impact: { Args: { p_sale_id: string }; Returns: Json }
+      get_signed_contract_revert_impact: { Args: { p_contract_id: string }; Returns: Json }
+      cancel_signed_contract: {
+        Args: {
+          p_contract_id: string
+          p_target_status: string
+          p_reason: string
+          p_choices: Json
+        }
+        Returns: Json
+      }
       get_service_stats: {
         Args: { p_dealership_id: string }
         Returns: {

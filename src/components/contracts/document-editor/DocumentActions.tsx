@@ -32,11 +32,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Label } from '@/components/ui/label';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Textarea } from '@/components/ui/textarea';
 import { useUpdateContract, useUpdateContractBody } from '@/hooks/useContractMutations';
 import type { Contract } from '@/hooks/useContracts';
 import type { Json } from '@/integrations/supabase/types';
+import { CancelContractDialog } from './CancelContractDialog';
 import { useDocumentVariables } from './documentVariablesContext';
 import { freezeChips } from './freezeChips';
 
@@ -75,10 +74,9 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
   const [showGenerateConfirm, setShowGenerateConfirm] = useState(false);
   const [showSignedDialog, setShowSignedDialog] = useState(false);
   const [showCancelDialog, setShowCancelDialog] = useState(false);
+  const [cancelKind, setCancelKind] = useState<'cancelled' | 'reziliat'>('cancelled');
 
   const [signedDate, setSignedDate] = useState<string>(todayISO());
-  const [cancelKind, setCancelKind] = useState<'cancelled' | 'reziliat'>('cancelled');
-  const [cancelReason, setCancelReason] = useState('');
 
   const busy = updateContract.isPending || updateBody.isPending;
 
@@ -161,26 +159,10 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
     }
   }
 
-  async function handleCancel() {
-    if (!cancelReason.trim()) {
-      toast.error('Motivul este obligatoriu');
-      return;
-    }
-    const tag = cancelKind === 'cancelled' ? 'Anulat' : 'Reziliat';
-    const stamp = `[${tag} ${todayISO()}]: ${cancelReason.trim()}`;
-    const newNotes = contract.notes ? `${contract.notes}\n\n${stamp}` : stamp;
-    try {
-      await updateContract.mutateAsync({
-        id: contract.id,
-        status: cancelKind,
-        notes: newNotes,
-      });
-      setShowCancelDialog(false);
-      setCancelReason('');
-    } catch {
-      // mutation toasts on its own
-    }
-  }
+  // Slice 4e: cancel/reziliat handled by <CancelContractDialog> with
+  // explicit impact preview + opt-in cascade via the `cancel_signed_-
+  // contract` RPC. The previous inline AnulareDialog + silent auto-
+  // cascade is gone.
 
   // ── Status-driven button selection ──────────────────────────────────
 
@@ -263,7 +245,6 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
               <DropdownMenuItem
                 onClick={() => {
                   setCancelKind('cancelled');
-                  setCancelReason('');
                   setShowCancelDialog(true);
                 }}
               >
@@ -273,7 +254,6 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
               <DropdownMenuItem
                 onClick={() => {
                   setCancelKind('reziliat');
-                  setCancelReason('');
                   setShowCancelDialog(true);
                 }}
               >
@@ -343,67 +323,13 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* ── Modal: signed → cancelled / reziliat (reason mandatory) ──── */}
-      <AlertDialog open={showCancelDialog} onOpenChange={setShowCancelDialog}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {cancelKind === 'cancelled' ? 'Anulează contractul' : 'Reziliază contractul'}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              Mașina va redeveni <em>disponibilă</em> și cascadele vor fi reversate. Motivul va fi
-              salvat în notele contractului pentru audit.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <div className="flex flex-col gap-3 py-2">
-            <RadioGroup
-              value={cancelKind}
-              onValueChange={(v) => setCancelKind(v as 'cancelled' | 'reziliat')}
-              className="flex gap-4"
-            >
-              <div className="flex items-center gap-2 text-sm">
-                <RadioGroupItem value="cancelled" id="cancel-kind-cancelled" />
-                <Label htmlFor="cancel-kind-cancelled" className="cursor-pointer font-normal">
-                  Anulare
-                </Label>
-              </div>
-              <div className="flex items-center gap-2 text-sm">
-                <RadioGroupItem value="reziliat" id="cancel-kind-reziliat" />
-                <Label htmlFor="cancel-kind-reziliat" className="cursor-pointer font-normal">
-                  Reziliere
-                </Label>
-              </div>
-            </RadioGroup>
-            <div className="flex flex-col gap-1">
-              <Label className="text-xs uppercase tracking-wide text-muted-foreground">
-                Motiv <span className="text-destructive">*</span>
-              </Label>
-              <Textarea
-                value={cancelReason}
-                onChange={(e) => setCancelReason(e.target.value)}
-                placeholder={
-                  cancelKind === 'cancelled'
-                    ? 'Ex: Clientul a renunțat la achiziție'
-                    : 'Ex: Nerespectarea clauzelor contractuale'
-                }
-                rows={3}
-                className="text-sm"
-              />
-            </div>
-          </div>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={busy}>Înapoi</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={handleCancel}
-              disabled={busy || !cancelReason.trim()}
-            >
-              {busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
-              {cancelKind === 'cancelled' ? 'Anulează contractul' : 'Reziliază contractul'}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {/* ── signed → cancelled / reziliat: impact preview + opt-in cascade ── */}
+      <CancelContractDialog
+        contractId={showCancelDialog ? contract.id : null}
+        defaultKind={cancelKind}
+        open={showCancelDialog}
+        onOpenChange={setShowCancelDialog}
+      />
     </>
   );
 }

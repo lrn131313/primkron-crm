@@ -1,8 +1,7 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import {
-  type ContractStatus,
   type CreateContractInput,
   getContractStatusInfo,
   getContractTypeInfo,
@@ -449,6 +448,136 @@ export const useUpdateContractBody = () => {
     onError: (error: Error) => {
       // Toast only on failure — saved-state indicator handles success.
       toast.error(error.message || 'Eroare la salvarea documentului');
+    },
+  });
+};
+
+// ──────────────── CANCEL SIGNED — impact preview + opt-in ─────────────────
+//
+// D-U6 Slice 4e — replaces the silent auto-cascade that fired on
+// `signed → cancelled` / `signed → reziliat`. Two server-side RPCs:
+//
+//   * `get_signed_contract_revert_impact` — STABLE, returns what would
+//     change. UI builds the preview from the JSON shape below.
+//   * `cancel_signed_contract` — atomic execution, reads explicit
+//     opt-in choices the agent picked from the preview.
+//
+// The "delete impact preview convention" memory file is the canonical
+// pattern (Sale was the first module). Cancel/reziliat is a state
+// transition, not a hard delete, but the visibility principle is
+// identical — agent sees side-effects, picks granular opt-ins, server
+// is the only place where any cascade actually runs.
+
+export interface SignedContractRevertImpact {
+  contract: {
+    id: string;
+    number: string;
+    document_type: string;
+  };
+  car: {
+    id: string;
+    label: string;
+    current_status: string;
+    proposed_status: string;
+  } | null;
+  pipeline_deal: {
+    id: string;
+    current_stage: string;
+    proposed_stage: string;
+  } | null;
+  auto_sale: {
+    id: string;
+    current_status: string;
+    has_payments: boolean;
+    has_etransport: boolean;
+    options: Array<'pierdut' | 'delete' | 'keep'>;
+  } | null;
+  customer: {
+    id: string;
+    label: string;
+    current_lead_status: string;
+    proposed_lead_status: string;
+    blocked_by_other_signed: boolean;
+    other_signed_count: number;
+  } | null;
+}
+
+export const useSignedContractRevertImpact = (contractId: string | null) => {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ['signed-contract-revert-impact', contractId, profile?.dealership_id],
+    enabled: !!contractId && !!profile?.dealership_id,
+    // Counts are cheap and the agent is about to mutate — no point caching.
+    staleTime: 0,
+    gcTime: 0,
+    queryFn: async (): Promise<SignedContractRevertImpact> => {
+      if (!contractId) throw new Error('contractId required');
+      const { data, error } = await supabase.rpc('get_signed_contract_revert_impact', {
+        p_contract_id: contractId,
+      });
+      if (error) throw error;
+      return data as unknown as SignedContractRevertImpact;
+    },
+  });
+};
+
+export interface CancelSignedContractInput {
+  id: string;
+  target_status: 'cancelled' | 'reziliat';
+  reason: string;
+  choices: {
+    revert_car: boolean;
+    revert_pipeline: boolean;
+    sale_action: 'pierdut' | 'delete' | 'keep' | null;
+    revert_customer: boolean;
+  };
+}
+
+export const useCancelSignedContract = () => {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async (input: CancelSignedContractInput) => {
+      if (!profile?.dealership_id) throw new Error('Nu ești autentificat');
+      const { data, error } = await supabase.rpc('cancel_signed_contract', {
+        p_contract_id: input.id,
+        p_target_status: input.target_status,
+        p_reason: input.reason,
+        p_choices: input.choices as unknown as Json,
+      });
+      if (error) throw error;
+      return data as unknown as { contract_id: string; new_status: string; warnings: string[] };
+    },
+    onSuccess: (data, variables) => {
+      // Cache invalidation — same surfaces as useUpdateContract's signed
+      // path (cars, pipeline, customers, sales, reports, calendar).
+      queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
+      queryClient.invalidateQueries({ queryKey: queryKeys.contract(variables.id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.contractSnapshot(variables.id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cars });
+      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
+      queryClient.invalidateQueries({ queryKey: queryKeys.customers });
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
+      queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
+      queryClient.invalidateQueries({ queryKey: queryKeys.reportContracts() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.reportCars() });
+      // Sales: when sale_action !== 'keep' we touched the sale row.
+      if (variables.choices.sale_action && variables.choices.sale_action !== 'keep') {
+        queryClient.invalidateQueries({ queryKey: ['sales'] });
+      }
+      queryClient.invalidateQueries({ queryKey: queryKeys.documentActivityLog(variables.id) });
+
+      const label = variables.target_status === 'cancelled' ? 'anulat' : 'reziliat';
+      toast.success(`Contract ${label}`);
+
+      // Surface server-side warnings (e.g. "vânzarea a fost păstrată") so
+      // the agent isn't surprised when the pipeline didn't move.
+      data.warnings?.forEach((w) => toast.warning(w));
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || 'Eroare la anularea contractului');
     },
   });
 };
