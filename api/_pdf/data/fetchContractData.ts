@@ -128,24 +128,38 @@ export async function fetchContractData(
 
   if (!contract.car) throw new Error('Datele mașinii lipsesc din contract.');
 
-  const { data: ds, error: dsError } = await supabase
-    .from('dealership_settings')
-    .select(
-      'company_name, cui, reg_commerce, address, city, county, postal_code, phone, email, iban, bank_name, bank_branch, logo_url, signature_url'
-    )
-    .eq('dealership_id', dealershipId)
-    .single();
+  // `dealerships` holds company identity (name, CUI, address, banking).
+  // `dealership_settings` holds tenant-scoped uploads (logo, signature).
+  // The PDF needs both — fetch in parallel and merge.
+  const [dealerRes, settingsRes] = await Promise.all([
+    supabase
+      .from('dealerships')
+      .select(
+        'company_name, cui, reg_commerce, address, city, county, postal_code, phone, email, iban, bank_name, bank_branch'
+      )
+      .eq('id', dealershipId)
+      .single(),
+    supabase
+      .from('dealership_settings')
+      .select('logo_url, signature_url')
+      .eq('dealership_id', dealershipId)
+      .single(),
+  ]);
 
-  if (dsError) throw new Error('Eroare la încărcarea setărilor dealership-ului.');
-  if (!ds) throw new Error('Setările dealership-ului nu au fost găsite.');
+  if (dealerRes.error) throw new Error('Eroare la încărcarea datelor dealership-ului.');
+  if (!dealerRes.data) throw new Error('Datele dealership-ului nu au fost găsite.');
+  if (settingsRes.error) throw new Error('Eroare la încărcarea setărilor dealership-ului.');
+
+  const dealer = dealerRes.data;
+  const settings = settingsRes.data;
 
   const [logoBase64, signatureBase64] = await Promise.all([
-    ds.logo_url ? urlToBase64(ds.logo_url) : null,
-    ds.signature_url ? urlToBase64(ds.signature_url) : null,
+    settings?.logo_url ? urlToBase64(settings.logo_url) : null,
+    settings?.signature_url ? urlToBase64(settings.signature_url) : null,
   ]);
 
   return {
-    dealership: { ...ds, logo_base64: logoBase64, signature_base64: signatureBase64 },
+    dealership: { ...dealer, logo_base64: logoBase64, signature_base64: signatureBase64 },
     customer: contract.customer,
     car: contract.car,
     contract: {
