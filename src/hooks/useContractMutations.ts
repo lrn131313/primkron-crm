@@ -35,6 +35,20 @@ export const useCreateContract = () => {
         throw new Error('Mașina este obligatorie pentru acest tip de document');
       }
 
+      // Slice 6: if the dealership has a custom template for this
+      // document_type, copy its body_json/body_html onto the new
+      // contract row. The Tiptap editor will mount with the dealer's
+      // template instead of the built-in `PLACEHOLDER_TEMPLATE`. If
+      // there's no custom template, body_json stays NULL and the
+      // editor falls back to PLACEHOLDER_TEMPLATE on first mount.
+      const { data: templateRow } = await supabase
+        .from('dealership_document_templates')
+        .select('body_json, body_html')
+        .eq('dealership_id', profile.dealership_id)
+        .eq('document_type', input.document_type)
+        .eq('is_active', true)
+        .maybeSingle();
+
       // `contract_number` is populated atomically by the
       // `generate_contract_number` BEFORE INSERT trigger (migration
       // 20260310100000) — race-safe via `pg_advisory_xact_lock`. The
@@ -72,6 +86,8 @@ export const useCreateContract = () => {
           assigned_agent_id: input.assigned_agent_id ?? null,
           contract_data: (input.contract_data as Json | undefined) ?? null,
           status: input.status ?? 'draft',
+          body_json: templateRow?.body_json ?? null,
+          body_html: templateRow?.body_html ?? null,
         })
         .select()
         .single();

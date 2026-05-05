@@ -28,7 +28,10 @@ export function VariableChip(props: ReactNodeViewProps) {
   };
   const variables = useDocumentVariables();
   const resolved = frozenText != null ? frozenText : variables.resolve(sourceTable, sourceField);
-  const display = resolved ?? '—';
+  // Slice 6: when neither a frozen value nor a live resolution is
+  // available (template editing surface), fall back to a `[Label]`
+  // placeholder so the SaaS owner can see what the chip represents.
+  const display = resolved ?? (label ? `[${label}]` : '—');
   const title =
     frozenText != null
       ? `${label} (${sourceTable}.${sourceField}) — fixat la generare`

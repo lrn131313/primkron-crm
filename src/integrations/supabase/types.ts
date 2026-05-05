@@ -2819,6 +2819,48 @@ export type Database = {
           },
         ]
       }
+      dealership_document_templates: {
+        Row: {
+          id: string
+          dealership_id: string
+          document_type: string
+          body_json: Json | null
+          body_html: string | null
+          version: number
+          is_active: boolean
+          created_at: string
+          updated_at: string
+          created_by: string | null
+          updated_by: string | null
+        }
+        Insert: {
+          id?: string
+          dealership_id: string
+          document_type: string
+          body_json?: Json | null
+          body_html?: string | null
+          version?: number
+          is_active?: boolean
+          created_at?: string
+          updated_at?: string
+          created_by?: string | null
+          updated_by?: string | null
+        }
+        Update: {
+          id?: string
+          dealership_id?: string
+          document_type?: string
+          body_json?: Json | null
+          body_html?: string | null
+          version?: number
+          is_active?: boolean
+          created_at?: string
+          updated_at?: string
+          created_by?: string | null
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       dealerships: {
         Row: {
           address: string | null

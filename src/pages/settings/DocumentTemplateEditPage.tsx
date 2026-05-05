@@ -1,0 +1,337 @@
+import { EditorContent, type JSONContent, useEditor } from '@tiptap/react';
+import StarterKit from '@tiptap/starter-kit';
+import {
+  ArrowLeft,
+  Bold,
+  FileText,
+  Heading1,
+  Heading2,
+  Heading3,
+  Italic,
+  List,
+  ListOrdered,
+  Loader2,
+  Redo,
+  Save,
+  Sparkles,
+  Strikethrough,
+  Undo,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { toast } from 'sonner';
+import { DocumentVariablesProvider } from '@/components/contracts/document-editor/documentVariablesContext';
+import { PLACEHOLDER_TEMPLATE } from '@/components/contracts/document-editor/placeholderTemplate';
+import { ContractVariable } from '@/components/contracts/document-editor/variableNode';
+import { Button } from '@/components/ui/button';
+import { ErrorCard } from '@/components/ui/error-card';
+import {
+  CONTRACT_TYPES,
+  type Contract,
+  type ContractType,
+  getContractTypeInfo,
+} from '@/hooks/useContracts';
+import { useDocumentTemplate, useUpsertDocumentTemplate } from '@/hooks/useDocumentTemplates';
+import { cn } from '@/lib/utils';
+
+/**
+ * D-U6 Slice 6 — Per-dealership template editor.
+ *
+ * Mounts the same Tiptap editor (with the `contractVariable` chip
+ * extension) that the contract editor uses, but on a
+ * `dealership_document_templates` row instead of a `contracts` row.
+ *
+ * Two key UX differences from the contract editor:
+ *   * No autosave. Templates are edited deliberately; an explicit Save
+ *     button avoids accidental writes while the SaaS-owner is rewriting
+ *     bigger sections.
+ *   * Chips show `[Label]` placeholders (no live data). The
+ *     `DocumentVariablesProvider` is fed an empty resolver so chip
+ *     rendering falls through to the label fallback in `<VariableChip>`.
+ */
+
+const VALID_TYPES = new Set(CONTRACT_TYPES.map((t) => t.value));
+
+export default function DocumentTemplateEditPage() {
+  const { type } = useParams<{ type: string }>();
+  const navigate = useNavigate();
+  const documentType = (
+    type && VALID_TYPES.has(type as ContractType) ? type : null
+  ) as ContractType | null;
+
+  const { data: template, isLoading, error } = useDocumentTemplate(documentType);
+  const upsert = useUpsertDocumentTemplate();
+  const [hasChanges, setHasChanges] = useState(false);
+
+  const initialContent: JSONContent = useMemo(() => {
+    if (template?.body_json) return template.body_json as JSONContent;
+    return PLACEHOLDER_TEMPLATE;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [template?.id, documentType]);
+
+  const editor = useEditor(
+    {
+      extensions: [StarterKit.configure({ heading: { levels: [1, 2, 3] } }), ContractVariable],
+      content: initialContent,
+      onUpdate: () => setHasChanges(true),
+      editorProps: {
+        attributes: {
+          class: cn(
+            'focus:outline-none min-h-[260mm] font-serif text-[14px] leading-relaxed',
+            '[&_h1]:text-2xl [&_h1]:font-bold [&_h1]:mt-6 [&_h1]:mb-3 [&_h1]:first:mt-0',
+            '[&_h2]:text-lg [&_h2]:font-semibold [&_h2]:mt-5 [&_h2]:mb-2',
+            '[&_h3]:text-base [&_h3]:font-semibold [&_h3]:mt-4 [&_h3]:mb-2',
+            '[&_p]:my-2',
+            '[&_ul]:list-disc [&_ul]:pl-6 [&_ul]:my-2',
+            '[&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:my-2',
+            '[&_strong]:font-semibold'
+          ),
+        },
+      },
+    },
+    [template?.id, initialContent]
+  );
+
+  // ── Save handler ────────────────────────────────────────────────────
+  const handleSave = async () => {
+    if (!editor || !documentType) return;
+    try {
+      await upsert.mutateAsync({
+        document_type: documentType,
+        body_json: editor.getJSON(),
+        body_html: editor.getHTML(),
+        expected_version: template?.version,
+      });
+      setHasChanges(false);
+      toast.success('Șablon salvat');
+    } catch {
+      // mutation toasts on its own
+    }
+  };
+
+  if (!documentType) {
+    return (
+      <ErrorCard
+        message="Tipul de document este invalid."
+        onRetry={() => navigate('/setari/documente')}
+      />
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center p-8">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <ErrorCard
+        message="Șablonul nu a putut fi încărcat."
+        onRetry={() => navigate('/setari/documente')}
+      />
+    );
+  }
+
+  const typeInfo = getContractTypeInfo(documentType);
+  const TypeIcon = typeInfo.icon;
+  const toolbarDisabled = !editor;
+
+  return (
+    // Provide a context that yields no live values — chips fall back to
+    // their label placeholders.
+    <DocumentVariablesProvider contract={EMPTY_CONTRACT}>
+      <div className="flex flex-col gap-5">
+        <div className="flex items-center justify-between gap-3 min-h-8">
+          <div className="flex items-center gap-2 min-w-0">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-8"
+              onClick={() => navigate('/setari/documente')}
+            >
+              <ArrowLeft className="h-4 w-4 mr-1.5" />
+              Înapoi
+            </Button>
+            <span className="text-muted-foreground">/</span>
+            <div className="flex items-center gap-2 min-w-0">
+              <TypeIcon className="h-4 w-4 text-primary shrink-0" />
+              <h1 className="text-base font-semibold truncate">Șablon: {typeInfo.label}</h1>
+              {template ? (
+                <span className="text-xs text-muted-foreground">v{template.version}</span>
+              ) : (
+                <span className="text-xs text-muted-foreground">(default — needitat)</span>
+              )}
+            </div>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            className="h-8"
+            onClick={handleSave}
+            disabled={toolbarDisabled || upsert.isPending || !hasChanges}
+          >
+            {upsert.isPending ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <Save className="h-4 w-4 mr-2" />
+            )}
+            Salvează
+          </Button>
+        </div>
+
+        <div className="rounded-xl border border-border bg-card p-5">
+          <div className="flex items-center justify-between mb-4 h-8">
+            <h3 className="text-sm font-semibold flex items-center gap-2">
+              <FileText className="h-4 w-4 text-primary" />
+              Conținut șablon
+            </h3>
+            {hasChanges && (
+              <span className="text-xs text-muted-foreground">Modificări nesalvate</span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1 flex-wrap mb-3 px-2 py-1.5 rounded-md border border-border bg-muted/30">
+            <ToolbarBtn
+              icon={Bold}
+              label="Bold"
+              active={editor?.isActive('bold') ?? false}
+              disabled={toolbarDisabled}
+              onClick={() => editor?.chain().focus().toggleBold().run()}
+            />
+            <ToolbarBtn
+              icon={Italic}
+              label="Italic"
+              active={editor?.isActive('italic') ?? false}
+              disabled={toolbarDisabled}
+              onClick={() => editor?.chain().focus().toggleItalic().run()}
+            />
+            <ToolbarBtn
+              icon={Strikethrough}
+              label="Tăiat"
+              active={editor?.isActive('strike') ?? false}
+              disabled={toolbarDisabled}
+              onClick={() => editor?.chain().focus().toggleStrike().run()}
+            />
+            <Divider />
+            <ToolbarBtn
+              icon={Heading1}
+              label="Titlu mare"
+              active={editor?.isActive('heading', { level: 1 }) ?? false}
+              disabled={toolbarDisabled}
+              onClick={() => editor?.chain().focus().toggleHeading({ level: 1 }).run()}
+            />
+            <ToolbarBtn
+              icon={Heading2}
+              label="Titlu mediu"
+              active={editor?.isActive('heading', { level: 2 }) ?? false}
+              disabled={toolbarDisabled}
+              onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}
+            />
+            <ToolbarBtn
+              icon={Heading3}
+              label="Titlu mic"
+              active={editor?.isActive('heading', { level: 3 }) ?? false}
+              disabled={toolbarDisabled}
+              onClick={() => editor?.chain().focus().toggleHeading({ level: 3 }).run()}
+            />
+            <Divider />
+            <ToolbarBtn
+              icon={List}
+              label="Listă"
+              active={editor?.isActive('bulletList') ?? false}
+              disabled={toolbarDisabled}
+              onClick={() => editor?.chain().focus().toggleBulletList().run()}
+            />
+            <ToolbarBtn
+              icon={ListOrdered}
+              label="Listă numerotată"
+              active={editor?.isActive('orderedList') ?? false}
+              disabled={toolbarDisabled}
+              onClick={() => editor?.chain().focus().toggleOrderedList().run()}
+            />
+            <Divider />
+            <ToolbarBtn
+              icon={Undo}
+              label="Anulează"
+              disabled={toolbarDisabled || !editor?.can().undo()}
+              onClick={() => editor?.chain().focus().undo().run()}
+            />
+            <ToolbarBtn
+              icon={Redo}
+              label="Refă"
+              disabled={toolbarDisabled || !editor?.can().redo()}
+              onClick={() => editor?.chain().focus().redo().run()}
+            />
+          </div>
+
+          <div className="bg-muted/30 rounded-md p-4">
+            <div className="relative mx-auto bg-white text-foreground shadow-sm rounded-sm min-h-[297mm] w-full max-w-[210mm] p-[20mm]">
+              <EditorContent editor={editor} />
+            </div>
+          </div>
+
+          <div className="mt-4 p-3 rounded-md border border-primary/20 bg-primary/5 text-sm flex items-start gap-2">
+            <Sparkles className="h-4 w-4 mt-0.5 text-primary shrink-0" />
+            <span className="text-muted-foreground">
+              Chip-urile galbene (cu paranteze drepte ca <code>[Nume client]</code>) sunt câmpuri
+              dinamice — la generarea unui contract real ele se completează automat cu datele
+              clientului, mașinii și vânzării. Restul textului poți să-l editezi liber.
+            </span>
+          </div>
+        </div>
+      </div>
+    </DocumentVariablesProvider>
+  );
+}
+
+// ── Internal primitives ──────────────────────────────────────────────
+
+interface ToolbarBtnProps {
+  icon: typeof Bold;
+  label: string;
+  active?: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+}
+
+function ToolbarBtn({ icon: Icon, label, active, disabled, onClick }: ToolbarBtnProps) {
+  return (
+    <Button
+      type="button"
+      variant={active ? 'secondary' : 'ghost'}
+      size="icon"
+      className="h-7 w-7"
+      title={label}
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <Icon className="h-3.5 w-3.5" />
+    </Button>
+  );
+}
+
+function Divider() {
+  return <div className="h-5 w-px bg-border mx-1" aria-hidden="true" />;
+}
+
+// Empty Contract shell for the variables provider — chips fall back to
+// their label placeholder when the resolver returns null for every
+// binding (which it does because every field is null/undefined).
+const EMPTY_CONTRACT = {
+  id: '',
+  contract_number: '',
+  document_type: 'cvcs',
+  status: 'draft',
+  customer_id: null,
+  car_id: null,
+  customer: null,
+  car: null,
+  sale_price: null,
+  signed_date: null,
+  created_at: null,
+} as unknown as Contract;

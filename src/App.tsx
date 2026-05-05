@@ -52,6 +52,7 @@ const SecuritySection = lazy(() => import('./pages/settings/sections/SecuritySec
 const CompanySection = lazy(() => import('./pages/settings/sections/CompanySection'));
 const TeamSection = lazy(() => import('./pages/settings/sections/TeamSection'));
 const DocumentsSection = lazy(() => import('./pages/settings/sections/DocumentsSection'));
+const DocumentTemplateEditPage = lazy(() => import('./pages/settings/DocumentTemplateEditPage'));
 const IntegrationsSection = lazy(() => import('./pages/settings/sections/IntegrationsSection'));
 const AutomationsSection = lazy(() => import('./pages/settings/sections/AutomationsSection'));
 const PlanSection = lazy(() => import('./pages/settings/sections/PlanSection'));
@@ -291,6 +292,10 @@ const App = () => (
                           <Route path="firma" element={<CompanySection />} />
                           <Route path="echipa" element={<TeamSection />} />
                           <Route path="documente" element={<DocumentsSection />} />
+                          <Route
+                            path="documente/sablon/:type"
+                            element={<DocumentTemplateEditPage />}
+                          />
                           <Route path="integrari" element={<IntegrationsSection />} />
                           <Route path="automatizari" element={<AutomationsSection />} />
                           <Route path="plan" element={<PlanSection />} />
