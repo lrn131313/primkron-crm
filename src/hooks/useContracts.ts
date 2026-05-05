@@ -54,6 +54,13 @@ export interface Contract {
   body_json: Record<string, unknown> | null;
   body_html: string | null;
   version: number;
+  // D-U6 Slice 8b — DocuSeal e-signature integration.
+  docuseal_template_id: string | null;
+  docuseal_submission_id: string | null;
+  docuseal_status: string | null;
+  docuseal_sent_at: string | null;
+  docuseal_completed_at: string | null;
+  signed_pdf_path: string | null;
   created_at: string;
   updated_at: string;
   created_by: string | null;

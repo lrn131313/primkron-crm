@@ -4,10 +4,13 @@ import {
   Ban,
   CheckCircle2,
   ChevronDown,
+  Copy,
+  ExternalLink,
   FileSignature,
   Loader2,
   Mail,
   MessageCircle,
+  PenLine,
   Send,
   XCircle,
 } from 'lucide-react';
@@ -34,6 +37,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { useUpdateContract, useUpdateContractBody } from '@/hooks/useContractMutations';
 import type { Contract } from '@/hooks/useContracts';
+import { useSendToDocuSeal } from '@/hooks/useDocuSeal';
 import type { Json } from '@/integrations/supabase/types';
 import { CancelContractDialog } from './CancelContractDialog';
 import { useDocumentVariables } from './documentVariablesContext';
@@ -69,6 +73,7 @@ interface DocumentActionsProps {
 export function DocumentActions({ contract, editor }: DocumentActionsProps) {
   const updateContract = useUpdateContract();
   const updateBody = useUpdateContractBody();
+  const sendToDocuSeal = useSendToDocuSeal();
   const variables = useDocumentVariables();
 
   const [showGenerateConfirm, setShowGenerateConfirm] = useState(false);
@@ -78,7 +83,7 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
 
   const [signedDate, setSignedDate] = useState<string>(todayISO());
 
-  const busy = updateContract.isPending || updateBody.isPending;
+  const busy = updateContract.isPending || updateBody.isPending || sendToDocuSeal.isPending;
 
   // ── Action handlers ─────────────────────────────────────────────────
 
@@ -103,6 +108,38 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
       setShowGenerateConfirm(false);
     } catch {
       // mutations toast on their own
+    }
+  }
+
+  async function handleSendDocuSeal() {
+    const customer = contract.customer;
+    if (!customer?.email) {
+      toast.error('Clientul nu are email — adaugă unul înainte de trimitere.');
+      return;
+    }
+    const fullName =
+      [customer.first_name, customer.last_name].filter(Boolean).join(' ').trim() || customer.email;
+    try {
+      const result = await sendToDocuSeal.mutateAsync({
+        contract_id: contract.id,
+        signer: {
+          name: fullName,
+          email: customer.email,
+          phone: customer.phone ?? undefined,
+        },
+      });
+      if (result.sign_url) {
+        // Surface the link via toast action — dealer can copy & share
+        // out-of-band (DocuSeal already sent the email).
+        toast.success('Trimis la semnare. Email-ul a plecat către client.', {
+          action: {
+            label: 'Copiază link',
+            onClick: () => navigator.clipboard.writeText(result.sign_url ?? ''),
+          },
+        });
+      }
+    } catch {
+      // mutation toasts on its own
     }
   }
 
@@ -188,18 +225,31 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button type="button" size="sm" className="h-8" disabled={busy}>
-                <Send className="h-3.5 w-3.5 mr-1.5" />
+                {sendToDocuSeal.isPending ? (
+                  <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                ) : (
+                  <Send className="h-3.5 w-3.5 mr-1.5" />
+                )}
                 Trimite
                 <ChevronDown className="h-3.5 w-3.5 ml-1" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={handleSendDocuSeal} disabled={!contract.customer?.email}>
+                <PenLine className="h-4 w-4 mr-2 text-primary" />
+                <span className="flex flex-col">
+                  <span>Trimite la semnare electronică</span>
+                  <span className="text-xs text-muted-foreground">
+                    Client primește email cu link de semnat
+                  </span>
+                </span>
+              </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => handleSend('email')}
                 disabled={!contract.customer?.email}
               >
                 <Mail className="h-4 w-4 mr-2" />
-                Email
+                Email simplu (fără semnătură)
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => handleSend('whatsapp')}
@@ -217,19 +267,24 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
         )}
 
         {status === 'trimis' && (
-          <Button
-            type="button"
-            size="sm"
-            className="h-8"
-            disabled={busy}
-            onClick={() => {
-              setSignedDate(todayISO());
-              setShowSignedDialog(true);
-            }}
-          >
-            <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />
-            Marchează semnat
-          </Button>
+          <>
+            {contract.docuseal_submission_id && (
+              <DocuSealLinkButton submissionId={contract.docuseal_submission_id} />
+            )}
+            <Button
+              type="button"
+              size="sm"
+              className="h-8"
+              disabled={busy}
+              onClick={() => {
+                setSignedDate(todayISO());
+                setShowSignedDialog(true);
+              }}
+            >
+              <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />
+              Marchează semnat
+            </Button>
+          </>
         )}
 
         {status === 'signed' && (
@@ -331,5 +386,41 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
         onOpenChange={setShowCancelDialog}
       />
     </>
+  );
+}
+
+/**
+ * D-U6 Slice 8b.2 — small helper button shown next to "Marchează semnat"
+ * once a contract has been pushed to DocuSeal. Lets the dealer reopen the
+ * signing link in a new tab (in case the customer asks for it again) or
+ * copy it to share via another channel.
+ */
+function DocuSealLinkButton({ submissionId }: { submissionId: string }) {
+  const url = `https://semneaza.primkron.ro/s/${submissionId}`;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" size="sm" variant="outline" className="h-8">
+          <PenLine className="h-3.5 w-3.5 mr-1.5" />
+          Link semnare
+          <ChevronDown className="h-3.5 w-3.5 ml-1" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onClick={() => window.open(url, '_blank', 'noopener,noreferrer')}>
+          <ExternalLink className="h-4 w-4 mr-2" />
+          Deschide link semnare
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={() => {
+            navigator.clipboard.writeText(url);
+            toast.success('Link copiat');
+          }}
+        >
+          <Copy className="h-4 w-4 mr-2" />
+          Copiază link
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

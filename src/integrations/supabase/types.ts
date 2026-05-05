@@ -1930,6 +1930,11 @@ export type Database = {
           delivery_term_days: number | null
           digital_signature_status: string | null
           discount: number | null
+          docuseal_completed_at: string | null
+          docuseal_sent_at: string | null
+          docuseal_status: string | null
+          docuseal_submission_id: string | null
+          docuseal_template_id: string | null
           document_number: string | null
           document_type: string
           docx_url: string | null
@@ -1942,6 +1947,7 @@ export type Database = {
           pdf_url: string | null
           sale_price: number
           signed_date: string | null
+          signed_pdf_path: string | null
           status: string | null
           test_drive_checklist: Json | null
           test_drive_date: string | null
@@ -1974,6 +1980,11 @@ export type Database = {
           delivery_term_days?: number | null
           digital_signature_status?: string | null
           discount?: number | null
+          docuseal_completed_at?: string | null
+          docuseal_sent_at?: string | null
+          docuseal_status?: string | null
+          docuseal_submission_id?: string | null
+          docuseal_template_id?: string | null
           document_number?: string | null
           document_type?: string
           docx_url?: string | null
@@ -1986,6 +1997,7 @@ export type Database = {
           pdf_url?: string | null
           sale_price: number
           signed_date?: string | null
+          signed_pdf_path?: string | null
           status?: string | null
           test_drive_checklist?: Json | null
           test_drive_date?: string | null
@@ -2018,6 +2030,11 @@ export type Database = {
           delivery_term_days?: number | null
           digital_signature_status?: string | null
           discount?: number | null
+          docuseal_completed_at?: string | null
+          docuseal_sent_at?: string | null
+          docuseal_status?: string | null
+          docuseal_submission_id?: string | null
+          docuseal_template_id?: string | null
           document_number?: string | null
           document_type?: string
           docx_url?: string | null
@@ -2030,6 +2047,7 @@ export type Database = {
           pdf_url?: string | null
           sale_price?: number
           signed_date?: string | null
+          signed_pdf_path?: string | null
           status?: string | null
           test_drive_checklist?: Json | null
           test_drive_date?: string | null
