@@ -2861,6 +2861,63 @@ export type Database = {
         }
         Relationships: []
       }
+      dealership_template_uploads: {
+        Row: {
+          id: string
+          dealership_id: string
+          document_type: string
+          original_filename: string
+          storage_path: string
+          mime_type: string
+          file_size: number
+          status: string
+          notes: string | null
+          uploaded_by: string | null
+          uploaded_at: string
+          processed_by: string | null
+          processed_at: string | null
+          resulting_template_id: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          dealership_id: string
+          document_type: string
+          original_filename: string
+          storage_path: string
+          mime_type: string
+          file_size: number
+          status?: string
+          notes?: string | null
+          uploaded_by?: string | null
+          uploaded_at?: string
+          processed_by?: string | null
+          processed_at?: string | null
+          resulting_template_id?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          dealership_id?: string
+          document_type?: string
+          original_filename?: string
+          storage_path?: string
+          mime_type?: string
+          file_size?: number
+          status?: string
+          notes?: string | null
+          uploaded_by?: string | null
+          uploaded_at?: string
+          processed_by?: string | null
+          processed_at?: string | null
+          resulting_template_id?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       dealerships: {
         Row: {
           address: string | null
@@ -7109,6 +7166,18 @@ export type Database = {
       }
       apply_contract_sync: {
         Args: { p_sale_id: string; p_field_changes: Json; p_contract_ids: string[] }
+        Returns: Json
+      }
+      claim_template_upload: {
+        Args: { p_id: string }
+        Returns: Json
+      }
+      mark_template_upload_processed: {
+        Args: { p_id: string; p_template_id?: string | null; p_notes?: string | null }
+        Returns: Json
+      }
+      reject_template_upload: {
+        Args: { p_id: string; p_notes: string }
         Returns: Json
       }
       get_service_stats: {

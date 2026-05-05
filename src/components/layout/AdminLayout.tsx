@@ -2,6 +2,7 @@ import {
   BarChart3,
   Building2,
   Cog,
+  FileText,
   LayoutDashboard,
   LogOut,
   ScrollText,
@@ -15,6 +16,7 @@ import { cn } from '@/lib/utils';
 const navItems = [
   { title: 'Dashboard', url: '/admin', icon: LayoutDashboard },
   { title: 'Dealeri', url: '/administrare/dealers', icon: Building2 },
+  { title: 'Documente', url: '/administrare/documente', icon: FileText },
   { title: 'Funcționalități', url: '/administrare/features', icon: Settings },
   { title: 'Audit Log', url: '/administrare/audit-log', icon: ScrollText },
   { title: 'Rapoarte', url: '/administrare/reports', icon: BarChart3 },

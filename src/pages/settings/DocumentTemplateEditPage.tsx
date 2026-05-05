@@ -19,7 +19,7 @@ import {
   Undo,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { DocumentVariablesProvider } from '@/components/contracts/document-editor/documentVariablesContext';
 import { PageBreak } from '@/components/contracts/document-editor/pageBreakNode';
@@ -27,6 +27,7 @@ import { PLACEHOLDER_TEMPLATE } from '@/components/contracts/document-editor/pla
 import { ContractVariable } from '@/components/contracts/document-editor/variableNode';
 import { Button } from '@/components/ui/button';
 import { ErrorCard } from '@/components/ui/error-card';
+import { useAuth } from '@/hooks/useAuth';
 import {
   CONTRACT_TYPES,
   type Contract,
@@ -34,6 +35,7 @@ import {
   getContractTypeInfo,
 } from '@/hooks/useContracts';
 import { useDocumentTemplate, useUpsertDocumentTemplate } from '@/hooks/useDocumentTemplates';
+import { useMarkTemplateUploadProcessed } from '@/hooks/useTemplateUploads';
 import { cn } from '@/lib/utils';
 
 /**
@@ -56,14 +58,33 @@ const VALID_TYPES = new Set(CONTRACT_TYPES.map((t) => t.value));
 
 export default function DocumentTemplateEditPage() {
   const { type } = useParams<{ type: string }>();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { role } = useAuth();
   const documentType = (
     type && VALID_TYPES.has(type as ContractType) ? type : null
   ) as ContractType | null;
 
-  const { data: template, isLoading, error } = useDocumentTemplate(documentType);
-  const upsert = useUpsertDocumentTemplate();
+  // D-U6 Slice 6b — saas_admin "act as dealership" via `?dealership=:id`.
+  // For regular users this query param is ignored (the hooks guard on role
+  // anyway, and RLS would block cross-tenant access in any case).
+  const overrideDealershipId =
+    role === 'saas_admin' ? (searchParams.get('dealership') ?? null) : null;
+  const isActingAsDealer = !!overrideDealershipId;
+
+  const {
+    data: template,
+    isLoading,
+    error,
+  } = useDocumentTemplate(documentType, overrideDealershipId);
+  const upsert = useUpsertDocumentTemplate(overrideDealershipId);
+  const markProcessed = useMarkTemplateUploadProcessed();
   const [hasChanges, setHasChanges] = useState(false);
+
+  // When acting-as via the admin intray, the URL also carries `?upload=:id`
+  // so the first save auto-links the resulting template to the upload row
+  // and flips its status to `processed`.
+  const intrayUploadId = isActingAsDealer ? searchParams.get('upload') : null;
 
   const initialContent: JSONContent = useMemo(() => {
     if (template?.body_json) return template.body_json as JSONContent;
@@ -102,7 +123,7 @@ export default function DocumentTemplateEditPage() {
   const handleSave = async () => {
     if (!editor || !documentType) return;
     try {
-      await upsert.mutateAsync({
+      const saved = await upsert.mutateAsync({
         document_type: documentType,
         body_json: editor.getJSON(),
         body_html: editor.getHTML(),
@@ -110,6 +131,16 @@ export default function DocumentTemplateEditPage() {
       });
       setHasChanges(false);
       toast.success('Șablon salvat');
+
+      // saas_admin act-as flow — wire the upload row to this template and
+      // flip it to `processed` so the dealer sees a green status pill.
+      if (intrayUploadId) {
+        try {
+          await markProcessed.mutateAsync({ id: intrayUploadId, templateId: saved.id });
+        } catch {
+          // toasted by mutation
+        }
+      }
     } catch {
       // mutation toasts on its own
     }
@@ -157,7 +188,9 @@ export default function DocumentTemplateEditPage() {
               variant="ghost"
               size="sm"
               className="h-8"
-              onClick={() => navigate('/setari/documente')}
+              onClick={() =>
+                navigate(isActingAsDealer ? '/administrare/documente' : '/setari/documente')
+              }
             >
               <ArrowLeft className="h-4 w-4 mr-1.5" />
               Înapoi
@@ -170,6 +203,11 @@ export default function DocumentTemplateEditPage() {
                 <span className="text-xs text-muted-foreground">v{template.version}</span>
               ) : (
                 <span className="text-xs text-muted-foreground">(default — needitat)</span>
+              )}
+              {isActingAsDealer && (
+                <span className="text-xs px-2 py-0.5 rounded-full border border-amber-300 bg-amber-50 text-amber-900">
+                  Mod admin — editezi în numele dealerului
+                </span>
               )}
             </div>
           </div>

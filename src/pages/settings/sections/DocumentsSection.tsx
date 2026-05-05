@@ -1,6 +1,7 @@
 import { Hash, Sparkles } from 'lucide-react';
 import { DocumentSeriesTab } from '@/components/settings/DocumentSeriesTab';
 import { DocumentTemplatesTab } from '@/components/settings/DocumentTemplatesTab';
+import { DocumentUploadIntrayCard } from '@/components/settings/DocumentUploadIntrayCard';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const DocumentsSection = () => (
@@ -20,6 +21,7 @@ const DocumentsSection = () => (
       className="mt-0 flex flex-col gap-5 data-[state=inactive]:hidden"
     >
       <DocumentTemplatesTab />
+      <DocumentUploadIntrayCard />
     </TabsContent>
     <TabsContent value="series" className="mt-0 flex flex-col gap-5 data-[state=inactive]:hidden">
       <DocumentSeriesTab />

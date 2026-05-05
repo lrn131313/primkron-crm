@@ -1,4 +1,4 @@
-import { CheckCircle2, FileText, Loader2, Pencil, RotateCcw, Sparkles } from 'lucide-react';
+import { CheckCircle2, Loader2, Pencil, RotateCcw, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -158,17 +158,6 @@ export function DocumentTemplatesTab() {
           })}
         </ul>
       )}
-
-      <div className="mt-5 p-3 rounded-md border border-amber-200 bg-amber-50 text-amber-900 text-sm flex items-start gap-2">
-        <FileText className="h-4 w-4 mt-0.5 shrink-0" />
-        <span>
-          Vrei să folosim contractele tale existente ca șablon? Trimite-le pe email la{' '}
-          <a href="mailto:contact@primkron.ro" className="underline font-medium">
-            contact@primkron.ro
-          </a>{' '}
-          și echipa noastră le va transcrie în formatul nostru, cu chip-urile poziționate corect.
-        </span>
-      </div>
 
       {/* Reset confirmation */}
       <AlertDialog open={!!resetTarget} onOpenChange={(o) => !o && setResetTarget(null)}>

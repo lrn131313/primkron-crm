@@ -52,17 +52,30 @@ export const useDocumentTemplates = () => {
   });
 };
 
-export const useDocumentTemplate = (documentType: ContractType | null) => {
-  const { profile } = useAuth();
+export const useDocumentTemplate = (
+  documentType: ContractType | null,
+  /**
+   * D-U6 Slice 6b — saas_admin act-as flow. When non-null and the caller
+   * is saas_admin, the editor reads/writes the target dealership's
+   * template instead of the caller's. Ignored when the user is not
+   * saas_admin (defense-in-depth — RLS blocks cross-tenant reads anyway).
+   */
+  overrideDealershipId?: string | null
+) => {
+  const { profile, role } = useAuth();
+  const effectiveDealershipId =
+    overrideDealershipId && role === 'saas_admin'
+      ? overrideDealershipId
+      : (profile?.dealership_id ?? null);
   return useQuery({
-    queryKey: ['document-template', profile?.dealership_id, documentType],
-    enabled: !!profile?.dealership_id && !!documentType,
+    queryKey: ['document-template', effectiveDealershipId, documentType],
+    enabled: !!effectiveDealershipId && !!documentType,
     queryFn: async (): Promise<DocumentTemplate | null> => {
-      if (!profile?.dealership_id || !documentType) return null;
+      if (!effectiveDealershipId || !documentType) return null;
       const { data, error } = await supabase
         .from('dealership_document_templates')
         .select('*')
-        .eq('dealership_id', profile.dealership_id)
+        .eq('dealership_id', effectiveDealershipId)
         .eq('document_type', documentType)
         .eq('is_active', true)
         .maybeSingle();
@@ -80,14 +93,20 @@ export interface UpsertDocumentTemplateInput {
   expected_version?: number;
 }
 
-export const useUpsertDocumentTemplate = () => {
+export const useUpsertDocumentTemplate = (
+  /** D-U6 Slice 6b — saas_admin act-as override (see `useDocumentTemplate`). */
+  overrideDealershipId?: string | null
+) => {
   const queryClient = useQueryClient();
-  const { profile, user } = useAuth();
+  const { profile, user, role } = useAuth();
 
   return useMutation({
     mutationFn: async (input: UpsertDocumentTemplateInput) => {
-      if (!profile?.dealership_id) throw new Error('Nu ești autentificat');
-      const dealershipId = profile.dealership_id;
+      const dealershipId =
+        overrideDealershipId && role === 'saas_admin'
+          ? overrideDealershipId
+          : profile?.dealership_id;
+      if (!dealershipId) throw new Error('Nu ești autentificat');
 
       // Look for an active template
       const { data: existing, error: fetchErr } = await supabase
@@ -141,8 +160,8 @@ export const useUpsertDocumentTemplate = () => {
       if (error) throw error;
       return data as unknown as DocumentTemplate;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: TEMPLATES_QK(profile?.dealership_id) });
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: TEMPLATES_QK(data.dealership_id) });
       queryClient.invalidateQueries({ queryKey: ['document-template'] });
     },
     onError: (error: Error) => {

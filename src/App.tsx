@@ -22,6 +22,7 @@ const AdminDealers = lazy(() => import('./pages/admin/AdminDealers'));
 const AdminDealerDetail = lazy(() => import('./pages/admin/AdminDealerDetail'));
 const AdminFeatures = lazy(() => import('./pages/admin/AdminFeatures'));
 const AdminAuditLog = lazy(() => import('./pages/admin/AdminAuditLog'));
+const AdminDocumentUploads = lazy(() => import('./pages/admin/AdminDocumentUploads'));
 const AdminReports = lazy(() => import('./pages/admin/AdminReports'));
 const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
 const InviteAcceptPage = lazy(() => import('./pages/auth/InviteAcceptPage'));
@@ -151,6 +152,7 @@ const App = () => (
                         <Route path="/administrare/dealeri/:id" element={<AdminDealerDetail />} />
                         <Route path="/administrare/functionalitati" element={<AdminFeatures />} />
                         <Route path="/administrare/jurnal-audit" element={<AdminAuditLog />} />
+                        <Route path="/administrare/documente" element={<AdminDocumentUploads />} />
                         <Route path="/administrare/rapoarte" element={<AdminReports />} />
                         <Route path="/administrare/setari" element={<AdminSettings />} />
                       </Route>
