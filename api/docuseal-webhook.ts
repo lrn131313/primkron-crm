@@ -1,4 +1,3 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { DocuSealClient } from '../src/lib/docuseal';
 import { getServiceClient } from './pdf/utils/auth';
@@ -20,22 +19,32 @@ import { getServiceClient } from './pdf/utils/auth';
  *                                                    + flip contract.status='signed'
  *   - `submission.expired` / `submission.declined` → status mirrors event
  *
- * No JWT — DocuSeal cannot send one. Authentication is the HMAC sig +
- * the `external_id` we put on the submission (= contract UUID).
+ * No JWT — DocuSeal cannot send one. Authentication is a shared secret
+ * delivered via a custom header (DocuSeal v2.5.2 webhook UI lets the
+ * operator name the header + value). Our DocuSeal config sends
+ * `X-Webhook-Secret: <DOCUSEAL_WEBHOOK_SECRET>`; this receiver compares
+ * it in constant time and rejects on mismatch. The `external_id` UUID
+ * lookup is the second line of defence.
  */
 
 export const config = {
   maxDuration: 30,
   memory: 1024,
-  // Vercel parses JSON bodies by default, but we need the raw body for
-  // HMAC verification. The Vercel runtime exposes both via the bodyParser
-  // off switch.
-  api: { bodyParser: false } as never,
 };
 
 const WEBHOOK_SECRET = process.env.DOCUSEAL_WEBHOOK_SECRET || '';
 const DOCUSEAL_BASE_URL = process.env.DOCUSEAL_BASE_URL || 'https://semneaza.primkron.ro';
 const DOCUSEAL_API_KEY = process.env.DOCUSEAL_API_KEY || '';
+
+/** Constant-time string compare — avoids timing leaks on the secret. */
+function safeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let mismatch = 0;
+  for (let i = 0; i < a.length; i++) {
+    mismatch |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return mismatch === 0;
+}
 
 /**
  * DocuSeal fires two event families:
@@ -86,39 +95,31 @@ function extractSubmissionId(event: DocuSealEvent): number | null {
   return event.data.id ?? event.data.submission_id ?? event.data.submission?.id ?? null;
 }
 
-async function readRawBody(req: VercelRequest): Promise<Buffer> {
-  return new Promise((resolve, reject) => {
-    const chunks: Buffer[] = [];
-    req.on('data', (chunk: Buffer) => chunks.push(chunk));
-    req.on('end', () => resolve(Buffer.concat(chunks)));
-    req.on('error', reject);
-  });
-}
-
-type SigCheckResult = 'verified' | 'no_secret_configured' | 'no_signature_sent' | 'invalid';
-
 /**
- * Three valid outcomes:
- *   * `verified` — secret is set, signature header is present and matches.
- *   * `no_secret_configured` — server-side env var unset; accept all
- *     webhooks (development / DocuSeal versions that don't sign).
- *   * `no_signature_sent` — secret set on our side but DocuSeal didn't
- *     attach a signature header. Accept with a console warning so the
- *     integration keeps working while operator investigates.
- *   * `invalid` — secret + header both present, hash mismatch. Reject.
+ * DocuSeal v2.5.2 lets the operator add a custom header (Key + Value)
+ * on the webhook config. We use `X-Webhook-Secret: <DOCUSEAL_WEBHOOK_SECRET>`.
+ *
+ * Outcomes:
+ *   * `verified` — header present and matches the configured secret.
+ *   * `no_secret_configured` — env var unset; accept all (dev mode).
+ *   * `no_secret_sent` — env set but header missing — accept with warning
+ *     so DocuSeal versions or misconfigurations don't silently break
+ *     the integration; revisit if it ever happens in prod.
+ *   * `invalid` — header present and wrong. Reject.
  */
-function verifySignature(rawBody: Buffer, signatureHeader: string | undefined): SigCheckResult {
+type SecretCheckResult = 'verified' | 'no_secret_configured' | 'no_secret_sent' | 'invalid';
+
+function verifySharedSecret(req: VercelRequest): SecretCheckResult {
   if (!WEBHOOK_SECRET) return 'no_secret_configured';
-  if (!signatureHeader) return 'no_signature_sent';
-  const expected = createHmac('sha256', WEBHOOK_SECRET).update(rawBody).digest('hex');
-  const provided = signatureHeader.replace(/^sha256=/, '');
-  if (expected.length !== provided.length) return 'invalid';
-  try {
-    const ok = timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(provided, 'hex'));
-    return ok ? 'verified' : 'invalid';
-  } catch {
-    return 'invalid';
-  }
+  // Header names are case-insensitive — Node lowercases them on req.headers.
+  const candidates = [
+    req.headers['x-webhook-secret'],
+    req.headers['x-docuseal-secret'],
+    req.headers['webhook-secret'],
+  ];
+  const provided = candidates.find((v): v is string => typeof v === 'string' && v.length > 0);
+  if (!provided) return 'no_secret_sent';
+  return safeEqual(provided, WEBHOOK_SECRET) ? 'verified' : 'invalid';
 }
 
 function eventToContractFields(event: DocuSealEvent): Record<string, unknown> | null {
@@ -189,29 +190,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  let rawBody: Buffer;
-  try {
-    rawBody = await readRawBody(req);
-  } catch {
-    return res.status(400).json({ error: 'Cannot read body' });
+  const secretCheck = verifySharedSecret(req);
+  if (secretCheck === 'invalid') {
+    return res.status(401).json({ error: 'Invalid webhook secret' });
+  }
+  if (secretCheck === 'no_secret_sent') {
+    console.warn('[docuseal-webhook] secret configured but no header — accepting');
   }
 
-  const sigHeader =
-    (req.headers['x-docuseal-signature'] as string | undefined) ||
-    (req.headers['x-signature'] as string | undefined);
-  const sigCheck = verifySignature(rawBody, sigHeader);
-  if (sigCheck === 'invalid') {
-    return res.status(401).json({ error: 'Invalid signature' });
-  }
-  if (sigCheck === 'no_signature_sent') {
-    console.warn('[docuseal-webhook] secret configured but no signature header — accepting');
-  }
-
-  let event: DocuSealEvent;
-  try {
-    event = JSON.parse(rawBody.toString('utf8')) as DocuSealEvent;
-  } catch {
-    return res.status(400).json({ error: 'Invalid JSON' });
+  // Vercel auto-parses application/json bodies into req.body — DocuSeal
+  // sends application/json so we can use it directly.
+  const event = req.body as DocuSealEvent | null;
+  if (!event || typeof event !== 'object' || !('event_type' in event)) {
+    return res.status(400).json({ error: 'Invalid JSON or missing event_type' });
   }
 
   const contractId = extractContractId(event);
