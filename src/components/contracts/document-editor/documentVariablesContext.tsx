@@ -1,5 +1,6 @@
 import { createContext, type ReactNode, useContext, useMemo } from 'react';
 import type { Contract } from '@/hooks/useContracts';
+import { formatContractPriceEUR } from '@/lib/contractFieldFormat';
 import { safeFormatDate } from '@/lib/utils';
 
 /**
@@ -19,15 +20,6 @@ export interface DocumentVariablesAPI {
 }
 
 const DocumentVariablesContext = createContext<DocumentVariablesAPI | null>(null);
-
-const formatPriceEUR = (value: number | null | undefined): string => {
-  if (value == null) return '—';
-  return new Intl.NumberFormat('ro-RO', {
-    style: 'currency',
-    currency: 'EUR',
-    minimumFractionDigits: 0,
-  }).format(value);
-};
 
 function buildResolver(contract: Contract): (table: string, field: string) => string | null {
   return (table, field) => {
@@ -68,7 +60,7 @@ function buildResolver(contract: Contract): (table: string, field: string) => st
 
       // ── sale.* (sale fields live directly on the contract row) ────
       case 'sale.sale_price':
-        return formatPriceEUR(contract.sale_price);
+        return formatContractPriceEUR(contract.sale_price);
 
       // ── contract.* ────────────────────────────────────────────
       case 'contract.contract_number':

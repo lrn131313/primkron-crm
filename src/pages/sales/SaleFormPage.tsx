@@ -1,7 +1,8 @@
 import { Loader2 } from 'lucide-react';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { SaleContractSyncDialog } from '@/components/sales/SaleContractSyncDialog';
 import { SaleFormContent } from '@/components/sales/SaleFormContent';
 import { SaleFormShell } from '@/components/sales/SaleFormShell';
 import { ErrorCard } from '@/components/ui/error-card';
@@ -15,6 +16,35 @@ import { useAuth } from '@/hooks/useAuth';
 import { getSaleTabWithFirstError, type SaleFormTab, useSaleForm } from '@/hooks/useSaleForm';
 import { useCreateSale, useSaleById, useUpdateSaleMutation } from '@/hooks/useSales';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
+import { formatContractPriceEUR } from '@/lib/contractFieldFormat';
+
+/**
+ * D-U6 Slice 5 — Maps a Sale form's dirty fields to chip-binding keys
+ * for the Sale → Contract sync popup.
+ *
+ * Only fields that map cleanly to a chip's `(sourceTable, sourceField)`
+ * binding go in the result. The Tiptap chip resolver
+ * (`documentVariablesContext.tsx`) is the source of truth for which
+ * bindings exist.
+ *
+ * V1 surface: just `sale.sale_price`. As the chip resolver grows
+ * (payment_method, discount_amount, etc.), extend this map.
+ */
+function buildSaleSyncFieldChanges(
+  values: { sale_price?: number | string | null | undefined },
+  saleSnapshot: { sale_price?: number | null } | null
+): Record<string, string> {
+  const changes: Record<string, string> = {};
+  const newPriceRaw = values.sale_price;
+  const oldPriceRaw = saleSnapshot?.sale_price;
+  const newPriceNum =
+    typeof newPriceRaw === 'string' ? Number.parseFloat(newPriceRaw) : (newPriceRaw ?? null);
+  const oldPriceNum = oldPriceRaw == null ? null : Number(oldPriceRaw);
+  if (newPriceNum != null && newPriceNum !== oldPriceNum) {
+    changes['sale.sale_price'] = formatContractPriceEUR(newPriceNum);
+  }
+  return changes;
+}
 
 export default function SaleFormPage() {
   const { id } = useParams<{ id: string }>();
@@ -74,20 +104,50 @@ export default function SaleFormPage() {
     navigate('/vanzari');
   }, [id, isEditMode, navigate]);
 
+  // ── D-U6 Slice 5 — Sale → Contract sync popup state ───────────────────
+  const [syncPopup, setSyncPopup] = useState<{
+    fieldChanges: Record<string, string>;
+    pendingValues: Parameters<typeof formValuesToSalePayload>[0];
+  } | null>(null);
+
+  // Plain save fn — used both by the no-sync fast path AND the dialog's
+  // "Doar salvează" / "Salvează și sincronizează" buttons. Returns the
+  // updated sale row (or null on failure).
+  const persistSale = useCallback(
+    async (values: Parameters<typeof formValuesToSalePayload>[0]) => {
+      const payload = formValuesToSalePayload(values);
+      if (isEditMode && id) {
+        const updated = await updateSale.mutateAsync({ id, ...payload });
+        toast.success('Vânzare actualizată.');
+        return updated;
+      }
+      return await createSale.mutateAsync(payload);
+    },
+    [createSale, id, isEditMode, updateSale]
+  );
+
   const handleSubmit = useCallback(async () => {
     await form.handleSubmit(
       async (values) => {
-        const payload = formValuesToSalePayload(values);
-
-        if (isEditMode && id) {
-          const updated = await updateSale.mutateAsync({ id, ...payload });
-          toast.success('Vânzare actualizată.');
-          navigate(updated?.id ? `/vanzari/${updated.id}` : `/vanzari/${id}`);
+        // CREATE flow — no contracts can exist yet, so no sync popup.
+        if (!isEditMode || !id) {
+          const created = await persistSale(values);
+          navigate(created?.id ? `/vanzari/${created.id}` : '/vanzari');
           return;
         }
 
-        const created = await createSale.mutateAsync(payload);
-        navigate(created?.id ? `/vanzari/${created.id}` : '/vanzari');
+        // EDIT flow — check if any chip-bound field changed. If so, the
+        // SaleContractSyncDialog owns the save flow (so it can run
+        // `applyContractSync` after `updateSale` atomically). If no
+        // chip-bound field changed, save directly.
+        const fieldChanges = buildSaleSyncFieldChanges(values, sale);
+        if (Object.keys(fieldChanges).length > 0) {
+          setSyncPopup({ fieldChanges, pendingValues: values });
+          return;
+        }
+
+        const updated = await persistSale(values);
+        navigate(updated?.id ? `/vanzari/${updated.id}` : `/vanzari/${id}`);
       },
       (errors) => {
         const tabWithError = getSaleTabWithFirstError(errors as Record<string, unknown>);
@@ -96,7 +156,7 @@ export default function SaleFormPage() {
         }
       }
     )();
-  }, [createSale, form, id, isEditMode, navigate, syncTabToUrl, updateSale]);
+  }, [form, id, isEditMode, navigate, persistSale, sale, syncTabToUrl]);
 
   const contextValue = useMemo<SaleFormContextValue>(
     () => ({
@@ -165,12 +225,40 @@ export default function SaleFormPage() {
   }
 
   return (
-    <SaleFormProvider value={contextValue}>
-      <Form {...form}>
-        <SaleFormShell>
-          <SaleFormContent />
-        </SaleFormShell>
-      </Form>
-    </SaleFormProvider>
+    <>
+      <SaleFormProvider value={contextValue}>
+        <Form {...form}>
+          <SaleFormShell>
+            <SaleFormContent />
+          </SaleFormShell>
+        </Form>
+      </SaleFormProvider>
+
+      {syncPopup && id && (
+        <SaleContractSyncDialog
+          open={true}
+          onOpenChange={(o) => {
+            if (!o) setSyncPopup(null);
+          }}
+          saleId={id}
+          fieldChanges={syncPopup.fieldChanges}
+          saveSale={async () => persistSale(syncPopup.pendingValues)}
+          onSuccess={(savedId) => {
+            setSyncPopup(null);
+            navigate(`/vanzari/${savedId}`);
+          }}
+          onNoImpact={async () => {
+            // No contracts had matching frozen chips — proceed with a
+            // plain save and navigate. This branch is a defensive
+            // fallback; usually `buildSaleSyncFieldChanges` already
+            // returned an empty object and we wouldn't have opened the
+            // dialog in the first place.
+            const updated = await persistSale(syncPopup.pendingValues);
+            setSyncPopup(null);
+            navigate(updated?.id ? `/vanzari/${updated.id}` : `/vanzari/${id}`);
+          }}
+        />
+      )}
+    </>
   );
 }

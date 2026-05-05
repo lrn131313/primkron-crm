@@ -7061,6 +7061,14 @@ export type Database = {
         }
         Returns: Json
       }
+      get_contract_sync_impact: {
+        Args: { p_sale_id: string; p_field_changes: Json }
+        Returns: Json
+      }
+      apply_contract_sync: {
+        Args: { p_sale_id: string; p_field_changes: Json; p_contract_ids: string[] }
+        Returns: Json
+      }
       get_service_stats: {
         Args: { p_dealership_id: string }
         Returns: {
