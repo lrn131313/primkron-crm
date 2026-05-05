@@ -1,0 +1,39 @@
+services:
+  docuseal:
+    image: docuseal/docuseal:latest
+    restart: unless-stopped
+    expose:
+      - "3000"
+    volumes:
+      - docuseal_data:/data
+    environment:
+      HOST: ${DOCUSEAL_HOST}
+      FORCE_SSL: "true"
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE}
+      # DocuSeal defaults to SQLite at /data/docuseal.sqlite when
+      # DATABASE_URL is unset — leave it empty for the simplest config.
+      SMTP_ADDRESS: smtp.resend.com
+      SMTP_PORT: "587"
+      SMTP_USERNAME: resend
+      SMTP_PASSWORD: ${SMTP_PASSWORD}
+      SMTP_FROM: "PrimKron <no-reply@primkron.ro>"
+      SMTP_AUTHENTICATION: plain
+      SMTP_TLS: "true"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - docuseal
+
+volumes:
+  docuseal_data:
+  caddy_data:
+  caddy_config:

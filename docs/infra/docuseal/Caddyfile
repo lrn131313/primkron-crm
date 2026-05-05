@@ -1,0 +1,4 @@
+semneaza.primkron.ro {
+	encode gzip zstd
+	reverse_proxy docuseal:3000
+}
