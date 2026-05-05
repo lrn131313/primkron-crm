@@ -19,12 +19,14 @@ import { Button } from '@/components/ui/button';
 import { useUpdateContractBody } from '@/hooks/useContractMutations';
 import type { Contract, ContractStatus } from '@/hooks/useContracts';
 import { cn } from '@/lib/utils';
+import { DocumentActions } from './document-editor/DocumentActions';
 import { DocumentVariablesProvider } from './document-editor/documentVariablesContext';
 import { PLACEHOLDER_TEMPLATE } from './document-editor/placeholderTemplate';
 import { ContractVariable } from './document-editor/variableNode';
 
 /**
- * D-U6 Slice 4b — Tiptap editor mounted on top of the 4a scaffold.
+ * D-U6 Slice 4b/4c/4d — Tiptap editor with chip variables + lifecycle
+ * action buttons.
  *
  * Lifecycle:
  *   * `draft` / `generated` / `trimis`     → editable
@@ -37,9 +39,10 @@ import { ContractVariable } from './document-editor/variableNode';
  *   * On open, `body_json` (if present) is fed as initial content. Empty
  *     contract starts the editor on a single empty paragraph.
  *
- * Slice 4c will register the `contractVariable` chip node + the placeholder
- * template. Slice 4d wires the action buttons (Generează, Trimite, Semnează,
- * Anulează) and their irreversible-state confirm modals.
+ * Slice 4d (current): action buttons in the chrome header drive the
+ * status transitions (`<DocumentActions>`). Marking `draft → generated`
+ * also freezes the chip values (`freezeChips()` walks body_json + sets
+ * `frozenText` on every `contractVariable`).
  */
 
 const READ_ONLY_STATUSES: ContractStatus[] = ['signed', 'cancelled', 'reziliat'];
@@ -188,8 +191,7 @@ function DocumentEditorChrome({
         </h3>
         <div className="flex items-center gap-2">
           <SaveStateIndicator readOnly={readOnly} state={saveState} />
-          {/* Action buttons (Generează / Trimite / Semnează / Anulează) land
-              here in Slice 4d. */}
+          <DocumentActions contract={contract} editor={editor} />
         </div>
       </div>
 

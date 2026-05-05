@@ -2,7 +2,7 @@ import { NodeViewWrapper, type ReactNodeViewProps } from '@tiptap/react';
 import { useDocumentVariables } from './documentVariablesContext';
 
 /**
- * D-U6 Slice 4c — React renderer for the `contractVariable` Tiptap node.
+ * D-U6 Slice 4c/4d — React renderer for the `contractVariable` Tiptap node.
  *
  * The displayed text is resolved at render time from a context that the
  * `<DocumentEditor>` populates with the current contract's customer/car/
@@ -10,19 +10,29 @@ import { useDocumentVariables } from './documentVariablesContext';
  * Clienți) re-renders these chips on `draft` automatically because the
  * context value changes when React Query refetches the contract.
  *
+ * On `draft → generated`, the freeze step (Slice 4d) writes the resolved
+ * text back as `frozenText` — from then on the chip renders that value
+ * verbatim and live source edits don't propagate. Slices 5/6 use the
+ * preserved `(sourceTable, sourceField)` pair to drive the bidirectional
+ * pop-up sync flow.
+ *
  * Visual: amber/yellow chip — instantly distinguishable from regular text
  * so the agent sees what's bound vs free-text.
  */
 export function VariableChip(props: ReactNodeViewProps) {
-  const { sourceTable, sourceField, label } = props.node.attrs as {
+  const { sourceTable, sourceField, label, frozenText } = props.node.attrs as {
     sourceTable: string;
     sourceField: string;
     label: string;
+    frozenText: string | null;
   };
   const variables = useDocumentVariables();
-  const resolved = variables.resolve(sourceTable, sourceField);
+  const resolved = frozenText != null ? frozenText : variables.resolve(sourceTable, sourceField);
   const display = resolved ?? '—';
-  const title = `${label} (${sourceTable}.${sourceField})`;
+  const title =
+    frozenText != null
+      ? `${label} (${sourceTable}.${sourceField}) — fixat la generare`
+      : `${label} (${sourceTable}.${sourceField})`;
 
   return (
     <NodeViewWrapper
