@@ -15,12 +15,9 @@ export const generatePdfSchema = z
     documentType: z.string(),
     preview: z.boolean().optional().default(false),
   })
-  .refine(
-    (data) => ENTITY_DOCUMENT_MAP[data.entityType]?.includes(data.documentType),
-    {
-      message: 'Invalid entityType + documentType combination',
-      path: ['documentType'],
-    }
-  );
+  .refine((data) => ENTITY_DOCUMENT_MAP[data.entityType]?.includes(data.documentType), {
+    message: 'Invalid entityType + documentType combination',
+    path: ['documentType'],
+  });
 
 export type GeneratePdfInput = z.infer<typeof generatePdfSchema>;

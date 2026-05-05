@@ -1,8 +1,18 @@
 import Handlebars from 'handlebars';
 
 const MONTHS_RO = [
-  'ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie',
-  'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie',
+  'ianuarie',
+  'februarie',
+  'martie',
+  'aprilie',
+  'mai',
+  'iunie',
+  'iulie',
+  'august',
+  'septembrie',
+  'octombrie',
+  'noiembrie',
+  'decembrie',
 ];
 
 export function registerHelpers() {
@@ -33,14 +43,21 @@ export function registerHelpers() {
     return String(value);
   });
 
-  Handlebars.registerHelper('ifEq', function (this: unknown, a: unknown, b: unknown, options: Handlebars.HelperOptions) {
-    return a === b ? options.fn(this) : options.inverse(this);
-  });
+  Handlebars.registerHelper(
+    'ifEq',
+    function (this: unknown, a: unknown, b: unknown, options: Handlebars.HelperOptions) {
+      return a === b ? options.fn(this) : options.inverse(this);
+    }
+  );
 
   Handlebars.registerHelper('translateFuel', (fuel: string | null) => {
     const map: Record<string, string> = {
-      diesel: 'Diesel', petrol: 'Benzină', electric: 'Electric',
-      hybrid: 'Hibrid', lpg: 'GPL', cng: 'GNC',
+      diesel: 'Diesel',
+      petrol: 'Benzină',
+      electric: 'Electric',
+      hybrid: 'Hibrid',
+      lpg: 'GPL',
+      cng: 'GNC',
     };
     return fuel ? map[fuel] || fuel : '-';
   });
@@ -55,9 +72,7 @@ export function registerHelpers() {
     return d ? map[d] || d : '-';
   });
 
-  Handlebars.registerHelper('checked', function (value: boolean) {
-    return value ? 'checked' : '';
-  });
+  Handlebars.registerHelper('checked', (value: boolean) => (value ? 'checked' : ''));
 
   Handlebars.registerHelper('add', (a: number | null, b: number | null) => {
     return (a ?? 0) + (b ?? 0);
@@ -65,8 +80,10 @@ export function registerHelpers() {
 
   Handlebars.registerHelper('translatePaymentMethod', (p: string | null) => {
     const map: Record<string, string> = {
-      cash: 'Numerar', bank_transfer: 'Transfer bancar',
-      financing: 'Finanțare', leasing: 'Leasing',
+      cash: 'Numerar',
+      bank_transfer: 'Transfer bancar',
+      financing: 'Finanțare',
+      leasing: 'Leasing',
     };
     return p ? map[p.toLowerCase()] || p : '_______________';
   });

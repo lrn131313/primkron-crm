@@ -15,11 +15,7 @@ export async function renderHtmlToPdf(html: string): Promise<Buffer> {
     let browser;
     try {
       browser = await puppeteer.launch({
-        args: [
-          ...chromium.args,
-          '--disable-javascript',
-          '--font-render-hinting=none',
-        ],
+        args: [...chromium.args, '--disable-javascript', '--font-render-hinting=none'],
         defaultViewport: chromium.defaultViewport,
         executablePath: await chromium.executablePath(),
         headless: chromium.headless,

@@ -1,11 +1,11 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { generatePdfSchema } from './pdf/utils/validation';
-import { authenticateRequest, getServiceClient, AuthError } from './pdf/utils/auth';
-import { renderTemplate } from './pdf/utils/template-engine';
-import { renderHtmlToPdf } from './pdf/renderer';
-import { fetchContractData } from './pdf/data/fetchContractData';
-import { fetchSaleData } from './pdf/data/fetchSaleData';
-import { fetchCarShareData } from './pdf/data/fetchCarShareData';
+import { fetchCarShareData } from './_pdf/data/fetchCarShareData.js';
+import { fetchContractData } from './_pdf/data/fetchContractData.js';
+import { fetchSaleData } from './_pdf/data/fetchSaleData.js';
+import { renderHtmlToPdf } from './_pdf/renderer.js';
+import { AuthError, authenticateRequest, getServiceClient } from './_pdf/utils/auth.js';
+import { renderTemplate } from './_pdf/utils/template-engine.js';
+import { generatePdfSchema } from './_pdf/utils/validation.js';
 
 export const config = {
   maxDuration: 30,
@@ -38,7 +38,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     switch (entityType) {
       case 'contract': {
-        const data = await fetchContractData(userClient, entityId, user.dealership_id, user.full_name);
+        const data = await fetchContractData(
+          userClient,
+          entityId,
+          user.dealership_id,
+          user.full_name
+        );
         data.documentType = documentType;
         templateData = data as unknown as Record<string, unknown>;
         documentNumber = data.contract.contract_number;
@@ -127,7 +132,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const message = error instanceof Error ? error.message : 'Eroare necunoscută';
     console.error('[generate-pdf] Error:', message);
     return res.status(500).json({
-      error: message.startsWith('Eroare') || message.startsWith('Nu ') ? message : 'Generarea PDF a eșuat. Încearcă din nou.',
+      error:
+        message.startsWith('Eroare') || message.startsWith('Nu ')
+          ? message
+          : 'Generarea PDF a eșuat. Încearcă din nou.',
       code: 'RENDER_FAILED',
     });
   }

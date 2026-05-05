@@ -1,10 +1,10 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { z } from 'zod';
-import { DEFAULT_SIGNATURE_FIELD, DocuSealClient, DocuSealError } from './lib/docuseal';
-import { fetchContractData } from './pdf/data/fetchContractData';
-import { renderHtmlToPdf } from './pdf/renderer';
-import { AuthError, authenticateRequest, getServiceClient } from './pdf/utils/auth';
-import { renderTemplate } from './pdf/utils/template-engine';
+import { DEFAULT_SIGNATURE_FIELD, DocuSealClient, DocuSealError } from './_lib/docuseal.js';
+import { fetchContractData } from './_pdf/data/fetchContractData.js';
+import { renderHtmlToPdf } from './_pdf/renderer.js';
+import { AuthError, authenticateRequest, getServiceClient } from './_pdf/utils/auth.js';
+import { renderTemplate } from './_pdf/utils/template-engine.js';
 
 /**
  * D-U6 Slice 8b.2 — Send a contract to DocuSeal for signing.

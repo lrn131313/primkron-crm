@@ -12,6 +12,7 @@
       "!!**/.vite",
       "!!**/coverage",
       "!!**/*.css",
+      "!!**/*.html",
       "!!tests",
       "!!src/integrations/supabase/types.ts"
     ]

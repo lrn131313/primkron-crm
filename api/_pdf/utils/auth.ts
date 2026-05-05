@@ -1,7 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '';
-const SUPABASE_ANON_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || '';
+const SUPABASE_ANON_KEY =
+  process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || '';
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 
 export interface AuthenticatedUser {
@@ -24,7 +25,10 @@ export async function authenticateRequest(authHeader: string | undefined) {
     global: { headers: { Authorization: `Bearer ${token}` } },
   });
 
-  const { data: { user }, error: authError } = await userClient.auth.getUser(token);
+  const {
+    data: { user },
+    error: authError,
+  } = await userClient.auth.getUser(token);
   if (authError || !user) {
     throw new AuthError('Nu ești autentificat.', 401);
   }

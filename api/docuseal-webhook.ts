@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { DocuSealClient } from './lib/docuseal';
-import { getServiceClient } from './pdf/utils/auth';
+import { DocuSealClient } from './_lib/docuseal.js';
+import { getServiceClient } from './_pdf/utils/auth.js';
 
 /**
  * D-U6 Slice 8b.3 — DocuSeal webhook receiver.

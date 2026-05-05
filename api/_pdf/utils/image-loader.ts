@@ -1,5 +1,5 @@
 const ALLOWED_HOSTS = new Set([
-  'rlimecnytanppzmgbtlp.supabase.co',  // Supabase project storage
+  'rlimecnytanppzmgbtlp.supabase.co', // Supabase project storage
 ]);
 
 /**
@@ -12,7 +12,8 @@ export async function urlToBase64(url: string): Promise<string | null> {
     if (parsed.protocol !== 'https:') return null;
 
     // Allow any supabase.co subdomain or explicitly allowed hosts
-    const isAllowed = parsed.hostname.endsWith('.supabase.co') || ALLOWED_HOSTS.has(parsed.hostname);
+    const isAllowed =
+      parsed.hostname.endsWith('.supabase.co') || ALLOWED_HOSTS.has(parsed.hostname);
     if (!isAllowed) return null;
 
     const response = await fetch(url, { signal: AbortSignal.timeout(10000) });

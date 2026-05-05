@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import Handlebars from 'handlebars';
-import { registerHelpers } from './handlebars-helpers';
+import { registerHelpers } from './handlebars-helpers.js';
 
 // Register helpers once at module load (persists across warm invocations)
 registerHelpers();
