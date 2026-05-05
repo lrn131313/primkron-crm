@@ -11,22 +11,29 @@ export default defineConfig(({ mode }) => ({
       output: {
         manualChunks(id) {
           if (!id.includes('node_modules')) return undefined;
-          // Heavy feature libs — lazy-loaded, separate chunks
+          // Heavy feature libs — lazy-loaded, separate chunks.
           if (id.includes('/pdfmake/') || id.includes('/vfs_fonts/')) return 'pdfmake';
           if (id.includes('/recharts/')) return 'recharts';
           if (id.includes('/@fullcalendar/')) return 'fullcalendar';
-          // Core vendor — stable, rarely changes, one cacheable chunk
+          // One big vendor chunk for everything React-touching. Splitting
+          // React from Radix/lucide caused a chunk-load ordering bug —
+          // Radix calls React.forwardRef at module init, and once
+          // @tiptap/react landed in node_modules the loose `/react/` rule
+          // pulled it into vendor-core too, creating a cycle. vendor-ui
+          // evaluated before vendor-core resolved its React import → app
+          // crashed with "Cannot read properties of undefined (reading
+          // 'forwardRef')". Path matchers anchored to `/node_modules/<pkg>/`
+          // so nested deps like `@tiptap/react` stay in their own chunk.
           if (
-            id.includes('/react/') ||
-            id.includes('/react-dom/') ||
-            id.includes('/react-router') ||
-            id.includes('/@tanstack/') ||
-            id.includes('/scheduler/')
+            id.includes('/node_modules/react/') ||
+            id.includes('/node_modules/react-dom/') ||
+            id.includes('/node_modules/react-router') ||
+            id.includes('/node_modules/@tanstack/') ||
+            id.includes('/node_modules/scheduler/') ||
+            id.includes('/node_modules/@radix-ui/') ||
+            id.includes('/node_modules/lucide-react/')
           )
-            return 'vendor-core';
-          // UI framework — radix + lucide, changes with shadcn updates
-          if (id.includes('/@radix-ui/') || id.includes('/lucide-react/'))
-            return 'vendor-ui';
+            return 'vendor';
         },
       },
     },
