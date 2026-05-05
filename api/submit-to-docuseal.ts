@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { z } from 'zod';
-import { DEFAULT_SIGNATURE_FIELD, DocuSealClient, DocuSealError } from '../src/lib/docuseal';
+import { DEFAULT_SIGNATURE_FIELD, DocuSealClient, DocuSealError } from './lib/docuseal';
 import { fetchContractData } from './pdf/data/fetchContractData';
 import { renderHtmlToPdf } from './pdf/renderer';
 import { AuthError, authenticateRequest, getServiceClient } from './pdf/utils/auth';

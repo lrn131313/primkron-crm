@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { DocuSealClient } from '../src/lib/docuseal';
+import { DocuSealClient } from './lib/docuseal';
 import { getServiceClient } from './pdf/utils/auth';
 
 /**
