@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import Handlebars from 'handlebars';
 import { registerHelpers } from './handlebars-helpers.js';
 
@@ -9,8 +10,12 @@ registerHelpers();
 // Cache compiled templates in module scope
 const templateCache = new Map<string, HandlebarsTemplateDelegate>();
 
+// ESM-safe equivalent of CJS __dirname. Vercel bundles api/* as ESM.
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 function getTemplateDir(): string {
-  // __dirname is api/pdf/utils/, templates are at api/pdf/templates/
+  // __dirname is api/_pdf/utils/, templates are at api/_pdf/templates/
   return path.join(__dirname, '..', 'templates');
 }
 

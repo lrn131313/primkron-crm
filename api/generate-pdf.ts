@@ -10,6 +10,10 @@ import { generatePdfSchema } from './_pdf/utils/validation.js';
 export const config = {
   maxDuration: 30,
   memory: 2048,
+  // Templates dir is read at runtime via fs.readFileSync from a computed path
+  // (path.join(__dirname, '..', 'templates')) — ncc can't detect that
+  // statically, so include it explicitly. Path is relative to this file.
+  includeFiles: '_pdf/templates/**',
 };
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
