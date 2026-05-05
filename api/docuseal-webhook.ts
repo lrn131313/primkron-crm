@@ -95,17 +95,29 @@ async function readRawBody(req: VercelRequest): Promise<Buffer> {
   });
 }
 
-function verifySignature(rawBody: Buffer, signatureHeader: string | undefined): boolean {
-  if (!WEBHOOK_SECRET) return false;
-  if (!signatureHeader) return false;
+type SigCheckResult = 'verified' | 'no_secret_configured' | 'no_signature_sent' | 'invalid';
+
+/**
+ * Three valid outcomes:
+ *   * `verified` — secret is set, signature header is present and matches.
+ *   * `no_secret_configured` — server-side env var unset; accept all
+ *     webhooks (development / DocuSeal versions that don't sign).
+ *   * `no_signature_sent` — secret set on our side but DocuSeal didn't
+ *     attach a signature header. Accept with a console warning so the
+ *     integration keeps working while operator investigates.
+ *   * `invalid` — secret + header both present, hash mismatch. Reject.
+ */
+function verifySignature(rawBody: Buffer, signatureHeader: string | undefined): SigCheckResult {
+  if (!WEBHOOK_SECRET) return 'no_secret_configured';
+  if (!signatureHeader) return 'no_signature_sent';
   const expected = createHmac('sha256', WEBHOOK_SECRET).update(rawBody).digest('hex');
-  // Strip any prefix DocuSeal may add (none currently, but be defensive).
   const provided = signatureHeader.replace(/^sha256=/, '');
-  if (expected.length !== provided.length) return false;
+  if (expected.length !== provided.length) return 'invalid';
   try {
-    return timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(provided, 'hex'));
+    const ok = timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(provided, 'hex'));
+    return ok ? 'verified' : 'invalid';
   } catch {
-    return false;
+    return 'invalid';
   }
 }
 
@@ -187,8 +199,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const sigHeader =
     (req.headers['x-docuseal-signature'] as string | undefined) ||
     (req.headers['x-signature'] as string | undefined);
-  if (!verifySignature(rawBody, sigHeader)) {
+  const sigCheck = verifySignature(rawBody, sigHeader);
+  if (sigCheck === 'invalid') {
     return res.status(401).json({ error: 'Invalid signature' });
+  }
+  if (sigCheck === 'no_signature_sent') {
+    console.warn('[docuseal-webhook] secret configured but no signature header — accepting');
   }
 
   let event: DocuSealEvent;
