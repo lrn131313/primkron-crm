@@ -7,7 +7,7 @@ What's running where, who pays, and what each piece does.
 |---|---|---|---|---|
 | **Vercel** | `primkron-crm` (Hobby) | Frontend (Vite/React) + 6 Serverless Functions (api/*) | 0 | global edge |
 | **Supabase** | `rlimecnytanppzmgbtlp` (Free) | Postgres + Auth + Storage + Edge Functions | 0 | eu-central |
-| **DigitalOcean** | Droplet `docuseal-prod` (s-1vcpu-1gb) | Self-hosted Documenso (e-signature) | ~$6 / lună | FRA1 |
+| **DigitalOcean** | Droplet `documenso-prod` (s-1vcpu-1gb) | Self-hosted Documenso (e-signature) | ~$6 / lună | FRA1 |
 | **Cloudflare** | DNS (Free) | Domains primkron.ro, app.primkron.ro, semneaza.primkron.ro | 0 | global |
 | **Resend** | SMTP relay (Free tier 3k emails) | Outbound emails (CRM + Documenso signing) | 0 | n/a |
 | **Sentry** | Error tracking (Free tier 5k events) | Frontend + serverless error reporting | 0 | EU |

@@ -1,13 +1,13 @@
 # Documenso — self-hosted e-signature for PrimKron
 
 Public host: `https://semneaza.primkron.ro`
-DigitalOcean Droplet: `docuseal-prod` (FRA1, s-1vcpu-1gb, **$6/mo**)
+DigitalOcean Droplet: `documenso-prod` (FRA1, s-1vcpu-1gb, **$6/mo**)
 Public IP: `138.68.109.191`
 
-> Droplet name is legacy from the original DocuSeal install (2026-05-05).
 > DocuSeal was swapped for Documenso on 2026-05-07 because DocuSeal
 > community edition gates programmatic template/submission creation
-> behind Pro. See `MEMORY.md` → `feedback_documenso_swap.md` for context.
+> behind Pro. The Droplet was renamed `docuseal-prod` → `documenso-prod`
+> at the same time.
 
 ## Stack
 
