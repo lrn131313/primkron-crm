@@ -37,6 +37,7 @@ import {
 import { ContractClausesTab } from '@/components/documents/ContractClausesTab';
 import { ContractFilesCard } from '@/components/documents/ContractFilesCard';
 import { ContractNotesTab } from '@/components/documents/ContractNotesTab';
+import { ContractVersionsCard } from '@/components/documents/ContractVersionsCard';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -443,6 +444,7 @@ const DocumentDetailPage = () => {
           id: 'document',
           content: (
             <div className="flex flex-col gap-5">
+              <ContractVersionsCard contract={contract} />
               <DocumentEditor contract={contract} />
               <ContractFilesCard contractId={contract.id} enabled={activeTab === 'document'} />
             </div>

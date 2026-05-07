@@ -54,12 +54,15 @@ export interface Contract {
   body_json: Record<string, unknown> | null;
   body_html: string | null;
   version: number;
-  // D-U6 Slice 8b — DocuSeal e-signature integration.
+  // D-U6 Slice 8b — Documenso e-signature (column names kept legacy from
+  // the original DocuSeal integration; values are Documenso identifiers).
   docuseal_template_id: string | null;
   docuseal_submission_id: string | null;
   docuseal_status: string | null;
   docuseal_sent_at: string | null;
   docuseal_completed_at: string | null;
+  // D-U7 — three-stage version tracking.
+  original_pdf_path: string | null;
   signed_pdf_path: string | null;
   created_at: string;
   updated_at: string;
