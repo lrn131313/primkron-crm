@@ -164,6 +164,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       throw new Error('PDF generat este gol sau corupt.');
     }
 
+    // 4. Mirror the rendered (unsigned) PDF into private Storage so the
+    //    "Versiuni document" UI can show it later without re-rendering.
+    //    Path mirrors the signed-PDF convention: contract-files bucket,
+    //    {dealership}/contracts/{stage}/{contractId}.pdf. Upsert so
+    //    re-submits overwrite the previous snapshot.
+    const serviceClient = getServiceClient();
+    const originalPath = `${user.dealership_id}/contracts/original/${contract_id}.pdf`;
+    const { error: originalUploadErr } = await serviceClient.storage
+      .from('contract-files')
+      .upload(originalPath, pdfBuffer, {
+        contentType: 'application/pdf',
+        upsert: true,
+      });
+    if (originalUploadErr) {
+      // Don't fail the whole flow — the Documenso submission is what
+      // matters. Log + continue; original_pdf_path stays null.
+      console.error('[submit-to-docuseal] original PDF mirror failed:', originalUploadErr.message);
+    }
+
     // 4a. Upload PDF + recipient → Documenso.
     const docTitle = `${contractRow.contract_number || contract_id.slice(0, 8)} — ${contractRow.document_type}`;
     const created = await documenso.createDocument({
@@ -189,9 +208,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       language: 'en',
     });
 
-    // 5. Persist + flip contract status. Use service-role for the
-    //    targeted update (avoids RLS edge cases when many fields change).
-    const serviceClient = getServiceClient();
+    // 5. Persist + flip contract status. (serviceClient was created above
+    //    for the original PDF mirror — reuse it.)
     const { error: updateErr } = await serviceClient
       .from('contracts')
       .update({
@@ -200,6 +218,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         docuseal_status: 'sent',
         docuseal_sent_at: new Date().toISOString(),
         status: 'trimis',
+        original_pdf_path: originalUploadErr ? null : originalPath,
       })
       .eq('id', contract_id);
     if (updateErr) {

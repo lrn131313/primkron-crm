@@ -1930,19 +1930,20 @@ export type Database = {
           delivery_term_days: number | null
           digital_signature_status: string | null
           discount: number | null
+          document_number: string | null
+          document_type: string
           docuseal_completed_at: string | null
           docuseal_sent_at: string | null
           docuseal_status: string | null
           docuseal_submission_id: string | null
           docuseal_template_id: string | null
-          document_number: string | null
-          document_type: string
           docx_url: string | null
           down_payment: number | null
           id: string
           list_price_at_signing: number | null
           notes: string | null
           offer_benefits: string[] | null
+          original_pdf_path: string | null
           payment_method: string | null
           pdf_url: string | null
           sale_price: number
@@ -1980,19 +1981,20 @@ export type Database = {
           delivery_term_days?: number | null
           digital_signature_status?: string | null
           discount?: number | null
+          document_number?: string | null
+          document_type?: string
           docuseal_completed_at?: string | null
           docuseal_sent_at?: string | null
           docuseal_status?: string | null
           docuseal_submission_id?: string | null
           docuseal_template_id?: string | null
-          document_number?: string | null
-          document_type?: string
           docx_url?: string | null
           down_payment?: number | null
           id?: string
           list_price_at_signing?: number | null
           notes?: string | null
           offer_benefits?: string[] | null
+          original_pdf_path?: string | null
           payment_method?: string | null
           pdf_url?: string | null
           sale_price: number
@@ -2030,19 +2032,20 @@ export type Database = {
           delivery_term_days?: number | null
           digital_signature_status?: string | null
           discount?: number | null
+          document_number?: string | null
+          document_type?: string
           docuseal_completed_at?: string | null
           docuseal_sent_at?: string | null
           docuseal_status?: string | null
           docuseal_submission_id?: string | null
           docuseal_template_id?: string | null
-          document_number?: string | null
-          document_type?: string
           docx_url?: string | null
           down_payment?: number | null
           id?: string
           list_price_at_signing?: number | null
           notes?: string | null
           offer_benefits?: string[] | null
+          original_pdf_path?: string | null
           payment_method?: string | null
           pdf_url?: string | null
           sale_price?: number
@@ -2682,6 +2685,98 @@ export type Database = {
           },
         ]
       }
+      dealership_document_templates: {
+        Row: {
+          body_html: string | null
+          body_json: Json | null
+          created_at: string
+          created_by: string | null
+          dealership_id: string
+          document_type: string
+          id: string
+          is_active: boolean
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        Insert: {
+          body_html?: string | null
+          body_json?: Json | null
+          created_at?: string
+          created_by?: string | null
+          dealership_id: string
+          document_type: string
+          id?: string
+          is_active?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          body_html?: string | null
+          body_json?: Json | null
+          created_at?: string
+          created_by?: string | null
+          dealership_id?: string
+          document_type?: string
+          id?: string
+          is_active?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dealership_document_templates_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dealership_document_templates_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "user_task_workload"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "dealership_document_templates_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dealership_document_templates_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dealership_document_templates_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dealership_document_templates_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dealership_document_templates_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "user_task_workload"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       dealership_features: {
         Row: {
           config: Json | null
@@ -2837,104 +2932,119 @@ export type Database = {
           },
         ]
       }
-      dealership_document_templates: {
-        Row: {
-          id: string
-          dealership_id: string
-          document_type: string
-          body_json: Json | null
-          body_html: string | null
-          version: number
-          is_active: boolean
-          created_at: string
-          updated_at: string
-          created_by: string | null
-          updated_by: string | null
-        }
-        Insert: {
-          id?: string
-          dealership_id: string
-          document_type: string
-          body_json?: Json | null
-          body_html?: string | null
-          version?: number
-          is_active?: boolean
-          created_at?: string
-          updated_at?: string
-          created_by?: string | null
-          updated_by?: string | null
-        }
-        Update: {
-          id?: string
-          dealership_id?: string
-          document_type?: string
-          body_json?: Json | null
-          body_html?: string | null
-          version?: number
-          is_active?: boolean
-          created_at?: string
-          updated_at?: string
-          created_by?: string | null
-          updated_by?: string | null
-        }
-        Relationships: []
-      }
       dealership_template_uploads: {
         Row: {
-          id: string
+          created_at: string
           dealership_id: string
           document_type: string
-          original_filename: string
-          storage_path: string
-          mime_type: string
           file_size: number
-          status: string
+          id: string
+          mime_type: string
           notes: string | null
-          uploaded_by: string | null
-          uploaded_at: string
-          processed_by: string | null
+          original_filename: string
           processed_at: string | null
+          processed_by: string | null
           resulting_template_id: string | null
-          created_at: string
+          status: string
+          storage_path: string
           updated_at: string
+          uploaded_at: string
+          uploaded_by: string | null
         }
         Insert: {
-          id?: string
+          created_at?: string
           dealership_id: string
           document_type: string
-          original_filename: string
-          storage_path: string
-          mime_type: string
           file_size: number
-          status?: string
+          id?: string
+          mime_type: string
           notes?: string | null
-          uploaded_by?: string | null
-          uploaded_at?: string
-          processed_by?: string | null
+          original_filename: string
           processed_at?: string | null
+          processed_by?: string | null
           resulting_template_id?: string | null
-          created_at?: string
+          status?: string
+          storage_path: string
           updated_at?: string
+          uploaded_at?: string
+          uploaded_by?: string | null
         }
         Update: {
-          id?: string
+          created_at?: string
           dealership_id?: string
           document_type?: string
-          original_filename?: string
-          storage_path?: string
-          mime_type?: string
           file_size?: number
-          status?: string
+          id?: string
+          mime_type?: string
           notes?: string | null
-          uploaded_by?: string | null
-          uploaded_at?: string
-          processed_by?: string | null
+          original_filename?: string
           processed_at?: string | null
+          processed_by?: string | null
           resulting_template_id?: string | null
-          created_at?: string
+          status?: string
+          storage_path?: string
           updated_at?: string
+          uploaded_at?: string
+          uploaded_by?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "dealership_template_uploads_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dealership_template_uploads_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dealership_template_uploads_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dealership_template_uploads_processed_by_fkey"
+            columns: ["processed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dealership_template_uploads_processed_by_fkey"
+            columns: ["processed_by"]
+            isOneToOne: false
+            referencedRelation: "user_task_workload"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "dealership_template_uploads_resulting_template_id_fkey"
+            columns: ["resulting_template_id"]
+            isOneToOne: false
+            referencedRelation: "dealership_document_templates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dealership_template_uploads_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dealership_template_uploads_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "user_task_workload"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
       dealerships: {
         Row: {
@@ -6823,6 +6933,10 @@ export type Database = {
         Args: { p_dealership_id: string; p_test_drive_id: string }
         Returns: undefined
       }
+      _update_chip_frozen_text: {
+        Args: { p_body: Json; p_field_changes: Json }
+        Returns: Json
+      }
       _validate_pipeline_stage_transition: {
         Args: {
           p_car_id: string
@@ -6866,6 +6980,14 @@ export type Database = {
         Args: { p_days?: number; p_dealership_id: string; p_end_date?: string }
         Returns: Json
       }
+      apply_contract_sync: {
+        Args: {
+          p_contract_ids: string[]
+          p_field_changes: Json
+          p_sale_id: string
+        }
+        Returns: Json
+      }
       apply_sold_car_cascade: {
         Args: {
           p_car_id: string
@@ -6880,6 +7002,15 @@ export type Database = {
         Returns: undefined
       }
       can_manage_users: { Args: { _user_id: string }; Returns: boolean }
+      cancel_signed_contract: {
+        Args: {
+          p_choices: Json
+          p_contract_id: string
+          p_reason: string
+          p_target_status: string
+        }
+        Returns: Json
+      }
       cancel_test_drive: {
         Args: { p_reason?: string; p_test_drive_id: string }
         Returns: Json
@@ -6902,6 +7033,33 @@ export type Database = {
           p_exclude_td_id?: string
         }
         Returns: boolean
+      }
+      claim_template_upload: {
+        Args: { p_id: string }
+        Returns: {
+          created_at: string
+          dealership_id: string
+          document_type: string
+          file_size: number
+          id: string
+          mime_type: string
+          notes: string | null
+          original_filename: string
+          processed_at: string | null
+          processed_by: string | null
+          resulting_template_id: string | null
+          status: string
+          storage_path: string
+          updated_at: string
+          uploaded_at: string
+          uploaded_by: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "dealership_template_uploads"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       cleanup_orphan_auth_users: { Args: never; Returns: undefined }
       cleanup_stale_pending_dealerships: { Args: never; Returns: number }
@@ -7070,6 +7228,10 @@ export type Database = {
         Returns: Json
       }
       get_car_activity_counts: { Args: { p_car_id: string }; Returns: Json }
+      get_contract_sync_impact: {
+        Args: { p_field_changes: Json; p_sale_id: string }
+        Returns: Json
+      }
       get_current_targets: {
         Args: {
           p_dealership_id: string
@@ -7168,36 +7330,6 @@ export type Database = {
       }
       get_sale_activity_counts: { Args: { p_sale_id: string }; Returns: Json }
       get_sale_delete_impact: { Args: { p_sale_id: string }; Returns: Json }
-      get_signed_contract_revert_impact: { Args: { p_contract_id: string }; Returns: Json }
-      cancel_signed_contract: {
-        Args: {
-          p_contract_id: string
-          p_target_status: string
-          p_reason: string
-          p_choices: Json
-        }
-        Returns: Json
-      }
-      get_contract_sync_impact: {
-        Args: { p_sale_id: string; p_field_changes: Json }
-        Returns: Json
-      }
-      apply_contract_sync: {
-        Args: { p_sale_id: string; p_field_changes: Json; p_contract_ids: string[] }
-        Returns: Json
-      }
-      claim_template_upload: {
-        Args: { p_id: string }
-        Returns: Json
-      }
-      mark_template_upload_processed: {
-        Args: { p_id: string; p_template_id?: string | null; p_notes?: string | null }
-        Returns: Json
-      }
-      reject_template_upload: {
-        Args: { p_id: string; p_notes: string }
-        Returns: Json
-      }
       get_service_stats: {
         Args: { p_dealership_id: string }
         Returns: {
@@ -7210,6 +7342,10 @@ export type Database = {
       }
       get_shared_car: { Args: { p_token: string }; Returns: Json }
       get_shared_comparison: { Args: { p_token: string }; Returns: Json }
+      get_signed_contract_revert_impact: {
+        Args: { p_contract_id: string }
+        Returns: Json
+      }
       get_stale_inventory: {
         Args: { p_days?: number; p_dealership_id: string }
         Returns: {
@@ -7292,6 +7428,33 @@ export type Database = {
         Returns: undefined
       }
       mark_notifications_read: { Args: { p_ids: string[] }; Returns: number }
+      mark_template_upload_processed: {
+        Args: { p_id: string; p_notes?: string; p_template_id?: string }
+        Returns: {
+          created_at: string
+          dealership_id: string
+          document_type: string
+          file_size: number
+          id: string
+          mime_type: string
+          notes: string | null
+          original_filename: string
+          processed_at: string | null
+          processed_by: string | null
+          resulting_template_id: string | null
+          status: string
+          storage_path: string
+          updated_at: string
+          uploaded_at: string
+          uploaded_by: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "dealership_template_uploads"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       merge_contract_template: {
         Args: { p_dealership_id: string; p_merge_data: Json }
         Returns: undefined
@@ -7340,6 +7503,33 @@ export type Database = {
       record_login_event: {
         Args: { p_user_agent?: string }
         Returns: undefined
+      }
+      reject_template_upload: {
+        Args: { p_id: string; p_notes: string }
+        Returns: {
+          created_at: string
+          dealership_id: string
+          document_type: string
+          file_size: number
+          id: string
+          mime_type: string
+          notes: string | null
+          original_filename: string
+          processed_at: string | null
+          processed_by: string | null
+          resulting_template_id: string | null
+          status: string
+          storage_path: string
+          updated_at: string
+          uploaded_at: string
+          uploaded_by: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "dealership_template_uploads"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       report_test_drive_incident: {
         Args: {
