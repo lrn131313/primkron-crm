@@ -134,7 +134,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // 2. Idempotent path — document already exists, just return it.
     if (contractRow.docuseal_submission_id) {
       const existing = await documenso.getDocument(Number(contractRow.docuseal_submission_id));
-      const signUrl = existing.recipients[0]?.signingUrl ?? null;
+      const token = existing.recipients[0]?.token;
+      const signUrl = token ? `${DOCUMENSO_BASE_URL}/sign/${token}` : null;
       return res.status(200).json({
         submission_id: existing.id,
         template_id: contractRow.docuseal_template_id,
@@ -206,9 +207,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     // Fetch the document one more time so we can return the recipient's
-    // signing URL (the URL is filled in after distribute()).
+    // signing URL. Documenso stores the token on each recipient — the
+    // public sign URL is `${baseUrl}/sign/${token}` (pattern fixed in
+    // app source: apps/remix/app/routes/sign+/$token.tsx).
     const distributed = await documenso.getDocument(created.id);
-    const signUrl = distributed.recipients[0]?.signingUrl ?? null;
+    const token = distributed.recipients[0]?.token;
+    const signUrl = token ? `${DOCUMENSO_BASE_URL}/sign/${token}` : null;
 
     return res.status(200).json({
       submission_id: created.id,

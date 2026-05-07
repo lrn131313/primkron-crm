@@ -103,6 +103,8 @@ export interface DocumensoDocument {
     name: string;
     role: DocumensoRecipientRole;
     signingStatus: 'NOT_SIGNED' | 'SIGNED' | 'REJECTED';
+    /** Random token; signing URL is `${baseUrl}/sign/${token}`. */
+    token: string;
     signingUrl?: string | null;
     completedAt?: string | null;
   }>;
