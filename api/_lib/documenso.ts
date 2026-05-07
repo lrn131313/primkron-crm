@@ -56,11 +56,11 @@ export interface DocumensoField {
   recipientId: number;
   type: DocumensoFieldType;
   pageNumber: number;
-  /** Coordinates as a percentage of page dimensions (0-100). */
+  /** All values are percentages of page dimensions (0-100). */
   pageX: number;
   pageY: number;
-  pageWidth: number;
-  pageHeight: number;
+  width: number;
+  height: number;
   fieldMeta?: DocumensoFieldMeta & { type?: 'signature' };
 }
 
@@ -249,8 +249,8 @@ export const DEFAULT_SIGNATURE_FIELD: Omit<DocumensoField, 'recipientId' | 'page
   type: 'SIGNATURE',
   pageX: 60,
   pageY: 82,
-  pageWidth: 32,
-  pageHeight: 8,
+  width: 32,
+  height: 8,
   fieldMeta: {
     label: 'Semnătură cumpărător',
     required: true,
