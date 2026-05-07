@@ -1,8 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { z } from 'zod';
-import { DEFAULT_SIGNATURE_FIELD, DocuSealClient, DocuSealError } from './_lib/docuseal.js';
+import { DocuSealClient, DocuSealError, SIGNATURE_FIELD_HTML } from './_lib/docuseal.js';
 import { fetchContractData } from './_pdf/data/fetchContractData.js';
-import { renderHtmlToPdf } from './_pdf/renderer.js';
 import { AuthError, authenticateRequest, getServiceClient } from './_pdf/utils/auth.js';
 import { renderTemplate } from './_pdf/utils/template-engine.js';
 
@@ -29,11 +28,13 @@ import { renderTemplate } from './_pdf/utils/template-engine.js';
  */
 
 export const config = {
+  // No Chromium on this endpoint — we ship raw HTML to DocuSeal and let
+  // it render. 10s is plenty for the network round-trips.
   maxDuration: 30,
-  memory: 2048,
-  // Templates dir is read at runtime via fs.readFileSync from a computed path
-  // (path.join(__dirname, '..', 'templates')) — ncc can't detect that
-  // statically, so include it explicitly. Path is relative to this file.
+  memory: 1024,
+  // template-engine.ts loads HTML/CSS/woff2 at runtime from a computed
+  // path (path.join(__dirname, '..', 'templates')) — ncc can't detect
+  // it statically, so bundle the templates dir explicitly.
   includeFiles: '_pdf/templates/**',
 };
 
@@ -116,7 +117,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       });
     }
 
-    // 3. Render PDF — same path as /api/generate-pdf preview mode.
+    // 3. Render the same Handlebars HTML we'd send to Chromium for a
+    //    download PDF, then append the DocuSeal signature-field tag at
+    //    the bottom. DocuSeal renders HTML→PDF on its end and detects
+    //    the field tag automatically — no client-side Chromium needed.
     const data = await fetchContractData(
       userClient,
       contract_id,
@@ -124,23 +128,26 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       user.full_name
     );
     data.documentType = contractRow.document_type;
-    const html = renderTemplate(
+    const baseHtml = renderTemplate(
       'contract',
       contractRow.document_type,
       data as unknown as Record<string, unknown>
     );
-    const pdfBuffer = await renderHtmlToPdf(html);
+    // Inject signature field before </body> so DocuSeal places it on the
+    // last rendered page. Fallback: append at end if </body> is missing.
+    const htmlWithSignature = baseHtml.includes('</body>')
+      ? baseHtml.replace('</body>', `${SIGNATURE_FIELD_HTML}</body>`)
+      : `${baseHtml}\n${SIGNATURE_FIELD_HTML}`;
 
-    if (pdfBuffer.length < 1024) {
-      throw new Error('PDF generat este gol sau corupt.');
-    }
-
-    // 4a. Upload PDF to DocuSeal as a single-use template.
+    // 4a. Upload HTML to DocuSeal — community edition only exposes this
+    //     route (PDF + DOCX templates are Pro-only). DocuSeal renders
+    //     the PDF on its side and creates a single-use template.
     const templateName = `${contractRow.contract_number || contract_id.slice(0, 8)} — ${contractRow.document_type}`;
-    const template = await docuseal.createTemplateFromPdf({
+    const template = await docuseal.createTemplateFromHtml({
       name: templateName,
-      pdf: new Uint8Array(pdfBuffer),
-      fields: [DEFAULT_SIGNATURE_FIELD],
+      html: htmlWithSignature,
+      size: 'A4',
+      external_id: contract_id,
     });
 
     // 4b. Create the submission (sends signing email immediately).

@@ -28,12 +28,19 @@ export interface DocuSealSigner {
   external_id?: string;
 }
 
-export interface DocuSealCreateTemplateInput {
+export interface DocuSealCreateTemplateFromHtmlInput {
   name: string;
-  /** Raw PDF bytes. */
-  pdf: Uint8Array | Blob;
-  /** Optional pre-defined fields. v1 ships with a single signature field placed at bottom-right of the last page (server-side default). */
-  fields?: DocuSealField[];
+  /**
+   * Full HTML body with embedded `<signature-field>`, `<text-field>`,
+   * `<date-field>`, etc. tags. DocuSeal renders the HTML to PDF on its
+   * end — no client-side Chromium needed. Field tags are documented at
+   * https://www.docuseal.com/guides/create-pdf-document-fillable-form-with-html-api
+   */
+  html: string;
+  /** A4 portrait by default. */
+  size?: 'A4' | 'Letter' | 'Legal' | 'Tabloid';
+  /** Echoed on webhooks; lets us correlate to the contract row. */
+  external_id?: string;
 }
 
 export interface DocuSealField {
@@ -137,24 +144,23 @@ export class DocuSealClient {
   }
 
   /**
-   * Upload a PDF and turn it into a single-signer template. The default
-   * signature field is placed bottom-right of the last page (Slice 8b
-   * v1 — full positioning UI deferred). Returns the new template id.
+   * Send HTML to DocuSeal and let it render + create a template. Free in
+   * the community edition (`/api/templates/pdf` is Pro-only). The HTML
+   * must contain `<signature-field>`, `<text-field>`, etc. tags for the
+   * fields. DocuSeal infers field positions from the rendered layout.
    */
-  async createTemplateFromPdf(input: DocuSealCreateTemplateInput): Promise<DocuSealTemplate> {
-    const form = new FormData();
-    form.append('name', input.name);
-    const blob =
-      input.pdf instanceof Blob
-        ? input.pdf
-        : new Blob([input.pdf.slice().buffer as ArrayBuffer], { type: 'application/pdf' });
-    form.append('files[]', blob, `${input.name}.pdf`);
-    if (input.fields) {
-      form.append('fields', JSON.stringify(input.fields));
-    }
-    return this.request<DocuSealTemplate>('/api/templates/pdf', {
+  async createTemplateFromHtml(
+    input: DocuSealCreateTemplateFromHtmlInput
+  ): Promise<DocuSealTemplate> {
+    return this.request<DocuSealTemplate>('/api/templates/html', {
       method: 'POST',
-      body: form,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: input.name,
+        html: input.html,
+        size: input.size ?? 'A4',
+        external_id: input.external_id,
+      }),
     });
   }
 
@@ -203,19 +209,26 @@ export class DocuSealClient {
 }
 
 /**
- * Default field layout for a single-signer contract — bottom-right of
- * the last page. Coordinates are in PDF points (1/72 inch). A4 portrait
- * = 595 x 842 pt. Box: 200x60 pt placed 50pt from right and 80pt from
- * bottom of the page.
+ * HTML snippet appended at the end of the rendered contract body. DocuSeal
+ * picks up the `<signature-field>` tag from the HTML and turns it into a
+ * fillable signature widget on the rendered PDF.
+ *
+ * Block-level so it lands on its own row at the bottom of the document.
+ * `role` matches the role we use in `createSubmission` so DocuSeal binds
+ * the field to the cumpărător submitter automatically.
  */
-export const DEFAULT_SIGNATURE_FIELD: DocuSealField = {
-  name: 'Semnătură cumpărător',
-  type: 'signature',
-  required: true,
-  x: 595 - 50 - 200,
-  y: 842 - 80 - 60,
-  w: 200,
-  h: 60,
-};
+export const SIGNATURE_FIELD_HTML = `
+<div style="margin-top: 48px; padding-top: 16px; border-top: 1px solid #999;">
+  <p style="font-size: 11px; margin: 0 0 8px 0; color: #444;">
+    Semnătura cumpărătorului:
+  </p>
+  <signature-field
+    name="Semnătură cumpărător"
+    role="Cumpărător"
+    required="true"
+    style="width: 280px; height: 70px; display: block;">
+  </signature-field>
+</div>
+`;
 
 export { DocuSealError };
