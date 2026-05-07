@@ -47,9 +47,69 @@ export function ContractVersionsCard({ contract, onEditDraft }: ContractVersions
   );
 }
 
+// ── Shared "Vezi + Descarcă" pair for Original + Semnat ─────────────
+//
+// Single uniform Button shape regardless of state — opens via onClick
+// instead of asChild + <a>, so the disabled/locked state doesn't break
+// the inline icon+text layout (was wrapping vertically before).
+function PdfActions({
+  signedUrl,
+  isLoading,
+  downloadName,
+}: {
+  signedUrl: string | null | undefined;
+  isLoading: boolean;
+  downloadName: string;
+}) {
+  if (isLoading) {
+    return <Skeleton className="h-7 w-24" />;
+  }
+
+  const handleView = () => {
+    if (signedUrl) window.open(signedUrl, '_blank', 'noopener,noreferrer');
+  };
+
+  const handleDownload = () => {
+    if (!signedUrl) return;
+    const a = document.createElement('a');
+    a.href = signedUrl;
+    a.download = downloadName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+
+  return (
+    <div className="flex items-center gap-1 shrink-0">
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="h-7 text-xs whitespace-nowrap"
+        disabled={!signedUrl}
+        onClick={handleView}
+      >
+        <Eye className="h-3 w-3 mr-1" />
+        Vezi
+      </Button>
+      <Button
+        type="button"
+        size="sm"
+        className="h-7 text-xs whitespace-nowrap"
+        disabled={!signedUrl}
+        onClick={handleDownload}
+      >
+        <Download className="h-3 w-3 mr-1" />
+        Descarcă
+      </Button>
+    </div>
+  );
+}
+
 // ── Card 1: Ciornă (the Tiptap editor below) ────────────────────────
 function DraftCard({ contract, onEditDraft }: { contract: Contract; onEditDraft?: () => void }) {
   const isDraft = (contract.status ?? 'draft') === 'draft';
+  const ButtonIcon = isDraft ? FileEdit : Eye;
 
   return (
     <div
@@ -76,17 +136,17 @@ function DraftCard({ contract, onEditDraft }: { contract: Contract; onEditDraft?
       </p>
 
       <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-[11px] text-muted-foreground truncate">
           Modificat: {safeFormatDate(contract.updated_at, 'dd MMM yyyy, HH:mm') ?? '—'}
         </span>
         <Button
           type="button"
           size="sm"
           variant={isDraft ? 'default' : 'outline'}
-          className="h-7 text-xs"
+          className="h-7 text-xs whitespace-nowrap shrink-0"
           onClick={onEditDraft}
         >
-          <FileEdit className="h-3 w-3 mr-1" />
+          <ButtonIcon className="h-3 w-3 mr-1" />
           {isDraft ? 'Editează' : 'Vezi'}
         </Button>
       </div>
@@ -106,10 +166,6 @@ function OriginalCard({
 }) {
   const path = contract.original_pdf_path ?? null;
   const { data: signedUrl, isLoading } = useContractFileSignedUrl(unlocked ? path : null);
-
-  // Display label: when status >= trimis we KNOW the original was uploaded;
-  // when status === generated but original_pdf_path is null we just show
-  // a "available after sending" hint.
   const hasFile = !!path && !!signedUrl;
 
   return (
@@ -144,58 +200,14 @@ function OriginalCard({
       </p>
 
       <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-[11px] text-muted-foreground truncate">
           Generat: {safeFormatDate(contract.docuseal_sent_at, 'dd MMM yyyy, HH:mm') ?? '—'}
         </span>
-        {isLoading && unlocked && hasFile === false && path !== null ? (
-          <Skeleton className="h-7 w-24" />
-        ) : (
-          <div className="flex items-center gap-1">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="h-7 text-xs"
-              disabled={!signedUrl}
-              asChild={!!signedUrl}
-            >
-              {signedUrl ? (
-                <a href={signedUrl} target="_blank" rel="noopener noreferrer">
-                  <Eye className="h-3 w-3 mr-1" />
-                  Vezi
-                </a>
-              ) : (
-                <span>
-                  <Eye className="h-3 w-3 mr-1" />
-                  Vezi
-                </span>
-              )}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="default"
-              className="h-7 text-xs"
-              disabled={!signedUrl}
-              asChild={!!signedUrl}
-            >
-              {signedUrl ? (
-                <a
-                  href={signedUrl}
-                  download={`${contract.contract_number ?? contract.id}-original.pdf`}
-                >
-                  <Download className="h-3 w-3 mr-1" />
-                  Descarcă
-                </a>
-              ) : (
-                <span>
-                  <Download className="h-3 w-3 mr-1" />
-                  Descarcă
-                </span>
-              )}
-            </Button>
-          </div>
-        )}
+        <PdfActions
+          signedUrl={signedUrl ?? null}
+          isLoading={isLoading && unlocked && !hasFile && path !== null}
+          downloadName={`${contract.contract_number ?? contract.id}-original.pdf`}
+        />
       </div>
     </div>
   );
@@ -240,58 +252,14 @@ function SignedCard({ contract, unlocked }: { contract: Contract; unlocked: bool
       </p>
 
       <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-[11px] text-muted-foreground truncate">
           Semnat: {safeFormatDate(contract.signed_date, 'dd MMM yyyy') ?? '—'}
         </span>
-        {isLoading && unlocked && hasFile === false && path !== null ? (
-          <Skeleton className="h-7 w-24" />
-        ) : (
-          <div className="flex items-center gap-1">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="h-7 text-xs"
-              disabled={!signedUrl}
-              asChild={!!signedUrl}
-            >
-              {signedUrl ? (
-                <a href={signedUrl} target="_blank" rel="noopener noreferrer">
-                  <Eye className="h-3 w-3 mr-1" />
-                  Vezi
-                </a>
-              ) : (
-                <span>
-                  <Eye className="h-3 w-3 mr-1" />
-                  Vezi
-                </span>
-              )}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="default"
-              className="h-7 text-xs"
-              disabled={!signedUrl}
-              asChild={!!signedUrl}
-            >
-              {signedUrl ? (
-                <a
-                  href={signedUrl}
-                  download={`${contract.contract_number ?? contract.id}-semnat.pdf`}
-                >
-                  <Download className="h-3 w-3 mr-1" />
-                  Descarcă
-                </a>
-              ) : (
-                <span>
-                  <Download className="h-3 w-3 mr-1" />
-                  Descarcă
-                </span>
-              )}
-            </Button>
-          </div>
-        )}
+        <PdfActions
+          signedUrl={signedUrl ?? null}
+          isLoading={isLoading && unlocked && !hasFile && path !== null}
+          downloadName={`${contract.contract_number ?? contract.id}-semnat.pdf`}
+        />
       </div>
     </div>
   );

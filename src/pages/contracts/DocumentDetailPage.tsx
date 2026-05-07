@@ -17,7 +17,7 @@ import {
   Scale,
   Trash2,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { DocumentEditor } from '@/components/contracts/DocumentEditor';
@@ -96,6 +96,13 @@ const DocumentDetailPage = () => {
   // State
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showSnapshotDialog, setShowSnapshotDialog] = useState(false);
+
+  // Scroll target for the "Editează / Vezi" button on the Ciornă card
+  // (D-U7 Slice 2). Uses smooth scroll into the inline Tiptap editor below.
+  const editorAnchorRef = useRef<HTMLDivElement>(null);
+  const scrollToEditor = () => {
+    editorAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   // Card-level collapse toggle for Detalii Document (must be before conditional returns)
   const detailsStorageKey = `crm:doc_details_expanded:${id}`;
@@ -444,8 +451,10 @@ const DocumentDetailPage = () => {
           id: 'document',
           content: (
             <div className="flex flex-col gap-5">
-              <ContractVersionsCard contract={contract} />
-              <DocumentEditor contract={contract} />
+              <ContractVersionsCard contract={contract} onEditDraft={scrollToEditor} />
+              <div ref={editorAnchorRef}>
+                <DocumentEditor contract={contract} />
+              </div>
               <ContractFilesCard contractId={contract.id} enabled={activeTab === 'document'} />
             </div>
           ),
