@@ -1,40 +1,46 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { z } from 'zod';
-import { DocuSealClient, DocuSealError, SIGNATURE_FIELD_HTML } from './_lib/docuseal.js';
+import { DEFAULT_SIGNATURE_FIELD, DocumensoClient, DocumensoError } from './_lib/documenso.js';
 import { fetchContractData } from './_pdf/data/fetchContractData.js';
+import { renderHtmlToPdf } from './_pdf/renderer.js';
 import { AuthError, authenticateRequest, getServiceClient } from './_pdf/utils/auth.js';
 import { renderTemplate } from './_pdf/utils/template-engine.js';
 
 /**
- * D-U6 Slice 8b.2 — Send a contract to DocuSeal for signing.
+ * D-U6 Slice 8b.2 — Send a contract to Documenso for signing.
+ *
+ * Endpoint name kept as `submit-to-docuseal` for URL stability — the
+ * provider was swapped 2026-05-07 (DocuSeal community edition gates
+ * programmatic template creation behind Pro). Documenso (AGPLv3,
+ * self-hosted) exposes the full lifecycle for free.
  *
  * Flow:
  *   1. Authenticate caller via JWT (RLS enforced).
  *   2. Fetch the contract + customer + dealer data (same path as
  *      generate-pdf — RLS-scoped).
- *   3. Render the PDF using the same Handlebars template the PDF
- *      endpoint uses today (Slice 7b will pivot this to body_html).
- *   4. Upload to DocuSeal:
- *        a. POST /api/templates/pdf (one-shot template per contract,
- *           with a single signature field bottom-right of last page).
- *        b. POST /api/submissions (sends email immediately).
- *   5. Persist `docuseal_template_id`, `docuseal_submission_id`,
+ *   3. Render the PDF using the Handlebars template + Chromium.
+ *   4. Upload to Documenso:
+ *        a. POST /api/v2/document/create — multipart PDF + payload
+ *           (returns numeric documentId).
+ *        b. POST /api/v2/document/field/create-many — place a single
+ *           signature field on the last page bottom-right.
+ *        c. POST /api/v2/document/distribute — send signing email.
+ *   5. Persist `docuseal_template_id`/`docuseal_submission_id`
+ *      (legacy column names, both now hold Documenso identifiers),
  *      `docuseal_status='sent'`, flip contract `status='trimis'` and
  *      stamp `docuseal_sent_at`.
  *
- * Idempotency: if `docuseal_submission_id` is already set on the row
- * we short-circuit and just return the existing submission so the UI
- * can fetch the signing URL.
+ * Idempotency: if `docuseal_submission_id` is already set we
+ * short-circuit and return the existing document state so the UI can
+ * fetch the signing URL.
  */
 
 export const config = {
-  // No Chromium on this endpoint — we ship raw HTML to DocuSeal and let
-  // it render. 10s is plenty for the network round-trips.
+  // Chromium PDF render needs ~10s on cold start; +10s for upload/distribute round-trips.
   maxDuration: 30,
-  memory: 1024,
+  memory: 2048,
   // template-engine.ts loads HTML/CSS/woff2 at runtime from a computed
-  // path (path.join(__dirname, '..', 'templates')) — ncc can't detect
-  // it statically, so bundle the templates dir explicitly.
+  // path — ncc can't detect it statically, so bundle it explicitly.
   includeFiles: '_pdf/templates/**',
 };
 
@@ -47,16 +53,40 @@ const inputSchema = z.object({
   }),
 });
 
-const DOCUSEAL_BASE_URL = process.env.DOCUSEAL_BASE_URL || 'https://semneaza.primkron.ro';
-const DOCUSEAL_API_KEY = process.env.DOCUSEAL_API_KEY || '';
+const DOCUMENSO_BASE_URL = process.env.DOCUMENSO_BASE_URL || 'https://semneaza.primkron.ro';
+const DOCUMENSO_API_KEY = process.env.DOCUMENSO_API_KEY || '';
+
+/**
+ * Documenso recipient IDs are numeric and assigned at creation time.
+ * They show up on the document after it's created — we read them back
+ * via getDocument() before placing fields.
+ */
+async function placeSignatureField(
+  client: DocumensoClient,
+  documentId: number,
+  pageNumber: number
+) {
+  const doc = await client.getDocument(documentId);
+  const recipient = doc.recipients[0];
+  if (!recipient) {
+    throw new Error('Documenso nu a returnat niciun destinatar pentru document.');
+  }
+  await client.createFields(documentId, [
+    {
+      ...DEFAULT_SIGNATURE_FIELD,
+      recipientId: recipient.id,
+      pageNumber,
+    },
+  ]);
+}
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed', code: 'METHOD_NOT_ALLOWED' });
   }
-  if (!DOCUSEAL_API_KEY) {
+  if (!DOCUMENSO_API_KEY) {
     return res.status(500).json({
-      error: 'DocuSeal API key not configured on server.',
+      error: 'Documenso API key not configured on server.',
       code: 'CONFIG_MISSING',
     });
   }
@@ -88,8 +118,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         .json({ error: 'Contract inexistent sau inaccesibil.', code: 'NOT_FOUND' });
     }
 
-    // Allow only `generated` and `trimis` (re-send). Block `signed`,
-    // `cancelled`, `reziliat`, etc.
+    // Allow only `generated` and `trimis` (re-send). Block `signed`, `cancelled`, etc.
     if (contractRow.status && !['generated', 'trimis', 'draft'].includes(contractRow.status)) {
       return res.status(409).json({
         error: `Contractul are statusul "${contractRow.status}" — nu mai poate fi trimis la semnare.`,
@@ -97,17 +126,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       });
     }
 
-    const docuseal = new DocuSealClient({
-      baseUrl: DOCUSEAL_BASE_URL,
-      apiKey: DOCUSEAL_API_KEY,
+    const documenso = new DocumensoClient({
+      baseUrl: DOCUMENSO_BASE_URL,
+      apiKey: DOCUMENSO_API_KEY,
     });
 
-    // 2. Idempotent path — submission already exists, just return it.
+    // 2. Idempotent path — document already exists, just return it.
     if (contractRow.docuseal_submission_id) {
-      const existing = await docuseal.getSubmission(contractRow.docuseal_submission_id);
-      const signUrl = existing.submitters[0]
-        ? `${DOCUSEAL_BASE_URL}/s/${existing.submitters[0].id}`
-        : null;
+      const existing = await documenso.getDocument(Number(contractRow.docuseal_submission_id));
+      const signUrl = existing.recipients[0]?.signingUrl ?? null;
       return res.status(200).json({
         submission_id: existing.id,
         template_id: contractRow.docuseal_template_id,
@@ -117,10 +144,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       });
     }
 
-    // 3. Render the same Handlebars HTML we'd send to Chromium for a
-    //    download PDF, then append the DocuSeal signature-field tag at
-    //    the bottom. DocuSeal renders HTML→PDF on its end and detects
-    //    the field tag automatically — no client-side Chromium needed.
+    // 3. Render PDF via Chromium — same pipeline generate-pdf uses.
     const data = await fetchContractData(
       userClient,
       contract_id,
@@ -128,80 +152,79 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       user.full_name
     );
     data.documentType = contractRow.document_type;
-    const baseHtml = renderTemplate(
+    const html = renderTemplate(
       'contract',
       contractRow.document_type,
       data as unknown as Record<string, unknown>
     );
-    // Inject signature field before </body> so DocuSeal places it on the
-    // last rendered page. Fallback: append at end if </body> is missing.
-    const htmlWithSignature = baseHtml.includes('</body>')
-      ? baseHtml.replace('</body>', `${SIGNATURE_FIELD_HTML}</body>`)
-      : `${baseHtml}\n${SIGNATURE_FIELD_HTML}`;
+    const pdfBuffer = await renderHtmlToPdf(html);
 
-    // 4a. Upload HTML to DocuSeal — community edition only exposes this
-    //     route (PDF + DOCX templates are Pro-only). DocuSeal renders
-    //     the PDF on its side and creates a single-use template.
-    const templateName = `${contractRow.contract_number || contract_id.slice(0, 8)} — ${contractRow.document_type}`;
-    const template = await docuseal.createTemplateFromHtml({
-      name: templateName,
-      html: htmlWithSignature,
-      size: 'A4',
-      external_id: contract_id,
+    if (pdfBuffer.length < 1024) {
+      throw new Error('PDF generat este gol sau corupt.');
+    }
+
+    // 4a. Upload PDF + recipient → Documenso.
+    const docTitle = `${contractRow.contract_number || contract_id.slice(0, 8)} — ${contractRow.document_type}`;
+    const created = await documenso.createDocument({
+      title: docTitle,
+      externalId: contract_id,
+      pdf: new Uint8Array(pdfBuffer),
+      recipients: [{ name: signer.name, email: signer.email, role: 'SIGNER' }],
     });
 
-    // 4b. Create the submission (sends signing email immediately).
-    const submission = await docuseal.createSubmission({
-      template_id: template.id,
-      send_email: true,
-      external_id: contract_id,
-      signers: [
-        {
-          name: signer.name,
-          email: signer.email,
-          phone: signer.phone,
-          external_id: contract_id,
-        },
-      ],
+    // 4b. Place a signature field on the last page (we don't know the
+    //     page count without parsing the PDF — for now place on page 1
+    //     and rely on Documenso's UI for repositioning if needed).
+    //     Slice 9 follow-up: use pdf-lib to count pages and target the
+    //     last one.
+    await placeSignatureField(documenso, created.id, 1);
+
+    // 4c. Move from DRAFT → PENDING and trigger the email.
+    await documenso.distribute({
+      documentId: created.id,
+      subject: `Contract ${contractRow.contract_number ?? ''} — semnare electronică`,
+      message:
+        'Bună ziua, vă rugăm să verificați și să semnați electronic contractul atașat. Mulțumim!',
+      language: 'ro',
     });
 
-    // 5. Persist back to contracts row (service-role for the targeted
-    // update — RLS allows the dealer's own update, but using service
-    // role here avoids RLS edge cases when many fields change at once).
+    // 5. Persist + flip contract status. Use service-role for the
+    //    targeted update (avoids RLS edge cases when many fields change).
     const serviceClient = getServiceClient();
     const { error: updateErr } = await serviceClient
       .from('contracts')
       .update({
-        docuseal_template_id: String(template.id),
-        docuseal_submission_id: String(submission.id),
+        docuseal_template_id: created.envelopeId,
+        docuseal_submission_id: String(created.id),
         docuseal_status: 'sent',
         docuseal_sent_at: new Date().toISOString(),
         status: 'trimis',
       })
       .eq('id', contract_id);
     if (updateErr) {
-      throw new Error(`Eroare salvare submission: ${updateErr.message}`);
+      throw new Error(`Eroare salvare document: ${updateErr.message}`);
     }
 
-    const signUrl = submission.submitters[0]
-      ? `${DOCUSEAL_BASE_URL}/s/${submission.submitters[0].id}`
-      : null;
+    // Fetch the document one more time so we can return the recipient's
+    // signing URL (the URL is filled in after distribute()).
+    const distributed = await documenso.getDocument(created.id);
+    const signUrl = distributed.recipients[0]?.signingUrl ?? null;
 
     return res.status(200).json({
-      submission_id: submission.id,
-      template_id: template.id,
+      submission_id: created.id,
+      template_id: created.envelopeId,
       sign_url: signUrl,
-      status: submission.status,
+      status: distributed.status,
       idempotent: false,
     });
   } catch (error) {
     if (error instanceof AuthError) {
       return res.status(error.statusCode).json({ error: error.message, code: 'UNAUTHORIZED' });
     }
-    if (error instanceof DocuSealError) {
+    if (error instanceof DocumensoError) {
       return res.status(502).json({
-        error: `DocuSeal a returnat eroare: ${error.message}`,
-        code: 'DOCUSEAL_FAIL',
+        error: `Documenso a returnat eroare: ${error.message}`,
+        code: 'DOCUMENSO_FAIL',
         details: error.body,
       });
     }
