@@ -1,12 +1,15 @@
 import chromium from '@sparticuz/chromium';
 import puppeteer from 'puppeteer-core';
 
-// Disable JavaScript in rendered pages (security: no script execution in templates)
+// Disable graphics stack — we don't need WebGL for PDFs and it shaves cold-start.
 chromium.setGraphicsMode = false;
 
 /**
  * Renders HTML string to PDF buffer using headless Chromium.
  * Retries once on Chromium launch failure (cold start transient errors).
+ *
+ * Sparticuz/chromium v148 dropped the `defaultViewport` and `headless`
+ * static getters — we now pass literals supported by puppeteer-core v24.
  */
 export async function renderHtmlToPdf(html: string): Promise<Buffer> {
   let lastError: Error | null = null;
@@ -16,9 +19,9 @@ export async function renderHtmlToPdf(html: string): Promise<Buffer> {
     try {
       browser = await puppeteer.launch({
         args: [...chromium.args, '--disable-javascript', '--font-render-hinting=none'],
-        defaultViewport: chromium.defaultViewport,
+        defaultViewport: { width: 1280, height: 720 },
         executablePath: await chromium.executablePath(),
-        headless: chromium.headless,
+        headless: true,
       });
 
       const page = await browser.newPage();
