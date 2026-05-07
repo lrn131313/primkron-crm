@@ -83,7 +83,12 @@ export interface DocumensoDistributeInput {
   subject?: string;
   message?: string;
   redirectUrl?: string;
-  language?: 'ro' | 'en' | 'de' | 'fr' | 'es' | 'it';
+  /**
+   * Documenso v2 doesn't ship Romanian — closest fallback is `en`.
+   * The signing UI is what the recipient sees; our subject/message
+   * stay in Romanian regardless of this setting.
+   */
+  language?: 'en' | 'de' | 'fr' | 'es' | 'it' | 'nl' | 'pl' | 'pt-BR' | 'ja' | 'ko' | 'zh';
 }
 
 export interface DocumensoDocument {
@@ -210,7 +215,7 @@ export class DocumensoClient {
           subject: input.subject,
           message: input.message,
           redirectUrl: input.redirectUrl,
-          language: input.language ?? 'ro',
+          language: input.language ?? 'en',
           distributionMethod: 'EMAIL',
         },
       }),

@@ -185,7 +185,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       subject: `Contract ${contractRow.contract_number ?? ''} — semnare electronică`,
       message:
         'Bună ziua, vă rugăm să verificați și să semnați electronic contractul atașat. Mulțumim!',
-      language: 'ro',
+      language: 'en',
     });
 
     // 5. Persist + flip contract status. Use service-role for the
