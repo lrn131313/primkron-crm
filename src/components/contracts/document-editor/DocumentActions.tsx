@@ -11,6 +11,7 @@ import {
   Mail,
   MessageCircle,
   PenLine,
+  RotateCcw,
   Send,
   XCircle,
 } from 'lucide-react';
@@ -35,7 +36,11 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Label } from '@/components/ui/label';
-import { useUpdateContract, useUpdateContractBody } from '@/hooks/useContractMutations';
+import {
+  useRevertContractToDraft,
+  useUpdateContract,
+  useUpdateContractBody,
+} from '@/hooks/useContractMutations';
 import type { Contract } from '@/hooks/useContracts';
 import { useSendToDocuSeal } from '@/hooks/useDocuSeal';
 import type { Json } from '@/integrations/supabase/types';
@@ -74,16 +79,22 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
   const updateContract = useUpdateContract();
   const updateBody = useUpdateContractBody();
   const sendToDocuSeal = useSendToDocuSeal();
+  const revertToDraft = useRevertContractToDraft();
   const variables = useDocumentVariables();
 
   const [showGenerateConfirm, setShowGenerateConfirm] = useState(false);
   const [showSignedDialog, setShowSignedDialog] = useState(false);
   const [showCancelDialog, setShowCancelDialog] = useState(false);
+  const [showRevertConfirm, setShowRevertConfirm] = useState(false);
   const [cancelKind, setCancelKind] = useState<'cancelled' | 'reziliat'>('cancelled');
 
   const [signedDate, setSignedDate] = useState<string>(todayISO());
 
-  const busy = updateContract.isPending || updateBody.isPending || sendToDocuSeal.isPending;
+  const busy =
+    updateContract.isPending ||
+    updateBody.isPending ||
+    sendToDocuSeal.isPending ||
+    revertToDraft.isPending;
 
   // ── Action handlers ─────────────────────────────────────────────────
 
@@ -196,6 +207,15 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
     }
   }
 
+  async function handleRevertToDraft() {
+    try {
+      await revertToDraft.mutateAsync(contract.id);
+      setShowRevertConfirm(false);
+    } catch {
+      // mutation toasts on its own
+    }
+  }
+
   // Slice 4e: cancel/reziliat handled by <CancelContractDialog> with
   // explicit impact preview + opt-in cascade via the `cancel_signed_-
   // contract` RPC. The previous inline AnulareDialog + silent auto-
@@ -218,6 +238,20 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
           >
             <FileSignature className="h-3.5 w-3.5 mr-1.5" />
             Marchează generat
+          </Button>
+        )}
+
+        {status === 'generated' && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-8"
+            disabled={busy}
+            onClick={() => setShowRevertConfirm(true)}
+          >
+            <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
+            Editează din nou
           </Button>
         )}
 
@@ -373,6 +407,34 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
             <AlertDialogAction onClick={handleMarkSigned} disabled={busy || !signedDate}>
               {busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
               Confirmă semnarea
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* ── Modal: generated → draft revert (Slice 5) ──────────────── */}
+      <AlertDialog open={showRevertConfirm} onOpenChange={setShowRevertConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Readuci documentul la ciornă?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Documentul revine în statusul <strong>ciornă</strong> și redevine editabil. PDF-ul
+              generat anterior va fi arhivat în istoric, iar chip-urile (date client, mașină, preț)
+              se vor recalcula automat la următoarea generare cu valorile curente.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="flex items-start gap-2 p-3 rounded-md border border-amber-200 bg-amber-50 text-amber-900 text-sm">
+            <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
+            <span>
+              Acțiunea nu este distructivă — istoricul PDF se păstrează — dar trebuie să generezi
+              din nou documentul înainte de a-l trimite.
+            </span>
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={busy}>Renunță</AlertDialogCancel>
+            <AlertDialogAction onClick={handleRevertToDraft} disabled={busy}>
+              {busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
+              Confirmă
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

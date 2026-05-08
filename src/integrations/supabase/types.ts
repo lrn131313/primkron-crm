@@ -1945,6 +1945,7 @@ export type Database = {
           offer_benefits: string[] | null
           original_pdf_path: string | null
           payment_method: string | null
+          pdf_history: Json
           pdf_url: string | null
           sale_price: number
           signed_date: string | null
@@ -1996,6 +1997,7 @@ export type Database = {
           offer_benefits?: string[] | null
           original_pdf_path?: string | null
           payment_method?: string | null
+          pdf_history?: Json
           pdf_url?: string | null
           sale_price: number
           signed_date?: string | null
@@ -2047,6 +2049,7 @@ export type Database = {
           offer_benefits?: string[] | null
           original_pdf_path?: string | null
           payment_method?: string | null
+          pdf_history?: Json
           pdf_url?: string | null
           sale_price?: number
           signed_date?: string | null
@@ -7577,6 +7580,10 @@ export type Database = {
             }
             Returns: undefined
           }
+      revert_contract_to_draft: {
+        Args: { p_contract_id: string }
+        Returns: Json
+      }
       revert_sold_car_cascade: {
         Args: { p_car_id: string; p_dealership_id: string }
         Returns: Json
@@ -7700,6 +7707,7 @@ export type Database = {
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
       unaccent: { Args: { "": string }; Returns: string }
+      unfreeze_contract_chips: { Args: { body: Json }; Returns: Json }
       unreserve_car: {
         Args: { p_car_id: string; p_new_status?: string }
         Returns: undefined

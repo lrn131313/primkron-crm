@@ -607,6 +607,52 @@ export const useCancelSignedContract = () => {
   });
 };
 
+// ──────────────── REVERT generated → draft (Slice 5) ─────────────────────
+//
+// `revert_contract_to_draft` (server) atomically: archives the previous
+// `original_pdf_path` into `pdf_history`, unfreezes every chip in
+// `body_json` so they re-resolve against current source rows, sets
+// status=draft, and bumps `version`. Service role + saas_admin and a
+// transaction-local GUC are required for the trigger to permit the
+// `original_pdf_path` clear — naked PostgREST writes still get rejected.
+
+export const useRevertContractToDraft = () => {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async (contractId: string) => {
+      if (!profile?.dealership_id) throw new Error('Nu ești autentificat');
+      const { data, error } = await supabase.rpc('revert_contract_to_draft', {
+        p_contract_id: contractId,
+      });
+      if (error) throw error;
+      return data as unknown as {
+        contract_id: string;
+        new_status: string;
+        archived_pdf_count: number;
+      };
+    },
+    onSuccess: async (_data, contractId) => {
+      if (profile) {
+        await logActivity({
+          actionType: 'contract_reverted_to_draft',
+          entityType: 'contracts',
+          entityId: contractId,
+          description: 'Document readus la ciornă pentru editare',
+        });
+      }
+      queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
+      queryClient.invalidateQueries({ queryKey: queryKeys.contract(contractId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.documentActivityLog(contractId) });
+      toast.success('Document readus la ciornă');
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || 'Eroare la readucerea documentului la ciornă');
+    },
+  });
+};
+
 // ───────────────────────────── DELETE ─────────────────────────────
 
 export const useDeleteContract = () => {
