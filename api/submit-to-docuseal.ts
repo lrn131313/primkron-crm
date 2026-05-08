@@ -134,6 +134,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // 2. Idempotent path — document already exists, just return it.
     if (contractRow.docuseal_submission_id) {
       const existing = await documenso.getDocument(Number(contractRow.docuseal_submission_id));
+      // DOC-S4 — verify Documenso's stored externalId matches our
+      // contract. Defends against a corrupted docuseal_submission_id
+      // (manual DB edit, race condition) returning another tenant's
+      // signing token to the caller.
+      if (existing.externalId && existing.externalId !== contract_id) {
+        console.error(
+          '[submit-to-docuseal] externalId mismatch:',
+          `contract=${contract_id} documensoExternalId=${existing.externalId}`
+        );
+        return res.status(500).json({
+          error: 'Document Documenso nu corespunde contractului. Contactați administratorul.',
+          code: 'EXTERNAL_ID_MISMATCH',
+        });
+      }
       const token = existing.recipients[0]?.token;
       const signUrl = token ? `${DOCUMENSO_BASE_URL}/sign/${token}` : null;
       return res.status(200).json({
@@ -210,17 +224,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     // 5. Persist + flip contract status. (serviceClient was created above
     //    for the original PDF mirror — reuse it.)
+    // DOC-S13 — only set `original_pdf_path` if the upload succeeded;
+    //   omitting the key on error preserves any prior value.
+    // DOC-S20 — `created.envelopeId` may be undefined on some Documenso
+    //   versions; coalesce to null to keep the column type-safe.
+    const updatePayload: Record<string, unknown> = {
+      docuseal_template_id: created.envelopeId ?? null,
+      docuseal_submission_id: String(created.id),
+      docuseal_status: 'sent',
+      docuseal_sent_at: new Date().toISOString(),
+      status: 'trimis',
+    };
+    if (!originalUploadErr) {
+      updatePayload.original_pdf_path = originalPath;
+    }
     const { error: updateErr } = await serviceClient
       .from('contracts')
-      .update({
-        docuseal_template_id: created.envelopeId,
-        docuseal_submission_id: String(created.id),
-        docuseal_status: 'sent',
-        docuseal_sent_at: new Date().toISOString(),
-        status: 'trimis',
-        original_pdf_path: originalUploadErr ? null : originalPath,
-      })
-      .eq('id', contract_id);
+      .update(updatePayload)
+      .eq('id', contract_id)
+      .eq('dealership_id', user.dealership_id);
     if (updateErr) {
       throw new Error(`Eroare salvare document: ${updateErr.message}`);
     }
@@ -245,22 +267,28 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(error.statusCode).json({ error: error.message, code: 'UNAUTHORIZED' });
     }
     if (error instanceof DocumensoError) {
+      // DOC-S10 — log Documenso error body server-side; never forward
+      // it to the browser. Upstream payloads can contain internal
+      // identifiers, configuration hints, or token fragments.
+      console.error('[submit-to-docuseal] Documenso error:', error.message, error.body);
       return res.status(502).json({
-        error: `Documenso a returnat eroare: ${error.message}`,
+        error: 'Documenso a returnat eroare. Vă rugăm să reîncercați.',
         code: 'DOCUMENSO_FAIL',
-        details: error.body,
       });
     }
     const message = error instanceof Error ? error.message : 'Eroare necunoscută';
     const stack = error instanceof Error ? error.stack : undefined;
     console.error('[submit-to-docuseal] Error:', message, stack);
+    // DOC-S6 — gate stack-trace leak behind NODE_ENV. Production callers
+    // get a generic message; the full stack stays in server logs.
+    const isDev = process.env.NODE_ENV !== 'production';
     return res.status(500).json({
       error:
         message.startsWith('Eroare') || message.startsWith('Nu ')
           ? message
-          : `Trimiterea la semnare a eșuat: ${message}`,
+          : 'Trimiterea la semnare a eșuat. Reîncercați sau contactați administratorul.',
       code: 'SUBMIT_FAILED',
-      debug: { message, stack: stack?.split('\n').slice(0, 6) },
+      ...(isDev ? { debug: { message, stack: stack?.split('\n').slice(0, 6) } } : {}),
     });
   }
 }
