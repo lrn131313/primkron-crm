@@ -152,7 +152,10 @@ export function CancelContractDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
 
-        <div className="flex flex-col gap-4 max-h-[60vh] overflow-y-auto pr-1">
+        {/* `px-1` (was `pr-1`) so the focus ring on the textarea has breathing
+            room on the LEFT too — without it `overflow-y-auto` clips the ring
+            against the scroll container edge. */}
+        <div className="flex flex-col gap-4 max-h-[60vh] overflow-y-auto px-1">
           {/* Kind picker */}
           <div className="flex flex-col gap-1">
             <Label className="text-xs uppercase tracking-wide text-muted-foreground">Tip</Label>
