@@ -53,6 +53,16 @@ const inputSchema = z.object({
   }),
 });
 
+/**
+ * Document types that ship with a Handlebars template under
+ * `api/_pdf/templates/contract/`. Submitting a contract whose
+ * `document_type` is not in this set fails fast with a clear error
+ * before any Documenso side-effects fire.
+ *
+ * Extend when a new template is added (`<type>.html`).
+ */
+const E_SIG_SUPPORTED_DOCUMENT_TYPES = new Set(['cvcs', 'oferta', 'pvr']);
+
 const DOCUMENSO_BASE_URL = process.env.DOCUMENSO_BASE_URL || 'https://semneaza.primkron.ro';
 const DOCUMENSO_API_KEY = process.env.DOCUMENSO_API_KEY || '';
 
@@ -123,6 +133,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(409).json({
         error: `Contractul are statusul "${contractRow.status}" — nu mai poate fi trimis la semnare.`,
         code: 'INVALID_STATE',
+      });
+    }
+
+    // Surface unsupported document types upfront. The PDF render step
+    // would otherwise fail with a cryptic ENOENT on the missing
+    // template; in production this surfaces as a generic 500 (DOC-S6
+    // gates stack traces). Validate here so the client sees what's
+    // actually wrong.
+    if (!E_SIG_SUPPORTED_DOCUMENT_TYPES.has(contractRow.document_type)) {
+      return res.status(400).json({
+        error: `Tipul documentului "${contractRow.document_type}" nu suportă semnătură electronică încă. Disponibil pentru: ${[...E_SIG_SUPPORTED_DOCUMENT_TYPES].join(', ')}.`,
+        code: 'UNSUPPORTED_DOCUMENT_TYPE',
       });
     }
 
