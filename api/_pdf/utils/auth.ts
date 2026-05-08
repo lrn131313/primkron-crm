@@ -53,12 +53,17 @@ export async function authenticateRequest(authHeader: string | undefined) {
 /**
  * Service role client — ONLY for Storage upload and record updates.
  * Never use for data reads.
+ *
+ * DOC-S17 — disable session persistence + auto-refresh; the service
+ * key is stateless and these features make no sense in serverless.
  */
 export function getServiceClient() {
   if (!SUPABASE_SERVICE_ROLE_KEY) {
     throw new Error('SUPABASE_SERVICE_ROLE_KEY is not configured');
   }
-  return createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+  return createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
 }
 
 export class AuthError extends Error {

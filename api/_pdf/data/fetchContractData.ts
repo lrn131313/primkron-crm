@@ -99,6 +99,12 @@ export async function fetchContractData(
   dealershipId: string,
   agentName: string
 ): Promise<ContractPdfData> {
+  // DOC-S33 considered (slim `*` to explicit columns) and deferred —
+  // dropping `*` flips Supabase's generated types from nested object to
+  // array on the joined embeds, breaking ContractPdfData consumers
+  // downstream. Over-fetch concern is minimal here: RLS gates rows
+  // before they reach this function, and the result is consumed only
+  // by the PDF renderer (no client-side leak surface).
   const { data: contract, error } = await supabase
     .from('contracts')
     .select(`

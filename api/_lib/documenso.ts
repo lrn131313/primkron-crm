@@ -155,7 +155,10 @@ export class DocumensoClient {
       }
       throw new DocumensoError(`Documenso ${path} ${res.status}`, res.status, body);
     }
-    return JSON.parse(text) as T;
+    // DOC-S12 — some Documenso endpoints return 204 / empty bodies on
+    // success (e.g. distribute, createFields). `JSON.parse('')` throws,
+    // so guard with an empty-text short-circuit.
+    return (text ? JSON.parse(text) : {}) as T;
   }
 
   /**
@@ -167,11 +170,19 @@ export class DocumensoClient {
     input: DocumensoCreateDocumentInput
   ): Promise<DocumensoCreateDocumentResponse> {
     const form = new FormData();
+    // The `.slice().buffer as ArrayBuffer` pattern is required by strict
+    // mode (Uint8Array<ArrayBufferLike> isn't a valid BlobPart) AND is
+    // safe because the call site always passes a freshly-constructed
+    // `new Uint8Array(...)`, never a Node Buffer view that would alias
+    // the buffer pool.
     const blob =
       input.pdf instanceof Blob
         ? input.pdf
         : new Blob([input.pdf.slice().buffer as ArrayBuffer], { type: 'application/pdf' });
-    form.append('file', blob, `${input.title}.pdf`);
+    // DOC-S16 — hardcode the multipart filename. The user-supplied title
+    // travels in the JSON payload below; using it here would let quotes
+    // / CRLF in the title break the multipart boundary.
+    form.append('file', blob, 'document.pdf');
     form.append(
       'payload',
       JSON.stringify({

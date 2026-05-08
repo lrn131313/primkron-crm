@@ -69,14 +69,35 @@ function PdfActions({
     if (signedUrl) window.open(signedUrl, '_blank', 'noopener,noreferrer');
   };
 
-  const handleDownload = () => {
+  // DOC-S35 — fetch the PDF as a Blob and download via an object URL
+  // instead of pointing the anchor at the cross-origin signed URL
+  // directly. Browsers may ignore the `download` attribute on
+  // cross-origin links and navigate the current tab, leaking the
+  // signed URL (with token) into the user's history.
+  // DOC-S37 — sanitize the filename: strip OS-reserved chars + ASCII
+  // control + Unicode BiDi marks, cap length so it can't escape the
+  // user's download folder or display garbled in download managers.
+  const handleDownload = async () => {
     if (!signedUrl) return;
-    const a = document.createElement('a');
-    a.href = signedUrl;
-    a.download = downloadName;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    try {
+      const res = await fetch(signedUrl);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const safe = downloadName
+        .replace(/[\\/:*?"<>|]/g, '_')
+        .replace(/[ -‎‏‪-‮]/g, '_')
+        .slice(0, 200);
+      const a = document.createElement('a');
+      a.href = objectUrl;
+      a.download = safe || 'document.pdf';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(objectUrl);
+    } catch (err) {
+      console.error('[ContractVersionsCard] download failed:', err);
+    }
   };
 
   return (

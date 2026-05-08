@@ -35,15 +35,19 @@ export function useContractFiles(contractId: string, options?: { enabled?: boole
   } = useQuery({
     queryKey,
     queryFn: async () => {
+      // DOC-S11 — defense-in-depth tenant filter. RLS already gates
+      // this; the explicit predicate makes intent loud at the call site
+      // and protects against future RLS regression.
       const { data, error } = await supabase
         .from('contract_attachments')
         .select('*')
         .eq('contract_id', contractId)
+        .eq('dealership_id', profile?.dealership_id ?? '')
         .order('created_at', { ascending: false });
       if (error) throw error;
       return (data || []) as ContractFile[];
     },
-    enabled: !!contractId && options?.enabled !== false,
+    enabled: !!contractId && !!profile?.dealership_id && options?.enabled !== false,
   });
 
   const uploadFile = useMutation({
@@ -55,7 +59,11 @@ export function useContractFiles(contractId: string, options?: { enabled?: boole
         throw new Error('Fișier invalid — conținutul nu corespunde tipului declarat.');
       }
 
-      const storagePath = `${profile.dealership_id}/${contractId}/${Date.now()}-${file.name}`;
+      // DOC-S18 — sanitize filename for the storage key. Storage uses
+      // flat keys (no FS traversal) so this is hygiene + collision
+      // avoidance, not a security boundary.
+      const safeName = file.name.replace(/[^a-zA-Z0-9.\-_]/g, '_');
+      const storagePath = `${profile.dealership_id}/${contractId}/${Date.now()}-${safeName}`;
       const { error: uploadError } = await supabase.storage.from(BUCKET).upload(storagePath, file);
       if (uploadError) throw uploadError;
 
@@ -73,7 +81,12 @@ export function useContractFiles(contractId: string, options?: { enabled?: boole
         .select()
         .single();
       if (error) {
-        await supabase.storage.from(BUCKET).remove([storagePath]);
+        // DOC-S19 — never let cleanup throw over the original DB error.
+        try {
+          await supabase.storage.from(BUCKET).remove([storagePath]);
+        } catch (cleanupErr) {
+          console.error('[useContractFiles] storage rollback failed:', cleanupErr);
+        }
         throw error;
       }
       return data;
@@ -89,10 +102,15 @@ export function useContractFiles(contractId: string, options?: { enabled?: boole
 
   const deleteFile = useMutation({
     mutationFn: async (fileId: string) => {
+      if (!profile?.dealership_id) throw new Error('Dealership invalid');
+      // DOC-S11 — defense-in-depth tenant filter on the lookup AND the
+      // delete. RLS already gates these but the explicit predicate
+      // makes intent loud at the call site.
       const { data: row, error: fetchError } = await supabase
         .from('contract_attachments')
         .select('storage_path')
         .eq('id', fileId)
+        .eq('dealership_id', profile.dealership_id)
         .single();
       if (fetchError) throw fetchError;
 
@@ -103,7 +121,11 @@ export function useContractFiles(contractId: string, options?: { enabled?: boole
         if (removeError) throw removeError;
       }
 
-      const { error } = await supabase.from('contract_attachments').delete().eq('id', fileId);
+      const { error } = await supabase
+        .from('contract_attachments')
+        .delete()
+        .eq('id', fileId)
+        .eq('dealership_id', profile.dealership_id);
       if (error) throw error;
     },
     onSuccess: () => {
