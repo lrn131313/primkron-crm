@@ -1,7 +1,9 @@
 import { EditorContent, type JSONContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import {
+  AlertCircle,
   Bold,
+  CheckCircle2,
   FileText,
   Heading1,
   Heading2,
@@ -9,6 +11,7 @@ import {
   Italic,
   List,
   ListOrdered,
+  Loader2,
   Lock,
   Redo,
   SeparatorHorizontal,
@@ -16,6 +19,16 @@ import {
   Undo,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { useUpdateContractBody } from '@/hooks/useContractMutations';
 import type { Contract, ContractStatus } from '@/hooks/useContracts';
@@ -56,6 +69,60 @@ const STATUS_LABEL: Record<string, string> = {
   cancelled: 'Anulat',
   reziliat: 'Reziliat',
 };
+
+// ── Slice 8: localStorage shadow (offline / crash recovery) ────────────
+//
+// Mirror every edit to localStorage immediately (NOT debounced) so a
+// browser crash, tab close, or network drop between keystrokes loses
+// at most a few characters of the in-flight TipTap diff. Cleared on
+// successful server save; on mount we compare savedAt to
+// contract.updated_at and offer recovery if local is newer.
+
+const draftKey = (id: string): string => `crm:contract_draft:${id}`;
+
+interface LocalDraft {
+  body_json: JSONContent;
+  body_html: string;
+  savedAt: string;
+}
+
+function readLocalDraft(id: string): LocalDraft | null {
+  try {
+    const raw = localStorage.getItem(draftKey(id));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as LocalDraft;
+    if (!parsed.body_json || !parsed.savedAt) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeLocalDraft(id: string, draft: LocalDraft): void {
+  try {
+    localStorage.setItem(draftKey(id), JSON.stringify(draft));
+  } catch {
+    // Quota exceeded or storage disabled — best-effort.
+  }
+}
+
+function clearLocalDraft(id: string): void {
+  try {
+    localStorage.removeItem(draftKey(id));
+  } catch {
+    // ignore
+  }
+}
+
+function formatRelative(deltaMs: number): string {
+  const s = Math.max(0, Math.floor(deltaMs / 1000));
+  if (s < 5) return 'acum câteva secunde';
+  if (s < 60) return `acum ${s}s`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `acum ${m} min`;
+  const h = Math.floor(m / 60);
+  return `acum ${h}h`;
+}
 
 export interface DocumentEditorProps {
   contract: Contract;
@@ -122,27 +189,69 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
     editor.setEditable(!readOnly);
   }, [editor, readOnly]);
 
-  // ── Debounced save (800ms after last keystroke) ───────────────────────
+  // ── Debounced save (800ms after last keystroke) + Slice 8 shadow ─────
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
+  const [hasLocalDiff, setHasLocalDiff] = useState(false);
 
+  // Recovery: detect a localStorage draft newer than the server row.
+  const [recoveryDraft, setRecoveryDraft] = useState<LocalDraft | null>(null);
+  const recoveryCheckedRef = useRef(false);
+  useEffect(() => {
+    if (!editor || readOnly) return;
+    if (recoveryCheckedRef.current) return;
+    recoveryCheckedRef.current = true;
+    const local = readLocalDraft(contract.id);
+    if (!local) return;
+    const localAt = Date.parse(local.savedAt);
+    const serverAt = contract.updated_at ? Date.parse(contract.updated_at) : 0;
+    if (Number.isFinite(localAt) && localAt > serverAt) {
+      setRecoveryDraft(local);
+    } else {
+      // Local is older than server — discard silently.
+      clearLocalDraft(contract.id);
+    }
+  }, [editor, readOnly, contract.id, contract.updated_at]);
+
+  // ── Editor `update` → write localStorage shadow + schedule debounced save
   useEffect(() => {
     if (!editor) return;
     const handle = () => {
       if (readOnly) return;
+      const json = editor.getJSON();
+      const html = editor.getHTML();
+
+      // Synchronous shadow — survives crashes / tab closes.
+      writeLocalDraft(contract.id, {
+        body_json: json,
+        body_html: html,
+        savedAt: new Date().toISOString(),
+      });
+      setHasLocalDiff(true);
+
       if (saveTimer.current) clearTimeout(saveTimer.current);
       setSaveState('saving');
       saveTimer.current = setTimeout(() => {
         updateBody.mutate(
           {
             id: contract.id,
-            body_json: editor.getJSON(),
-            body_html: editor.getHTML(),
+            body_json: json,
+            body_html: html,
             expected_version: contract.version,
           },
           {
-            onSuccess: () => setSaveState('saved'),
-            onError: () => setSaveState('error'),
+            onSuccess: () => {
+              setSaveState('saved');
+              setLastSavedAt(Date.now());
+              setHasLocalDiff(false);
+              clearLocalDraft(contract.id);
+            },
+            onError: () => {
+              // Keep the local draft so a retry on next keystroke (or
+              // recovery on next mount) can pick it up.
+              setSaveState('error');
+            },
           }
         );
       }, 800);
@@ -154,6 +263,40 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
     };
   }, [editor, contract.id, contract.version, readOnly, updateBody]);
 
+  // ── beforeunload guard: warn only when there's actually unsaved work
+  const pending = updateBody.isPending || hasLocalDiff;
+  useEffect(() => {
+    if (!pending) return;
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handler);
+    return () => window.removeEventListener('beforeunload', handler);
+  }, [pending]);
+
+  // ── Tick to refresh the relative-time label ("acum 12s" → "acum 30s")
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    if (saveState !== 'saved' || lastSavedAt == null) return;
+    const id = setInterval(() => setTick((t) => t + 1), 15_000);
+    return () => clearInterval(id);
+  }, [saveState, lastSavedAt]);
+
+  // ── Recovery handlers
+  const acceptRecovery = () => {
+    if (!editor || !recoveryDraft) return;
+    editor.commands.setContent(recoveryDraft.body_json, { emitUpdate: true });
+    // emitUpdate fires the autosave handler → server gets the recovered
+    // payload. The local entry stays until the save lands; if the save
+    // fails we keep recovering on next mount.
+    setRecoveryDraft(null);
+  };
+  const declineRecovery = () => {
+    clearLocalDraft(contract.id);
+    setRecoveryDraft(null);
+  };
+
   // ── Toolbar wiring ────────────────────────────────────────────────────
   const toolbarDisabled = !editor || readOnly;
 
@@ -164,8 +307,31 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
         editor={editor}
         readOnly={readOnly}
         saveState={saveState}
+        lastSavedAt={lastSavedAt}
         toolbarDisabled={toolbarDisabled}
+        // tick is consumed by SaveStateIndicator's `formatRelative` call
+        // — it has no other effect in this component.
+        tick={tick}
       />
+
+      {/* Slice 8: recovery prompt — shown only when a stale local draft
+          is newer than the server-side row. */}
+      <AlertDialog open={recoveryDraft !== null}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Recuperează modificări nesalvate?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Am găsit o versiune mai recentă a documentului salvată local pe acest dispozitiv.
+              Probabil rețeaua a căzut sau pagina s-a închis înainte de salvare. Recuperează
+              conținutul sau renunță la el.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={declineRecovery}>Renunță</AlertDialogCancel>
+            <AlertDialogAction onClick={acceptRecovery}>Recuperează</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </DocumentVariablesProvider>
   );
 }
@@ -175,7 +341,9 @@ interface ChromeProps {
   editor: ReturnType<typeof useEditor>;
   readOnly: boolean;
   saveState: 'idle' | 'saving' | 'saved' | 'error';
+  lastSavedAt: number | null;
   toolbarDisabled: boolean;
+  tick: number;
 }
 
 function DocumentEditorChrome({
@@ -183,7 +351,9 @@ function DocumentEditorChrome({
   editor,
   readOnly,
   saveState,
+  lastSavedAt,
   toolbarDisabled,
+  tick: _tick,
 }: ChromeProps) {
   return (
     <div className="rounded-xl border border-border bg-card p-5">
@@ -193,7 +363,7 @@ function DocumentEditorChrome({
           Document
         </h3>
         <div className="flex items-center gap-2">
-          <SaveStateIndicator readOnly={readOnly} state={saveState} />
+          <SaveStateIndicator readOnly={readOnly} state={saveState} lastSavedAt={lastSavedAt} />
           <DocumentActions contract={contract} editor={editor} />
         </div>
       </div>
@@ -332,21 +502,39 @@ function Divider() {
 function SaveStateIndicator({
   readOnly,
   state,
+  lastSavedAt,
 }: {
   readOnly: boolean;
   state: 'idle' | 'saving' | 'saved' | 'error';
+  lastSavedAt: number | null;
 }) {
   if (readOnly) return null;
   if (state === 'idle') return null;
-  const label =
-    state === 'saving' ? 'Se salvează...' : state === 'saved' ? 'Salvat' : 'Eroare la salvare';
-  const tone =
-    state === 'error'
-      ? 'text-destructive'
-      : state === 'saved'
-        ? 'text-emerald-600 dark:text-emerald-400'
-        : 'text-muted-foreground';
-  return <span className={cn('text-xs', tone)}>{label}</span>;
+
+  if (state === 'saving') {
+    return (
+      <span className="text-xs text-muted-foreground inline-flex items-center gap-1.5">
+        <Loader2 className="h-3 w-3 animate-spin" />
+        Se salvează...
+      </span>
+    );
+  }
+  if (state === 'error') {
+    return (
+      <span className="text-xs text-destructive inline-flex items-center gap-1.5">
+        <AlertCircle className="h-3 w-3" />
+        Eroare la salvare — încearcă din nou
+      </span>
+    );
+  }
+  // 'saved' — show relative time using lastSavedAt.
+  const relative = lastSavedAt != null ? formatRelative(Date.now() - lastSavedAt) : '';
+  return (
+    <span className="text-xs text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1.5">
+      <CheckCircle2 className="h-3 w-3" />
+      Salvat {relative}
+    </span>
+  );
 }
 
 // ── Read-only watermark ───────────────────────────────────────────────────
