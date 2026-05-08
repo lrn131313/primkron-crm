@@ -90,6 +90,8 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
   const [showSignedDialog, setShowSignedDialog] = useState(false);
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [showRevertConfirm, setShowRevertConfirm] = useState(false);
+  const [showMarkSentDialog, setShowMarkSentDialog] = useState(false);
+  const [pendingSentChannel, setPendingSentChannel] = useState<'email' | 'whatsapp' | null>(null);
   const [cancelKind, setCancelKind] = useState<'cancelled' | 'reziliat'>('cancelled');
 
   const [signedDate, setSignedDate] = useState<string>(todayISO());
@@ -160,11 +162,13 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
   }
 
   async function handleSend(channel: 'email' | 'whatsapp' | 'manual') {
-    // Open the external app first; if the agent cancels the share they
-    // can still flip status manually. The status update fires regardless
-    // because the doc was sent (the channel is just a hint logged in
-    // activity_log). Slice 8 will replace this with DocuSeal envelope
-    // creation + webhook reconciliation.
+    // Slice 7 (B4): mailto: / wa.me only OPEN the local app — the
+    // dealer might cancel the share. Don't auto-flip status to `trimis`
+    // for those channels; ask explicitly via the MarkAsSent dialog.
+    // E-sig (Trimite la semnare) is the strict path — it actually
+    // creates a Documenso submission server-side, which forces
+    // status='trimis' regardless of UI. Manual is the explicit "I sent
+    // it out-of-band" choice and keeps the immediate flip.
     if (channel === 'email' && contract.customer?.email) {
       const subject = encodeURIComponent(`Contract ${contract.contract_number}`);
       const body = encodeURIComponent(
@@ -175,24 +179,45 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
         '_blank',
         'noopener,noreferrer'
       );
-    } else if (channel === 'whatsapp' && contract.customer?.phone) {
+      setPendingSentChannel('email');
+      setShowMarkSentDialog(true);
+      return;
+    }
+
+    if (channel === 'whatsapp' && contract.customer?.phone) {
       const phone = contract.customer.phone.replace(/\D/g, '');
       const text = encodeURIComponent(
         `Bună ziua, vă transmit contractul ${contract.contract_number}.`
       );
       window.open(`https://wa.me/${phone}?text=${text}`, '_blank', 'noopener,noreferrer');
+      setPendingSentChannel('whatsapp');
+      setShowMarkSentDialog(true);
+      return;
     }
 
+    // Manual: agent has stated explicitly the doc was sent out-of-band.
     try {
       await updateContract.mutateAsync({ id: contract.id, status: 'trimis' });
-      toast.success(
-        channel === 'manual'
-          ? 'Document marcat ca trimis'
-          : 'Document marcat ca trimis (verifică fereastra deschisă)'
-      );
+      toast.success('Document marcat ca trimis');
     } catch {
       // mutation toasts on its own
     }
+  }
+
+  async function handleConfirmMarkSent() {
+    try {
+      await updateContract.mutateAsync({ id: contract.id, status: 'trimis' });
+      setShowMarkSentDialog(false);
+      setPendingSentChannel(null);
+    } catch {
+      // mutation toasts on its own
+    }
+  }
+
+  function handleDeclineMarkSent() {
+    setShowMarkSentDialog(false);
+    setPendingSentChannel(null);
+    toast.info('Documentul rămâne în statusul „generat". Marchează manual ca trimis când e cazul.');
   }
 
   async function handleMarkSigned() {
@@ -467,6 +492,32 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
             <AlertDialogAction onClick={handleRevertToDraft} disabled={busy}>
               {busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
               Confirmă
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* ── Modal: mark-as-sent confirm (Slice 7) ──────────────────── */}
+      <AlertDialog open={showMarkSentDialog} onOpenChange={setShowMarkSentDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Ai trimis documentul către client
+              {pendingSentChannel === 'email' ? ' pe email' : ' pe WhatsApp'}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Confirmă pentru a marca documentul ca <strong>trimis</strong>. Dacă ai deschis doar
+              fereastra ca să verifici/copiezi conținutul, alege <em>Nu acum</em> — documentul
+              rămâne editabil până când îl marchezi efectiv ca trimis.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={handleDeclineMarkSent} disabled={busy}>
+              Nu acum
+            </AlertDialogCancel>
+            <AlertDialogAction onClick={handleConfirmMarkSent} disabled={busy}>
+              {busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
+              Da, marchează ca trimis
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
