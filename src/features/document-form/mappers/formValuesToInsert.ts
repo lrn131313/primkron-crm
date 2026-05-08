@@ -1,9 +1,7 @@
-import type { CreateContractInput, UpdateContractInput } from '@/hooks/useContracts';
 import type { DocumentFormData } from '@/features/document-form/schema';
+import type { CreateContractInput, UpdateContractInput } from '@/hooks/useContracts';
 
-export function formValuesToInsert(
-  data: DocumentFormData
-): CreateContractInput {
+export function formValuesToInsert(data: DocumentFormData): CreateContractInput {
   const out: CreateContractInput = {
     document_type: data.document_type,
     customer_id: data.customer_id || undefined,
@@ -33,9 +31,11 @@ export function formValuesToInsert(
   return out;
 }
 
-export function formValuesToUpdate(
-  id: string,
-  data: DocumentFormData
-): UpdateContractInput {
-  return { id, ...formValuesToInsert(data) };
+export function formValuesToUpdate(id: string, data: DocumentFormData): UpdateContractInput {
+  // DOC Slice 3: strip document_type — UpdateContractInput omits it,
+  // and the DB BEFORE UPDATE trigger raises 42501 if a user-side write
+  // tries to change it. Sending the same value back would be a no-op
+  // but spreading the create payload would make TS unhappy.
+  const { document_type: _ignored, ...rest } = formValuesToInsert(data);
+  return { id, ...rest };
 }

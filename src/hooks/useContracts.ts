@@ -228,7 +228,11 @@ export interface CreateContractInput {
   contract_data?: Record<string, unknown>;
 }
 
-export interface UpdateContractInput extends Partial<CreateContractInput> {
+// DOC Slice 3: `document_type` is set at creation only — see migration
+// 20260508140000 + the BEFORE UPDATE trigger that raises 42501 if a
+// non-saas_admin caller tries to change it. Omitting the field from
+// the update type makes the constraint visible at the type level.
+export interface UpdateContractInput extends Partial<Omit<CreateContractInput, 'document_type'>> {
   id: string;
   status?: ContractStatus;
 }

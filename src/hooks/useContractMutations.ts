@@ -147,6 +147,15 @@ export const useUpdateContract = () => {
 
       const updatePayload: Record<string, unknown> = { ...restData };
 
+      // DOC Slice 3: defense-in-depth. UpdateContractInput's type omits
+      // document_type, but a runtime caller could spread an object that
+      // still includes it (mappers, prior payloads, etc). Strip
+      // unconditionally — the DB trigger would raise 42501 anyway,
+      // but a clean payload avoids confusing PostgREST error UX.
+      if ('document_type' in updatePayload) {
+        delete updatePayload.document_type;
+      }
+
       if (signed_date !== undefined) {
         updatePayload.signed_date = signed_date ? signed_date.split('T')[0] : null;
       }
