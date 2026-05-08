@@ -49,6 +49,7 @@ import {
   type Contract,
   type ContractStatus,
   getContractTypeInfo,
+  isValidStatusTransition,
 } from '@/hooks/useContracts';
 import { useServerPdfGenerate } from '@/hooks/useServerPdf';
 import { cn, safeFormatDate } from '@/lib/utils';
@@ -282,7 +283,14 @@ export const ContractsList = ({
                         </SelectTrigger>
                         <SelectContent>
                           {CONTRACT_STATUSES.map((o) => (
-                            <SelectItem key={o.value} value={o.value}>
+                            <SelectItem
+                              key={o.value}
+                              value={o.value}
+                              disabled={
+                                o.value !== contract.status &&
+                                !isValidStatusTransition(contract.status, o.value)
+                              }
+                            >
                               {o.label}
                             </SelectItem>
                           ))}
@@ -377,7 +385,9 @@ export const ContractsList = ({
                       <DropdownMenuPortal>
                         <DropdownMenuSubContent>
                           {CONTRACT_STATUSES.filter(
-                            (status) => status.value !== contract.status
+                            (status) =>
+                              status.value !== contract.status &&
+                              isValidStatusTransition(contract.status, status.value)
                           ).map((status) => (
                             <DropdownMenuItem
                               key={status.value}
@@ -581,6 +591,10 @@ export const ContractsList = ({
                             key={status.value}
                             value={status.value}
                             className="text-xs py-1 pl-6"
+                            disabled={
+                              status.value !== contract.status &&
+                              !isValidStatusTransition(contract.status, status.value)
+                            }
                           >
                             {status.label}
                           </SelectItem>
@@ -686,7 +700,9 @@ export const ContractsList = ({
                             <DropdownMenuPortal>
                               <DropdownMenuSubContent>
                                 {CONTRACT_STATUSES.filter(
-                                  (status) => status.value !== contract.status
+                                  (status) =>
+                                    status.value !== contract.status &&
+                                    isValidStatusTransition(contract.status, status.value)
                                 ).map((status) => (
                                   <DropdownMenuItem
                                     key={status.value}

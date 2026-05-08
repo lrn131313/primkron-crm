@@ -237,6 +237,11 @@ const DocumentDetailPage = () => {
       await updateContract.mutateAsync({
         id: contract.id,
         status: pendingStatus,
+        // Codex audit: optimistic-lock guard. If another tab races us
+        // and changes the status first, the UPDATE will hit zero rows
+        // and the mutation throws "modificat din altă parte" instead
+        // of silently flipping into a different transition.
+        expected_status: contract.status,
       });
       toast.success('Status actualizat', {
         description: getContractStatusInfo(pendingStatus).label,

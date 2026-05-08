@@ -42,11 +42,7 @@ export default function DocumentsIndex() {
   // Diacritic-insensitive client-side search across customer + car + contract number
   const filteredContracts = useMemo(() => {
     if (!filters.search) return contracts;
-    const normalize = (s: string) =>
-      s
-        .normalize('NFD')
-        .replace(/[̀-ͯ]/g, '')
-        .toLowerCase();
+    const normalize = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
     const term = normalize(filters.search);
     return contracts.filter((c) => {
       if (c.contract_number && normalize(c.contract_number).includes(term)) return true;
@@ -71,7 +67,7 @@ export default function DocumentsIndex() {
     setSelectedContractIds(new Set());
   }, [filters]);
 
-  const { batchDelete, batchStatusChange, isBatchDeleting } = useContractBatchOps({
+  const { batchDelete, isBatchDeleting } = useContractBatchOps({
     selectedIds: selectedContractIds,
     setSelectedIds: setSelectedContractIds,
     deleteContract: (id) => deleteContract.mutateAsync(id),
@@ -97,7 +93,12 @@ export default function DocumentsIndex() {
 
   const handleStatusChange = async (contract: Contract, status: ContractStatus) => {
     try {
-      await updateContract.mutateAsync({ id: contract.id, status });
+      // Codex audit: optimistic-lock guard against stale-tab races.
+      await updateContract.mutateAsync({
+        id: contract.id,
+        status,
+        expected_status: contract.status,
+      });
       toast.success('Status actualizat!');
     } catch {
       // mutation onError already toasts the error
@@ -160,13 +161,17 @@ export default function DocumentsIndex() {
       <ContractKPICards contracts={filteredContracts} />
 
       {/* Filters */}
+      {/* Codex audit follow-up (Fix I): bulk status change is intentionally
+          NOT wired here. Each contract has its own current status, so a
+          single target ("Trimis") would be legal for some rows and
+          forbidden for others. Forcing per-row status changes via the row
+          dropdown — which already filters to legal transitions — is safer. */}
       <ContractsFilters
         filters={filters}
         onFiltersChange={setFilters}
         onExport={handleExport}
         selectedCount={selectedContractIds.size}
         onBatchExport={handleExport}
-        onBatchStatusChange={batchStatusChange}
         onBatchDelete={() => setShowBatchDeleteConfirm(true)}
         onClearSelection={() => setSelectedContractIds(new Set())}
       />
@@ -230,9 +235,7 @@ export default function DocumentsIndex() {
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               disabled={isBatchDeleting}
             >
-              {isBatchDeleting
-                ? 'Se șterg...'
-                : `Șterge ${selectedContractIds.size} documente`}
+              {isBatchDeleting ? 'Se șterg...' : `Șterge ${selectedContractIds.size} documente`}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

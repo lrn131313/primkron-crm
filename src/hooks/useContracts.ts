@@ -232,9 +232,42 @@ export interface CreateContractInput {
 // 20260508140000 + the BEFORE UPDATE trigger that raises 42501 if a
 // non-saas_admin caller tries to change it. Omitting the field from
 // the update type makes the constraint visible at the type level.
+//
+// `expected_status` is the optimistic-lock guard (Codex audit, Fix 2):
+// when provided, the UPDATE adds `.eq('status', expected_status)` so a
+// stale tab racing against another tab's mutation gets a zero-row
+// response (translated into "Documentul a fost modificat din altă
+// parte") instead of silently flipping into a different transition.
 export interface UpdateContractInput extends Partial<Omit<CreateContractInput, 'document_type'>> {
   id: string;
   status?: ContractStatus;
+  expected_status?: ContractStatus;
+}
+
+/**
+ * Strict canonical contract state machine (mirrors migration
+ * 20260509150000). Returns the statuses that the given current status
+ * can legally transition INTO. Same-status is implicit (no-op).
+ *
+ * Keep this in sync with the DB allowlist — the trigger is the final
+ * defense, but the UI uses this to disable forbidden options upfront.
+ */
+const ALLOWED_STATUS_TRANSITIONS: Record<ContractStatus, ContractStatus[]> = {
+  draft: ['generated', 'cancelled'],
+  generated: ['draft', 'trimis', 'cancelled'],
+  trimis: ['signed', 'cancelled', 'reziliat'],
+  signed: ['cancelled', 'reziliat'],
+  cancelled: [],
+  reziliat: [],
+};
+
+export function getAllowedStatusTransitions(current: ContractStatus): ContractStatus[] {
+  return ALLOWED_STATUS_TRANSITIONS[current] ?? [];
+}
+
+export function isValidStatusTransition(from: ContractStatus, to: ContractStatus): boolean {
+  if (from === to) return true;
+  return ALLOWED_STATUS_TRANSITIONS[from]?.includes(to) ?? false;
 }
 
 // Helper functions

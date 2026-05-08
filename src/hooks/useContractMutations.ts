@@ -144,7 +144,7 @@ export const useUpdateContract = () => {
       if (!profile?.dealership_id) throw new Error('Nu ești autentificat');
       const dealershipId = profile.dealership_id;
 
-      const { id, contract_data, signed_date, ...restData } = input;
+      const { id, contract_data, signed_date, expected_status, ...restData } = input;
 
       const updatePayload: Record<string, unknown> = { ...restData };
 
@@ -155,6 +155,10 @@ export const useUpdateContract = () => {
       // but a clean payload avoids confusing PostgREST error UX.
       if ('document_type' in updatePayload) {
         delete updatePayload.document_type;
+      }
+      // expected_status is a meta-flag, not a column.
+      if ('expected_status' in updatePayload) {
+        delete updatePayload.expected_status;
       }
 
       if (signed_date !== undefined) {
@@ -182,17 +186,36 @@ export const useUpdateContract = () => {
       // D-M8: tenant filter on the UPDATE itself — RLS would reject a
       // cross-tenant write but adding the filter makes intent explicit
       // and surfaces silent no-ops as zero-row results.
-      const { data, error } = await supabase
+      // Codex audit (Fix I): when caller passes `expected_status`, scope
+      // the UPDATE to rows that still match — racy second-tab mutations
+      // hit zero rows and surface as "modificat din altă parte".
+      let updateQuery = supabase
         .from('contracts')
         .update(updatePayload)
         .eq('id', id)
-        .eq('dealership_id', dealershipId)
+        .eq('dealership_id', dealershipId);
+      if (expected_status !== undefined) {
+        updateQuery = updateQuery.eq('status', expected_status);
+      }
+      const { data, error } = await updateQuery
         .select(
           '*, customer:customers!contracts_customer_id_fkey(first_name, last_name, company_name, customer_type)'
         )
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!data) {
+        // Zero rows after the UPDATE — either the row vanished (deleted
+        // in another tab) or expected_status guard didn't match (another
+        // tab transitioned the row first). Either way, the caller should
+        // refresh.
+        if (expected_status !== undefined) {
+          throw new Error(
+            'Documentul a fost modificat din altă parte. Reîncarcă pagina pentru ultima versiune.'
+          );
+        }
+        throw new Error('Documentul nu a fost găsit');
+      }
 
       // ── Cascade orchestration (D-M3 / D-M4 / D-M14) ─────────────────────
       // Three transitions matter:

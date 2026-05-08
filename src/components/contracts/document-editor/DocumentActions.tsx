@@ -121,7 +121,11 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
         body_html: editor.getHTML(),
         expected_version: contract.version,
       });
-      await updateContract.mutateAsync({ id: contract.id, status: 'generated' });
+      await updateContract.mutateAsync({
+        id: contract.id,
+        status: 'generated',
+        expected_status: contract.status,
+      });
       toast.success('Document generat — chip-urile au fost fixate');
       setShowGenerateConfirm(false);
     } catch {
@@ -197,7 +201,11 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
 
     // Manual: agent has stated explicitly the doc was sent out-of-band.
     try {
-      await updateContract.mutateAsync({ id: contract.id, status: 'trimis' });
+      await updateContract.mutateAsync({
+        id: contract.id,
+        status: 'trimis',
+        expected_status: contract.status,
+      });
       toast.success('Document marcat ca trimis');
     } catch {
       // mutation toasts on its own
@@ -206,7 +214,11 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
 
   async function handleConfirmMarkSent() {
     try {
-      await updateContract.mutateAsync({ id: contract.id, status: 'trimis' });
+      await updateContract.mutateAsync({
+        id: contract.id,
+        status: 'trimis',
+        expected_status: contract.status,
+      });
       setShowMarkSentDialog(false);
       setPendingSentChannel(null);
     } catch {
@@ -230,6 +242,7 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
         id: contract.id,
         status: 'signed',
         signed_date: signedDate,
+        expected_status: contract.status,
       });
       setShowSignedDialog(false);
     } catch {
