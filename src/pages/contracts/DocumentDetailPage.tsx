@@ -369,12 +369,17 @@ const DocumentDetailPage = () => {
       </h1>
     ) : null;
 
-  // ── Sidebar sections (INV-1: Info → Note → Activitate → restul) ──
+  // ── Sidebar sections ──
+  // Module-specific override of INV-1 (Info → Note → Activitate → ...):
+  // for the Documente module the document body IS the primary surface,
+  // mirroring the default landing tab from Slice 9. Document goes
+  // first; Info / Note / Activitate keep their relative order after.
   const sidebarSections: SidebarSection[] = [
     {
       key: 'general',
       label: 'General',
       items: [
+        { id: 'document', label: 'Document', Icon: FileText },
         { id: 'info', label: 'Info', Icon: Info },
         { id: 'note', label: 'Note', Icon: MessageSquare, count: contractNotesCount || undefined },
         {
@@ -383,7 +388,6 @@ const DocumentDetailPage = () => {
           Icon: History,
           count: activityLog.length || undefined,
         },
-        { id: 'document', label: 'Document', Icon: FileText },
         { id: 'clauze', label: 'Clauze', Icon: Scale, count: contractClausesCount || undefined },
       ],
     },
