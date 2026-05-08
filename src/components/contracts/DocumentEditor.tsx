@@ -44,8 +44,13 @@ import { ContractVariable } from './document-editor/variableNode';
  * action buttons.
  *
  * Lifecycle:
- *   * `draft` / `generated` / `trimis`     → editable
- *   * `signed` / `cancelled` / `reziliat` → read-only + watermark
+ *   * `draft`                              → editable
+ *   * `generated` / `trimis`               → read-only + watermark; the
+ *     dealer must use "Editează din nou" (Slice 5) to revert to draft
+ *     before further edits, or "Anulează" / "Duplică ca ciornă" to
+ *     start over.
+ *   * `signed` / `cancelled` / `reziliat`  → read-only + watermark
+ *     (terminal-ish)
  *
  * Persistence:
  *   * `editor.getJSON()` and `editor.getHTML()` are debounced (800ms) and
@@ -60,11 +65,25 @@ import { ContractVariable } from './document-editor/variableNode';
  * `frozenText` on every `contractVariable`).
  */
 
-const READ_ONLY_STATUSES: ContractStatus[] = ['signed', 'cancelled', 'reziliat'];
+// Slice 4 + Slice 5 follow-up: only `draft` is freely editable. Once
+// `generated` the body becomes a snapshot — chips were frozen by
+// freezeChips and the dealer must click "Editează din nou" to revert
+// to draft for further edits. `trimis` was sent to the customer and
+// cannot diverge from what they received. `signed` / `cancelled` /
+// `reziliat` are terminal.
+const READ_ONLY_STATUSES: ContractStatus[] = [
+  'generated',
+  'trimis',
+  'signed',
+  'cancelled',
+  'reziliat',
+];
 
 const isReadOnly = (status: ContractStatus): boolean => READ_ONLY_STATUSES.includes(status);
 
 const STATUS_LABEL: Record<string, string> = {
+  generated: 'Generat',
+  trimis: 'Trimis',
   signed: 'Semnat',
   cancelled: 'Anulat',
   reziliat: 'Reziliat',
