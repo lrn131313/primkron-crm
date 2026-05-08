@@ -1,10 +1,12 @@
 semneaza.primkron.ro {
 	encode gzip zstd
 
-	# DOC-S34 — security headers. Caddy auto-enables HSTS via
-	# `auto_https`; we add the rest explicitly so they don't depend on
-	# Documenso's Remix defaults.
+	# DOC-S34 — security headers. Caddy v2 doesn't auto-emit HSTS, so
+	# we set it explicitly together with the rest.
 	header {
+		# 1 year HSTS + preload (Caddy already pins TLS to certs it
+		# manages, so longer windows are safe).
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
 		# Block content sniffing (forces declared MIME type).
 		X-Content-Type-Options "nosniff"
 		# Documenso's UI renders inside its own frames; deny everything else.
