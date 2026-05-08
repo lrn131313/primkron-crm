@@ -128,10 +128,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         .json({ error: 'Contract inexistent sau inaccesibil.', code: 'NOT_FOUND' });
     }
 
-    // Allow only `generated` and `trimis` (re-send). Block `signed`, `cancelled`, etc.
-    if (contractRow.status && !['generated', 'trimis', 'draft'].includes(contractRow.status)) {
+    // Codex audit (MED): drop `draft` from the allowlist. Under the
+    // strict canonical path the dealer must explicitly mark `Generat`
+    // first — sending a draft to e-sig without the explicit "generate"
+    // step skips the chip-freeze and the snapshot.
+    if (contractRow.status && !['generated', 'trimis'].includes(contractRow.status)) {
       return res.status(409).json({
-        error: `Contractul are statusul "${contractRow.status}" — nu mai poate fi trimis la semnare.`,
+        error: `Contractul are statusul "${contractRow.status}" — marchează-l ca generat înainte de a-l trimite la semnare.`,
         code: 'INVALID_STATE',
       });
     }

@@ -118,10 +118,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     // 9. Update record with storage path (bucket is private, so store path for on-demand signed URLs)
     if (entityType === 'contract') {
+      // Codex audit (HIGH): only flip `status='generated'` when the
+      // contract is currently `draft`. Without this guard, regenerating
+      // a PDF on a `trimis` / `signed` contract would silently revert
+      // its status — service role bypasses the state-machine trigger.
       await serviceClient
         .from('contracts')
         .update({ pdf_url: storagePath, status: 'generated' })
-        .eq('id', entityId);
+        .eq('id', entityId)
+        .eq('status', 'draft');
     }
 
     return res.status(200).json({

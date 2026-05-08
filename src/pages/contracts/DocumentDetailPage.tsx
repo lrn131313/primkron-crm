@@ -22,6 +22,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { DocumentEditor } from '@/components/contracts/DocumentEditor';
 import { DocumentIdentityCard } from '@/components/contracts/DocumentIdentityCard';
+import { CancelContractDialog } from '@/components/contracts/document-editor/CancelContractDialog';
 import {
   ActivityFeed,
   type ActivityFeedEntry,
@@ -56,6 +57,7 @@ import { useContractNotes } from '@/hooks/useContractNotes';
 import {
   CONTRACT_STATUSES,
   type ContractStatus,
+  getContractStatusInfo,
   useContract,
   useContractSnapshot,
   useContracts,
@@ -105,6 +107,10 @@ const DocumentDetailPage = () => {
   // State
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showSnapshotDialog, setShowSnapshotDialog] = useState(false);
+  // H — popup confirm on every dropdown status change.
+  const [pendingStatus, setPendingStatus] = useState<ContractStatus | null>(null);
+  const [showHeaderCancelDialog, setShowHeaderCancelDialog] = useState(false);
+  const [headerCancelKind, setHeaderCancelKind] = useState<'cancelled' | 'reziliat'>('cancelled');
 
   // Scroll target for the "Editează / Vezi" button on the Ciornă card
   // (D-U7 Slice 2). Uses smooth scroll into the inline Tiptap editor below.
@@ -203,13 +209,42 @@ const DocumentDetailPage = () => {
   });
 
   // Handlers
+  // H — every dropdown status change opens a confirm popup mirroring
+  // the action-button UX. Special cases (signed→cancelled/reziliat)
+  // route to CancelContractDialog (impact preview + opt-in cascade).
+  // The throw makes DetailPageHeader skip its own success toast — the
+  // mutation's onSuccess fires the toast after confirmation lands.
   const handleStatusChange = async (newStatus: string) => {
     if (!contract) {
       throw new Error('SUPPRESS_TOAST');
     }
-    // Let the rejection propagate so DetailPageHeader skips the success toast
-    // when the mutation fails (mutation's onError already toasts).
-    await updateContract.mutateAsync({ id: contract.id, status: newStatus as ContractStatus });
+    const target = newStatus as ContractStatus;
+    if (target === contract.status) {
+      throw new Error('SUPPRESS_TOAST');
+    }
+    if (contract.status === 'signed' && (target === 'cancelled' || target === 'reziliat')) {
+      setHeaderCancelKind(target);
+      setShowHeaderCancelDialog(true);
+      throw new Error('SUPPRESS_TOAST');
+    }
+    setPendingStatus(target);
+    throw new Error('SUPPRESS_TOAST');
+  };
+
+  const confirmStatusTransition = async () => {
+    if (!contract || !pendingStatus) return;
+    try {
+      await updateContract.mutateAsync({
+        id: contract.id,
+        status: pendingStatus,
+      });
+      toast.success('Status actualizat', {
+        description: getContractStatusInfo(pendingStatus).label,
+      });
+    } catch {
+      // mutation toasts on its own
+    }
+    setPendingStatus(null);
   };
 
   const handleDelete = async () => {
@@ -262,10 +297,25 @@ const DocumentDetailPage = () => {
   };
 
   // ── Status options for DetailPageHeader ──
+  // Disable transitions that the strict canonical state machine
+  // (migration 20260509150000) would reject. Mirrors the DB allowlist.
+  const allowedTransitions: Record<ContractStatus, ContractStatus[]> = {
+    draft: ['generated', 'cancelled'],
+    generated: ['draft', 'trimis', 'cancelled'],
+    trimis: ['signed', 'cancelled', 'reziliat'],
+    signed: ['cancelled', 'reziliat'],
+    cancelled: [],
+    reziliat: [],
+  };
+  const currentStatus = contract?.status ?? 'draft';
+  const validNextStatuses = new Set(allowedTransitions[currentStatus] ?? []);
   const statusOptions: StatusOption[] = CONTRACT_STATUSES.map((s) => ({
     value: s.value,
     label: s.label,
     triggerClass: statusTriggerColors[s.color] || statusTriggerColors.gray,
+    // Same status stays selectable (no-op); other statuses must be in
+    // the allowlist for the current state.
+    disabled: s.value !== currentStatus && !validNextStatuses.has(s.value),
   }));
 
   // ── Primary action: Editează ──
@@ -661,6 +711,53 @@ const DocumentDetailPage = () => {
             })()}
         </DialogContent>
       </Dialog>
+
+      {/* H — generic dropdown status-change confirm. Opens for every
+          transition initiated from the header dropdown. signed → cancelled
+          / reziliat is short-circuited above into CancelContractDialog. */}
+      <AlertDialog
+        open={pendingStatus !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingStatus(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Schimbi statusul în „{pendingStatus ? getContractStatusInfo(pendingStatus).label : ''}
+              "?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingStatus === 'generated' &&
+                'Documentul devine read-only. Pentru a edita din nou va trebui să apeși „Editează din nou", care îl readuce la ciornă și recalculează chip-urile.'}
+              {pendingStatus === 'trimis' &&
+                'Marchezi documentul ca trimis cumpărătorului. Documentul devine read-only.'}
+              {pendingStatus === 'signed' &&
+                'Marchezi contractul ca semnat. După semnare, mașina va fi marcată automat ca vândută și vânzarea va avansa în pipeline. Acțiunea este permanentă — pentru a reveni va trebui să anulezi sau să reziliezi contractul.'}
+              {pendingStatus === 'cancelled' &&
+                'Documentul devine anulat și nu mai poate fi editat sau reactivat. Pentru a porni de la o copie folosește „Duplică ca ciornă".'}
+              {pendingStatus === 'reziliat' &&
+                'Documentul devine reziliat și nu mai poate fi editat sau reactivat. Pentru a porni de la o copie folosește „Duplică ca ciornă".'}
+              {pendingStatus === 'draft' &&
+                'Documentul revine la ciornă pentru editare. Această acțiune NU arhivează PDF-ul existent — pentru asta folosește „Editează din nou" din zona Document.'}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Renunță</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmStatusTransition}>Confirmă</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Header-driven CancelContractDialog for signed → cancelled / reziliat */}
+      {contract && (
+        <CancelContractDialog
+          contractId={showHeaderCancelDialog ? contract.id : null}
+          defaultKind={headerCancelKind}
+          open={showHeaderCancelDialog}
+          onOpenChange={setShowHeaderCancelDialog}
+        />
+      )}
     </>
   );
 };
