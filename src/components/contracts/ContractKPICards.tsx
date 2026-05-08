@@ -22,7 +22,7 @@ export const ContractKPICards = ({ contracts }: ContractKPICardsProps) => {
       bg: 'bg-slate-100 dark:bg-slate-950',
     },
     {
-      label: 'Draft',
+      label: 'Ciornă',
       value: draft,
       icon: FileQuestion,
       color: 'text-blue-700 dark:text-blue-300',

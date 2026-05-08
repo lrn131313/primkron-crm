@@ -56,7 +56,7 @@ export const CAR_STATUS_LABELS: Record<string, string> = {
 };
 
 export const CONTRACT_STATUS_LABELS: Record<string, string> = {
-  draft: 'Draft',
+  draft: 'Ciornă',
   generated: 'Generat',
   in_progress: 'În desfășurare',
   signed: 'Semnat',

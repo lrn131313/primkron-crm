@@ -275,7 +275,6 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
             disabled={busy}
             onClick={() => setShowGenerateConfirm(true)}
           >
-            <FileSignature className="h-3.5 w-3.5 mr-1.5" />
             Marchează generat
           </Button>
         )}

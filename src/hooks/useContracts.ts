@@ -186,7 +186,7 @@ export type ContractType =
   | 'pvr';
 
 export const CONTRACT_STATUSES = [
-  { value: 'draft', label: 'Draft', color: 'gray' },
+  { value: 'draft', label: 'Ciornă', color: 'gray' },
   { value: 'generated', label: 'Generat', color: 'blue' },
   { value: 'trimis', label: 'Trimis', color: 'cyan' },
   { value: 'signed', label: 'Semnat', color: 'green' },

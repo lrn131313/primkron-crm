@@ -14,8 +14,8 @@ import { ContractStatusBadge } from '@/components/contracts/ContractStatusBadge'
 import { ContractTypeBadge } from '@/components/contracts/ContractTypeBadge';
 import { type FieldDef, FieldGrid } from '@/components/customers/FieldGrid';
 import { Button } from '@/components/ui/button';
-import { type Contract, getContractTypeInfo } from '@/hooks/useContracts';
 import type { useContractSnapshot } from '@/hooks/useContracts';
+import { type Contract, getContractTypeInfo } from '@/hooks/useContracts';
 import { cn, safeFormatDate } from '@/lib/utils';
 
 const PAYMENT_LABELS: Record<string, string> = {
@@ -163,7 +163,8 @@ export function DocumentIdentityCard({
           ? [
               {
                 label: 'Reprezentant',
-                value: `${customer.representative_first_name || ''} ${customer.representative_last_name || ''}`.trim(),
+                value:
+                  `${customer.representative_first_name || ''} ${customer.representative_last_name || ''}`.trim(),
               },
             ]
           : []),
@@ -206,9 +207,7 @@ export function DocumentIdentityCard({
           ? [
               {
                 label: 'Rest de Plată',
-                value: formatCurrency(
-                  contract.sale_price - (contract.down_payment ?? 0)
-                ),
+                value: formatCurrency(contract.sale_price - (contract.down_payment ?? 0)),
               },
             ]
           : []),
@@ -252,8 +251,8 @@ export function DocumentIdentityCard({
                 },
               ]
             : []),
-          ...((contract as Contract & { test_drive_km_end?: number | null })
-            .test_drive_km_end != null
+          ...((contract as Contract & { test_drive_km_end?: number | null }).test_drive_km_end !=
+          null
             ? [
                 {
                   label: 'Km Sosire',
@@ -364,9 +363,7 @@ export function DocumentIdentityCard({
                   Observații
                 </span>
               </div>
-              <p className="text-sm whitespace-pre-line break-words mt-2 px-2">
-                {contract.notes}
-              </p>
+              <p className="text-sm whitespace-pre-line break-words mt-2 px-2">{contract.notes}</p>
             </div>
           )}
 
@@ -496,7 +493,7 @@ export function DocumentIdentityCard({
 
 function getStatusLabel(status: string): string {
   const STATUS_LABELS: Record<string, string> = {
-    draft: 'Draft',
+    draft: 'Ciornă',
     generated: 'Generat',
     trimis: 'Trimis',
     signed: 'Semnat',

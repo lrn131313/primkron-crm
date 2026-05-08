@@ -393,7 +393,7 @@ export function SaleDocumentsTab({
                         <span>{typeInfo.label}</span>
                         <span className="text-muted-foreground/40">•</span>
                         <Badge variant="outline" className="text-[10px] py-0 px-1.5 h-4">
-                          {statusInfo?.label || contract.status || 'Draft'}
+                          {statusInfo?.label || contract.status || 'Ciornă'}
                         </Badge>
                       </div>
                     </div>

@@ -28,7 +28,7 @@ import { cn, safeFormatDate } from '@/lib/utils';
 
 const CONTRACT_STATUS_STYLES: Record<string, { label: string; color: string }> = {
   draft: {
-    label: 'Draft',
+    label: 'Ciornă',
     color: 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300',
   },
   generated: {
