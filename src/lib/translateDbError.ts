@@ -1,6 +1,8 @@
 /**
- * Translate common English DB trigger/constraint error messages to Romanian.
- * Returns the original message if no translation is found.
+ * Translate common English DB trigger/constraint error messages to Romanian
+ * AND wrap our own Romanian-but-terse trigger errors with a friendlier
+ * suggestion of what the user should do next. Returns the original
+ * message if no translation is found.
  */
 // Order matters: more specific constraint names MUST come before the generic
 // "duplicate key" fallback. Iteration uses insertion order.
@@ -20,7 +22,42 @@ const ERROR_MAP: Record<string, string> = {
   'null value in column': 'Câmp obligatoriu lipsă',
 };
 
+/**
+ * Map of (OLD → NEW) status pairs to a hint about the canonical exit path
+ * for that contract. Surfaced when the contracts state-machine trigger
+ * raises 42501 ("Tranziție status invalidă").
+ */
+const CONTRACT_TRANSITION_HINTS: Record<string, string> = {
+  // Reactivation paths
+  'cancelled→draft':
+    'Documentul anulat nu poate fi reactivat. Folosește „Duplică ca ciornă" pentru a porni de la o copie.',
+  'cancelled→generated':
+    'Documentul anulat nu poate fi reactivat. Folosește „Duplică ca ciornă" pentru a porni de la o copie.',
+  'cancelled→trimis':
+    'Documentul anulat nu poate fi retrimis. Folosește „Duplică ca ciornă" și retrimite copia.',
+  'reziliat→draft':
+    'Documentul reziliat nu poate fi reactivat. Folosește „Duplică ca ciornă" pentru a porni de la o copie.',
+  'reziliat→generated':
+    'Documentul reziliat nu poate fi reactivat. Folosește „Duplică ca ciornă" pentru a porni de la o copie.',
+  'reziliat→trimis':
+    'Documentul reziliat nu poate fi retrimis. Folosește „Duplică ca ciornă" și retrimite copia.',
+  // trimis → backwards
+  'trimis→draft':
+    'Documentul trimis nu mai poate reveni la ciornă. Anulează contractul și pornește unul nou („Duplică ca ciornă").',
+  'trimis→generated':
+    'Documentul trimis nu mai poate reveni la „generat". Anulează contractul și pornește unul nou.',
+};
+
 export function translateDbError(msg: string): string {
+  // Match `Tranziție status invalidă: X → Y.` and replace with a path hint.
+  const m = msg.match(/Tranziție status invalidă:\s*(\w+)\s*→\s*(\w+)/);
+  if (m) {
+    const key = `${m[1]}→${m[2]}`;
+    const hint = CONTRACT_TRANSITION_HINTS[key];
+    if (hint) return hint;
+    // No specific hint — keep the literal pair but rephrase.
+    return `Nu se poate trece de la „${m[1]}" la „${m[2]}". Folosește „Acțiuni" sau dropdown-ul de status pentru opțiunile valide.`;
+  }
   for (const [en, ro] of Object.entries(ERROR_MAP)) {
     if (msg.includes(en)) return ro;
   }

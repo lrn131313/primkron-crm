@@ -11,6 +11,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
 import { logActivity } from '@/lib/activityLogger';
 import { queryKeys } from '@/lib/queryKeys';
+import { translateDbError } from '@/lib/translateDbError';
 
 // ───────────────────────────── CREATE ─────────────────────────────
 
@@ -127,7 +128,7 @@ export const useCreateContract = () => {
       toast.success(isTestDrive ? 'Test drive programat cu succes' : 'Document creat cu succes');
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Eroare la crearea documentului');
+      toast.error(translateDbError(error.message) || 'Eroare la crearea documentului');
     },
   });
 };
@@ -411,7 +412,7 @@ export const useUpdateContract = () => {
       }
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Eroare la actualizare');
+      toast.error(translateDbError(error.message) || 'Eroare la actualizare');
     },
   });
 };
@@ -472,7 +473,7 @@ export const useUpdateContractBody = () => {
     },
     onError: (error: Error) => {
       // Toast only on failure — saved-state indicator handles success.
-      toast.error(error.message || 'Eroare la salvarea documentului');
+      toast.error(translateDbError(error.message) || 'Eroare la salvarea documentului');
     },
   });
 };
@@ -602,7 +603,7 @@ export const useCancelSignedContract = () => {
       data.warnings?.forEach((w) => toast.warning(w));
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Eroare la anularea contractului');
+      toast.error(translateDbError(error.message) || 'Eroare la anularea contractului');
     },
   });
 };
@@ -648,7 +649,7 @@ export const useRevertContractToDraft = () => {
       toast.success('Document readus la ciornă');
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Eroare la readucerea documentului la ciornă');
+      toast.error(translateDbError(error.message) || 'Eroare la readucerea documentului la ciornă');
     },
   });
 };
@@ -693,7 +694,7 @@ export const useCloneContractToDraft = () => {
       toast.success('Document duplicat ca ciornă');
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Eroare la duplicare');
+      toast.error(translateDbError(error.message) || 'Eroare la duplicare');
     },
   });
 };
@@ -805,7 +806,7 @@ export const useDeleteContract = () => {
       toast.success(isTestDrive ? 'Test drive șters' : 'Document șters');
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Eroare la ștergere');
+      toast.error(translateDbError(error.message) || 'Eroare la ștergere');
     },
   });
 };
