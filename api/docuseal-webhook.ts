@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { DocumensoClient } from './_lib/documenso.js';
 import { getServiceClient } from './_pdf/utils/auth.js';
@@ -41,14 +42,16 @@ const WEBHOOK_SECRET = process.env.DOCUMENSO_WEBHOOK_SECRET || '';
 const DOCUMENSO_BASE_URL = process.env.DOCUMENSO_BASE_URL || 'https://semneaza.primkron.ro';
 const DOCUMENSO_API_KEY = process.env.DOCUMENSO_API_KEY || '';
 
-/** Constant-time string compare — avoids timing leaks on the secret. */
+/**
+ * Constant-time string compare via SHA-256 digests — avoids both timing
+ * leaks AND the secret-length leak that a length-prefixed compare would
+ * expose. `timingSafeEqual` requires same-length buffers, which the
+ * digest pair guarantees regardless of the inputs. (DOC-S9 fix.)
+ */
 function safeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let mismatch = 0;
-  for (let i = 0; i < a.length; i++) {
-    mismatch |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  }
-  return mismatch === 0;
+  const hashA = createHash('sha256').update(a).digest();
+  const hashB = createHash('sha256').update(b).digest();
+  return timingSafeEqual(hashA, hashB);
 }
 
 interface DocumensoWebhookEvent {
@@ -63,10 +66,9 @@ interface DocumensoWebhookEvent {
   webhookEndpoint?: string;
 }
 
-type SecretCheckResult = 'verified' | 'no_secret_configured' | 'no_secret_sent' | 'invalid';
+type SecretCheckResult = 'verified' | 'no_secret_sent' | 'invalid';
 
 function verifySharedSecret(req: VercelRequest): SecretCheckResult {
-  if (!WEBHOOK_SECRET) return 'no_secret_configured';
   const candidates = [req.headers['x-documenso-secret'], req.headers['x-webhook-secret']];
   const provided = candidates.find((v): v is string => typeof v === 'string' && v.length > 0);
   if (!provided) return 'no_secret_sent';
@@ -128,17 +130,29 @@ async function mirrorSignedPdf(
   return path;
 }
 
+/**
+ * Events that ONLY adjust `docuseal_status` for an in-flight document.
+ * Allowed before we persist `docuseal_submission_id` because Documenso
+ * may fire DOCUMENT_SENT before our submit handler's final UPDATE lands.
+ */
+const PRE_SUBMISSION_EVENTS = new Set(['DOCUMENT_CREATED', 'DOCUMENT_SENT']);
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const secretCheck = verifySharedSecret(req);
-  if (secretCheck === 'invalid') {
-    return res.status(401).json({ error: 'Invalid webhook secret' });
+  // DOC-S1 — fail-closed when the secret is missing. The handler used
+  // to log-and-accept on `no_secret_sent`, which let any internet caller
+  // who guessed a contract UUID forge events. Any operating Documenso
+  // deployment will send the secret; a missing header is an attack.
+  if (!WEBHOOK_SECRET) {
+    console.error('[docuseal-webhook] DOCUMENSO_WEBHOOK_SECRET not configured');
+    return res.status(500).json({ error: 'Webhook secret not configured on server' });
   }
-  if (secretCheck === 'no_secret_sent') {
-    console.warn('[docuseal-webhook] secret configured but no header — accepting');
+  const secretCheck = verifySharedSecret(req);
+  if (secretCheck !== 'verified') {
+    return res.status(401).json({ error: 'Webhook authentication failed' });
   }
 
   const event = req.body as DocumensoWebhookEvent | null;
@@ -165,13 +179,28 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(404).json({ error: 'Contract not found' });
   }
 
-  // Defense in depth — only accept events for the document we have on file.
-  if (
-    contractRow.docuseal_submission_id &&
-    documentId &&
-    String(documentId) !== contractRow.docuseal_submission_id
-  ) {
-    return res.status(409).json({ error: 'Document id mismatch' });
+  // DOC-S2 — strict document binding.
+  // - submission_id present → require exact equality with payload.id.
+  // - submission_id null    → only the early lifecycle events
+  //   (DOCUMENT_CREATED / DOCUMENT_SENT) are accepted, since the submit
+  //   handler races to write the id after triggering distribute. Any
+  //   event that mutates contract.status (signed/cancelled/rejected)
+  //   requires the contract to have been registered through us first —
+  //   blocks externalId forgery against draft/generated contracts.
+  if (contractRow.docuseal_submission_id) {
+    if (!documentId || String(documentId) !== contractRow.docuseal_submission_id) {
+      return res.status(409).json({ error: 'Document id mismatch' });
+    }
+  } else if (!PRE_SUBMISSION_EVENTS.has(event.event)) {
+    return res.status(409).json({ error: 'Contract has not been submitted yet' });
+  }
+
+  // DOC-S8 — state-machine guard. Once a contract is `signed`, ignore
+  // out-of-order events that would regress its docuseal_status (e.g. a
+  // delayed DOCUMENT_OPENED arriving after DOCUMENT_COMPLETED). The only
+  // event we still process for a signed contract is COMPLETED itself.
+  if (contractRow.status === 'signed' && event.event !== 'DOCUMENT_COMPLETED') {
+    return res.status(200).json({ ok: true, ignored: 'already signed' });
   }
 
   const fields = eventToContractFields(event);
@@ -180,6 +209,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   if (event.event === 'DOCUMENT_COMPLETED' && documentId) {
+    // DOC-S5 — mirror failure is now fatal. Returning 5xx triggers
+    // Documenso's retry logic so we never end up with `status='signed'`
+    // and a null `signed_pdf_path`.
     try {
       const path = await mirrorSignedPdf(
         serviceClient,
@@ -190,13 +222,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (path) (fields as Record<string, unknown>).signed_pdf_path = path;
     } catch (err) {
       console.error('[docuseal-webhook] mirror failed:', err);
+      return res.status(500).json({ error: 'Signed PDF mirror failed — please retry' });
     }
   }
 
+  // DOC-S3 — defense-in-depth tenant guard on the service-role write.
+  // contractRow.dealership_id is the row we just verified above; this
+  // guards against any future regression that lets an attacker convince
+  // the lookup to pick the wrong row.
   const { error: updateErr } = await serviceClient
     .from('contracts')
     .update(fields)
-    .eq('id', contractId);
+    .eq('id', contractId)
+    .eq('dealership_id', contractRow.dealership_id);
   if (updateErr) {
     console.error('[docuseal-webhook] update failed:', updateErr.message);
     return res.status(500).json({ error: 'DB update failed' });
