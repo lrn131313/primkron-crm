@@ -65,8 +65,15 @@ function PdfActions({
     return <Skeleton className="h-7 w-24" />;
   }
 
+  // No file yet — render nothing. The card body already explains why
+  // (re-trimite documentul / se descarcă în maxim un minut). A disabled
+  // pair of "Vezi"/"Descarcă" buttons looks like dead weight.
+  if (!signedUrl) {
+    return null;
+  }
+
   const handleView = () => {
-    if (signedUrl) window.open(signedUrl, '_blank', 'noopener,noreferrer');
+    window.open(signedUrl, '_blank', 'noopener,noreferrer');
   };
 
   // DOC-S35 — fetch the PDF as a Blob and download via an object URL
@@ -78,7 +85,6 @@ function PdfActions({
   // control + Unicode BiDi marks, cap length so it can't escape the
   // user's download folder or display garbled in download managers.
   const handleDownload = async () => {
-    if (!signedUrl) return;
     try {
       const res = await fetch(signedUrl);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -101,13 +107,12 @@ function PdfActions({
   };
 
   return (
-    <div className="flex items-center gap-1 shrink-0">
+    <div className="flex items-center gap-1">
       <Button
         type="button"
         size="sm"
         variant="outline"
         className="h-7 text-xs whitespace-nowrap"
-        disabled={!signedUrl}
         onClick={handleView}
       >
         <Eye className="h-3 w-3 mr-1" />
@@ -117,7 +122,6 @@ function PdfActions({
         type="button"
         size="sm"
         className="h-7 text-xs whitespace-nowrap"
-        disabled={!signedUrl}
         onClick={handleDownload}
       >
         <Download className="h-3 w-3 mr-1" />
@@ -156,20 +160,22 @@ function DraftCard({ contract, onEditDraft }: { contract: Contract; onEditDraft?
           : 'Conținutul a fost înghețat când documentul a fost marcat ca generat. Folosește versiunea „Original" mai jos.'}
       </p>
 
-      <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-        <span className="text-[11px] text-muted-foreground truncate">
+      <div className="mt-auto flex flex-col gap-2 pt-1">
+        <span className="text-[11px] text-muted-foreground">
           Modificat: {safeFormatDate(contract.updated_at, 'dd MMM yyyy, HH:mm') ?? '—'}
         </span>
-        <Button
-          type="button"
-          size="sm"
-          variant={isDraft ? 'default' : 'outline'}
-          className="h-7 text-xs whitespace-nowrap shrink-0"
-          onClick={onEditDraft}
-        >
-          <ButtonIcon className="h-3 w-3 mr-1" />
-          {isDraft ? 'Editează' : 'Vezi'}
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button
+            type="button"
+            size="sm"
+            variant={isDraft ? 'default' : 'outline'}
+            className="h-7 text-xs whitespace-nowrap"
+            onClick={onEditDraft}
+          >
+            <ButtonIcon className="h-3 w-3 mr-1" />
+            {isDraft ? 'Editează' : 'Vezi'}
+          </Button>
+        </div>
       </div>
     </div>
   );
@@ -220,8 +226,8 @@ function OriginalCard({
         {unlocked && hasFile && 'Acesta e PDF-ul exact trimis cumpărătorului pentru semnare.'}
       </p>
 
-      <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-        <span className="text-[11px] text-muted-foreground truncate">
+      <div className="mt-auto flex flex-col gap-2 pt-1">
+        <span className="text-[11px] text-muted-foreground">
           Generat: {safeFormatDate(contract.docuseal_sent_at, 'dd MMM yyyy, HH:mm') ?? '—'}
         </span>
         <PdfActions
@@ -272,8 +278,8 @@ function SignedCard({ contract, unlocked }: { contract: Contract; unlocked: bool
         {unlocked && hasFile && 'Document semnat de cumpărător, cu audit log Documenso anexat.'}
       </p>
 
-      <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-        <span className="text-[11px] text-muted-foreground truncate">
+      <div className="mt-auto flex flex-col gap-2 pt-1">
+        <span className="text-[11px] text-muted-foreground">
           Semnat: {safeFormatDate(contract.signed_date, 'dd MMM yyyy') ?? '—'}
         </span>
         <PdfActions
