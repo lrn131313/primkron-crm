@@ -16,6 +16,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
   AlertDialog,
@@ -37,6 +38,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Label } from '@/components/ui/label';
 import {
+  useCloneContractToDraft,
   useRevertContractToDraft,
   useUpdateContract,
   useUpdateContractBody,
@@ -76,10 +78,12 @@ interface DocumentActionsProps {
 }
 
 export function DocumentActions({ contract, editor }: DocumentActionsProps) {
+  const navigate = useNavigate();
   const updateContract = useUpdateContract();
   const updateBody = useUpdateContractBody();
   const sendToDocuSeal = useSendToDocuSeal();
   const revertToDraft = useRevertContractToDraft();
+  const cloneToDraft = useCloneContractToDraft();
   const variables = useDocumentVariables();
 
   const [showGenerateConfirm, setShowGenerateConfirm] = useState(false);
@@ -94,7 +98,8 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
     updateContract.isPending ||
     updateBody.isPending ||
     sendToDocuSeal.isPending ||
-    revertToDraft.isPending;
+    revertToDraft.isPending ||
+    cloneToDraft.isPending;
 
   // ── Action handlers ─────────────────────────────────────────────────
 
@@ -216,6 +221,15 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
     }
   }
 
+  async function handleCloneToDraft() {
+    try {
+      const result = await cloneToDraft.mutateAsync(contract.id);
+      navigate(`/documente/${result.new_contract_id}`);
+    } catch {
+      // mutation toasts on its own
+    }
+  }
+
   // Slice 4e: cancel/reziliat handled by <CancelContractDialog> with
   // explicit impact preview + opt-in cascade via the `cancel_signed_-
   // contract` RPC. The previous inline AnulareDialog + silent auto-
@@ -319,6 +333,24 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
               Marchează semnat
             </Button>
           </>
+        )}
+
+        {(status === 'cancelled' || status === 'reziliat') && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-8"
+            disabled={busy}
+            onClick={handleCloneToDraft}
+          >
+            {cloneToDraft.isPending ? (
+              <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+            ) : (
+              <Copy className="h-3.5 w-3.5 mr-1.5" />
+            )}
+            Duplică ca ciornă
+          </Button>
         )}
 
         {status === 'signed' && (

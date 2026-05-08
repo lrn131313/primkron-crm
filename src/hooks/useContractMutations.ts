@@ -653,6 +653,51 @@ export const useRevertContractToDraft = () => {
   });
 };
 
+// ──────────────── CLONE TO DRAFT (Slice 6) ────────────────────────────────
+//
+// `clone_contract_to_draft` (server) creates a fresh draft from any
+// existing contract — preserves body_json (chips unfrozen),
+// contract_data, customer/car/sale refs. Useful for "Duplică ca ciornă"
+// on terminal contracts (cancelled / reziliat) where the dealer wants
+// to recover their work into a new draft.
+
+export const useCloneContractToDraft = () => {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async (sourceContractId: string) => {
+      if (!profile?.dealership_id) throw new Error('Nu ești autentificat');
+      const { data, error } = await supabase.rpc('clone_contract_to_draft', {
+        p_contract_id: sourceContractId,
+      });
+      if (error) throw error;
+      return data as unknown as {
+        new_contract_id: string;
+        source_contract_id: string;
+        status: string;
+      };
+    },
+    onSuccess: async (data, sourceContractId) => {
+      if (profile) {
+        await logActivity({
+          actionType: 'contract_cloned',
+          entityType: 'contracts',
+          entityId: data.new_contract_id,
+          description: 'Document duplicat ca ciornă',
+          metadata: { source_contract_id: sourceContractId },
+        });
+      }
+      queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
+      queryClient.invalidateQueries({ queryKey: queryKeys.contract(data.new_contract_id) });
+      toast.success('Document duplicat ca ciornă');
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || 'Eroare la duplicare');
+    },
+  });
+};
+
 // ───────────────────────────── DELETE ─────────────────────────────
 
 export const useDeleteContract = () => {
