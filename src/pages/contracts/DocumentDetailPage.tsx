@@ -89,7 +89,16 @@ const DocumentDetailPage = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const { activeTab, changeTab } = useDetailPageTabs({ validTabs: VALID_TABS });
+  // Slice 9 (UX): the document detail page lands on the `document` tab
+  // (the Tiptap editor) when there's no `#hash` in the URL — that's the
+  // primary surface here. INV-1 keeps `Info` as the FIRST sidebar item;
+  // we only override the LANDING tab. Explicit URL hashes (e.g.
+  // `#info`, `#note`) still win because `useDetailPageTabs` honors
+  // `location.hash` first.
+  const { activeTab, changeTab } = useDetailPageTabs({
+    validTabs: VALID_TABS,
+    defaultTab: 'document',
+  });
   const { totalCount: contractNotesCount } = useContractNotes(id ?? null, { enabled: !!id });
   const { totalCount: contractClausesCount } = useContractClauses(id ?? null, { enabled: !!id });
 
