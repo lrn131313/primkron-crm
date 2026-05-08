@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 
 // ── Types ──────────────────────────────────────────────────────────
@@ -64,6 +65,8 @@ export interface DetailPageHeaderProps {
     icon: React.ComponentType<{ className?: string }>;
     onClick: () => void;
     disabled?: boolean;
+    /** Tooltip shown on hover; useful to explain why a disabled button is disabled. */
+    tooltip?: string;
   };
   /** Actions shown in the "Acțiuni" dropdown */
   secondaryActions?: HeaderAction[];
@@ -207,18 +210,38 @@ export function DetailPageHeader({
           )}
 
           {/* Primary action */}
-          {primaryAction && (
-            <Button
-              variant="default"
-              size="sm"
-              className="h-8 text-sm gap-1.5"
-              onClick={primaryAction.onClick}
-              disabled={primaryAction.disabled}
-            >
-              <primaryAction.icon className="h-3.5 w-3.5" />
-              <span className="hidden lg:inline">{primaryAction.label}</span>
-            </Button>
-          )}
+          {primaryAction &&
+            (() => {
+              const button = (
+                <Button
+                  variant="default"
+                  size="sm"
+                  className="h-8 text-sm gap-1.5"
+                  onClick={primaryAction.onClick}
+                  disabled={primaryAction.disabled}
+                  aria-disabled={primaryAction.disabled || undefined}
+                >
+                  <primaryAction.icon className="h-3.5 w-3.5" />
+                  <span className="hidden lg:inline">{primaryAction.label}</span>
+                </Button>
+              );
+              if (!primaryAction.tooltip) return button;
+              // Wrapping span gives the tooltip a hoverable target even when
+              // the button itself is disabled (disabled buttons don't fire
+              // pointer events).
+              return (
+                <TooltipProvider delayDuration={150}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span className="inline-flex">{button}</span>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom" className="max-w-xs">
+                      {primaryAction.tooltip}
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              );
+            })()}
         </div>
       </div>
       {alerts}

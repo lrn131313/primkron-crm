@@ -259,12 +259,39 @@ const DocumentDetailPage = () => {
     triggerClass: statusTriggerColors[s.color] || statusTriggerColors.gray,
   }));
 
-  // ── Primary action: Editează (like Customer) ──
+  // ── Primary action: Editează ──
+  // Slice 4 (B1): the Edit button is enabled only on `draft` and `generated`.
+  // Once a contract is in `trimis` / `signed` / `cancelled` / `reziliat`,
+  // editing is forbidden — the dealer must cancel + recreate (or use the
+  // generated→draft revert flow from Slice 5). The disabled tooltip
+  // explains why.
+  const editableStatuses: ContractStatus[] = ['draft', 'generated'];
+  const isEditable = contract ? editableStatuses.includes(contract.status) : false;
+  const editTooltip = (() => {
+    if (!contract || isEditable) return undefined;
+    switch (contract.status) {
+      case 'trimis':
+        return 'Documentul a fost trimis cumpărătorului și nu mai poate fi editat. Anulează contractul și creează unul nou dacă e necesar.';
+      case 'signed':
+        return 'Documentul este semnat și nu poate fi modificat.';
+      case 'cancelled':
+        return 'Documentul este anulat. Folosește „Anulează și duplică" pentru a porni de la o copie.';
+      case 'reziliat':
+        return 'Documentul este reziliat. Folosește „Anulează și duplică" pentru a porni de la o copie.';
+      default:
+        return 'Documentul nu mai poate fi editat în acest status.';
+    }
+  })();
   const primaryAction = contract
     ? {
         label: 'Editează',
         icon: Pencil,
-        onClick: () => navigate(`/documente/${contract.id}/editare`),
+        onClick: () => {
+          if (!isEditable) return;
+          navigate(`/documente/${contract.id}/editare`);
+        },
+        disabled: !isEditable,
+        tooltip: editTooltip,
       }
     : undefined;
 
