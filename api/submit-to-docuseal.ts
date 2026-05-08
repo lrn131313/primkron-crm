@@ -159,109 +159,162 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       });
     }
 
-    // 3. Render PDF via Chromium — same pipeline generate-pdf uses.
-    const data = await fetchContractData(
-      userClient,
-      contract_id,
-      user.dealership_id,
-      user.full_name
-    );
-    data.documentType = contractRow.document_type;
-    const html = renderTemplate(
-      'contract',
-      contractRow.document_type,
-      data as unknown as Record<string, unknown>
-    );
-    const pdfBuffer = await renderHtmlToPdf(html);
-
-    if (pdfBuffer.length < 1024) {
-      throw new Error('PDF generat este gol sau corupt.');
-    }
-
-    // 4. Mirror the rendered (unsigned) PDF into private Storage so the
-    //    "Versiuni document" UI can show it later without re-rendering.
-    //    Path mirrors the signed-PDF convention: contract-files bucket,
-    //    {dealership}/contracts/{stage}/{contractId}.pdf. Upsert so
-    //    re-submits overwrite the previous snapshot.
+    // DOC-S7 — atomic claim before any Documenso side-effects. Two
+    // concurrent requests would otherwise both pass the idempotent
+    // check above and create two Documenso documents. Claim by flipping
+    // `docuseal_status` from NULL → 'submitting'; whoever wins the row
+    // lock proceeds, the loser bails with 409. Service role used here
+    // to bypass the slice-3 trigger that blocks user-side writes to
+    // docuseal_*. The `try/finally` below releases the claim if any
+    // step before the final UPDATE throws.
     const serviceClient = getServiceClient();
-    const originalPath = `${user.dealership_id}/contracts/original/${contract_id}.pdf`;
-    const { error: originalUploadErr } = await serviceClient.storage
-      .from('contract-files')
-      .upload(originalPath, pdfBuffer, {
-        contentType: 'application/pdf',
-        upsert: true,
-      });
-    if (originalUploadErr) {
-      // Don't fail the whole flow — the Documenso submission is what
-      // matters. Log + continue; original_pdf_path stays null.
-      console.error('[submit-to-docuseal] original PDF mirror failed:', originalUploadErr.message);
-    }
-
-    // 4a. Upload PDF + recipient → Documenso.
-    const docTitle = `${contractRow.contract_number || contract_id.slice(0, 8)} — ${contractRow.document_type}`;
-    const created = await documenso.createDocument({
-      title: docTitle,
-      externalId: contract_id,
-      pdf: new Uint8Array(pdfBuffer),
-      recipients: [{ name: signer.name, email: signer.email, role: 'SIGNER' }],
-    });
-
-    // 4b. Place a signature field on the last page (we don't know the
-    //     page count without parsing the PDF — for now place on page 1
-    //     and rely on Documenso's UI for repositioning if needed).
-    //     Slice 9 follow-up: use pdf-lib to count pages and target the
-    //     last one.
-    await placeSignatureField(documenso, created.id, 1);
-
-    // 4c. Move from DRAFT → PENDING and trigger the email.
-    await documenso.distribute({
-      documentId: created.id,
-      subject: `Contract ${contractRow.contract_number ?? ''} — semnare electronică`,
-      message:
-        'Bună ziua, vă rugăm să verificați și să semnați electronic contractul atașat. Mulțumim!',
-      language: 'en',
-    });
-
-    // 5. Persist + flip contract status. (serviceClient was created above
-    //    for the original PDF mirror — reuse it.)
-    // DOC-S13 — only set `original_pdf_path` if the upload succeeded;
-    //   omitting the key on error preserves any prior value.
-    // DOC-S20 — `created.envelopeId` may be undefined on some Documenso
-    //   versions; coalesce to null to keep the column type-safe.
-    const updatePayload: Record<string, unknown> = {
-      docuseal_template_id: created.envelopeId ?? null,
-      docuseal_submission_id: String(created.id),
-      docuseal_status: 'sent',
-      docuseal_sent_at: new Date().toISOString(),
-      status: 'trimis',
-    };
-    if (!originalUploadErr) {
-      updatePayload.original_pdf_path = originalPath;
-    }
-    const { error: updateErr } = await serviceClient
+    const { data: claimed, error: claimErr } = await serviceClient
       .from('contracts')
-      .update(updatePayload)
+      .update({ docuseal_status: 'submitting' })
       .eq('id', contract_id)
-      .eq('dealership_id', user.dealership_id);
-    if (updateErr) {
-      throw new Error(`Eroare salvare document: ${updateErr.message}`);
+      .eq('dealership_id', user.dealership_id)
+      .is('docuseal_submission_id', null)
+      .is('docuseal_status', null)
+      .select('id')
+      .maybeSingle();
+
+    if (claimErr) {
+      throw new Error(`Eroare blocare contract: ${claimErr.message}`);
+    }
+    if (!claimed) {
+      return res.status(409).json({
+        error:
+          'Documentul este deja în curs de trimitere sau a fost trimis. Reîncercați în câteva secunde.',
+        code: 'SUBMISSION_IN_PROGRESS',
+      });
     }
 
-    // Fetch the document one more time so we can return the recipient's
-    // signing URL. Documenso stores the token on each recipient — the
-    // public sign URL is `${baseUrl}/sign/${token}` (pattern fixed in
-    // app source: apps/remix/app/routes/sign+/$token.tsx).
-    const distributed = await documenso.getDocument(created.id);
-    const token = distributed.recipients[0]?.token;
-    const signUrl = token ? `${DOCUMENSO_BASE_URL}/sign/${token}` : null;
+    let claimReleased = false;
+    try {
+      // 3. Render PDF via Chromium — same pipeline generate-pdf uses.
+      const data = await fetchContractData(
+        userClient,
+        contract_id,
+        user.dealership_id,
+        user.full_name
+      );
+      data.documentType = contractRow.document_type;
+      const html = renderTemplate(
+        'contract',
+        contractRow.document_type,
+        data as unknown as Record<string, unknown>
+      );
+      const pdfBuffer = await renderHtmlToPdf(html);
 
-    return res.status(200).json({
-      submission_id: created.id,
-      template_id: created.envelopeId,
-      sign_url: signUrl,
-      status: distributed.status,
-      idempotent: false,
-    });
+      if (pdfBuffer.length < 1024) {
+        throw new Error('PDF generat este gol sau corupt.');
+      }
+
+      // 4. Mirror the rendered (unsigned) PDF into private Storage so
+      //    the "Versiuni document" UI can show it later without
+      //    re-rendering. Path mirrors the signed-PDF convention:
+      //    contract-files/{dealership}/contracts/{stage}/{contractId}.pdf.
+      const originalPath = `${user.dealership_id}/contracts/original/${contract_id}.pdf`;
+      const { error: originalUploadErr } = await serviceClient.storage
+        .from('contract-files')
+        .upload(originalPath, pdfBuffer, {
+          contentType: 'application/pdf',
+          upsert: true,
+        });
+      if (originalUploadErr) {
+        // Don't fail the whole flow — the Documenso submission is what
+        // matters. Log + continue; original_pdf_path stays null.
+        console.error(
+          '[submit-to-docuseal] original PDF mirror failed:',
+          originalUploadErr.message
+        );
+      }
+
+      // 4a. Upload PDF + recipient → Documenso.
+      const docTitle = `${contractRow.contract_number || contract_id.slice(0, 8)} — ${contractRow.document_type}`;
+      const created = await documenso.createDocument({
+        title: docTitle,
+        externalId: contract_id,
+        pdf: new Uint8Array(pdfBuffer),
+        recipients: [{ name: signer.name, email: signer.email, role: 'SIGNER' }],
+      });
+
+      // 4b. Place a signature field on the last page (we don't know the
+      //     page count without parsing the PDF — for now place on page 1
+      //     and rely on Documenso's UI for repositioning if needed).
+      //     Slice 9 follow-up: use pdf-lib to count pages and target the
+      //     last one.
+      await placeSignatureField(documenso, created.id, 1);
+
+      // 4c. Move from DRAFT → PENDING and trigger the email.
+      await documenso.distribute({
+        documentId: created.id,
+        subject: `Contract ${contractRow.contract_number ?? ''} — semnare electronică`,
+        message:
+          'Bună ziua, vă rugăm să verificați și să semnați electronic contractul atașat. Mulțumim!',
+        language: 'en',
+      });
+
+      // 5. Persist + flip contract status. (serviceClient was created
+      //    above for the atomic claim — reuse it.)
+      // DOC-S13 — only set `original_pdf_path` if the upload succeeded;
+      //   omitting the key on error preserves any prior value.
+      // DOC-S20 — `created.envelopeId` may be undefined on some
+      //   Documenso versions; coalesce to null.
+      const updatePayload: Record<string, unknown> = {
+        docuseal_template_id: created.envelopeId ?? null,
+        docuseal_submission_id: String(created.id),
+        docuseal_status: 'sent',
+        docuseal_sent_at: new Date().toISOString(),
+        status: 'trimis',
+      };
+      if (!originalUploadErr) {
+        updatePayload.original_pdf_path = originalPath;
+      }
+      const { error: updateErr } = await serviceClient
+        .from('contracts')
+        .update(updatePayload)
+        .eq('id', contract_id)
+        .eq('dealership_id', user.dealership_id);
+      if (updateErr) {
+        throw new Error(`Eroare salvare document: ${updateErr.message}`);
+      }
+      // The final UPDATE wrote docuseal_status='sent' which clears the
+      // 'submitting' claim. From here the row is in its final state and
+      // the finally block below must NOT roll back.
+      claimReleased = true;
+
+      // Fetch the document one more time so we can return the
+      // recipient's signing URL. Documenso stores the token on each
+      // recipient — public sign URL is `${baseUrl}/sign/${token}`.
+      const distributed = await documenso.getDocument(created.id);
+      const token = distributed.recipients[0]?.token;
+      const signUrl = token ? `${DOCUMENSO_BASE_URL}/sign/${token}` : null;
+
+      return res.status(200).json({
+        submission_id: created.id,
+        template_id: created.envelopeId,
+        sign_url: signUrl,
+        status: distributed.status,
+        idempotent: false,
+      });
+    } finally {
+      // DOC-S7 — release the 'submitting' claim if anything before the
+      // final UPDATE threw. Ignore errors during release; the operator
+      // can also manually reset docuseal_status to NULL.
+      if (!claimReleased) {
+        await serviceClient
+          .from('contracts')
+          .update({ docuseal_status: null })
+          .eq('id', contract_id)
+          .is('docuseal_submission_id', null)
+          .then(({ error: releaseErr }) => {
+            if (releaseErr) {
+              console.error('[submit-to-docuseal] claim release failed:', releaseErr.message);
+            }
+          });
+      }
+    }
   } catch (error) {
     if (error instanceof AuthError) {
       return res.status(error.statusCode).json({ error: error.message, code: 'UNAUTHORIZED' });

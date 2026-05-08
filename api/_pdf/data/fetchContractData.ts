@@ -145,11 +145,14 @@ export async function fetchContractData(
       )
       .eq('id', dealershipId)
       .single(),
+    // DOC-S28 — maybeSingle so a tenant that hasn't uploaded a logo or
+    // signature yet doesn't trigger PGRST116 and break PDF generation.
+    // The PDF render gracefully handles null logo_base64 / signature_base64.
     supabase
       .from('dealership_settings')
       .select('logo_url, signature_url')
       .eq('dealership_id', dealershipId)
-      .single(),
+      .maybeSingle(),
   ]);
 
   if (dealerRes.error) throw new Error('Eroare la încărcarea datelor dealership-ului.');

@@ -1,4 +1,21 @@
 semneaza.primkron.ro {
 	encode gzip zstd
+
+	# DOC-S34 — security headers. Caddy auto-enables HSTS via
+	# `auto_https`; we add the rest explicitly so they don't depend on
+	# Documenso's Remix defaults.
+	header {
+		# Block content sniffing (forces declared MIME type).
+		X-Content-Type-Options "nosniff"
+		# Documenso's UI renders inside its own frames; deny everything else.
+		X-Frame-Options "SAMEORIGIN"
+		# Don't leak full URL on outbound navigations.
+		Referrer-Policy "strict-origin-when-cross-origin"
+		# Lock down what Documenso can ask the browser to do.
+		Permissions-Policy "geolocation=(), microphone=(), camera=(), payment=()"
+		# Hide the upstream server token.
+		-Server
+	}
+
 	reverse_proxy documenso:3000
 }

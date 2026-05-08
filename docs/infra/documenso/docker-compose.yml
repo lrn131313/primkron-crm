@@ -40,6 +40,13 @@ services:
       NEXT_PRIVATE_SMTP_FROM_NAME: PrimKron
       NEXT_PRIVATE_SMTP_FROM_ADDRESS: no-reply@primkron.ro
       NEXT_PRIVATE_SIGNING_PASSPHRASE: ${CERT_PASS}
+      # DOC-S14 — disable open public signup. The Documenso instance is
+      # internal infrastructure for PrimKron; admin accounts are added
+      # via the /admin UI. With signups open, anyone on the internet
+      # can register and create documents whose `externalId` echoes
+      # through webhooks (defended by docuseal-webhook strict-match
+      # guards in the CRM, but signup-disabled is a cheaper first line).
+      NEXT_PUBLIC_DISABLE_SIGNUP: "true"
     expose:
       - "3000"
     volumes:
