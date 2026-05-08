@@ -203,6 +203,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json({ ok: true, ignored: 'already signed' });
   }
 
+  // DOC-S38 — DOCUMENT_COMPLETED is only valid when the contract is
+  // currently `trimis`. Stale or forged COMPLETED events arriving after
+  // the dealer cancelled / reziliated the contract must NOT regress
+  // that decision back to `signed`. signed→signed COMPLETED is also
+  // ignored here — re-firing is idempotent at the column level but
+  // would trigger a redundant PDF re-mirror via mirrorSignedPdf below.
+  if (event.event === 'DOCUMENT_COMPLETED' && contractRow.status !== 'trimis') {
+    return res.status(200).json({ ok: true, ignored: 'stale_event' });
+  }
+
   const fields = eventToContractFields(event);
   if (!fields) {
     return res.status(200).json({ ok: true, ignored: 'unhandled event' });
