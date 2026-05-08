@@ -1,10 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import type { Contract, ContractType, CreateContractInput } from '@/hooks/useContracts';
-import {
-  type DocumentFormContextValue,
-} from '@/features/document-form/context/DocumentFormContext';
+import type { DocumentFormContextValue } from '@/features/document-form/context/DocumentFormContext';
 import {
   contractToFormValues,
   emptyValues,
@@ -15,9 +12,10 @@ import {
   documentFormSchema,
   nextTab,
   prevTab,
-  type TabValue,
   TAB_ORDER,
+  type TabValue,
 } from '@/features/document-form/schema';
+import type { Contract, ContractType, CreateContractInput } from '@/hooks/useContracts';
 
 interface UseDocumentFormParams {
   contract: Contract | null;
@@ -136,7 +134,6 @@ export function useDocumentForm(params: UseDocumentFormParams): DocumentFormCont
         'test_drive_km_start',
         'test_drive_km_end',
       ],
-      note: ['notes'],
     };
     const valid = await form.trigger(fieldsByTab[activeTabState]);
     if (!valid) return;

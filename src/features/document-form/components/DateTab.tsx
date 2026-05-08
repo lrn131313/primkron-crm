@@ -1,12 +1,9 @@
+import { RefreshCw } from 'lucide-react';
 import { useWatch } from 'react-hook-form';
+import { Button } from '@/components/ui/button';
+import { DatePicker } from '@/components/ui/date-picker';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
-import {
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
+import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -17,13 +14,21 @@ import {
 } from '@/components/ui/select';
 import { useDocumentFormInstance } from '@/features/document-form/context/DocumentFormContext';
 import { isSalesDocument, isTestDriveDocument } from '@/features/document-form/schema';
+import { useCarById } from '@/hooks/useCars';
 
 export function DateTab() {
   const { form } = useDocumentFormInstance();
   const documentType = useWatch({ control: form.control, name: 'document_type' });
+  const carId = useWatch({ control: form.control, name: 'car_id' });
 
   const showFinancial = isSalesDocument(documentType);
   const showTestDrive = isTestDriveDocument(documentType);
+
+  // INV-24: Km sync button on the test-drive Km Plecare field copies
+  // mileage from the linked car. The hook is enabled only when a car
+  // is selected — `useCarById` no-ops on an undefined id.
+  const { car: selectedCar } = useCarById(carId || undefined);
+  const carMileage = selectedCar?.mileage ?? null;
 
   return (
     <div className="rounded-xl border border-border bg-card p-5">
@@ -34,7 +39,9 @@ export function DateTab() {
       </div>
 
       <div className="space-y-4">
-        {/* Signed date — for all doc types */}
+        {/* Signed date — for all doc types. Uses the design-system
+            DatePicker so it matches "Data și Ora" below + the rest of
+            the app (Customer, Service, Test Drive forms). */}
         <FormField
           control={form.control}
           name="signed_date"
@@ -42,7 +49,11 @@ export function DateTab() {
             <FormItem>
               <FormLabel>Data Semnării</FormLabel>
               <FormControl>
-                <Input type="date" {...field} className="h-8 text-sm" />
+                <DatePicker
+                  value={field.value ?? ''}
+                  onChange={field.onChange}
+                  className="h-8 text-sm w-full"
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -203,15 +214,38 @@ export function DateTab() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Km Plecare</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="number"
-                        placeholder="0"
-                        {...field}
-                        value={field.value ?? ''}
-                        className="h-8 text-sm"
-                      />
-                    </FormControl>
+                    <div className="flex gap-2">
+                      <FormControl>
+                        <Input
+                          type="number"
+                          placeholder="0"
+                          {...field}
+                          value={field.value ?? ''}
+                          className="h-8 text-sm"
+                        />
+                      </FormControl>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-8 px-2 shrink-0"
+                        disabled={carMileage == null}
+                        title={
+                          carMileage != null
+                            ? `Sincronizează cu KM mașinii (${carMileage})`
+                            : 'Selectează o mașină cu KM înregistrat'
+                        }
+                        onClick={() => {
+                          if (carMileage != null) {
+                            form.setValue('test_drive_km_start', carMileage, {
+                              shouldDirty: true,
+                            });
+                          }
+                        }}
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
                     <FormMessage />
                   </FormItem>
                 )}

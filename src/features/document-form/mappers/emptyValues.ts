@@ -1,5 +1,5 @@
-import type { ContractType } from '@/hooks/useContracts';
 import type { DocumentFormData } from '@/features/document-form/schema';
+import type { ContractType } from '@/hooks/useContracts';
 
 export function emptyValues(defaults?: {
   document_type?: ContractType;
@@ -22,6 +22,5 @@ export function emptyValues(defaults?: {
     test_drive_duration: undefined,
     test_drive_km_start: undefined,
     test_drive_km_end: undefined,
-    notes: '',
   };
 }

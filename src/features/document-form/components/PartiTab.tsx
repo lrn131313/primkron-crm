@@ -11,12 +11,7 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command';
-import {
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
+import { FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useDocumentFormInstance } from '@/features/document-form/context/DocumentFormContext';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
@@ -31,9 +26,7 @@ export function PartiTab() {
   const filteredAgents = teamMembers.filter((m) => {
     const term = agentSearch.toLowerCase();
     return (
-      !term ||
-      m.full_name?.toLowerCase().includes(term) ||
-      m.email?.toLowerCase().includes(term)
+      !term || m.full_name?.toLowerCase().includes(term) || m.email?.toLowerCase().includes(term)
     );
   });
 

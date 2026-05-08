@@ -11,7 +11,6 @@ export function formValuesToInsert(data: DocumentFormData): CreateContractInput 
     down_payment: data.down_payment ?? undefined,
     payment_method: data.payment_method || undefined,
     signed_date: data.signed_date || undefined,
-    notes: data.notes || undefined,
   };
 
   // Test drive specifics

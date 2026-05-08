@@ -1,5 +1,5 @@
-import type { Contract } from '@/hooks/useContracts';
 import type { DocumentFormData } from '@/features/document-form/schema';
+import type { Contract } from '@/hooks/useContracts';
 
 export function contractToFormValues(contract: Contract): DocumentFormData {
   return {
@@ -21,6 +21,5 @@ export function contractToFormValues(contract: Contract): DocumentFormData {
     test_drive_km_start: contract.test_drive_km_start ?? undefined,
     test_drive_km_end:
       (contract as Contract & { test_drive_km_end?: number | null }).test_drive_km_end ?? undefined,
-    notes: contract.notes ?? '',
   };
 }

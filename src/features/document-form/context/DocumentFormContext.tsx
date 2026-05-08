@@ -1,7 +1,7 @@
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, type ReactNode, useContext } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
-import type { Contract } from '@/hooks/useContracts';
 import type { DocumentFormData, TabValue } from '@/features/document-form/schema';
+import type { Contract } from '@/hooks/useContracts';
 
 // ── Stable across UI state changes (form instance + submit) ──
 export interface DocumentFormInstanceValue {

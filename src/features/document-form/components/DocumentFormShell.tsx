@@ -35,7 +35,7 @@ export function DocumentFormShell({ children }: DocumentFormShellProps) {
 
   const onClose = handleClose;
   const onSubmit = () => form.handleSubmit(handleFormSubmit)();
-  const isLastTab = activeTab === 'note';
+  const isLastTab = activeTab === 'date';
   const documentType = form.watch('document_type');
   const typeInfo = documentType ? getContractTypeInfo(documentType) : null;
 
@@ -109,11 +109,7 @@ export function DocumentFormShell({ children }: DocumentFormShellProps) {
                 )}
                 {isLastTab ? (
                   <Button type="button" size="sm" onClick={onSubmit} disabled={isSubmitting}>
-                    {isSubmitting
-                      ? 'Se salvează...'
-                      : contract
-                        ? 'Salvează'
-                        : 'Creează Document'}
+                    {isSubmitting ? 'Se salvează...' : contract ? 'Salvează' : 'Creează Document'}
                   </Button>
                 ) : (
                   <Button type="button" size="sm" onClick={handleContinue}>

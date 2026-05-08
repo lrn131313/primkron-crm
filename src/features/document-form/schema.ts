@@ -1,13 +1,15 @@
 import { z } from 'zod';
 import { CONTRACT_TYPES, type ContractType } from '@/hooks/useContracts';
 
-export type TabValue = 'tip' | 'parti' | 'date' | 'note';
+// "Note" tab removed — notes are added separately from the document
+// detail page (Note tab on the sidebar). Keeping it on the create/edit
+// form duplicated the surface and confused the lifecycle.
+export type TabValue = 'tip' | 'parti' | 'date';
 
 export const STEPS: { value: TabValue; label: string }[] = [
   { value: 'tip', label: 'Tip Document' },
   { value: 'parti', label: 'Părți' },
   { value: 'date', label: 'Date' },
-  { value: 'note', label: 'Note' },
 ];
 
 export const documentFormSchema = z
@@ -42,9 +44,6 @@ export const documentFormSchema = z
     test_drive_duration: z.coerce.number().min(0).optional(),
     test_drive_km_start: z.coerce.number().min(0).optional(),
     test_drive_km_end: z.coerce.number().min(0).optional(),
-
-    // Note
-    notes: z.string().optional(),
   })
   .superRefine((data, ctx) => {
     const typeInfo = CONTRACT_TYPES.find((t) => t.value === data.document_type);
