@@ -1945,7 +1945,6 @@ export type Database = {
           offer_benefits: string[] | null
           original_pdf_path: string | null
           payment_method: string | null
-          pdf_history: Json
           pdf_url: string | null
           sale_price: number
           signed_date: string | null
@@ -1997,7 +1996,6 @@ export type Database = {
           offer_benefits?: string[] | null
           original_pdf_path?: string | null
           payment_method?: string | null
-          pdf_history?: Json
           pdf_url?: string | null
           sale_price: number
           signed_date?: string | null
@@ -2049,7 +2047,6 @@ export type Database = {
           offer_benefits?: string[] | null
           original_pdf_path?: string | null
           payment_method?: string | null
-          pdf_history?: Json
           pdf_url?: string | null
           sale_price?: number
           signed_date?: string | null

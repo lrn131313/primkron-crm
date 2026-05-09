@@ -633,12 +633,14 @@ export const useCancelSignedContract = () => {
 
 // ──────────────── REVERT generated → draft (Slice 5) ─────────────────────
 //
-// `revert_contract_to_draft` (server) atomically: archives the previous
-// `original_pdf_path` into `pdf_history`, unfreezes every chip in
-// `body_json` so they re-resolve against current source rows, sets
-// status=draft, and bumps `version`. Service role + saas_admin and a
-// transaction-local GUC are required for the trigger to permit the
-// `original_pdf_path` clear — naked PostgREST writes still get rejected.
+// `revert_contract_to_draft` (server) atomically: clears
+// `original_pdf_path`, unfreezes every chip in `body_json` so they
+// re-resolve against current source rows, sets status=draft, bumps
+// `version`, and returns the previous storage path so this hook can
+// hard-delete the orphan PDF (review-all 2026-05-09, finding F1 — the
+// previous design archived into a `pdf_history` JSONB column that was
+// never read by the UI and accumulated Storage orphans). The RPC opens
+// the `original_pdf_path` lock via a SET LOCAL GUC the trigger checks.
 
 export const useRevertContractToDraft = () => {
   const queryClient = useQueryClient();
@@ -651,11 +653,37 @@ export const useRevertContractToDraft = () => {
         p_contract_id: contractId,
       });
       if (error) throw error;
-      return data as unknown as {
+      const result = data as unknown as {
         contract_id: string;
         new_status: string;
-        archived_pdf_count: number;
+        archived_pdf_path: string | null;
       };
+
+      // Best-effort hard-delete the orphan PDF. The DB transition is
+      // already committed; a Storage failure here only leaves a stray
+      // file (next revert won't see this path again because the column
+      // is NULL). Log to Sentry in prod so we can sweep manually if
+      // needed.
+      if (result.archived_pdf_path) {
+        const { error: removeError } = await supabase.storage
+          .from('contract-files')
+          .remove([result.archived_pdf_path]);
+        if (removeError) {
+          if (typeof window !== 'undefined' && window.Sentry?.captureException) {
+            window.Sentry.captureException(removeError, {
+              extra: {
+                phase: 'revert.storage_remove',
+                contractId,
+                path: result.archived_pdf_path,
+              },
+            });
+          } else {
+            console.warn('Orphan PDF cleanup failed:', removeError);
+          }
+        }
+      }
+
+      return result;
     },
     onSuccess: async (_data, contractId) => {
       if (profile) {
