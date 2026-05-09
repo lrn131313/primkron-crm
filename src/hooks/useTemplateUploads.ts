@@ -237,6 +237,8 @@ export const getTemplateUploadSignedUrl = async (storagePath: string): Promise<s
 
 export interface AdminTemplateUpload extends TemplateUpload {
   dealership_name: string | null;
+  dealership_email: string | null;
+  dealership_email_status: 'valid' | 'bounced' | 'complained' | null;
   uploaded_by_name: string | null;
 }
 
@@ -249,7 +251,7 @@ export const useAdminTemplateUploads = (statusFilter?: TemplateUploadStatus | 'a
         .select(
           `
           *,
-          dealership:dealerships(company_name),
+          dealership:dealerships(company_name, email, email_status),
           uploaded_profile:profiles!dealership_template_uploads_uploaded_by_fkey(full_name)
         `
         )
@@ -263,12 +265,18 @@ export const useAdminTemplateUploads = (statusFilter?: TemplateUploadStatus | 'a
       if (error) throw error;
       return (data ?? []).map((row) => {
         const r = row as unknown as TemplateUpload & {
-          dealership: { company_name: string | null } | null;
+          dealership: {
+            company_name: string | null;
+            email: string | null;
+            email_status: 'valid' | 'bounced' | 'complained' | null;
+          } | null;
           uploaded_profile: { full_name: string | null } | null;
         };
         return {
           ...r,
           dealership_name: r.dealership?.company_name ?? null,
+          dealership_email: r.dealership?.email ?? null,
+          dealership_email_status: r.dealership?.email_status ?? null,
           uploaded_by_name: r.uploaded_profile?.full_name ?? null,
         };
       });

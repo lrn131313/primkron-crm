@@ -231,6 +231,21 @@ function UploadCard({ upload }: { upload: AdminTemplateUpload }) {
                 Cerere modificare
               </Badge>
             )}
+            {(upload.dealership_email_status === 'bounced' ||
+              upload.dealership_email_status === 'complained') && (
+              <Badge
+                variant="outline"
+                className="border-destructive/40 bg-destructive/10 text-destructive"
+                title={
+                  upload.dealership_email_status === 'complained'
+                    ? 'Dealerul a marcat un email anterior ca spam'
+                    : 'Email respins anterior — verifică adresa înainte să trimiți'
+                }
+              >
+                <XCircle className="h-3 w-3 mr-1" />
+                Email respins
+              </Badge>
+            )}
           </div>
           <div className="text-xs text-muted-foreground mt-1 flex items-center gap-2 flex-wrap">
             <span className="font-medium">{upload.dealership_name ?? '—'}</span>

@@ -3078,6 +3078,9 @@ export type Database = {
           cui: string
           deleted_at: string | null
           email: string
+          email_status: string
+          email_status_at: string | null
+          email_status_reason: string | null
           gamification_period: string
           iban: string | null
           id: string
@@ -3112,6 +3115,9 @@ export type Database = {
           cui: string
           deleted_at?: string | null
           email: string
+          email_status?: string
+          email_status_at?: string | null
+          email_status_reason?: string | null
           gamification_period?: string
           iban?: string | null
           id?: string
@@ -3146,6 +3152,9 @@ export type Database = {
           cui?: string
           deleted_at?: string | null
           email?: string
+          email_status?: string
+          email_status_at?: string | null
+          email_status_reason?: string | null
           gamification_period?: string
           iban?: string | null
           id?: string

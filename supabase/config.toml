@@ -29,3 +29,7 @@ verify_jwt = false
 # T2.1 — DB webhook target, no JWT (validates via shared secret WEBHOOK_SECRET)
 [functions.notify-template-upload]
 verify_jwt = false
+
+# Resend bounce webhook — verifies Svix signature internally, no JWT
+[functions.resend-webhook]
+verify_jwt = false

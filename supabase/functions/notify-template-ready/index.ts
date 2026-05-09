@@ -118,11 +118,11 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Fetch upload with joined dealership for email + name.
+    // Fetch upload with joined dealership for email + name + bounce status.
     const { data: upload, error: uploadErr } = await admin
       .from('dealership_template_uploads')
       .select(
-        'id, document_type, dealership_id, status, dealership:dealerships(company_name, email)'
+        'id, document_type, dealership_id, status, dealership:dealerships(company_name, email, email_status)'
       )
       .eq('id', body.upload_id)
       .single();
@@ -142,11 +142,27 @@ Deno.serve(async (req) => {
     }
 
     const dealership = (
-      upload as unknown as { dealership: { company_name: string; email: string } | null }
+      upload as unknown as {
+        dealership: { company_name: string; email: string; email_status?: string } | null;
+      }
     ).dealership;
     if (!dealership?.email) {
       return new Response(
         JSON.stringify({ error: 'Dealershipul nu are email — nu se poate trimite' }),
+        { status: 400, headers }
+      );
+    }
+
+    // Block sending to bounced/complained addresses — Resend will reject
+    // anyway, but failing fast saves the API call + avoids confusing
+    // success states. Admin can correct dealerships.email + the next
+    // email.delivered event resets the status.
+    if (dealership.email_status === 'bounced' || dealership.email_status === 'complained') {
+      return new Response(
+        JSON.stringify({
+          error: `Emailul dealerului (${dealership.email}) a fost respins anterior. Verifică adresa și actualizeaz-o înainte de retrimitere.`,
+          email_status: dealership.email_status,
+        }),
         { status: 400, headers }
       );
     }
