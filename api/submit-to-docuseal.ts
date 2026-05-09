@@ -1,6 +1,11 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { z } from 'zod';
 import { DEFAULT_SIGNATURE_FIELD, DocumensoClient, DocumensoError } from './_lib/documenso.js';
+import {
+  buildAnchorFields,
+  countSignatureAnchors,
+  getPdfPageCount,
+} from './_lib/signatureAnchors.js';
 import { fetchContractData } from './_pdf/data/fetchContractData.js';
 import { type PdfRenderChrome, renderHtmlToPdf } from './_pdf/renderer.js';
 import { AuthError, authenticateRequest, getServiceClient } from './_pdf/utils/auth.js';
@@ -114,10 +119,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const { contract_id, signer } = parsed.data;
 
     // 1. Fetch contract row + check current status / idempotency.
+    //    body_json drives signature anchor extraction (T2.2 v2);
+    //    dealership_id resolves the dealer recipient when the contract
+    //    has a `dealer` anchor.
     const { data: contractRow, error: contractErr } = await userClient
       .from('contracts')
       .select(
-        'id, status, document_type, contract_number, docuseal_submission_id, docuseal_template_id'
+        'id, status, document_type, contract_number, docuseal_submission_id, docuseal_template_id, body_json, dealership_id'
       )
       .eq('id', contract_id)
       .maybeSingle();
@@ -285,31 +293,93 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         );
       }
 
-      // 4a. Upload PDF + recipient → Documenso.
+      // 4a. Walk body_json for signature anchors. If a dealer anchor
+      //     exists, fetch the dealership email and add it as a second
+      //     recipient. Customer is always added.
+      const anchors = countSignatureAnchors(contractRow.body_json);
+      const recipients: Array<{ name: string; email: string; role: 'SIGNER' }> = [
+        { name: signer.name, email: signer.email, role: 'SIGNER' },
+      ];
+
+      let dealerRecipientEmail: string | null = null;
+      if (anchors.dealer > 0) {
+        const { data: dealershipRow, error: dealerErr } = await serviceClient
+          .from('dealerships')
+          .select('company_name, email, email_status')
+          .eq('id', contractRow.dealership_id)
+          .maybeSingle();
+        if (dealerErr) {
+          console.error('[submit-to-docuseal] dealership fetch failed:', dealerErr.message);
+        }
+        if (
+          dealershipRow?.email &&
+          dealershipRow.email_status !== 'bounced' &&
+          dealershipRow.email_status !== 'complained'
+        ) {
+          dealerRecipientEmail = dealershipRow.email;
+          recipients.push({
+            name: dealershipRow.company_name,
+            email: dealershipRow.email,
+            role: 'SIGNER',
+          });
+        } else {
+          console.warn(
+            '[submit-to-docuseal] dealer anchor present but dealership email unusable; falling back to customer-only sign flow'
+          );
+        }
+      }
+
       const docTitle = `${contractRow.contract_number || contract_id.slice(0, 8)} — ${contractRow.document_type}`;
       const created = await documenso.createDocument({
         title: docTitle,
         externalId: contract_id,
         pdf: new Uint8Array(pdfBuffer),
-        recipients: [{ name: signer.name, email: signer.email, role: 'SIGNER' }],
+        recipients,
       });
 
-      // 4b. Place a signature field on the last page (we don't know the
-      //     page count without parsing the PDF — for now place on page 1
-      //     and rely on Documenso's UI for repositioning if needed).
+      // 4b. Place signature fields per anchor on the last page.
       //
-      // T2.2 follow-up: when contract.body_json is set (Tiptap-authored)
-      // it carries `signatureAnchor` blocks with `signer: 'dealer' | 'customer'`.
-      // The next iteration will:
-      //   1. Walk body_json + count anchors per signer.
-      //   2. Use pdfjs-dist (or pdf-lib + careful text-position math) to
-      //      locate each anchor's `✍️ Semnătură …` text in the rendered
-      //      PDF and convert to Documenso's pageX/pageY (percentages 0-100).
-      //   3. Add a dealership recipient (from dealership.email) when a
-      //      `dealer` anchor exists, and place fields per anchor.
-      // For v1 we still place a single customer field at default coords;
-      // dealer signs in person on the PDF until the parser ships.
-      await placeSignatureField(documenso, created.id, 1);
+      // Recipients come back from Documenso in creation order; we map
+      // them by signer based on `recipients[]` order above. Customer is
+      // always recipients[0]; dealer (when present) is recipients[1].
+      //
+      // When body_json has no anchors at all (legacy contracts without
+      // Tiptap markers), fall back to the legacy single-field placement
+      // so the existing fleet keeps working unchanged.
+      const totalAnchors = anchors.dealer + anchors.customer;
+      if (totalAnchors === 0) {
+        await placeSignatureField(documenso, created.id, 1);
+      } else {
+        const docDetail = await documenso.getDocument(created.id);
+        const customerRecipient = docDetail.recipients.find((r) => r.email === signer.email);
+        const dealerRecipient = dealerRecipientEmail
+          ? docDetail.recipients.find((r) => r.email === dealerRecipientEmail)
+          : null;
+        const recipientIds: Partial<Record<'dealer' | 'customer', number>> = {};
+        if (customerRecipient) recipientIds.customer = customerRecipient.id;
+        if (dealerRecipient) recipientIds.dealer = dealerRecipient.id;
+
+        const pageCount = await getPdfPageCount(pdfBuffer);
+        const fields = buildAnchorFields({
+          recipientIds,
+          // If we couldn't add the dealer recipient (no email / bounced),
+          // skip dealer fields so we don't try to place fields without
+          // a matching recipient id.
+          anchors: {
+            customer: anchors.customer,
+            dealer: dealerRecipient ? anchors.dealer : 0,
+          },
+          pageCount,
+        });
+        if (fields.length > 0) {
+          await documenso.createFields(created.id, fields);
+        } else {
+          // Anchors existed but neither signer's recipient resolved —
+          // fall back to legacy placement so the document still gets a
+          // signable field rather than going out empty.
+          await placeSignatureField(documenso, created.id, 1);
+        }
+      }
 
       // 4c. Move from DRAFT → PENDING and trigger the email.
       await documenso.distribute({
