@@ -1,6 +1,15 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { CheckCircle2, Download, FileText, Loader2, Pencil, XCircle } from 'lucide-react';
+import {
+  CheckCircle2,
+  Download,
+  FileText,
+  Loader2,
+  MessageSquare,
+  Pencil,
+  Trash2,
+  XCircle,
+} from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -26,9 +35,11 @@ import {
   type TemplateUploadStatus,
   useAdminTemplateUploads,
   useClaimTemplateUpload,
+  useDeleteTemplateUpload,
   useMarkTemplateUploadProcessed,
   useRejectTemplateUpload,
 } from '@/hooks/useTemplateUploads';
+import { cn } from '@/lib/utils';
 
 /**
  * D-U6 Slice 6b — saas_admin intray dashboard.
@@ -107,14 +118,19 @@ function UploadCard({ upload }: { upload: AdminTemplateUpload }) {
   const claim = useClaimTemplateUpload();
   const markProcessed = useMarkTemplateUploadProcessed();
   const reject = useRejectTemplateUpload();
+  const deleteUpload = useDeleteTemplateUpload();
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectNotes, setRejectNotes] = useState('');
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [downloading, setDownloading] = useState(false);
 
   const typeInfo = getContractTypeInfo(upload.document_type);
   const TypeIcon = typeInfo.icon;
+  const isModRequest = upload.is_modification_request;
+  const hasFile = !!upload.storage_path;
 
   const handleDownload = async () => {
+    if (!upload.storage_path) return;
     setDownloading(true);
     try {
       const url = await getTemplateUploadSignedUrl(upload.storage_path);
@@ -143,17 +159,45 @@ function UploadCard({ upload }: { upload: AdminTemplateUpload }) {
     setRejectNotes('');
   };
 
+  const handleDelete = async () => {
+    try {
+      await deleteUpload.mutateAsync(upload);
+      setDeleteOpen(false);
+    } catch {
+      // toasted by mutation
+    }
+  };
+
   return (
-    <li className="flex flex-col gap-3 rounded-md border border-border bg-card p-4">
+    <li
+      className={cn(
+        'flex flex-col gap-3 rounded-md border p-4',
+        isModRequest ? 'border-amber-200 bg-amber-50/40' : 'border-border bg-card'
+      )}
+    >
       <div className="flex items-start gap-3">
-        <div className="flex items-center justify-center rounded-md w-10 h-10 shrink-0 bg-primary/10 text-primary">
-          <TypeIcon className="h-5 w-5" />
+        <div
+          className={cn(
+            'flex items-center justify-center rounded-md w-10 h-10 shrink-0',
+            isModRequest ? 'bg-amber-100 text-amber-700' : 'bg-primary/10 text-primary'
+          )}
+        >
+          {isModRequest ? <MessageSquare className="h-5 w-5" /> : <TypeIcon className="h-5 w-5" />}
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-sm font-semibold truncate">{upload.original_filename}</span>
+            <span className="text-sm font-semibold truncate">
+              {isModRequest
+                ? `Modificare la ${typeInfo.label}`
+                : (upload.original_filename ?? 'Fișier necunoscut')}
+            </span>
             <StatusBadge status={upload.status} />
             <Badge variant="outline">{typeInfo.label}</Badge>
+            {isModRequest && (
+              <Badge variant="outline" className="border-amber-300 bg-amber-100 text-amber-800">
+                Cerere modificare
+              </Badge>
+            )}
           </div>
           <div className="text-xs text-muted-foreground mt-1 flex items-center gap-2 flex-wrap">
             <span className="font-medium">{upload.dealership_name ?? '—'}</span>
@@ -161,9 +205,24 @@ function UploadCard({ upload }: { upload: AdminTemplateUpload }) {
             <span>{upload.uploaded_by_name ?? 'Utilizator necunoscut'}</span>
             <span>·</span>
             <span>{format(new Date(upload.uploaded_at), 'dd MMM yyyy HH:mm', { locale: ro })}</span>
-            <span>·</span>
-            <span>{formatBytes(upload.file_size)}</span>
+            {upload.file_size != null && (
+              <>
+                <span>·</span>
+                <span>{formatBytes(upload.file_size)}</span>
+              </>
+            )}
+            {upload.target_template_id && (
+              <>
+                <span>·</span>
+                <span className="text-amber-700">Țintă: șablon existent</span>
+              </>
+            )}
           </div>
+          {upload.modification_notes && (
+            <p className="text-sm mt-2 px-3 py-2 rounded-md bg-card border border-amber-200 text-foreground whitespace-pre-wrap">
+              {upload.modification_notes}
+            </p>
+          )}
           {upload.notes && (
             <p className="text-xs mt-2 px-2 py-1 rounded-md bg-muted/40 italic text-muted-foreground">
               "{upload.notes}"
@@ -173,21 +232,23 @@ function UploadCard({ upload }: { upload: AdminTemplateUpload }) {
       </div>
 
       <div className="flex items-center gap-2 flex-wrap">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="h-8"
-          onClick={handleDownload}
-          disabled={downloading}
-        >
-          {downloading ? (
-            <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
-          ) : (
-            <Download className="h-3.5 w-3.5 mr-1.5" />
-          )}
-          Descarcă
-        </Button>
+        {hasFile && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-8"
+            onClick={handleDownload}
+            disabled={downloading}
+          >
+            {downloading ? (
+              <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+            ) : (
+              <Download className="h-3.5 w-3.5 mr-1.5" />
+            )}
+            Descarcă
+          </Button>
+        )}
 
         {(upload.status === 'pending' || upload.status === 'in_review') && (
           <>
@@ -224,6 +285,17 @@ function UploadCard({ upload }: { upload: AdminTemplateUpload }) {
             </Button>
           </>
         )}
+
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="h-8 ml-auto text-muted-foreground hover:text-destructive"
+          onClick={() => setDeleteOpen(true)}
+        >
+          <Trash2 className="h-3.5 w-3.5 mr-1.5" />
+          Șterge
+        </Button>
       </div>
 
       <AlertDialog open={rejectOpen} onOpenChange={setRejectOpen}>
@@ -250,6 +322,32 @@ function UploadCard({ upload }: { upload: AdminTemplateUpload }) {
             >
               {reject.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
               Respinge
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Șterge solicitarea?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {isModRequest
+                ? 'Cererea de modificare va dispărea complet — atât din lista ta cât și din cea a dealerului. Acțiune ireversibilă.'
+                : 'Solicitarea va dispărea complet, iar fișierul original va fi șters din Storage.'}{' '}
+              {upload.status === 'processed' &&
+                'Șablonul deja procesat NU este afectat — doar înregistrarea de upload.'}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteUpload.isPending}>Anulează</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={handleDelete}
+              disabled={deleteUpload.isPending}
+            >
+              {deleteUpload.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
+              Șterge definitiv
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -2937,16 +2937,19 @@ export type Database = {
           created_at: string
           dealership_id: string
           document_type: string
-          file_size: number
+          file_size: number | null
           id: string
-          mime_type: string
+          is_modification_request: boolean
+          mime_type: string | null
+          modification_notes: string | null
           notes: string | null
-          original_filename: string
+          original_filename: string | null
           processed_at: string | null
           processed_by: string | null
           resulting_template_id: string | null
           status: string
-          storage_path: string
+          storage_path: string | null
+          target_template_id: string | null
           updated_at: string
           uploaded_at: string
           uploaded_by: string | null
@@ -2955,16 +2958,19 @@ export type Database = {
           created_at?: string
           dealership_id: string
           document_type: string
-          file_size: number
+          file_size?: number | null
           id?: string
-          mime_type: string
+          is_modification_request?: boolean
+          mime_type?: string | null
+          modification_notes?: string | null
           notes?: string | null
-          original_filename: string
+          original_filename?: string | null
           processed_at?: string | null
           processed_by?: string | null
           resulting_template_id?: string | null
           status?: string
-          storage_path: string
+          storage_path?: string | null
+          target_template_id?: string | null
           updated_at?: string
           uploaded_at?: string
           uploaded_by?: string | null
@@ -2973,16 +2979,19 @@ export type Database = {
           created_at?: string
           dealership_id?: string
           document_type?: string
-          file_size?: number
+          file_size?: number | null
           id?: string
-          mime_type?: string
+          is_modification_request?: boolean
+          mime_type?: string | null
+          modification_notes?: string | null
           notes?: string | null
-          original_filename?: string
+          original_filename?: string | null
           processed_at?: string | null
           processed_by?: string | null
           resulting_template_id?: string | null
           status?: string
-          storage_path?: string
+          storage_path?: string | null
+          target_template_id?: string | null
           updated_at?: string
           uploaded_at?: string
           uploaded_by?: string | null
@@ -3026,6 +3035,13 @@ export type Database = {
           {
             foreignKeyName: "dealership_template_uploads_resulting_template_id_fkey"
             columns: ["resulting_template_id"]
+            isOneToOne: false
+            referencedRelation: "dealership_document_templates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dealership_template_uploads_target_template_id_fkey"
+            columns: ["target_template_id"]
             isOneToOne: false
             referencedRelation: "dealership_document_templates"
             referencedColumns: ["id"]
@@ -7040,16 +7056,19 @@ export type Database = {
           created_at: string
           dealership_id: string
           document_type: string
-          file_size: number
+          file_size: number | null
           id: string
-          mime_type: string
+          is_modification_request: boolean
+          mime_type: string | null
+          modification_notes: string | null
           notes: string | null
-          original_filename: string
+          original_filename: string | null
           processed_at: string | null
           processed_by: string | null
           resulting_template_id: string | null
           status: string
-          storage_path: string
+          storage_path: string | null
+          target_template_id: string | null
           updated_at: string
           uploaded_at: string
           uploaded_by: string | null
@@ -7442,16 +7461,19 @@ export type Database = {
           created_at: string
           dealership_id: string
           document_type: string
-          file_size: number
+          file_size: number | null
           id: string
-          mime_type: string
+          is_modification_request: boolean
+          mime_type: string | null
+          modification_notes: string | null
           notes: string | null
-          original_filename: string
+          original_filename: string | null
           processed_at: string | null
           processed_by: string | null
           resulting_template_id: string | null
           status: string
-          storage_path: string
+          storage_path: string | null
+          target_template_id: string | null
           updated_at: string
           uploaded_at: string
           uploaded_by: string | null
@@ -7518,16 +7540,19 @@ export type Database = {
           created_at: string
           dealership_id: string
           document_type: string
-          file_size: number
+          file_size: number | null
           id: string
-          mime_type: string
+          is_modification_request: boolean
+          mime_type: string | null
+          modification_notes: string | null
           notes: string | null
-          original_filename: string
+          original_filename: string | null
           processed_at: string | null
           processed_by: string | null
           resulting_template_id: string | null
           status: string
-          storage_path: string
+          storage_path: string | null
+          target_template_id: string | null
           updated_at: string
           uploaded_at: string
           uploaded_by: string | null

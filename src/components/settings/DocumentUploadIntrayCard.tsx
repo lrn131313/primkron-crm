@@ -1,7 +1,17 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { CheckCircle2, CloudUpload, FileText, Loader2, Trash2, XCircle } from 'lucide-react';
-import { useRef, useState } from 'react';
+import {
+  CheckCircle2,
+  CloudUpload,
+  FileText,
+  Loader2,
+  MessageSquare,
+  Send,
+  Trash2,
+  X,
+  XCircle,
+} from 'lucide-react';
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -12,6 +22,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Textarea } from '@/components/ui/textarea';
 import { CONTRACT_TYPES, type ContractType, getContractTypeInfo } from '@/hooks/useContracts';
 import {
   type TemplateUpload,
@@ -20,16 +31,22 @@ import {
   useTemplateUploads,
   useUploadTemplate,
 } from '@/hooks/useTemplateUploads';
+import { cn } from '@/lib/utils';
 
 /**
  * D-U6 Slice 6b — dealership-side intray.
  *
- * Replaces the static email callout with a real upload zone. Dealers
- * pick a document type + a PDF/DOCX, send it to PrimKron, and see the
- * processing status update. Once SaaS owner publishes the resulting
- * template, the row flips to `processed` and the dealership picks up
- * the personalised template automatically (via `useCreateContract`'s
- * lookup in `dealership_document_templates`).
+ * Two flows (T1.1):
+ *   - "Trimite contract nou" — dealer uploads a brand-new template (PDF/DOCX).
+ *     Existing flow.
+ *   - "Solicită modificare" — dealer asks for a tweak to an existing
+ *     template. Required: notes describing the change. Optional: an
+ *     annotated PDF/DOCX.
+ *
+ * The modification flow is triggered from <DocumentTemplatesTab> via the
+ * imperative `openModificationRequest({ documentType, templateId, templateLabel })`
+ * exposed through the parent ref. When invoked, the card scrolls itself
+ * into view and switches to modification-request mode.
  */
 
 const ACCEPT =
@@ -47,41 +64,192 @@ const formatBytes = (bytes: number): string => {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 };
 
-export function DocumentUploadIntrayCard() {
-  const { data: uploads = [], isLoading } = useTemplateUploads();
-  const upload = useUploadTemplate();
-  const deleteUpload = useDeleteTemplateUpload();
+interface ModificationContext {
+  documentType: ContractType;
+  templateId: string | null;
+  templateLabel: string;
+}
 
-  const [selectedType, setSelectedType] = useState<ContractType | ''>('');
-  const fileInputRef = useRef<HTMLInputElement>(null);
+export interface DocumentUploadIntrayCardHandle {
+  openModificationRequest: (ctx: ModificationContext) => void;
+}
 
-  const triggerPick = () => {
-    if (!selectedType) return;
-    fileInputRef.current?.click();
-  };
+export const DocumentUploadIntrayCard = forwardRef<DocumentUploadIntrayCardHandle>(
+  function DocumentUploadIntrayCard(_props, ref) {
+    const { data: uploads = [], isLoading } = useTemplateUploads();
+    const upload = useUploadTemplate();
+    const deleteUpload = useDeleteTemplateUpload();
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !selectedType) return;
-    try {
-      await upload.mutateAsync({ file, document_type: selectedType });
-      setSelectedType('');
-    } catch {
-      // toasted by mutation
-    } finally {
-      if (fileInputRef.current) fileInputRef.current.value = '';
-    }
-  };
+    const [selectedType, setSelectedType] = useState<ContractType | ''>('');
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
-  return (
-    <div className="rounded-xl border border-border bg-card p-5">
-      <div className="flex items-center justify-between mb-4 h-8">
-        <h3 className="text-sm font-semibold flex items-center gap-2">
-          <CloudUpload className="h-4 w-4 text-primary" />
-          Trimite contractele tale
-        </h3>
+    // Modification-request mode
+    const [modContext, setModContext] = useState<ModificationContext | null>(null);
+    const [modNotes, setModNotes] = useState('');
+    const [modFile, setModFile] = useState<File | null>(null);
+    const modFileInputRef = useRef<HTMLInputElement>(null);
+    const cardRef = useRef<HTMLDivElement>(null);
+
+    useImperativeHandle(
+      ref,
+      () => ({
+        openModificationRequest: (ctx) => {
+          setModContext(ctx);
+          setModNotes('');
+          setModFile(null);
+        },
+      }),
+      []
+    );
+
+    // Scroll into view + focus the textarea whenever modification mode is opened.
+    useEffect(() => {
+      if (!modContext) return;
+      cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, [modContext]);
+
+    const triggerPick = () => {
+      if (!selectedType) return;
+      fileInputRef.current?.click();
+    };
+
+    const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (!file || !selectedType) return;
+      try {
+        await upload.mutateAsync({ file, document_type: selectedType });
+        setSelectedType('');
+      } catch {
+        // toasted by mutation
+      } finally {
+        if (fileInputRef.current) fileInputRef.current.value = '';
+      }
+    };
+
+    const handleModFilePick = (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0] ?? null;
+      setModFile(file);
+    };
+
+    const handleModSubmit = async () => {
+      if (!modContext || !modNotes.trim()) return;
+      try {
+        await upload.mutateAsync({
+          file: modFile,
+          document_type: modContext.documentType,
+          is_modification_request: true,
+          target_template_id: modContext.templateId,
+          modification_notes: modNotes.trim(),
+        });
+        // Reset on success
+        setModContext(null);
+        setModNotes('');
+        setModFile(null);
+        if (modFileInputRef.current) modFileInputRef.current.value = '';
+      } catch {
+        // toasted by mutation
+      }
+    };
+
+    const handleModCancel = () => {
+      setModContext(null);
+      setModNotes('');
+      setModFile(null);
+      if (modFileInputRef.current) modFileInputRef.current.value = '';
+    };
+
+    return (
+      <div ref={cardRef} className="rounded-xl border border-border bg-card p-5">
+        <div className="flex items-center justify-between mb-4 h-8">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
+            <CloudUpload className="h-4 w-4 text-primary" />
+            {modContext
+              ? `Solicită modificare — ${modContext.templateLabel}`
+              : 'Trimite contractele tale'}
+          </h3>
+          {modContext && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-8"
+              onClick={handleModCancel}
+              disabled={upload.isPending}
+            >
+              <X className="h-4 w-4 mr-1.5" />
+              Renunță
+            </Button>
+          )}
+        </div>
+
+        {modContext ? (
+          <ModificationRequestForm
+            modContext={modContext}
+            modNotes={modNotes}
+            setModNotes={setModNotes}
+            modFile={modFile}
+            modFileInputRef={modFileInputRef}
+            handleModFilePick={handleModFilePick}
+            handleModSubmit={handleModSubmit}
+            isSubmitting={upload.isPending}
+          />
+        ) : (
+          <NewUploadForm
+            selectedType={selectedType}
+            setSelectedType={setSelectedType}
+            triggerPick={triggerPick}
+            fileInputRef={fileInputRef}
+            handleFileChange={handleFileChange}
+            isSubmitting={upload.isPending}
+          />
+        )}
+
+        {/* Uploads list */}
+        {isLoading ? (
+          <div className="mt-5 flex flex-col gap-2">
+            {Array.from({ length: 2 }).map((_, i) => (
+              <Skeleton key={i} className="h-14 w-full" />
+            ))}
+          </div>
+        ) : uploads.length > 0 ? (
+          <div className="mt-5 flex flex-col gap-2">
+            <h4 className="text-xs font-bold uppercase tracking-wide text-foreground/80">
+              Documente trimise
+            </h4>
+            {uploads.map((u) => (
+              <UploadRow
+                key={u.id}
+                upload={u}
+                onDelete={(row) => deleteUpload.mutate(row)}
+                deleting={deleteUpload.isPending}
+              />
+            ))}
+          </div>
+        ) : null}
       </div>
+    );
+  }
+);
 
+interface NewUploadFormProps {
+  selectedType: ContractType | '';
+  setSelectedType: (v: ContractType | '') => void;
+  triggerPick: () => void;
+  fileInputRef: React.RefObject<HTMLInputElement>;
+  handleFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  isSubmitting: boolean;
+}
+
+function NewUploadForm({
+  selectedType,
+  setSelectedType,
+  triggerPick,
+  fileInputRef,
+  handleFileChange,
+  isSubmitting,
+}: NewUploadFormProps) {
+  return (
+    <>
       <p className="text-sm text-muted-foreground mb-4">
         Încarcă contractele tale existente (PDF sau DOCX). Echipa PrimKron le transcrie în platformă
         și le poziționează chip-urile dinamice (nume client, mașină, preț etc.) — durata estimată:{' '}
@@ -94,7 +262,7 @@ export function DocumentUploadIntrayCard() {
           <Select
             value={selectedType}
             onValueChange={(v) => setSelectedType(v as ContractType)}
-            disabled={upload.isPending}
+            disabled={isSubmitting}
           >
             <SelectTrigger className="h-8 text-sm">
               <SelectValue placeholder="Tip document..." />
@@ -111,10 +279,10 @@ export function DocumentUploadIntrayCard() {
             type="button"
             size="sm"
             className="h-8"
-            disabled={!selectedType || upload.isPending}
+            disabled={!selectedType || isSubmitting}
             onClick={triggerPick}
           >
-            {upload.isPending ? (
+            {isSubmitting ? (
               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
             ) : (
               <CloudUpload className="h-4 w-4 mr-2" />
@@ -131,29 +299,94 @@ export function DocumentUploadIntrayCard() {
           <p className="text-xs text-muted-foreground text-center">PDF sau DOCX • max. 20 MB</p>
         </div>
       </div>
+    </>
+  );
+}
 
-      {/* Uploads list */}
-      {isLoading ? (
-        <div className="mt-5 flex flex-col gap-2">
-          {Array.from({ length: 2 }).map((_, i) => (
-            <Skeleton key={i} className="h-14 w-full" />
-          ))}
-        </div>
-      ) : uploads.length > 0 ? (
-        <div className="mt-5 flex flex-col gap-2">
-          <h4 className="text-xs font-bold uppercase tracking-wide text-foreground/80">
-            Documente trimise
-          </h4>
-          {uploads.map((u) => (
-            <UploadRow
-              key={u.id}
-              upload={u}
-              onDelete={(row) => deleteUpload.mutate(row)}
-              deleting={deleteUpload.isPending}
-            />
-          ))}
-        </div>
-      ) : null}
+interface ModificationRequestFormProps {
+  modContext: ModificationContext;
+  modNotes: string;
+  setModNotes: (v: string) => void;
+  modFile: File | null;
+  modFileInputRef: React.RefObject<HTMLInputElement>;
+  handleModFilePick: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  handleModSubmit: () => void;
+  isSubmitting: boolean;
+}
+
+function ModificationRequestForm({
+  modContext,
+  modNotes,
+  setModNotes,
+  modFile,
+  modFileInputRef,
+  handleModFilePick,
+  handleModSubmit,
+  isSubmitting,
+}: ModificationRequestFormProps) {
+  return (
+    <div className="flex flex-col gap-3 p-4 rounded-md border border-amber-200 bg-amber-50/50">
+      <p className="text-sm text-foreground">
+        Descrie pe scurt ce vrei să modificăm în șablonul{' '}
+        <strong>{modContext.templateLabel}</strong>. Echipa PrimKron procesează cererea în maxim 48h
+        și te anunță pe email când șablonul e actualizat.
+      </p>
+
+      <Textarea
+        value={modNotes}
+        onChange={(e) => setModNotes(e.target.value)}
+        rows={5}
+        placeholder="Ex: La Articolul 5, alineatul 2, vrem să adăugăm clauza despre garanția extinsă de 2 ani. Textul exact: ..."
+        className="bg-card"
+        disabled={isSubmitting}
+      />
+
+      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <span>Opțional: atașează un PDF/DOCX cu modificările marcate.</span>
+      </div>
+
+      <div className="flex items-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-8"
+          onClick={() => modFileInputRef.current?.click()}
+          disabled={isSubmitting}
+        >
+          <CloudUpload className="h-3.5 w-3.5 mr-1.5" />
+          {modFile ? 'Schimbă fișier' : 'Atașează fișier'}
+        </Button>
+        {modFile && (
+          <span className="text-xs text-muted-foreground truncate flex-1">
+            {modFile.name} · {formatBytes(modFile.size)}
+          </span>
+        )}
+        <input
+          ref={modFileInputRef}
+          type="file"
+          accept={ACCEPT}
+          className="hidden"
+          onChange={handleModFilePick}
+        />
+      </div>
+
+      <div className="flex justify-end pt-2 border-t border-amber-200">
+        <Button
+          type="button"
+          size="sm"
+          className="h-8"
+          onClick={handleModSubmit}
+          disabled={isSubmitting || !modNotes.trim()}
+        >
+          {isSubmitting ? (
+            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+          ) : (
+            <Send className="h-4 w-4 mr-2" />
+          )}
+          Trimite solicitarea
+        </Button>
+      </div>
     </div>
   );
 }
@@ -167,25 +400,54 @@ interface UploadRowProps {
 function UploadRow({ upload, onDelete, deleting }: UploadRowProps) {
   const typeInfo = getContractTypeInfo(upload.document_type);
   const TypeIcon = typeInfo.icon;
+  const isModRequest = upload.is_modification_request;
   return (
-    <div className="flex items-center gap-3 rounded-md border border-border bg-muted/30 p-3">
-      <div className="flex items-center justify-center rounded-md w-9 h-9 shrink-0 bg-primary/10 text-primary">
-        <TypeIcon className="h-4 w-4" />
+    <div
+      className={cn(
+        'flex items-center gap-3 rounded-md border p-3',
+        isModRequest ? 'border-amber-200 bg-amber-50/40' : 'border-border bg-muted/30'
+      )}
+    >
+      <div
+        className={cn(
+          'flex items-center justify-center rounded-md w-9 h-9 shrink-0',
+          isModRequest ? 'bg-amber-100 text-amber-700' : 'bg-primary/10 text-primary'
+        )}
+      >
+        {isModRequest ? <MessageSquare className="h-4 w-4" /> : <TypeIcon className="h-4 w-4" />}
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-sm font-medium truncate">{upload.original_filename}</span>
+          <span className="text-sm font-medium truncate">
+            {isModRequest
+              ? `Modificare la ${typeInfo.label}`
+              : (upload.original_filename ?? 'Fișier necunoscut')}
+          </span>
           <StatusBadge status={upload.status} />
+          {isModRequest && (
+            <Badge variant="outline" className="border-amber-300 bg-amber-100 text-amber-800">
+              Cerere modificare
+            </Badge>
+          )}
         </div>
         <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-2 flex-wrap">
           <span>{typeInfo.label}</span>
-          <span>·</span>
-          <span>{formatBytes(upload.file_size)}</span>
+          {upload.file_size != null && (
+            <>
+              <span>·</span>
+              <span>{formatBytes(upload.file_size)}</span>
+            </>
+          )}
           <span>·</span>
           <span>
             Trimis {format(new Date(upload.uploaded_at), 'dd MMM yyyy HH:mm', { locale: ro })}
           </span>
         </div>
+        {upload.modification_notes && (
+          <p className="text-xs mt-1 px-2 py-1 rounded-md bg-card italic text-muted-foreground">
+            "{upload.modification_notes}"
+          </p>
+        )}
         {upload.notes && (
           <p className="text-xs mt-1 text-muted-foreground italic">"{upload.notes}"</p>
         )}

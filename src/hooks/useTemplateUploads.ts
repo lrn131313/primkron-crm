@@ -31,10 +31,16 @@ export interface TemplateUpload {
   id: string;
   dealership_id: string;
   document_type: ContractType;
-  original_filename: string;
-  storage_path: string;
-  mime_type: string;
-  file_size: number;
+  /**
+   * File fields are NULL for modification requests submitted without an
+   * attachment. See migration `20260510120000_uploads_modification_request.sql`
+   * — DB CHECK constraint guarantees either a complete file OR a
+   * modification request with non-empty notes.
+   */
+  original_filename: string | null;
+  storage_path: string | null;
+  mime_type: string | null;
+  file_size: number | null;
   status: TemplateUploadStatus;
   notes: string | null;
   uploaded_by: string | null;
@@ -44,6 +50,10 @@ export interface TemplateUpload {
   resulting_template_id: string | null;
   created_at: string;
   updated_at: string;
+  // T1.1 — modification-request flow.
+  is_modification_request: boolean;
+  target_template_id: string | null;
+  modification_notes: string | null;
 }
 
 const ALLOWED_MIME = new Set([
@@ -77,8 +87,12 @@ export const useTemplateUploads = () => {
 };
 
 interface UploadInput {
-  file: File;
+  /** Optional for modification requests; required for new uploads. */
+  file: File | null;
   document_type: ContractType;
+  is_modification_request?: boolean;
+  target_template_id?: string | null;
+  modification_notes?: string | null;
 }
 
 export const useUploadTemplate = () => {
@@ -90,55 +104,84 @@ export const useUploadTemplate = () => {
       if (!profile?.dealership_id || !user?.id) {
         throw new Error('Nu ești autentificat');
       }
-      if (!ALLOWED_MIME.has(input.file.type)) {
-        throw new Error('Format invalid. Acceptăm doar PDF sau DOCX.');
+
+      const isModRequest = input.is_modification_request === true;
+
+      // Modification requests must carry non-empty notes; new uploads
+      // must carry a file. DB CHECK constraint enforces this server-side
+      // too — these are the friendly error messages.
+      if (isModRequest) {
+        if (!input.modification_notes || input.modification_notes.trim().length === 0) {
+          throw new Error('Descrie modificarea cerută în câmpul de note.');
+        }
+      } else if (!input.file) {
+        throw new Error('Selectează un fișier pentru încărcare.');
       }
-      if (input.file.size > MAX_FILE_BYTES) {
-        throw new Error('Fișierul depășește 20 MB.');
+
+      // File validation runs only when a file is actually attached.
+      if (input.file) {
+        if (!ALLOWED_MIME.has(input.file.type)) {
+          throw new Error('Format invalid. Acceptăm doar PDF sau DOCX.');
+        }
+        if (input.file.size > MAX_FILE_BYTES) {
+          throw new Error('Fișierul depășește 20 MB.');
+        }
       }
 
       // 1. Reserve a row id so storage path is deterministic + dedupe-safe.
       const reservedId = crypto.randomUUID();
-      const ext = input.file.name.split('.').pop()?.toLowerCase() ?? 'pdf';
-      const storagePath = `${profile.dealership_id}/${reservedId}.${ext}`;
+      let storagePath: string | null = null;
 
-      // 2. Upload file
-      const { error: uploadErr } = await supabase.storage
-        .from('template-uploads')
-        .upload(storagePath, input.file, {
-          contentType: input.file.type,
-          upsert: false,
-        });
-      if (uploadErr) throw uploadErr;
+      // 2. Upload file (only when a file is attached)
+      if (input.file) {
+        const ext = input.file.name.split('.').pop()?.toLowerCase() ?? 'pdf';
+        storagePath = `${profile.dealership_id}/${reservedId}.${ext}`;
+        const { error: uploadErr } = await supabase.storage
+          .from('template-uploads')
+          .upload(storagePath, input.file, {
+            contentType: input.file.type,
+            upsert: false,
+          });
+        if (uploadErr) throw uploadErr;
+      }
 
-      // 3. Insert row referencing the file
+      // 3. Insert row referencing the file (or notes-only modification request)
       const { data, error: insertErr } = await supabase
         .from('dealership_template_uploads')
         .insert({
           id: reservedId,
           dealership_id: profile.dealership_id,
           document_type: input.document_type,
-          original_filename: input.file.name,
+          original_filename: input.file?.name ?? null,
           storage_path: storagePath,
-          mime_type: input.file.type,
-          file_size: input.file.size,
+          mime_type: input.file?.type ?? null,
+          file_size: input.file?.size ?? null,
           status: 'pending',
           uploaded_by: user.id,
+          is_modification_request: isModRequest,
+          target_template_id: input.target_template_id ?? null,
+          modification_notes: input.modification_notes?.trim() ?? null,
         })
         .select('*')
         .single();
       if (insertErr) {
-        // Best-effort cleanup of the orphan storage object — RLS allows
-        // self-delete inside the dealership prefix.
-        await supabase.storage.from('template-uploads').remove([storagePath]);
+        // Best-effort cleanup of the orphan storage object (when one was
+        // uploaded) — RLS allows self-delete inside the dealership prefix.
+        if (storagePath) {
+          await supabase.storage.from('template-uploads').remove([storagePath]);
+        }
         throw insertErr;
       }
       return data as unknown as TemplateUpload;
     },
-    onSuccess: () => {
+    onSuccess: (_data, vars) => {
       queryClient.invalidateQueries({ queryKey: DEALER_QK(profile?.dealership_id) });
       queryClient.invalidateQueries({ queryKey: ADMIN_QK });
-      toast.success('Document încărcat. Echipa noastră îl prelucrează în maxim 48h.');
+      toast.success(
+        vars.is_modification_request
+          ? 'Solicitare trimisă. Echipa noastră o procesează în maxim 48h.'
+          : 'Document încărcat. Echipa noastră îl prelucrează în maxim 48h.'
+      );
     },
     onError: (error: Error) => {
       toast.error(error.message || 'Eroare la încărcarea documentului');
@@ -152,15 +195,19 @@ export const useDeleteTemplateUpload = () => {
 
   return useMutation({
     mutationFn: async (upload: TemplateUpload) => {
-      // RLS only allows DELETE while status='pending', enforced server side.
+      // RLS: dealer self-delete only at status='pending'; saas_admin can
+      // delete at any status (see migration 20260505210000 lines 86-96).
       const { error } = await supabase
         .from('dealership_template_uploads')
         .delete()
         .eq('id', upload.id);
       if (error) throw error;
 
-      // Storage cleanup — RLS allows self-delete inside own prefix.
-      await supabase.storage.from('template-uploads').remove([upload.storage_path]);
+      // Storage cleanup — only when a file was attached. Modification
+      // requests submitted without a file have storage_path = NULL.
+      if (upload.storage_path) {
+        await supabase.storage.from('template-uploads').remove([upload.storage_path]);
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: DEALER_QK(profile?.dealership_id) });

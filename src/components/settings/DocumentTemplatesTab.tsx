@@ -1,4 +1,12 @@
-import { CheckCircle2, Loader2, Pencil, RotateCcw, Sparkles } from 'lucide-react';
+import {
+  CheckCircle2,
+  Eye,
+  Loader2,
+  MessageSquare,
+  Pencil,
+  RotateCcw,
+  Sparkles,
+} from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -14,6 +22,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useAuth } from '@/hooks/useAuth';
 import { CONTRACT_TYPES, type ContractType } from '@/hooks/useContracts';
 import {
   type DocumentTemplate,
@@ -25,25 +34,44 @@ import { cn, safeFormatDate } from '@/lib/utils';
 /**
  * D-U6 Slice 6 — Per-document-type template manager.
  *
- * The dealership has at most one active custom template per
- * `document_type`. When no custom row exists, the contract creation
- * flow falls back to the built-in `PLACEHOLDER_TEMPLATE`. Editing /
- * resetting happens from this list:
- *   - Editează: navigates to `/setari/documente/sablon/:type` (Tiptap)
- *   - Resetează la default: deletes the custom row → next contract
- *     creation re-uses the built-in template
+ * Two visibility modes (T1.1):
+ *   - saas_admin: full edit access ("Personalizează" / "Editează" /
+ *     "Resetează"). This is the legacy behavior for the SaaS owner.
+ *   - dealer (any other role): read-only ("Vezi șablon") + intray
+ *     modification request ("Solicită modificare"). Dealer never edits
+ *     a template directly; all changes go through the saas_admin queue.
+ *
+ * The dealer's "Solicită modificare" click bubbles up to the parent
+ * (DocumentsSection) via `onRequestModification`, which then prefills
+ * the DocumentUploadIntrayCard.
  */
 
-export function DocumentTemplatesTab() {
+export interface ModificationRequestPrefill {
+  documentType: ContractType;
+  templateId: string | null;
+  templateLabel: string;
+}
+
+interface DocumentTemplatesTabProps {
+  onRequestModification?: (prefill: ModificationRequestPrefill) => void;
+}
+
+export function DocumentTemplatesTab({ onRequestModification }: DocumentTemplatesTabProps) {
   const { data: templates = [], isLoading } = useDocumentTemplates();
   const deleteMutation = useDeleteDocumentTemplate();
   const navigate = useNavigate();
+  const { role } = useAuth();
+  const isSaasAdmin = role === 'saas_admin';
   const [resetTarget, setResetTarget] = useState<DocumentTemplate | null>(null);
 
   const byType = new Map(templates.map((t) => [t.document_type, t] as const));
 
   const handleEdit = (type: ContractType) => {
     navigate(`/setari/documente/sablon/${type}`);
+  };
+
+  const handlePreview = (type: ContractType) => {
+    navigate(`/setari/documente/sablon/${type}?readonly=1`);
   };
 
   const handleResetConfirm = async () => {
@@ -68,9 +96,9 @@ export function DocumentTemplatesTab() {
       </div>
 
       <p className="text-sm text-muted-foreground mb-4">
-        Personalizează conținutul fiecărui tip de document. Când există un șablon personalizat,
-        toate contractele noi de tipul respectiv vor pleca de la el. Câmpurile dinamice (chip-uri:
-        nume client, mașină, preț etc.) sunt completate automat la creare.
+        {isSaasAdmin
+          ? 'Personalizează conținutul fiecărui tip de document. Când există un șablon personalizat, toate contractele noi de tipul respectiv vor pleca de la el. Câmpurile dinamice (chip-uri: nume client, mașină, preț etc.) sunt completate automat la creare.'
+          : 'Vezi șabloanele tale active. Pentru orice modificare (clauze, formulări, articole noi), trimite o solicitare echipei PrimKron — o procesăm în maxim 48h.'}
       </p>
 
       {isLoading ? (
@@ -130,28 +158,60 @@ export function DocumentTemplatesTab() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  {template && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="h-8"
-                      onClick={() => setResetTarget(template)}
-                      disabled={deleteMutation.isPending}
-                    >
-                      <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
-                      Resetează
-                    </Button>
+                  {isSaasAdmin ? (
+                    <>
+                      {template && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-8"
+                          onClick={() => setResetTarget(template)}
+                          disabled={deleteMutation.isPending}
+                        >
+                          <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
+                          Resetează
+                        </Button>
+                      )}
+                      <Button
+                        type="button"
+                        size="sm"
+                        className="h-8"
+                        onClick={() => handleEdit(type.value)}
+                      >
+                        <Pencil className="h-3.5 w-3.5 mr-1.5" />
+                        {template ? 'Editează' : 'Personalizează'}
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-8"
+                        onClick={() => handlePreview(type.value)}
+                      >
+                        <Eye className="h-3.5 w-3.5 mr-1.5" />
+                        Vezi șablon
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        className="h-8"
+                        onClick={() =>
+                          onRequestModification?.({
+                            documentType: type.value,
+                            templateId: template?.id ?? null,
+                            templateLabel: type.label,
+                          })
+                        }
+                      >
+                        <MessageSquare className="h-3.5 w-3.5 mr-1.5" />
+                        Solicită modificare
+                      </Button>
+                    </>
                   )}
-                  <Button
-                    type="button"
-                    size="sm"
-                    className="h-8"
-                    onClick={() => handleEdit(type.value)}
-                  >
-                    <Pencil className="h-3.5 w-3.5 mr-1.5" />
-                    {template ? 'Editează' : 'Personalizează'}
-                  </Button>
                 </div>
               </li>
             );
@@ -159,7 +219,7 @@ export function DocumentTemplatesTab() {
         </ul>
       )}
 
-      {/* Reset confirmation */}
+      {/* Reset confirmation (admin-only) */}
       <AlertDialog open={!!resetTarget} onOpenChange={(o) => !o && setResetTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>

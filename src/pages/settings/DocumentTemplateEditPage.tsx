@@ -72,6 +72,11 @@ export default function DocumentTemplateEditPage() {
     role === 'saas_admin' ? (searchParams.get('dealership') ?? null) : null;
   const isActingAsDealer = !!overrideDealershipId;
 
+  // T1.1 — read-only preview for dealers. Admin can also force readonly via
+  // the same query param (e.g., for review screenshots). When readonly, the
+  // editor renders content but blocks edits + the toolbar + the Save button.
+  const isReadonly = searchParams.get('readonly') === '1';
+
   const {
     data: template,
     isLoading,
@@ -100,6 +105,7 @@ export default function DocumentTemplateEditPage() {
         PageBreak,
       ],
       content: initialContent,
+      editable: !isReadonly,
       onUpdate: () => setHasChanges(true),
       editorProps: {
         attributes: {
@@ -116,7 +122,7 @@ export default function DocumentTemplateEditPage() {
         },
       },
     },
-    [template?.id, initialContent]
+    [template?.id, initialContent, isReadonly]
   );
 
   // ── Save handler ────────────────────────────────────────────────────
@@ -174,7 +180,7 @@ export default function DocumentTemplateEditPage() {
 
   const typeInfo = getContractTypeInfo(documentType);
   const TypeIcon = typeInfo.icon;
-  const toolbarDisabled = !editor;
+  const toolbarDisabled = !editor || isReadonly;
 
   return (
     // Provide a context that yields no live values — chips fall back to
@@ -209,22 +215,29 @@ export default function DocumentTemplateEditPage() {
                   Mod admin — editezi în numele dealerului
                 </span>
               )}
+              {isReadonly && (
+                <span className="text-xs px-2 py-0.5 rounded-full border border-slate-300 bg-slate-50 text-slate-700">
+                  Doar citire
+                </span>
+              )}
             </div>
           </div>
-          <Button
-            type="button"
-            size="sm"
-            className="h-8"
-            onClick={handleSave}
-            disabled={toolbarDisabled || upsert.isPending || !hasChanges}
-          >
-            {upsert.isPending ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-            ) : (
-              <Save className="h-4 w-4 mr-2" />
-            )}
-            Salvează
-          </Button>
+          {!isReadonly && (
+            <Button
+              type="button"
+              size="sm"
+              className="h-8"
+              onClick={handleSave}
+              disabled={!editor || upsert.isPending || !hasChanges}
+            >
+              {upsert.isPending ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <Save className="h-4 w-4 mr-2" />
+              )}
+              Salvează
+            </Button>
+          )}
         </div>
 
         <div className="rounded-xl border border-border bg-card p-5">
@@ -238,86 +251,88 @@ export default function DocumentTemplateEditPage() {
             )}
           </div>
 
-          <div className="flex items-center gap-1 flex-wrap mb-3 px-2 py-1.5 rounded-md border border-border bg-muted/30">
-            <ToolbarBtn
-              icon={Bold}
-              label="Bold"
-              active={editor?.isActive('bold') ?? false}
-              disabled={toolbarDisabled}
-              onClick={() => editor?.chain().focus().toggleBold().run()}
-            />
-            <ToolbarBtn
-              icon={Italic}
-              label="Italic"
-              active={editor?.isActive('italic') ?? false}
-              disabled={toolbarDisabled}
-              onClick={() => editor?.chain().focus().toggleItalic().run()}
-            />
-            <ToolbarBtn
-              icon={Strikethrough}
-              label="Tăiat"
-              active={editor?.isActive('strike') ?? false}
-              disabled={toolbarDisabled}
-              onClick={() => editor?.chain().focus().toggleStrike().run()}
-            />
-            <Divider />
-            <ToolbarBtn
-              icon={Heading1}
-              label="Titlu mare"
-              active={editor?.isActive('heading', { level: 1 }) ?? false}
-              disabled={toolbarDisabled}
-              onClick={() => editor?.chain().focus().toggleHeading({ level: 1 }).run()}
-            />
-            <ToolbarBtn
-              icon={Heading2}
-              label="Titlu mediu"
-              active={editor?.isActive('heading', { level: 2 }) ?? false}
-              disabled={toolbarDisabled}
-              onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}
-            />
-            <ToolbarBtn
-              icon={Heading3}
-              label="Titlu mic"
-              active={editor?.isActive('heading', { level: 3 }) ?? false}
-              disabled={toolbarDisabled}
-              onClick={() => editor?.chain().focus().toggleHeading({ level: 3 }).run()}
-            />
-            <Divider />
-            <ToolbarBtn
-              icon={List}
-              label="Listă"
-              active={editor?.isActive('bulletList') ?? false}
-              disabled={toolbarDisabled}
-              onClick={() => editor?.chain().focus().toggleBulletList().run()}
-            />
-            <ToolbarBtn
-              icon={ListOrdered}
-              label="Listă numerotată"
-              active={editor?.isActive('orderedList') ?? false}
-              disabled={toolbarDisabled}
-              onClick={() => editor?.chain().focus().toggleOrderedList().run()}
-            />
-            <Divider />
-            <ToolbarBtn
-              icon={SeparatorHorizontal}
-              label="Pagină nouă"
-              disabled={toolbarDisabled}
-              onClick={() => editor?.chain().focus().insertPageBreak().run()}
-            />
-            <Divider />
-            <ToolbarBtn
-              icon={Undo}
-              label="Anulează"
-              disabled={toolbarDisabled || !editor?.can().undo()}
-              onClick={() => editor?.chain().focus().undo().run()}
-            />
-            <ToolbarBtn
-              icon={Redo}
-              label="Refă"
-              disabled={toolbarDisabled || !editor?.can().redo()}
-              onClick={() => editor?.chain().focus().redo().run()}
-            />
-          </div>
+          {!isReadonly && (
+            <div className="flex items-center gap-1 flex-wrap mb-3 px-2 py-1.5 rounded-md border border-border bg-muted/30">
+              <ToolbarBtn
+                icon={Bold}
+                label="Bold"
+                active={editor?.isActive('bold') ?? false}
+                disabled={toolbarDisabled}
+                onClick={() => editor?.chain().focus().toggleBold().run()}
+              />
+              <ToolbarBtn
+                icon={Italic}
+                label="Italic"
+                active={editor?.isActive('italic') ?? false}
+                disabled={toolbarDisabled}
+                onClick={() => editor?.chain().focus().toggleItalic().run()}
+              />
+              <ToolbarBtn
+                icon={Strikethrough}
+                label="Tăiat"
+                active={editor?.isActive('strike') ?? false}
+                disabled={toolbarDisabled}
+                onClick={() => editor?.chain().focus().toggleStrike().run()}
+              />
+              <Divider />
+              <ToolbarBtn
+                icon={Heading1}
+                label="Titlu mare"
+                active={editor?.isActive('heading', { level: 1 }) ?? false}
+                disabled={toolbarDisabled}
+                onClick={() => editor?.chain().focus().toggleHeading({ level: 1 }).run()}
+              />
+              <ToolbarBtn
+                icon={Heading2}
+                label="Titlu mediu"
+                active={editor?.isActive('heading', { level: 2 }) ?? false}
+                disabled={toolbarDisabled}
+                onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}
+              />
+              <ToolbarBtn
+                icon={Heading3}
+                label="Titlu mic"
+                active={editor?.isActive('heading', { level: 3 }) ?? false}
+                disabled={toolbarDisabled}
+                onClick={() => editor?.chain().focus().toggleHeading({ level: 3 }).run()}
+              />
+              <Divider />
+              <ToolbarBtn
+                icon={List}
+                label="Listă"
+                active={editor?.isActive('bulletList') ?? false}
+                disabled={toolbarDisabled}
+                onClick={() => editor?.chain().focus().toggleBulletList().run()}
+              />
+              <ToolbarBtn
+                icon={ListOrdered}
+                label="Listă numerotată"
+                active={editor?.isActive('orderedList') ?? false}
+                disabled={toolbarDisabled}
+                onClick={() => editor?.chain().focus().toggleOrderedList().run()}
+              />
+              <Divider />
+              <ToolbarBtn
+                icon={SeparatorHorizontal}
+                label="Pagină nouă"
+                disabled={toolbarDisabled}
+                onClick={() => editor?.chain().focus().insertPageBreak().run()}
+              />
+              <Divider />
+              <ToolbarBtn
+                icon={Undo}
+                label="Anulează"
+                disabled={toolbarDisabled || !editor?.can().undo()}
+                onClick={() => editor?.chain().focus().undo().run()}
+              />
+              <ToolbarBtn
+                icon={Redo}
+                label="Refă"
+                disabled={toolbarDisabled || !editor?.can().redo()}
+                onClick={() => editor?.chain().focus().redo().run()}
+              />
+            </div>
+          )}
 
           <div className="bg-muted/30 rounded-md p-4">
             <div className="relative mx-auto bg-white text-foreground shadow-sm rounded-sm min-h-[297mm] w-full max-w-[210mm] p-[20mm]">
