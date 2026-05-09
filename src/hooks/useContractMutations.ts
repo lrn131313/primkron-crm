@@ -146,6 +146,28 @@ export const useUpdateContract = () => {
 
       const { id, contract_data, signed_date, expected_status, ...restData } = input;
 
+      // F12 (review-all 2026-05-09): when the caller is mutating
+      // `status`, they MUST also pass `expected_status` so the UPDATE
+      // can race-guard via .eq('status', expected_status). Form saves
+      // (no status field) don't need it. A missing expected_status on
+      // a status transition is a programmer error, not a user error —
+      // surface it loudly in dev so call-sites get fixed.
+      if (input.status !== undefined && expected_status === undefined) {
+        const msg =
+          '[useUpdateContract] status transition without expected_status — race-unsafe call-site';
+        if (import.meta.env.DEV) {
+          throw new Error(msg);
+        }
+        const err = new Error(msg);
+        if (typeof window !== 'undefined' && window.Sentry?.captureException) {
+          window.Sentry.captureException(err, {
+            extra: { contractId: id, newStatus: input.status },
+          });
+        } else {
+          console.warn(msg, { contractId: id, newStatus: input.status });
+        }
+      }
+
       const updatePayload: Record<string, unknown> = { ...restData };
 
       // DOC Slice 3: defense-in-depth. UpdateContractInput's type omits
