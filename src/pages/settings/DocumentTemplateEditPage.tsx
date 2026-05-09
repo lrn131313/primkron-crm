@@ -21,6 +21,7 @@ import {
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { ChipPicker } from '@/components/contracts/document-editor/ChipPicker';
 import { DocumentVariablesProvider } from '@/components/contracts/document-editor/documentVariablesContext';
 import { PageBreak } from '@/components/contracts/document-editor/pageBreakNode';
 import { PLACEHOLDER_TEMPLATE } from '@/components/contracts/document-editor/placeholderTemplate';
@@ -353,6 +354,7 @@ export default function DocumentTemplateEditPage() {
                 disabled={toolbarDisabled}
                 onClick={() => editor?.chain().focus().insertPageBreak().run()}
               />
+              <ChipPicker editor={editor} disabled={toolbarDisabled} />
               <Divider />
               <ToolbarBtn
                 icon={Undo}

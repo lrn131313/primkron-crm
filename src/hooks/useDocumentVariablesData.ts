@@ -1,0 +1,122 @@
+import { useQuery } from '@tanstack/react-query';
+import type { Contract } from '@/hooks/useContracts';
+import { supabase } from '@/integrations/supabase/client';
+
+/**
+ * T1.4 — Side-data fetcher for the document editor's chip resolver.
+ *
+ * The contract row + its joined customer/car already cover `customer.*`,
+ * `car.*`, `sale.*`, `contract.*`. To resolve `dealership.*` and
+ * `agent.*` we need:
+ *   - `dealerships(...)` for company_name, cui, reg_commerce, address,
+ *     iban, bank_name, etc.
+ *   - `dealership_settings(logo_url, signature_url)` for logo/signature
+ *     references (text-only chips for v1; image chips deferred).
+ *   - `profiles(full_name, email, phone)` for the contract's
+ *     `assigned_agent_id` — falls back to "—" if no agent assigned.
+ *
+ * One query, joined server-side. Cached aggressively (5 min) — these
+ * fields rarely change while the editor is open.
+ */
+
+export interface DealershipChipData {
+  company_name: string;
+  cui: string;
+  reg_commerce: string | null;
+  address: string | null;
+  city: string | null;
+  county: string | null;
+  postal_code: string | null;
+  country: string | null;
+  phone: string | null;
+  email: string;
+  iban: string | null;
+  bank_name: string | null;
+  bank_branch: string | null;
+  vat_payer: boolean | null;
+  logo_url: string | null;
+  signature_url: string | null;
+}
+
+export interface AgentChipData {
+  full_name: string | null;
+  email: string | null;
+  phone: string | null;
+}
+
+export interface DocumentVariablesSideData {
+  dealership: DealershipChipData | null;
+  agent: AgentChipData | null;
+}
+
+export const useDocumentVariablesData = (contract: Contract | null | undefined) => {
+  const dealershipId = contract?.dealership_id ?? null;
+  const agentId = contract?.assigned_agent_id ?? null;
+  return useQuery({
+    queryKey: ['document-variables-data', dealershipId, agentId],
+    enabled: !!dealershipId,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async (): Promise<DocumentVariablesSideData> => {
+      if (!dealershipId) return { dealership: null, agent: null };
+
+      const [dealershipQ, settingsQ, agentQ] = await Promise.all([
+        supabase
+          .from('dealerships')
+          .select(
+            'company_name, cui, reg_commerce, address, city, county, postal_code, country, phone, email, iban, bank_name, bank_branch, vat_payer'
+          )
+          .eq('id', dealershipId)
+          .maybeSingle(),
+        supabase
+          .from('dealership_settings')
+          .select('logo_url, signature_url')
+          .eq('dealership_id', dealershipId)
+          .maybeSingle(),
+        agentId
+          ? supabase
+              .from('profiles')
+              .select('full_name, email, phone')
+              .eq('id', agentId)
+              .maybeSingle()
+          : Promise.resolve({ data: null, error: null } as const),
+      ]);
+
+      if (dealershipQ.error) throw dealershipQ.error;
+      // settings + agent are optional — log but don't fail if missing
+      const dealershipRow = dealershipQ.data;
+      const settingsRow = settingsQ.data ?? null;
+      const agentRow = agentQ.data ?? null;
+
+      const dealership: DealershipChipData | null = dealershipRow
+        ? {
+            company_name: dealershipRow.company_name,
+            cui: dealershipRow.cui,
+            reg_commerce: dealershipRow.reg_commerce,
+            address: dealershipRow.address,
+            city: dealershipRow.city,
+            county: dealershipRow.county,
+            postal_code: dealershipRow.postal_code,
+            country: dealershipRow.country,
+            phone: dealershipRow.phone,
+            email: dealershipRow.email,
+            iban: dealershipRow.iban,
+            bank_name: dealershipRow.bank_name,
+            bank_branch: dealershipRow.bank_branch,
+            vat_payer: dealershipRow.vat_payer,
+            logo_url: settingsRow?.logo_url ?? null,
+            signature_url: settingsRow?.signature_url ?? null,
+          }
+        : null;
+
+      const agent: AgentChipData | null = agentRow
+        ? {
+            full_name: agentRow.full_name,
+            email: agentRow.email,
+            phone: agentRow.phone,
+          }
+        : null;
+
+      return { dealership, agent };
+    },
+  });
+};

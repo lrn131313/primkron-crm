@@ -32,7 +32,9 @@ import {
 import { Button } from '@/components/ui/button';
 import { useUpdateContractBody } from '@/hooks/useContractMutations';
 import type { Contract, ContractStatus } from '@/hooks/useContracts';
+import { useDocumentVariablesData } from '@/hooks/useDocumentVariablesData';
 import { cn } from '@/lib/utils';
+import { ChipPicker } from './document-editor/ChipPicker';
 import { DocumentActions } from './document-editor/DocumentActions';
 import { DocumentVariablesProvider } from './document-editor/documentVariablesContext';
 import { PageBreak } from './document-editor/pageBreakNode';
@@ -150,6 +152,10 @@ export interface DocumentEditorProps {
 export function DocumentEditor({ contract }: DocumentEditorProps) {
   const readOnly = isReadOnly(contract.status);
   const updateBody = useUpdateContractBody();
+  // T1.4 — fetch dealership + agent for chip resolver. Lazy: starts as
+  // null until the query resolves; resolver returns null for those chips
+  // in the meantime (chip placeholder shows the label).
+  const { data: sideData } = useDocumentVariablesData(contract);
 
   // D-U6 Slice 4c — when a contract has no saved body yet, fall back to
   // the single placeholder template (PLACEHOLDER_TEMPLATE). The template
@@ -320,7 +326,7 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
   const toolbarDisabled = !editor || readOnly;
 
   return (
-    <DocumentVariablesProvider contract={contract}>
+    <DocumentVariablesProvider contract={contract} sideData={sideData}>
       <DocumentEditorChrome
         contract={contract}
         editor={editor}
@@ -454,6 +460,7 @@ function DocumentEditorChrome({
             disabled={toolbarDisabled}
             onClick={() => editor?.chain().focus().insertPageBreak().run()}
           />
+          <ChipPicker editor={editor} disabled={toolbarDisabled} />
           <Divider />
           <ToolbarBtn
             icon={Undo}

@@ -1,15 +1,17 @@
 import { createContext, type ReactNode, useContext, useMemo } from 'react';
 import type { Contract } from '@/hooks/useContracts';
+import type { DocumentVariablesSideData } from '@/hooks/useDocumentVariablesData';
 import { formatContractPriceEUR } from '@/lib/contractFieldFormat';
 import { safeFormatDate } from '@/lib/utils';
 
 /**
  * D-U6 Slice 4c — variable resolution context.
+ * T1.4 — extended with `dealership.*` and `agent.*` source tables.
  *
  * The editor and every `<VariableChip>` instance share a single resolver
  * that converts a `(sourceTable, sourceField)` pair into a display string,
- * pulled from the joined contract row. A separate context keeps the chip
- * components free of the contract's full type — they only need `.resolve()`.
+ * pulled from the joined contract row + (optional) side data fetched
+ * separately (`useDocumentVariablesData` → dealership + agent profile).
  *
  * Slice 5 grows this into a proper bidirectional bindings registry; for now
  * it's a stateless lookup table.
@@ -17,11 +19,42 @@ import { safeFormatDate } from '@/lib/utils';
 
 export interface DocumentVariablesAPI {
   resolve(sourceTable: string, sourceField: string): string | null;
+  /**
+   * List of all chip bindings the picker can offer. Sources the resolver
+   * supports = sources the picker can insert. Keep these aligned.
+   */
+  catalog: ChipCatalogEntry[];
+}
+
+export interface ChipCatalogEntry {
+  sourceTable: string;
+  sourceField: string;
+  /** Default display label when inserted (also drives placeholder fallback). */
+  label: string;
+  /** Optional grouping for the picker UI. */
+  group: string;
 }
 
 const DocumentVariablesContext = createContext<DocumentVariablesAPI | null>(null);
 
-function buildResolver(contract: Contract): (table: string, field: string) => string | null {
+const formatBool = (v: boolean | null | undefined): string => (v ? 'Da' : 'Nu');
+const formatIban = (raw: string | null | undefined): string => {
+  if (!raw) return '';
+  const trimmed = raw.replace(/\s+/g, '').toUpperCase();
+  // group of 4 with spaces — readable for legal docs
+  return trimmed.replace(/(.{4})/g, '$1 ').trim();
+};
+const formatCui = (raw: string | null | undefined): string => {
+  if (!raw) return '';
+  const trimmed = raw.trim();
+  if (/^RO/i.test(trimmed)) return trimmed.toUpperCase();
+  return trimmed;
+};
+
+function buildResolver(
+  contract: Contract,
+  side: DocumentVariablesSideData | null
+): (table: string, field: string) => string | null {
   return (table, field) => {
     const key = `${table}.${field}`;
     switch (key) {
@@ -70,23 +103,133 @@ function buildResolver(contract: Contract): (table: string, field: string) => st
       case 'contract.created_at':
         return contract.created_at ? safeFormatDate(contract.created_at, 'dd MMMM yyyy') : null;
 
+      // ── dealership.* (T1.4) ───────────────────────────────────
+      case 'dealership.company_name':
+        return side?.dealership?.company_name ?? null;
+      case 'dealership.cui':
+        return side?.dealership?.cui ? formatCui(side.dealership.cui) : null;
+      case 'dealership.reg_commerce':
+        return side?.dealership?.reg_commerce ?? null;
+      case 'dealership.address':
+        return side?.dealership?.address ?? null;
+      case 'dealership.city':
+        return side?.dealership?.city ?? null;
+      case 'dealership.county':
+        return side?.dealership?.county ?? null;
+      case 'dealership.postal_code':
+        return side?.dealership?.postal_code ?? null;
+      case 'dealership.country':
+        return side?.dealership?.country ?? null;
+      case 'dealership.full_address': {
+        const d = side?.dealership;
+        if (!d) return null;
+        const parts = [d.address, d.city, d.county, d.postal_code, d.country].filter(Boolean);
+        return parts.length > 0 ? parts.join(', ') : null;
+      }
+      case 'dealership.phone':
+        return side?.dealership?.phone ?? null;
+      case 'dealership.email':
+        return side?.dealership?.email ?? null;
+      case 'dealership.iban':
+        return side?.dealership?.iban ? formatIban(side.dealership.iban) : null;
+      case 'dealership.bank_name':
+        return side?.dealership?.bank_name ?? null;
+      case 'dealership.bank_branch':
+        return side?.dealership?.bank_branch ?? null;
+      case 'dealership.vat_payer':
+        return side?.dealership ? formatBool(side.dealership.vat_payer) : null;
+
+      // ── agent.* (T1.4) ─────────────────────────────────────────
+      // Per plan v2: per-agent signature uploads deferred — `agent.signature`
+      // resolves to dealership-level signature for v1. Since image chips
+      // also defer (HTML injection through ProseMirror text nodes is unsafe),
+      // signature is not exposed via the picker for now; resolver is here
+      // for forward-compat.
+      case 'agent.full_name':
+        return side?.agent?.full_name ?? null;
+      case 'agent.email':
+        return side?.agent?.email ?? null;
+      case 'agent.phone':
+        return side?.agent?.phone ?? null;
+
       default:
         return null;
     }
   };
 }
 
+/**
+ * Stable catalog of all chips the picker offers. Mirrors the resolver
+ * cases above — keep aligned. Image chips (`dealership.logo`,
+ * `agent.signature`) intentionally NOT here in v1.
+ */
+const CHIP_CATALOG: ChipCatalogEntry[] = [
+  { group: 'Client', sourceTable: 'customer', sourceField: 'full_name', label: 'Nume client' },
+  { group: 'Client', sourceTable: 'customer', sourceField: 'first_name', label: 'Prenume' },
+  { group: 'Client', sourceTable: 'customer', sourceField: 'last_name', label: 'Nume' },
+  { group: 'Client', sourceTable: 'customer', sourceField: 'cnp', label: 'CNP' },
+  { group: 'Client', sourceTable: 'customer', sourceField: 'email', label: 'Email client' },
+  { group: 'Client', sourceTable: 'customer', sourceField: 'phone', label: 'Telefon client' },
+
+  { group: 'Mașină', sourceTable: 'car', sourceField: 'make_model_year', label: 'Mașină' },
+  { group: 'Mașină', sourceTable: 'car', sourceField: 'vin', label: 'VIN' },
+  { group: 'Mașină', sourceTable: 'car', sourceField: 'stock_number', label: 'Nr. stoc' },
+
+  { group: 'Vânzare', sourceTable: 'sale', sourceField: 'sale_price', label: 'Preț' },
+
+  {
+    group: 'Contract',
+    sourceTable: 'contract',
+    sourceField: 'contract_number',
+    label: 'Nr. contract',
+  },
+  {
+    group: 'Contract',
+    sourceTable: 'contract',
+    sourceField: 'signed_date',
+    label: 'Data semnării',
+  },
+  { group: 'Contract', sourceTable: 'contract', sourceField: 'created_at', label: 'Data emiterii' },
+
+  { group: 'Dealer', sourceTable: 'dealership', sourceField: 'company_name', label: 'Firma' },
+  { group: 'Dealer', sourceTable: 'dealership', sourceField: 'cui', label: 'CUI' },
+  { group: 'Dealer', sourceTable: 'dealership', sourceField: 'reg_commerce', label: 'Reg. comerț' },
+  {
+    group: 'Dealer',
+    sourceTable: 'dealership',
+    sourceField: 'full_address',
+    label: 'Adresă completă',
+  },
+  { group: 'Dealer', sourceTable: 'dealership', sourceField: 'address', label: 'Adresă' },
+  { group: 'Dealer', sourceTable: 'dealership', sourceField: 'city', label: 'Oraș' },
+  { group: 'Dealer', sourceTable: 'dealership', sourceField: 'county', label: 'Județ' },
+  { group: 'Dealer', sourceTable: 'dealership', sourceField: 'postal_code', label: 'Cod poștal' },
+  { group: 'Dealer', sourceTable: 'dealership', sourceField: 'phone', label: 'Telefon firma' },
+  { group: 'Dealer', sourceTable: 'dealership', sourceField: 'email', label: 'Email firma' },
+  { group: 'Dealer', sourceTable: 'dealership', sourceField: 'iban', label: 'IBAN' },
+  { group: 'Dealer', sourceTable: 'dealership', sourceField: 'bank_name', label: 'Banca' },
+  { group: 'Dealer', sourceTable: 'dealership', sourceField: 'bank_branch', label: 'Sucursală' },
+  { group: 'Dealer', sourceTable: 'dealership', sourceField: 'vat_payer', label: 'Plătitor TVA' },
+
+  { group: 'Agent', sourceTable: 'agent', sourceField: 'full_name', label: 'Nume agent' },
+  { group: 'Agent', sourceTable: 'agent', sourceField: 'email', label: 'Email agent' },
+  { group: 'Agent', sourceTable: 'agent', sourceField: 'phone', label: 'Telefon agent' },
+];
+
 export function DocumentVariablesProvider({
   contract,
+  sideData,
   children,
 }: {
   contract: Contract;
+  /** T1.4 — optional side data (dealership + agent). null during loading. */
+  sideData?: DocumentVariablesSideData | null;
   children: ReactNode;
 }) {
   const value = useMemo<DocumentVariablesAPI>(() => {
-    const resolver = buildResolver(contract);
-    return { resolve: resolver };
-  }, [contract]);
+    const resolver = buildResolver(contract, sideData ?? null);
+    return { resolve: resolver, catalog: CHIP_CATALOG };
+  }, [contract, sideData]);
   return (
     <DocumentVariablesContext.Provider value={value}>{children}</DocumentVariablesContext.Provider>
   );
@@ -95,7 +238,7 @@ export function DocumentVariablesProvider({
 export function useDocumentVariables(): DocumentVariablesAPI {
   const ctx = useContext(DocumentVariablesContext);
   if (!ctx) {
-    return { resolve: () => null };
+    return { resolve: () => null, catalog: [] };
   }
   return ctx;
 }

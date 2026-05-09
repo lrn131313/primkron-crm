@@ -23,7 +23,7 @@ import { VariableChip } from './VariableChip';
  * previews).
  */
 
-export type VariableSourceTable = 'customer' | 'car' | 'sale' | 'contract';
+export type VariableSourceTable = 'customer' | 'car' | 'sale' | 'contract' | 'dealership' | 'agent';
 
 export interface ContractVariableAttrs {
   sourceTable: VariableSourceTable;
