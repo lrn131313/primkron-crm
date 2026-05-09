@@ -837,6 +837,20 @@ export const useDeleteContract = () => {
         queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(result.carId) });
       }
 
+      // F6 (review-all 2026-05-09): when delete_contract_with_cascade
+      // ran the reverse cascade for a signed sales contract, the car
+      // and the pipeline deal both moved (sold → available, castigat →
+      // negociere). The previous onSuccess only invalidated contracts
+      // + calendar + test-drive caches, leaving cars list, pipeline
+      // board, and per-customer state stale until manual refresh.
+      if (result?.wasSignedSales) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.cars });
+        queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
+        queryClient.invalidateQueries({ queryKey: queryKeys.customers });
+        queryClient.invalidateQueries({ queryKey: queryKeys.reportContracts() });
+        queryClient.invalidateQueries({ queryKey: queryKeys.reportCars() });
+      }
+
       toast.success(isTestDrive ? 'Test drive șters' : 'Document șters');
     },
     onError: (error: Error) => {
