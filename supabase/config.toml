@@ -21,3 +21,11 @@ verify_jwt = false
 # Stripe webhooks NU trimit Bearer token — verifică prin signature header.
 [functions.stripe-webhook]
 verify_jwt = false
+
+# T2.1 — admin-only button, verifies JWT internally + saas_admin role
+[functions.notify-template-ready]
+verify_jwt = false
+
+# T2.1 — DB webhook target, no JWT (validates via shared secret WEBHOOK_SECRET)
+[functions.notify-template-upload]
+verify_jwt = false

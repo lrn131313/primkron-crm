@@ -54,6 +54,8 @@ export interface TemplateUpload {
   is_modification_request: boolean;
   target_template_id: string | null;
   modification_notes: string | null;
+  // T2.1 — null when admin hasn't pressed "Notifică dealerul" yet.
+  notified_at: string | null;
 }
 
 const ALLOWED_MIME = new Set([
@@ -312,6 +314,33 @@ export const useMarkTemplateUploadProcessed = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ADMIN_QK });
       toast.success('Marcată ca prelucrată');
+    },
+    onError: (error: Error) => toast.error(error.message || 'Eroare'),
+  });
+};
+
+// T2.1 — admin clicks "Notifică dealerul" → invokes notify-template-ready
+// edge function → it sends email + stamps `notified_at`. The mutation
+// invalidates the admin query so the button flips to "Trimis pe X".
+export const useNotifyTemplateReady = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (uploadId: string) => {
+      const { data, error } = await supabase.functions.invoke('notify-template-ready', {
+        body: { upload_id: uploadId },
+      });
+      if (error) {
+        // Edge function returns structured error in `data` even on non-2xx;
+        // surface that message when present (better than the generic "Edge
+        // Function returned a non-2xx status code").
+        const msg = (data as { error?: string } | null)?.error ?? error.message;
+        throw new Error(msg || 'Eroare la trimiterea email-ului');
+      }
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ADMIN_QK });
+      toast.success('Email trimis dealerului');
     },
     onError: (error: Error) => toast.error(error.message || 'Eroare'),
   });

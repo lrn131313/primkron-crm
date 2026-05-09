@@ -2943,6 +2943,7 @@ export type Database = {
           mime_type: string | null
           modification_notes: string | null
           notes: string | null
+          notified_at: string | null
           original_filename: string | null
           processed_at: string | null
           processed_by: string | null
@@ -2964,6 +2965,7 @@ export type Database = {
           mime_type?: string | null
           modification_notes?: string | null
           notes?: string | null
+          notified_at?: string | null
           original_filename?: string | null
           processed_at?: string | null
           processed_by?: string | null
@@ -2985,6 +2987,7 @@ export type Database = {
           mime_type?: string | null
           modification_notes?: string | null
           notes?: string | null
+          notified_at?: string | null
           original_filename?: string | null
           processed_at?: string | null
           processed_by?: string | null
@@ -7149,6 +7152,7 @@ export type Database = {
           mime_type: string | null
           modification_notes: string | null
           notes: string | null
+          notified_at: string | null
           original_filename: string | null
           processed_at: string | null
           processed_by: string | null
@@ -7554,6 +7558,7 @@ export type Database = {
           mime_type: string | null
           modification_notes: string | null
           notes: string | null
+          notified_at: string | null
           original_filename: string | null
           processed_at: string | null
           processed_by: string | null
@@ -7633,6 +7638,7 @@ export type Database = {
           mime_type: string | null
           modification_notes: string | null
           notes: string | null
+          notified_at: string | null
           original_filename: string | null
           processed_at: string | null
           processed_by: string | null

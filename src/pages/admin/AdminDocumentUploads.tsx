@@ -5,6 +5,8 @@ import {
   Download,
   FileText,
   Loader2,
+  Mail,
+  MailCheck,
   MessageSquare,
   Pencil,
   Trash2,
@@ -38,6 +40,7 @@ import {
   useClaimTemplateUpload,
   useDeleteTemplateUpload,
   useMarkTemplateUploadProcessed,
+  useNotifyTemplateReady,
   useRejectTemplateUpload,
 } from '@/hooks/useTemplateUploads';
 import { cn } from '@/lib/utils';
@@ -142,6 +145,7 @@ function UploadCard({ upload }: { upload: AdminTemplateUpload }) {
   const markProcessed = useMarkTemplateUploadProcessed();
   const reject = useRejectTemplateUpload();
   const deleteUpload = useDeleteTemplateUpload();
+  const notifyReady = useNotifyTemplateReady();
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectNotes, setRejectNotes] = useState('');
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -314,6 +318,44 @@ function UploadCard({ upload }: { upload: AdminTemplateUpload }) {
             </Button>
           </>
         )}
+
+        {/* T2.1 — notify dealer (only on processed rows). */}
+        {upload.status === 'processed' &&
+          (upload.notified_at ? (
+            <span className="inline-flex items-center text-xs text-muted-foreground gap-1.5 px-2">
+              <MailCheck className="h-3.5 w-3.5 text-emerald-600" />
+              Trimis {format(new Date(upload.notified_at), 'dd MMM yyyy', { locale: ro })}
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-7 ml-1"
+                onClick={() => notifyReady.mutate(upload.id)}
+                disabled={notifyReady.isPending}
+              >
+                {notifyReady.isPending ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  'Trimite din nou'
+                )}
+              </Button>
+            </span>
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              className="h-8"
+              onClick={() => notifyReady.mutate(upload.id)}
+              disabled={notifyReady.isPending}
+            >
+              {notifyReady.isPending ? (
+                <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+              ) : (
+                <Mail className="h-3.5 w-3.5 mr-1.5" />
+              )}
+              Notifică dealerul
+            </Button>
+          ))}
 
         <Button
           type="button"
