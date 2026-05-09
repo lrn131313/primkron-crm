@@ -777,70 +777,35 @@ export const useDeleteContract = () => {
   return useMutation({
     mutationFn: async (id: string) => {
       if (!profile?.dealership_id) throw new Error('Nu ești autentificat');
-      const dealershipId = profile.dealership_id;
 
-      // D-S2 / D-M15 / D-M8: pre-fetch must include `status` so we can
-      // detect when soft-delete targets a signed sales contract (in which
-      // case the car would otherwise stay locked `sold` forever). Error
-      // must be checked — `.single()` returns `{error}` when the row is
-      // invisible to RLS. Defense-in-depth tenant filter added for D-M8.
-      const { data: contractData, error: fetchError } = await supabase
-        .from('contracts')
-        .select('contract_number, customer_id, car_id, document_type, status, dealership_id')
-        .eq('id', id)
-        .eq('dealership_id', dealershipId)
-        .maybeSingle();
-
-      if (fetchError) throw fetchError;
-      if (!contractData) throw new Error('Documentul nu a fost găsit');
-
-      // D-S2: signed sales contract being soft-deleted → revert the
-      // sold-car cascade BEFORE marking deleted_at, so the car/pipeline
-      // state matches the (effectively absent) contract. Mirrors the
-      // reverse-cascade path in useUpdateContract — including throwing
-      // on RPC failure rather than swallowing.
-      const SALES_CONTRACT_TYPES = ['cvcs', 'cvc_cadru'];
-      const isSignedSalesContract =
-        contractData.status === 'signed' &&
-        SALES_CONTRACT_TYPES.includes(contractData.document_type) &&
-        contractData.car_id != null;
-
-      if (isSignedSalesContract && contractData.car_id) {
-        const { error: revertError } = await supabase.rpc('revert_sold_car_cascade', {
-          p_car_id: contractData.car_id,
-          p_dealership_id: contractData.dealership_id,
-        });
-        if (revertError) {
-          throw new Error(
-            `Reversarea contractului semnat a eșuat: ${revertError.message}. Documentul nu a fost șters.`
-          );
-        }
-        const { error: carUpdateError } = await supabase
-          .from('cars')
-          .update({ status: 'available' })
-          .eq('id', contractData.car_id)
-          .eq('dealership_id', contractData.dealership_id);
-        if (carUpdateError) {
-          throw new Error(
-            `Mașina nu a fost marcată disponibilă: ${carUpdateError.message}. Documentul nu a fost șters.`
-          );
-        }
-      }
-
-      // D-M8: tenant filter on the soft-delete UPDATE itself.
-      const { error } = await supabase
-        .from('contracts')
-        .update({ deleted_at: new Date().toISOString() })
-        .eq('id', id)
-        .eq('dealership_id', dealershipId);
-
+      // F4 (review-all 2026-05-09): the previous 3-step JS orchestration
+      // (revert_sold_car_cascade RPC → cars.status='available' →
+      // contracts.deleted_at) left a double-sale window — if the third
+      // step failed mid-flight the car was already available while the
+      // contract stayed active. The new `delete_contract_with_cascade`
+      // RPC does all three in one transaction, so we either see the
+      // delete fully applied or not at all.
+      const { data, error } = await supabase.rpc('delete_contract_with_cascade', {
+        p_contract_id: id,
+      });
       if (error) throw error;
+
+      const result = data as unknown as {
+        contract_id: string;
+        contract_number: string | null;
+        customer_id: string | null;
+        car_id: string | null;
+        document_type: string;
+        was_signed_sales: boolean;
+      };
+
       return {
-        id,
-        contractNumber: contractData?.contract_number,
-        customerId: contractData?.customer_id,
-        carId: contractData?.car_id,
-        documentType: contractData?.document_type,
+        id: result.contract_id,
+        contractNumber: result.contract_number ?? undefined,
+        customerId: result.customer_id ?? undefined,
+        carId: result.car_id ?? undefined,
+        documentType: result.document_type,
+        wasSignedSales: result.was_signed_sales,
       };
     },
     onSuccess: async (result) => {

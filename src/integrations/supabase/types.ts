@@ -7156,6 +7156,10 @@ export type Database = {
         Args: { assignee_ids: string[]; task_payload: Json }
         Returns: string
       }
+      delete_contract_with_cascade: {
+        Args: { p_contract_id: string }
+        Returns: Json
+      }
       delete_my_dealership: { Args: never; Returns: undefined }
       delete_sale_cascade: { Args: { p_sale_id: string }; Returns: Json }
       delete_team_message: {
