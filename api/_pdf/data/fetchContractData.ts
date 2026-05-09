@@ -89,6 +89,11 @@ export interface ContractPdfData {
     contract_data: Record<string, unknown> | null;
     offer_benefits: string[] | null;
   };
+  // Slice 7b: post-freeze HTML from the Tiptap editor. Non-null when the
+  // contract has been generated at least once (chips frozen, body_html
+  // serialised). The PDF generator prefers this over the Handlebars
+  // template when present.
+  bodyHtml: string | null;
   agentName: string;
   documentType: string;
 }
@@ -183,6 +188,7 @@ export async function fetchContractData(
       contract_data: contract.contract_data,
       offer_benefits: contract.offer_benefits,
     },
+    bodyHtml: contract.body_html ?? null,
     agentName,
     documentType: '',
   };

@@ -41,6 +41,59 @@ function loadFontAsBase64(fontPath: string): string {
 }
 
 /**
+ * Slice 7b — Wraps post-freeze body_html (from Tiptap editor) in the
+ * shared HTML scaffold (DOCTYPE + fonts + shared CSS). Use this branch
+ * when the contract has been generated at least once and `body_html`
+ * is non-empty on the contracts row. Legacy contracts without body_html
+ * fall through to the Handlebars `renderTemplate` below.
+ */
+export function renderBodyHtmlDocument(bodyHtml: string): string {
+  const styles = loadFile('shared/_styles.css');
+  const regularFontB64 = loadFontAsBase64('shared/fonts/NotoSans-Regular.woff2');
+  const boldFontB64 = loadFontAsBase64('shared/fonts/NotoSans-Bold.woff2');
+
+  return `<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:;">
+  <style>
+    @font-face {
+      font-family: 'Noto Sans';
+      font-weight: 400;
+      font-style: normal;
+      src: url(data:font/woff2;base64,${regularFontB64}) format('woff2');
+    }
+    @font-face {
+      font-family: 'Noto Sans';
+      font-weight: 700;
+      font-style: normal;
+      src: url(data:font/woff2;base64,${boldFontB64}) format('woff2');
+    }
+    ${styles}
+    /* Slice 7b: chip rendering for PDF — strip any accidental amber/ring
+       Tailwind utility leakage. The Tiptap renderHTML attaches a
+       Tailwind class string but the PDF render doesn't process Tailwind,
+       so this is defensive. */
+    [data-contract-variable] {
+      background: transparent !important;
+      color: inherit !important;
+      padding: 0 !important;
+      border: 0 !important;
+      box-shadow: none !important;
+      font-size: inherit !important;
+      font-weight: inherit !important;
+      display: inline !important;
+    }
+  </style>
+</head>
+<body>
+${bodyHtml}
+</body>
+</html>`;
+}
+
+/**
  * Renders a complete HTML page ready for Chromium PDF rendering.
  * Injects base layout, styles, fonts, and template-specific content.
  */

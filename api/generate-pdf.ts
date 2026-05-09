@@ -4,7 +4,7 @@ import { fetchContractData } from './_pdf/data/fetchContractData.js';
 import { fetchSaleData } from './_pdf/data/fetchSaleData.js';
 import { renderHtmlToPdf } from './_pdf/renderer.js';
 import { AuthError, authenticateRequest, getServiceClient } from './_pdf/utils/auth.js';
-import { renderTemplate } from './_pdf/utils/template-engine.js';
+import { renderBodyHtmlDocument, renderTemplate } from './_pdf/utils/template-engine.js';
 import { generatePdfSchema } from './_pdf/utils/validation.js';
 
 export const config = {
@@ -69,8 +69,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.status(400).json({ error: 'Tip entitate invalid.', code: 'VALIDATION_ERROR' });
     }
 
-    // 4. Render HTML template
-    const html = renderTemplate(entityType, documentType, templateData);
+    // 4. Render HTML template — Slice 7b: contracts with body_html (post
+    // editor freeze) bypass the Handlebars template and render the
+    // editor's serialised HTML directly. Other entity types and legacy
+    // contracts (no body_html) keep the Handlebars path.
+    let html: string;
+    const contractBodyHtml =
+      entityType === 'contract' &&
+      typeof (templateData as { bodyHtml?: string | null }).bodyHtml === 'string'
+        ? (templateData as { bodyHtml: string }).bodyHtml
+        : null;
+
+    if (contractBodyHtml && contractBodyHtml.trim().length > 0) {
+      html = renderBodyHtmlDocument(contractBodyHtml);
+    } else {
+      html = renderTemplate(entityType, documentType, templateData);
+    }
 
     // 5. Convert to PDF via Chromium
     const pdfBuffer = await renderHtmlToPdf(html);
