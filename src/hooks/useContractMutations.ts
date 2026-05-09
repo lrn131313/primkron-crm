@@ -370,8 +370,18 @@ export const useUpdateContract = () => {
           .eq('id', prevContract.car_id)
           .eq('dealership_id', prevContract.dealership_id);
 
+        // F3 (review-all 2026-05-09): bare `throw` here used to leave
+        // the contract in the unsigned state with the car still
+        // `sold` — `revert_sold_car_cascade` cleared sold_at/sold_to
+        // but does NOT touch cars.status (by design — see
+        // 20260320200000:91-94). On retry justUnsigned would no longer
+        // fire (prevStatus already unsigned), so the car would stay
+        // stuck. Roll the contract back so the operator can retry the
+        // entire transition cleanly.
         if (carUpdateError) {
-          throw new Error(`Mașina nu a fost marcată disponibilă: ${carUpdateError.message}`);
+          await rollbackContract(
+            new Error(`Mașina nu a fost marcată disponibilă: ${carUpdateError.message}`)
+          );
         }
       }
 
