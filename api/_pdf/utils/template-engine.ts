@@ -85,6 +85,43 @@ export function renderBodyHtmlDocument(bodyHtml: string): string {
       font-weight: inherit !important;
       display: inline !important;
     }
+    /* Slice 7b.3: scaffold typography for Tiptap-authored content. The
+       legacy Handlebars templates style h1 as center-aligned by
+       convention; for editor content the dealer controls alignment, so
+       reset text-align and tighten the heading rhythm. Lists, paragraphs
+       and blockquotes get print-friendly defaults that mirror the
+       on-screen editor layout. */
+    body > h1, body > h2, body > h3,
+    body > div > h1, body > div > h2, body > div > h3 {
+      text-align: inherit;
+    }
+    body p {
+      margin: 0.4em 0;
+    }
+    body ul, body ol {
+      margin: 0.4em 0 0.4em 1.4em;
+      padding-left: 0.4em;
+    }
+    body li {
+      margin: 0.15em 0;
+    }
+    body li > p {
+      margin: 0;
+    }
+    body blockquote {
+      border-left: 2pt solid #888;
+      padding-left: 8pt;
+      margin: 0.6em 0;
+      color: #555;
+    }
+    body strong { font-weight: 700; }
+    body em { font-style: italic; }
+    body s { text-decoration: line-through; }
+    /* Tables authored in Tiptap (StarterKit ships table extension via
+       opt-in; safe to style now so future enabling Just Works). */
+    body table { width: 100%; border-collapse: collapse; margin: 6pt 0; }
+    body th, body td { padding: 4pt 6pt; border: 0.5pt solid #d1d5db; vertical-align: top; }
+    body th { background: #f3f4f6; font-weight: 700; text-align: left; }
   </style>
 </head>
 <body>
