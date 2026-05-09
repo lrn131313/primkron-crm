@@ -25,6 +25,8 @@ import { ChipPicker } from '@/components/contracts/document-editor/ChipPicker';
 import { DocumentVariablesProvider } from '@/components/contracts/document-editor/documentVariablesContext';
 import { PageBreak } from '@/components/contracts/document-editor/pageBreakNode';
 import { PLACEHOLDER_TEMPLATE } from '@/components/contracts/document-editor/placeholderTemplate';
+import { SignaturePicker } from '@/components/contracts/document-editor/SignaturePicker';
+import { SignatureAnchor } from '@/components/contracts/document-editor/signatureAnchorNode';
 import { ContractVariable } from '@/components/contracts/document-editor/variableNode';
 import { Button } from '@/components/ui/button';
 import { ErrorCard } from '@/components/ui/error-card';
@@ -117,6 +119,7 @@ export default function DocumentTemplateEditPage() {
         StarterKit.configure({ heading: { levels: [1, 2, 3] } }),
         ContractVariable,
         PageBreak,
+        SignatureAnchor,
       ],
       content: initialContent,
       editable: !isReadonly,
@@ -355,6 +358,7 @@ export default function DocumentTemplateEditPage() {
                 onClick={() => editor?.chain().focus().insertPageBreak().run()}
               />
               <ChipPicker editor={editor} disabled={toolbarDisabled} />
+              <SignaturePicker editor={editor} disabled={toolbarDisabled} />
               <Divider />
               <ToolbarBtn
                 icon={Undo}

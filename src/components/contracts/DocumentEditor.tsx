@@ -39,6 +39,8 @@ import { DocumentActions } from './document-editor/DocumentActions';
 import { DocumentVariablesProvider } from './document-editor/documentVariablesContext';
 import { PageBreak } from './document-editor/pageBreakNode';
 import { PLACEHOLDER_TEMPLATE } from './document-editor/placeholderTemplate';
+import { SignaturePicker } from './document-editor/SignaturePicker';
+import { SignatureAnchor } from './document-editor/signatureAnchorNode';
 import { ContractVariable } from './document-editor/variableNode';
 
 /**
@@ -180,6 +182,7 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
         }),
         ContractVariable,
         PageBreak,
+        SignatureAnchor,
       ],
       content: initialContent,
       editable: !readOnly,
@@ -461,6 +464,7 @@ function DocumentEditorChrome({
             onClick={() => editor?.chain().focus().insertPageBreak().run()}
           />
           <ChipPicker editor={editor} disabled={toolbarDisabled} />
+          <SignaturePicker editor={editor} disabled={toolbarDisabled} />
           <Divider />
           <ToolbarBtn
             icon={Undo}

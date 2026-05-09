@@ -2,9 +2,9 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { z } from 'zod';
 import { DEFAULT_SIGNATURE_FIELD, DocumensoClient, DocumensoError } from './_lib/documenso.js';
 import { fetchContractData } from './_pdf/data/fetchContractData.js';
-import { renderHtmlToPdf } from './_pdf/renderer.js';
+import { type PdfRenderChrome, renderHtmlToPdf } from './_pdf/renderer.js';
 import { AuthError, authenticateRequest, getServiceClient } from './_pdf/utils/auth.js';
-import { renderTemplate } from './_pdf/utils/template-engine.js';
+import { renderBodyHtmlDocument, renderTemplate } from './_pdf/utils/template-engine.js';
 
 /**
  * D-U6 Slice 8b.2 — Send a contract to Documenso for signing.
@@ -216,7 +216,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     let claimReleased = false;
     try {
-      // 3. Render PDF via Chromium — same pipeline generate-pdf uses.
+      // 3. Render PDF via Chromium — same pipeline generate-pdf uses,
+      //    including the Slice 7b body_html branch when the contract has
+      //    been authored in the Tiptap editor (so signature anchors,
+      //    chips, page-breaks render as the dealer designed them).
       const data = await fetchContractData(
         userClient,
         contract_id,
@@ -224,12 +227,39 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         user.full_name
       );
       data.documentType = contractRow.document_type;
-      const html = renderTemplate(
-        'contract',
-        contractRow.document_type,
-        data as unknown as Record<string, unknown>
-      );
-      const pdfBuffer = await renderHtmlToPdf(html);
+
+      const contractBodyHtml =
+        typeof (data as { bodyHtml?: string | null }).bodyHtml === 'string'
+          ? (data as { bodyHtml: string }).bodyHtml
+          : null;
+
+      let html: string;
+      let chrome: PdfRenderChrome | undefined;
+      if (contractBodyHtml && contractBodyHtml.trim().length > 0) {
+        html = renderBodyHtmlDocument(contractBodyHtml);
+        const dealership = (
+          data as { dealership?: { logo_base64: string | null; company_name: string } }
+        ).dealership;
+        if (dealership) {
+          const logo = dealership.logo_base64;
+          chrome = {
+            logoBase64: logo
+              ? logo.startsWith('data:')
+                ? logo
+                : `data:image/png;base64,${logo}`
+              : null,
+            companyName: dealership.company_name,
+            showPageNumbers: true,
+          };
+        }
+      } else {
+        html = renderTemplate(
+          'contract',
+          contractRow.document_type,
+          data as unknown as Record<string, unknown>
+        );
+      }
+      const pdfBuffer = await renderHtmlToPdf(html, chrome);
 
       if (pdfBuffer.length < 1024) {
         throw new Error('PDF generat este gol sau corupt.');
@@ -267,8 +297,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       // 4b. Place a signature field on the last page (we don't know the
       //     page count without parsing the PDF — for now place on page 1
       //     and rely on Documenso's UI for repositioning if needed).
-      //     Slice 9 follow-up: use pdf-lib to count pages and target the
-      //     last one.
+      //
+      // T2.2 follow-up: when contract.body_json is set (Tiptap-authored)
+      // it carries `signatureAnchor` blocks with `signer: 'dealer' | 'customer'`.
+      // The next iteration will:
+      //   1. Walk body_json + count anchors per signer.
+      //   2. Use pdfjs-dist (or pdf-lib + careful text-position math) to
+      //      locate each anchor's `✍️ Semnătură …` text in the rendered
+      //      PDF and convert to Documenso's pageX/pageY (percentages 0-100).
+      //   3. Add a dealership recipient (from dealership.email) when a
+      //      `dealer` anchor exists, and place fields per anchor.
+      // For v1 we still place a single customer field at default coords;
+      // dealer signs in person on the PDF until the parser ships.
       await placeSignatureField(documenso, created.id, 1);
 
       // 4c. Move from DRAFT → PENDING and trigger the email.
