@@ -2,7 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { fetchCarShareData } from './_pdf/data/fetchCarShareData.js';
 import { fetchContractData } from './_pdf/data/fetchContractData.js';
 import { fetchSaleData } from './_pdf/data/fetchSaleData.js';
-import { renderHtmlToPdf } from './_pdf/renderer.js';
+import { type PdfRenderChrome, renderHtmlToPdf } from './_pdf/renderer.js';
 import { AuthError, authenticateRequest, getServiceClient } from './_pdf/utils/auth.js';
 import { renderBodyHtmlDocument, renderTemplate } from './_pdf/utils/template-engine.js';
 import { generatePdfSchema } from './_pdf/utils/validation.js';
@@ -74,6 +74,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // editor's serialised HTML directly. Other entity types and legacy
     // contracts (no body_html) keep the Handlebars path.
     let html: string;
+    let chrome: PdfRenderChrome | undefined;
     const contractBodyHtml =
       entityType === 'contract' &&
       typeof (templateData as { bodyHtml?: string | null }).bodyHtml === 'string'
@@ -82,12 +83,31 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (contractBodyHtml && contractBodyHtml.trim().length > 0) {
       html = renderBodyHtmlDocument(contractBodyHtml);
+      // Slice 7b.2: only the body_html branch gets the Puppeteer chrome
+      // (logo + page numbers in the page margins). Handlebars templates
+      // already paint their own letterhead inline, so chrome would
+      // double up.
+      const dealership = (
+        templateData as { dealership?: { logo_base64: string | null; company_name: string } }
+      ).dealership;
+      if (dealership) {
+        const logo = dealership.logo_base64;
+        chrome = {
+          logoBase64: logo
+            ? logo.startsWith('data:')
+              ? logo
+              : `data:image/png;base64,${logo}`
+            : null,
+          companyName: dealership.company_name,
+          showPageNumbers: true,
+        };
+      }
     } else {
       html = renderTemplate(entityType, documentType, templateData);
     }
 
     // 5. Convert to PDF via Chromium
-    const pdfBuffer = await renderHtmlToPdf(html);
+    const pdfBuffer = await renderHtmlToPdf(html, chrome);
 
     // Validate output
     if (pdfBuffer.length < 1024) {
