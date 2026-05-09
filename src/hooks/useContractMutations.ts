@@ -240,12 +240,20 @@ export const useUpdateContract = () => {
         prevStatus === 'signed' && (newStatus === undefined || newStatus === 'signed');
       const carIdChanged = prevContract.car_id != null && data.car_id !== prevContract.car_id;
 
+      // F2 (defensive, review-all 2026-05-09): restore EVERY critical
+      // field from prevContract — not just status + signed_date — so a
+      // future caller that includes car_id/customer_id in updatePayload
+      // doesn't leave the row half-mutated when a cascade fails. Today
+      // none of the call-sites do that, but the cost of the extra
+      // fields is one DB roundtrip and the failure mode is data loss.
       const rollbackContract = async (reason: Error): Promise<never> => {
         await supabase
           .from('contracts')
           .update({
             status: prevContract.status,
             signed_date: prevContract.signed_date,
+            car_id: prevContract.car_id,
+            customer_id: prevContract.customer_id,
           })
           .eq('id', id)
           .eq('dealership_id', dealershipId);
