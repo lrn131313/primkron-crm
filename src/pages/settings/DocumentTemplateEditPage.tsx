@@ -35,6 +35,7 @@ import {
   getContractTypeInfo,
 } from '@/hooks/useContracts';
 import { useDocumentTemplate, useUpsertDocumentTemplate } from '@/hooks/useDocumentTemplates';
+import { getDocumentTypeIcon, useDocumentTypes } from '@/hooks/useDocumentTypes';
 import { useMarkTemplateUploadProcessed } from '@/hooks/useTemplateUploads';
 import { cn } from '@/lib/utils';
 
@@ -54,16 +55,28 @@ import { cn } from '@/lib/utils';
  *     rendering falls through to the label fallback in `<VariableChip>`.
  */
 
-const VALID_TYPES = new Set(CONTRACT_TYPES.map((t) => t.value));
+// T1.3 — VALID_TYPES is the union of:
+//   - CONTRACT_TYPES (9 baseline globals, compile-time safe)
+//   - any registry slugs (admin-added globals + per-dealer customs the
+//     current user can SELECT via RLS)
+// During registry load, we treat the slug as VALID if it's in the static
+// map; the registry overlay refines after fetch completes.
+const STATIC_VALID_TYPES = new Set(CONTRACT_TYPES.map((t) => t.value));
 
 export default function DocumentTemplateEditPage() {
   const { type } = useParams<{ type: string }>();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { role } = useAuth();
-  const documentType = (
-    type && VALID_TYPES.has(type as ContractType) ? type : null
-  ) as ContractType | null;
+  const { data: registryTypes = [], isLoading: registryLoading } = useDocumentTypes();
+
+  // Slug is "valid" if known by either source. Cast to ContractType for
+  // downstream consumers that still use the narrow union (template
+  // upsert mutation, etc.). Custom slugs flow through as `string`.
+  const isValidSlug =
+    !!type &&
+    (STATIC_VALID_TYPES.has(type as ContractType) || registryTypes.some((t) => t.slug === type));
+  const documentType = (isValidSlug ? type : null) as ContractType | null;
 
   // D-U6 Slice 6b — saas_admin "act as dealership" via `?dealership=:id`.
   // For regular users this query param is ignored (the hooks guard on role
@@ -152,6 +165,16 @@ export default function DocumentTemplateEditPage() {
     }
   };
 
+  // Wait for the registry overlay before declaring the slug invalid —
+  // during initial load only the 9 statics are known.
+  if (registryLoading && !STATIC_VALID_TYPES.has(type as ContractType)) {
+    return (
+      <div className="flex justify-center p-8">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
   if (!documentType) {
     return (
       <ErrorCard
@@ -178,7 +201,19 @@ export default function DocumentTemplateEditPage() {
     );
   }
 
-  const typeInfo = getContractTypeInfo(documentType);
+  // Prefer registry over static map for custom slugs; fall back to static
+  // for the 9 baseline globals (which the registry also returns).
+  const registryEntry = registryTypes.find((t) => t.slug === documentType);
+  const typeInfo = registryEntry
+    ? {
+        label: registryEntry.label,
+        description: registryEntry.description ?? '',
+        icon: getDocumentTypeIcon(registryEntry.icon),
+      }
+    : (() => {
+        const i = getContractTypeInfo(documentType);
+        return { label: i.label, description: i.description, icon: i.icon };
+      })();
   const TypeIcon = typeInfo.icon;
   const toolbarDisabled = !editor || isReadonly;
 

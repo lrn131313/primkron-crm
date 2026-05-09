@@ -26,9 +26,10 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { getContractTypeInfo } from '@/hooks/useContracts';
+import { findDocumentType, getDocumentTypeIcon, useDocumentTypes } from '@/hooks/useDocumentTypes';
 import {
   type AdminTemplateUpload,
   getTemplateUploadSignedUrl,
@@ -40,6 +41,7 @@ import {
   useRejectTemplateUpload,
 } from '@/hooks/useTemplateUploads';
 import { cn } from '@/lib/utils';
+import AdminDocumentTypes from './AdminDocumentTypes';
 
 /**
  * D-U6 Slice 6b — saas_admin intray dashboard.
@@ -72,16 +74,37 @@ const formatBytes = (bytes: number): string => {
 };
 
 export default function AdminDocumentUploads() {
-  const [filter, setFilter] = useState<TemplateUploadStatus | 'all'>('pending');
-  const { data: uploads = [], isLoading } = useAdminTemplateUploads(filter);
+  const [section, setSection] = useState<'uploads' | 'types'>('uploads');
 
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-center gap-2 min-h-8">
         <FileText className="h-5 w-5 text-primary" />
-        <h1 className="text-base font-semibold">Șabloane trimise de dealeri</h1>
+        <h1 className="text-base font-semibold">Documente — administrare</h1>
       </div>
 
+      <Tabs value={section} onValueChange={(v) => setSection(v as 'uploads' | 'types')}>
+        <TabsList>
+          <TabsTrigger value="uploads">Solicitări dealeri</TabsTrigger>
+          <TabsTrigger value="types">Tipuri documente</TabsTrigger>
+        </TabsList>
+        <TabsContent value="uploads" className="mt-5 data-[state=inactive]:hidden">
+          <UploadsSection />
+        </TabsContent>
+        <TabsContent value="types" className="mt-5 data-[state=inactive]:hidden">
+          <AdminDocumentTypes />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+function UploadsSection() {
+  const [filter, setFilter] = useState<TemplateUploadStatus | 'all'>('pending');
+  const { data: uploads = [], isLoading } = useAdminTemplateUploads(filter);
+
+  return (
+    <div className="flex flex-col gap-5">
       <Tabs value={filter} onValueChange={(v) => setFilter(v as TemplateUploadStatus | 'all')}>
         <TabsList>
           <TabsTrigger value="pending">{STATUS_LABEL.pending}</TabsTrigger>
@@ -124,7 +147,13 @@ function UploadCard({ upload }: { upload: AdminTemplateUpload }) {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [downloading, setDownloading] = useState(false);
 
-  const typeInfo = getContractTypeInfo(upload.document_type);
+  // T1.3 — registry-aware label/icon, falls back to static for the 9 globals.
+  const { data: registryTypes = [] } = useDocumentTypes();
+  const registryEntry = findDocumentType(registryTypes, upload.document_type);
+  const staticInfo = getContractTypeInfo(upload.document_type);
+  const typeInfo = registryEntry
+    ? { label: registryEntry.label, icon: getDocumentTypeIcon(registryEntry.icon) }
+    : { label: staticInfo.label, icon: staticInfo.icon };
   const TypeIcon = typeInfo.icon;
   const isModRequest = upload.is_modification_request;
   const hasFile = !!upload.storage_path;

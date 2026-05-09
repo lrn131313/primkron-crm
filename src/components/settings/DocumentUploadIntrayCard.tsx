@@ -23,7 +23,8 @@ import {
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
-import { CONTRACT_TYPES, type ContractType, getContractTypeInfo } from '@/hooks/useContracts';
+import { type ContractType, getContractTypeInfo } from '@/hooks/useContracts';
+import { findDocumentType, getDocumentTypeIcon, useDocumentTypes } from '@/hooks/useDocumentTypes';
 import {
   type TemplateUpload,
   type TemplateUploadStatus,
@@ -248,6 +249,9 @@ function NewUploadForm({
   handleFileChange,
   isSubmitting,
 }: NewUploadFormProps) {
+  // T1.3 — pull document types from registry so admin-added globals + dealer
+  // customs appear automatically. Falls back to empty array on first load.
+  const { data: registryTypes = [] } = useDocumentTypes();
   return (
     <>
       <p className="text-sm text-muted-foreground mb-4">
@@ -268,8 +272,8 @@ function NewUploadForm({
               <SelectValue placeholder="Tip document..." />
             </SelectTrigger>
             <SelectContent>
-              {CONTRACT_TYPES.map((t) => (
-                <SelectItem key={t.value} value={t.value}>
+              {registryTypes.map((t) => (
+                <SelectItem key={t.id} value={t.slug}>
                   {t.label}
                 </SelectItem>
               ))}
@@ -398,7 +402,17 @@ interface UploadRowProps {
 }
 
 function UploadRow({ upload, onDelete, deleting }: UploadRowProps) {
-  const typeInfo = getContractTypeInfo(upload.document_type);
+  // T1.3 — prefer registry over static map. Falls back to static for the
+  // 9 baseline globals; for unknown slugs renders the slug as label.
+  const { data: registryTypes = [] } = useDocumentTypes();
+  const registryEntry = findDocumentType(registryTypes, upload.document_type);
+  const staticInfo = getContractTypeInfo(upload.document_type);
+  const typeInfo = registryEntry
+    ? {
+        label: registryEntry.label,
+        icon: getDocumentTypeIcon(registryEntry.icon),
+      }
+    : { label: staticInfo.label, icon: staticInfo.icon };
   const TypeIcon = typeInfo.icon;
   const isModRequest = upload.is_modification_request;
   return (

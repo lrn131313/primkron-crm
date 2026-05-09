@@ -7,7 +7,7 @@ import {
   RotateCcw,
   Sparkles,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertDialog,
@@ -29,6 +29,7 @@ import {
   useDeleteDocumentTemplate,
   useDocumentTemplates,
 } from '@/hooks/useDocumentTemplates';
+import { getDocumentTypeIcon, useDocumentTypes } from '@/hooks/useDocumentTypes';
 import { cn, safeFormatDate } from '@/lib/utils';
 
 /**
@@ -47,6 +48,8 @@ import { cn, safeFormatDate } from '@/lib/utils';
  */
 
 export interface ModificationRequestPrefill {
+  // Slug — accepts both the 9 narrow ContractType values and any custom
+  // registry slugs. Mutation accepts string too, so this is safe.
   documentType: ContractType;
   templateId: string | null;
   templateLabel: string;
@@ -56,8 +59,16 @@ interface DocumentTemplatesTabProps {
   onRequestModification?: (prefill: ModificationRequestPrefill) => void;
 }
 
+interface DisplayType {
+  slug: string;
+  label: string;
+  description: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
+
 export function DocumentTemplatesTab({ onRequestModification }: DocumentTemplatesTabProps) {
   const { data: templates = [], isLoading } = useDocumentTemplates();
+  const { data: registryTypes = [], isLoading: registryLoading } = useDocumentTypes();
   const deleteMutation = useDeleteDocumentTemplate();
   const navigate = useNavigate();
   const { role } = useAuth();
@@ -66,12 +77,32 @@ export function DocumentTemplatesTab({ onRequestModification }: DocumentTemplate
 
   const byType = new Map(templates.map((t) => [t.document_type, t] as const));
 
-  const handleEdit = (type: ContractType) => {
-    navigate(`/setari/documente/sablon/${type}`);
+  // T1.3 — display list comes from the registry (so admin-added globals
+  // and per-dealer customs appear automatically). Falls back to the
+  // static map when the registry is still loading or empty.
+  const displayTypes: DisplayType[] = useMemo(() => {
+    if (registryTypes.length === 0) {
+      return CONTRACT_TYPES.map((t) => ({
+        slug: t.value,
+        label: t.label,
+        description: t.description,
+        icon: t.icon,
+      }));
+    }
+    return registryTypes.map((t) => ({
+      slug: t.slug,
+      label: t.label,
+      description: t.description ?? '',
+      icon: getDocumentTypeIcon(t.icon),
+    }));
+  }, [registryTypes]);
+
+  const handleEdit = (slug: string) => {
+    navigate(`/setari/documente/sablon/${slug}`);
   };
 
-  const handlePreview = (type: ContractType) => {
-    navigate(`/setari/documente/sablon/${type}?readonly=1`);
+  const handlePreview = (slug: string) => {
+    navigate(`/setari/documente/sablon/${slug}?readonly=1`);
   };
 
   const handleResetConfirm = async () => {
@@ -101,7 +132,7 @@ export function DocumentTemplatesTab({ onRequestModification }: DocumentTemplate
           : 'Vezi șabloanele tale active. Pentru orice modificare (clauze, formulări, articole noi), trimite o solicitare echipei PrimKron — o procesăm în maxim 48h.'}
       </p>
 
-      {isLoading ? (
+      {isLoading || registryLoading ? (
         <div className="flex flex-col gap-2">
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-16 w-full" />
@@ -109,12 +140,15 @@ export function DocumentTemplatesTab({ onRequestModification }: DocumentTemplate
         </div>
       ) : (
         <ul className="flex flex-col gap-2">
-          {CONTRACT_TYPES.map((type) => {
-            const template = byType.get(type.value);
+          {displayTypes.map((type) => {
+            // Cast: byType is keyed by ContractType (narrow union) but
+            // template might exist for a custom slug; Map.get returns
+            // undefined for unknown keys either way.
+            const template = byType.get(type.slug as ContractType);
             const Icon = type.icon;
             return (
               <li
-                key={type.value}
+                key={type.slug}
                 className={cn(
                   'flex items-center gap-3 rounded-md border p-3 transition-colors',
                   template
@@ -177,7 +211,7 @@ export function DocumentTemplatesTab({ onRequestModification }: DocumentTemplate
                         type="button"
                         size="sm"
                         className="h-8"
-                        onClick={() => handleEdit(type.value)}
+                        onClick={() => handleEdit(type.slug)}
                       >
                         <Pencil className="h-3.5 w-3.5 mr-1.5" />
                         {template ? 'Editează' : 'Personalizează'}
@@ -190,7 +224,7 @@ export function DocumentTemplatesTab({ onRequestModification }: DocumentTemplate
                         variant="outline"
                         size="sm"
                         className="h-8"
-                        onClick={() => handlePreview(type.value)}
+                        onClick={() => handlePreview(type.slug)}
                       >
                         <Eye className="h-3.5 w-3.5 mr-1.5" />
                         Vezi șablon
@@ -201,7 +235,7 @@ export function DocumentTemplatesTab({ onRequestModification }: DocumentTemplate
                         className="h-8"
                         onClick={() =>
                           onRequestModification?.({
-                            documentType: type.value,
+                            documentType: type.slug as ContractType,
                             templateId: template?.id ?? null,
                             templateLabel: type.label,
                           })
@@ -227,7 +261,8 @@ export function DocumentTemplatesTab({ onRequestModification }: DocumentTemplate
             <AlertDialogDescription>
               Șablonul personalizat pentru{' '}
               <strong>
-                {CONTRACT_TYPES.find((t) => t.value === resetTarget?.document_type)?.label}
+                {displayTypes.find((t) => t.slug === resetTarget?.document_type)?.label ??
+                  resetTarget?.document_type}
               </strong>{' '}
               va fi șters definitiv. Contractele noi de acest tip vor folosi șablonul implicit.
               Contractele deja create nu sunt afectate.
