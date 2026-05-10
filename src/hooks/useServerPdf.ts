@@ -7,6 +7,14 @@ interface ServerPdfInput {
   entityId: string;
   documentType: string;
   preview?: boolean;
+  /**
+   * Skip the popup-blocker tab dance and just generate the PDF in the
+   * background. Used at document-create time where the user is about to
+   * navigate to the detail page anyway — auto-opening the PDF in a new
+   * tab while ALSO redirecting them is jarring (two surfaces fighting
+   * for focus).
+   */
+  silent?: boolean;
 }
 
 interface ServerPdfResponse {
@@ -16,14 +24,17 @@ interface ServerPdfResponse {
 }
 
 async function callServerPdf(input: ServerPdfInput): Promise<ServerPdfResponse | Blob> {
-  const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+  const {
+    data: { session },
+    error: sessionError,
+  } = await supabase.auth.getSession();
   if (sessionError) throw new Error(`Eroare de autentificare: ${sessionError.message}`);
   if (!session?.access_token) throw new Error('Nu ești autentificat.');
 
   const response = await fetch('/api/generate-pdf', {
     method: 'POST',
     headers: {
-      'Authorization': `Bearer ${session.access_token}`,
+      Authorization: `Bearer ${session.access_token}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(input),
@@ -46,7 +57,21 @@ async function callServerPdf(input: ServerPdfInput): Promise<ServerPdfResponse |
 export function useServerPdfGenerate() {
   return useMutation({
     mutationFn: async (input: ServerPdfInput) => {
-      // Open tab synchronously to avoid popup blocker
+      // Silent mode: just generate the PDF and return the signed URL — no
+      // tab, no redirect. Used at create time where the form caller
+      // navigates the user to the document detail page on its own.
+      if (input.silent) {
+        const result = await callServerPdf(input);
+        if (result instanceof Blob) {
+          const url = URL.createObjectURL(result);
+          setTimeout(() => URL.revokeObjectURL(url), 5 * 60 * 1000);
+          return { pdfUrl: '', signedUrl: url, fileName: '' };
+        }
+        return result;
+      }
+
+      // Default: open tab synchronously to avoid popup blocker, then fill
+      // it once the PDF is ready.
       const newTab = window.open('about:blank', '_blank');
 
       try {
@@ -78,7 +103,12 @@ export function useServerPdfGenerate() {
         throw error;
       }
     },
-    onSuccess: () => toast.success('PDF generat cu succes!'),
+    onSuccess: (_data, variables) => {
+      // Silent mode is fire-and-forget at create time — no toast, the
+      // form save toast is enough. The standalone "Generate PDF" actions
+      // still get the confirmation toast.
+      if (!variables.silent) toast.success('PDF generat cu succes!');
+    },
     onError: (error: Error) => toast.error(error.message || 'Eroare la generarea PDF-ului.'),
   });
 }

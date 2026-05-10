@@ -46,6 +46,7 @@ export const PfCnpCard = () => {
                 onChange={field.onChange}
                 placeholder="Selectează data"
                 className="h-8"
+                defaultMonth={new Date(new Date().getFullYear() - 30, 0)}
               />
             </FormControl>
             <FormMessage />

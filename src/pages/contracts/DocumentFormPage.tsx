@@ -8,8 +8,8 @@ import {
   type DocumentFormContextValue,
   DocumentFormProvider,
 } from '@/features/document-form/context/DocumentFormContext';
-import { useDocumentForm } from '@/hooks/useDocumentForm';
 import { type ContractType, useCreateContract } from '@/hooks/useContracts';
+import { useDocumentForm } from '@/hooks/useDocumentForm';
 import { useServerPdfGenerate } from '@/hooks/useServerPdf';
 
 export default function DocumentFormPage() {
@@ -38,6 +38,7 @@ export default function DocumentFormPage() {
             entityType: 'contract',
             entityId: created.id,
             documentType: created.document_type,
+            silent: true,
           });
         }
         navigate(`/documente/${created.id}`);

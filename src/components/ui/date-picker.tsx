@@ -22,6 +22,13 @@ interface DatePickerProps {
   disabled?: boolean;
   /** Optional override for the trigger button — e.g. `"h-8"` to match form-page 32px inputs */
   className?: string;
+  /**
+   * Initial month/year shown when no value is selected. Defaults to the
+   * current month. Birthday-style fields (`Data nașterii`, etc.) should
+   * pass a date ~30 years in the past so the user doesn't have to
+   * scroll three decades back every time.
+   */
+  defaultMonth?: Date;
 }
 
 const MONTHS = [
@@ -55,11 +62,12 @@ export function DatePicker({
   placeholder = 'Selectează data',
   disabled = false,
   className,
+  defaultMonth,
 }: DatePickerProps) {
   const [open, setOpen] = React.useState(false);
   const dateValue = value ? parseDateSafe(value) : undefined;
   const [displayMonth, setDisplayMonth] = React.useState<Date>(
-    dateValue || new Date(currentYear - 30, 0)
+    dateValue || defaultMonth || new Date()
   );
 
   // Sync displayMonth when value changes externally

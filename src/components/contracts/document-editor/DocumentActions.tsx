@@ -142,7 +142,10 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
     const fullName =
       [customer.first_name, customer.last_name].filter(Boolean).join(' ').trim() || customer.email;
     try {
-      const result = await sendToDocuSeal.mutateAsync({
+      // The hook owns the toast (success / idempotent variants + the
+      // "Copiază link" action) — duplicating it here showed two
+      // overlapping toasters on every click.
+      await sendToDocuSeal.mutateAsync({
         contract_id: contract.id,
         signer: {
           name: fullName,
@@ -150,16 +153,6 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
           phone: customer.phone ?? undefined,
         },
       });
-      if (result.sign_url) {
-        // Surface the link via toast action — dealer can copy & share
-        // out-of-band (DocuSeal already sent the email).
-        toast.success('Trimis la semnare. Email-ul a plecat către client.', {
-          action: {
-            label: 'Copiază link',
-            onClick: () => navigator.clipboard.writeText(result.sign_url ?? ''),
-          },
-        });
-      }
     } catch {
       // mutation toasts on its own
     }
@@ -320,7 +313,10 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={handleSendDocuSeal} disabled={!contract.customer?.email}>
+              <DropdownMenuItem
+                onClick={handleSendDocuSeal}
+                disabled={!contract.customer?.email || sendToDocuSeal.isPending}
+              >
                 <PenLine className="h-4 w-4 mr-2 text-primary" />
                 <span className="flex flex-col">
                   <span>Trimite la semnare electronică</span>

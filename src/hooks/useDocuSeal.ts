@@ -61,10 +61,21 @@ export function useSendToDocuSeal() {
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
+      const action = data.sign_url
+        ? {
+            label: 'Copiază link',
+            onClick: () => {
+              if (data.sign_url) navigator.clipboard.writeText(data.sign_url);
+            },
+          }
+        : undefined;
       if (data.idempotent) {
-        toast.info('Contract deja trimis la semnare.');
+        toast.info('Contract deja trimis la semnare.', action ? { action } : undefined);
       } else {
-        toast.success('Contract trimis la semnare. Clientul a primit email-ul.');
+        toast.success(
+          'Contract trimis la semnare. Clientul a primit email-ul.',
+          action ? { action } : undefined
+        );
       }
     },
     onError: (err: Error) => {
