@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { DocumensoClient } from './_lib/documenso.js';
+import { convertToPdfA } from './_lib/pdfA.js';
 import { getServiceClient } from './_pdf/utils/auth.js';
 
 /**
@@ -115,12 +116,32 @@ async function mirrorSignedPdf(
     apiKey: DOCUMENSO_API_KEY,
   });
   const blob = await documenso.downloadPdf(documentId, 'signed');
-  const buffer = Buffer.from(await blob.arrayBuffer());
+  const signedBytes = new Uint8Array(await blob.arrayBuffer());
+
+  // Slice 9 — PDF/A-2b finalize. The signed PDF coming back from
+  // Documenso is what gets archived for the next 10 years (HG 1080/2003,
+  // ANAF audits). Wrap it in a PDF/A-2b shell so font/color rendering is
+  // deterministic regardless of which reader opens it years from now.
+  //
+  // Conservative on failure: if conversion throws (corrupt input,
+  // pdf-lib parse error), we log + fall back to the original signed
+  // PDF. The webhook still completes successfully because shipping a
+  // non-PDF/A signed contract is strictly better than blocking the
+  // user's signing flow on an archival nicety.
+  let archiveBytes: Uint8Array = signedBytes;
+  try {
+    archiveBytes = await convertToPdfA(signedBytes, {
+      title: `Contract ${contractId}`,
+      documentId: contractId,
+    });
+  } catch (err) {
+    console.error('[docuseal-webhook] PDF/A conversion failed, archiving plain signed PDF:', err);
+  }
 
   const path = `${dealershipId}/contracts/signed/${contractId}.pdf`;
   const { error: uploadErr } = await serviceClient.storage
     .from('contract-files')
-    .upload(path, buffer, {
+    .upload(path, archiveBytes, {
       contentType: 'application/pdf',
       upsert: true,
     });

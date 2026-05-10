@@ -1,0 +1,103 @@
+name: PDF/A-2b validation
+
+on:
+  pull_request:
+    paths:
+      - 'api/_lib/pdfA.ts'
+      - 'api/_lib/__tests__/pdfA.test.ts'
+      - 'api/_pdf/icc/**'
+      - 'api/docuseal-webhook.ts'
+      - 'scripts/generate-pdfa-fixture.ts'
+      - 'package.json'
+      - 'package-lock.json'
+  push:
+    branches: [main]
+    paths:
+      - 'api/_lib/pdfA.ts'
+      - 'api/_lib/__tests__/pdfA.test.ts'
+      - 'api/_pdf/icc/**'
+      - 'api/docuseal-webhook.ts'
+      - 'scripts/generate-pdfa-fixture.ts'
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Java + Noto fonts
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends openjdk-17-jre-headless fonts-noto
+
+      - name: Cache veraPDF
+        id: cache-verapdf
+        uses: actions/cache@v4
+        with:
+          path: ~/verapdf
+          key: verapdf-1.26.2
+
+      - name: Install veraPDF
+        if: steps.cache-verapdf.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          cd /tmp
+          curl -sLO 'https://software.verapdf.org/releases/1.26/verapdf-greenfield-1.26.2-installer.zip'
+          unzip -q verapdf-greenfield-1.26.2-installer.zip
+          cat > auto-install.xml <<EOF
+          <?xml version="1.0" encoding="UTF-8" standalone="no"?>
+          <AutomatedInstallation langpack="eng">
+            <com.izforge.izpack.panels.htmlhello.HTMLHelloPanel id="welcome"/>
+            <com.izforge.izpack.panels.target.TargetPanel id="install_dir">
+              <installpath>${HOME}/verapdf</installpath>
+            </com.izforge.izpack.panels.target.TargetPanel>
+            <com.izforge.izpack.panels.packs.PacksPanel id="sdk_pack_select">
+              <pack index="0" name="veraPDF GUI" selected="true"/>
+              <pack index="1" name="veraPDF Mac and *nix Startup Scripts" selected="true"/>
+              <pack index="2" name="veraPDF Validation model" selected="true"/>
+              <pack index="3" name="veraPDF Documentation" selected="false"/>
+              <pack index="4" name="veraPDF Sample Plugins" selected="false"/>
+            </com.izforge.izpack.panels.packs.PacksPanel>
+            <com.izforge.izpack.panels.install.InstallPanel id="install"/>
+            <com.izforge.izpack.panels.finish.FinishPanel id="finish"/>
+          </AutomatedInstallation>
+          EOF
+          java -jar verapdf-greenfield-1.26.2/verapdf-izpack-installer-1.26.2.jar auto-install.xml
+
+      - name: Run pdfA unit tests
+        run: npx vitest run api/_lib/__tests__/pdfA.test.ts
+
+      - name: Generate fixture PDF/A-2b
+        run: npx tsx scripts/generate-pdfa-fixture.ts /tmp/fixture.pdf
+
+      - name: Validate fixture with veraPDF
+        run: |
+          set -euo pipefail
+          REPORT=/tmp/verapdf-report.xml
+          "$HOME/verapdf/verapdf" -f 2b /tmp/fixture.pdf > "$REPORT"
+          echo "── veraPDF report ──"
+          cat "$REPORT"
+          echo "── /veraPDF report ──"
+          if grep -q 'isCompliant="true"' "$REPORT"; then
+            echo "PDF/A-2b conformance: PASSED"
+          else
+            echo "::error::PDF/A-2b conformance failed — see report above"
+            exit 1
+          fi
+
+      - name: Upload fixture + report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pdfa-failure
+          path: |
+            /tmp/fixture.pdf
+            /tmp/verapdf-report.xml
+          retention-days: 7
