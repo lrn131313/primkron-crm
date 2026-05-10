@@ -54,6 +54,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { useContractClauses } from '@/hooks/useContractClauses';
 import { useContractDetailsStats } from '@/hooks/useContractDetailsStats';
 import { useContractNotes } from '@/hooks/useContractNotes';
+import { useContractRealtime } from '@/hooks/useContractRealtime';
 import {
   CONTRACT_STATUSES,
   type ContractStatus,
@@ -150,6 +151,12 @@ const DocumentDetailPage = () => {
   // Data
   const { data: contract, isLoading, error } = useContract(id || '');
   const { data: snapshot } = useContractSnapshot(id || '');
+
+  // Live status updates: when the Documenso webhook flips status
+  // (sent → opened → in_progress → signed) on the contracts row,
+  // Supabase Realtime broadcasts the new payload and we merge it
+  // into the React Query cache. No more "refresh ca să vezi" loop.
+  useContractRealtime(id);
   const updateContract = useUpdateContract();
   const deleteContract = useDeleteContract();
   const pdfGenerator = useServerPdfGenerate();
