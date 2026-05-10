@@ -87,10 +87,50 @@ function buildXmp(opts: PdfAOptions): string {
 <?xpacket end="w"?>`;
 }
 
+/**
+ * Detects a PDF that already carries a cryptographic signature. Searches
+ * the raw bytes for `/Type /Sig` or `/SubFilter /adbe.pkcs7…` — the
+ * canonical markers of an embedded signature dictionary — to avoid the
+ * cost of parsing the entire PDF graph just to answer this one question.
+ * Both forms are PDF spec wording and stable across producers
+ * (Documenso, Adobe, etc.). Searches the head + tail of the file (512KB
+ * each) since pdf-lib appends incremental updates.
+ */
+export function hasDigitalSignature(input: Uint8Array): boolean {
+  const slice = (start: number, end: number): string => {
+    const bytes = input.subarray(start, Math.min(end, input.byteLength));
+    return new TextDecoder('latin1').decode(bytes);
+  };
+  const head = slice(0, 512 * 1024);
+  const tail = slice(Math.max(0, input.byteLength - 512 * 1024), input.byteLength);
+  const SIG = /\/Type\s*\/Sig\b|\/SubFilter\s*\/adbe\.pkcs7/;
+  return SIG.test(head) || SIG.test(tail);
+}
+
 export async function convertToPdfA(
   input: Uint8Array,
   opts: PdfAOptions = {}
 ): Promise<Uint8Array> {
+  // Slice 9 architectural limit (caught 2026-05-10 by veraPDF on the
+  // first real signed contract). pdf-lib rewrites the byte layout when
+  // we add /OutputIntents + /Metadata to the catalog. That invalidates
+  // the digital signature's /ByteRange — which is hard-coded against
+  // the byte offsets at signing time — so Adobe Reader and any other
+  // verifier flag the signature as invalid.
+  //
+  // Trade-off priority is: signature integrity > archival format. A
+  // non-PDF/A archive of a valid signed PDF is recoverable; a "PDF/A"
+  // with an invalidated signature is legally worse than no PDF/A at
+  // all. So if the input is already signed, return it untouched and
+  // let the caller archive the plain signed PDF.
+  //
+  // Long-term fix is to convert BEFORE signing (i.e., make Documenso
+  // sign PDF/A-compliant inputs), which requires the Documenso fork
+  // to grow PDF/A-aware signing.
+  if (hasDigitalSignature(input)) {
+    return input;
+  }
+
   // updateMetadata: false leaves the input's existing Document Info dict
   // alone. We need full control over the XMP packet, so we don't want
   // pdf-lib to overwrite anything during load.
