@@ -37,8 +37,21 @@ export const saleFormSchema = z
     customer_id: z.string().min(1, 'Selectează clientul'),
     car_id: z.string().optional(),
     agent_id: z.string().min(1, 'Selectează agentul'),
-    sale_price: z.coerce.number().min(0, 'Prețul trebuie să fie pozitiv sau zero'),
-    discount_amount: z.coerce.number().min(0, 'Discountul trebuie să fie pozitiv sau zero'),
+    // Defaults to `null` (empty input) — user must type a value. Submitting
+    // an empty field would coerce NaN; the preprocess + nullable guard
+    // surfaces a clean validation message instead.
+    sale_price: z.preprocess(
+      (v) => (v === '' || v === null || v === undefined ? null : v),
+      z.coerce
+        .number({ invalid_type_error: 'Introduceți prețul' })
+        .min(0, 'Prețul trebuie să fie pozitiv sau zero')
+        .nullable()
+        .refine((v) => v !== null, 'Introduceți prețul')
+    ),
+    discount_amount: z.preprocess(
+      (v) => (v === '' || v === null || v === undefined ? 0 : v),
+      z.coerce.number().min(0, 'Discountul trebuie să fie pozitiv sau zero')
+    ),
     status: z.string().min(1, 'Selectează statusul'),
     payment_method: z.string().optional(),
     sale_type: z.string().optional(),

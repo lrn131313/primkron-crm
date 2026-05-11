@@ -7,7 +7,7 @@ import { LogCommunicationDialog } from '@/components/customers/LogCommunicationD
 import { DetailPageHeader, DetailPageLayout, useDetailPageTabs } from '@/components/detail-pages';
 import { DeleteSaleDialog } from '@/components/sales/DeleteSaleDialog';
 import { SaleActivityTab } from '@/components/sales/detail/SaleActivityTab';
-import { DetailRow, EmptyTabState, InfoRow } from '@/components/sales/detail/SaleDetailFields';
+import { DetailRow, EmptyTabState } from '@/components/sales/detail/SaleDetailFields';
 import {
   SaleDocumentsTab,
   type SaleRelatedContract,
@@ -24,34 +24,15 @@ import { EtransportCard } from '@/components/sales/EtransportCard';
 import { PaymentViewEditDialog } from '@/components/sales/PaymentViewEditDialog';
 import { SaleNotesTab } from '@/components/sales/SaleNotesTab';
 import { TaskFormDialog, type TaskFormValues } from '@/components/tasks/TaskFormDialog';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
-import { Textarea } from '@/components/ui/textarea';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useAuth } from '@/hooks/useAuth';
 import { useSaleNotes } from '@/hooks/useSaleNotes';
 import { type SalePayment, useSalePayments } from '@/hooks/useSalePayments';
+import { useSaleStatusFlow } from '@/hooks/useSaleStatusFlow';
 import {
   getSaleFinancialSubstatus,
-  LOST_REASONS,
   SALE_STATUSES,
   type SaleWithRelations,
   useDeleteSaleMutation,
@@ -104,24 +85,20 @@ export default function SaleDetailPage() {
 
   /* ── UI state ── */
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-  const [deliverConfirm, setDeliverConfirm] = useState(false);
-  // Confirmation when changing to 'livrat' with payment incomplete +
-  // is_financially_secured = false. Flips the flag on confirm.
-  const [securedConfirmOpen, setSecuredConfirmOpen] = useState(false);
-  // Pierdut dialog — DB constraint chk_lost_reason_required forces a reason.
-  const [lostDialogOpen, setLostDialogOpen] = useState(false);
-  const [lostReasonValue, setLostReasonValue] = useState<string>('');
-  const [lostReasonDetail, setLostReasonDetail] = useState<string>('');
   const [paymentDialog, setPaymentDialog] = useState<{
     payment: SalePayment;
     mode: 'view' | 'edit';
   } | null>(null);
   const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
   const [isCommDialogOpen, setIsCommDialogOpen] = useState(false);
+  // All status-change dialogs (pierdut, undo-delivery, reopen, secured-
+  // deliver, livrat-confirm, generic cascade preview) live inside the
+  // shared `useSaleStatusFlow` hook so /vanzari and /vanzari/:id share
+  // them. State + handlers are owned there.
 
   /* ── auth & formatting ── */
   const queryClient = useQueryClient();
-  const { profile } = useAuth();
+  const { profile, role } = useAuth();
   const fmt = useCurrencyFormat();
 
   /* ══════════ queries ══════════ */
@@ -136,6 +113,11 @@ export default function SaleDetailPage() {
   const generateProcesVerbal = useServerPdfGenerate();
   const updateSaleMutation = useUpdateSaleMutation();
   const deleteSaleMutation = useDeleteSaleMutation();
+  // V-FSM — all status changes route through `change_sale_status` RPC
+  // (owns row lock, FSM validation, side-effect columns, audit ledger).
+  // The shared `useSaleStatusFlow` hook wraps the mutation + dialogs so
+  // list + detail pages share identical UX.
+  const statusFlow = useSaleStatusFlow();
   const { addTask } = useTasks();
 
   // Lightweight count for sidebar badge — full task list is fetched by
@@ -225,82 +207,35 @@ export default function SaleDetailPage() {
     }
   };
 
-  const changeStatus = async (newStatus: string) => {
-    if (!sale) return;
-
-    // Pierdut: DB constraint chk_lost_reason_required forces lost_reason.
-    // Open dialog instead of mutating directly — user picks from LOST_REASONS.
-    if (newStatus === 'pierdut') {
-      setLostReasonValue('');
-      setLostReasonDetail('');
-      setLostDialogOpen(true);
-      return;
-    }
-
-    // Livrat with remaining payment + is_financially_secured = false:
-    // confirm with user, then flip the flag and proceed.
-    if (
-      newStatus === 'livrat' &&
-      (sale.remaining_amount || 0) > 0 &&
-      !sale.is_financially_secured
-    ) {
-      setSecuredConfirmOpen(true);
-      return;
-    }
-
-    await updateField({ status: newStatus as SaleWithRelations['status'] });
-    if (newStatus === 'livrat' && id) {
-      toast.success('Vânzare livrată! Generează Procesul Verbal?', {
-        duration: 10000,
-        action: {
-          label: 'Generează',
-          onClick: () => {
-            generateProcesVerbal.mutate({
-              entityType: 'sale',
-              entityId: id,
-              documentType: 'proces_verbal',
-            });
-          },
+  /** Helper — fires the follow-up "Generează Proces Verbal" toast after a
+   *  successful livrat transition. Passed as `onSuccess` to the shared
+   *  flow so both detail-page entry points (dropdown + green button)
+   *  benefit. */
+  const handleLivratFollowup = ({ targetStatus }: { targetStatus: string }) => {
+    if (targetStatus !== 'livrat' || !id) return;
+    toast.success('Vânzare livrată! Generează Procesul Verbal?', {
+      duration: 10000,
+      action: {
+        label: 'Generează',
+        onClick: () => {
+          generateProcesVerbal.mutate({
+            entityType: 'sale',
+            entityId: id,
+            documentType: 'proces_verbal',
+          });
         },
-      });
-    }
-    // INV-50 — DetailPageHeader fires the status-change toast itself.
-  };
-
-  const confirmSecuredAndDeliver = async () => {
-    setSecuredConfirmOpen(false);
-    await updateField({
-      status: 'livrat' as SaleWithRelations['status'],
-      is_financially_secured: true,
+      },
     });
-    if (id) {
-      toast.success('Vânzare livrată cu finanțare securizată.', {
-        duration: 10000,
-        action: {
-          label: 'Generează Proces Verbal',
-          onClick: () => {
-            generateProcesVerbal.mutate({
-              entityType: 'sale',
-              entityId: id,
-              documentType: 'proces_verbal',
-            });
-          },
-        },
-      });
-    }
   };
 
-  const confirmLost = async () => {
-    if (!lostReasonValue) {
-      toast.error('Selectează motivul pierderii.');
-      return;
-    }
-    setLostDialogOpen(false);
-    await updateField({
-      status: 'pierdut' as SaleWithRelations['status'],
-      lost_reason: lostReasonValue,
-      lost_reason_detail: lostReasonDetail.trim() || null,
-      cancelled_at: new Date().toISOString(),
+  const requestStatusChange = (newStatus: string) => {
+    if (!sale) return;
+    void statusFlow.requestStatusChange(sale, newStatus, {
+      signedContractsCount: relatedContracts.filter(
+        (c) =>
+          c.status === 'signed' && (c.document_type === 'cvcs' || c.document_type === 'cvc_cadru')
+      ).length,
+      onSuccess: handleLivratFollowup,
     });
   };
 
@@ -369,27 +304,35 @@ export default function SaleDetailPage() {
     : 0;
   const progress = Math.round((checkedCount / CHECKLIST_ITEMS.length) * 100);
   const isTerminal = sale?.status === 'livrat' || sale?.status === 'pierdut';
-  const canDeliver = sale
-    ? checkedCount === CHECKLIST_ITEMS.length &&
-      ((sale.remaining_amount || 0) <= 0 || sale.is_financially_secured) &&
-      !isTerminal
-    : false;
+  // Livrat e selectabil dacă checklist-ul e complet. Restul de plată NU
+  // blochează aici — dacă > 0 și `is_financially_secured` e false, dropdown-ul
+  // trece prin confirm-dialog (setSecuredConfirmOpen) care setează flag-ul
+  // automat la confirm. Cazul tipic: cumpărare prin leasing — banii vin
+  // post-livrare dar contractul e securizat.
+  const canDeliver = sale ? checkedCount === CHECKLIST_ITEMS.length && !isTerminal : false;
   const canGeneratePV = sale?.status === 'livrat' || sale?.status === 'pregatire_livrare';
   const incompleteChecklist = CHECKLIST_ITEMS.length - checkedCount;
+  // FSM gate input — promotes "reverse from won-group / cancel post-contract"
+  // from agent-allowed to owner/admin-only when a CVCS/CVC-cadru is signed.
+  const hasSignedContract = relatedContracts.some(
+    (c) => c.status === 'signed' && (c.document_type === 'cvcs' || c.document_type === 'cvc_cadru')
+  );
 
   const {
-    titleDisplay,
     statusOptions,
     secondaryActions,
     extraControls,
     headerIdentity,
     sidebarSections,
     kpiConfigs,
+    isStatusDisabledForPierdut,
   } = useSaleDetailPageHeader({
     sale,
     customerName,
     carLabel,
     canDeliver,
+    role,
+    hasSignedContract,
     saleNotesCount,
     paymentsCount: payments.length,
     contractsCount: relatedContracts.length,
@@ -414,6 +357,9 @@ export default function SaleDetailPage() {
     onAddTaskClick: () => setIsTaskFormOpen(true),
     onLogCommunicationClick: () => setIsCommDialogOpen(true),
     onDeleteClick: () => setShowDeleteDialog(true),
+    onReopenLostClick: () => {
+      if (sale) statusFlow.openReopenDialog(sale, 'negociere', handleLivratFollowup);
+    },
   });
 
   // Guard: non-UUID ids (placed after all hooks to respect Rules of Hooks)
@@ -537,7 +483,18 @@ export default function SaleDetailPage() {
                       <Button
                         size="sm"
                         className="h-8 gap-1.5 bg-green-600 hover:bg-green-700"
-                        onClick={() => setDeliverConfirm(true)}
+                        onClick={() => {
+                          if (!sale) return;
+                          void statusFlow.requestStatusChange(sale, 'livrat', {
+                            requireDeliveryConfirm: true,
+                            signedContractsCount: relatedContracts.filter(
+                              (c) =>
+                                c.status === 'signed' &&
+                                (c.document_type === 'cvcs' || c.document_type === 'cvc_cadru')
+                            ).length,
+                            onSuccess: handleLivratFollowup,
+                          });
+                        }}
                       >
                         <Truck className="h-4 w-4" />
                         Marchează livrat
@@ -683,17 +640,18 @@ export default function SaleDetailPage() {
             identity={headerIdentity}
             status={sale?.status ?? 'prospect'}
             statusOptions={statusOptions}
-            onStatusChange={async (v) => {
-              if (v === 'delivered') {
-                // Open confirm dialog instead of mutating directly. Suppress the
-                // header's success toast — the actual delivery flow toasts on
-                // its own once the user confirms.
-                setDeliverConfirm(true);
-                throw new Error('SUPPRESS_TOAST');
-              }
-              await changeStatus(v);
+            onStatusChange={(v) => {
+              // The shared flow opens its own dialogs and toasts on success;
+              // throw a sentinel so DetailPageHeader's Promise.resolve()
+              // chain skips its own toast (INV-50 — flow owns toast).
+              requestStatusChange(v);
+              return Promise.reject(new Error('SUPPRESS_TOAST'));
             }}
-            isStatusDisabled={updateSaleMutation.isPending}
+            isStatusDisabled={
+              updateSaleMutation.isPending ||
+              statusFlow.isChangingStatus ||
+              isStatusDisabledForPierdut
+            }
             primaryAction={{
               label: 'Editează',
               icon: Pencil,
@@ -730,31 +688,10 @@ export default function SaleDetailPage() {
         />
       )}
 
-      <AlertDialog open={deliverConfirm} onOpenChange={setDeliverConfirm}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Confirmare livrare</AlertDialogTitle>
-            <AlertDialogDescription>
-              Marchezi această vânzare ca livrată? Verifică că toate condițiile sunt îndeplinite
-              (checklist complet, plata integrală).
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Anulează</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-green-600 hover:bg-green-700"
-              disabled={updateSaleMutation.isPending}
-              onClick={(e) => {
-                e.preventDefault();
-                changeStatus('livrat').finally(() => setDeliverConfirm(false));
-              }}
-            >
-              {updateSaleMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Confirmă livrarea
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {/* All status-change dialogs (deliver confirm, secured deliver,
+          pierdut, undo delivery, reopen lost, generic cascade preview)
+          live inside the shared flow so list + detail pages share them. */}
+      {statusFlow.dialogs}
 
       <DeleteSaleDialog
         saleId={showDeleteDialog && id ? id : null}
@@ -762,89 +699,6 @@ export default function SaleDetailPage() {
         onConfirm={handleDelete}
         isDeleting={deleteSaleMutation.isPending}
       />
-
-      {/* Confirm dialog: livrare cu plată incompletă + auto-flip is_financially_secured */}
-      <AlertDialog open={securedConfirmOpen} onOpenChange={setSecuredConfirmOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Livrare cu rest de plată</AlertDialogTitle>
-            <AlertDialogDescription>
-              Această vânzare are <strong>{fmt(sale?.remaining_amount || 0)}</strong> rest de plată.
-              Confirmi că finanțarea este securizată sau plata este garantată post-livrare? La
-              confirm vom marca <em>Finanțare securizată</em> pe vânzare și vom trece statusul pe
-              livrat.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Anulează</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-green-600 hover:bg-green-700"
-              disabled={updateSaleMutation.isPending}
-              onClick={(e) => {
-                e.preventDefault();
-                void confirmSecuredAndDeliver();
-              }}
-            >
-              {updateSaleMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Confirmă livrarea
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      {/* Pierdut dialog: cere lost_reason (DB constraint chk_lost_reason_required) */}
-      <AlertDialog open={lostDialogOpen} onOpenChange={setLostDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Marchează vânzarea ca pierdută</AlertDialogTitle>
-            <AlertDialogDescription>
-              Selectează motivul pierderii. Acțiunea este reversibilă (poți reveni la un alt status
-              oricând).
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <div className="flex flex-col gap-3 py-2">
-            <div className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium">Motiv</span>
-              <Select value={lostReasonValue} onValueChange={setLostReasonValue}>
-                <SelectTrigger className="h-8 text-sm">
-                  <SelectValue placeholder="Selectează..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {LOST_REASONS.map((r) => (
-                    <SelectItem key={r.value} value={r.value}>
-                      {r.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium">Detalii (opțional)</span>
-              <Textarea
-                value={lostReasonDetail}
-                onChange={(e) => setLostReasonDetail(e.target.value)}
-                placeholder="Context suplimentar..."
-                className="text-sm"
-                rows={3}
-              />
-            </div>
-          </div>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Anulează</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-red-600 hover:bg-red-700"
-              disabled={!lostReasonValue || updateSaleMutation.isPending}
-              onClick={(e) => {
-                e.preventDefault();
-                void confirmLost();
-              }}
-            >
-              {updateSaleMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Marchează pierdută
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
 
       <TaskFormDialog
         open={isTaskFormOpen}

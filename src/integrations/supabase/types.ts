@@ -594,8 +594,9 @@ export type Database = {
           file_name: string
           file_size: number | null
           file_type: string | null
-          file_url: string
+          file_url: string | null
           id: string
+          storage_path: string | null
           uploaded_by: string | null
         }
         Insert: {
@@ -607,8 +608,9 @@ export type Database = {
           file_name: string
           file_size?: number | null
           file_type?: string | null
-          file_url: string
+          file_url?: string | null
           id?: string
+          storage_path?: string | null
           uploaded_by?: string | null
         }
         Update: {
@@ -620,8 +622,9 @@ export type Database = {
           file_name?: string
           file_size?: number | null
           file_type?: string | null
-          file_url?: string
+          file_url?: string | null
           id?: string
+          storage_path?: string | null
           uploaded_by?: string | null
         }
         Relationships: [
@@ -4634,6 +4637,80 @@ export type Database = {
           },
         ]
       }
+      sale_status_transitions: {
+        Row: {
+          actor_role: Database["public"]["Enums"]["app_role"] | null
+          actor_user_id: string | null
+          after_snapshot: Json | null
+          before_snapshot: Json | null
+          created_at: string
+          dealership_id: string
+          from_status: string | null
+          id: string
+          reason: string | null
+          reason_detail: string | null
+          sale_id: string
+          to_status: string
+        }
+        Insert: {
+          actor_role?: Database["public"]["Enums"]["app_role"] | null
+          actor_user_id?: string | null
+          after_snapshot?: Json | null
+          before_snapshot?: Json | null
+          created_at?: string
+          dealership_id: string
+          from_status?: string | null
+          id?: string
+          reason?: string | null
+          reason_detail?: string | null
+          sale_id: string
+          to_status: string
+        }
+        Update: {
+          actor_role?: Database["public"]["Enums"]["app_role"] | null
+          actor_user_id?: string | null
+          after_snapshot?: Json | null
+          before_snapshot?: Json | null
+          created_at?: string
+          dealership_id?: string
+          from_status?: string | null
+          id?: string
+          reason?: string | null
+          reason_detail?: string | null
+          sale_id?: string
+          to_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sale_status_transitions_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sale_status_transitions_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sale_status_transitions_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sale_status_transitions_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sales: {
         Row: {
           actual_delivery_date: string | null
@@ -7063,6 +7140,16 @@ export type Database = {
         }
         Returns: undefined
       }
+      _validate_sale_status_transition: {
+        Args: {
+          p_from: string
+          p_has_signed_contract: boolean
+          p_reason: string
+          p_role: Database["public"]["Enums"]["app_role"]
+          p_to: string
+        }
+        Returns: boolean
+      }
       _validate_test_drive_status_transition: {
         Args: { p_current_status: string; p_new_status: string }
         Returns: undefined
@@ -7128,6 +7215,16 @@ export type Database = {
       }
       cancel_test_drive: {
         Args: { p_reason?: string; p_test_drive_id: string }
+        Returns: Json
+      }
+      change_sale_status: {
+        Args: {
+          p_expected_version?: number
+          p_reason?: string
+          p_reason_detail?: string
+          p_sale_id: string
+          p_target_status: string
+        }
         Returns: Json
       }
       check_and_update_streak: { Args: { p_agent_id: string }; Returns: Json }
@@ -7275,6 +7372,7 @@ export type Database = {
         Args: { assignee_ids: string[]; task_payload: Json }
         Returns: string
       }
+      delete_car_cascade: { Args: { p_car_id: string }; Returns: Json }
       delete_contract_with_cascade: {
         Args: { p_contract_id: string }
         Returns: Json
@@ -7355,6 +7453,7 @@ export type Database = {
         Returns: Json
       }
       get_car_activity_counts: { Args: { p_car_id: string }; Returns: Json }
+      get_car_delete_impact: { Args: { p_car_id: string }; Returns: Json }
       get_contract_sync_impact: {
         Args: { p_field_changes: Json; p_sale_id: string }
         Returns: Json
@@ -7828,6 +7927,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      set_car_primary_image: {
+        Args: { p_car_id: string; p_image_id: string }
+        Returns: Json
       }
       should_notify: {
         Args: {

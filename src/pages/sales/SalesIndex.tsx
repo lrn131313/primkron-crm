@@ -20,6 +20,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { ErrorCard } from '@/components/ui/error-card';
 import { useSalePayments } from '@/hooks/useSalePayments';
+import { useChangeSaleStatus } from '@/hooks/useSaleStatus';
+import { useSaleStatusFlow } from '@/hooks/useSaleStatusFlow';
 import {
   type SalesFilters as FiltersType,
   getSaleFinancialSubstatus,
@@ -47,9 +49,13 @@ export default function SalesIndex() {
     hasMore,
     loadMore,
     error,
-    updateSale,
     deleteSale,
   } = useSalesPaginated(filters);
+  // Per-row status changes go through the shared flow (same dialogs as
+  // the detail page). Batch updates keep the raw mutation since they
+  // skip dialogs by policy.
+  const statusFlow = useSaleStatusFlow();
+  const changeStatusMutation = useChangeSaleStatus();
   useEffect(() => {
     setSelectedSaleIds(new Set());
   }, [filters]);
@@ -61,15 +67,12 @@ export default function SalesIndex() {
 
   const handleStatusChange = useCallback(
     async (sale: SaleWithRelations, newStatus: string) => {
-      try {
-        await updateSale.mutateAsync({ id: sale.id, status: newStatus });
-        const label = SALE_STATUSES.find((s) => s.value === newStatus)?.label || newStatus;
-        toast.success('Status actualizat', { description: label });
-      } catch {
-        // Mutation already surfaces the error toast.
-      }
+      // Single entry point — flow decides dialog vs direct based on
+      // target status + cascade impact. No more "Deschide vânzarea"
+      // redirect: list and detail share the same dialogs (#8).
+      await statusFlow.requestStatusChange(sale, newStatus);
     },
-    [updateSale]
+    [statusFlow]
   );
 
   const handleExport = useCallback(() => {
@@ -167,13 +170,29 @@ export default function SalesIndex() {
 
   const handleBatchStatusChange = useCallback(
     async (status: string) => {
+      // Batch can't carry pierdut-reason or unsecured-delivery confirmation
+      // per item — those statuses must be set one-by-one from the detail page.
+      if (status === 'pierdut' || status === 'livrat') {
+        toast.error(
+          status === 'pierdut'
+            ? 'Marchează „Pierdut” individual — fiecare vânzare are nevoie de motiv.'
+            : 'Marchează „Livrat” individual — checklist + condiții de plată per vânzare.'
+        );
+        return;
+      }
       const ids = Array.from(selectedSaleIds);
+      const saleMap = new Map(sales.map((s) => [s.id, s]));
       let updated = 0;
       const failedIds: string[] = [];
 
       for (const id of ids) {
+        const sale = saleMap.get(id);
         try {
-          await updateSale.mutateAsync({ id, status });
+          await changeStatusMutation.mutateAsync({
+            saleId: id,
+            targetStatus: status,
+            expectedVersion: sale?.version ?? null,
+          });
           updated++;
         } catch {
           failedIds.push(id);
@@ -191,7 +210,7 @@ export default function SalesIndex() {
         toast.error(`${failedIds.length} vânzări nu au putut fi actualizate`);
       }
     },
-    [selectedSaleIds, updateSale]
+    [selectedSaleIds, sales, changeStatusMutation]
   );
 
   if (error) {
@@ -300,6 +319,10 @@ export default function SalesIndex() {
         }}
         isDeleting={deleteSale.isPending}
       />
+
+      {/* Shared status-change dialogs (pierdut, undo-delivery, reopen,
+          secured-deliver, cascade preview) — same UI as detail page. */}
+      {statusFlow.dialogs}
     </div>
   );
 }

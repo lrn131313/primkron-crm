@@ -128,13 +128,24 @@ export const SALE_STATUSES = [
       'bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-950 dark:text-orange-300 dark:border-orange-800',
     probability: 75,
   },
-  // Post-decision stages (new flow)
+  // Post-decision stages (new flow). Inventory cascade:
+  //   castigat          → car=reserved      (soft hold, verbal yes / deposit)
+  //   contract_semnat   → car=sold_pending  (firm hold, CVCS signed)
+  //   pregatire_livrare → car=sold_pending  (firm hold, docs/payment)
+  //   livrat            → car=sold          (delivered, sold_to + sold_at set)
   {
     value: 'castigat',
     label: 'Câștigat',
     color:
       'bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800',
     probability: 90,
+  },
+  {
+    value: 'contract_semnat',
+    label: 'Contract semnat',
+    color:
+      'bg-cyan-100 text-cyan-700 border-cyan-200 dark:bg-cyan-950 dark:text-cyan-300 dark:border-cyan-800',
+    probability: 93,
   },
   {
     value: 'pregatire_livrare',
@@ -166,6 +177,28 @@ export const LOST_REASONS = [
   { value: 'amanat', label: 'A amânat achiziția' },
   { value: 'indisponibil', label: 'Vehicul indisponibil' },
   { value: 'alt_motiv', label: 'Alt motiv' },
+] as const;
+
+// Reasons surfaced when a sale enters `pierdut` AFTER a CVCS/CVC-cadru
+// contract was already signed. Semantically different from pre-contract loss
+// — these are post-decision regressions with legal/financial implications.
+export const POST_CONTRACT_LOST_REASONS = [
+  { value: 'returnare_client', label: 'Client a returnat avansul' },
+  { value: 'finantare_picata', label: 'Finanțare picată / refuzată' },
+  { value: 'defect_descoperit', label: 'Defect descoperit la inspecție' },
+  { value: 'neîndeplinire_conditii', label: 'Neîndeplinire condiții contract' },
+  { value: 'eroare_inregistrare', label: 'Eroare de înregistrare' },
+  { value: 'alt_motiv_post_contract', label: 'Alt motiv' },
+] as const;
+
+// Reasons surfaced when an owner/admin reverts a `livrat` sale back to
+// `pregatire_livrare`. Clerical undo — short-window correction. Different
+// from a fiscal/legal return (storno workflow, future Slice).
+export const UNDO_DELIVERY_REASONS = [
+  { value: 'eroare_inregistrare', label: 'Status setat greșit' },
+  { value: 'livrare_amanata', label: 'Livrare amânată (mașina nu a plecat)' },
+  { value: 'defect_descoperit_imediat', label: 'Defect descoperit imediat la predare' },
+  { value: 'alt_motiv_undo', label: 'Alt motiv' },
 ] as const;
 
 export const FINANCIAL_STATUSES = [
@@ -392,6 +425,45 @@ export function useUpdateSaleMutation() {
         }
       }
 
+      // V-FSM — status changes MUST route through change_sale_status RPC
+      // (matrix validation + role gating + audit ledger + bypass flag for
+      // the BEFORE UPDATE blocking trigger). Strip status here, do the RPC
+      // first, then continue with the regular UPDATE for the remaining
+      // fields. Same-status updates are skipped (RPC returns noop anyway).
+      const targetStatus = updates.status as string | undefined;
+      if (targetStatus) {
+        const { data: current } = await supabase
+          .from('sales')
+          .select('status')
+          .eq('id', id)
+          .eq('dealership_id', dealershipId)
+          .maybeSingle();
+        if (current && current.status !== targetStatus) {
+          const { error: rpcError } = await supabase.rpc('change_sale_status', {
+            p_sale_id: id,
+            p_target_status: targetStatus,
+            p_expected_version: version ?? null,
+          });
+          if (rpcError) {
+            throw new Error(rpcError.message);
+          }
+        }
+        // Remove status from the field-update payload regardless.
+        delete (updates as Record<string, unknown>).status;
+      }
+
+      // If nothing else changed, return early to skip an empty UPDATE.
+      if (Object.keys(updates).length === 0) {
+        const { data: fresh, error: fetchErr } = await supabase
+          .from('sales')
+          .select()
+          .eq('id', id)
+          .eq('dealership_id', dealershipId)
+          .single();
+        if (fetchErr) throw new Error(translateDbError(fetchErr.message));
+        return fresh;
+      }
+
       const payload = version != null ? { ...updates, version: version + 1 } : updates;
 
       const { data, error } = await supabase
@@ -592,7 +664,7 @@ export function useSales(filters: SalesFilters = {}) {
         .select(`
           *,
           customer:customers!customer_id(id, first_name, last_name, company_name, customer_type, phone, email, cnp, cui, representative_cnp, representative_id_series, representative_id_number, representative_first_name, representative_last_name),
-          car:cars!car_id(id, make, model, year, stock_number, vin),
+          car:cars!car_id(id, make, model, year, stock_number, vin, status),
           agent:profiles!fk_sale_agent(id, full_name, avatar_url)
         `)
         .eq('dealership_id', profile.dealership_id)
@@ -689,7 +761,7 @@ export function useSalesMutations() {
 const SALE_SELECT = `
   *,
   customer:customers!customer_id(id, first_name, last_name, company_name, customer_type, phone, email, cnp, cui, representative_cnp, representative_id_series, representative_id_number, representative_first_name, representative_last_name),
-  car:cars!car_id(id, make, model, year, stock_number, vin),
+  car:cars!car_id(id, make, model, year, stock_number, vin, status),
   agent:profiles!fk_sale_agent(id, full_name, avatar_url)
 `;
 

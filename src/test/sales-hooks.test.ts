@@ -26,6 +26,7 @@ describe('useSales — pure exports', () => {
         'oferta',
         'negociere',
         'castigat',
+        'contract_semnat',
         'pregatire_livrare',
         'livrat',
         'pierdut',

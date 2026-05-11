@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useDealershipRealtime } from '@/hooks/useDealershipRealtime';
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 
@@ -394,5 +395,18 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     );
   }
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      <DealershipRealtimeMount />
+      {children}
+    </AuthContext.Provider>
+  );
 };
+
+// Mounts the Realtime subscriptions for the authenticated dealership.
+// Lives as a child of AuthContext.Provider so `useAuth()` resolves; no
+// JSX so it doesn't introduce layout overhead.
+function DealershipRealtimeMount() {
+  useDealershipRealtime();
+  return null;
+}

@@ -11,6 +11,7 @@ import {
   Phone,
   Printer,
   Receipt,
+  RotateCcw,
   Trash2,
   Truck,
 } from 'lucide-react';
@@ -23,7 +24,11 @@ import {
   type StatusOption,
 } from '@/components/detail-pages';
 import { Button } from '@/components/ui/button';
+import { canTransitionSaleStatus, disabledReasonFor } from '@/hooks/useSaleStatus';
 import { SALE_STATUSES, type SaleWithRelations } from '@/hooks/useSales';
+import type { Database } from '@/integrations/supabase/types';
+
+type AppRole = Database['public']['Enums']['app_role'];
 
 type CurrencyFormatter = (ronValue: number | null | undefined, decimals?: number) => string;
 
@@ -32,6 +37,13 @@ interface UseSaleDetailPageHeaderInput {
   customerName: string;
   carLabel: string;
   canDeliver: boolean;
+  /** Current user's app_role — used to grey out reverse transitions that
+   * require owner/admin (e.g. anulare livrare, pierdut post-contract). */
+  role: AppRole | null;
+  /** Whether this sale's car has at least one signed CVCS / CVC-cadru
+   * contract. Promotes the FSM matrix from "agent can revert" to
+   * "owner/admin only". */
+  hasSignedContract: boolean;
   saleNotesCount: number;
   paymentsCount: number;
   contractsCount: number;
@@ -47,6 +59,9 @@ interface UseSaleDetailPageHeaderInput {
   onAddTaskClick: () => void;
   onLogCommunicationClick: () => void;
   onDeleteClick: () => void;
+  /** Called when the user clicks "Re-deschide vânzarea" on a pierdut sale.
+   * Opens a confirmation dialog that flips status to `negociere`. */
+  onReopenLostClick: () => void;
 }
 
 const statusTriggerColors: Record<string, string> = {
@@ -70,6 +85,8 @@ export function useSaleDetailPageHeader({
   customerName,
   carLabel,
   canDeliver,
+  role,
+  hasSignedContract,
   saleNotesCount,
   paymentsCount,
   contractsCount,
@@ -85,20 +102,65 @@ export function useSaleDetailPageHeader({
   onAddTaskClick,
   onLogCommunicationClick,
   onDeleteClick,
+  onReopenLostClick,
 }: UseSaleDetailPageHeaderInput) {
   const titleDisplay = `${customerName} — ${carLabel}`.trim();
 
+  // Compute disabled state per status option against the FSM matrix mirror.
+  // The matrix is also enforced server-side in change_sale_status, so this
+  // is purely UX — preempt invalid clicks instead of letting the user fire
+  // an RPC that bounces with an error toast.
+  const currentStatus = sale?.status ?? null;
+  // Treat `pierdut` as terminal — disable the whole dropdown and expose a
+  // dedicated "Re-deschide vânzarea" action so the user doesn't casually
+  // flip a closed sale by clicking another option from the picker.
+  const isPierdut = currentStatus === 'pierdut';
   const statusOptions: StatusOption[] = SALE_STATUSES.map((status) => {
     const baseColor = status.color.match(/bg-(\w+)-100/)?.[1] || 'gray';
+    let disabled = false;
+    let disabledReason: string | undefined;
+
+    if (currentStatus && currentStatus !== status.value) {
+      // Checklist gate for livrat — keep existing behaviour.
+      if (status.value === 'livrat' && !canDeliver) {
+        disabled = true;
+        disabledReason = 'Completează checklist-ul de livrare înainte.';
+      } else {
+        // For pierdut we keep the option enabled — the dialog asks for the
+        // mandatory reason and applies role gating at confirm time.
+        const allowed =
+          status.value === 'pierdut'
+            ? true
+            : canTransitionSaleStatus(
+                currentStatus,
+                status.value,
+                role,
+                hasSignedContract,
+                'placeholder'
+              );
+        if (!allowed) {
+          disabled = true;
+          disabledReason = disabledReasonFor(currentStatus, status.value, role, hasSignedContract);
+        }
+      }
+    }
+
     return {
       value: status.value,
       label: status.label,
       triggerClass: statusTriggerColors[baseColor],
-      disabled: status.value === 'livrat' && !canDeliver,
+      disabled,
+      disabledReason,
     };
   });
 
   const secondaryActions: HeaderAction[] = [
+    {
+      label: 'Re-deschide vânzarea',
+      icon: RotateCcw,
+      onClick: onReopenLostClick,
+      visibleStatuses: ['pierdut'],
+    },
     {
       label: 'Adaugă Plată',
       icon: Banknote,
@@ -251,5 +313,6 @@ export function useSaleDetailPageHeader({
     headerIdentity,
     sidebarSections,
     kpiConfigs,
+    isStatusDisabledForPierdut: isPierdut,
   };
 }

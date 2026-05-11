@@ -738,8 +738,8 @@ describe('translateDbError — all translations', () => {
 // ============================================================================
 
 describe('SALE_STATUSES — data integrity', () => {
-  it('has exactly 8 statuses (post-2026 enum)', () => {
-    expect(SALE_STATUSES).toHaveLength(8);
+  it('has exactly 9 statuses (post-2026 enum + contract_semnat)', () => {
+    expect(SALE_STATUSES).toHaveLength(9);
   });
 
   it('contains all expected values', () => {
@@ -750,6 +750,7 @@ describe('SALE_STATUSES — data integrity', () => {
       'oferta',
       'negociere',
       'castigat',
+      'contract_semnat',
       'pregatire_livrare',
       'livrat',
       'pierdut',

@@ -173,12 +173,16 @@ export function SaleFormBasicsTab() {
                 <FormLabel className="text-sm">Preț vânzare *</FormLabel>
                 <FormControl>
                   <Input
-                    {...field}
                     type="number"
                     min="0"
                     step="0.01"
                     placeholder="0"
                     className="h-8 text-sm"
+                    value={field.value ?? ''}
+                    onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : null)}
+                    onBlur={field.onBlur}
+                    name={field.name}
+                    ref={field.ref}
                   />
                 </FormControl>
                 <FormMessage />
@@ -194,12 +198,16 @@ export function SaleFormBasicsTab() {
                 <FormLabel className="text-sm">Discount</FormLabel>
                 <FormControl>
                   <Input
-                    {...field}
                     type="number"
                     min="0"
                     step="0.01"
                     placeholder="0"
                     className="h-8 text-sm"
+                    value={field.value ?? ''}
+                    onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : null)}
+                    onBlur={field.onBlur}
+                    name={field.name}
+                    ref={field.ref}
                   />
                 </FormControl>
                 <FormMessage />

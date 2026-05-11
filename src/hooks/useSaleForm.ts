@@ -41,8 +41,10 @@ export function useSaleForm({ sale, defaultTab, fixedCustomerId, fixedCarId }: U
       customer_id: sale?.customer_id || fixedCustomerId || '',
       car_id: sale?.car_id || fixedCarId || '',
       agent_id: sale?.agent_id || profile?.id || '',
-      sale_price: sale?.sale_price || 0,
-      discount_amount: sale?.discount_amount || 0,
+      // null default = empty input; user types in fresh. See schema's
+      // preprocess for the NaN/required validation behaviour.
+      sale_price: sale?.sale_price ?? null,
+      discount_amount: sale?.discount_amount ?? null,
       status: sale?.status || 'castigat',
       payment_method: sale?.payment_method || '',
       sale_type: sale?.sale_type || 'retail',

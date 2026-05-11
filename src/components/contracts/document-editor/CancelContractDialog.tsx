@@ -218,7 +218,7 @@ export function CancelContractDialog({
                   <ImpactItem
                     icon={Car}
                     title={impact.car.label}
-                    fromTo={`${impact.car.current_status} → ${impact.car.proposed_status}`}
+                    fromTo={`${translateCarStatus(impact.car.current_status)} → ${translateCarStatus(impact.car.proposed_status)}`}
                     checked={revertCar}
                     onCheckedChange={setRevertCar}
                     label="Returnează mașina la disponibil"
@@ -230,7 +230,7 @@ export function CancelContractDialog({
                   <ImpactItem
                     icon={Target}
                     title="Oportunitate pipeline"
-                    fromTo={`${impact.pipeline_deal.current_stage} → ${impact.pipeline_deal.proposed_stage}`}
+                    fromTo={`${translatePipelineStage(impact.pipeline_deal.current_stage)} → ${translatePipelineStage(impact.pipeline_deal.proposed_stage)}`}
                     checked={revertPipeline}
                     onCheckedChange={setRevertPipeline}
                     label="Mută oportunitatea înapoi în negociere"
@@ -357,6 +357,34 @@ export function CancelContractDialog({
 }
 
 // ─── Internal primitives ──────────────────────────────────────────────────
+
+// Translate raw DB status strings to user-facing Romanian labels.
+// The impact preview returns these as bare DB tokens (`available`,
+// `sold_pending`, etc.) — we don't surface those to the user.
+const CAR_STATUS_RO: Record<string, string> = {
+  available: 'Disponibil',
+  reserved: 'Rezervat',
+  sold_pending: 'Vânzare în curs',
+  sold: 'Vândut',
+  in_transit: 'Pe drum',
+  in_compliance: 'Conformizare',
+};
+function translateCarStatus(v: string): string {
+  return CAR_STATUS_RO[v] ?? v;
+}
+
+const PIPELINE_STAGE_RO: Record<string, string> = {
+  prospect: 'Prospect',
+  contactat: 'Contactat',
+  interesat: 'Interesat',
+  oferta_trimisa: 'Ofertă trimisă',
+  negociere: 'Negociere',
+  castigat: 'Câștigat',
+  pierdut: 'Pierdut',
+};
+function translatePipelineStage(v: string): string {
+  return PIPELINE_STAGE_RO[v] ?? v;
+}
 
 function ImpactSkeleton() {
   return (

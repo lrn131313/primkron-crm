@@ -32,6 +32,10 @@ export interface StatusOption {
   triggerClass: string;
   /** If true, the option is shown but not selectable */
   disabled?: boolean;
+  /** Short explanation shown as sub-text inside the dropdown item when the
+   * option is disabled. Helps users understand the gating instead of staring
+   * at a grayed-out row with no feedback. */
+  disabledReason?: string;
 }
 
 export interface HeaderAction {
@@ -95,6 +99,19 @@ export function DetailPageHeader({
 
   const currentOption = statusOptions.find((s) => s.value === status) ?? statusOptions[0];
 
+  // Deduped reasons from currently-disabled options. Same gating rule
+  // tends to apply to multiple options at once (e.g. "from=livrat, any
+  // forward move is blocked"), so we surface them ONCE in a banner at
+  // the top of the dropdown instead of repeating the same text on each
+  // row (user 2026-05-12: per-row sub-text "arată foarte urât").
+  const disabledHints = Array.from(
+    new Set(
+      statusOptions
+        .filter((s) => !!s.disabled && s.value !== status && !!s.disabledReason)
+        .map((s) => s.disabledReason as string)
+    )
+  );
+
   // Split: non-destructive actions + destructive (always last)
   const visibleActions = secondaryActions.filter(
     (a) => !a.visibleStatuses || a.visibleStatuses.includes(status)
@@ -147,7 +164,7 @@ export function DetailPageHeader({
           >
             <SelectTrigger
               className={cn(
-                'w-[160px] h-8 text-sm px-3 gap-1.5 border rounded-md font-medium whitespace-nowrap',
+                'w-auto min-w-[180px] h-8 text-sm px-3 gap-1.5 border rounded-md font-medium whitespace-nowrap [&>span]:line-clamp-none',
                 currentOption?.triggerClass
               )}
               aria-label="Status"
@@ -155,11 +172,24 @@ export function DetailPageHeader({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {statusOptions.map((s) => (
-                <SelectItem key={s.value} value={s.value} disabled={s.disabled}>
-                  {s.label}
-                </SelectItem>
-              ))}
+              {disabledHints.length > 0 && (
+                <div className="px-2 py-1.5 mb-1 border-b border-border/40 text-[11px] text-muted-foreground leading-snug max-w-[300px] whitespace-normal">
+                  {disabledHints.map((h) => (
+                    <div key={h}>{h}</div>
+                  ))}
+                </div>
+              )}
+              {statusOptions.map((s) => {
+                // Never disable the option matching the current status — it's
+                // the "checked" entry; showing it greyed out is confusing.
+                const isCurrent = s.value === status;
+                const disabled = !!s.disabled && !isCurrent;
+                return (
+                  <SelectItem key={s.value} value={s.value} disabled={disabled}>
+                    {s.label}
+                  </SelectItem>
+                );
+              })}
             </SelectContent>
           </Select>
 
