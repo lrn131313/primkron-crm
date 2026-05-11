@@ -53,4 +53,7 @@ Ref `rlimecnytanppzmgbtlp` · [Dashboard](https://supabase.com/dashboard/project
 ## Operational
 - **GitNexus analyze**: always run with `--skip-agents-md --embeddings` (enforced by PreToolUse hook in `.claude/settings.json`). Without these flags the command rewrites CLAUDE.md and wipes embeddings.
 
+## Seeding scripts
+- **`scripts/seed-car-images.py`** — bulk-fetches Wikimedia Commons car photos (via Wikipedia REST summary API, no key needed) for any car in `public.cars` missing `primary_image_url`. Uploads to `car_images` bucket + sets the column. **Use for QA/demo data only** (CC-licensed, not for production listings — manufacturer press kits are preferred there). Usage: `source .env.local && python3 scripts/seed-car-images.py --dealership <uuid> [--stock-prefix SEED- --limit N --dry-run]`. Extend the `WIKI_MAP` dict in the file to override stock_number → Wikipedia article for tricky cars; auto-fallback uses `Make_Model`. Respects Wikimedia robot policy (3s rate-limit, descriptive User-Agent, prefers 800px thumbnails over multi-MB originals).
+
 @.claude/gitnexus-rules.md

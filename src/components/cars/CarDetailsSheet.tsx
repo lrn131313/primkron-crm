@@ -63,6 +63,7 @@ const STATUSES = [
   { value: 'reserved', label: 'Rezervat', color: 'bg-yellow-500' },
   { value: 'in_compliance', label: 'Conformizare', color: 'bg-sky-500' },
   { value: 'in_transit', label: 'Pe drum', color: 'bg-purple-500' },
+  { value: 'sold_pending', label: 'Vânzare în curs', color: 'bg-amber-500' },
   { value: 'sold', label: 'Vândut', color: 'bg-red-500' },
 ];
 

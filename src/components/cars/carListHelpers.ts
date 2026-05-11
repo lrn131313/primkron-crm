@@ -8,6 +8,7 @@ export const STATUS_OPTIONS = [
   { value: 'reserved', label: 'Rezervat' },
   { value: 'in_compliance', label: 'Conformizare' },
   { value: 'in_transit', label: 'Pe drum' },
+  { value: 'sold_pending', label: 'Vânzare în curs' },
   { value: 'sold', label: 'Vândut' },
 ];
 
@@ -18,6 +19,8 @@ export function statusTriggerClass(status: string | null): string {
       return 'bg-green-100 text-green-800 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800';
     case 'reserved':
       return 'bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-950 dark:text-yellow-300 dark:border-yellow-800';
+    case 'sold_pending':
+      return 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800';
     case 'sold':
       return 'bg-red-100 text-red-800 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800';
     case 'in_transit':

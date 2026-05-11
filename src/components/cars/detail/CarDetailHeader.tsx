@@ -64,6 +64,7 @@ const STATUSES = [
   { value: 'reserved', label: 'Rezervat', color: 'bg-yellow-500' },
   { value: 'in_transit', label: 'Pe drum', color: 'bg-purple-500' },
   { value: 'in_compliance', label: 'Conformizare', color: 'bg-sky-500' },
+  { value: 'sold_pending', label: 'Vânzare în curs', color: 'bg-amber-500' },
   { value: 'sold', label: 'Vândut', color: 'bg-red-500' },
 ];
 
@@ -76,6 +77,8 @@ const statusTriggerColors: Record<string, string> = {
     'bg-purple-100 text-purple-700 border-purple-200 hover:bg-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800',
   'bg-sky-500':
     'bg-sky-100 text-sky-700 border-sky-200 hover:bg-sky-200 dark:bg-sky-950 dark:text-sky-300 dark:border-sky-800',
+  'bg-amber-500':
+    'bg-amber-100 text-amber-700 border-amber-200 hover:bg-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800',
   'bg-red-500':
     'bg-red-100 text-red-700 border-red-200 hover:bg-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800',
 };
@@ -180,7 +183,7 @@ export function CarDetailHeader({
           >
             <SelectTrigger
               className={cn(
-                'w-[140px] h-8 text-sm px-3 gap-1.5 border rounded-md font-medium whitespace-nowrap',
+                'w-auto min-w-[180px] h-8 text-sm px-3 gap-1.5 border rounded-md font-medium whitespace-nowrap [&>span]:line-clamp-none',
                 statusTriggerColors[currentStatus.color]
               )}
               aria-label="Status mașină"

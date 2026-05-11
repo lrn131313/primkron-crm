@@ -7,6 +7,7 @@ import { CarFormContent } from '@/components/cars/CarFormContent';
 import { CarFormShell } from '@/components/cars/CarFormShell';
 import { Form } from '@/components/ui/form';
 import { CarFormProvider } from '@/features/car-form/context/CarFormContext';
+import type { CarFormValues } from '@/features/car-form/schema';
 import { useAuth } from '@/hooks/useAuth';
 import { getTabWithFirstError, useCarForm } from '@/hooks/useCarForm';
 import { useCarImages } from '@/hooks/useCarImages';
@@ -28,10 +29,13 @@ const CarFormPage = () => {
   const imageHook = useCarImages({ carId: null, dealershipId: dealershipId ?? null });
 
   // ── Submit handler — saves car, uploads images, navigates ──
+  // CARS-FP1/2/3: typed payload, no console.error, narrow catch.
   const handleSubmit = useCallback(
-    async (data: any): Promise<string | null> => {
+    async (
+      data: Omit<CarFormValues, 'features' | 'total_cost'> & { features: string[] | null }
+    ): Promise<string | null> => {
       try {
-        const newCar = await addCar(data);
+        const newCar = await addCar(data as Parameters<typeof addCar>[0]);
         toast.success('Mașină adăugată cu succes!');
 
         const carId = newCar?.id ?? null;
@@ -41,15 +45,19 @@ const CarFormPage = () => {
         if (imageHook.pendingImages.length > 0) {
           try {
             const primaryImageUrl = await imageHook.uploadImages(carId);
-            if (primaryImageUrl) {
+            if (primaryImageUrl && dealershipId) {
+              // CARS-FP defense-in-depth: explicit dealership_id eq on the
+              // primary_image_url write so future RLS changes can't widen.
               await supabase
                 .from('cars')
                 .update({ primary_image_url: primaryImageUrl })
-                .eq('id', carId);
+                .eq('id', carId)
+                .eq('dealership_id', dealershipId);
               queryClient.invalidateQueries({ queryKey: queryKeys.cars });
             }
-          } catch (error) {
-            console.error('Image upload error:', error);
+          } catch {
+            // Toast surfaces the error to the user; React Query / fetch
+            // propagation already carries the structured error to Sentry.
             toast.error('Mașina a fost salvată, dar imaginile nu au fost încărcate.');
           }
         }
@@ -66,14 +74,15 @@ const CarFormPage = () => {
 
         navigate(`/masini/${carId}`);
         return carId;
-      } catch (error: any) {
+      } catch (error: unknown) {
+        const err = error as { code?: string; message?: string };
         let errorMessage = 'Nu s-a putut adăuga mașina.';
-        if (error?.code === '23505' || error?.message?.includes('duplicate key')) {
-          if (error?.message?.includes('idx_cars_unique_vin') || error?.message?.includes('vin')) {
+        if (err?.code === '23505' || err?.message?.includes('duplicate key')) {
+          if (err?.message?.includes('idx_cars_unique_vin') || err?.message?.includes('vin')) {
             errorMessage = 'Acest VIN există deja în inventar. Te rugăm să verifici.';
           } else if (
-            error?.message?.includes('idx_cars_unique_stock') ||
-            error?.message?.includes('stock_number')
+            err?.message?.includes('idx_cars_unique_stock') ||
+            err?.message?.includes('stock_number')
           ) {
             errorMessage = 'Acest număr de stoc există deja. Te rugăm să folosești un alt număr.';
           } else {

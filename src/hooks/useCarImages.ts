@@ -6,6 +6,17 @@ import type { Database } from '@/integrations/supabase/types';
 import { validateFileMagicBytes } from '@/lib/fileValidation';
 import { queryKeys } from '@/lib/queryKeys';
 
+// Strip everything that isn't [a-z0-9] from the extension. car_images bucket
+// allows image/jpeg, image/png, image/webp, image/gif → 3-4 char extensions
+// in practice. Mirror of sanitizedExtension in useCarDocuments.ts (CARS-IMG-HIGH-2).
+function sanitizedImageExtension(fileName: string): string {
+  const dot = fileName.lastIndexOf('.');
+  if (dot < 0 || dot === fileName.length - 1) return '.jpg';
+  const raw = fileName.slice(dot + 1).toLowerCase();
+  const safe = raw.replace(/[^a-z0-9]/g, '').slice(0, 12);
+  return safe ? `.${safe}` : '.jpg';
+}
+
 export type CarImage = Database['public']['Tables']['car_images']['Row'];
 export type CarImageInsert = Database['public']['Tables']['car_images']['Insert'];
 
@@ -30,22 +41,25 @@ export const useCarImages = ({ carId, dealershipId, enabled = true }: UseCarImag
   const [isUploading, setIsUploading] = useState(false);
 
   // Fetch existing images for a car
+  // CARS-IMG-HIGH-1: defense-in-depth tenant filter — RLS already gates this,
+  // but adding the explicit dealership_id eq makes future regressions loud.
   const imagesQuery = useQuery({
     queryKey: queryKeys.carImages(carId),
     queryFn: async ({ signal }) => {
-      if (!carId) return [];
+      if (!carId || !dealershipId) return [];
 
       const { data, error } = await supabase
         .from('car_images')
         .select('*')
         .eq('car_id', carId)
+        .eq('dealership_id', dealershipId)
         .abortSignal(signal)
         .order('display_order', { ascending: true });
 
       if (error) throw error;
       return data as CarImage[];
     },
-    enabled: !!carId && enabled,
+    enabled: !!carId && !!dealershipId && enabled,
   });
 
   // Add pending images (before upload)
@@ -112,14 +126,15 @@ export const useCarImages = ({ carId, dealershipId, enabled = true }: UseCarImag
         // Validate magic bytes before upload
         const isValid = await validateFileMagicBytes(pendingImg.file);
         if (!isValid) {
-          console.error('Invalid file magic bytes:', pendingImg.file.name);
           failedCount++;
           continue;
         }
 
-        // Generate unique filename
-        const fileExt = pendingImg.file.name.split('.').pop()?.toLowerCase() || 'jpg';
-        const fileName = `${dealershipId}/${targetCarId}/${crypto.randomUUID()}.${fileExt}`;
+        // CARS-IMG-HIGH-2: sanitize extension to safe lowercase chars so the
+        // path doesn't carry user-controlled special characters. Original
+        // file.name is not stored in car_images (only the storage path is).
+        const fileExt = sanitizedImageExtension(pendingImg.file.name);
+        const fileName = `${dealershipId}/${targetCarId}/${crypto.randomUUID()}${fileExt}`;
 
         // Upload to storage
         const { error: uploadError } = await supabase.storage
@@ -130,19 +145,12 @@ export const useCarImages = ({ carId, dealershipId, enabled = true }: UseCarImag
           });
 
         if (uploadError) {
-          console.error('Storage upload error:', {
-            message: uploadError.message,
-            name: uploadError.name,
-            fileName,
-            bucket: 'car_images',
-            dealershipId,
-            carId: targetCarId,
-          });
           failedCount++;
           continue;
         }
 
-        // Get public URL
+        // Get public URL (car_images bucket is intentionally public for the
+        // marketplace listings).
         const { data: urlData } = supabase.storage.from('car_images').getPublicUrl(fileName);
 
         const imageUrl = urlData.publicUrl;
@@ -157,16 +165,8 @@ export const useCarImages = ({ carId, dealershipId, enabled = true }: UseCarImag
         });
 
         if (dbError) {
-          console.error('car_images table INSERT error:', {
-            message: dbError.message,
-            code: dbError.code,
-            details: dbError.details,
-            hint: dbError.hint,
-            carId: targetCarId,
-            dealershipId,
-            imageUrl,
-          });
-          // Cleanup orphaned file from storage
+          // Best-effort orphan cleanup: the file is in the public bucket and
+          // would otherwise sit there forever if the DB insert failed.
           await supabase.storage.from('car_images').remove([fileName]);
           failedCount++;
         }
@@ -178,7 +178,6 @@ export const useCarImages = ({ carId, dealershipId, enabled = true }: UseCarImag
       }
 
       if (failedCount > 0) {
-        console.warn(`${failedCount} din ${pendingImages.length} imagini nu s-au putut încărca.`);
         toast.error(`${failedCount} din ${pendingImages.length} imagini nu s-au putut încărca.`);
       }
 
@@ -198,50 +197,51 @@ export const useCarImages = ({ carId, dealershipId, enabled = true }: UseCarImag
   };
 
   // Delete existing image
+  // CARS-IMG-HIGH-1: storage cleanup error must be surfaced (no silent
+  // orphans). CARS-IMG-LOW-1: storage path extracted defensively from URL —
+  // car_images bucket has no storage_path column today; the URL split is
+  // intentional and acceptable for a public bucket.
   const deleteImageMutation = useMutation({
     mutationFn: async (image: CarImage) => {
+      if (!dealershipId) throw new Error('No dealership');
+
       // Extract file path from URL
       const urlParts = image.image_url.split('/car_images/');
       if (urlParts.length > 1) {
         const filePath = urlParts[1];
-        await supabase.storage.from('car_images').remove([filePath]);
+        const { error: removeError } = await supabase.storage.from('car_images').remove([filePath]);
+        if (removeError) throw removeError;
       }
 
-      const { error } = await supabase.from('car_images').delete().eq('id', image.id);
+      const { data: deleted, error } = await supabase
+        .from('car_images')
+        .delete()
+        .eq('id', image.id)
+        .eq('dealership_id', dealershipId)
+        .select('id')
+        .maybeSingle();
 
       if (error) throw error;
+      if (!deleted) throw new Error('Imaginea nu a fost găsită.');
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.carImages(carId) });
     },
   });
 
-  // Set primary existing image
+  // Set primary existing image — atomic via SECURITY DEFINER RPC.
+  // CARS-IMG-CRIT-1: previous 4-step JS sequence could leave the data
+  // inconsistent (zero/multiple primaries, cars.primary_image_url stale)
+  // if any step failed mid-flight. The RPC tenant-gates and runs all four
+  // updates in one transaction.
   const setPrimaryMutation = useMutation({
     mutationFn: async (imageId: string) => {
       if (!carId) throw new Error('No car ID');
-
-      // First, unset all as primary
-      await supabase.from('car_images').update({ is_primary: false }).eq('car_id', carId);
-
-      // Then set the selected one as primary
-      const { error } = await supabase
-        .from('car_images')
-        .update({ is_primary: true })
-        .eq('id', imageId);
-
+      const { error } = await supabase.rpc('set_car_primary_image', {
+        p_car_id: carId,
+        p_image_id: imageId,
+      });
       if (error) throw error;
-
-      // Get the image URL to update car's primary_image_url
-      const { data: image } = await supabase
-        .from('car_images')
-        .select('image_url')
-        .eq('id', imageId)
-        .single();
-
-      if (image) {
-        await supabase.from('cars').update({ primary_image_url: image.image_url }).eq('id', carId);
-      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.carImages(carId) });

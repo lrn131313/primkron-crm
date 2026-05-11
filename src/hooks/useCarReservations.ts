@@ -235,6 +235,12 @@ export function useCarReservationMutations() {
       expires_at: string | null;
       notes: string | null;
     }) => {
+      if (!dealershipId) throw new Error('No dealership');
+      // CARS-RES-1: defense-in-depth tenant filter on update. We use
+      // `.filter('dealership_id', 'eq', ...)` instead of chaining a second
+      // `.eq()` because the generated PostgREST type chain for car_reservations
+      // exceeds TS instantiation depth with two `.eq()` calls (TS2589).
+      // Behavior at runtime is identical — both translate to a WHERE clause.
       const { error } = await supabase
         .from('car_reservations')
         .update({
@@ -243,7 +249,8 @@ export function useCarReservationMutations() {
           expires_at: input.expires_at,
           notes: input.notes,
         })
-        .eq('id', input.id);
+        .eq('id', input.id)
+        .filter('dealership_id', 'eq', dealershipId);
       if (error) throw error;
     },
     onSuccess: () => {

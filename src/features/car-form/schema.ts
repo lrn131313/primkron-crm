@@ -184,6 +184,7 @@ export const STATUSES = [
   { value: 'reserved', label: 'Rezervat' },
   { value: 'in_transit', label: 'Pe drum' },
   { value: 'in_compliance', label: 'Conformizare' },
+  { value: 'sold_pending', label: 'Vânzare în curs' },
   { value: 'sold', label: 'Vândut' },
 ];
 
@@ -223,13 +224,15 @@ export const COLOR_TYPES = [
 export const TABS = ['general', 'tehnic', 'detalii', 'pret', 'echipament', 'imagini'] as const;
 export type TabValue = (typeof TABS)[number];
 
-export const STEPS: { value: TabValue; label: string; sublabel: string }[] = [
-  { value: 'general', label: 'Bază', sublabel: '' },
-  { value: 'tehnic', label: 'Tehnic', sublabel: '' },
-  { value: 'detalii', label: 'Detalii', sublabel: '' },
-  { value: 'pret', label: 'Prețuri', sublabel: '' },
-  { value: 'echipament', label: 'Dotări', sublabel: '' },
-  { value: 'imagini', label: 'Imagini', sublabel: '' },
+// INV-37 / CARS-F1: STEPS hold only `value` + `label`. FormStepper renders the
+// label only; any `sublabel` field is dead data that drifts over time.
+export const STEPS: { value: TabValue; label: string }[] = [
+  { value: 'general', label: 'Bază' },
+  { value: 'tehnic', label: 'Tehnic' },
+  { value: 'detalii', label: 'Detalii' },
+  { value: 'pret', label: 'Prețuri' },
+  { value: 'echipament', label: 'Dotări' },
+  { value: 'imagini', label: 'Imagini' },
 ];
 
 // Map form fields to their respective tabs for error navigation

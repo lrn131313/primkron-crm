@@ -8,6 +8,7 @@ import { CarFormShell } from '@/components/cars/CarFormShell';
 import { Form } from '@/components/ui/form';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CarFormProvider } from '@/features/car-form/context/CarFormContext';
+import type { CarFormValues } from '@/features/car-form/schema';
 import { useAuth } from '@/hooks/useAuth';
 import { getTabWithFirstError, useCarForm } from '@/hooks/useCarForm';
 import { useCarImages } from '@/hooks/useCarImages';
@@ -32,30 +33,33 @@ const CarEditPage = () => {
   const imageHook = useCarImages({ carId: id || null, dealershipId: dealershipId ?? null });
 
   // ── Submit handler — updates car, uploads images, navigates ──
+  // CARS-EP1/2/3: typed payload, no console.error, narrow catch.
   const handleSubmit = useCallback(
-    async (data: any): Promise<string | null> => {
+    async (
+      data: Omit<CarFormValues, 'features' | 'total_cost'> & { features: string[] | null }
+    ): Promise<string | null> => {
       if (!id || !car) {
         toast.error('Mașina nu a fost găsită. Reîncarcă pagina.');
         return null;
       }
       try {
-        await updateCar({ id, ...data });
+        await updateCar({ id, ...(data as Record<string, unknown>) });
         toast.success('Mașină actualizată cu succes!');
 
         // Upload pending images
         if (imageHook.pendingImages.length > 0) {
           try {
             const primaryImageUrl = await imageHook.uploadImages(id);
-            if (primaryImageUrl) {
+            if (primaryImageUrl && dealershipId) {
               const { error: dbError } = await supabase
                 .from('cars')
                 .update({ primary_image_url: primaryImageUrl })
-                .eq('id', id);
+                .eq('id', id)
+                .eq('dealership_id', dealershipId);
               if (dbError) throw dbError;
               queryClient.invalidateQueries({ queryKey: queryKeys.cars });
             }
-          } catch (error) {
-            console.error('Image upload error:', error);
+          } catch {
             toast.error('Mașina a fost salvată, dar imaginile nu au fost încărcate.');
           }
         }
@@ -72,14 +76,15 @@ const CarEditPage = () => {
 
         navigate(`/masini/${id}`);
         return id;
-      } catch (error: any) {
+      } catch (error: unknown) {
+        const err = error as { code?: string; message?: string };
         let errorMessage = 'Nu s-a putut actualiza mașina.';
-        if (error?.code === '23505' || error?.message?.includes('duplicate key')) {
-          if (error?.message?.includes('idx_cars_unique_vin') || error?.message?.includes('vin')) {
+        if (err?.code === '23505' || err?.message?.includes('duplicate key')) {
+          if (err?.message?.includes('idx_cars_unique_vin') || err?.message?.includes('vin')) {
             errorMessage = 'Acest VIN există deja în inventar. Te rugăm să verifici.';
           } else if (
-            error?.message?.includes('idx_cars_unique_stock') ||
-            error?.message?.includes('stock_number')
+            err?.message?.includes('idx_cars_unique_stock') ||
+            err?.message?.includes('stock_number')
           ) {
             errorMessage = 'Acest număr de stoc există deja. Te rugăm să folosești un alt număr.';
           } else {

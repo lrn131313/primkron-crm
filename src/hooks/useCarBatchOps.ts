@@ -8,6 +8,7 @@ const CAR_STATUS_LABELS: Record<string, string> = {
   available: 'Disponibil',
   reserved: 'Rezervat',
   sold: 'Vândut',
+  sold_pending: 'Vânzare în curs',
   in_transit: 'Pe drum',
   in_compliance: 'Conformizare',
 };

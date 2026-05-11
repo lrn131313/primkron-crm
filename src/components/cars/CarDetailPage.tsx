@@ -19,16 +19,6 @@ import {
   type SidebarSection,
   useDetailPageTabs,
 } from '@/components/detail-pages';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import { useTestDrivesByCar } from '@/features/test-drives/hooks/useTestDrives';
 import { useCarDetailsStats } from '@/hooks/useCarDetailsStats';
 import { useCarNotes } from '@/hooks/useCarNotes';
@@ -38,6 +28,7 @@ import { useCarSale } from '@/hooks/useCarSale';
 import type { Car } from '@/hooks/useCars';
 import { useServiceOrders } from '@/hooks/useServiceOrders';
 import { useTasks } from '@/hooks/useTasks';
+import { DeleteCarDialog } from './DeleteCarDialog';
 import { CarActivityTab } from './detail/CarActivityTab';
 import { CarDetailHeader } from './detail/CarDetailHeader';
 import { CarDetailKPIs } from './detail/CarDetailKPIs';
@@ -330,30 +321,16 @@ export function CarDetailPage({
       {/* ── Dialogs ── */}
       <ShareCarDialog car={car} open={showShareDialog} onOpenChange={setShowShareDialog} />
 
-      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Sterge masina</AlertDialogTitle>
-            <AlertDialogDescription>
-              Esti sigur ca vrei sa stergi {car.make} {car.model} ({car.year})? Aceasta actiune nu
-              poate fi anulata.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Anuleaza</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={(e) => {
-                e.preventDefault();
-                setShowDeleteDialog(false);
-                onDelete(car);
-              }}
-            >
-              Sterge
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DeleteCarDialog
+        carId={showDeleteDialog ? car.id : null}
+        carLabel={`${car.make} ${car.model}${car.year ? ` (${car.year})` : ''}`}
+        onClose={() => setShowDeleteDialog(false)}
+        onConfirm={() => {
+          setShowDeleteDialog(false);
+          onDelete(car);
+        }}
+        isDeleting={!!isUpdating}
+      />
     </>
   );
 }

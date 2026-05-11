@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { BadgeCheck, Car, CircleCheck, Clock, Truck, Wrench } from 'lucide-react';
+import { BadgeCheck, Car, CircleCheck, Clock, Handshake, Truck, Wrench } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -20,7 +20,15 @@ export const CarsKpiCards = () => {
     enabled: !!dealershipId,
     queryFn: async () => {
       if (!dealershipId)
-        return { total: 0, available: 0, reserved: 0, sold: 0, inTransit: 0, inCompliance: 0 };
+        return {
+          total: 0,
+          available: 0,
+          reserved: 0,
+          soldPending: 0,
+          sold: 0,
+          inTransit: 0,
+          inCompliance: 0,
+        };
 
       const base = () =>
         supabase
@@ -29,20 +37,29 @@ export const CarsKpiCards = () => {
           .eq('dealership_id', dealershipId)
           .is('deleted_at', null);
 
-      const [totalRes, availableRes, reservedRes, soldRes, inTransitRes, inComplianceRes] =
-        await Promise.all([
-          base(),
-          base().eq('status', 'available'),
-          base().eq('status', 'reserved'),
-          base().eq('status', 'sold'),
-          base().eq('status', 'in_transit'),
-          base().eq('status', 'in_compliance'),
-        ]);
+      const [
+        totalRes,
+        availableRes,
+        reservedRes,
+        soldPendingRes,
+        soldRes,
+        inTransitRes,
+        inComplianceRes,
+      ] = await Promise.all([
+        base(),
+        base().eq('status', 'available'),
+        base().eq('status', 'reserved'),
+        base().eq('status', 'sold_pending'),
+        base().eq('status', 'sold'),
+        base().eq('status', 'in_transit'),
+        base().eq('status', 'in_compliance'),
+      ]);
 
       return {
         total: totalRes.count ?? 0,
         available: availableRes.count ?? 0,
         reserved: reservedRes.count ?? 0,
+        soldPending: soldPendingRes.count ?? 0,
         sold: soldRes.count ?? 0,
         inTransit: inTransitRes.count ?? 0,
         inCompliance: inComplianceRes.count ?? 0,
@@ -50,10 +67,11 @@ export const CarsKpiCards = () => {
     },
   });
 
-  const { total, available, reserved, sold, inTransit, inCompliance } = counts ?? {
+  const { total, available, reserved, soldPending, sold, inTransit, inCompliance } = counts ?? {
     total: 0,
     available: 0,
     reserved: 0,
+    soldPending: 0,
     sold: 0,
     inTransit: 0,
     inCompliance: 0,
@@ -82,6 +100,13 @@ export const CarsKpiCards = () => {
       bg: 'bg-amber-100 dark:bg-amber-950',
     },
     {
+      label: 'Vânzare în curs',
+      value: soldPending,
+      icon: Handshake,
+      color: 'text-amber-700 dark:text-amber-300',
+      bg: 'bg-amber-100 dark:bg-amber-950',
+    },
+    {
       label: 'Vândute',
       value: sold,
       icon: BadgeCheck,
@@ -105,7 +130,7 @@ export const CarsKpiCards = () => {
   ];
 
   return (
-    <div className="grid gap-3 grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
+    <div className="grid gap-3 grid-cols-2 md:grid-cols-4 lg:grid-cols-7">
       {cards.map((card) => (
         <Card key={card.label}>
           <CardContent className="pt-4 pb-4 px-4">

@@ -5,12 +5,20 @@ import { z } from 'zod';
 // Constants extracted from source modules for testing
 // =============================================================================
 
-const CAR_STATUS_VALUES = ['available', 'reserved', 'sold', 'in_transit', 'in_compliance'] as const;
+const CAR_STATUS_VALUES = [
+  'available',
+  'reserved',
+  'sold',
+  'sold_pending',
+  'in_transit',
+  'in_compliance',
+] as const;
 
 const CAR_STATUS_LABELS: Record<string, string> = {
   available: 'Disponibil',
   reserved: 'Rezervat',
   sold: 'Vândut',
+  sold_pending: 'Vânzare în curs',
   in_transit: 'Pe drum',
   in_compliance: 'Conformizare',
 };
@@ -50,20 +58,17 @@ const normalize = (s: string) =>
 // =============================================================================
 
 describe('Car status values', () => {
-  it('supports exactly 5 status values', () => {
-    expect(CAR_STATUS_VALUES).toHaveLength(5);
+  it('supports exactly 6 status values', () => {
+    expect(CAR_STATUS_VALUES).toHaveLength(6);
   });
 
-  it('includes available, reserved, sold, in_transit, in_compliance', () => {
+  it('includes available, reserved, sold, sold_pending, in_transit, in_compliance', () => {
     expect(CAR_STATUS_VALUES).toContain('available');
     expect(CAR_STATUS_VALUES).toContain('reserved');
     expect(CAR_STATUS_VALUES).toContain('sold');
+    expect(CAR_STATUS_VALUES).toContain('sold_pending');
     expect(CAR_STATUS_VALUES).toContain('in_transit');
     expect(CAR_STATUS_VALUES).toContain('in_compliance');
-  });
-
-  it('does NOT include sold_pending (removed from codebase)', () => {
-    expect(CAR_STATUS_VALUES).not.toContain('sold_pending');
   });
 
   it('every status has a Romanian label', () => {
@@ -78,6 +83,7 @@ describe('Car status values', () => {
     expect(CAR_STATUS_LABELS.available).toBe('Disponibil');
     expect(CAR_STATUS_LABELS.reserved).toBe('Rezervat');
     expect(CAR_STATUS_LABELS.sold).toBe('Vândut');
+    expect(CAR_STATUS_LABELS.sold_pending).toBe('Vânzare în curs');
     expect(CAR_STATUS_LABELS.in_transit).toBe('Pe drum');
     expect(CAR_STATUS_LABELS.in_compliance).toBe('Conformizare');
   });
@@ -437,6 +443,11 @@ describe('Car status badge config', () => {
       label: 'Conformizare',
       className:
         'rounded-md bg-sky-100 text-sky-700 border-sky-200 dark:bg-sky-950 dark:text-sky-300 dark:border-sky-800',
+    },
+    sold_pending: {
+      label: 'Vânzare în curs',
+      className:
+        'rounded-md bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800',
     },
   };
 

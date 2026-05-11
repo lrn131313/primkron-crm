@@ -39,6 +39,7 @@ const CAR_STATUS_LABELS: Record<string, string> = {
   available: 'Disponibil',
   reserved: 'Rezervat',
   sold: 'Vândut',
+  sold_pending: 'Vânzare în curs',
   in_transit: 'Pe drum',
   in_compliance: 'Conformizare',
 };
@@ -72,7 +73,9 @@ export const useCarMutations = () => {
         .single();
 
       if (error) {
-        console.error('Supabase error:', error);
+        // CARS-Q1: no console.error — the toast in onError surfaces the
+        // message to the user, and the structured error already propagates
+        // through React Query for any Sentry transport.
         throw {
           code: error.code,
           message: error.message,
@@ -118,9 +121,13 @@ export const useCarMutations = () => {
           };
         }
       );
-      // Broaden invalidation to the full cars prefix so search
-      // (`['cars', 'search', ...]`) and by-id caches are refreshed too.
-      queryClient.invalidateQueries({ queryKey: queryKeys.cars });
+      // CARS-MQ1: narrow invalidate. The flat + paginated caches were just
+      // patched in-place by setQueriesData above; broadening to the whole
+      // queryKeys.cars prefix would refetch and overwrite that patch
+      // (wasted bandwidth + occasional flicker). Search/by-id caches are
+      // the ones the optimistic splice doesn't cover.
+      queryClient.invalidateQueries({ queryKey: [...queryKeys.cars, 'search'] });
+      queryClient.invalidateQueries({ queryKey: ['car'] });
       if (profile) {
         await logActivity({
           actionType: 'car_created',
@@ -143,11 +150,31 @@ export const useCarMutations = () => {
     }: CarUpdate & { id: string; updated_at?: string | null }) => {
       if (!dealershipId) throw new Error('Dealership invalid');
 
+      // CARS-M1 (defense L1): cars cannot be transferred between dealerships,
+      // resurrected from soft-delete, or have their lineage (id/added_by/
+      // created_at) rewritten. Loud-fail at the call site instead of letting
+      // a malformed payload reach the DB (where the trigger from migration
+      // 20260511120000 + RLS WITH CHECK would block it anyway, but with
+      // opaque error messages).
+      for (const field of [
+        'dealership_id',
+        'id',
+        'added_by',
+        'created_at',
+        'deleted_at',
+      ] as const) {
+        if (field in updates) {
+          throw new Error(`Câmp imutabil pe cars: "${field}"`);
+        }
+      }
+
       // Fetch previous status for reservation change detection + updated_at for optimistic locking
       const { data: prevCar } = await supabase
         .from('cars')
         .select('status, make, model, sold_to, updated_at')
         .eq('id', id)
+        .eq('dealership_id', dealershipId)
+        .is('deleted_at', null)
         .single();
 
       // Strip total_cost (GENERATED column) and updated_at (used for locking,
@@ -158,19 +185,20 @@ export const useCarMutations = () => {
         ...safeUpdates
       } = updates as Record<string, unknown>;
 
-      // Use caller-provided updated_at (from when data was loaded) or fall
-      // back to freshly fetched value. Warning: falling back to fresh value
-      // weakens optimistic locking (conflict never detected).
-      if (!passedUpdatedAt) {
-        console.warn('updateCar called without updated_at — optimistic locking weakened');
-      }
-      const lockUpdatedAt = (passedUpdatedAt as string | null) || prevCar?.updated_at;
+      // CARS-M4: optimistic lock requires caller-provided updated_at.
+      // Falling back to a freshly-fetched value would mean the lock matches
+      // the row state we just read — defeating the purpose. If the caller
+      // didn't load updated_at, the update goes through without a lock and
+      // last-write-wins, which is the honest behavior (no false sense of
+      // protection).
+      const lockUpdatedAt = passedUpdatedAt as string | null | undefined;
 
       let query = supabase
         .from('cars')
         .update(safeUpdates)
         .eq('id', id)
-        .eq('dealership_id', dealershipId);
+        .eq('dealership_id', dealershipId)
+        .is('deleted_at', null); // CARS-M2: never mutate soft-deleted rows
 
       // Optimistic locking: only update if row hasn't changed since loaded.
       // onMutate applies an optimistic patch; if this lock rejects the write,
@@ -272,8 +300,13 @@ export const useCarMutations = () => {
         }
       );
 
-      queryClient.invalidateQueries({ queryKey: queryKeys.cars });
+      // CARS-MQ1: narrow invalidate after the optimistic write-through above.
+      // Search/by-id are the only car caches not already patched.
+      queryClient.invalidateQueries({ queryKey: [...queryKeys.cars, 'search'] });
       queryClient.invalidateQueries({ queryKey: ['car'] });
+      // Cross-entity caches may show derived data about this car (e.g., the
+      // status on a pipeline card). Invalidate those broadly since we have
+      // no optimistic patch for them.
       queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
       queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
       queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
@@ -407,14 +440,60 @@ export const useCarMutations = () => {
     mutationFn: async (carId: string) => {
       if (!dealershipId) throw new Error('Dealership invalid');
 
-      const { error } = await supabase
-        .from('cars')
-        .update({ deleted_at: new Date().toISOString() })
-        .eq('id', carId)
-        .eq('dealership_id', dealershipId);
+      // Storage cleanup MUST happen client-side via the Storage API: Supabase
+      // ships a `protect_objects_delete` BEFORE DELETE trigger on storage.objects
+      // that rejects any SQL-side delete with 42501. So we list + remove the
+      // car's files here, then call the RPC for the DB cascade.
+      //
+      // Both buckets use flat layouts (no subdirectories) under a per-car prefix:
+      //   car_images:     ${dealershipId}/${carId}/<uuid>.<ext>
+      //   customer-files: ${dealershipId}/cars/${carId}/<uuid>.<ext>
+      // A single .list() returns all files; we tolerate empty/missing folders
+      // and surface only fatal errors to the user (toast). If storage cleanup
+      // fails before the DB delete, we abort so we don't leave orphan rows
+      // pointing at files the user still owns.
+      const imagePrefix = `${dealershipId}/${carId}`;
+      const docPrefix = `${dealershipId}/cars/${carId}`;
 
+      const { data: imageFiles, error: imageListError } = await supabase.storage
+        .from('car_images')
+        .list(imagePrefix, { limit: 1000 });
+      if (imageListError) throw imageListError;
+      if (imageFiles && imageFiles.length > 0) {
+        const paths = imageFiles.map((f) => `${imagePrefix}/${f.name}`);
+        const { error: imageRemoveError } = await supabase.storage.from('car_images').remove(paths);
+        if (imageRemoveError) throw imageRemoveError;
+      }
+
+      const { data: docFiles, error: docListError } = await supabase.storage
+        .from('customer-files')
+        .list(docPrefix, { limit: 1000 });
+      if (docListError) throw docListError;
+      if (docFiles && docFiles.length > 0) {
+        const paths = docFiles.map((f) => `${docPrefix}/${f.name}`);
+        const { error: docRemoveError } = await supabase.storage
+          .from('customer-files')
+          .remove(paths);
+        if (docRemoveError) throw docRemoveError;
+      }
+
+      // Hard-delete via SECURITY DEFINER RPC. The RPC tenant-gates (INV-54),
+      // RESTRICT-blocks if active sales or service orders exist (matching
+      // the FK constraint), cascades dependent rows, and writes the final
+      // activity_log breadcrumb. Returns a JSONB payload with cascade row
+      // counts — useful for the success toast.
+      const { data, error } = await supabase.rpc('delete_car_cascade', {
+        p_car_id: carId,
+      });
       if (error) throw error;
-      return carId;
+      return {
+        carId,
+        counts: data as Record<string, number>,
+        storageDeleted: {
+          images: imageFiles?.length ?? 0,
+          docs: docFiles?.length ?? 0,
+        },
+      };
     },
     onMutate: async (carId): Promise<MutationContext> => {
       if (!dealershipId) {
@@ -467,9 +546,12 @@ export const useCarMutations = () => {
 
       return { prevRows, prevPages };
     },
-    onSuccess: (carId) => {
-      // Drop the soft-deleted row from both cache shapes so list views
-      // update instantly. Invalidation follows to refresh filtered views.
+    onSuccess: ({ carId }) => {
+      // Drop the deleted row from both cache shapes so list views update
+      // instantly. The optimistic patch in onMutate already did this; this
+      // is a defensive no-op + serves the rare case where onMutate didn't
+      // run (e.g. dealershipId was missing). Invalidation follows to
+      // refresh related views.
       queryClient.setQueriesData<Car[]>({ queryKey: [...queryKeys.cars, dealershipId] }, (old) => {
         if (!Array.isArray(old)) return old;
         return old.filter((c) => c.id !== carId);

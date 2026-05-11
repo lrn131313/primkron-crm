@@ -65,6 +65,7 @@ const STATUS_OPTIONS = [
   { value: 'reserved', label: 'Rezervat' },
   { value: 'in_compliance', label: 'Conformizare' },
   { value: 'in_transit', label: 'Pe drum' },
+  { value: 'sold_pending', label: 'Vânzare în curs' },
   { value: 'sold', label: 'Vândut' },
 ];
 

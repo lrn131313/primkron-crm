@@ -60,7 +60,9 @@ export function useCarNotes(carId: string | null) {
       const previous = queryClient.getQueryData<CarNote[]>(queryKeys.carNotes(carId));
       queryClient.setQueryData<CarNote[]>(queryKeys.carNotes(carId), (old = []) => [
         {
-          id: `optimistic-${Date.now()}`,
+          // CARS-N3: crypto.randomUUID instead of Date.now() — eliminates the
+          // (theoretical) same-millisecond collision risk on the optimistic ID.
+          id: `optimistic-${crypto.randomUUID()}`,
           car_id: carId!,
           content,
           created_by: profile?.id || '',
@@ -97,10 +99,15 @@ export function useCarNotes(carId: string | null) {
 
   const updateNote = useMutation({
     mutationFn: async ({ noteId, content }: { noteId: string; content: string }) => {
+      if (!profile?.dealership_id) throw new Error('No dealership');
+      // CARS-N1: defense-in-depth tenant filter — RLS already gates by
+      // created_by, but adding dealership_id makes intent explicit and
+      // protects future refactors.
       const { data, error } = await supabase
         .from('car_notes')
         .update({ content })
         .eq('id', noteId)
+        .eq('dealership_id', profile.dealership_id)
         .select('id')
         .maybeSingle();
       if (error) throw error;
@@ -136,10 +143,13 @@ export function useCarNotes(carId: string | null) {
 
   const deleteNote = useMutation({
     mutationFn: async (noteId: string) => {
+      if (!profile?.dealership_id) throw new Error('No dealership');
+      // CARS-N2: defense-in-depth tenant filter.
       const { data, error } = await supabase
         .from('car_notes')
         .delete()
         .eq('id', noteId)
+        .eq('dealership_id', profile.dealership_id)
         .select('id')
         .maybeSingle();
       if (error) throw error;

@@ -1,7 +1,13 @@
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
-type CarStatus = 'available' | 'reserved' | 'sold' | 'in_transit' | 'in_compliance';
+type CarStatus =
+  | 'available'
+  | 'reserved'
+  | 'sold'
+  | 'sold_pending'
+  | 'in_transit'
+  | 'in_compliance';
 
 interface CarStatusBadgeProps {
   status: CarStatus | string | null;
@@ -18,6 +24,11 @@ const statusConfig: Record<CarStatus, { label: string; className: string }> = {
     label: 'Rezervat',
     className:
       'rounded-md bg-yellow-100 text-yellow-700 border-yellow-200 dark:bg-yellow-950 dark:text-yellow-300 dark:border-yellow-800',
+  },
+  sold_pending: {
+    label: 'Vânzare în curs',
+    className:
+      'rounded-md bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800',
   },
   sold: {
     label: 'Vândut',

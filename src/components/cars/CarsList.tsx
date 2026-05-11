@@ -388,7 +388,7 @@ export const CarsList = ({
                     >
                       <SelectTrigger
                         className={cn(
-                          'h-7 w-[140px] text-xs md:text-xs font-medium px-2.5 py-1',
+                          'h-7 w-auto min-w-[170px] text-xs md:text-xs font-medium px-2.5 py-1 [&>span]:line-clamp-none',
                           statusTriggerClass(car.status)
                         )}
                       >

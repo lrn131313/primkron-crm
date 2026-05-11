@@ -13,18 +13,10 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { CarDetailPage } from '@/components/cars/CarDetailPage';
 import { CarReserveDialog } from '@/components/cars/CarReserveDialog';
+import { CarSoldPendingTransitionDialog } from '@/components/cars/CarSoldPendingTransitionDialog';
 import { IncidentServiceOrderDialog } from '@/components/cars/IncidentServiceOrderDialog';
 import { SoldCascadeDialog } from '@/components/cars/SoldCascadeDialog';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import { SoldPendingBlockDialog } from '@/components/cars/SoldPendingBlockDialog';
 import { ErrorCard } from '@/components/ui/error-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TestDriveAddDialog } from '@/features/test-drives/components/TestDriveAddDialog';
@@ -49,7 +41,7 @@ const CarDetailsPage = () => {
 
   const queryClient = useQueryClient();
   const { car, isLoading } = useCarById(id);
-  const { updateCar, deleteCar, isUpdating, isDeleting } = useCarMutations();
+  const { updateCar, deleteCar, isUpdating } = useCarMutations();
   const { updateReservation, reserveCarRpc, unreserveCarRpc } = useCarReservationMutations();
 
   // Reserve dialog
@@ -62,9 +54,6 @@ const CarDetailsPage = () => {
   // Test drive dialog
   const [isAddTestDriveOpen, setIsAddTestDriveOpen] = useState(false);
 
-  // Delete confirmation
-  const [carToDelete, setCarToDelete] = useState<Car | null>(null);
-
   // Incident service order dialog state
   const [incidentDialogOpen, setIncidentDialogOpen] = useState(false);
   const [pendingStatusChange, setPendingStatusChange] = useState<{
@@ -76,6 +65,18 @@ const CarDetailsPage = () => {
   // Sold cascade dialog state
   const [soldDialogOpen, setSoldDialogOpen] = useState(false);
   const [soldContractCount, setSoldContractCount] = useState(0);
+
+  // Sold-pending block dialog state (sold_pending → sold guard — server
+  // trigger `cars_block_direct_sold_transition` is authoritative).
+  const [soldPendingBlockOpen, setSoldPendingBlockOpen] = useState(false);
+  const [soldPendingBuyerName, setSoldPendingBuyerName] = useState<string | null>(null);
+  const [soldPendingSaleId, setSoldPendingSaleId] = useState<string | null>(null);
+
+  // sold_pending → other-status (not sold) warning
+  const [soldPendingMoveOpen, setSoldPendingMoveOpen] = useState(false);
+  const [soldPendingMoveStatus, setSoldPendingMoveStatus] = useState<string | null>(null);
+  const [soldPendingMoveBuyerName, setSoldPendingMoveBuyerName] = useState<string | null>(null);
+  const [soldPendingMoveSaleId, setSoldPendingMoveSaleId] = useState<string | null>(null);
 
   const applyStatusChange = async (carId: string, status: string) => {
     if (car?.status === 'reserved' && status !== 'reserved') {
@@ -94,6 +95,65 @@ const CarDetailsPage = () => {
     if (status === 'reserved' && car) {
       setCarToReserve(car);
       setIsReserveDialogOpen(true);
+      return;
+    }
+
+    // Block sold_pending → sold (handled by the sales FSM, not the inventory
+    // dropdown). Server trigger `cars_block_direct_sold_transition` is the
+    // safety net behind this UI gate.
+    if (car?.status === 'sold_pending' && status === 'sold') {
+      try {
+        const { data: sale } = await supabase
+          .from('sales')
+          .select(
+            'id, customer:customers!customer_id(first_name, last_name, company_name, customer_type)'
+          )
+          .eq('car_id', carId)
+          .is('deleted_at', null)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        const cust = sale?.customer;
+        const name =
+          cust?.customer_type === 'business'
+            ? cust.company_name
+            : [cust?.first_name, cust?.last_name].filter(Boolean).join(' ') || null;
+        setSoldPendingBuyerName(name);
+        setSoldPendingSaleId(sale?.id ?? null);
+      } catch {
+        setSoldPendingBuyerName(null);
+        setSoldPendingSaleId(null);
+      }
+      setSoldPendingBlockOpen(true);
+      return;
+    }
+
+    // sold_pending → anything else (not sold): warn about the desync.
+    if (car?.status === 'sold_pending' && status !== 'sold' && status !== 'sold_pending') {
+      try {
+        const { data: sale } = await supabase
+          .from('sales')
+          .select(
+            'id, customer:customers!customer_id(first_name, last_name, company_name, customer_type)'
+          )
+          .eq('car_id', carId)
+          .is('deleted_at', null)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        const cust = sale?.customer;
+        const name =
+          cust?.customer_type === 'business'
+            ? cust.company_name
+            : [cust?.first_name, cust?.last_name].filter(Boolean).join(' ') || null;
+        setSoldPendingMoveBuyerName(name);
+        setSoldPendingMoveSaleId(sale?.id ?? null);
+      } catch {
+        setSoldPendingMoveBuyerName(null);
+        setSoldPendingMoveSaleId(null);
+      }
+      setSoldPendingMoveStatus(status);
+      setSoldPendingMoveOpen(true);
       return;
     }
 
@@ -132,6 +192,7 @@ const CarDetailsPage = () => {
         reserved: 'Rezervat',
         in_transit: 'Pe drum',
         in_compliance: 'Conformizare',
+        sold_pending: 'Vânzare în curs',
         sold: 'Vândut',
       };
       toast.success('Status actualizat', { description: LABELS[status] || status });
@@ -225,14 +286,17 @@ const CarDetailsPage = () => {
     navigate(`/documente/nou?${params.toString()}`);
   };
 
-  const handleDelete = async () => {
-    if (!carToDelete) return;
+  // Confirmation lives inside CarDetailPage's <DeleteCarDialog>. By the
+  // time `onDelete(car)` fires, the user has already seen the cascade
+  // preview + clicked "Șterge definitiv". We just execute the delete.
+  const handleDelete = async (carToDelete: Car) => {
     try {
       await deleteCar(carToDelete.id);
       toast.success('Mașină ștearsă cu succes!');
       navigate('/masini');
-    } catch (_err) {
-      toast.error('Eroare la ștergerea mașinii');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Eroare la ștergerea mașinii';
+      toast.error(message);
     }
   };
 
@@ -256,7 +320,7 @@ const CarDetailsPage = () => {
         car={car}
         onBack={() => navigate('/masini')}
         onEdit={() => navigate(`/masini/${car.id}/editare`)}
-        onDelete={(c) => setCarToDelete(c)}
+        onDelete={handleDelete}
         onStatusChange={handleStatusChange}
         onUpdateCar={async (data) => {
           const { id, ...rest } = data as { id: string; [k: string]: unknown };
@@ -307,30 +371,6 @@ const CarDetailsPage = () => {
         carId={car.id}
       />
 
-      <AlertDialog open={!!carToDelete} onOpenChange={(open) => !open && setCarToDelete(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Șterge mașina</AlertDialogTitle>
-            <AlertDialogDescription>
-              Ești sigur că vrei să ștergi {carToDelete?.make} {carToDelete?.model} (
-              {carToDelete?.year})? Această acțiune nu poate fi anulată.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Anulează</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={(e) => {
-                e.preventDefault();
-                handleDelete();
-              }}
-            >
-              Șterge
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
       <SoldCascadeDialog
         open={soldDialogOpen}
         onOpenChange={setSoldDialogOpen}
@@ -343,6 +383,79 @@ const CarDetailsPage = () => {
         open={incidentDialogOpen}
         onConfirm={handleIncidentDialogConfirm}
         onCancel={handleIncidentDialogCancel}
+      />
+
+      <CarSoldPendingTransitionDialog
+        open={soldPendingMoveOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            setSoldPendingMoveOpen(false);
+            setSoldPendingMoveStatus(null);
+            setSoldPendingMoveBuyerName(null);
+            setSoldPendingMoveSaleId(null);
+          }
+        }}
+        carLabel={car ? `${car.make} ${car.model}${car.year ? ` (${car.year})` : ''}` : undefined}
+        customerName={soldPendingMoveBuyerName}
+        newStatusLabel={
+          (
+            {
+              available: 'Disponibil',
+              reserved: 'Rezervat',
+              in_transit: 'Pe drum',
+              in_compliance: 'Conformizare',
+            } as Record<string, string>
+          )[soldPendingMoveStatus || ''] ||
+          soldPendingMoveStatus ||
+          undefined
+        }
+        onConfirmStatusOnly={async () => {
+          const carId = car?.id;
+          const newStatus = soldPendingMoveStatus;
+          setSoldPendingMoveOpen(false);
+          setSoldPendingMoveStatus(null);
+          setSoldPendingMoveBuyerName(null);
+          setSoldPendingMoveSaleId(null);
+          if (carId && newStatus) {
+            try {
+              await applyStatusChange(carId, newStatus);
+            } catch {
+              toast.error('Eroare la actualizarea statusului');
+            }
+          }
+        }}
+        onGoToSale={() => {
+          const saleId = soldPendingMoveSaleId;
+          const carId = car?.id;
+          setSoldPendingMoveOpen(false);
+          setSoldPendingMoveStatus(null);
+          setSoldPendingMoveBuyerName(null);
+          setSoldPendingMoveSaleId(null);
+          if (saleId) navigate(`/vanzari/${saleId}`);
+          else if (carId) navigate(`/masini/${carId}#vanzari`);
+        }}
+      />
+
+      <SoldPendingBlockDialog
+        open={soldPendingBlockOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            setSoldPendingBlockOpen(false);
+            setSoldPendingBuyerName(null);
+            setSoldPendingSaleId(null);
+          }
+        }}
+        carLabel={car ? `${car.make} ${car.model}${car.year ? ` (${car.year})` : ''}` : undefined}
+        customerName={soldPendingBuyerName}
+        onGoToSale={() => {
+          const saleId = soldPendingSaleId;
+          setSoldPendingBlockOpen(false);
+          setSoldPendingBuyerName(null);
+          setSoldPendingSaleId(null);
+          // Take user straight to the sale where Livrat can be flipped.
+          if (saleId) navigate(`/vanzari/${saleId}`);
+          else if (car) navigate(`/masini/${car.id}#vanzari`);
+        }}
       />
     </>
   );

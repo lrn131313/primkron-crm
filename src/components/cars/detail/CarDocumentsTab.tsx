@@ -19,7 +19,11 @@ import { FieldGrid } from '@/components/customers/FieldGrid';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { type CarDocument, useCarDocuments } from '@/hooks/useCarDocuments';
+import {
+  type CarDocument,
+  useCarDocumentSignedUrl,
+  useCarDocuments,
+} from '@/hooks/useCarDocuments';
 import type { Car } from '@/hooks/useCars';
 import { type Contract, type ContractStatus, useContracts } from '@/hooks/useContracts';
 import { cn, safeFormatDate } from '@/lib/utils';
@@ -302,18 +306,23 @@ function UploadedDocumentEntry({
   onDelete: (id: string) => void;
 }) {
   const isImage = isImageFile(doc.file_type, doc.file_name);
+  const { data: signedUrl } = useCarDocumentSignedUrl(doc);
+
+  const openInNewTab = () => {
+    if (signedUrl) window.open(signedUrl, '_blank', 'noopener,noreferrer');
+  };
 
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: file entry click
     <div
       className="bg-muted/30 rounded-md border border-border/60 p-3 hover:border-border hover:shadow-sm transition-all group cursor-pointer"
-      onClick={() => window.open(doc.file_url, '_blank', 'noopener,noreferrer')}
+      onClick={openInNewTab}
     >
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1 flex items-center gap-3">
-          {isImage ? (
+          {isImage && signedUrl ? (
             <img
-              src={doc.file_url}
+              src={signedUrl}
               alt={doc.file_name}
               className="h-10 w-10 rounded-md object-cover shrink-0 border border-border/50"
             />
@@ -337,9 +346,10 @@ function UploadedDocumentEntry({
             size="icon"
             className="h-7 w-7"
             title="Descarcă"
+            disabled={!signedUrl}
             onClick={(e) => {
               e.stopPropagation();
-              window.open(doc.file_url, '_blank', 'noopener,noreferrer');
+              openInNewTab();
             }}
           >
             <Download className="h-4 w-4" />

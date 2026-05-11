@@ -53,6 +53,47 @@ export async function revertSoldCascade(carId: string, dealershipId: string) {
   return data;
 }
 
+// ── Delete impact preview (powers DeleteCarDialog) ─────────────────────────
+export interface CarDeleteImpact {
+  // CASCADE — deleted with the car
+  documents: number;
+  notes: number;
+  images: number;
+  reservations: number;
+  past_reservations: number;
+  price_history: number;
+  shares: number;
+  // SET NULL — kept, link removed
+  contracts_unlinked: number;
+  tasks_unlinked: number;
+  test_drives_unlinked: number;
+  pipeline_unlinked: number;
+  trade_in_unlinked: number;
+  incidents_unlinked: number;
+  activity_entries: number;
+  // RESTRICT — block deletion
+  blocking_sales: number;
+  blocking_service_orders: number;
+  can_delete: boolean;
+}
+
+export function useCarDeleteImpact(carId: string | null) {
+  return useQuery({
+    queryKey: ['car-delete-impact', carId],
+    enabled: !!carId,
+    staleTime: 0,
+    gcTime: 0,
+    queryFn: async (): Promise<CarDeleteImpact> => {
+      if (!carId) throw new Error('carId required');
+      const { data, error } = await supabase.rpc('get_car_delete_impact', {
+        p_car_id: carId,
+      });
+      if (error) throw error;
+      return data as unknown as CarDeleteImpact;
+    },
+  });
+}
+
 export type CarRow = Database['public']['Tables']['cars']['Row'];
 export type Car = CarRow & {
   reserved_customer?: {

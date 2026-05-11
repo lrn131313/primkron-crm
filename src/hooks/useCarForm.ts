@@ -40,7 +40,14 @@ export {
 
 interface UseCarFormParams {
   car: Car | null;
-  onSubmit: (data: any) => Promise<string | null>;
+  // CARS-F2: explicit submit payload type — used to be `any`, which silently
+  // hid a lot of dynamic field manipulation in `handleFormSubmit` (date
+  // nullification, feature merging, total_cost stripping). The shape is a
+  // post-normalization CarFormValues with `features` swapped from a free-text
+  // textarea to the merged `string[]` the DB expects.
+  onSubmit: (
+    data: Omit<CarFormValues, 'features' | 'total_cost'> & { features: string[] | null }
+  ) => Promise<string | null>;
   onClose: () => void;
   defaultTab?: string;
   isEditMode?: boolean;
