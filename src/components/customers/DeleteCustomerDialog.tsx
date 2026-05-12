@@ -44,12 +44,9 @@ export function DeleteCustomerDialog({
         { label: 'documente', count: impact.documents },
         { label: 'note', count: impact.notes },
         { label: 'log-uri comunicare', count: impact.communication_logs },
-        { label: 'rezervări', count: impact.reservations },
+        { label: 'rezervări trecute', count: impact.reservations_past },
+        { label: 'sarcini', count: impact.tasks },
       ].filter((it) => it.count > 0)
-    : [];
-
-  const unlinkItems: Array<{ label: string; count: number }> = impact
-    ? [{ label: 'intrări activitate', count: impact.activity_entries }].filter((it) => it.count > 0)
     : [];
 
   return (
@@ -97,22 +94,6 @@ export function DeleteCustomerDialog({
                     <p className="text-sm text-muted-foreground">
                       Clientul nu are date asociate (documente, note, log-uri etc.).
                     </p>
-                  )}
-
-                  {unlinkItems.length > 0 && (
-                    <div className="space-y-1.5 rounded-md border border-amber-200 bg-amber-50 p-3 text-left dark:border-amber-700 dark:bg-amber-950/50">
-                      <p className="text-sm font-medium text-amber-900 dark:text-amber-200">
-                        Rămân în evidență, fără legătură la client:
-                      </p>
-                      <ul className="space-y-0.5 text-sm text-amber-900 dark:text-amber-300">
-                        {unlinkItems.map((it) => (
-                          <li key={it.label} className="flex items-baseline gap-2">
-                            <span className="tabular-nums w-6 text-right">{it.count}</span>
-                            <span>{it.label}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
                   )}
                 </>
               )}

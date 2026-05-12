@@ -17,8 +17,8 @@ export interface CustomerDeleteImpact {
   documents: number;
   notes: number;
   communication_logs: number;
-  reservations: number;
-  activity_entries: number;
+  reservations_past: number;
+  tasks: number;
 }
 
 export function useCustomerDeleteImpact(customerId: string | null) {
