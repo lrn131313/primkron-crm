@@ -1,3 +1,4 @@
+import { DeleteBlockersList } from '@/components/shared/DeleteBlockersList';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -8,7 +9,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { useCarDeleteImpact } from '@/hooks/useCars';
+import { useCarDeleteBlockers, useCarDeleteImpact } from '@/hooks/useCars';
 
 interface DeleteCarDialogProps {
   /** When non-null, dialog is open and impact for this car is fetched. */
@@ -20,13 +21,11 @@ interface DeleteCarDialogProps {
   isDeleting: boolean;
 }
 
-/** Confirmation dialog for hard-deleting a car. Fetches `get_car_delete_impact`
- *  RPC and renders three sections:
- *    - "Vor fi șterse" (red) — CASCADE rows (docs, notes, imgs, etc.)
- *    - "Rămân fără legătură" (amber) — SET NULL rows (contracts, sales trade-in, etc.)
- *    - "Blocaj" (red error) — RESTRICT FKs (active sales, service) disables confirm.
- *  Used by CarDetailPage + CarActionsDropdown row action.
- */
+/** Confirmation dialog for hard-deleting a car. Fetches the block-rules
+ *  preview (`get_car_delete_blockers`); if any first-class dependents
+ *  (sales / contracts / test drives / service orders) exist, the dialog
+ *  refuses with a clickable list (target=_blank). Otherwise renders the
+ *  cascade-counts preview from `get_car_delete_impact`. */
 export function DeleteCarDialog({
   carId,
   carLabel,
@@ -34,7 +33,11 @@ export function DeleteCarDialog({
   onConfirm,
   isDeleting,
 }: DeleteCarDialogProps) {
-  const { data: impact, isLoading } = useCarDeleteImpact(carId);
+  const { data: blockers, isLoading: isLoadingBlockers } = useCarDeleteBlockers(carId);
+  const { data: impact, isLoading: isLoadingImpact } = useCarDeleteImpact(carId);
+
+  const blocked = !!blockers && blockers.length > 0;
+  const isLoading = isLoadingBlockers || isLoadingImpact;
 
   const cascadeItems: Array<{ label: string; count: number }> = impact
     ? [
@@ -63,10 +66,6 @@ export function DeleteCarDialog({
       ].filter((it) => it.count > 0)
     : [];
 
-  const blocked = !!impact && !impact.can_delete;
-  const blockingSales = impact?.blocking_sales ?? 0;
-  const blockingService = impact?.blocking_service_orders ?? 0;
-
   return (
     <AlertDialog
       open={!!carId}
@@ -87,29 +86,11 @@ export function DeleteCarDialog({
               {isLoading ? (
                 <p className="text-sm text-muted-foreground">Se calculează impactul…</p>
               ) : blocked ? (
-                <div className="space-y-1.5 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-left">
-                  <p className="text-sm font-semibold text-foreground">
-                    Nu poți șterge mașina acum:
-                  </p>
-                  <ul className="space-y-0.5 text-sm">
-                    {blockingSales > 0 && (
-                      <li>
-                        <strong>{blockingSales}</strong>{' '}
-                        {blockingSales === 1 ? 'vânzare asociată' : 'vânzări asociate'} — anulează
-                        vânzarea întâi.
-                      </li>
-                    )}
-                    {blockingService > 0 && (
-                      <li>
-                        <strong>{blockingService}</strong>{' '}
-                        {blockingService === 1
-                          ? 'comandă service activă'
-                          : 'comenzi service active'}{' '}
-                        — finalizează-le întâi.
-                      </li>
-                    )}
-                  </ul>
-                </div>
+                <DeleteBlockersList
+                  blockers={blockers}
+                  heading="Nu poți șterge această mașină. Există:"
+                  footer="Șterge mai întâi aceste înregistrări."
+                />
               ) : (
                 <>
                   {cascadeItems.length > 0 ? (

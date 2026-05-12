@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { CustomersFilters } from '@/components/customers/CustomersFilters';
 import { CustomersKpiCards } from '@/components/customers/CustomersKpiCards';
 import { CustomersList } from '@/components/customers/CustomersList';
+import { DeleteCustomerDialog } from '@/components/customers/DeleteCustomerDialog';
 import { ReserveCarDialog } from '@/components/customers/ReserveCarDialog';
 import {
   AlertDialog,
@@ -263,36 +264,23 @@ const CustomersIndex = () => {
         onBatchExport={handleExport}
       />
 
-      {/* Delete Confirmation */}
-      <AlertDialog open={!!customerToDelete} onOpenChange={() => setCustomerToDelete(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Confirmare ștergere</AlertDialogTitle>
-            <AlertDialogDescription>
-              Sigur doriți să ștergeți clientul{' '}
-              <strong>
-                {customerToDelete?.customer_type === 'business'
-                  ? customerToDelete?.company_name
-                  : `${customerToDelete?.first_name} ${customerToDelete?.last_name}`}
-              </strong>
-              ? Această acțiune nu poate fi anulată.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Anulează</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={(e) => {
-                e.preventDefault();
-                handleDeleteCustomer();
-              }}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              disabled={isDeleting}
-            >
-              {isDeleting ? 'Se șterge...' : 'Șterge'}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {/* Delete Confirmation — block-rules + cascade preview via shared dialog */}
+      <DeleteCustomerDialog
+        customerId={customerToDelete?.id ?? null}
+        customerLabel={
+          customerToDelete
+            ? customerToDelete.customer_type === 'business'
+              ? (customerToDelete.company_name ?? undefined)
+              : `${customerToDelete.first_name ?? ''} ${customerToDelete.last_name ?? ''}`.trim() ||
+                undefined
+            : undefined
+        }
+        onClose={() => setCustomerToDelete(null)}
+        onConfirm={() => {
+          void handleDeleteCustomer();
+        }}
+        isDeleting={isDeleting}
+      />
 
       {/* Batch Delete Confirmation */}
       <AlertDialog open={showBatchDeleteConfirm} onOpenChange={setShowBatchDeleteConfirm}>

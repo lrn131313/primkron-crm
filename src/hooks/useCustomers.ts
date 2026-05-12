@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
+import type { DeleteBlocker } from '@/components/shared/DeleteBlockersList';
 import { useAuth } from '@/hooks/useAuth';
 import { useCustomerMutations } from '@/hooks/useCustomerMutations';
 import {
@@ -11,6 +12,48 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 import { queryKeys } from '@/lib/queryKeys';
 import { normalize } from '@/lib/utils';
+
+export interface CustomerDeleteImpact {
+  documents: number;
+  notes: number;
+  communication_logs: number;
+  reservations: number;
+  activity_entries: number;
+}
+
+export function useCustomerDeleteImpact(customerId: string | null) {
+  return useQuery({
+    queryKey: ['customer-delete-impact', customerId],
+    enabled: !!customerId,
+    staleTime: 0,
+    gcTime: 0,
+    queryFn: async (): Promise<CustomerDeleteImpact> => {
+      if (!customerId) throw new Error('customerId required');
+      const { data, error } = await supabase.rpc('get_customer_delete_impact', {
+        p_customer_id: customerId,
+      });
+      if (error) throw error;
+      return data as unknown as CustomerDeleteImpact;
+    },
+  });
+}
+
+export function useCustomerDeleteBlockers(customerId: string | null) {
+  return useQuery({
+    queryKey: ['customer-delete-blockers', customerId],
+    enabled: !!customerId,
+    staleTime: 0,
+    gcTime: 0,
+    queryFn: async (): Promise<DeleteBlocker[]> => {
+      if (!customerId) throw new Error('customerId required');
+      const { data, error } = await supabase.rpc('get_customer_delete_blockers', {
+        p_customer_id: customerId,
+      });
+      if (error) throw error;
+      return (data ?? []) as unknown as DeleteBlocker[];
+    },
+  });
+}
 
 /**
  * GDPR / Data Protection Notice — Audit #31

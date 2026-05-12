@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useMemo } from 'react';
 import { toast } from 'sonner';
 import { useCurrentBranch } from '@/components/layout/BranchSelector';
+import type { DeleteBlocker } from '@/components/shared/DeleteBlockersList';
 import {
   type ServerFilter,
   type ServerPaginatedResult,
@@ -569,6 +570,23 @@ export function useSaleDeleteImpact(saleId: string | null) {
       });
       if (error) throw error;
       return data as unknown as SaleDeleteImpact;
+    },
+  });
+}
+
+export function useSaleDeleteBlockers(saleId: string | null) {
+  return useQuery({
+    queryKey: ['sale-delete-blockers', saleId],
+    enabled: !!saleId,
+    staleTime: 0,
+    gcTime: 0,
+    queryFn: async (): Promise<DeleteBlocker[]> => {
+      if (!saleId) throw new Error('saleId required');
+      const { data, error } = await supabase.rpc('get_sale_delete_blockers', {
+        p_sale_id: saleId,
+      });
+      if (error) throw error;
+      return (data ?? []) as unknown as DeleteBlocker[];
     },
   });
 }

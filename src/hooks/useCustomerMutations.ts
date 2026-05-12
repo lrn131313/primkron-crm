@@ -162,25 +162,15 @@ export const useCustomerMutations = (dealershipId: string | undefined) => {
     mutationFn: async (customerId: string) => {
       if (!dealershipId) throw new Error('Dealership invalid');
 
-      // CUST-M3: `.select('id').maybeSingle()` makes the call loud-fail
-      // when the WHERE matches nothing — wrong tenant, nonexistent id,
-      // or already-deleted row. Without this, Supabase's update-with-no-
-      // matching-rows returns no error and the caller sees "deleted
-      // successfully" toast for a no-op.
-      // CUST-M2: `is('deleted_at', null)` blocks double-deletes (which would
-      // otherwise overwrite the original deleted_at timestamp + rerun
-      // invalidations).
-      const { data, error } = await supabase
-        .from('customers')
-        .update({ deleted_at: new Date().toISOString() })
-        .eq('id', customerId)
-        .eq('dealership_id', dealershipId)
-        .is('deleted_at', null)
-        .select('id')
-        .maybeSingle();
-
+      // Hard-delete via `delete_customer_cascade` RPC (2026-05-13). The RPC
+      // refuses if `get_customer_delete_blockers` returns any rows (signed
+      // contracts / invoices / sales / test drives — see migration
+      // 20260513120000). UI is expected to gate via DeleteCustomerDialog
+      // first, but the RPC is the authoritative server-side check.
+      const { error } = await supabase.rpc('delete_customer_cascade', {
+        p_customer_id: customerId,
+      });
       if (error) throw error;
-      if (!data) throw new Error('Clientul nu a fost găsit.');
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.customers });

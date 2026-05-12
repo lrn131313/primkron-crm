@@ -7125,6 +7125,7 @@ export type Database = {
         Args: { p_dealership_id: string; p_test_drive_id: string }
         Returns: undefined
       }
+      _sales_allow_status_bypass: { Args: never; Returns: undefined }
       _update_chip_frozen_text: {
         Args: { p_body: Json; p_field_changes: Json }
         Returns: Json
@@ -7377,6 +7378,10 @@ export type Database = {
         Args: { p_contract_id: string }
         Returns: Json
       }
+      delete_customer_cascade: {
+        Args: { p_customer_id: string }
+        Returns: Json
+      }
       delete_my_dealership: { Args: never; Returns: undefined }
       delete_sale_cascade: { Args: { p_sale_id: string }; Returns: Json }
       delete_team_message: {
@@ -7453,6 +7458,7 @@ export type Database = {
         Returns: Json
       }
       get_car_activity_counts: { Args: { p_car_id: string }; Returns: Json }
+      get_car_delete_blockers: { Args: { p_car_id: string }; Returns: Json }
       get_car_delete_impact: { Args: { p_car_id: string }; Returns: Json }
       get_contract_sync_impact: {
         Args: { p_field_changes: Json; p_sale_id: string }
@@ -7464,6 +7470,14 @@ export type Database = {
           p_period_end: string
           p_period_start: string
         }
+        Returns: Json
+      }
+      get_customer_delete_blockers: {
+        Args: { p_customer_id: string }
+        Returns: Json
+      }
+      get_customer_delete_impact: {
+        Args: { p_customer_id: string }
         Returns: Json
       }
       get_dealership_stats: {
@@ -7555,6 +7569,7 @@ export type Database = {
         }[]
       }
       get_sale_activity_counts: { Args: { p_sale_id: string }; Returns: Json }
+      get_sale_delete_blockers: { Args: { p_sale_id: string }; Returns: Json }
       get_sale_delete_impact: { Args: { p_sale_id: string }; Returns: Json }
       get_service_stats: {
         Args: { p_dealership_id: string }

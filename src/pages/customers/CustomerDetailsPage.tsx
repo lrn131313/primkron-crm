@@ -6,6 +6,7 @@ import { ActivityTab } from '@/components/customers/ActivityTab';
 import { CustomerCommunicationTab } from '@/components/customers/CustomerCommunicationTab';
 import { CustomerDetailKPIs } from '@/components/customers/CustomerDetailKPIs';
 import { CustomerInfoTab } from '@/components/customers/CustomerInfoTab';
+import { DeleteCustomerDialog } from '@/components/customers/DeleteCustomerDialog';
 import { DocumentsTab } from '@/components/customers/DocumentsTab';
 import { InvoicesTab } from '@/components/customers/InvoicesTab';
 import { NotesTab } from '@/components/customers/NotesTab';
@@ -396,31 +397,16 @@ const CustomerDetailsPage = () => {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Delete Confirmation */}
-      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Confirmare ștergere</AlertDialogTitle>
-            <AlertDialogDescription>
-              Sigur doriți să ștergeți clientul <strong>{getDisplayName()}</strong>? Această acțiune
-              nu poate fi anulată.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Anulează</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={(e) => {
-                e.preventDefault();
-                handleDelete();
-              }}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              disabled={isDeleting}
-            >
-              {isDeleting ? 'Se șterge...' : 'Șterge'}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {/* Delete Confirmation — block-rules + cascade preview via shared dialog */}
+      <DeleteCustomerDialog
+        customerId={showDeleteDialog && customer ? customer.id : null}
+        customerLabel={getDisplayName()}
+        onClose={() => setShowDeleteDialog(false)}
+        onConfirm={() => {
+          void handleDelete();
+        }}
+        isDeleting={isDeleting}
+      />
 
       {/* Task Form Dialog */}
       <TaskFormDialog

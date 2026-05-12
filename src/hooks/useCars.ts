@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useCurrentBranch } from '@/components/layout/BranchSelector';
+import type { DeleteBlocker } from '@/components/shared/DeleteBlockersList';
 import { useAuth } from '@/hooks/useAuth';
 import {
   type ServerFilter,
@@ -90,6 +91,23 @@ export function useCarDeleteImpact(carId: string | null) {
       });
       if (error) throw error;
       return data as unknown as CarDeleteImpact;
+    },
+  });
+}
+
+export function useCarDeleteBlockers(carId: string | null) {
+  return useQuery({
+    queryKey: ['car-delete-blockers', carId],
+    enabled: !!carId,
+    staleTime: 0,
+    gcTime: 0,
+    queryFn: async (): Promise<DeleteBlocker[]> => {
+      if (!carId) throw new Error('carId required');
+      const { data, error } = await supabase.rpc('get_car_delete_blockers', {
+        p_car_id: carId,
+      });
+      if (error) throw error;
+      return (data ?? []) as unknown as DeleteBlocker[];
     },
   });
 }
