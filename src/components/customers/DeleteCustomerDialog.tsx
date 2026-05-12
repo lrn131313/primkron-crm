@@ -96,10 +96,6 @@ export function DeleteCustomerDialog({
                         ))}
                       </ul>
                     </div>
-                  ) : !blocked ? (
-                    <p className="text-sm text-muted-foreground">
-                      Clientul nu are date asociate (documente, note, log-uri etc.).
-                    </p>
                   ) : null}
                 </>
               )}

@@ -88,10 +88,6 @@ export function DeleteSaleDialog({
                         ))}
                       </ul>
                     </div>
-                  ) : !blocked ? (
-                    <p className="text-sm text-muted-foreground">
-                      Vânzarea nu are înregistrări asociate.
-                    </p>
                   ) : null}
                 </>
               )}

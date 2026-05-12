@@ -95,10 +95,6 @@ export function DeleteCarDialog({
                         ))}
                       </ul>
                     </div>
-                  ) : !blocked ? (
-                    <p className="text-sm text-muted-foreground">
-                      Mașina nu are date asociate (documente, note, imagini etc.).
-                    </p>
                   ) : null}
                 </>
               )}
