@@ -41,11 +41,11 @@ export function DeleteCustomerDialog({
 
   const cascadeItems: Array<{ label: string; count: number }> = impact
     ? [
-        { label: 'documente', count: impact.documents },
         { label: 'note', count: impact.notes },
         { label: 'log-uri comunicare', count: impact.communication_logs },
         { label: 'rezervări trecute', count: impact.reservations_past },
-        { label: 'sarcini', count: impact.tasks },
+        { label: 'test drive-uri închise', count: impact.test_drives_inactive },
+        { label: 'sarcini închise', count: impact.tasks_inactive },
       ].filter((it) => it.count > 0)
     : [];
 

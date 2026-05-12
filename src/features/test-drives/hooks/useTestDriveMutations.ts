@@ -187,7 +187,6 @@ export function useTestDriveMutations() {
         if ('status' in variables && variables.status) {
           const statusLabels: Record<string, string> = {
             scheduled: 'Programat',
-            in_progress: 'În desfășurare',
             completed: 'Finalizat',
             cancelled: 'Anulat',
             no_show: 'Neprezentat',

@@ -237,12 +237,6 @@ export function TestDriveAddDialog({
                     <p className="mt-0.5">
                       Client:{' '}
                       <span className="font-medium">{getActiveCustomerLabel(activeTD)}</span>
-                      {activeTD.status === 'in_progress' && (
-                        <>
-                          {' '}
-                          · <span className="text-amber-600 font-medium">În desfășurare</span>
-                        </>
-                      )}
                     </p>
                     <p className="mt-0.5 text-amber-600 dark:text-amber-400">
                       Programarea va înlocui test drive-ul existent.
@@ -312,8 +306,7 @@ export function TestDriveAddDialog({
             </AlertDialogTitle>
             <AlertDialogDescription className="space-y-2">
               <span className="block">
-                Mașina are deja un test drive{' '}
-                {activeTD?.status === 'in_progress' ? 'în desfășurare' : 'programat'} pentru{' '}
+                Mașina are deja un test drive programat pentru{' '}
                 <span className="font-medium text-foreground">
                   {activeTD ? getActiveCustomerLabel(activeTD) : ''}
                 </span>

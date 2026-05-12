@@ -14,11 +14,11 @@ import { queryKeys } from '@/lib/queryKeys';
 import { normalize } from '@/lib/utils';
 
 export interface CustomerDeleteImpact {
-  documents: number;
   notes: number;
   communication_logs: number;
   reservations_past: number;
-  tasks: number;
+  tasks_inactive: number;
+  test_drives_inactive: number;
 }
 
 export function useCustomerDeleteImpact(customerId: string | null) {

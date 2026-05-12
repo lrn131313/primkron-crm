@@ -7,6 +7,9 @@ export type DeleteBlockerEntityType =
   | 'test_drive'
   | 'service_order'
   | 'reservation'
+  | 'task'
+  | 'customer_document'
+  | 'car_document'
   | 'payments';
 
 export type DeleteBlocker = {
@@ -55,6 +58,24 @@ const AGGREGATE_META: Record<
   reservation: {
     singular: 'rezervare activă',
     plural: 'rezervări active',
+    module: 'Mașini',
+    moduleRoute: '/masini',
+  },
+  task: {
+    singular: 'sarcină activă',
+    plural: 'sarcini active',
+    module: 'Task-uri',
+    moduleRoute: '/sarcini',
+  },
+  customer_document: {
+    singular: 'document personal',
+    plural: 'documente personale',
+    module: 'Clienți',
+    moduleRoute: '/clienti',
+  },
+  car_document: {
+    singular: 'document tehnic',
+    plural: 'documente tehnice',
     module: 'Mașini',
     moduleRoute: '/masini',
   },

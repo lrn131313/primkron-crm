@@ -171,7 +171,7 @@ export function useTestDriveDetailPageHeader(
       label: 'Finalizează',
       icon: Check,
       onClick: onComplete,
-      visibleStatuses: ['scheduled', 'in_progress'],
+      visibleStatuses: ['scheduled'],
     },
     {
       label: 'Reprogramează',
