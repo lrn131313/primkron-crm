@@ -14,6 +14,7 @@ import { queryKeys } from '@/lib/queryKeys';
 import { normalize } from '@/lib/utils';
 
 export interface CustomerDeleteImpact {
+  documents: number;
   notes: number;
   communication_logs: number;
   reservations_past: number;
