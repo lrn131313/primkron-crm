@@ -104,24 +104,28 @@ export function DeleteBlockersList({
   }
 
   // Render rows: aggregate when >= 2; individual when 1.
+  // If aggregated entries all share one route (e.g. customer_documents all
+  // point to /clienti/:id#documente), link to that shared route; otherwise
+  // fall back to the module index.
   type Row =
     | { kind: 'one'; blocker: DeleteBlocker }
     | {
         kind: 'aggregate';
         entityType: DeleteBlockerEntityType;
         count: number;
-        firstId: string;
+        sharedRoute: string | null;
       };
   const rows: Row[] = [];
   for (const [entityType, arr] of grouped) {
     if (arr.length === 1) {
       rows.push({ kind: 'one', blocker: arr[0] });
     } else {
+      const uniqueRoutes = new Set(arr.map((b) => b.route));
       rows.push({
         kind: 'aggregate',
         entityType,
         count: arr.length,
-        firstId: arr[0].id,
+        sharedRoute: uniqueRoutes.size === 1 ? arr[0].route : null,
       });
     }
   }
@@ -152,13 +156,16 @@ export function DeleteBlockersList({
           }
           const meta = AGGREGATE_META[row.entityType];
           const aggregateLabel = `${row.count} ${row.count === 1 ? meta.singular : meta.plural}`;
-          const hintText = parentLabel
-            ? `caută clientul „${parentLabel}" în modulul ${meta.module}`
-            : `vezi-le în modulul ${meta.module}`;
+          const aggregateRoute = row.sharedRoute ?? meta.moduleRoute;
+          const hintText = row.sharedRoute
+            ? 'vezi-le pe pagina clientului'
+            : parentLabel
+              ? `caută clientul „${parentLabel}" în modulul ${meta.module}`
+              : `vezi-le în modulul ${meta.module}`;
           return (
             <li key={`agg-${row.entityType}`} className="flex flex-col gap-0.5">
               <a
-                href={meta.moduleRoute}
+                href={aggregateRoute}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 text-foreground hover:text-primary hover:underline underline-offset-2"
