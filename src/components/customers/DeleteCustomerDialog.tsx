@@ -70,17 +70,22 @@ export function DeleteCustomerDialog({
 
               {isLoading ? (
                 <p className="text-sm text-muted-foreground">Se calculează impactul…</p>
-              ) : blocked ? (
-                <DeleteBlockersList
-                  blockers={blockers}
-                  heading="Nu poți șterge acest client. Există:"
-                  footer="Șterge mai întâi aceste înregistrări."
-                />
               ) : (
                 <>
+                  {blocked ? (
+                    <DeleteBlockersList
+                      blockers={blockers}
+                      heading="Nu poți șterge acest client. Există:"
+                      footer="Șterge mai întâi aceste înregistrări."
+                      parentLabel={customerLabel}
+                    />
+                  ) : null}
+
                   {cascadeItems.length > 0 ? (
                     <div className="space-y-1.5 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-left">
-                      <p className="text-sm font-medium text-foreground">Vor fi șterse:</p>
+                      <p className="text-sm font-medium text-foreground">
+                        {blocked ? 'În plus, se vor șterge automat:' : 'Vor fi șterse:'}
+                      </p>
                       <ul className="space-y-0.5 text-sm">
                         {cascadeItems.map((it) => (
                           <li key={it.label} className="flex items-baseline gap-2">
@@ -90,11 +95,11 @@ export function DeleteCustomerDialog({
                         ))}
                       </ul>
                     </div>
-                  ) : (
+                  ) : !blocked ? (
                     <p className="text-sm text-muted-foreground">
                       Clientul nu are date asociate (documente, note, log-uri etc.).
                     </p>
-                  )}
+                  ) : null}
                 </>
               )}
             </div>

@@ -1,7 +1,16 @@
 import { ExternalLink } from 'lucide-react';
 
+export type DeleteBlockerEntityType =
+  | 'sale'
+  | 'contract'
+  | 'invoice'
+  | 'test_drive'
+  | 'service_order'
+  | 'reservation'
+  | 'payments';
+
 export type DeleteBlocker = {
-  entity_type: 'sale' | 'contract' | 'invoice' | 'test_drive' | 'service_order' | 'payments';
+  entity_type: DeleteBlockerEntityType;
   id: string;
   label: string;
   route: string;
@@ -14,31 +23,132 @@ interface DeleteBlockersListProps {
   heading: string;
   /** Hint footer (e.g. "Șterge mai întâi aceste înregistrări.") */
   footer?: string;
+  /** Optional human-readable name of the parent entity (customer/car/sale) —
+   *  used in aggregated hints ("Caută [parentName] în modulul Test Drive"). */
+  parentLabel?: string;
 }
 
-/** Shared blocker list used by DeleteCarDialog, DeleteCustomerDialog,
- *  DeleteSaleDialog. Renders blockers from `get_*_delete_blockers` as
- *  target=_blank links so the user can navigate to each blocking entity
- *  without losing the dialog context (INV-48). */
-export function DeleteBlockersList({ blockers, heading, footer }: DeleteBlockersListProps) {
+const AGGREGATE_META: Record<
+  DeleteBlockerEntityType,
+  { singular: string; plural: string; module: string; moduleRoute: string }
+> = {
+  sale: { singular: 'vânzare', plural: 'vânzări', module: 'Vânzări', moduleRoute: '/vanzari' },
+  contract: {
+    singular: 'document',
+    plural: 'documente',
+    module: 'Documente',
+    moduleRoute: '/documente',
+  },
+  invoice: { singular: 'factură', plural: 'facturi', module: 'Facturi', moduleRoute: '/facturi' },
+  test_drive: {
+    singular: 'test drive',
+    plural: 'test drive-uri',
+    module: 'Test Drive',
+    moduleRoute: '/test-drive',
+  },
+  service_order: {
+    singular: 'comandă service',
+    plural: 'comenzi service',
+    module: 'Service',
+    moduleRoute: '/service',
+  },
+  reservation: {
+    singular: 'rezervare activă',
+    plural: 'rezervări active',
+    module: 'Mașini',
+    moduleRoute: '/masini',
+  },
+  payments: { singular: 'plată', plural: 'plăți', module: 'Vânzări', moduleRoute: '/vanzari' },
+};
+
+/** Shared blocker list. Renders blockers from `get_*_delete_blockers` as
+ *  target=_blank links so the user can navigate without losing the dialog
+ *  context (INV-48).
+ *
+ *  When a single entity_type has multiple entries, aggregates them into one
+ *  row ("9 test drive-uri") with a link to the module index — keeps the
+ *  dialog readable even with many dependencies. */
+export function DeleteBlockersList({
+  blockers,
+  heading,
+  footer,
+  parentLabel,
+}: DeleteBlockersListProps) {
+  // Group by entity_type so we can aggregate multi-entry sections.
+  const grouped = new Map<DeleteBlockerEntityType, DeleteBlocker[]>();
+  for (const b of blockers) {
+    const arr = grouped.get(b.entity_type);
+    if (arr) arr.push(b);
+    else grouped.set(b.entity_type, [b]);
+  }
+
+  // Render rows: aggregate when >= 2; individual when 1.
+  type Row =
+    | { kind: 'one'; blocker: DeleteBlocker }
+    | {
+        kind: 'aggregate';
+        entityType: DeleteBlockerEntityType;
+        count: number;
+        firstId: string;
+      };
+  const rows: Row[] = [];
+  for (const [entityType, arr] of grouped) {
+    if (arr.length === 1) {
+      rows.push({ kind: 'one', blocker: arr[0] });
+    } else {
+      rows.push({
+        kind: 'aggregate',
+        entityType,
+        count: arr.length,
+        firstId: arr[0].id,
+      });
+    }
+  }
+
   return (
     <div className="space-y-1.5 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-left">
       <p className="text-sm font-semibold text-foreground">{heading}</p>
       <ul className="space-y-1 text-sm">
-        {blockers.map((b) => (
-          <li key={`${b.entity_type}-${b.id}`} className="flex flex-col gap-0.5">
-            <a
-              href={b.route}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-foreground hover:text-primary hover:underline underline-offset-2"
-            >
-              <span>{b.label}</span>
-              <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
-            </a>
-            {b.hint ? <span className="text-xs text-muted-foreground pl-0">{b.hint}</span> : null}
-          </li>
-        ))}
+        {rows.map((row) => {
+          if (row.kind === 'one') {
+            const b = row.blocker;
+            return (
+              <li key={`${b.entity_type}-${b.id}`} className="flex flex-col gap-0.5">
+                <a
+                  href={b.route}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-foreground hover:text-primary hover:underline underline-offset-2"
+                >
+                  <span>{b.label}</span>
+                  <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                </a>
+                {b.hint ? (
+                  <span className="text-xs text-muted-foreground pl-0">{b.hint}</span>
+                ) : null}
+              </li>
+            );
+          }
+          const meta = AGGREGATE_META[row.entityType];
+          const aggregateLabel = `${row.count} ${row.count === 1 ? meta.singular : meta.plural}`;
+          const hintText = parentLabel
+            ? `caută clientul „${parentLabel}" în modulul ${meta.module}`
+            : `vezi-le în modulul ${meta.module}`;
+          return (
+            <li key={`agg-${row.entityType}`} className="flex flex-col gap-0.5">
+              <a
+                href={meta.moduleRoute}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-foreground hover:text-primary hover:underline underline-offset-2"
+              >
+                <span>{aggregateLabel}</span>
+                <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+              </a>
+              <span className="text-xs text-muted-foreground pl-0">{hintText}</span>
+            </li>
+          );
+        })}
       </ul>
       {footer ? <p className="pt-1 text-xs text-muted-foreground">{footer}</p> : null}
     </div>

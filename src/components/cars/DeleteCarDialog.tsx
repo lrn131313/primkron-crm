@@ -85,17 +85,22 @@ export function DeleteCarDialog({
 
               {isLoading ? (
                 <p className="text-sm text-muted-foreground">Se calculează impactul…</p>
-              ) : blocked ? (
-                <DeleteBlockersList
-                  blockers={blockers}
-                  heading="Nu poți șterge această mașină. Există:"
-                  footer="Șterge mai întâi aceste înregistrări."
-                />
               ) : (
                 <>
+                  {blocked ? (
+                    <DeleteBlockersList
+                      blockers={blockers}
+                      heading="Nu poți șterge această mașină. Există:"
+                      footer="Șterge mai întâi aceste înregistrări."
+                      parentLabel={carLabel}
+                    />
+                  ) : null}
+
                   {cascadeItems.length > 0 ? (
                     <div className="space-y-1.5 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-left">
-                      <p className="text-sm font-medium text-foreground">Vor fi șterse:</p>
+                      <p className="text-sm font-medium text-foreground">
+                        {blocked ? 'În plus, se vor șterge automat:' : 'Vor fi șterse:'}
+                      </p>
                       <ul className="space-y-0.5 text-sm">
                         {cascadeItems.map((it) => (
                           <li key={it.label} className="flex items-baseline gap-2">
@@ -105,27 +110,11 @@ export function DeleteCarDialog({
                         ))}
                       </ul>
                     </div>
-                  ) : (
+                  ) : !blocked ? (
                     <p className="text-sm text-muted-foreground">
                       Mașina nu are date asociate (documente, note, imagini etc.).
                     </p>
-                  )}
-
-                  {unlinkItems.length > 0 && (
-                    <div className="space-y-1.5 rounded-md border border-amber-200 bg-amber-50 p-3 text-left dark:border-amber-700 dark:bg-amber-950/50">
-                      <p className="text-sm font-medium text-amber-900 dark:text-amber-200">
-                        Rămân în evidență, fără legătură la mașină:
-                      </p>
-                      <ul className="space-y-0.5 text-sm text-amber-900 dark:text-amber-300">
-                        {unlinkItems.map((it) => (
-                          <li key={it.label} className="flex items-baseline gap-2">
-                            <span className="tabular-nums w-6 text-right">{it.count}</span>
-                            <span>{it.label}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
+                  ) : null}
                 </>
               )}
             </div>
