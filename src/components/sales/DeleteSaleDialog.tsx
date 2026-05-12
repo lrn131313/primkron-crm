@@ -82,7 +82,7 @@ export function DeleteSaleDialog({
                       <ul className="space-y-0.5 text-sm">
                         {items.map((it) => (
                           <li key={it.label} className="flex items-baseline gap-2">
-                            <span className="tabular-nums w-4 text-right">{it.count}</span>
+                            <span className="font-medium tabular-nums">{it.count}</span>
                             <span>{it.label}</span>
                           </li>
                         ))}

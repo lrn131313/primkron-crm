@@ -51,21 +51,6 @@ export function DeleteCarDialog({
       ].filter((it) => it.count > 0)
     : [];
 
-  const unlinkItems: Array<{ label: string; count: number }> = impact
-    ? [
-        { label: 'contracte', count: impact.contracts_unlinked },
-        { label: 'sarcini', count: impact.tasks_unlinked },
-        { label: 'test drives', count: impact.test_drives_unlinked },
-        { label: 'oportunități pipeline', count: impact.pipeline_unlinked },
-        {
-          label: impact.trade_in_unlinked === 1 ? 'vânzare cu trade-in' : 'vânzări cu trade-in',
-          count: impact.trade_in_unlinked,
-        },
-        { label: 'incidente test drive', count: impact.incidents_unlinked },
-        { label: 'intrări activitate', count: impact.activity_entries },
-      ].filter((it) => it.count > 0)
-    : [];
-
   return (
     <AlertDialog
       open={!!carId}
@@ -104,7 +89,7 @@ export function DeleteCarDialog({
                       <ul className="space-y-0.5 text-sm">
                         {cascadeItems.map((it) => (
                           <li key={it.label} className="flex items-baseline gap-2">
-                            <span className="tabular-nums w-6 text-right">{it.count}</span>
+                            <span className="font-medium tabular-nums">{it.count}</span>
                             <span>{it.label}</span>
                           </li>
                         ))}

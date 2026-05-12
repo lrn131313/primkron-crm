@@ -138,19 +138,23 @@ export function DeleteBlockersList({
           if (row.kind === 'one') {
             const b = row.blocker;
             return (
-              <li key={`${b.entity_type}-${b.id}`} className="flex flex-col gap-0.5">
-                <a
-                  href={b.route}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-foreground hover:text-primary hover:underline underline-offset-2"
-                >
-                  <span>{b.label}</span>
-                  <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
-                </a>
-                {b.hint ? (
-                  <span className="text-xs text-muted-foreground pl-0">{b.hint}</span>
-                ) : null}
+              <li key={`${b.entity_type}-${b.id}`} className="flex items-start gap-2">
+                <span
+                  className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-foreground"
+                  aria-hidden="true"
+                />
+                <div className="flex flex-col gap-0.5">
+                  <a
+                    href={b.route}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-foreground hover:text-primary hover:underline underline-offset-2"
+                  >
+                    <span>{b.label}</span>
+                    <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  </a>
+                  {b.hint ? <span className="text-xs text-muted-foreground">{b.hint}</span> : null}
+                </div>
               </li>
             );
           }
@@ -163,17 +167,23 @@ export function DeleteBlockersList({
               ? `caută clientul „${parentLabel}" în modulul ${meta.module}`
               : `vezi-le în modulul ${meta.module}`;
           return (
-            <li key={`agg-${row.entityType}`} className="flex flex-col gap-0.5">
-              <a
-                href={aggregateRoute}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-foreground hover:text-primary hover:underline underline-offset-2"
-              >
-                <span>{aggregateLabel}</span>
-                <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
-              </a>
-              <span className="text-xs text-muted-foreground pl-0">{hintText}</span>
+            <li key={`agg-${row.entityType}`} className="flex items-start gap-2">
+              <span
+                className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-foreground"
+                aria-hidden="true"
+              />
+              <div className="flex flex-col gap-0.5">
+                <a
+                  href={aggregateRoute}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-foreground hover:text-primary hover:underline underline-offset-2"
+                >
+                  <span>{aggregateLabel}</span>
+                  <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                </a>
+                <span className="text-xs text-muted-foreground">{hintText}</span>
+              </div>
             </li>
           );
         })}
