@@ -77,6 +77,14 @@ function translateCarStatus(value: string | null | undefined): string {
   return CAR_STATUS_RO[value] ?? value;
 }
 
+/** Map a lost_reason DB token to its user-facing RO label.
+ *  Falls back to the raw token if unknown (e.g. older data). */
+function translateLostReason(token: string | null | undefined): string {
+  if (!token) return '—';
+  const found = [...LOST_REASONS, ...POST_CONTRACT_LOST_REASONS].find((r) => r.value === token);
+  return found?.label ?? token;
+}
+
 // ────────────────────────────────────────────────────────────────────
 // Cascade preview — pure function, mirrors fn_sync_car_status_on_sale
 // ────────────────────────────────────────────────────────────────────
@@ -605,10 +613,16 @@ export function useSaleStatusFlow() {
                       </>
                     ) : (
                       <p>
-                        Selectează motivul pierderii. Mașina (
-                        {translateCarStatus(pierdutState.sale.car?.status)}) revine la „Disponibil"
-                        dacă nu mai are altă vânzare activă. Acțiunea este reversibilă prin
-                        „Re-deschide vânzarea".
+                        Selectează motivul pierderii.{' '}
+                        {pierdutState.sale.car?.status &&
+                        pierdutState.sale.car.status !== 'available' &&
+                        pierdutState.sale.car.status !== 'sold' ? (
+                          <>
+                            Mașina ({translateCarStatus(pierdutState.sale.car.status)}) revine la
+                            „Disponibil" dacă nu mai are altă vânzare activă.{' '}
+                          </>
+                        ) : null}
+                        Acțiunea este reversibilă prin „Re-deschide vânzarea".
                       </p>
                     )}
                   </div>
@@ -800,8 +814,8 @@ export function useSaleStatusFlow() {
                       <li>Datele financiare (plăți, facturi) rămân atașate.</li>
                     </ul>
                     <p className="text-xs text-muted-foreground">
-                      Motivul anterior („{reopenState.sale.lost_reason || '—'}") rămâne în istoricul
-                      de activitate pentru audit.
+                      Motivul anterior („{translateLostReason(reopenState.sale.lost_reason)}")
+                      rămâne în istoricul de activitate pentru audit.
                     </p>
                   </div>
                 </AlertDialogDescription>

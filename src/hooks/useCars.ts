@@ -144,10 +144,12 @@ export const useCarById = (id?: string) => {
         .eq('dealership_id', dealershipId!)
         .is('deleted_at', null)
         .abortSignal(signal)
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
-      return data as Car;
+      // maybeSingle returns null when no row matches (deleted/RLS/wrong tenant)
+      // — consumer treats null as "not found" and shows the empty state.
+      return data as Car | null;
     },
     enabled: !!id && !!dealershipId,
   });
