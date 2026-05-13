@@ -46,9 +46,7 @@ const servicePartSchema = z.object({
 
 export const serviceFormSchema = z.object({
   car_id: z.string().min(1, 'Mașina este obligatorie'),
-  status: z
-    .enum(['scheduled', 'in_service', 'awaiting_parts', 'completed', 'cancelled'])
-    .default('scheduled'),
+  status: z.enum(['scheduled', 'in_service', 'completed', 'cancelled']).default('scheduled'),
   priority: z.enum(['low', 'normal', 'high']).default('normal'),
   reception_date: z.string().min(1, 'Data recepției este obligatorie'),
   estimated_completion: z.string().nullable().default(null),

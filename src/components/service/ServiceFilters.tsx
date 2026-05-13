@@ -24,7 +24,6 @@ import { cn } from '@/lib/utils';
 const STATUS_DOT_COLORS: Record<string, string> = {
   scheduled: 'bg-blue-500',
   in_service: 'bg-orange-500',
-  awaiting_parts: 'bg-amber-500',
   completed: 'bg-green-500',
   cancelled: 'bg-red-500',
 };

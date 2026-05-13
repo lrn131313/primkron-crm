@@ -14,11 +14,11 @@ import {
 describe('SERVICE_STATUSES', () => {
   it('contains scheduled, in_service, completed, cancelled', () => {
     const values = SERVICE_STATUSES.map((s) => s.value);
-    expect(values).toEqual(['scheduled', 'in_service', 'awaiting_parts', 'completed', 'cancelled']);
+    expect(values).toEqual(['scheduled', 'in_service', 'completed', 'cancelled']);
   });
 
-  it('has exactly 5 statuses', () => {
-    expect(SERVICE_STATUSES).toHaveLength(5);
+  it('has exactly 4 statuses', () => {
+    expect(SERVICE_STATUSES).toHaveLength(4);
   });
 
   it('every entry has value, label, color, and emoji', () => {
@@ -36,7 +36,7 @@ describe('SERVICE_STATUSES', () => {
 
   it('labels are in Romanian', () => {
     const labels = SERVICE_STATUSES.map((s) => s.label);
-    expect(labels).toEqual(['Programat', 'În Service', 'Așteaptă piese', 'Finalizat', 'Anulat']);
+    expect(labels).toEqual(['Programat', 'În Service', 'Finalizat', 'Anulat']);
   });
 
   it('values are unique', () => {
@@ -254,29 +254,20 @@ describe('Service order status transitions', () => {
   // server-side `_validate_service_status_transition` matrix in migration
   // 20260514220000.
   const VALID_TRANSITIONS: Record<ServiceOrderStatus, ServiceOrderStatus[]> = {
-    scheduled: ['in_service', 'awaiting_parts', 'cancelled'],
-    in_service: ['awaiting_parts', 'completed', 'cancelled'],
-    awaiting_parts: ['in_service', 'completed', 'cancelled'],
+    scheduled: ['in_service', 'cancelled'],
+    in_service: ['completed', 'cancelled'],
     completed: ['in_service'], // reopen
     cancelled: ['scheduled'], // reschedule
   };
 
-  it('scheduled can transition to in_service, awaiting_parts and cancelled', () => {
+  it('scheduled can transition to in_service and cancelled', () => {
     expect(VALID_TRANSITIONS.scheduled).toContain('in_service');
-    expect(VALID_TRANSITIONS.scheduled).toContain('awaiting_parts');
     expect(VALID_TRANSITIONS.scheduled).toContain('cancelled');
   });
 
-  it('in_service can transition to awaiting_parts, completed or cancelled', () => {
-    expect(VALID_TRANSITIONS.in_service).toContain('awaiting_parts');
+  it('in_service can transition to completed or cancelled', () => {
     expect(VALID_TRANSITIONS.in_service).toContain('completed');
     expect(VALID_TRANSITIONS.in_service).toContain('cancelled');
-  });
-
-  it('awaiting_parts can transition back to in_service or onward to completed/cancelled', () => {
-    expect(VALID_TRANSITIONS.awaiting_parts).toContain('in_service');
-    expect(VALID_TRANSITIONS.awaiting_parts).toContain('completed');
-    expect(VALID_TRANSITIONS.awaiting_parts).toContain('cancelled');
   });
 
   it('completed can be reopened (transition to in_service)', () => {
@@ -319,7 +310,6 @@ describe('Type value validation', () => {
     const expectedStatuses: ServiceOrderStatus[] = [
       'scheduled',
       'in_service',
-      'awaiting_parts',
       'completed',
       'cancelled',
     ];

@@ -3,7 +3,6 @@ import type { ServiceOrderWithRelations } from '@/hooks/useServiceOrders';
 export const SERVICE_STATUS_OPTIONS = [
   { value: 'scheduled', label: 'Programat' },
   { value: 'in_service', label: 'În Service' },
-  { value: 'awaiting_parts', label: 'Așteaptă piese' },
   { value: 'completed', label: 'Finalizat' },
   { value: 'cancelled', label: 'Anulat' },
 ];
@@ -14,8 +13,6 @@ export const serviceStatusTriggerClass = (status: string | null) => {
       return 'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800';
     case 'in_service':
       return 'bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-950 dark:text-orange-300 dark:border-orange-800';
-    case 'awaiting_parts':
-      return 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800';
     case 'completed':
       return 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800';
     case 'cancelled':
@@ -29,9 +26,8 @@ export const serviceStatusTriggerClass = (status: string | null) => {
  *  `_validate_service_status_transition` (migration 20260514220000).
  *  Same-state ("no change") is dropped from the UI list. */
 export const VALID_STATUS_TRANSITIONS: Record<string, string[]> = {
-  scheduled: ['in_service', 'awaiting_parts', 'cancelled'],
-  in_service: ['awaiting_parts', 'completed', 'cancelled'],
-  awaiting_parts: ['in_service', 'completed', 'cancelled'],
+  scheduled: ['in_service', 'cancelled'],
+  in_service: ['completed', 'cancelled'],
   completed: ['in_service'],
   cancelled: ['scheduled'],
 };

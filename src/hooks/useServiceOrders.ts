@@ -98,12 +98,7 @@ export interface ServiceOrderWithRelations extends ServiceOrder {
   service_parts: ServicePart[];
 }
 
-export type ServiceOrderStatus =
-  | 'scheduled'
-  | 'in_service'
-  | 'awaiting_parts'
-  | 'completed'
-  | 'cancelled';
+export type ServiceOrderStatus = 'scheduled' | 'in_service' | 'completed' | 'cancelled';
 export type ServicePriority = 'low' | 'normal' | 'high';
 export type ServiceItemType = 'labor' | 'diagnostic' | 'inspection' | 'other';
 
@@ -151,7 +146,6 @@ export interface ServicePartInsert {
 export const SERVICE_STATUSES = [
   { value: 'scheduled', label: 'Programat', color: 'blue', emoji: '📅' },
   { value: 'in_service', label: 'În Service', color: 'orange', emoji: '🔧' },
-  { value: 'awaiting_parts', label: 'Așteaptă piese', color: 'amber', emoji: '⏳' },
   { value: 'completed', label: 'Finalizat', color: 'green', emoji: '✅' },
   { value: 'cancelled', label: 'Anulat', color: 'red', emoji: '❌' },
 ] as const;
