@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
@@ -305,24 +306,20 @@ export function InvoicesFilters({ filters, onFiltersChange }: InvoicesFiltersPro
           <div className="space-y-2">
             <div className="space-y-1">
               <label className="text-sm font-medium text-muted-foreground">De la</label>
-              <Input
-                type="date"
+              <DatePicker
                 value={filters.dateFrom || ''}
-                onChange={(e) =>
-                  onFiltersChange({ ...filters, dateFrom: e.target.value || undefined })
-                }
-                className="w-[160px] h-8 text-sm"
+                onChange={(v) => onFiltersChange({ ...filters, dateFrom: v || undefined })}
+                placeholder="De la"
+                className="w-[180px] h-8 text-sm"
               />
             </div>
             <div className="space-y-1">
               <label className="text-sm font-medium text-muted-foreground">Până la</label>
-              <Input
-                type="date"
+              <DatePicker
                 value={filters.dateTo || ''}
-                onChange={(e) =>
-                  onFiltersChange({ ...filters, dateTo: e.target.value || undefined })
-                }
-                className="w-[160px] h-8 text-sm"
+                onChange={(v) => onFiltersChange({ ...filters, dateTo: v || undefined })}
+                placeholder="Până la"
+                className="w-[180px] h-8 text-sm"
               />
             </div>
             {hasDateFilter && (
@@ -427,23 +424,17 @@ export function InvoicesFilters({ filters, onFiltersChange }: InvoicesFiltersPro
                   Perioada emiterii
                 </label>
                 <div className="flex gap-2">
-                  <Input
-                    type="date"
+                  <DatePicker
                     value={filters.dateFrom || ''}
-                    onChange={(e) =>
-                      onFiltersChange({ ...filters, dateFrom: e.target.value || undefined })
-                    }
-                    className="h-8 text-sm"
-                    aria-label="De la"
+                    onChange={(v) => onFiltersChange({ ...filters, dateFrom: v || undefined })}
+                    placeholder="De la"
+                    className="h-8 text-sm flex-1"
                   />
-                  <Input
-                    type="date"
+                  <DatePicker
                     value={filters.dateTo || ''}
-                    onChange={(e) =>
-                      onFiltersChange({ ...filters, dateTo: e.target.value || undefined })
-                    }
-                    className="h-8 text-sm"
-                    aria-label="Până la"
+                    onChange={(v) => onFiltersChange({ ...filters, dateTo: v || undefined })}
+                    placeholder="Până la"
+                    className="h-8 text-sm flex-1"
                   />
                 </div>
               </div>
