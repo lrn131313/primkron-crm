@@ -618,6 +618,53 @@ export async function createInvoiceDataFromSale(saleId: string, dealershipId: st
   return { invoiceData, lines: [line] };
 }
 
+// ============================================================================
+// KPI HOOK — drives the /facturi card strip via get_invoice_kpis RPC
+// ============================================================================
+
+export interface InvoiceKpis {
+  total_invoiced: number;
+  total_collected: number;
+  total_outstanding: number;
+  sent_to_anaf: number;
+  period_start: string;
+  period_end: string;
+}
+
+/**
+ * Fetches the four-card KPI bundle for /facturi. Defaults to current month
+ * (UTC-safe via date_trunc on the server). Caller can override the window
+ * later when we add a period selector.
+ */
+export function useInvoiceKpis(period?: { start: string; end: string }) {
+  const { profile } = useAuth();
+  const dealershipId = profile?.dealership_id;
+
+  // Default period: current month → today (yyyy-mm-dd, local clock).
+  const now = new Date();
+  const defaultStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+  const defaultEnd = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+  const periodStart = period?.start ?? defaultStart;
+  const periodEnd = period?.end ?? defaultEnd;
+
+  return useQuery({
+    queryKey: ['invoice-kpis', dealershipId, periodStart, periodEnd],
+    enabled: !!dealershipId,
+    staleTime: 60_000,
+    queryFn: async (): Promise<InvoiceKpis> => {
+      if (!dealershipId) throw new Error('Dealership invalid');
+      const { data, error } = await supabase.rpc('get_invoice_kpis', {
+        p_dealership_id: dealershipId,
+        p_period_start: periodStart,
+        p_period_end: periodEnd,
+      });
+      if (error) throw error;
+      return data as unknown as InvoiceKpis;
+    },
+  });
+}
+
 export function useInvoicesByCustomer(customerId: string | undefined) {
   const { profile } = useAuth();
 

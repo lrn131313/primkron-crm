@@ -7508,6 +7508,14 @@ export type Database = {
         Args: { p_invoice_id: string }
         Returns: Json
       }
+      get_invoice_kpis: {
+        Args: {
+          p_dealership_id: string
+          p_period_start: string
+          p_period_end: string
+        }
+        Returns: Json
+      }
       get_leaderboard: {
         Args: {
           p_dealership_id: string

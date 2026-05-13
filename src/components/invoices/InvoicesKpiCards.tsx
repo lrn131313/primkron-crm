@@ -1,0 +1,74 @@
+import { CloudUpload, FileText, HandCoins, Receipt } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
+import { useInvoiceKpis } from '@/hooks/useInvoices';
+
+/**
+ * KPI strip above the /facturi tabs. Four cards driven by the
+ * `get_invoice_kpis` RPC (single round-trip) for the current calendar
+ * month. Mirrors the CustomersKpiCards layout — icon + value + label —
+ * with currency formatting on money KPIs and tabular numerals so the
+ * column rhythm stays clean.
+ */
+export function InvoicesKpiCards() {
+  const fmt = useCurrencyFormat();
+  const { data, isLoading } = useInvoiceKpis();
+
+  const cards = [
+    {
+      label: 'Total facturat',
+      value: data ? fmt(data.total_invoiced) : null,
+      icon: FileText,
+      color: 'text-slate-700 dark:text-slate-300',
+      bg: 'bg-slate-100 dark:bg-slate-950',
+    },
+    {
+      label: 'Total încasat',
+      value: data ? fmt(data.total_collected) : null,
+      icon: HandCoins,
+      color: 'text-green-700 dark:text-green-300',
+      bg: 'bg-green-100 dark:bg-green-950',
+    },
+    {
+      label: 'De încasat',
+      value: data ? fmt(data.total_outstanding) : null,
+      icon: Receipt,
+      color: 'text-amber-700 dark:text-amber-300',
+      bg: 'bg-amber-100 dark:bg-amber-950',
+    },
+    {
+      label: 'Trimise la ANAF',
+      value: data ? String(data.sent_to_anaf) : null,
+      icon: CloudUpload,
+      color: 'text-blue-700 dark:text-blue-300',
+      bg: 'bg-blue-100 dark:bg-blue-950',
+    },
+  ];
+
+  return (
+    <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
+      {cards.map((card) => (
+        <Card key={card.label}>
+          <CardContent className="pt-4 pb-4 px-4">
+            <div className="flex items-center gap-3">
+              <div className={`rounded-md p-2 ${card.bg}`}>
+                <card.icon className={`h-5 w-5 ${card.color}`} />
+              </div>
+              <div className="min-w-0">
+                {isLoading || card.value === null ? (
+                  <Skeleton className="h-5 w-20" />
+                ) : (
+                  <p className="text-base font-bold leading-tight tabular-nums truncate">
+                    {card.value}
+                  </p>
+                )}
+                <p className="text-xs text-muted-foreground leading-tight mt-0.5">{card.label}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}

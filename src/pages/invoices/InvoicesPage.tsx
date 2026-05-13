@@ -18,6 +18,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { DeleteInvoiceDialog } from '@/components/invoices/DeleteInvoiceDialog';
 import { InvoicesFilters } from '@/components/invoices/InvoicesFilters';
+import { InvoicesKpiCards } from '@/components/invoices/InvoicesKpiCards';
 import {
   applyReceivedInvoicesFilters,
   type ReceivedInvoicesFilterShape,
@@ -328,6 +329,8 @@ export default function InvoicesPage() {
           Factură nouă
         </Button>
       </div>
+
+      {isConnected && <InvoicesKpiCards />}
 
       <Tabs defaultValue="emise">
         <TabsList>
