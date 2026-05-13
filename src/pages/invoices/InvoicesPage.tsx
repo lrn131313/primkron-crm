@@ -54,31 +54,17 @@ function ReceivedInvoicesTab() {
   const { receivedInvoices, isLoading } = useReceivedInvoices();
   const syncInbox = useSyncSpvInbox();
   const downloadInvoice = useDownloadReceivedInvoice();
-  const { data: spvSettings } = useSpvSettings();
   const { data: syncInfo } = useSpvSyncInfo();
 
-  const hasSpvToken = !!spvSettings?.spv_token;
+  // Not-connected state is handled by the parent InvoicesPage wrapper so the
+  // two tabs (Emise / Primite) show identical empty cards. By the time this
+  // component renders, isConnected is guaranteed true.
 
   if (isLoading) {
     return (
       <Card>
         <CardContent className="p-6">
           <Skeleton className="h-64 w-full" />
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (!hasSpvToken) {
-    return (
-      <Card>
-        <CardContent className="flex flex-col items-center justify-center py-16 text-center">
-          <CloudOff className="h-12 w-12 text-muted-foreground/30 mb-4" />
-          <p className="font-medium text-lg mb-2">Facturi primite din SPV</p>
-          <p className="text-sm text-muted-foreground max-w-md">
-            Conectează-te la ANAF OAuth2 din Setări → e-Factura pentru a sincroniza facturile
-            primite.
-          </p>
         </CardContent>
       </Card>
     );
@@ -252,25 +238,6 @@ export default function InvoicesPage() {
     );
   }
 
-  if (!isConnected) {
-    return (
-      <div className="flex flex-col items-center justify-center py-24 text-center">
-        <div className="p-4 bg-muted/50 rounded-full mb-6">
-          <CloudOff className="h-12 w-12 text-muted-foreground/50" />
-        </div>
-        <h2 className="text-xl font-semibold mb-2">e-Factura nu este conectat</h2>
-        <p className="text-sm text-muted-foreground max-w-md mb-6">
-          Pentru a folosi secțiunea de facturi, conectează-te mai întâi la ANAF SPV din setările
-          e-Factura. Poți folosi un token manual sau conectarea automată OAuth2.
-        </p>
-        <Button onClick={() => navigate('/setari/integrari')} className="gap-2">
-          <Settings className="h-4 w-4" />
-          Mergi la Setări e-Factura
-        </Button>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-4 md:space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -280,7 +247,7 @@ export default function InvoicesPage() {
             Gestionează facturile și integrarea e-Factura ANAF.
           </p>
         </div>
-        <Button onClick={() => navigate('/facturi/nou')} className="gap-2">
+        <Button onClick={() => navigate('/facturi/nou')} className="gap-2" disabled={!isConnected}>
           <Plus className="h-4 w-4" />
           Factură nouă
         </Button>
@@ -304,7 +271,26 @@ export default function InvoicesPage() {
         <TabsContent value="emise">
           <Card>
             <CardContent className="p-0">
-              {invoices.length === 0 ? (
+              {!isConnected ? (
+                <div className="flex flex-col items-center justify-center py-16 text-center px-6">
+                  <div className="p-4 bg-muted/50 rounded-full mb-4">
+                    <CloudOff className="h-10 w-10 text-muted-foreground/50" />
+                  </div>
+                  <h3 className="text-base font-semibold mb-2">e-Factura nu este conectat</h3>
+                  <p className="text-sm text-muted-foreground max-w-md mb-4">
+                    Pentru a vedea facturile emise, conectează-te mai întâi la ANAF SPV din setările
+                    e-Factura. Poți folosi un token manual sau conectarea automată OAuth2.
+                  </p>
+                  <Button
+                    variant="outline"
+                    onClick={() => navigate('/setari/integrari')}
+                    className="gap-2"
+                  >
+                    <Settings className="h-4 w-4" />
+                    Mergi la Setări e-Factura
+                  </Button>
+                </div>
+              ) : invoices.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-16 text-center">
                   <FileText className="h-12 w-12 text-muted-foreground/30 mb-4" />
                   <p className="text-muted-foreground">Nu există facturi încă.</p>
@@ -449,7 +435,31 @@ export default function InvoicesPage() {
         {/* TAB: Primite (received invoices from SPV)                     */}
         {/* ============================================================ */}
         <TabsContent value="primite">
-          <ReceivedInvoicesTab />
+          {!isConnected ? (
+            <Card>
+              <CardContent className="p-0">
+                <div className="flex flex-col items-center justify-center py-16 text-center px-6">
+                  <div className="p-4 bg-muted/50 rounded-full mb-4">
+                    <CloudOff className="h-10 w-10 text-muted-foreground/50" />
+                  </div>
+                  <h3 className="text-base font-semibold mb-2">e-Factura nu este conectat</h3>
+                  <p className="text-sm text-muted-foreground max-w-md mb-4">
+                    Conectează-te la ANAF SPV pentru a sincroniza facturile primite.
+                  </p>
+                  <Button
+                    variant="outline"
+                    onClick={() => navigate('/setari/integrari')}
+                    className="gap-2"
+                  >
+                    <Settings className="h-4 w-4" />
+                    Mergi la Setări e-Factura
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ) : (
+            <ReceivedInvoicesTab />
+          )}
         </TabsContent>
       </Tabs>
 
