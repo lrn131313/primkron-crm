@@ -9,6 +9,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { type ReportFilters, useAllCars, useProfiles, useSalesReport } from '@/hooks/useReportData';
 import { supabase } from '@/integrations/supabase/client';
 import { currencyVal, exportToCSV } from '@/lib/csvExport';
+import { LIMIT_CAP, warnIfCapped } from '@/lib/reportUtils';
 import { AgentDetailView } from './AgentDetailView';
 import { AgentKPISummary } from './AgentKPISummary';
 import { inRange } from './helpers';
@@ -53,7 +54,8 @@ export const AgentsTab = ({ filters, exportSlotRef }: AgentsTabProps) => {
         )
         .eq('dealership_id', dealershipId!)
         .is('deleted_at', null)
-        .limit(10000);
+        .limit(LIMIT_CAP);
+      warnIfCapped('sales_pipeline (agent leaderboard)', data);
       return (data || []) as PipelineDeal[];
     },
     enabled: !!dealershipId,
@@ -68,7 +70,8 @@ export const AgentsTab = ({ filters, exportSlotRef }: AgentsTabProps) => {
         .from('test_drives')
         .select('id, assigned_agent_id, status, test_drive_interested, test_drive_date, car_id')
         .eq('dealership_id', dealershipId!)
-        .limit(10000);
+        .limit(LIMIT_CAP);
+      warnIfCapped('test_drives (agent leaderboard)', data);
       return (data || []) as TestDriveRow[];
     },
     enabled: !!dealershipId,
@@ -83,7 +86,8 @@ export const AgentsTab = ({ filters, exportSlotRef }: AgentsTabProps) => {
         .from('tasks')
         .select('id, assigned_to, status, due_date, created_at, completed_at')
         .eq('dealership_id', dealershipId!)
-        .limit(10000);
+        .limit(LIMIT_CAP);
+      warnIfCapped('tasks (agent leaderboard)', data);
       return (data || []) as TaskRow[];
     },
     enabled: !!dealershipId,
@@ -99,7 +103,8 @@ export const AgentsTab = ({ filters, exportSlotRef }: AgentsTabProps) => {
         .select('id, added_by, created_at')
         .eq('dealership_id', dealershipId!)
         .is('deleted_at', null)
-        .limit(10000);
+        .limit(LIMIT_CAP);
+      warnIfCapped('customers (agent leaderboard)', data);
       return (data || []) as { id: string; added_by: string | null; created_at: string }[];
     },
     enabled: !!dealershipId,
@@ -192,14 +197,16 @@ export const AgentsTab = ({ filters, exportSlotRef }: AgentsTabProps) => {
           return (now.getTime() - refDate.getTime()) / 86_400_000 > 14;
         }).length;
 
-        // Tasks on time — completed_at vs due_date (created_at is meaningless: always ≤ due by definition)
+        // Tasks on time — completed_at vs due_date (created_at is meaningless: always ≤ due by definition).
+        // RAPO-Q11: `due_date` is a date-only string ('YYYY-MM-DD'); `new Date(dateOnly)` parses as
+        // midnight UTC, so a task completed the same day at 14:00 Bucharest (11:00 UTC) failed the
+        // `completed <= due` check and was wrongly marked late. Compare YYYY-MM-DD prefixes instead —
+        // both sides are ISO-formatted so lexicographic order matches calendar order.
         const completedTasksList = agentTasks.filter((t) => t.status === 'completed');
         const tasksOnTime = completedTasksList.filter((t) => {
           if (!t.due_date) return true; // no deadline = never late
           if (!t.completed_at) return false; // completed but no completion date = data bug, count as late
-          const completed = new Date(t.completed_at);
-          const due = new Date(t.due_date);
-          return completed <= due;
+          return t.completed_at.slice(0, 10) <= t.due_date;
         }).length;
         const tasksOnTimeRate =
           completedTasksList.length > 0
@@ -212,7 +219,10 @@ export const AgentsTab = ({ filters, exportSlotRef }: AgentsTabProps) => {
           inRange(c.created_at, filters.from, filters.to)
         ).length;
 
-        // TD → Sale conversion
+        // TD → Sale conversion. RAPO-Q7: numerator counts unique cars (Set), so the denominator
+        // must also be unique cars — otherwise a customer with 2 interested test drives on the
+        // same car halves their own conversion ("1 win / 2 TDs = 50%" instead of "1 won car / 1
+        // interested car = 100%"). Denominator switched from `interestedTDs.length` to `tdCarIds.size`.
         const interestedTDs = agentTDs.filter((t) => t.test_drive_interested === true);
         const tdCarIds = new Set(interestedTDs.map((t) => t.car_id).filter(Boolean));
         const wonCarIds = new Set(
@@ -220,7 +230,7 @@ export const AgentsTab = ({ filters, exportSlotRef }: AgentsTabProps) => {
         );
         const tdConverted = [...tdCarIds].filter((carId) => wonCarIds.has(carId)).length;
         const tdToSaleConversion =
-          interestedTDs.length > 0 ? Math.round((tdConverted / interestedTDs.length) * 100) : 0;
+          tdCarIds.size > 0 ? Math.round((tdConverted / tdCarIds.size) * 100) : 0;
 
         return {
           agentId: p.id,

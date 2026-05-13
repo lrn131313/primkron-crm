@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { EMPTY_FILTERS, type ReportFilters } from '@/features/reports/schema';
 import { useAuth } from '@/hooks/useAuth';
 import type { Car } from '@/hooks/useCars';
@@ -476,12 +476,25 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
     // KPI rotation per brand/model
     const byBrand = new Map<string, number[]>();
     const byModel = new Map<string, number[]>();
+    // RAPO-P3: previous version built each bucket via `set(key, [...existing, x])`
+    // which copies the entire bucket per row → O(n²) over the sold-car set.
+    // Retrieve-or-create-then-push is O(n).
     soldWithDates.forEach((c) => {
       const days = daysBetween(c.invoice_date!, c.sold_at!);
       const brand = c.make || 'Necunoscut';
       const model = `${c.make} ${c.model}`;
-      byBrand.set(brand, [...(byBrand.get(brand) || []), days]);
-      byModel.set(model, [...(byModel.get(model) || []), days]);
+      let brandArr = byBrand.get(brand);
+      if (!brandArr) {
+        brandArr = [];
+        byBrand.set(brand, brandArr);
+      }
+      brandArr.push(days);
+      let modelArr = byModel.get(model);
+      if (!modelArr) {
+        modelArr = [];
+        byModel.set(model, modelArr);
+      }
+      modelArr.push(days);
     });
 
     const rotationByBrand: RotationKpi[] = Array.from(byBrand.entries())
@@ -505,11 +518,17 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
     // Rotation per lead source (join sold cars -> customer via sold_to -> lead_source)
     const customerMap = new Map(allCustomers.map((c) => [c.id, c]));
     const bySource = new Map<string, number[]>();
+    // RAPO-P3: same retrieve-or-create-then-push pattern (see byBrand above).
     soldWithDates.forEach((c) => {
       const days = daysBetween(c.invoice_date!, c.sold_at!);
       const customer = c.sold_to ? customerMap.get(c.sold_to) : null;
       const source = customer?.lead_source || 'necunoscut';
-      bySource.set(source, [...(bySource.get(source) || []), days]);
+      let sourceArr = bySource.get(source);
+      if (!sourceArr) {
+        sourceArr = [];
+        bySource.set(source, sourceArr);
+      }
+      sourceArr.push(days);
     });
 
     const SOURCE_LABELS: Record<string, string> = {
@@ -937,13 +956,42 @@ const useCustomerActivity = () => {
   });
 };
 
+// RAPO-Q8: lead-funnel `testDriveCount` used to derive from useSignedContracts()
+// only — counted customers whose SIGNED contract had a test_drive_date. That
+// dropped every TD on an unsigned/lost/draft deal and any TD logged only in the
+// test_drives table. This dedicated hook pulls customer_ids straight from
+// test_drives so the funnel reflects all customers who ever took a TD.
+const useTestDriveCustomerIds = () => {
+  const { profile } = useAuth();
+  const dealershipId = profile?.dealership_id;
+  return useQuery({
+    queryKey: ['report-td-customer-ids', dealershipId],
+    queryFn: async () => {
+      if (!dealershipId) return [];
+      const { data, error } = await supabase
+        .from('test_drives')
+        .select('customer_id')
+        .eq('dealership_id', dealershipId)
+        .not('customer_id', 'is', null)
+        .limit(LIMIT_CAP);
+      if (error) throw error;
+      warnIfCapped('test_drives (lead funnel)', data);
+      return data as { customer_id: string }[];
+    },
+    enabled: !!dealershipId,
+    staleTime: 5 * 60_000,
+  });
+};
+
 export const useLeadFunnel = (filters: ReportFilters = EMPTY_FILTERS) => {
   const customersQ = useAllCustomers();
   const contractsQ = useSignedContracts();
   const activityQ = useCustomerActivity();
+  const testDrivesQ = useTestDriveCustomerIds();
   const allCustomers = customersQ.data || [];
   const allContracts = contractsQ.data || [];
   const activityData = activityQ.data || [];
+  const testDriveRows = testDrivesQ.data || [];
 
   const data = useMemo((): LeadFunnelData => {
     // Filter customers
@@ -958,11 +1006,18 @@ export const useLeadFunnel = (filters: ReportFilters = EMPTY_FILTERS) => {
     const customerIds = new Set(customers.map((c) => c.id));
     const totalLeads = customers.length;
 
-    // Build first-activity map (first activity per customer = first contact proxy)
+    // Build first-activity map (first activity per customer = first contact proxy).
+    // RAPO-Q6: useCustomerActivity loads activity_log ordered DESC (so newest
+    // rows survive the LIMIT_CAP cap). The previous "if not has, set" pattern
+    // therefore stored the NEWEST activity as "first contact" → avgFirstContactDays
+    // collapsed to near-zero and the contacted-rate funnel was meaningless. Now
+    // keep the EARLIEST ISO timestamp seen per customer (ISO is lexicographically
+    // sortable, so string `<` matches calendar order).
     const firstActivityMap = new Map<string, string>();
     activityData.forEach((a) => {
       if (!a.customer_id || !a.created_at) return;
-      if (!firstActivityMap.has(a.customer_id)) {
+      const existing = firstActivityMap.get(a.customer_id);
+      if (!existing || a.created_at < existing) {
         firstActivityMap.set(a.customer_id, a.created_at);
       }
     });
@@ -990,11 +1045,14 @@ export const useLeadFunnel = (filters: ReportFilters = EMPTY_FILTERS) => {
         ? fmt(firstContactDays.reduce((a, b) => a + b, 0) / firstContactDays.length)
         : 0;
 
-    // Test drive: contracts with test_drive_date for customers in our set
+    // RAPO-Q8: Test drive = any customer in the cohort with a row in `test_drives`.
+    // Previously this was derived from useSignedContracts() (only contracts with
+    // test_drive_date), which silently dropped TDs that didn't end in a signed
+    // contract (the most common case in a funnel context).
     const customerTestDrives = new Set<string>();
-    allContracts.forEach((c) => {
-      if (c.test_drive_date && c.customer_id && customerIds.has(c.customer_id)) {
-        customerTestDrives.add(c.customer_id);
+    testDriveRows.forEach((td) => {
+      if (td.customer_id && customerIds.has(td.customer_id)) {
+        customerTestDrives.add(td.customer_id);
       }
     });
     const testDriveCount = customerTestDrives.size;
@@ -1047,14 +1105,34 @@ export const useLeadFunnel = (filters: ReportFilters = EMPTY_FILTERS) => {
       cohortMap.set(key, entry);
     });
 
-    // Pre-generate last 12 month keys so empty months are included
-    const last12Months: string[] = [];
-    for (let i = 11; i >= 0; i--) {
-      const md = new Date();
-      md.setMonth(md.getMonth() - i);
-      last12Months.push(`${md.getFullYear()}-${String(md.getMonth() + 1).padStart(2, '0')}`);
+    // Generate the cohort month grid.
+    // RAPO-Q9: previous version hardcoded the last 12 calendar months, ignoring
+    //   `filters.from/to` — older filtered leads contributed to totals above but
+    //   vanished from the rendered cohort table. Now the grid spans the active
+    //   filter window when set, else last 12 months.
+    // RAPO-Q10: previous version built each month via `new Date(); setMonth(get
+    //   Month() - i)` which rolls over when the current day-of-month exceeds the
+    //   target month's last day (e.g. May 31 → setMonth(-1) → "Apr 31" → May 1,
+    //   skipping April entirely). Using `new Date(year, monthIndex, 1)` lets JS
+    //   normalize negative month indices via the year carry, no day rollover.
+    const cohortMonths: string[] = [];
+    if (filters.from && filters.to) {
+      let cursor = new Date(filters.from.getFullYear(), filters.from.getMonth(), 1);
+      const limit = new Date(filters.to.getFullYear(), filters.to.getMonth(), 1);
+      while (cursor <= limit) {
+        cohortMonths.push(
+          `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}`
+        );
+        cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1);
+      }
+    } else {
+      const now = new Date();
+      for (let i = 11; i >= 0; i--) {
+        const md = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        cohortMonths.push(`${md.getFullYear()}-${String(md.getMonth() + 1).padStart(2, '0')}`);
+      }
     }
-    const cohorts: CohortRow[] = last12Months.map((key) => {
+    const cohorts: CohortRow[] = cohortMonths.map((key) => {
       const d = cohortMap.get(key) || { total: 0, contacted: 0, testDrive: 0, converted: 0 };
       return {
         cohort: new Date(`${key}-01`).toLocaleDateString('ro-RO', {
@@ -1139,11 +1217,20 @@ export const useLeadFunnel = (filters: ReportFilters = EMPTY_FILTERS) => {
       funnelSteps,
       sourceConversion,
     };
-  }, [allCustomers, allContracts, activityData, filters.from, filters.to, filters.agentIds]);
+  }, [
+    allCustomers,
+    allContracts,
+    activityData,
+    testDriveRows,
+    filters.from,
+    filters.to,
+    filters.agentIds,
+  ]);
 
   return {
     ...data,
-    isLoading: customersQ.isLoading || contractsQ.isLoading || activityQ.isLoading,
+    isLoading:
+      customersQ.isLoading || contractsQ.isLoading || activityQ.isLoading || testDrivesQ.isLoading,
   };
 };
 
@@ -1187,6 +1274,12 @@ export const useFinancialReport = (filters: ReportFilters = EMPTY_FILTERS) => {
     if (filters.brands.length > 0) {
       contracts = contracts.filter((c) => c.car?.make && filters.brands.includes(c.car.make));
     }
+    // RAPO-Q12: Drop contracts that have no computable cost — `cost_at_signing`
+    // missing AND the car FK is dangling (deleted, joined as null). Previously
+    // these silently fell through to `?? 0` and inflated profit (revenue with
+    // zero cost). Aligns the financial cohort with useSalesReport's marginRows
+    // (which already filters `c.car`) so cross-tab totals reconcile.
+    contracts = contracts.filter((c) => c.cost_at_signing != null || c.car?.total_cost != null);
 
     const totalRevenue = contracts.reduce((s, c) => s + (c.sale_price || 0), 0);
     const totalCosts = contracts.reduce(
@@ -1307,10 +1400,17 @@ export const useFinancialReport = (filters: ReportFilters = EMPTY_FILTERS) => {
           ? 100
           : 0;
 
+    // RAPO-Q13: When no date filter is set, the previous return exposed all-time
+    // totalRevenue/totalProfit on the KPI cards while revenueChange/profitChange
+    // were MTD-vs-prev-month deltas. CompareIndicator pairing then showed deltas
+    // against numbers the user wasn't actually looking at. Align them: when no
+    // explicit date filter, expose the period (MTD) totals so the delta matches
+    // the card. When a date filter IS set, `currentPeriodRevenue` already equals
+    // `totalRevenue`, so this is a no-op.
     return {
-      totalRevenue,
-      totalCosts,
-      totalProfit,
+      totalRevenue: currentPeriodRevenue,
+      totalCosts: currentPeriodRevenue - currentPeriodProfit,
+      totalProfit: currentPeriodProfit,
       profitMarginPct,
       avgDealSize,
       totalDeals,
@@ -1338,6 +1438,18 @@ export const useEntrepreneurDashboard = () => {
   const customers = customersQ.data || [];
   const deals = pipelineQ.data || [];
 
+  // RAPO-D1: a long-open dashboard previously kept stale "current month"
+  // boundaries because `new Date()` was captured inside the useMemo body with
+  // deps `[cars, contracts, customers, deals]`. Crossing midnight (or worse,
+  // a month boundary) without query churn would not refresh the buckets.
+  // Use a stateful clock that ticks every 5 minutes and is included in the
+  // memo deps — coarse enough to be cheap, fine enough to catch month flips.
+  const [nowTs, setNowTs] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNowTs(Date.now()), 5 * 60_000);
+    return () => clearInterval(id);
+  }, []);
+
   const data = useMemo(() => {
     const available = cars.filter((c) => c.status === 'available');
     const totalStockValue = available.reduce((s, c) => s + (c.list_price || 0), 0);
@@ -1361,7 +1473,7 @@ export const useEntrepreneurDashboard = () => {
     const conversionRate = totalLeads > 0 ? fmt((convertedLeads / totalLeads) * 100) : 0;
 
     // Current month profit + comparison with previous month
-    const now = new Date();
+    const now = new Date(nowTs);
     const monthStartDate = new Date(now.getFullYear(), now.getMonth(), 1);
     const prevMonthStartDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
 
@@ -1423,7 +1535,7 @@ export const useEntrepreneurDashboard = () => {
       availableCount: available.length,
       totalCars: cars.length,
     };
-  }, [cars, contracts, customers, deals]);
+  }, [cars, contracts, customers, deals, nowTs]);
 
   const isLoading =
     carsQ.isLoading || contractsQ.isLoading || customersQ.isLoading || pipelineQ.isLoading;
@@ -1469,7 +1581,15 @@ const useServiceOrders = () => {
       if (error) {
         // Table might not exist yet — gracefully return empty
         if (error.code === '42P01' || error.message?.includes('does not exist')) {
-          console.warn('service_orders table not found:', error.message);
+          // RAPO-Q5: route through Sentry instead of console so the missing-table
+          // fallback is visible in alerting (same captureException pattern as
+          // warnIfCapped). The local TS shim only exposes captureException, so
+          // wrap the message as a synthetic Error.
+          if (typeof window !== 'undefined' && window.Sentry?.captureException) {
+            window.Sentry.captureException(new Error('Report: service_orders table not found'), {
+              extra: { error: error.message },
+            });
+          }
           return [];
         }
         throw error;
@@ -1519,10 +1639,13 @@ export const useServiceReport = (filters: ReportFilters = EMPTY_FILTERS) => {
       );
     }
     if (filters.agentIds.length > 0) {
+      // RAPO-N1: guard the null on mechanic_id before passing into Array.includes
+      // (the field is `string | null` in the schema; runtime would return false
+      // anyway, but the explicit guard avoids the type-cast against strict TS).
       orders = orders.filter(
         (o) =>
-          filters.agentIds.includes(o.mechanic_id) ||
-          (o.created_by && filters.agentIds.includes(o.created_by))
+          (o.mechanic_id != null && filters.agentIds.includes(o.mechanic_id)) ||
+          (o.created_by != null && filters.agentIds.includes(o.created_by))
       );
     }
 
@@ -1795,21 +1918,34 @@ export const usePipelineForecast = (filters: ReportFilters = EMPTY_FILTERS) => {
     const totalWeightedValue = stageMetrics.reduce((s, m) => s + m.weightedValue, 0);
 
     // --- Stage-to-stage conversion rates ---
-    // Exit-based metric: of all deals that LEFT stage X (regardless of destination),
-    // what fraction moved to stage Y? This is operational ("how productively did
-    // we move deals out of this stage?") rather than the classic funnel metric
-    // ("what % of deals that ENTERED stage X eventually advanced?"). Distinct
-    // because it does not pre-seed current stage occupancy — only counts
-    // observed transitions.
+    // RAPO-Q14: Entry-based funnel metric — of all deals that EVER ENTERED stage X,
+    // what fraction advanced to stage Y? Previously this used stageExitCounts
+    // (count of deals that left stage X), which excluded deals still sitting in
+    // the stage. Worked example: 10 deals enter Negociere, 2 advance, 8 stuck →
+    // old metric reported 2/2 = 100% (only the 2 that exited counted). The new
+    // metric reports 2/10 = 20%, which is the standard funnel definition.
+    //
+    // Entry count per stage = (transitions INTO that stage) + (deals currently
+    // sitting in their initial stage with no transition row, since those entered
+    // the stage at deal creation but weren't logged as a transition).
     const transitionCounts = new Map<string, number>();
-    const stageExitCounts = new Map<string, number>();
+    const stageEntryCounts = new Map<string, number>();
 
     transitions.forEach((t) => {
       const meta = t.metadata;
       if (!meta?.old_stage || !meta?.new_stage) return;
       const key = `${meta.old_stage}→${meta.new_stage}`;
       transitionCounts.set(key, (transitionCounts.get(key) || 0) + 1);
-      stageExitCounts.set(meta.old_stage, (stageExitCounts.get(meta.old_stage) || 0) + 1);
+      stageEntryCounts.set(meta.new_stage, (stageEntryCounts.get(meta.new_stage) || 0) + 1);
+    });
+
+    // Seed initial-stage entries for deals never logged in transition history.
+    const dealsWithTransitions = new Set(
+      transitions.map((t) => t.entity_id).filter((id): id is string => !!id)
+    );
+    allDeals.forEach((d) => {
+      if (!d.stage || dealsWithTransitions.has(d.id)) return;
+      stageEntryCounts.set(d.stage, (stageEntryCounts.get(d.stage) || 0) + 1);
     });
 
     const conversions: StageConversion[] = [];
@@ -1818,7 +1954,7 @@ export const usePipelineForecast = (filters: ReportFilters = EMPTY_FILTERS) => {
       const to = ACTIVE_STAGES[i + 1];
       const key = `${from}→${to}`;
       const count = transitionCounts.get(key) || 0;
-      const total = stageExitCounts.get(from) || 0;
+      const total = stageEntryCounts.get(from) || 0;
       conversions.push({
         fromStage: from,
         fromLabel: stageLabel(from),
@@ -1835,7 +1971,7 @@ export const usePipelineForecast = (filters: ReportFilters = EMPTY_FILTERS) => {
       const wonKey = `${stage}→castigat`;
       const wonCount = transitionCounts.get(wonKey) || 0;
       if (wonCount > 0) {
-        const total = stageExitCounts.get(stage) || 0;
+        const total = stageEntryCounts.get(stage) || 0;
         conversions.push({
           fromStage: stage,
           fromLabel: stageLabel(stage),
