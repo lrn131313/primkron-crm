@@ -12,10 +12,12 @@ import {
   RotateCcw,
   Settings,
   Trash2,
+  X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { DeleteInvoiceDialog } from '@/components/invoices/DeleteInvoiceDialog';
+import { InvoicesFilters } from '@/components/invoices/InvoicesFilters';
 import { StornoInvoiceDialog } from '@/components/invoices/StornoInvoiceDialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -38,6 +40,7 @@ import {
   getAnafStatusLabel,
   getInvoiceTypeLabel,
   type Invoice,
+  type InvoicesFilters as InvoicesFiltersShape,
   useInvoicesPaginated,
 } from '@/hooks/useInvoices';
 import { useListPagination } from '@/hooks/useListPagination';
@@ -204,6 +207,7 @@ function ReceivedInvoicesTab() {
 
 export default function InvoicesPage() {
   const navigate = useNavigate();
+  const [emiseFilters, setEmiseFilters] = useState<InvoicesFiltersShape>({});
   const {
     data: invoices,
     isLoading,
@@ -211,7 +215,7 @@ export default function InvoicesPage() {
     hasMore,
     loadMore,
     deleteInvoice,
-  } = useInvoicesPaginated();
+  } = useInvoicesPaginated(emiseFilters);
   const { data: spvSettings, isLoading: spvLoading } = useSpvSettings();
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; label: string } | null>(null);
   const [stornoInvoice, setStornoInvoice] = useState<(Invoice & { has_storno: boolean }) | null>(
@@ -250,6 +254,15 @@ export default function InvoicesPage() {
     !!spvSettings?.spv_token &&
     !!spvSettings.spv_token_expires_at &&
     new Date(spvSettings.spv_token_expires_at) > new Date();
+
+  const hasActiveEmiseFilters =
+    !!emiseFilters.search ||
+    (emiseFilters.invoiceType?.length ?? 0) > 0 ||
+    (emiseFilters.anafStatus?.length ?? 0) > 0 ||
+    !!emiseFilters.dateFrom ||
+    !!emiseFilters.dateTo ||
+    typeof emiseFilters.amountMin === 'number' ||
+    typeof emiseFilters.amountMax === 'number';
 
   const handleDelete = async (id: string) => {
     await deleteInvoice.mutateAsync(id);
@@ -297,7 +310,10 @@ export default function InvoicesPage() {
         {/* ============================================================ */}
         {/* TAB: Emise (issued invoices — existing list)                  */}
         {/* ============================================================ */}
-        <TabsContent value="emise">
+        <TabsContent value="emise" className="space-y-3">
+          {isConnected && (
+            <InvoicesFilters filters={emiseFilters} onFiltersChange={setEmiseFilters} />
+          )}
           <Card>
             <CardContent className="p-0">
               {!isConnected ? (
@@ -322,14 +338,29 @@ export default function InvoicesPage() {
               ) : invoices.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-16 text-center">
                   <FileText className="h-12 w-12 text-muted-foreground/30 mb-4" />
-                  <p className="text-muted-foreground">Nu există facturi încă.</p>
+                  <p className="text-muted-foreground">
+                    {hasActiveEmiseFilters
+                      ? 'Nicio factură nu corespunde filtrelor active.'
+                      : 'Nu există facturi încă.'}
+                  </p>
                   <Button
                     variant="outline"
                     className="mt-4 gap-2"
-                    onClick={() => navigate('/facturi/nou')}
+                    onClick={() =>
+                      hasActiveEmiseFilters ? setEmiseFilters({}) : navigate('/facturi/nou')
+                    }
                   >
-                    <Plus className="h-4 w-4" />
-                    Creează prima factură
+                    {hasActiveEmiseFilters ? (
+                      <>
+                        <X className="h-4 w-4" />
+                        Resetează filtrele
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="h-4 w-4" />
+                        Creează prima factură
+                      </>
+                    )}
                   </Button>
                 </div>
               ) : (

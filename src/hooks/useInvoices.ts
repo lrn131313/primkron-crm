@@ -428,6 +428,14 @@ export interface InvoicesFilters {
   search?: string;
   invoiceType?: InvoiceType[];
   anafStatus?: AnafStatus[];
+  /** ISO date (yyyy-mm-dd) — inclusive lower bound on `issue_date`. */
+  dateFrom?: string;
+  /** ISO date (yyyy-mm-dd) — inclusive upper bound on `issue_date`. */
+  dateTo?: string;
+  /** Inclusive lower bound on `total_with_vat`. */
+  amountMin?: number;
+  /** Inclusive upper bound on `total_with_vat`. */
+  amountMax?: number;
 }
 
 export interface UseInvoicesPaginatedResult extends ServerPaginatedResult<Invoice> {
@@ -448,9 +456,28 @@ export function useInvoicesPaginated(filters: InvoicesFilters = {}): UseInvoices
     if (filters.anafStatus && filters.anafStatus.length > 0) {
       result.push({ column: 'anaf_status', op: 'in', value: filters.anafStatus });
     }
+    if (filters.dateFrom) {
+      result.push({ column: 'issue_date', op: 'gte', value: filters.dateFrom });
+    }
+    if (filters.dateTo) {
+      result.push({ column: 'issue_date', op: 'lte', value: filters.dateTo });
+    }
+    if (typeof filters.amountMin === 'number') {
+      result.push({ column: 'total_with_vat', op: 'gte', value: filters.amountMin });
+    }
+    if (typeof filters.amountMax === 'number') {
+      result.push({ column: 'total_with_vat', op: 'lte', value: filters.amountMax });
+    }
 
     return result;
-  }, [filters.invoiceType, filters.anafStatus]);
+  }, [
+    filters.invoiceType,
+    filters.anafStatus,
+    filters.dateFrom,
+    filters.dateTo,
+    filters.amountMin,
+    filters.amountMax,
+  ]);
 
   const paginated = useServerPaginatedQuery<Invoice>({
     table: 'invoices',
