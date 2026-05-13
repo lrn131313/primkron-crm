@@ -676,7 +676,13 @@ export default function InvoiceDetailPage() {
                     defaultExpanded
                     storageKey={`crm:invoice_customer:${invoice.id}`}
                     fields={[
-                      { label: 'Denumire', value: invoice.customer_name, copyable: true },
+                      {
+                        label: 'Denumire',
+                        value: invoice.customer_name,
+                        copyable: true,
+                        href: invoice.customer_id ? `/clienti/${invoice.customer_id}` : undefined,
+                        hrefTarget: '_blank',
+                      },
                       { label: 'CUI', value: invoice.customer_cui, copyable: true },
                       { label: 'CNP', value: invoice.customer_cnp, copyable: true },
                       {
