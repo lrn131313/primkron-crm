@@ -79,11 +79,10 @@ const MultiSelectPopover = ({
       <Button
         variant="outline"
         role="combobox"
-        size={mobileWidth ? undefined : 'sm'}
+        size="sm"
         className={cn(
           mobileWidth || width,
-          'justify-between font-normal',
-          !mobileWidth && 'text-sm h-8',
+          'justify-between font-normal text-sm h-8',
           selected.length > 0 && 'border-primary/50'
         )}
       >

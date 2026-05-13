@@ -696,7 +696,7 @@ export const CarsFilters = ({
               variant="outline"
               role="combobox"
               className={cn(
-                'w-full justify-between font-normal',
+                'w-full justify-between font-normal h-8 text-sm',
                 selectedStatuses.length > 0 && 'border-primary/50'
               )}
             >
@@ -759,7 +759,7 @@ export const CarsFilters = ({
               variant="outline"
               role="combobox"
               className={cn(
-                'w-full justify-between font-normal',
+                'w-full justify-between font-normal h-8 text-sm',
                 selectedMakes.length > 0 && 'border-primary/50'
               )}
             >
@@ -813,7 +813,7 @@ export const CarsFilters = ({
       <div className="space-y-1.5">
         <label className="text-sm font-medium text-muted-foreground">Nou / SH</label>
         <Select value={filters.condition || 'all'} onValueChange={handleConditionChange}>
-          <SelectTrigger className="w-full">
+          <SelectTrigger className="w-full h-8 text-sm">
             {filters.condition ? <SelectValue /> : <span>Nou / SH</span>}
           </SelectTrigger>
           <SelectContent>
@@ -884,7 +884,7 @@ export const CarsFilters = ({
               variant="outline"
               role="combobox"
               className={cn(
-                'w-full justify-between font-normal',
+                'w-full justify-between font-normal h-8 text-sm',
                 selectedAgeRanges.length > 0 && 'border-primary/50'
               )}
             >
@@ -942,7 +942,7 @@ export const CarsFilters = ({
                 variant="outline"
                 role="combobox"
                 className={cn(
-                  'w-full justify-between font-normal',
+                  'w-full justify-between font-normal h-8 text-sm',
                   alertFilters.length > 0 && 'border-primary/50'
                 )}
               >
