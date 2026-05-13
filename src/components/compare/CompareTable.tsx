@@ -225,11 +225,6 @@ export const CompareTable = ({
                       {visibleRows.map((row) => {
                         const values = cars.map((car) => getCarValue(car, row));
                         const numericValues = values.map((v) => (typeof v === 'number' ? v : null));
-                        const stringValues = values.map((v) =>
-                          v === null || v === undefined ? '' : String(v)
-                        );
-                        const hasDiff =
-                          !showOnlyDifferences && !stringValues.every((v) => v === stringValues[0]);
 
                         return (
                           <tr
@@ -240,15 +235,7 @@ export const CompareTable = ({
                               scope="row"
                               className="py-2.5 px-3 text-left font-normal text-muted-foreground sticky left-0 bg-white dark:bg-background z-[5] print:bg-white"
                             >
-                              <span className="flex items-center gap-1.5">
-                                {hasDiff && (
-                                  <span
-                                    className="h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0 print:hidden"
-                                    title="Diferență"
-                                  />
-                                )}
-                                {row.label}
-                              </span>
+                              {row.label}
                             </th>
                             {cars.map((car, index) => {
                               const value = values[index];
