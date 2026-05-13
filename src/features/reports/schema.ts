@@ -1,10 +1,6 @@
 /**
- * Reports module schema — single source of truth for filter shape and per-tab
- * filter capability. Imported by `ReportsIndex` (orchestrator + filter bar) and
- * by every tab component that wants to declare which filters it actually
- * consumes. The `supportedFilters` array drives the filter bar UI: any control
- * not listed for the active tab is hidden, so the user never sees a control
- * that would silently be ignored.
+ * Reports module schema — single source of truth for filter shape, per-tab
+ * filter capability, and per-role tab visibility.
  */
 
 export type FilterKind = 'date' | 'agent' | 'brand';
@@ -24,6 +20,7 @@ export const EMPTY_FILTERS: ReportFilters = {
 };
 
 export type ReportTabId =
+  | 'acasa'
   | 'inventory'
   | 'service'
   | 'leads'
@@ -35,16 +32,24 @@ export type ReportTabId =
   | 'intrastat'
   | 'dashboard';
 
-export type ReportTabGroup = 'Operațional' | 'Comercial' | 'Financiar & Strategic';
+export type ReportTabGroup = 'Acasă' | 'Operațional' | 'Comercial' | 'Financiar & Strategic';
 
 export interface ReportTabConfig {
   id: ReportTabId;
   label: string;
+  /** Optional override shown to agent role — e.g. "Performanța mea" for `agents`. */
+  agentLabel?: string;
   group: ReportTabGroup;
   supportedFilters: readonly FilterKind[];
 }
 
 export const REPORT_TABS: readonly ReportTabConfig[] = [
+  {
+    id: 'acasa',
+    label: 'Acasă',
+    group: 'Acasă',
+    supportedFilters: [],
+  },
   {
     id: 'inventory',
     label: 'Inventar',
@@ -78,6 +83,7 @@ export const REPORT_TABS: readonly ReportTabConfig[] = [
   {
     id: 'agents',
     label: 'Agenți',
+    agentLabel: 'Performanța mea',
     group: 'Comercial',
     supportedFilters: ['date', 'agent', 'brand'],
   },
@@ -110,6 +116,29 @@ export const REPORT_TABS: readonly ReportTabConfig[] = [
   },
 ] as const;
 
+/** Tabs visible to owner / saas_admin. */
+export const OWNER_TAB_IDS: readonly ReportTabId[] = [
+  'inventory',
+  'service',
+  'leads',
+  'sales',
+  'sales-detail',
+  'agents',
+  'pipeline',
+  'financial',
+  'intrastat',
+  'dashboard',
+] as const;
+
+/** Tabs visible to agent role. Acasă is the default landing. */
+export const AGENT_TAB_IDS: readonly ReportTabId[] = [
+  'acasa',
+  'sales',
+  'pipeline',
+  'agents',
+  'leads',
+] as const;
+
 export const REPORT_TAB_IDS: readonly ReportTabId[] = REPORT_TABS.map((t) => t.id);
 
 export const getTabConfig = (id: string): ReportTabConfig | undefined =>
@@ -119,3 +148,18 @@ export const tabSupports = (id: string, filter: FilterKind): boolean => {
   const tab = getTabConfig(id);
   return tab?.supportedFilters.includes(filter) ?? false;
 };
+
+/** Resolve the label shown to a given role. */
+export const tabLabelForRole = (
+  id: ReportTabId,
+  role: 'saas_admin' | 'owner' | 'agent' | null
+): string => {
+  const cfg = getTabConfig(id);
+  if (!cfg) return id;
+  if (role === 'agent' && cfg.agentLabel) return cfg.agentLabel;
+  return cfg.label;
+};
+
+/** Default tab id for the role. */
+export const defaultTabForRole = (role: 'saas_admin' | 'owner' | 'agent' | null): ReportTabId =>
+  role === 'agent' ? 'acasa' : 'inventory';
