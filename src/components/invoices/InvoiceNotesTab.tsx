@@ -1,5 +1,5 @@
 import { MessageSquare, Pencil, Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { memo, useState } from 'react';
 
 import {
   AlertDialog,
@@ -54,20 +54,15 @@ export const InvoiceNotesTab = ({ invoiceId, enabled }: InvoiceNotesTabProps) =>
   };
 
   return (
-    <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-      <div className="flex items-center justify-between mb-4">
+    <div className="rounded-xl border border-border bg-card p-5 space-y-4">
+      <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold flex items-center gap-2">
           <MessageSquare className="h-4 w-4 text-primary" />
           Note
         </h3>
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-8 text-sm"
-          onClick={() => setNoteInputFocused(true)}
-        >
+        <Button size="sm" className="h-8 text-sm" onClick={() => setNoteInputFocused(true)}>
           <Plus className="h-3.5 w-3.5 mr-1" />
-          Adaugă notă
+          Notă
         </Button>
       </div>
 
@@ -78,6 +73,7 @@ export const InvoiceNotesTab = ({ invoiceId, enabled }: InvoiceNotesTabProps) =>
               value={newNote}
               onChange={(e) => setNewNote(e.target.value)}
               placeholder="Scrie o notă..."
+              className="bg-muted/30"
               rows={3}
               maxLength={2000}
               autoFocus
@@ -119,7 +115,7 @@ export const InvoiceNotesTab = ({ invoiceId, enabled }: InvoiceNotesTabProps) =>
           <button
             type="button"
             onClick={() => setNoteInputFocused(true)}
-            className="w-full flex items-center gap-3 rounded-md border border-border/60 bg-background px-3 h-10 text-sm text-muted-foreground hover:border-border hover:bg-muted/30 transition-colors text-left"
+            className="w-full flex items-center gap-3 rounded-md border border-border/60 bg-muted/30 px-3 h-10 text-sm text-muted-foreground hover:border-border hover:bg-muted/50 transition-colors text-left"
           >
             Scrie o notă...
           </button>
@@ -201,7 +197,7 @@ export const InvoiceNotesTab = ({ invoiceId, enabled }: InvoiceNotesTabProps) =>
   );
 };
 
-const NoteCard = ({
+const NoteCard = memo(function NoteCard({
   note,
   isOwner,
   isEditing,
@@ -223,67 +219,76 @@ const NoteCard = ({
   onSaveEdit: () => void;
   isSaving: boolean;
   onDelete: () => void;
-}) => (
-  <div className="group py-3 border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md px-3 bg-background">
-    {isEditing ? (
-      <div className="space-y-5">
-        <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1">
-          <span className="font-medium text-foreground">
-            {note.author?.full_name || 'Necunoscut'}
-          </span>
-          <span>·</span>
-          <span>{formatRelativeDate(note.created_at)}</span>
-        </div>
-        <Textarea
-          value={editingContent}
-          onChange={(e) => onEditingContentChange(e.target.value)}
-          rows={3}
-          maxLength={2000}
-          autoFocus
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') onCancelEdit();
-          }}
-        />
-        <div className="flex gap-2 justify-end">
-          <Button variant="ghost" size="xs" onClick={onCancelEdit}>
-            Anulează
-          </Button>
-          <Button size="xs" disabled={!editingContent.trim() || isSaving} onClick={onSaveEdit}>
-            {isSaving ? 'Se salvează...' : 'Salvează'}
-          </Button>
-        </div>
-      </div>
-    ) : (
-      <>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+}) {
+  return (
+    <div className="group py-3 border border-border/60 hover:border-border hover:shadow-sm transition-all rounded-md px-3 bg-muted/30">
+      {isEditing ? (
+        <div className="space-y-5">
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1">
             <span className="font-medium text-foreground">
               {note.author?.full_name || 'Necunoscut'}
             </span>
             <span>·</span>
             <span>{formatRelativeDate(note.created_at)}</span>
-            {note.updated_at && note.updated_at !== note.created_at && (
-              <span className="italic">(editat)</span>
+          </div>
+          <Textarea
+            value={editingContent}
+            onChange={(e) => onEditingContentChange(e.target.value)}
+            rows={3}
+            maxLength={2000}
+            autoFocus
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') onCancelEdit();
+            }}
+          />
+          <div className="flex gap-2 justify-end">
+            <Button variant="ghost" size="xs" onClick={onCancelEdit}>
+              Anulează
+            </Button>
+            <Button size="xs" disabled={!editingContent.trim() || isSaving} onClick={onSaveEdit}>
+              {isSaving ? 'Se salvează...' : 'Salvează'}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span className="font-medium text-foreground">
+                {note.author?.full_name || 'Necunoscut'}
+              </span>
+              <span>·</span>
+              <span>{formatRelativeDate(note.created_at)}</span>
+              {note.updated_at && note.updated_at !== note.created_at && (
+                <span className="italic">(editat)</span>
+              )}
+            </div>
+            {isOwner && (
+              <div className="flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7"
+                  aria-label="Editează nota"
+                  onClick={onStartEdit}
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 text-destructive hover:text-destructive"
+                  aria-label="Șterge nota"
+                  onClick={onDelete}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              </div>
             )}
           </div>
-          {isOwner && (
-            <div className="flex gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onStartEdit}>
-                <Pencil className="h-3.5 w-3.5" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7 text-destructive hover:text-destructive"
-                onClick={onDelete}
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </Button>
-            </div>
-          )}
-        </div>
-        <p className="text-sm mt-1.5 whitespace-pre-line break-words">{note.content}</p>
-      </>
-    )}
-  </div>
-);
+          <p className="text-sm mt-1.5 whitespace-pre-line break-words">{note.content}</p>
+        </>
+      )}
+    </div>
+  );
+});

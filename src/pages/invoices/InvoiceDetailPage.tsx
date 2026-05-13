@@ -237,7 +237,6 @@ function buildSidebarSections(notesCount?: number): SidebarSection[] {
       label: 'General',
       items: [
         { id: 'info', label: 'Info', Icon: Info },
-        { id: 'linii', label: 'Linii factură', Icon: List },
         { id: 'note', label: 'Note', Icon: MessageSquare, count: notesCount || undefined },
         { id: 'activitate', label: 'Activitate', Icon: History },
       ],
@@ -246,6 +245,7 @@ function buildSidebarSections(notesCount?: number): SidebarSection[] {
       key: 'financiar',
       label: 'Financiar',
       items: [
+        { id: 'linii', label: 'Linii factură', Icon: List },
         { id: 'plati', label: 'Plăți', Icon: CreditCard },
         { id: 'efactura', label: 'e-Factura', Icon: Send },
         { id: 'documente', label: 'Documente', Icon: FileText },
