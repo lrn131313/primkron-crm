@@ -424,11 +424,11 @@ export default function InvoicesPage() {
                   <colgroup>
                     <col style={{ width: '20%' }} />
                     <col style={{ width: '10%' }} />
-                    <col style={{ width: '24%' }} />
+                    <col style={{ width: '22%' }} />
                     <col style={{ width: '12%' }} />
                     <col style={{ width: '12%' }} />
                     <col style={{ width: '16%' }} />
-                    <col style={{ width: '6%' }} />
+                    <col style={{ width: '8%' }} />
                   </colgroup>
                   <TableHeader>
                     <TableRow className="bg-muted/40 dark:bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
