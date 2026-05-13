@@ -32,7 +32,6 @@ export interface ServiceOrder {
   parts_total: number;
   total_amount: number;
   client_request: string | null;
-  internal_notes: string | null;
   currency: 'RON' | 'EUR';
   exchange_rate: number | null;
   warranty_until: string | null;
@@ -113,7 +112,6 @@ export interface ServiceOrderInsert {
   estimated_completion?: string | null;
   km_at_reception?: number | null;
   client_request?: string | null;
-  internal_notes?: string | null;
   currency?: 'RON' | 'EUR';
   exchange_rate?: number | null;
   warranty_until?: string | null;

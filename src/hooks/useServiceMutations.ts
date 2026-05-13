@@ -239,19 +239,6 @@ export function useServiceMutations() {
           carId: order.car_id || undefined,
           description: `Comandă service creată: ${order.order_number}`,
         });
-        if (order.internal_notes?.trim() && dealershipId) {
-          const { error: noteError } = await supabase.from('service_notes').insert({
-            service_order_id: order.id,
-            dealership_id: dealershipId,
-            created_by: profile.id,
-            content: order.internal_notes.trim(),
-          });
-          if (noteError) {
-            toast.warning('Comanda a fost creată, dar nota internă nu a putut fi salvată.');
-          } else {
-            queryClient.invalidateQueries({ queryKey: ['service-notes', order.id] });
-          }
-        }
       }
       await invalidateRelated(order.car_id, order.id);
     },
@@ -268,13 +255,18 @@ export function useServiceMutations() {
       id,
       items,
       parts,
-      ...updates
+      ...rawUpdates
     }: Partial<ServiceOrderInsert> & {
       id: string;
       items?: ServiceItemInsert[];
       parts?: ServicePartInsert[];
     }) => {
       if (!dealershipId) throw new Error('Dealership invalid');
+
+      // Whitelist to fields the RPC honors. Strips anything the caller spread
+      // in by accident (id, created_by, dealership_id, status, etc.) — RPC
+      // ignores extras but defense-in-depth at the source (SVC-M2).
+      const updates = pickUpdatableServiceFields(rawUpdates);
 
       const { data: updatedOrder, error } = await supabase.rpc('update_service_order_atomic', {
         p_id: id,
@@ -286,11 +278,12 @@ export function useServiceMutations() {
       if (!updatedOrder) throw new Error('RPC update_service_order_atomic a returnat un rând gol');
       return { id, order: updatedOrder as unknown as ServiceOrderWithRelations };
     },
-    onMutate: async ({ id, items: _i, parts: _p, ...updates }): Promise<UpdateContext> => {
+    onMutate: async ({ id, items: _i, parts: _p, ...rawUpdates }): Promise<UpdateContext> => {
       if (!flatKey || !paginatedKey) return { prevRows: [], prevPages: [] };
       await queryClient.cancelQueries({ queryKey: flatKey });
       await queryClient.cancelQueries({ queryKey: paginatedKey });
       const ctx = snapshotById(id);
+      const updates = pickUpdatableServiceFields(rawUpdates);
       patchRowInCaches(id, updates as Partial<ServiceOrderWithRelations>);
       return ctx;
     },
@@ -480,6 +473,40 @@ export function useServiceMutations() {
     updateStatus,
     deleteOrder,
   };
+}
+
+/** Whitelist of fields the `update_service_order_atomic` RPC honors. Strips
+ *  everything else from a caller's spread payload — `dealership_id`,
+ *  `created_by`, `id`, generated columns, etc. (SVC-M2). `status` is allowed
+ *  here because the RPC forbids it server-side; if we drop it client-side
+ *  too, callers that accidentally pass `status` get a silent no-op instead
+ *  of the actionable RPC error. */
+const UPDATABLE_SERVICE_FIELDS = new Set<string>([
+  'car_id',
+  'mechanic_id',
+  'mechanic_text',
+  'title',
+  'priority',
+  'reception_date',
+  'estimated_completion',
+  'completed_at',
+  'km_at_reception',
+  'client_request',
+  'warranty_until',
+  'currency',
+  'exchange_rate',
+  'branch_id',
+  'status',
+]);
+
+function pickUpdatableServiceFields(
+  raw: Record<string, unknown>
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(raw)) {
+    if (UPDATABLE_SERVICE_FIELDS.has(key)) out[key] = raw[key];
+  }
+  return out;
 }
 
 /** Translates RPC errors from `delete_service_order_cascade` into friendly

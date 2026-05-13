@@ -8,7 +8,6 @@ export const EMPTY_SERVICE_FORM_VALUES: ServiceFormValues = {
   estimated_completion: null,
   km_at_reception: null,
   mechanic_text: null,
-  internal_notes: null,
   currency: 'RON',
   exchange_rate: null,
   items: [{ item_type: 'labor', description: '', quantity: 1, unit_price: null }],

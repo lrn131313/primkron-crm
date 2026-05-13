@@ -103,7 +103,6 @@ const ServiceIndex = () => {
       'Total Piese',
       'Total',
       'Monedă',
-      'Note',
     ];
 
     const escCsv = (v: string | null | undefined | boolean | number) => {
@@ -130,7 +129,6 @@ const ServiceIndex = () => {
         o.parts_total,
         o.total_amount,
         o.currency,
-        o.internal_notes,
       ]
         .map(escCsv)
         .join(',')

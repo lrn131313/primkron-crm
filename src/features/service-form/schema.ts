@@ -53,7 +53,6 @@ export const serviceFormSchema = z.object({
   estimated_completion: z.string().nullable().default(null),
   km_at_reception: nullableNumber.pipe(z.number().int().min(0).nullable()),
   mechanic_text: z.string().nullable().default(null),
-  internal_notes: z.string().nullable().default(null),
   currency: z.enum(['RON', 'EUR']).default('RON'),
   exchange_rate: nullableNumber.pipe(z.number().min(0).nullable()),
   items: z.array(serviceItemSchema).default([]),
@@ -73,7 +72,6 @@ export function getTabWithFirstError(errors: Record<string, unknown>): ServiceFo
     errors.priority ||
     errors.km_at_reception ||
     errors.mechanic_text ||
-    errors.internal_notes ||
     errors.currency ||
     errors.exchange_rate ||
     errors.estimated_completion

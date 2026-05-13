@@ -18,7 +18,6 @@ export function formValuesToSubmit(
     reception_date: data.reception_date,
     estimated_completion: data.estimated_completion || null,
     km_at_reception: data.km_at_reception,
-    internal_notes: data.internal_notes || null,
     currency: data.currency,
     exchange_rate: data.exchange_rate,
     items: data.items
