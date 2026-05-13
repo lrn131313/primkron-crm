@@ -27,9 +27,8 @@ export async function checkIncidentServiceOrder(carId: string): Promise<string |
     .from('service_orders')
     .select('id, status')
     .eq('id', data[0].service_order_id)
-    .is('deleted_at', null)
     .in('status', ['scheduled', 'in_service'])
-    .single();
+    .maybeSingle();
 
   return so?.id || null;
 }

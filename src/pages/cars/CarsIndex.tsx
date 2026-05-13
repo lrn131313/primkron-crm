@@ -350,12 +350,17 @@ const CarsIndex = () => {
     if (!pendingStatusChange) return;
 
     try {
-      // Optionally finalize the service order
+      // Optionally finalize the service order. Direct UPDATE on
+      // service_orders.status is blocked by `service_orders_status_via_rpc_only`
+      // trigger (migration 20260514220000) — route via change_service_status.
       if (finalizeServiceOrder && activeServiceOrderId) {
-        await supabase
-          .from('service_orders')
-          .update({ status: 'completed' })
-          .eq('id', activeServiceOrderId);
+        const { error } = await (
+          supabase.rpc as unknown as (
+            name: 'change_service_status',
+            args: { p_id: string; p_status: string }
+          ) => Promise<{ error: Error | null }>
+        )('change_service_status', { p_id: activeServiceOrderId, p_status: 'completed' });
+        if (error) throw error;
       }
 
       // Apply the car status change

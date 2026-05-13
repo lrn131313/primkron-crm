@@ -124,7 +124,6 @@ interface ServiceOrderRow {
   status: string;
   reception_date: string;
   estimated_completion: string | null;
-  customer: CustomerJoin | null;
   car: CarJoin | null;
 }
 
@@ -239,10 +238,9 @@ async function fetchServiceOrders(
   let query = supabase
     .from('service_orders')
     .select(
-      'id, order_number, status, reception_date, estimated_completion, customer:customers(first_name, last_name, company_name, customer_type), car:cars(make, model, stock_number)'
+      'id, order_number, status, reception_date, estimated_completion, car:cars(make, model, stock_number)'
     )
     .eq('dealership_id', dealershipId)
-    .is('deleted_at', null)
     .not('reception_date', 'is', null)
     .gte('reception_date', startDate)
     .lte('reception_date', endDate);
@@ -250,14 +248,17 @@ async function fetchServiceOrders(
   const { data, error } = await query;
   if (error) throw makeError(`fetchServiceOrders: ${error.message}`, error);
 
+  // Service orders no longer carry a customer_id (audit 2026-05-13 — see
+  // migration 20260514200000_service_drop_customer). Title falls back to
+  // order number + car info; customerName is omitted entirely.
   const rows = (data ?? []) as unknown as ServiceOrderRow[];
   return rows.map((so) => ({
     id: `svc-${so.id}`,
     type: 'service' as const,
-    title: `Service ${so.order_number || ''} - ${getCustomerName(so.customer)}`.trim(),
+    title: `Service ${so.order_number || ''}`.trim(),
     date: parseISO(so.reception_date),
     endDate: undefined,
-    customerName: getCustomerName(so.customer),
+    customerName: undefined,
     carInfo: getCarInfo(so.car),
     actionUrl: `/service/${so.id}`,
   }));

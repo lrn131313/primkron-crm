@@ -238,10 +238,16 @@ const CarDetailsPage = () => {
 
     try {
       if (finalizeServiceOrder && activeServiceOrderId) {
-        await supabase
-          .from('service_orders')
-          .update({ status: 'completed' })
-          .eq('id', activeServiceOrderId);
+        // Direct UPDATE on service_orders.status is blocked by the
+        // `service_orders_status_via_rpc_only` trigger
+        // (migration 20260514220000). Route through change_service_status.
+        const { error } = await (
+          supabase.rpc as unknown as (
+            name: 'change_service_status',
+            args: { p_id: string; p_status: string }
+          ) => Promise<{ error: Error | null }>
+        )('change_service_status', { p_id: activeServiceOrderId, p_status: 'completed' });
+        if (error) throw error;
       }
       await applyStatusChange(pendingStatusChange.carId, pendingStatusChange.newStatus);
     } catch {

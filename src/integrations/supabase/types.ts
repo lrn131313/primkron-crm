@@ -12,6 +12,31 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "14.1"
   }
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
   public: {
     Tables: {
       activity_log: {
@@ -5134,6 +5159,7 @@ export type Database = {
           file_url: string
           id: string
           service_order_id: string
+          storage_path: string | null
           uploaded_by: string | null
         }
         Insert: {
@@ -5147,6 +5173,7 @@ export type Database = {
           file_url: string
           id?: string
           service_order_id: string
+          storage_path?: string | null
           uploaded_by?: string | null
         }
         Update: {
@@ -5160,6 +5187,7 @@ export type Database = {
           file_url?: string
           id?: string
           service_order_id?: string
+          storage_path?: string | null
           uploaded_by?: string | null
         }
         Relationships: [
@@ -5333,13 +5361,10 @@ export type Database = {
           created_at: string
           created_by: string
           currency: string
-          customer_id: string | null
           dealership_id: string
-          deleted_at: string | null
           estimated_completion: string | null
           exchange_rate: number | null
           id: string
-          internal_notes: string | null
           km_at_reception: number | null
           labor_total: number
           mechanic_id: string | null
@@ -5362,13 +5387,10 @@ export type Database = {
           created_at?: string
           created_by: string
           currency?: string
-          customer_id?: string | null
           dealership_id: string
-          deleted_at?: string | null
           estimated_completion?: string | null
           exchange_rate?: number | null
           id?: string
-          internal_notes?: string | null
           km_at_reception?: number | null
           labor_total?: number
           mechanic_id?: string | null
@@ -5391,13 +5413,10 @@ export type Database = {
           created_at?: string
           created_by?: string
           currency?: string
-          customer_id?: string | null
           dealership_id?: string
-          deleted_at?: string | null
           estimated_completion?: string | null
           exchange_rate?: number | null
           id?: string
-          internal_notes?: string | null
           km_at_reception?: number | null
           labor_total?: number
           mechanic_id?: string | null
@@ -5447,13 +5466,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "user_task_workload"
             referencedColumns: ["user_id"]
-          },
-          {
-            foreignKeyName: "service_orders_customer_id_fkey"
-            columns: ["customer_id"]
-            isOneToOne: false
-            referencedRelation: "customers"
-            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "service_orders_dealership_id_fkey"
@@ -7151,6 +7163,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      _validate_service_status_transition: {
+        Args: { p_new: string; p_old: string }
+        Returns: boolean
+      }
       _validate_test_drive_status_transition: {
         Args: { p_current_status: string; p_new_status: string }
         Returns: undefined
@@ -7228,6 +7244,41 @@ export type Database = {
           p_target_status: string
         }
         Returns: Json
+      }
+      change_service_status: {
+        Args: { p_id: string; p_status: string }
+        Returns: {
+          branch_id: string | null
+          car_id: string
+          client_request: string | null
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          currency: string
+          dealership_id: string
+          estimated_completion: string | null
+          exchange_rate: number | null
+          id: string
+          km_at_reception: number | null
+          labor_total: number
+          mechanic_id: string | null
+          mechanic_text: string | null
+          order_number: string
+          parts_total: number
+          priority: string
+          reception_date: string
+          status: string
+          title: string | null
+          total_amount: number
+          updated_at: string
+          warranty_until: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "service_orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       check_and_update_streak: { Args: { p_agent_id: string }; Returns: Json }
       check_itp_rca_expiring: { Args: never; Returns: Json }
@@ -7333,13 +7384,10 @@ export type Database = {
           created_at: string
           created_by: string
           currency: string
-          customer_id: string | null
           dealership_id: string
-          deleted_at: string | null
           estimated_completion: string | null
           exchange_rate: number | null
           id: string
-          internal_notes: string | null
           km_at_reception: number | null
           labor_total: number
           mechanic_id: string | null
@@ -7389,6 +7437,7 @@ export type Database = {
       }
       delete_my_dealership: { Args: never; Returns: undefined }
       delete_sale_cascade: { Args: { p_sale_id: string }; Returns: Json }
+      delete_service_order_cascade: { Args: { p_id: string }; Returns: Json }
       delete_team_message: {
         Args: { p_message_id: string }
         Returns: undefined
@@ -7511,8 +7560,8 @@ export type Database = {
       get_invoice_kpis: {
         Args: {
           p_dealership_id: string
-          p_period_start: string
           p_period_end: string
+          p_period_start: string
         }
         Returns: Json
       }
@@ -7592,6 +7641,7 @@ export type Database = {
       get_sale_activity_counts: { Args: { p_sale_id: string }; Returns: Json }
       get_sale_delete_blockers: { Args: { p_sale_id: string }; Returns: Json }
       get_sale_delete_impact: { Args: { p_sale_id: string }; Returns: Json }
+      get_service_order_delete_impact: { Args: { p_id: string }; Returns: Json }
       get_service_stats: {
         Args: { p_dealership_id: string }
         Returns: {
@@ -8009,13 +8059,10 @@ export type Database = {
           created_at: string
           created_by: string
           currency: string
-          customer_id: string | null
           dealership_id: string
-          deleted_at: string | null
           estimated_completion: string | null
           exchange_rate: number | null
           id: string
-          internal_notes: string | null
           km_at_reception: number | null
           labor_total: number
           mechanic_id: string | null
@@ -8257,6 +8304,9 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {
       app_role: ["saas_admin", "owner", "agent"],

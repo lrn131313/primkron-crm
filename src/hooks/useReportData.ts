@@ -1439,7 +1439,6 @@ interface ServiceOrderRow {
   dealership_id: string;
   order_number: string;
   car_id: string | null;
-  customer_id: string | null;
   mechanic_id: string | null;
   created_by: string | null;
   status: string;
@@ -1466,7 +1465,6 @@ const useServiceOrders = () => {
         .from('service_orders')
         .select('*')
         .eq('dealership_id', dealershipId)
-        .is('deleted_at', null)
         .limit(LIMIT_CAP);
       if (error) {
         // Table might not exist yet — gracefully return empty
