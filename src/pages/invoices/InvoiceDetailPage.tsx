@@ -40,6 +40,7 @@ import {
 } from '@/components/detail-pages';
 import { DeleteInvoiceDialog } from '@/components/invoices/DeleteInvoiceDialog';
 import { InvoiceNotesTab } from '@/components/invoices/InvoiceNotesTab';
+import { InvoicePreview } from '@/components/invoices/InvoicePreview';
 import { StornoInvoiceDialog } from '@/components/invoices/StornoInvoiceDialog';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -1087,13 +1088,40 @@ export default function InvoiceDetailPage() {
           ),
         },
 
-        // #documente — placeholder
+        // #documente — read-only print-style preview + download links
         {
           id: 'documente',
           content: (
-            <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
-              <FileText className="h-8 w-8 mb-2 opacity-40" />
-              <p className="text-sm">Documentele vor fi disponibile în curând.</p>
+            <div className="flex flex-col gap-5">
+              <InvoicePreview invoice={invoice} />
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button variant="outline" size="sm" className="gap-2" onClick={handleDownloadPdf}>
+                  <Download className="h-4 w-4" />
+                  Descarcă PDF
+                </Button>
+                {isXmlReady && (
+                  <Button variant="outline" size="sm" className="gap-2" onClick={handleDownloadXml}>
+                    <FileCode2 className="h-4 w-4" />
+                    Descarcă XML
+                  </Button>
+                )}
+                {invoice.xml_storage_path && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-2"
+                    onClick={handleDownloadStoredXml}
+                    disabled={downloadStoredXml.isPending}
+                  >
+                    {downloadStoredXml.isPending ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Download className="h-4 w-4" />
+                    )}
+                    Descarcă XML salvat (ANAF)
+                  </Button>
+                )}
+              </div>
             </div>
           ),
         },
