@@ -13,13 +13,14 @@ import {
   Settings,
   Trash2,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { DeleteInvoiceDialog } from '@/components/invoices/DeleteInvoiceDialog';
 import { StornoInvoiceDialog } from '@/components/invoices/StornoInvoiceDialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { ListPaginationFooter } from '@/components/ui/list-pagination-footer';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table,
@@ -39,6 +40,7 @@ import {
   type Invoice,
   useInvoicesPaginated,
 } from '@/hooks/useInvoices';
+import { useListPagination } from '@/hooks/useListPagination';
 import {
   MESSAGE_TYPE_LABELS,
   RECEIVED_STATUS_COLORS,
@@ -208,7 +210,6 @@ export default function InvoicesPage() {
     isFetchingNextPage,
     hasMore,
     loadMore,
-    totalCount,
     deleteInvoice,
   } = useInvoicesPaginated();
   const { data: spvSettings, isLoading: spvLoading } = useSpvSettings();
@@ -216,6 +217,34 @@ export default function InvoicesPage() {
   const [stornoInvoice, setStornoInvoice] = useState<(Invoice & { has_storno: boolean }) | null>(
     null
   );
+
+  // Pagination parity with Customer module (CustomersList.tsx): client-side
+  // window paging on top of server keyset loads, plus an IntersectionObserver
+  // sentinel at the bottom that fires loadMore when the user scrolls close.
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const {
+    page,
+    totalPages,
+    startIndex,
+    pageSize,
+    totalCount: windowCount,
+    paginated,
+    goToPage,
+  } = useListPagination(invoices);
+
+  useEffect(() => {
+    if (!hasMore || isFetchingNextPage) return;
+    const sentinel = sentinelRef.current;
+    if (!sentinel) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) loadMore();
+      },
+      { rootMargin: '300px' }
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMore, isFetchingNextPage, loadMore]);
 
   const isConnected =
     !!spvSettings?.spv_token &&
@@ -317,7 +346,7 @@ export default function InvoicesPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {invoices.map((invoice: Invoice) => (
+                    {paginated.map((invoice: Invoice) => (
                       <TableRow
                         key={invoice.id}
                         className="cursor-pointer"
@@ -401,33 +430,25 @@ export default function InvoicesPage() {
             </CardContent>
           </Card>
 
-          {/* Load more + total count — only when connected (otherwise we hide
-              the table card entirely, the counter would be misleading) */}
-          {isConnected && hasMore && (
-            <div className="flex justify-center pt-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={loadMore}
-                disabled={isFetchingNextPage}
-                className="gap-2"
-              >
-                {isFetchingNextPage ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Se încarcă...
-                  </>
-                ) : (
-                  'Încarcă mai multe'
-                )}
-              </Button>
-            </div>
+          {/* Pagination parity with Customer module (CustomersList.tsx) —
+              IntersectionObserver sentinel auto-loads next server page; the
+              footer offers numbered pages + "Afișare X-Y din N facturi". Gated
+              on isConnected since the table card is replaced by the SPV
+              "not connected" prompt when disconnected. */}
+          {isConnected && hasMore && <div ref={sentinelRef} aria-hidden="true" className="h-px" />}
+          {isConnected && isFetchingNextPage && (
+            <p className="text-center text-sm text-muted-foreground py-2">Se încarcă…</p>
           )}
-
-          {isConnected && totalCount !== null && invoices.length > 0 && (
-            <p className="text-xs text-muted-foreground text-center mt-2">
-              {invoices.length} din {totalCount} facturi
-            </p>
+          {isConnected && (
+            <ListPaginationFooter
+              page={page}
+              totalPages={totalPages}
+              totalCount={windowCount}
+              startIndex={startIndex}
+              pageSize={pageSize}
+              itemLabel={{ singular: 'factură', plural: 'facturi' }}
+              onPageChange={goToPage}
+            />
           )}
         </TabsContent>
 
