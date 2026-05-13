@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { CarDetailPage } from '@/components/cars/CarDetailPage';
+import { CarLockedBySaleDialog } from '@/components/cars/CarLockedBySaleDialog';
 import { CarReserveDialog } from '@/components/cars/CarReserveDialog';
-import { CarSoldPendingTransitionDialog } from '@/components/cars/CarSoldPendingTransitionDialog';
 import { type AlertFilterType, CarsFilters } from '@/components/cars/CarsFilters';
 import { CarsGridView } from '@/components/cars/CarsGridView';
 import { CarsKpiCards } from '@/components/cars/CarsKpiCards';
@@ -56,6 +56,16 @@ const CAR_STATUS_OPTIONS = [
   { value: 'in_compliance', label: 'Conformizare' },
 ];
 
+const SALE_STATUS_LABELS: Record<string, string> = {
+  negociere: 'Negociere',
+  oferta: 'Ofertă',
+  castigat: 'Câștigat',
+  contract_semnat: 'Contract semnat',
+  pregatire_livrare: 'Pregătire livrare',
+  livrat: 'Livrat',
+  pierdut: 'Pierdut',
+};
+
 const CarsIndex = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -103,12 +113,15 @@ const CarsIndex = () => {
   const [soldPendingBuyerName, setSoldPendingBuyerName] = useState<string | null>(null);
   const [soldPendingSaleId, setSoldPendingSaleId] = useState<string | null>(null);
 
-  // sold_pending → other-status (not sold) warning. Same buyer/sale ids
-  // as the block dialog, distinct visibility flag.
-  const [soldPendingMoveCar, setSoldPendingMoveCar] = useState<Car | null>(null);
-  const [soldPendingMoveStatus, setSoldPendingMoveStatus] = useState<string | null>(null);
-  const [soldPendingMoveBuyerName, setSoldPendingMoveBuyerName] = useState<string | null>(null);
-  const [soldPendingMoveSaleId, setSoldPendingMoveSaleId] = useState<string | null>(null);
+  // Hard-block dialog state — same shape as CarDetailsPage. Fired when
+  // the user tries to flip a car owned by an active sale.
+  const [lockedDialogOpen, setLockedDialogOpen] = useState(false);
+  const [lockedCar, setLockedCar] = useState<Car | null>(null);
+  const [lockedSaleInfo, setLockedSaleInfo] = useState<{
+    saleId: string;
+    saleStatus: string;
+    customerName: string | null;
+  } | null>(null);
 
   const [searchParams, setSearchParams] = useSearchParams();
   const {
@@ -227,6 +240,44 @@ const CarsIndex = () => {
 
     const car = cars.find((c) => c.id === carId);
 
+    // Hard-block: car.status in {sold, sold_pending} is FSM-driven by an
+    // active sale — a manual flip would desync. See CarDetailsPage for
+    // the matching guard. Falls through to the legacy sold-cascade flow
+    // only when no active sale owns the car (orphan recovery).
+    if (car && (car.status === 'sold' || car.status === 'sold_pending') && status !== car.status) {
+      const { data: activeSale } = await supabase
+        .from('sales')
+        .select(
+          'id, status, customer:customers!customer_id(first_name, last_name, company_name, customer_type)'
+        )
+        .eq('car_id', carId)
+        .is('deleted_at', null)
+        .neq('status', 'pierdut')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (activeSale) {
+        const cust = activeSale.customer as {
+          first_name: string | null;
+          last_name: string | null;
+          company_name: string | null;
+          customer_type: string | null;
+        } | null;
+        const customerName =
+          cust?.customer_type === 'business'
+            ? cust.company_name
+            : [cust?.first_name, cust?.last_name].filter(Boolean).join(' ').trim() || null;
+        setLockedCar(car);
+        setLockedSaleInfo({
+          saleId: activeSale.id as string,
+          saleStatus: activeSale.status as string,
+          customerName,
+        });
+        setLockedDialogOpen(true);
+        return;
+      }
+    }
+
     // Block sold_pending → sold: this transition belongs to the sales FSM,
     // not the inventory dropdown. Show a soft-warning dialog instead. The
     // server trigger `cars_block_direct_sold_transition` (migration
@@ -258,38 +309,8 @@ const CarsIndex = () => {
       return;
     }
 
-    // sold_pending → anything else (not sold): warn about the desync. The
-    // sales trigger only listens on `sales`, so a direct car-status flip
-    // leaves the sale row in its current (in-progress) state.
-    if (car?.status === 'sold_pending' && status !== 'sold' && status !== 'sold_pending') {
-      try {
-        const { data: sale } = await supabase
-          .from('sales')
-          .select(
-            'id, customer:customers!customer_id(first_name, last_name, company_name, customer_type)'
-          )
-          .eq('car_id', carId)
-          .is('deleted_at', null)
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .maybeSingle();
-        const cust = sale?.customer;
-        const name =
-          cust?.customer_type === 'business'
-            ? cust.company_name
-            : [cust?.first_name, cust?.last_name].filter(Boolean).join(' ') || null;
-        setSoldPendingMoveBuyerName(name);
-        setSoldPendingMoveSaleId(sale?.id ?? null);
-      } catch {
-        setSoldPendingMoveBuyerName(null);
-        setSoldPendingMoveSaleId(null);
-      }
-      setSoldPendingMoveCar(car);
-      setSoldPendingMoveStatus(status);
-      return;
-    }
-
-    // Check if changing FROM sold — needs cascade confirmation
+    // Check if changing FROM sold — needs cascade confirmation. Reached
+    // only when no active sale owns the car (orphan recovery path).
     if (car?.status === 'sold' && status !== 'sold') {
       try {
         const contractCount = await checkSoldContracts(carId, profile?.dealership_id || '');
@@ -748,53 +769,33 @@ const CarsIndex = () => {
         onCancel={handleIncidentDialogCancel}
       />
 
-      {/* Sold-pending → sold direct transition block (server trigger is the
-          authoritative gate; this is the friendly UI version). */}
-      <CarSoldPendingTransitionDialog
-        open={!!soldPendingMoveCar}
+      {/* Hard-block: car owned by an active sale — status is FSM-driven. */}
+      <CarLockedBySaleDialog
+        open={lockedDialogOpen}
         onOpenChange={(open) => {
           if (!open) {
-            setSoldPendingMoveCar(null);
-            setSoldPendingMoveStatus(null);
-            setSoldPendingMoveBuyerName(null);
-            setSoldPendingMoveSaleId(null);
+            setLockedDialogOpen(false);
+            setLockedCar(null);
+            setLockedSaleInfo(null);
           }
         }}
         carLabel={
-          soldPendingMoveCar
-            ? `${soldPendingMoveCar.make} ${soldPendingMoveCar.model}${
-                soldPendingMoveCar.year ? ` (${soldPendingMoveCar.year})` : ''
-              }`
+          lockedCar
+            ? `${lockedCar.make} ${lockedCar.model}${lockedCar.year ? ` (${lockedCar.year})` : ''}`
             : undefined
         }
-        customerName={soldPendingMoveBuyerName}
-        newStatusLabel={
-          CAR_STATUS_OPTIONS.find((o) => o.value === soldPendingMoveStatus)?.label ||
-          soldPendingMoveStatus ||
-          undefined
+        customerName={lockedSaleInfo?.customerName ?? null}
+        saleStatusLabel={
+          lockedSaleInfo
+            ? SALE_STATUS_LABELS[lockedSaleInfo.saleStatus] || lockedSaleInfo.saleStatus
+            : undefined
         }
-        onConfirmStatusOnly={async () => {
-          const carId = soldPendingMoveCar?.id;
-          const newStatus = soldPendingMoveStatus;
-          setSoldPendingMoveCar(null);
-          setSoldPendingMoveStatus(null);
-          setSoldPendingMoveBuyerName(null);
-          setSoldPendingMoveSaleId(null);
-          if (carId && newStatus) {
-            try {
-              await applyStatusChange(carId, newStatus);
-            } catch {
-              toast.error('Eroare la actualizarea statusului');
-            }
-          }
-        }}
         onGoToSale={() => {
-          const saleId = soldPendingMoveSaleId;
-          const carId = soldPendingMoveCar?.id;
-          setSoldPendingMoveCar(null);
-          setSoldPendingMoveStatus(null);
-          setSoldPendingMoveBuyerName(null);
-          setSoldPendingMoveSaleId(null);
+          const saleId = lockedSaleInfo?.saleId ?? null;
+          const carId = lockedCar?.id;
+          setLockedDialogOpen(false);
+          setLockedCar(null);
+          setLockedSaleInfo(null);
           if (saleId) navigate(`/vanzari/${saleId}`);
           else if (carId) navigate(`/masini/${carId}#vanzari`);
         }}

@@ -22,6 +22,8 @@ const STATUS_LABELS: Record<string, string> = {
   reserved: 'Rezervat',
   in_transit: 'Pe drum',
   in_compliance: 'Conformizare',
+  sold_pending: 'Vânzare în curs',
+  sold: 'Vândut',
 };
 
 export function SoldCascadeDialog({
