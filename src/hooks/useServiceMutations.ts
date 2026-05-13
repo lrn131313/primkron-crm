@@ -240,17 +240,16 @@ export function useServiceMutations() {
           description: `Comandă service creată: ${order.order_number}`,
         });
         if (order.internal_notes?.trim() && dealershipId) {
-          try {
-            await supabase.from('service_notes').insert({
-              service_order_id: order.id,
-              dealership_id: dealershipId,
-              created_by: profile.id,
-              content: order.internal_notes.trim(),
-            });
-            queryClient.invalidateQueries({ queryKey: ['service-notes', order.id] });
-          } catch (e) {
-            console.error('Failed to insert service note:', e);
+          const { error: noteError } = await supabase.from('service_notes').insert({
+            service_order_id: order.id,
+            dealership_id: dealershipId,
+            created_by: profile.id,
+            content: order.internal_notes.trim(),
+          });
+          if (noteError) {
             toast.warning('Comanda a fost creată, dar nota internă nu a putut fi salvată.');
+          } else {
+            queryClient.invalidateQueries({ queryKey: ['service-notes', order.id] });
           }
         }
       }
