@@ -1,6 +1,16 @@
 import { Calendar, Camera, Download, Loader2, Trash2, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { type ServicePhoto, useServicePhotos } from '@/hooks/useServicePhotos';
@@ -53,6 +63,7 @@ function basename(path: string): string {
 
 export function ServicePhotosDetailTab({ serviceOrderId }: ServicePhotosDetailTabProps) {
   const { photos, isLoading, uploadPhoto, deletePhoto } = useServicePhotos(serviceOrderId);
+  const [deletePhotoId, setDeletePhotoId] = useState<string | null>(null);
 
   const beforePhotos = photos.filter((p) => p.photo_type === 'before');
   const afterPhotos = photos.filter((p) => p.photo_type === 'after');
@@ -68,8 +79,13 @@ export function ServicePhotosDetailTab({ serviceOrderId }: ServicePhotosDetailTa
   };
 
   const handleDelete = (photoId: string) => {
-    if (!window.confirm('Sigur vrei să ștergi această fotografie?')) return;
-    deletePhoto.mutate(photoId);
+    setDeletePhotoId(photoId);
+  };
+
+  const confirmDelete = () => {
+    if (!deletePhotoId) return;
+    deletePhoto.mutate(deletePhotoId);
+    setDeletePhotoId(null);
   };
 
   return (
@@ -92,6 +108,30 @@ export function ServicePhotosDetailTab({ serviceOrderId }: ServicePhotosDetailTa
         onDelete={handleDelete}
         onUpload={handleUpload}
       />
+
+      <AlertDialog open={!!deletePhotoId} onOpenChange={(open) => !open && setDeletePhotoId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Ștergi fotografia?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Această acțiune este definitivă și nu poate fi anulată.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Anulează</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                confirmDelete();
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={deletePhoto.isPending}
+            >
+              {deletePhoto.isPending ? 'Se șterge...' : 'Șterge'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

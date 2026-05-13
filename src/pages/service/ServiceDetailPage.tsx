@@ -87,7 +87,7 @@ export default function ServiceDetailPage() {
         .select('id, status')
         .eq('car_id', order.car_id)
         .is('deleted_at', null)
-        .neq('status', 'cancelled')
+        .not('status', 'in', '(cancelled,pierdut)')
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();
@@ -99,12 +99,15 @@ export default function ServiceDetailPage() {
 
   // Event handlers
   const handleStatusChange = async (status: string) => {
-    if (!order || updateStatus.isPending) {
-      throw new Error('SUPPRESS_TOAST');
+    if (!order) {
+      throw new Error('Comanda nu a fost găsită.');
     }
-    // Let the rejection propagate so DetailPageHeader skips the success toast
-    // when the mutation fails. The mutation's onError already toasts the
-    // (translated) DB error.
+    if (updateStatus.isPending) {
+      // Double-click protection — DetailPageHeader skips its success toast
+      // when this rejects. The user-facing message is friendly if it ever
+      // surfaces via a generic error toast.
+      throw new Error('Operațiune în curs, așteaptă să se termine.');
+    }
     await updateStatus.mutateAsync({ id: order.id, status: status as ServiceOrderStatus });
   };
 

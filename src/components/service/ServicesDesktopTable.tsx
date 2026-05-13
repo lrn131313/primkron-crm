@@ -158,7 +158,7 @@ export function ServicesDesktopTable({
                   >
                     <SelectTrigger
                       className={cn(
-                        'h-7 w-[140px] text-xs md:text-xs font-medium px-2.5 py-1',
+                        'h-8 w-[140px] text-xs md:text-xs font-medium px-2.5 py-1',
                         serviceStatusTriggerClass(order.status || 'scheduled')
                       )}
                     >

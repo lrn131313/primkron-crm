@@ -153,10 +153,15 @@ const ServiceIndex = () => {
     setIsBatchDeleting(true);
     const results = await Promise.allSettled(ids.map((id) => deleteOrder.mutateAsync(id)));
     const deleted = results.filter((r) => r.status === 'fulfilled').length;
+    const failed = results.length - deleted;
     setIsBatchDeleting(false);
     setShowBatchDeleteConfirm(false);
     setSelectedServiceIds(new Set());
-    toast.success(`${deleted} comenzi șterse`);
+    if (failed > 0) {
+      toast.warning(`${deleted} comenzi șterse, ${failed} eșuate.`);
+    } else {
+      toast.success(`${deleted} comenzi șterse`);
+    }
   };
 
   // === Batch Status Change ===
@@ -166,9 +171,13 @@ const ServiceIndex = () => {
       ids.map((id) => updateStatus.mutateAsync({ id, status: status as ServiceOrderStatus }))
     );
     const updated = results.filter((r) => r.status === 'fulfilled').length;
-    toast.success(
-      `${updated} comenzi actualizate la „${SERVICE_STATUSES.find((s) => s.value === status)?.label || status}"`
-    );
+    const failed = results.length - updated;
+    const label = SERVICE_STATUSES.find((s) => s.value === status)?.label || status;
+    if (failed > 0) {
+      toast.warning(`${updated} comenzi actualizate la „${label}", ${failed} eșuate.`);
+    } else {
+      toast.success(`${updated} comenzi actualizate la „${label}"`);
+    }
   };
 
   if (error) {

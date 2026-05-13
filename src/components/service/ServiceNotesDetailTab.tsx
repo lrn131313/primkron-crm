@@ -55,7 +55,7 @@ export function ServiceNotesDetailTab({ serviceOrderId, carId }: ServiceNotesDet
 
   return (
     <div className="rounded-xl border border-border bg-card p-5 space-y-4">
-      <div className="flex items-center justify-between h-8">
+      <div className="flex items-center justify-between mb-4 h-8">
         <h3 className="text-sm font-semibold flex items-center gap-2">
           <MessageSquare className="h-4 w-4 text-primary" />
           Note
@@ -106,7 +106,7 @@ export function ServiceNotesDetailTab({ serviceOrderId, carId }: ServiceNotesDet
                   disabled={!newNote.trim() || addNote.isPending}
                   onClick={handleSubmit}
                 >
-                  {addNote.isPending ? 'Se adaugă...' : 'Adaugă'}
+                  {addNote.isPending ? 'Se salvează...' : 'Salvează'}
                 </Button>
               </div>
             </div>
@@ -115,7 +115,7 @@ export function ServiceNotesDetailTab({ serviceOrderId, carId }: ServiceNotesDet
           <button
             type="button"
             onClick={() => setNoteInputFocused(true)}
-            className="w-full flex items-center gap-3 rounded-md border border-border/60 bg-muted/30 px-3 h-10 text-sm text-muted-foreground hover:border-border hover:bg-muted/50 transition-colors text-left"
+            className="w-full flex items-center gap-3 rounded-md border border-border/60 bg-muted/30 px-3 h-8 text-sm text-muted-foreground hover:border-border hover:bg-muted/50 transition-colors text-left"
           >
             Scrie o notă...
           </button>

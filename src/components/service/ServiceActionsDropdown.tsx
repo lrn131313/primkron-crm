@@ -13,9 +13,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { SERVICE_STATUSES } from '@/hooks/useServiceOrders';
+import { VALID_STATUS_TRANSITIONS } from './service-list-utils';
 
 interface ServiceActionsDropdownProps {
-  serviceOrder: { id: string; car_id: string };
+  serviceOrder: { id: string; car_id: string; status?: string | null };
   onView: () => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -88,17 +89,24 @@ export function ServiceActionsDropdown({
           </DropdownMenuSubTrigger>
           <DropdownMenuPortal>
             <DropdownMenuSubContent>
-              {SERVICE_STATUSES.map((status) => (
-                <DropdownMenuItem
-                  key={status.value}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onStatusChange(status.value);
-                  }}
-                >
-                  {status.label}
-                </DropdownMenuItem>
-              ))}
+              {(() => {
+                const allowed = serviceOrder.status
+                  ? new Set(VALID_STATUS_TRANSITIONS[serviceOrder.status] ?? [])
+                  : null;
+                return SERVICE_STATUSES.filter((status) =>
+                  allowed ? allowed.has(status.value) : true
+                ).map((status) => (
+                  <DropdownMenuItem
+                    key={status.value}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onStatusChange(status.value);
+                    }}
+                  >
+                    {status.label}
+                  </DropdownMenuItem>
+                ));
+              })()}
             </DropdownMenuSubContent>
           </DropdownMenuPortal>
         </DropdownMenuSub>

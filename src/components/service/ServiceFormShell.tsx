@@ -93,7 +93,7 @@ export function ServiceFormShell({
               onClick={onFormSubmit}
               disabled={isSubmitting || !canSubmit}
             >
-              {isSubmitting ? 'Se salvează...' : isEditMode ? 'Salvează' : 'Adaugă Comandă'}
+              {isSubmitting ? 'Se salvează...' : 'Salvează'}
             </Button>
           ) : (
             <Button key="continue-btn" type="button" size="sm" onClick={onContinue}>

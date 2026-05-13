@@ -6,12 +6,11 @@ export type ServiceFormTabValue = (typeof SERVICE_FORM_TABS)[number];
 export const SERVICE_FORM_STEPS: {
   value: ServiceFormTabValue;
   label: string;
-  sublabel: string;
 }[] = [
-  { value: 'general', label: 'General', sublabel: '' },
-  { value: 'lucrari', label: 'Lucrări', sublabel: '' },
-  { value: 'piese', label: 'Piese', sublabel: '' },
-  { value: 'fotografii', label: 'Fotografii', sublabel: '' },
+  { value: 'general', label: 'General' },
+  { value: 'lucrari', label: 'Lucrări' },
+  { value: 'piese', label: 'Piese' },
+  { value: 'fotografii', label: 'Fotografii' },
 ];
 
 const nullableNumber = z.preprocess(
@@ -47,7 +46,9 @@ const servicePartSchema = z.object({
 
 export const serviceFormSchema = z.object({
   car_id: z.string().min(1, 'Mașina este obligatorie'),
-  status: z.enum(['scheduled', 'in_service', 'completed', 'cancelled']).default('scheduled'),
+  status: z
+    .enum(['scheduled', 'in_service', 'awaiting_parts', 'completed', 'cancelled'])
+    .default('scheduled'),
   priority: z.enum(['low', 'normal', 'high']).default('normal'),
   reception_date: z.string().min(1, 'Data recepției este obligatorie'),
   estimated_completion: z.string().nullable().default(null),
