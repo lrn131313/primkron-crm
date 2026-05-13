@@ -7,9 +7,8 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useSearchParams } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -94,7 +93,6 @@ export const TestDrivesFilters = ({
   onBatchDelete,
   onClearSelection,
 }: TestDrivesFiltersProps) => {
-  const [searchParams] = useSearchParams();
   const [searchValue, setSearchValue] = useState(filters.search || '');
   const [openSections, setOpenSections] = useState<OpenSectionsState>(initialOpenSections);
   const { members: teamMembers } = useTeamMembers();
@@ -102,47 +100,6 @@ export const TestDrivesFilters = ({
   const setSection = (key: keyof OpenSectionsState, value: boolean) => {
     setOpenSections((prev) => ({ ...prev, [key]: value }));
   };
-
-  // URL → filters sync. Fires ONLY when the URL changes externally
-  // (deep-link, back/forward) — never when the user edits a filter. Previous
-  // pattern included `filters` in the deps, which made this re-run after every
-  // local filter edit, read the stale URL value, and immediately overwrite the
-  // user's selection with `undefined` (date pickers would auto-reset within a
-  // second of being chosen). The ref-guard short-circuits when searchParams
-  // didn't actually change; `filters` and `onFiltersChange` are read through
-  // refs so they're not stale but also don't retrigger the effect.
-  const filtersRef = useRef(filters);
-  const onFiltersChangeRef = useRef(onFiltersChange);
-  useEffect(() => {
-    filtersRef.current = filters;
-    onFiltersChangeRef.current = onFiltersChange;
-  });
-  const lastAppliedSearchParams = useRef<string | null>(null);
-  useEffect(() => {
-    const current = searchParams.toString();
-    if (lastAppliedSearchParams.current === current) return;
-    lastAppliedSearchParams.current = current;
-
-    const statusesParam = searchParams.get('statuses');
-    const agentIdsParam = searchParams.get('agentIds');
-    const accordParam = searchParams.get('accord') as TestDriveFilters['accord'] | null;
-    const dateFromParam = searchParams.get('dateFrom');
-    const dateToParam = searchParams.get('dateTo');
-    const searchParam = searchParams.get('search');
-
-    onFiltersChangeRef.current({
-      ...filtersRef.current,
-      statuses: statusesParam ? statusesParam.split(',').filter(Boolean) : undefined,
-      agentIds: agentIdsParam ? agentIdsParam.split(',').filter(Boolean) : undefined,
-      accord:
-        accordParam && accordParam !== 'all'
-          ? (accordParam as TestDriveFilters['accord'])
-          : undefined,
-      dateFrom: dateFromParam || undefined,
-      dateTo: dateToParam || undefined,
-      search: searchParam || filtersRef.current.search,
-    });
-  }, [searchParams]);
 
   useEffect(() => {
     const timeoutId = setTimeout(() => {

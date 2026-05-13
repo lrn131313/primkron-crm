@@ -96,15 +96,32 @@ const TestDrivesIndex = () => {
   const { data: allTestDrives = [], isLoading: isLoadingAll } = useAllTestDrives({});
   const { update: updateMutation, remove: deleteTestDriveMutation } = useTestDriveMutations();
 
+  // URL → filters sync. Single source of truth for hydrating filter state
+  // from deep-link / back-forward navigation. `setFilters((prev) => …)` so
+  // we don't need `filters` as a dep — that was the loop trigger when this
+  // logic lived inside TestDrivesFilters and auto-reset the date picker.
   useEffect(() => {
     const dateScope = searchParams.get('date');
-    if (dateScope !== 'today') return;
+    const statusesParam = searchParams.get('statuses');
+    const agentIdsParam = searchParams.get('agentIds');
+    const accordParam = searchParams.get('accord') as TestDriveFilters['accord'] | null;
+    const dateFromParam = searchParams.get('dateFrom');
+    const dateToParam = searchParams.get('dateTo');
+    const searchParam = searchParams.get('search');
 
-    const today = format(new Date(), 'yyyy-MM-dd');
+    const todayIso = dateScope === 'today' ? format(new Date(), 'yyyy-MM-dd') : null;
+
     setFilters((prev) => ({
       ...prev,
-      dateFrom: today,
-      dateTo: today,
+      statuses: statusesParam ? statusesParam.split(',').filter(Boolean) : prev.statuses,
+      agentIds: agentIdsParam ? agentIdsParam.split(',').filter(Boolean) : prev.agentIds,
+      accord:
+        accordParam && accordParam !== 'all'
+          ? (accordParam as TestDriveFilters['accord'])
+          : prev.accord,
+      dateFrom: todayIso ?? dateFromParam ?? prev.dateFrom,
+      dateTo: todayIso ?? dateToParam ?? prev.dateTo,
+      search: searchParam ?? prev.search,
     }));
   }, [searchParams]);
 
