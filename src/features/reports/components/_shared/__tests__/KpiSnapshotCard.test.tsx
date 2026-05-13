@@ -30,4 +30,17 @@ describe('KpiSnapshotCard', () => {
     );
     expect(screen.getByText('42')).toBeInTheDocument();
   });
+
+  it('renders numeric zero (not falsy-culled)', () => {
+    render(
+      <KpiSnapshotCard
+        icon={Euro}
+        iconBg="bg-slate-100"
+        iconColor="text-slate-700"
+        value={0}
+        label="Restanțe"
+      />
+    );
+    expect(screen.getByText('0')).toBeInTheDocument();
+  });
 });

@@ -25,7 +25,7 @@ export const KpiSnapshotCard = ({
     <CardContent className="pt-4 pb-4 px-4">
       <div className="flex items-center gap-3">
         <div className={`rounded-md p-2 ${iconBg}`}>
-          <Icon className={`h-5 w-5 ${iconColor}`} />
+          <Icon className={`h-5 w-5 ${iconColor}`} aria-hidden="true" />
         </div>
         <div>
           <p className="text-base font-bold leading-tight tabular-nums">{value}</p>
