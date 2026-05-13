@@ -22,8 +22,7 @@ export const ServiceKPICards = () => {
         supabase
           .from('service_orders')
           .select('*', { count: 'exact', head: true })
-          .eq('dealership_id', dealershipId)
-          .is('deleted_at', null);
+          .eq('dealership_id', dealershipId);
       const now = new Date();
       const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
 
@@ -36,7 +35,6 @@ export const ServiceKPICards = () => {
           .from('service_orders')
           .select('total_amount, currency, exchange_rate, reception_date, status')
           .eq('dealership_id', dealershipId)
-          .is('deleted_at', null)
           .gte('reception_date', monthStart),
       ]);
 

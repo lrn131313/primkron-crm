@@ -208,7 +208,6 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
           service_parts(*)
         `)
         .eq('dealership_id', dealershipId)
-        .is('deleted_at', null)
         .order('updated_at', { ascending: false, nullsFirst: false });
 
       if (filters.carId) {
@@ -344,7 +343,7 @@ export function useServiceOrdersPaginated(
     sortColumn: 'updated_at',
     sortDirection: 'desc',
     pageSize: 25,
-    softDelete: true,
+    softDelete: false,
     queryKeyPrefix: queryKeys.serviceOrders,
   });
 
@@ -379,7 +378,6 @@ export function useServiceOrderById(id: string | undefined) {
         `)
         .eq('id', id)
         .eq('dealership_id', dealershipId)
-        .is('deleted_at', null)
         .single();
 
       if (error) throw error;

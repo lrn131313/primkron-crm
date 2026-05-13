@@ -369,33 +369,66 @@ export function useServiceMutations() {
     },
   });
 
-  // ---- DELETE (soft) ----
+  // ---- DELETE (hard, cascade) ----
+  // Calls `delete_service_order_cascade` RPC which validates tenant +
+  // refuses when invoices are linked + collects storage paths before nuking
+  // the row. We then clean up the photo / document buckets client-side
+  // (storage.objects has a BEFORE DELETE trigger that rejects DB-side
+  // deletes, per the cars audit lesson).
   const deleteOrder = useMutation({
     mutationFn: async (id: string) => {
       if (!dealershipId) throw new Error('Dealership invalid');
 
-      const { data: orderData } = await supabase
-        .from('service_orders')
-        .select('order_number, car_id')
-        .eq('id', id)
-        .eq('dealership_id', dealershipId)
-        .maybeSingle();
-
-      const { data: updated, error } = await supabase
-        .from('service_orders')
-        .update({ deleted_at: new Date().toISOString() })
-        .eq('id', id)
-        .eq('dealership_id', dealershipId)
-        .is('deleted_at', null)
-        .select('id')
-        .maybeSingle();
+      // RPC ships in migration 20260514210000; supabase types haven't been
+      // regenerated yet on this worktree so cast through the loose-typed entry.
+      type DeleteCascadeResult = {
+        order_number: string | null;
+        photo_paths: string[];
+        document_urls: string[];
+      };
+      const { data, error } = await (
+        supabase.rpc as unknown as (
+          name: 'delete_service_order_cascade',
+          args: { p_id: string }
+        ) => Promise<{ data: DeleteCascadeResult | null; error: Error | null }>
+      )('delete_service_order_cascade', { p_id: id });
       if (error) throw error;
-      if (!updated) throw new Error('Comanda nu a fost găsită');
+      if (!data) throw new Error('Comanda nu a fost găsită');
+
+      const result = data;
+
+      // Best-effort storage cleanup. We collect failures but don't throw —
+      // the DB row is already gone; orphans are visible only to admins.
+      if (result.photo_paths.length > 0) {
+        await supabase.storage.from('service-photos').remove(result.photo_paths);
+      }
+      if (result.document_urls.length > 0) {
+        const docPaths = result.document_urls
+          .map((url) => url.split('/service-files/')[1])
+          .filter((p): p is string => !!p)
+          .map((p) => decodeURIComponent(p));
+        if (docPaths.length > 0) {
+          await supabase.storage.from('service-files').remove(docPaths);
+        }
+      }
+
+      // Fetch car_id from the (already deleted) breadcrumb so onSuccess can
+      // invalidate the car activity log. Use the activity_log entry the RPC
+      // just inserted.
+      const { data: breadcrumb } = await supabase
+        .from('activity_log')
+        .select('car_id')
+        .eq('entity_type', 'service_orders')
+        .eq('entity_id', id)
+        .eq('action_type', 'service_deleted')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
 
       return {
         id,
-        orderNumber: orderData?.order_number,
-        carId: orderData?.car_id,
+        orderNumber: result.order_number ?? undefined,
+        carId: breadcrumb?.car_id ?? undefined,
       };
     },
     onMutate: async (id): Promise<DeleteContext> => {
@@ -428,21 +461,13 @@ export function useServiceMutations() {
     },
     onSuccess: async (result) => {
       toast.success('Comanda a fost ștearsă.');
-      if (profile) {
-        await logActivity({
-          actionType: 'service_deleted',
-          entityType: 'service_orders',
-          entityId: result.id,
-          carId: result.carId || undefined,
-          description: `Comandă service ștearsă: ${result.orderNumber || ''}`,
-        });
-      }
+      // The RPC already wrote the breadcrumb in activity_log — don't double-log.
       await invalidateRelated(result.carId, result.id);
     },
     onError: (error, _vars, context) => {
       const ctx = context as DeleteContext | undefined;
       if (ctx) rollbackSnapshot(ctx);
-      toast.error(error.message || 'Nu s-a putut șterge comanda.');
+      toast.error(humanizeServiceDeleteError(error));
     },
   });
 
@@ -452,4 +477,15 @@ export function useServiceMutations() {
     updateStatus,
     deleteOrder,
   };
+}
+
+/** Translates RPC errors from `delete_service_order_cascade` into friendly
+ *  Romanian. P0001 with BLOCKED_BY_INVOICES hint is the common case. */
+function humanizeServiceDeleteError(error: Error): string {
+  const msg = error.message || '';
+  if (msg.includes('factură') || msg.includes('facturi')) return msg;
+  if (msg.includes('Unauthorized')) return 'Nu ai permisiunea să ștergi această comandă.';
+  if (msg.includes('Service order not found') || msg.includes('Comanda nu a fost găsită'))
+    return 'Comanda nu a fost găsită.';
+  return msg || 'Nu s-a putut șterge comanda.';
 }
