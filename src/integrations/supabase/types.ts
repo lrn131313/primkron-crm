@@ -7220,6 +7220,7 @@ export type Database = {
       }
       change_sale_status: {
         Args: {
+          p_acknowledge_anaf_mismatch?: boolean
           p_expected_version?: number
           p_reason?: string
           p_reason_detail?: string

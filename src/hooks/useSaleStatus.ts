@@ -174,6 +174,10 @@ export interface ChangeSaleStatusVariables {
   reason?: string | null;
   reasonDetail?: string | null;
   expectedVersion?: number | null;
+  /** ANAF soft-gate override for livrat → pregatire_livrare with sent/accepted
+   *  invoice. When server raises HINT='ANAF_INVOICE_ACTIVE', the client shows a
+   *  warning dialog; re-call this mutation with the flag set to true to bypass. */
+  acknowledgeAnafMismatch?: boolean;
 }
 
 export interface ChangeSaleStatusResult {
@@ -184,21 +188,49 @@ export interface ChangeSaleStatusResult {
   transition_id?: string;
   has_signed_contract?: boolean;
   current_status?: string;
+  anaf_mismatch_acknowledged?: boolean;
+}
+
+/** Surfaced by the BEFORE INSERT trigger path on change_sale_status when
+ *  livrat → pregatire_livrare hits an active ANAF invoice. Carries the raw
+ *  Postgres error so the client can detect it via its `code` + `hint`. */
+export class AnafMismatchError extends Error {
+  readonly code = 'ANAF_INVOICE_ACTIVE';
+  constructor(message: string) {
+    super(message);
+    this.name = 'AnafMismatchError';
+  }
 }
 
 export function useChangeSaleStatus() {
   const queryClient = useQueryClient();
 
   return useMutation<ChangeSaleStatusResult, Error, ChangeSaleStatusVariables>({
-    mutationFn: async ({ saleId, targetStatus, reason, reasonDetail, expectedVersion }) => {
+    mutationFn: async ({
+      saleId,
+      targetStatus,
+      reason,
+      reasonDetail,
+      expectedVersion,
+      acknowledgeAnafMismatch,
+    }) => {
       const { data, error } = await supabase.rpc('change_sale_status', {
         p_sale_id: saleId,
         p_target_status: targetStatus,
         p_reason: reason ?? null,
         p_reason_detail: reasonDetail ?? null,
         p_expected_version: expectedVersion ?? null,
+        p_acknowledge_anaf_mismatch: acknowledgeAnafMismatch ?? false,
       });
-      if (error) throw new Error(error.message);
+      if (error) {
+        // Detect the ANAF soft-gate signal raised by the RPC via HINT.
+        // PostgREST surfaces hint on the PostgrestError under `hint`.
+        const hint = (error as { hint?: string | null }).hint;
+        if (hint === 'ANAF_INVOICE_ACTIVE') {
+          throw new AnafMismatchError(error.message);
+        }
+        throw new Error(error.message);
+      }
       return data as unknown as ChangeSaleStatusResult;
     },
     onSuccess: (_result, variables) => {

@@ -40,6 +40,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
 import {
   Select,
   SelectContent,
@@ -49,7 +50,7 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
-import { useChangeSaleStatus } from '@/hooks/useSaleStatus';
+import { AnafMismatchError, useChangeSaleStatus } from '@/hooks/useSaleStatus';
 import {
   getStatusLabel,
   LOST_REASONS,
@@ -331,6 +332,17 @@ interface CascadePreviewState {
   onSuccess?: RequestStatusChangeOpts['onSuccess'];
 }
 
+/** Soft-gate warning for `livrat → pregatire_livrare` when the sale has at
+ *  least one sent/accepted ANAF invoice. User must either emit a storno first
+ *  or explicitly acknowledge the mismatch to continue. */
+interface AnafMismatchState {
+  sale: SaleWithRelations;
+  reasonValue: string;
+  reasonDetail: string;
+  invoiceId?: string;
+  onSuccess?: RequestStatusChangeOpts['onSuccess'];
+}
+
 export function useSaleStatusFlow() {
   const fmt = useCurrencyFormat();
   const changeStatusMutation = useChangeSaleStatus();
@@ -341,6 +353,7 @@ export function useSaleStatusFlow() {
   const [securedState, setSecuredState] = useState<SecuredDeliverState | null>(null);
   const [deliveryState, setDeliveryState] = useState<DeliveryConfirmState | null>(null);
   const [cascadeState, setCascadeState] = useState<CascadePreviewState | null>(null);
+  const [anafMismatchState, setAnafMismatchState] = useState<AnafMismatchState | null>(null);
 
   /** Lazy fetch of signed CVCS/CVC-cadru count for a sale's car+customer. */
   const fetchSignedContractsCount = useCallback(async (sale: SaleWithRelations) => {
@@ -487,10 +500,59 @@ export function useSaleStatusFlow() {
         targetStatus: 'pregatire_livrare',
       });
       setUndoState(null);
-    } catch {
-      // mutation toasts error
+    } catch (err) {
+      // ANAF soft-gate: hand off to the dedicated warning dialog with the
+      // captured reason/detail so we can replay the mutation with the override
+      // flag set if the user chooses "Continui oricum".
+      if (err instanceof AnafMismatchError) {
+        const stash = undoState;
+        setUndoState(null);
+        // Fetch the first invoice id for the "Emite Storno întâi" deep link.
+        const { data: inv } = await supabase
+          .from('invoices')
+          .select('id')
+          .eq('sale_id', stash.sale.id)
+          .is('deleted_at', null)
+          .in('anaf_status', ['sent', 'accepted'])
+          .limit(1)
+          .maybeSingle();
+        setAnafMismatchState({
+          sale: stash.sale,
+          reasonValue: stash.reasonValue,
+          reasonDetail: stash.reasonDetail,
+          invoiceId: inv?.id,
+          onSuccess: stash.onSuccess,
+        });
+        return;
+      }
+      // other errors: mutation toasts its own message
     }
   }, [undoState, changeStatusMutation]);
+
+  /** Override the ANAF soft-gate and replay the undo with the flag set. */
+  const confirmAnafOverride = useCallback(async () => {
+    if (!anafMismatchState) return;
+    try {
+      await changeStatusMutation.mutateAsync({
+        saleId: anafMismatchState.sale.id,
+        targetStatus: 'pregatire_livrare',
+        reason: anafMismatchState.reasonValue,
+        reasonDetail: anafMismatchState.reasonDetail.trim() || null,
+        expectedVersion: anafMismatchState.sale.version,
+        acknowledgeAnafMismatch: true,
+      });
+      toast.success('Livrare anulată (override ANAF)', {
+        description: 'Decalajul cu factura ANAF a fost confirmat și logat.',
+      });
+      anafMismatchState.onSuccess?.({
+        sale: anafMismatchState.sale,
+        targetStatus: 'pregatire_livrare',
+      });
+      setAnafMismatchState(null);
+    } catch {
+      // mutation toasts; keep dialog open so user can retry / cancel
+    }
+  }, [anafMismatchState, changeStatusMutation]);
 
   const confirmReopen = useCallback(async () => {
     if (!reopenState) return;
@@ -971,6 +1033,61 @@ export function useSaleStatusFlow() {
             </AlertDialogContent>
           )}
         </AlertDialog>
+
+        {/* ANAF soft-gate warning — sale has sent/accepted invoice */}
+        <AlertDialog
+          open={!!anafMismatchState}
+          onOpenChange={(open) => !open && setAnafMismatchState(null)}
+        >
+          {anafMismatchState && (
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Atenție — factură deja la ANAF</AlertDialogTitle>
+                <AlertDialogDescription asChild>
+                  <div className="space-y-3">
+                    <p>
+                      Această vânzare are o factură deja trimisă la ANAF. Dacă revii la „Pregătire
+                      livrare" fără a emite întâi un <strong>Storno</strong>, factura rămâne validă
+                      pe portalul ANAF iar CRM-ul nu mai e sincronizat fiscal.
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      Recomandat: emite Storno întâi. Sau confirmă continuarea — alegerea va fi
+                      logată în istoricul de status pentru audit.
+                    </p>
+                  </div>
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter className="flex flex-col-reverse gap-2 sm:flex-row">
+                <AlertDialogCancel className="sm:mr-auto">Anulează</AlertDialogCancel>
+                {anafMismatchState.invoiceId && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      const url = `/facturi/${anafMismatchState.invoiceId}#info`;
+                      window.open(url, '_blank', 'noopener,noreferrer');
+                    }}
+                  >
+                    Emite Storno întâi
+                  </Button>
+                )}
+                <AlertDialogAction
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  disabled={changeStatusMutation.isPending}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    void confirmAnafOverride();
+                  }}
+                >
+                  {changeStatusMutation.isPending && (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  )}
+                  Continui oricum
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          )}
+        </AlertDialog>
       </>
     ),
     [
@@ -980,12 +1097,14 @@ export function useSaleStatusFlow() {
       securedState,
       deliveryState,
       cascadeState,
+      anafMismatchState,
       confirmPierdut,
       confirmUndoDelivery,
       confirmReopen,
       confirmSecuredDeliver,
       confirmDeliveryConfirm,
       confirmCascade,
+      confirmAnafOverride,
       changeStatusMutation.isPending,
       fmt,
     ]
