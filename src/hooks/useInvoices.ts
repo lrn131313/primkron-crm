@@ -92,6 +92,14 @@ export interface InvoiceWithLines extends Invoice {
   invoice_lines: InvoiceLine[];
 }
 
+/**
+ * Invoice row enriched with the derived `has_storno` flag (true if a
+ * non-cancelled storno already references it). Only `useInvoices()` enriches
+ * eagerly today; paginated + single-invoice queries leave the field absent,
+ * hence the optional shape. Use this alias instead of inline ad-hoc casts.
+ */
+export type InvoiceMaybeStorno = Invoice & { has_storno?: boolean };
+
 export interface InvoiceInsert {
   dealership_id: string;
   sale_id?: string | null;
@@ -305,7 +313,7 @@ export function useInvoices() {
       return (data || []).map((invoice: any) => ({
         ...invoice,
         has_storno: stornoedIds.has(invoice.id),
-      })) as (Invoice & { has_storno: boolean })[];
+      })) as InvoiceMaybeStorno[];
     },
     enabled: !!profile?.dealership_id,
   });

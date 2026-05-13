@@ -8,14 +8,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import type { Invoice } from '@/hooks/useInvoices';
+import type { Invoice, InvoiceMaybeStorno } from '@/hooks/useInvoices';
 import { canStorno } from '@/lib/stornoValidation';
 
 interface InvoiceActionsDropdownProps {
-  invoice: Invoice & { has_storno?: boolean };
+  invoice: InvoiceMaybeStorno;
   onView: (invoice: Invoice) => void;
   onEdit?: (invoice: Invoice) => void;
-  onStorno: (invoice: Invoice & { has_storno?: boolean }) => void;
+  onStorno: (invoice: Invoice) => void;
   onDelete: (invoice: Invoice) => void;
   triggerClassName?: string;
 }

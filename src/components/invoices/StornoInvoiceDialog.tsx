@@ -20,7 +20,7 @@ import type { Invoice } from '@/hooks/useInvoices';
 import { isValidStornoDate } from '@/lib/stornoValidation';
 
 interface StornoInvoiceDialogProps {
-  invoice: Invoice & { has_storno: boolean };
+  invoice: Invoice;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }

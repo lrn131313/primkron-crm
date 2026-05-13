@@ -46,6 +46,7 @@ import {
   getAnafStatusLabel,
   getInvoiceTypeLabel,
   type Invoice,
+  type InvoiceMaybeStorno,
   type InvoicesFilters as InvoicesFiltersShape,
   useInvoicesPaginated,
 } from '@/hooks/useInvoices';
@@ -272,9 +273,7 @@ export default function InvoicesPage() {
   } = useInvoicesPaginated(emiseFilters);
   const { data: spvSettings, isLoading: spvLoading } = useSpvSettings();
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; label: string } | null>(null);
-  const [stornoInvoice, setStornoInvoice] = useState<(Invoice & { has_storno: boolean }) | null>(
-    null
-  );
+  const [stornoInvoice, setStornoInvoice] = useState<Invoice | null>(null);
   const [salePickerOpen, setSalePickerOpen] = useState(false);
 
   // Pagination parity with Customer module (CustomersList.tsx): client-side
@@ -501,15 +500,9 @@ export default function InvoicesPage() {
                               <Eye className="h-3.5 w-3.5 text-muted-foreground" />
                             </Button>
                             <InvoiceActionsDropdown
-                              invoice={{
-                                ...invoice,
-                                has_storno: (invoice as Invoice & { has_storno?: boolean })
-                                  .has_storno,
-                              }}
+                              invoice={invoice as InvoiceMaybeStorno}
                               onView={(inv) => navigate(`/facturi/${inv.id}`)}
-                              onStorno={(inv) =>
-                                setStornoInvoice(inv as Invoice & { has_storno: boolean })
-                              }
+                              onStorno={(inv) => setStornoInvoice(inv)}
                               onDelete={(inv) =>
                                 setDeleteTarget({ id: inv.id, label: inv.invoice_number })
                               }
