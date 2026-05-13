@@ -15,7 +15,11 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { type ServiceDocument, useServiceDocuments } from '@/hooks/useServiceDocuments';
+import {
+  type ServiceDocument,
+  useServiceDocuments,
+  useServiceDocumentSignedUrl,
+} from '@/hooks/useServiceDocuments';
 import { cn } from '@/lib/utils';
 
 interface ServiceDocumenteDetailTabProps {
@@ -94,18 +98,24 @@ function UploadedDocumentEntry({
   onDelete: (id: string) => void;
 }) {
   const isImage = isImageFile(doc.file_type, doc.file_name);
+  // Bucket is private — fetch a signed URL (50 min cache, 60 min TTL). Falls
+  // back to legacy file_url for pre-backfill rows.
+  const path = doc.storage_path ?? doc.file_url;
+  const { data: signedUrl } = useServiceDocumentSignedUrl(path);
+  const href = signedUrl ?? '#';
   return (
     <div className="bg-muted/30 rounded-md border border-border/60 p-3 hover:bg-muted/50 transition-colors group">
       <div className="flex items-center justify-between gap-3">
         <a
-          href={doc.file_url}
+          href={href}
           target="_blank"
           rel="noopener noreferrer"
+          aria-disabled={!signedUrl}
           className="min-w-0 flex-1 flex items-center gap-3 cursor-pointer"
         >
-          {isImage ? (
+          {isImage && signedUrl ? (
             <img
-              src={doc.file_url}
+              src={signedUrl}
               alt={doc.file_name}
               className="h-10 w-10 rounded-md object-cover shrink-0 border border-border/50"
             />
@@ -137,7 +147,8 @@ function UploadedDocumentEntry({
             size="icon"
             className="h-7 w-7"
             title="Descarcă"
-            onClick={() => window.open(doc.file_url, '_blank', 'noopener,noreferrer')}
+            disabled={!signedUrl}
+            onClick={() => signedUrl && window.open(signedUrl, '_blank', 'noopener,noreferrer')}
           >
             <Download className="h-4 w-4" />
           </Button>

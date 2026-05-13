@@ -179,6 +179,9 @@ export function useServiceMutations() {
 
       const { items, parts, ...orderData } = input;
 
+      // p_created_by is ignored server-side from 20260514220000 onwards — the
+      // RPC derives the creator from auth.uid() (SVC-S2). We still send it for
+      // backward-compat with deployments that haven't applied the migration yet.
       const { data: order, error } = await supabase.rpc('create_service_order_atomic', {
         p_order: orderData as unknown as Json,
         p_items: (items ?? []) as unknown as Json,
@@ -315,22 +318,23 @@ export function useServiceMutations() {
   });
 
   // ---- UPDATE STATUS ----
+  // Routes through the `change_service_status` RPC which:
+  //   * tenant-gates the change against the caller's profile (SVC-S1),
+  //   * validates the transition against the state-machine matrix,
+  //   * sets completed_at server-side,
+  //   * is the ONLY path that can mutate `status` — a BEFORE UPDATE trigger
+  //     rejects direct UPDATEs (defense in depth).
   const updateStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: ServiceOrderStatus }) => {
       if (!dealershipId) throw new Error('Dealership invalid');
-      // Setting completed_at to null on non-completed transitions avoids
-      // a stale timestamp when an order is reopened.
-      const updates: { status: ServiceOrderStatus; completed_at: string | null } = {
-        status,
-        completed_at: status === 'completed' ? new Date().toISOString() : null,
-      };
-      const { data, error } = await supabase
-        .from('service_orders')
-        .update(updates)
-        .eq('id', id)
-        .eq('dealership_id', dealershipId)
-        .select('car_id')
-        .maybeSingle();
+      // RPC ships in migration 20260514220000; supabase types haven't been
+      // regenerated yet on this worktree so cast through the loose-typed entry.
+      const { data, error } = await (
+        supabase.rpc as unknown as (
+          name: 'change_service_status',
+          args: { p_id: string; p_status: string }
+        ) => Promise<{ data: { car_id: string | null } | null; error: Error | null }>
+      )('change_service_status', { p_id: id, p_status: status });
       if (error) throw error;
       return { id, status, order: data };
     },
