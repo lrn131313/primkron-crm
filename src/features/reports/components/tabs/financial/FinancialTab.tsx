@@ -1,4 +1,4 @@
-import { ArrowDownRight, ArrowUpRight, Download } from 'lucide-react';
+import { BarChart3, Download, Euro, Percent, TrendingUp, Wallet } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { Bar, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from 'recharts';
 import { Badge } from '@/components/ui/badge';
@@ -15,6 +15,10 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
+import { REPORT_CHART_PALETTE } from '@/features/reports/chartPalette';
+import { EmptyState } from '@/features/reports/components/_shared/EmptyState';
+import { KpiStrip } from '@/features/reports/components/_shared/KpiStrip';
+import { KpiTrendRow } from '@/features/reports/components/_shared/KpiTrendRow';
 import { type ReportFilters, useFinancialReport } from '@/hooks/useReportData';
 import { currencyVal, exportToCSV, fmtNum } from '@/lib/csvExport';
 import { exportToPDF } from '@/lib/pdfExport';
@@ -94,9 +98,9 @@ export const FinancialTab = ({ filters, exportSlotRef }: FinancialTabProps) => {
   }
 
   const chartConfig = {
-    revenue: { label: 'Venit', color: '#3b82f6' },
-    costs: { label: 'Costuri', color: '#ef4444' },
-    profit: { label: 'Profit', color: '#22c55e' },
+    revenue: { label: 'Venit', color: REPORT_CHART_PALETTE[0] },
+    costs: { label: 'Costuri', color: REPORT_CHART_PALETTE[3] },
+    profit: { label: 'Profit', color: REPORT_CHART_PALETTE[2] },
   };
 
   const totals = monthlyData.reduce(
@@ -108,6 +112,27 @@ export const FinancialTab = ({ filters, exportSlotRef }: FinancialTabProps) => {
     }),
     { revenue: 0, costs: 0, profit: 0, count: 0 }
   );
+
+  // Delta helpers for KpiTrendRow
+  const lastMonth = monthlyData[monthlyData.length - 1];
+  const prevMonth = monthlyData[monthlyData.length - 2];
+  const revDelta =
+    prevMonth && prevMonth.revenue > 0
+      ? Math.round(((lastMonth.revenue - prevMonth.revenue) / prevMonth.revenue) * 100)
+      : null;
+  const profDelta =
+    prevMonth && prevMonth.profit !== 0
+      ? Math.round(((lastMonth.profit - prevMonth.profit) / Math.abs(prevMonth.profit)) * 100)
+      : null;
+  const marginDelta =
+    prevMonth && prevMonth.revenue > 0
+      ? (() => {
+          const prevMargin = Math.round((prevMonth.profit / prevMonth.revenue) * 100);
+          const lastMargin =
+            lastMonth.revenue > 0 ? Math.round((lastMonth.profit / lastMonth.revenue) * 100) : 0;
+          return lastMargin - prevMargin;
+        })()
+      : null;
 
   const exportButtons = (
     <>
@@ -128,67 +153,81 @@ export const FinancialTab = ({ filters, exportSlotRef }: FinancialTabProps) => {
         <div className="flex justify-end gap-2">{exportButtons}</div>
       )}
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
-          <p className="text-xs text-muted-foreground">Venit Total</p>
-          <p className="text-lg font-bold">{fmt(totalRevenue)}</p>
-          <div className="flex items-center gap-1 text-xs">
-            {revenueChange >= 0 ? (
-              <ArrowUpRight className="h-3 w-3 text-green-600 dark:text-green-400" />
-            ) : (
-              <ArrowDownRight className="h-3 w-3 text-red-600 dark:text-red-400" />
-            )}
-            <span
-              className={
-                revenueChange >= 0
-                  ? 'text-green-600 dark:text-green-400'
-                  : 'text-red-600 dark:text-red-400'
-              }
-            >
-              {revenueChange >= 0 ? '+' : ''}
-              {revenueChange}%
-            </span>
-          </div>
-        </div>
+      {/* KPI Strip — 5 cards */}
+      <KpiStrip
+        cards={[
+          {
+            icon: Euro,
+            iconColor: 'text-emerald-600',
+            iconBg: 'bg-emerald-100 dark:bg-emerald-950',
+            value: fmt(totalRevenue),
+            label: `Venit Total${revenueChange !== 0 ? ` (${revenueChange >= 0 ? '+' : ''}${revenueChange}%)` : ''}`,
+          },
+          {
+            icon: Wallet,
+            iconColor: 'text-red-600',
+            iconBg: 'bg-red-100 dark:bg-red-950',
+            value: fmt(totalCosts),
+            label: 'Cost Total',
+          },
+          {
+            icon: TrendingUp,
+            iconColor: 'text-blue-600',
+            iconBg: 'bg-blue-100 dark:bg-blue-950',
+            value: fmt(totalProfit),
+            label: `Profit Net${profitChange !== 0 ? ` (${profitChange >= 0 ? '+' : ''}${profitChange}%)` : ''}`,
+          },
+          {
+            icon: Percent,
+            iconColor: 'text-amber-600',
+            iconBg: 'bg-amber-100 dark:bg-amber-950',
+            value: `${profitMarginPct}%`,
+            label: 'Marjă Profit',
+          },
+          {
+            icon: BarChart3,
+            iconColor: 'text-violet-600',
+            iconBg: 'bg-violet-100 dark:bg-violet-950',
+            value: fmt(avgDealSize),
+            label: 'Deal Size Mediu',
+          },
+        ]}
+      />
 
-        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
-          <p className="text-xs text-muted-foreground">Cost Total</p>
-          <p className="text-lg font-bold">{fmt(totalCosts)}</p>
-        </div>
-
-        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
-          <p className="text-xs text-muted-foreground">Profit Net</p>
-          <p
-            className={`text-lg font-bold ${totalProfit >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}
-          >
-            {fmt(totalProfit)}
-          </p>
-          <div className="flex items-center gap-1 text-xs">
-            {profitChange >= 0 ? (
-              <ArrowUpRight className="h-3 w-3 text-green-600 dark:text-green-400" />
-            ) : (
-              <ArrowDownRight className="h-3 w-3 text-red-600 dark:text-red-400" />
-            )}
-            <span
-              className={
-                profitChange >= 0
-                  ? 'text-green-600 dark:text-green-400'
-                  : 'text-red-600 dark:text-red-400'
-              }
-            >
-              {profitChange >= 0 ? '+' : ''}
-              {profitChange}%
-            </span>
-          </div>
-        </div>
-
-        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
-          <p className="text-xs text-muted-foreground">Marjă Profit</p>
-          <p className="text-lg font-bold">{profitMarginPct}%</p>
-          <p className="text-xs text-muted-foreground">Deal size mediu: {fmt(avgDealSize)}</p>
-        </div>
-      </div>
+      {/* KpiTrendRow — 3 sparkline cards when monthly data available */}
+      {monthlyData.length >= 2 && (
+        <KpiTrendRow
+          title="Trend lunar"
+          cards={[
+            {
+              label: 'Venit lunar',
+              value: lastMonth ? fmt(lastMonth.revenue) : '—',
+              deltaPct: revDelta,
+              sparkline: monthlyData.map((m) => m.revenue),
+              sparkColor: REPORT_CHART_PALETTE[0],
+            },
+            {
+              label: 'Profit lunar',
+              value: lastMonth ? fmt(lastMonth.profit) : '—',
+              deltaPct: profDelta,
+              sparkline: monthlyData.map((m) => m.profit),
+              sparkColor: REPORT_CHART_PALETTE[2],
+            },
+            {
+              label: 'Marjă lunară',
+              value:
+                lastMonth && lastMonth.revenue > 0
+                  ? `${Math.round((lastMonth.profit / lastMonth.revenue) * 100)}%`
+                  : '—',
+              deltaPct: marginDelta,
+              sparkline: monthlyData.map((m) =>
+                m.revenue > 0 ? Math.round((m.profit / m.revenue) * 100) : 0
+              ),
+              sparkColor: REPORT_CHART_PALETTE[4],
+            },
+          ]}
+        />
+      )}
 
       {/* Revenue vs Cost vs Profit Chart */}
       <Card>
@@ -203,13 +242,33 @@ export const FinancialTab = ({ filters, exportSlotRef }: FinancialTabProps) => {
                 <XAxis dataKey="month" tick={{ fontSize: 11 }} />
                 <YAxis yAxisId="left" />
                 <ChartTooltip content={<ChartTooltipContent />} />
-                <Bar yAxisId="left" dataKey="revenue" fill="#3b82f6" radius={[4, 4, 0, 0]} />
-                <Bar yAxisId="left" dataKey="costs" fill="#ef4444" radius={[4, 4, 0, 0]} />
-                <Line yAxisId="left" dataKey="profit" stroke="#22c55e" strokeWidth={2} dot />
+                <Bar
+                  yAxisId="left"
+                  dataKey="revenue"
+                  fill={REPORT_CHART_PALETTE[0]}
+                  radius={[4, 4, 0, 0]}
+                />
+                <Bar
+                  yAxisId="left"
+                  dataKey="costs"
+                  fill={REPORT_CHART_PALETTE[3]}
+                  radius={[4, 4, 0, 0]}
+                />
+                <Line
+                  yAxisId="left"
+                  dataKey="profit"
+                  stroke={REPORT_CHART_PALETTE[2]}
+                  strokeWidth={2}
+                  dot
+                />
               </ComposedChart>
             </ChartContainer>
           ) : (
-            <p className="text-muted-foreground text-center py-8">Nu există date financiare.</p>
+            <EmptyState
+              icon={TrendingUp}
+              title="Nu există date financiare"
+              description="Selectează o altă perioadă sau adaugă vânzări pentru a vedea evoluția."
+            />
           )}
         </CardContent>
       </Card>
