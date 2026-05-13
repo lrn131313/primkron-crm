@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { EMPTY_FILTERS, type ReportFilters } from '@/features/reports/schema';
 import { useAuth } from '@/hooks/useAuth';
 import type { Car } from '@/hooks/useCars';
@@ -1086,14 +1086,34 @@ export const useLeadFunnel = (filters: ReportFilters = EMPTY_FILTERS) => {
       cohortMap.set(key, entry);
     });
 
-    // Pre-generate last 12 month keys so empty months are included
-    const last12Months: string[] = [];
-    for (let i = 11; i >= 0; i--) {
-      const md = new Date();
-      md.setMonth(md.getMonth() - i);
-      last12Months.push(`${md.getFullYear()}-${String(md.getMonth() + 1).padStart(2, '0')}`);
+    // Generate the cohort month grid.
+    // RAPO-Q9: previous version hardcoded the last 12 calendar months, ignoring
+    //   `filters.from/to` — older filtered leads contributed to totals above but
+    //   vanished from the rendered cohort table. Now the grid spans the active
+    //   filter window when set, else last 12 months.
+    // RAPO-Q10: previous version built each month via `new Date(); setMonth(get
+    //   Month() - i)` which rolls over when the current day-of-month exceeds the
+    //   target month's last day (e.g. May 31 → setMonth(-1) → "Apr 31" → May 1,
+    //   skipping April entirely). Using `new Date(year, monthIndex, 1)` lets JS
+    //   normalize negative month indices via the year carry, no day rollover.
+    const cohortMonths: string[] = [];
+    if (filters.from && filters.to) {
+      let cursor = new Date(filters.from.getFullYear(), filters.from.getMonth(), 1);
+      const limit = new Date(filters.to.getFullYear(), filters.to.getMonth(), 1);
+      while (cursor <= limit) {
+        cohortMonths.push(
+          `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}`
+        );
+        cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1);
+      }
+    } else {
+      const now = new Date();
+      for (let i = 11; i >= 0; i--) {
+        const md = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        cohortMonths.push(`${md.getFullYear()}-${String(md.getMonth() + 1).padStart(2, '0')}`);
+      }
     }
-    const cohorts: CohortRow[] = last12Months.map((key) => {
+    const cohorts: CohortRow[] = cohortMonths.map((key) => {
       const d = cohortMap.get(key) || { total: 0, contacted: 0, testDrive: 0, converted: 0 };
       return {
         cohort: new Date(`${key}-01`).toLocaleDateString('ro-RO', {
@@ -1399,6 +1419,18 @@ export const useEntrepreneurDashboard = () => {
   const customers = customersQ.data || [];
   const deals = pipelineQ.data || [];
 
+  // RAPO-D1: a long-open dashboard previously kept stale "current month"
+  // boundaries because `new Date()` was captured inside the useMemo body with
+  // deps `[cars, contracts, customers, deals]`. Crossing midnight (or worse,
+  // a month boundary) without query churn would not refresh the buckets.
+  // Use a stateful clock that ticks every 5 minutes and is included in the
+  // memo deps — coarse enough to be cheap, fine enough to catch month flips.
+  const [nowTs, setNowTs] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNowTs(Date.now()), 5 * 60_000);
+    return () => clearInterval(id);
+  }, []);
+
   const data = useMemo(() => {
     const available = cars.filter((c) => c.status === 'available');
     const totalStockValue = available.reduce((s, c) => s + (c.list_price || 0), 0);
@@ -1422,7 +1454,7 @@ export const useEntrepreneurDashboard = () => {
     const conversionRate = totalLeads > 0 ? fmt((convertedLeads / totalLeads) * 100) : 0;
 
     // Current month profit + comparison with previous month
-    const now = new Date();
+    const now = new Date(nowTs);
     const monthStartDate = new Date(now.getFullYear(), now.getMonth(), 1);
     const prevMonthStartDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
 
@@ -1484,7 +1516,7 @@ export const useEntrepreneurDashboard = () => {
       availableCount: available.length,
       totalCars: cars.length,
     };
-  }, [cars, contracts, customers, deals]);
+  }, [cars, contracts, customers, deals, nowTs]);
 
   const isLoading =
     carsQ.isLoading || contractsQ.isLoading || customersQ.isLoading || pipelineQ.isLoading;
