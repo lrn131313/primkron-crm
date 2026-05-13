@@ -64,7 +64,8 @@ export const warnIfCapped = (table: string, data: unknown[] | null | undefined):
   );
   if (typeof window !== 'undefined' && window.Sentry?.captureException) {
     window.Sentry.captureException(err, { extra: { table, cap: LIMIT_CAP } });
-  } else {
-    console.warn(err.message);
   }
+  // RAPO-Q5: no console fallback. If Sentry isn't initialized (test env, SSR),
+  // the warning is silently dropped — preferable to spamming stdout in CI/tests
+  // and forbidden by the project's "no console.* in app code" rule.
 };

@@ -476,12 +476,25 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
     // KPI rotation per brand/model
     const byBrand = new Map<string, number[]>();
     const byModel = new Map<string, number[]>();
+    // RAPO-P3: previous version built each bucket via `set(key, [...existing, x])`
+    // which copies the entire bucket per row → O(n²) over the sold-car set.
+    // Retrieve-or-create-then-push is O(n).
     soldWithDates.forEach((c) => {
       const days = daysBetween(c.invoice_date!, c.sold_at!);
       const brand = c.make || 'Necunoscut';
       const model = `${c.make} ${c.model}`;
-      byBrand.set(brand, [...(byBrand.get(brand) || []), days]);
-      byModel.set(model, [...(byModel.get(model) || []), days]);
+      let brandArr = byBrand.get(brand);
+      if (!brandArr) {
+        brandArr = [];
+        byBrand.set(brand, brandArr);
+      }
+      brandArr.push(days);
+      let modelArr = byModel.get(model);
+      if (!modelArr) {
+        modelArr = [];
+        byModel.set(model, modelArr);
+      }
+      modelArr.push(days);
     });
 
     const rotationByBrand: RotationKpi[] = Array.from(byBrand.entries())
@@ -505,11 +518,17 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
     // Rotation per lead source (join sold cars -> customer via sold_to -> lead_source)
     const customerMap = new Map(allCustomers.map((c) => [c.id, c]));
     const bySource = new Map<string, number[]>();
+    // RAPO-P3: same retrieve-or-create-then-push pattern (see byBrand above).
     soldWithDates.forEach((c) => {
       const days = daysBetween(c.invoice_date!, c.sold_at!);
       const customer = c.sold_to ? customerMap.get(c.sold_to) : null;
       const source = customer?.lead_source || 'necunoscut';
-      bySource.set(source, [...(bySource.get(source) || []), days]);
+      let sourceArr = bySource.get(source);
+      if (!sourceArr) {
+        sourceArr = [];
+        bySource.set(source, sourceArr);
+      }
+      sourceArr.push(days);
     });
 
     const SOURCE_LABELS: Record<string, string> = {
@@ -1565,7 +1584,15 @@ const useServiceOrders = () => {
       if (error) {
         // Table might not exist yet — gracefully return empty
         if (error.code === '42P01' || error.message?.includes('does not exist')) {
-          console.warn('service_orders table not found:', error.message);
+          // RAPO-Q5: route through Sentry instead of console so the missing-table
+          // fallback is visible in alerting (same captureException pattern as
+          // warnIfCapped). The local TS shim only exposes captureException, so
+          // wrap the message as a synthetic Error.
+          if (typeof window !== 'undefined' && window.Sentry?.captureException) {
+            window.Sentry.captureException(new Error('Report: service_orders table not found'), {
+              extra: { error: error.message },
+            });
+          }
           return [];
         }
         throw error;
@@ -1615,10 +1642,13 @@ export const useServiceReport = (filters: ReportFilters = EMPTY_FILTERS) => {
       );
     }
     if (filters.agentIds.length > 0) {
+      // RAPO-N1: guard the null on mechanic_id before passing into Array.includes
+      // (the field is `string | null` in the schema; runtime would return false
+      // anyway, but the explicit guard avoids the type-cast against strict TS).
       orders = orders.filter(
         (o) =>
-          filters.agentIds.includes(o.mechanic_id) ||
-          (o.created_by && filters.agentIds.includes(o.created_by))
+          (o.mechanic_id != null && filters.agentIds.includes(o.mechanic_id)) ||
+          (o.created_by != null && filters.agentIds.includes(o.created_by))
       );
     }
 
