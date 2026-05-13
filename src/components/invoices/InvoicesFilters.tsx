@@ -424,19 +424,25 @@ export function InvoicesFilters({ filters, onFiltersChange, onExport }: Invoices
                 <label className="text-xs font-medium text-muted-foreground">
                   Perioada emiterii
                 </label>
-                <div className="flex gap-2">
-                  <DatePicker
-                    value={filters.dateFrom || ''}
-                    onChange={(v) => onFiltersChange({ ...filters, dateFrom: v || undefined })}
-                    placeholder="De la"
-                    className="h-8 text-sm flex-1"
-                  />
-                  <DatePicker
-                    value={filters.dateTo || ''}
-                    onChange={(v) => onFiltersChange({ ...filters, dateTo: v || undefined })}
-                    placeholder="Până la"
-                    className="h-8 text-sm flex-1"
-                  />
+                <div className="space-y-2">
+                  <div className="space-y-1">
+                    <label className="text-xs text-muted-foreground">De la</label>
+                    <DatePicker
+                      value={filters.dateFrom || ''}
+                      onChange={(v) => onFiltersChange({ ...filters, dateFrom: v || undefined })}
+                      placeholder="Alege data"
+                      className="h-8 text-sm w-full"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs text-muted-foreground">Până la</label>
+                    <DatePicker
+                      value={filters.dateTo || ''}
+                      onChange={(v) => onFiltersChange({ ...filters, dateTo: v || undefined })}
+                      placeholder="Alege data"
+                      className="h-8 text-sm w-full"
+                    />
+                  </div>
                 </div>
               </div>
 

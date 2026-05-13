@@ -12,6 +12,7 @@ import { createPortal } from 'react-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
@@ -314,28 +315,24 @@ export const ContractsFilters = ({
             )}
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-auto p-3" align="start">
+        <PopoverContent className="w-72 p-3" align="start">
           <div className="space-y-2">
             <div className="space-y-1">
-              <label className="text-sm font-medium text-muted-foreground">De la</label>
-              <Input
-                type="date"
+              <label className="text-xs text-muted-foreground">De la</label>
+              <DatePicker
                 value={filters.dateFrom || ''}
-                onChange={(e) =>
-                  onFiltersChange({ ...filters, dateFrom: e.target.value || undefined })
-                }
-                className="w-[160px] h-8 text-sm"
+                onChange={(v) => onFiltersChange({ ...filters, dateFrom: v || undefined })}
+                placeholder="Alege data"
+                className="h-8 text-sm w-full"
               />
             </div>
             <div className="space-y-1">
-              <label className="text-sm font-medium text-muted-foreground">Până la</label>
-              <Input
-                type="date"
+              <label className="text-xs text-muted-foreground">Până la</label>
+              <DatePicker
                 value={filters.dateTo || ''}
-                onChange={(e) =>
-                  onFiltersChange({ ...filters, dateTo: e.target.value || undefined })
-                }
-                className="w-[160px] h-8 text-sm"
+                onChange={(v) => onFiltersChange({ ...filters, dateTo: v || undefined })}
+                placeholder="Alege data"
+                className="h-8 text-sm w-full"
               />
             </div>
             {hasDateFilter && (
@@ -395,20 +392,25 @@ export const ContractsFilters = ({
 
       <div className="space-y-1.5">
         <label className="text-sm font-medium text-muted-foreground">Perioadă</label>
-        <div className="flex items-center gap-2">
-          <Input
-            type="date"
-            value={filters.dateFrom || ''}
-            onChange={(e) => onFiltersChange({ ...filters, dateFrom: e.target.value || undefined })}
-            className="flex-1 h-8 text-sm"
-          />
-          <span className="text-xs text-muted-foreground">–</span>
-          <Input
-            type="date"
-            value={filters.dateTo || ''}
-            onChange={(e) => onFiltersChange({ ...filters, dateTo: e.target.value || undefined })}
-            className="flex-1 h-8 text-sm"
-          />
+        <div className="space-y-2">
+          <div className="space-y-1">
+            <label className="text-xs text-muted-foreground">De la</label>
+            <DatePicker
+              value={filters.dateFrom || ''}
+              onChange={(v) => onFiltersChange({ ...filters, dateFrom: v || undefined })}
+              placeholder="Alege data"
+              className="h-8 text-sm w-full"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs text-muted-foreground">Până la</label>
+            <DatePicker
+              value={filters.dateTo || ''}
+              onChange={(v) => onFiltersChange({ ...filters, dateTo: v || undefined })}
+              placeholder="Alege data"
+              className="h-8 text-sm w-full"
+            />
+          </div>
         </div>
       </div>
     </>
