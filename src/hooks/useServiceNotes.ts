@@ -19,7 +19,11 @@ export interface ServiceNote {
   } | null;
 }
 
-export function useServiceNotes(serviceOrderId: string | null) {
+/** Optional `carId` short-circuits the per-mutation `service_orders` fetch we
+ *  used to do just to populate the activity-log entry's `car_id`. When the
+ *  caller already knows the car (e.g. on the detail page) it should pass
+ *  it in and we save a round-trip per note operation (SVC-Q6). */
+export function useServiceNotes(serviceOrderId: string | null, carId?: string | null) {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
 
@@ -97,17 +101,12 @@ export function useServiceNotes(serviceOrderId: string | null) {
       if (profile && serviceOrderId) {
         const preview =
           newNote.content.length > 40 ? `${newNote.content.slice(0, 40)}...` : newNote.content;
-        const { data: order } = await supabase
-          .from('service_orders')
-          .select('car_id')
-          .eq('id', serviceOrderId)
-          .eq('dealership_id', profile.dealership_id)
-          .maybeSingle();
+        const resolvedCarId = carId ?? (await fetchCarIdForOrder(serviceOrderId, profile.dealership_id));
         await logActivity({
           actionType: 'note_created',
           entityType: 'service_orders',
           entityId: serviceOrderId,
-          carId: order?.car_id || undefined,
+          carId: resolvedCarId,
           description: `Notă adăugată: ${preview}`,
         });
         queryClient.invalidateQueries({ queryKey: ['service-activity-log', serviceOrderId] });
@@ -150,17 +149,12 @@ export function useServiceNotes(serviceOrderId: string | null) {
     onSuccess: async () => {
       toast.success('Notă actualizată');
       if (profile && serviceOrderId) {
-        const { data: order } = await supabase
-          .from('service_orders')
-          .select('car_id')
-          .eq('id', serviceOrderId)
-          .eq('dealership_id', profile.dealership_id)
-          .maybeSingle();
+        const resolvedCarId = carId ?? (await fetchCarIdForOrder(serviceOrderId, profile.dealership_id));
         await logActivity({
           actionType: 'note_updated',
           entityType: 'service_orders',
           entityId: serviceOrderId,
-          carId: order?.car_id || undefined,
+          carId: resolvedCarId,
           description: 'Notă editată',
         });
         queryClient.invalidateQueries({ queryKey: ['service-activity-log', serviceOrderId] });
@@ -201,17 +195,12 @@ export function useServiceNotes(serviceOrderId: string | null) {
     onSuccess: async () => {
       toast.success('Notă ștearsă');
       if (profile && serviceOrderId) {
-        const { data: order } = await supabase
-          .from('service_orders')
-          .select('car_id')
-          .eq('id', serviceOrderId)
-          .eq('dealership_id', profile.dealership_id)
-          .maybeSingle();
+        const resolvedCarId = carId ?? (await fetchCarIdForOrder(serviceOrderId, profile.dealership_id));
         await logActivity({
           actionType: 'note_deleted',
           entityType: 'service_orders',
           entityId: serviceOrderId,
-          carId: order?.car_id || undefined,
+          carId: resolvedCarId,
           description: 'Notă ștearsă',
         });
         queryClient.invalidateQueries({ queryKey: ['service-activity-log', serviceOrderId] });
@@ -220,4 +209,17 @@ export function useServiceNotes(serviceOrderId: string | null) {
   });
 
   return { notes, isLoading, addNote, updateNote, deleteNote };
+}
+
+async function fetchCarIdForOrder(
+  serviceOrderId: string,
+  dealershipId: string
+): Promise<string | undefined> {
+  const { data } = await supabase
+    .from('service_orders')
+    .select('car_id')
+    .eq('id', serviceOrderId)
+    .eq('dealership_id', dealershipId)
+    .maybeSingle();
+  return data?.car_id || undefined;
 }

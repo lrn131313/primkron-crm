@@ -15,7 +15,7 @@ export const ServiceKPICards = () => {
     enabled: !!dealershipId,
     queryFn: async () => {
       if (!dealershipId) {
-        return { total: 0, scheduled: 0, inService: 0, completed: 0, valueRon: 0, exchangeRate: 0 };
+        return { total: 0, scheduled: 0, inService: 0, completed: 0, valueRon: 0 };
       }
 
       const buildCount = () =>
@@ -38,11 +38,14 @@ export const ServiceKPICards = () => {
           .gte('reception_date', monthStart),
       ]);
 
-      const exchangeRate = valueRes.data?.find((order) => order.exchange_rate)?.exchange_rate || 0;
+      // No 5.0 fallback (SVC-PF2). For EUR rows without a rate, count them
+      // at face value rather than inventing a number — the operator will fix
+      // the rate when they edit the order.
       const valueRon = (valueRes.data || []).reduce((sum, order) => {
         const amount = Number(order.total_amount || 0);
-        if (order.currency === 'EUR')
-          return sum + amount * (order.exchange_rate || exchangeRate || 5.0);
+        if (order.currency === 'EUR' && order.exchange_rate && order.exchange_rate > 0) {
+          return sum + amount * order.exchange_rate;
+        }
         return sum + amount;
       }, 0);
 
@@ -52,18 +55,16 @@ export const ServiceKPICards = () => {
         inService: inServiceRes.count ?? 0,
         completed: completedRes.count ?? 0,
         valueRon,
-        exchangeRate,
       };
     },
   });
 
-  const { total, scheduled, inService, completed, valueRon, exchangeRate } = counts ?? {
+  const { total, scheduled, inService, completed, valueRon } = counts ?? {
     total: 0,
     scheduled: 0,
     inService: 0,
     completed: 0,
     valueRon: 0,
-    exchangeRate: 0,
   };
 
   const cards = [

@@ -195,15 +195,17 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
     queryFn: async () => {
       if (!dealershipId) return [];
 
+      // Slim list-view select: drop the items/parts full bodies (only the
+      // descriptions are needed for client-side search) and the `creator`
+      // join (not rendered anywhere in the list). Detail page uses
+      // `useServiceOrderById` which fetches the full shape (SVC-PF3).
       let query = supabase
         .from('service_orders')
         .select(`
           *,
           car:cars(id, make, model, year, vin, registration_number),
           mechanic:profiles!mechanic_id(id, full_name, avatar_url),
-          creator:profiles!created_by(id, full_name),
-          service_items(*),
-          service_parts(*)
+          service_items(description)
         `)
         .eq('dealership_id', dealershipId)
         .order('updated_at', { ascending: false, nullsFirst: false });
@@ -288,13 +290,15 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
 // SERVER-PAGINATED HOOK (keyset pagination, server-side filters)
 // ============================================================================
 
+// Slim list-view select for the paginated hook (closes SVC-PF3). Drops the
+// creator join + the full service_parts body. We still pull
+// `service_items(description)` because the mobile card composes a short
+// "work summary" from the first two descriptions.
 const SERVICE_ORDER_SELECT = `
   *,
   car:cars(id, make, model, year, vin, registration_number),
   mechanic:profiles!mechanic_id(id, full_name, avatar_url),
-  creator:profiles!created_by(id, full_name),
-  service_items(*),
-  service_parts(*)
+  service_items(description)
 `;
 
 export interface UseServiceOrdersPaginatedResult

@@ -38,11 +38,13 @@ type PageSnapshot = Array<[readonly unknown[], ServiceOrderWithRelations]>;
 interface UpdateContext {
   prevRows: FlatSnapshot;
   prevPages: PageSnapshot;
+  prevDetail: ServiceOrderWithRelations | null;
 }
 
 interface DeleteContext {
   prevRows: FlatSnapshot;
   prevPages: PageSnapshot;
+  prevDetail: ServiceOrderWithRelations | null;
 }
 
 function isInfinitePages(value: unknown): value is InfiniteData<PageShape> {
@@ -89,11 +91,13 @@ export function useServiceMutations() {
     await Promise.all(invalidations);
   }
 
-  /** Snapshot current rows by id from both caches so we can roll back on error. */
+  /** Snapshot current rows by id from both caches so we can roll back on
+   *  error. Also snapshots the single-order detail cache (closes SVC-M7). */
   function snapshotById(id: string): UpdateContext {
     const prevRows: FlatSnapshot = [];
     const prevPages: PageSnapshot = [];
-    if (!flatKey || !paginatedKey) return { prevRows, prevPages };
+    let prevDetail: ServiceOrderWithRelations | null = null;
+    if (!flatKey || !paginatedKey) return { prevRows, prevPages, prevDetail };
 
     for (const [key, value] of queryClient.getQueriesData<ServiceOrderWithRelations[]>({
       queryKey: flatKey,
@@ -112,10 +116,22 @@ export function useServiceMutations() {
         }
       }
     }
-    return { prevRows, prevPages };
+    // Detail cache — key is ['service_order', id, dealershipId]. Read all
+    // matches in case the dealership disambiguator differs (saas_admin edge).
+    for (const [, value] of queryClient.getQueriesData<ServiceOrderWithRelations>({
+      queryKey: ['service_order', id],
+    })) {
+      if (value && typeof value === 'object' && 'id' in value && (value as { id: string }).id === id) {
+        prevDetail = value as ServiceOrderWithRelations;
+        break;
+      }
+    }
+    return { prevRows, prevPages, prevDetail };
   }
 
-  /** Patch matching rows in both caches with `patch`. Called from onMutate. */
+  /** Patch matching rows in both caches with `patch`. Called from onMutate.
+   *  Also patches the single-order detail cache so the detail page reflects
+   *  the optimistic edit until the refetch (SVC-M7). */
   function patchRowInCaches(id: string, patch: Partial<ServiceOrderWithRelations>) {
     if (!flatKey || !paginatedKey) return;
     queryClient.setQueriesData<ServiceOrderWithRelations[]>({ queryKey: flatKey }, (old) => {
@@ -132,10 +148,23 @@ export function useServiceMutations() {
         })),
       };
     });
+    queryClient.setQueriesData<ServiceOrderWithRelations>(
+      { queryKey: ['service_order', id] },
+      (old) => (old && old.id === id ? { ...old, ...patch } : old)
+    );
   }
 
-  /** Rollback helper — restore per-row snapshots into their original cache keys. */
+  /** Rollback helper — restore per-row snapshots into their original cache
+   *  keys, plus the single-order detail cache when it was patched. */
   function rollbackSnapshot(ctx: UpdateContext | DeleteContext) {
+    if (ctx.prevDetail) {
+      const detailId = ctx.prevDetail.id;
+      const snapshot = ctx.prevDetail;
+      queryClient.setQueriesData<ServiceOrderWithRelations>(
+        { queryKey: ['service_order', detailId] },
+        () => snapshot
+      );
+    }
     for (const [key, prevRow] of ctx.prevRows) {
       queryClient.setQueryData<ServiceOrderWithRelations[]>(key, (old) => {
         if (!Array.isArray(old)) return old;
@@ -279,7 +308,7 @@ export function useServiceMutations() {
       return { id, order: updatedOrder as unknown as ServiceOrderWithRelations };
     },
     onMutate: async ({ id, items: _i, parts: _p, ...rawUpdates }): Promise<UpdateContext> => {
-      if (!flatKey || !paginatedKey) return { prevRows: [], prevPages: [] };
+      if (!flatKey || !paginatedKey) return { prevRows: [], prevPages: [], prevDetail: null };
       await queryClient.cancelQueries({ queryKey: flatKey });
       await queryClient.cancelQueries({ queryKey: paginatedKey });
       const ctx = snapshotById(id);
@@ -331,7 +360,7 @@ export function useServiceMutations() {
       return { id, status, order: data };
     },
     onMutate: async ({ id, status }): Promise<UpdateContext> => {
-      if (!flatKey || !paginatedKey) return { prevRows: [], prevPages: [] };
+      if (!flatKey || !paginatedKey) return { prevRows: [], prevPages: [], prevDetail: null };
       await queryClient.cancelQueries({ queryKey: flatKey });
       await queryClient.cancelQueries({ queryKey: paginatedKey });
       const ctx = snapshotById(id);
@@ -428,7 +457,7 @@ export function useServiceMutations() {
       };
     },
     onMutate: async (id): Promise<DeleteContext> => {
-      if (!flatKey || !paginatedKey) return { prevRows: [], prevPages: [] };
+      if (!flatKey || !paginatedKey) return { prevRows: [], prevPages: [], prevDetail: null };
       await queryClient.cancelQueries({ queryKey: flatKey });
       await queryClient.cancelQueries({ queryKey: paginatedKey });
       const ctx = snapshotById(id);

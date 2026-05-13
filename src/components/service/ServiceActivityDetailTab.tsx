@@ -12,12 +12,16 @@ import {
   Wrench,
 } from 'lucide-react';
 import { useMemo } from 'react';
+import { Button } from '@/components/ui/button';
 import type { ServiceActivityLogEntry } from '@/hooks/useServiceActivityLog';
 import { safeFormatDate } from '@/lib/utils';
 
 interface ServiceActivityDetailTabProps {
   entries: ServiceActivityLogEntry[];
   isLoading: boolean;
+  hasMore?: boolean;
+  isFetchingMore?: boolean;
+  onLoadMore?: () => void;
 }
 
 interface ActionConfig {
@@ -101,7 +105,13 @@ function ServiceActivityEntry({ entry }: { entry: ServiceActivityLogEntry }) {
   );
 }
 
-export function ServiceActivityDetailTab({ entries, isLoading }: ServiceActivityDetailTabProps) {
+export function ServiceActivityDetailTab({
+  entries,
+  isLoading,
+  hasMore = false,
+  isFetchingMore = false,
+  onLoadMore,
+}: ServiceActivityDetailTabProps) {
   const groups = useMemo(() => groupByRelativeTime(entries), [entries]);
 
   return (
@@ -141,6 +151,19 @@ export function ServiceActivityDetailTab({ entries, isLoading }: ServiceActivity
               </div>
             </div>
           ))}
+          {hasMore && onLoadMore ? (
+            <div className="flex justify-center pt-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onLoadMore}
+                disabled={isFetchingMore}
+                className="h-8 text-sm"
+              >
+                {isFetchingMore ? 'Se încarcă...' : 'Arată mai multe'}
+              </Button>
+            </div>
+          ) : null}
         </div>
       )}
     </div>

@@ -24,8 +24,10 @@ export const serviceStatusTriggerClass = (status: string | null) => {
 
 export const toRon = (amount: number, orderCurrency: string, exchangeRate: number | null) => {
   if (orderCurrency === 'RON') return amount;
-  const rate = exchangeRate || 5.0;
-  return amount * rate;
+  // No fake 5.0 fallback (SVC-PF2) — if the order has EUR but no rate, surface
+  // the amount as-is. The UI prefixes the currency badge, so users see "€".
+  if (!exchangeRate || exchangeRate <= 0) return amount;
+  return amount * exchangeRate;
 };
 
 export const getCarName = (car: ServiceOrderWithRelations['car']) => {

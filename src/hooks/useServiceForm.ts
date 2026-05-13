@@ -137,7 +137,7 @@ export function useServiceForm({
     addNote,
     updateNote,
     deleteNote,
-  } = useServiceNotes(order?.id || null);
+  } = useServiceNotes(order?.id || null, order?.car_id ?? null);
   const [newNote, setNewNote] = useState('');
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [editingNoteContent, setEditingNoteContent] = useState('');
@@ -155,13 +155,16 @@ export function useServiceForm({
 
   // ── Cars query ─────────────────────────────────────────────────────
   const { data: cars = [] } = useQuery({
-    queryKey: ['cars_select', profile?.dealership_id],
+    queryKey: ['cars_select_for_service', profile?.dealership_id],
     queryFn: async () => {
+      if (!profile?.dealership_id) return [];
       const { data } = await supabase
         .from('cars')
         .select('id, make, model, year, registration_number, mileage')
-        .eq('dealership_id', profile?.dealership_id!)
-        .order('make');
+        .eq('dealership_id', profile.dealership_id)
+        .is('deleted_at', null)
+        .order('make')
+        .limit(500);
       return (data || []) as ServiceCarOption[];
     },
     enabled: !!profile?.dealership_id && open,

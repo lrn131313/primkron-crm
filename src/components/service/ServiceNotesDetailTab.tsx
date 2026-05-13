@@ -28,11 +28,15 @@ const safeFormat = (dateStr: string | null | undefined, fmt: string): string => 
 
 interface ServiceNotesDetailTabProps {
   serviceOrderId: string;
+  carId?: string | null;
 }
 
-export function ServiceNotesDetailTab({ serviceOrderId }: ServiceNotesDetailTabProps) {
+export function ServiceNotesDetailTab({ serviceOrderId, carId }: ServiceNotesDetailTabProps) {
   const { profile } = useAuth();
-  const { notes, isLoading, addNote, updateNote, deleteNote } = useServiceNotes(serviceOrderId);
+  const { notes, isLoading, addNote, updateNote, deleteNote } = useServiceNotes(
+    serviceOrderId,
+    carId
+  );
   const [newNote, setNewNote] = useState('');
   const [noteInputFocused, setNoteInputFocused] = useState(false);
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);

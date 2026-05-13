@@ -66,9 +66,16 @@ export default function ServiceDetailPage() {
 
   const [deleteOpen, setDeleteOpen] = useState(false);
 
-  const { notes: serviceNotes } = useServiceNotes(id || null);
+  const { notes: serviceNotes } = useServiceNotes(id || null, order?.car_id ?? null);
 
-  const { data: activityLogs = [], isLoading: activityLoading } = useServiceActivityLog(id);
+  const {
+    data: activityPages,
+    isLoading: activityLoading,
+    hasNextPage: hasMoreActivity,
+    isFetchingNextPage: isFetchingMoreActivity,
+    fetchNextPage: fetchMoreActivity,
+  } = useServiceActivityLog(id);
+  const activityLogs = activityPages?.pages.flatMap((p) => p.rows) ?? [];
 
   // Check if the car has an active sale
   const { data: linkedSale } = useQuery({
@@ -224,11 +231,19 @@ export default function ServiceDetailPage() {
         },
         {
           id: 'note',
-          content: <ServiceNotesDetailTab serviceOrderId={order.id} />,
+          content: <ServiceNotesDetailTab serviceOrderId={order.id} carId={order.car_id} />,
         },
         {
           id: 'activitate',
-          content: <ServiceActivityDetailTab entries={activityLogs} isLoading={activityLoading} />,
+          content: (
+            <ServiceActivityDetailTab
+              entries={activityLogs}
+              isLoading={activityLoading}
+              hasMore={hasMoreActivity}
+              isFetchingMore={isFetchingMoreActivity}
+              onLoadMore={() => fetchMoreActivity()}
+            />
+          ),
         },
         {
           id: 'documente',
