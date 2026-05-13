@@ -10,7 +10,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet';
 import type { AlertsFiltersType } from '@/hooks/useAlertsPaginated';
 
 interface AlertsFiltersProps {
@@ -70,54 +77,75 @@ export const AlertsFilters = ({ filters, onFiltersChange }: AlertsFiltersProps) 
         </div>
         <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
           <SheetTrigger asChild>
-            <Button variant="outline" className="w-full">
+            <Button variant="outline" className="w-full h-8">
               <SlidersHorizontal className="h-4 w-4 mr-2" />
               Filtre
               {activeFilterCount > 0 && (
                 <Badge
                   variant="secondary"
-                  className="ml-1.5 h-5 w-5 p-0 flex items-center justify-center text-xs rounded-full"
+                  className="ml-1.5 h-5 w-5 p-0 flex items-center justify-center text-sm rounded-full"
                 >
                   {activeFilterCount}
                 </Badge>
               )}
             </Button>
           </SheetTrigger>
-          <SheetContent side="right" className="w-[320px] sm:w-[380px]">
-            <SheetHeader>
-              <SheetTitle>Filtre</SheetTitle>
+          <SheetContent
+            side="right"
+            className="w-[320px] sm:w-[380px] p-0 [&>button:last-child]:hidden"
+          >
+            <SheetHeader className="flex flex-row items-center justify-between px-4 pt-4 pb-2 border-b space-y-0">
+              <SheetTitle className="text-sm font-semibold">Filtre</SheetTitle>
+              <SheetClose asChild>
+                <Button variant="ghost" size="icon" className="h-7 w-7 rounded-full">
+                  <X className="h-4 w-4" />
+                  <span className="sr-only">Închide</span>
+                </Button>
+              </SheetClose>
             </SheetHeader>
-            <div className="mt-6 space-y-4">
+            <div className="px-4 py-4 space-y-4">
               <div className="space-y-1.5">
-                <p className="text-xs font-medium text-muted-foreground">Tip document</p>
+                <label className="text-sm font-medium text-muted-foreground">Tip document</label>
                 <Select value={filters.documentType ?? 'all'} onValueChange={handleDocTypeChange}>
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger className="w-full h-8 text-sm">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">ITP / RCA</SelectItem>
-                    <SelectItem value="ITP">ITP</SelectItem>
-                    <SelectItem value="RCA">RCA</SelectItem>
+                    <SelectItem value="all" className="text-sm">
+                      ITP / RCA
+                    </SelectItem>
+                    <SelectItem value="ITP" className="text-sm">
+                      ITP
+                    </SelectItem>
+                    <SelectItem value="RCA" className="text-sm">
+                      RCA
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="space-y-1.5">
-                <p className="text-xs font-medium text-muted-foreground">Status mașină</p>
+                <label className="text-sm font-medium text-muted-foreground">Status mașină</label>
                 <Select value={filters.carStatus ?? 'all'} onValueChange={handleCarStatusChange}>
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger className="w-full h-8 text-sm">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">Toate</SelectItem>
-                    <SelectItem value="in_stock">În stoc</SelectItem>
-                    <SelectItem value="sold">Vândută</SelectItem>
+                    <SelectItem value="all" className="text-sm">
+                      Toate
+                    </SelectItem>
+                    <SelectItem value="in_stock" className="text-sm">
+                      În stoc
+                    </SelectItem>
+                    <SelectItem value="sold" className="text-sm">
+                      Vândută
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               {hasActiveFilters && (
-                <Button variant="secondary" size="sm" onClick={resetFilters} className="w-full">
+                <Button variant="secondary" size="sm" onClick={resetFilters} className="w-full h-8">
                   <X className="h-4 w-4 mr-1" />
                   Resetează toate filtrele
                 </Button>

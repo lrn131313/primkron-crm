@@ -13,6 +13,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
@@ -378,28 +379,33 @@ export const TestDrivesFilters = ({
             )}
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-auto p-3" align="start">
+        <PopoverContent className="w-72 p-3" align="start">
           <div className="space-y-2">
             <div className="space-y-1">
-              <label className="text-sm font-medium text-muted-foreground">De la</label>
-              <Input
-                type="date"
+              <label className="text-xs text-muted-foreground">De la</label>
+              <DatePicker
                 value={filters.dateFrom || ''}
-                onChange={(e) => handleDateFromChange(e.target.value)}
-                className="w-[160px] h-8 text-sm"
+                onChange={(value) => handleDateFromChange(value)}
+                placeholder="Alege data"
+                className="h-8 text-sm w-full"
               />
             </div>
             <div className="space-y-1">
-              <label className="text-sm font-medium text-muted-foreground">Până la</label>
-              <Input
-                type="date"
+              <label className="text-xs text-muted-foreground">Până la</label>
+              <DatePicker
                 value={filters.dateTo || ''}
-                onChange={(e) => handleDateToChange(e.target.value)}
-                className="w-[160px] h-8 text-sm"
+                onChange={(value) => handleDateToChange(value)}
+                placeholder="Alege data"
+                className="h-8 text-sm w-full"
               />
             </div>
             {hasDateFilter && (
-              <Button variant="ghost" size="sm" className="w-full text-sm" onClick={clearDateRange}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full h-8 text-sm"
+                onClick={clearDateRange}
+              >
                 <X className="h-3 w-3 mr-1" /> Șterge perioadă
               </Button>
             )}
@@ -537,19 +543,25 @@ export const TestDrivesFilters = ({
       {/* Date range */}
       <div className="space-y-1.5">
         <label className="text-sm font-medium text-muted-foreground">Perioadă</label>
-        <div className="flex gap-2">
-          <Input
-            type="date"
-            value={filters.dateFrom || ''}
-            onChange={(e) => handleDateFromChange(e.target.value)}
-            className="flex-1 h-8 text-sm"
-          />
-          <Input
-            type="date"
-            value={filters.dateTo || ''}
-            onChange={(e) => handleDateToChange(e.target.value)}
-            className="flex-1 h-8 text-sm"
-          />
+        <div className="space-y-2">
+          <div className="space-y-1">
+            <label className="text-xs text-muted-foreground">De la</label>
+            <DatePicker
+              value={filters.dateFrom || ''}
+              onChange={(value) => handleDateFromChange(value)}
+              placeholder="Alege data"
+              className="h-8 text-sm w-full"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs text-muted-foreground">Până la</label>
+            <DatePicker
+              value={filters.dateTo || ''}
+              onChange={(value) => handleDateToChange(value)}
+              placeholder="Alege data"
+              className="h-8 text-sm w-full"
+            />
+          </div>
         </div>
         {hasDateFilter && (
           <Button variant="ghost" size="sm" className="w-full h-8 text-sm" onClick={clearDateRange}>

@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
@@ -380,25 +381,29 @@ export const PipelineFilters = ({
 
                 <div className="space-y-1.5">
                   <p className="text-sm font-medium text-muted-foreground">Perioadă</p>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Input
-                      type="date"
-                      aria-label="Data de început"
-                      value={filters.dateFrom || ''}
-                      onChange={(event) =>
-                        onFiltersChange({ ...filters, dateFrom: event.target.value || undefined })
-                      }
-                      className="h-8"
-                    />
-                    <Input
-                      type="date"
-                      aria-label="Data de final"
-                      value={filters.dateTo || ''}
-                      onChange={(event) =>
-                        onFiltersChange({ ...filters, dateTo: event.target.value || undefined })
-                      }
-                      className="h-8"
-                    />
+                  <div className="space-y-2">
+                    <div className="space-y-1">
+                      <label className="text-xs text-muted-foreground">De la</label>
+                      <DatePicker
+                        value={filters.dateFrom || ''}
+                        onChange={(value) =>
+                          onFiltersChange({ ...filters, dateFrom: value || undefined })
+                        }
+                        placeholder="Alege data"
+                        className="h-8 text-sm w-full"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs text-muted-foreground">Până la</label>
+                      <DatePicker
+                        value={filters.dateTo || ''}
+                        onChange={(value) =>
+                          onFiltersChange({ ...filters, dateTo: value || undefined })
+                        }
+                        placeholder="Alege data"
+                        className="h-8 text-sm w-full"
+                      />
+                    </div>
                   </div>
                 </div>
 

@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronsUpDown, Download, Search, SlidersHorizontal, X } from 'lucide-react';
+import { ChevronsUpDown, Download, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -264,74 +264,8 @@ export function InvoicesFilters({ filters, onFiltersChange, onExport }: Invoices
     );
 
     const hasDateFilter = !!filters.dateFrom || !!filters.dateTo;
-    const dateLabel = (() => {
-      if (filters.dateFrom && filters.dateTo) return `${filters.dateFrom} – ${filters.dateTo}`;
-      if (filters.dateFrom) return `de la ${filters.dateFrom}`;
-      if (filters.dateTo) return `până la ${filters.dateTo}`;
-      return '';
-    })();
     const clearDateRange = () =>
       onFiltersChange({ ...filters, dateFrom: undefined, dateTo: undefined });
-
-    // Popover Perioadă — clones ContractsFilters pattern (D-U4 parity). Inline
-    // native date inputs were too raw; this trigger + popover matches Documente.
-    const dateRangeEl = (
-      <Popover>
-        <PopoverTrigger asChild>
-          <Button
-            variant={hasDateFilter ? 'secondary' : 'outline'}
-            size="sm"
-            className={cn(
-              'h-8 gap-1.5 text-sm',
-              isMobile ? 'w-full justify-start font-normal' : ''
-            )}
-          >
-            <CalendarDays className="h-3.5 w-3.5" />
-            {dateLabel || 'Perioadă'}
-            {hasDateFilter && (
-              <button
-                type="button"
-                className="ml-1 cursor-pointer"
-                aria-label="Șterge perioada"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  clearDateRange();
-                }}
-              >
-                <X className="h-3 w-3" />
-              </button>
-            )}
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-auto p-3" align="start">
-          <div className="space-y-2">
-            <div className="space-y-1">
-              <label className="text-sm font-medium text-muted-foreground">De la</label>
-              <DatePicker
-                value={filters.dateFrom || ''}
-                onChange={(v) => onFiltersChange({ ...filters, dateFrom: v || undefined })}
-                placeholder="De la"
-                className="w-[180px] h-8 text-sm"
-              />
-            </div>
-            <div className="space-y-1">
-              <label className="text-sm font-medium text-muted-foreground">Până la</label>
-              <DatePicker
-                value={filters.dateTo || ''}
-                onChange={(v) => onFiltersChange({ ...filters, dateTo: v || undefined })}
-                placeholder="Până la"
-                className="w-[180px] h-8 text-sm"
-              />
-            </div>
-            {hasDateFilter && (
-              <Button variant="ghost" size="sm" className="w-full text-sm" onClick={clearDateRange}>
-                <X className="h-3 w-3 mr-1" /> Șterge perioadă
-              </Button>
-            )}
-          </div>
-        </PopoverContent>
-      </Popover>
-    );
 
     const amountRangeEl = (
       <div className={cn('flex items-center gap-1.5', isMobile ? '' : 'sm:w-[180px]')}>
@@ -382,7 +316,36 @@ export function InvoicesFilters({ filters, onFiltersChange, onExport }: Invoices
           </div>
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-muted-foreground">Perioada emiterii</label>
-            {dateRangeEl}
+            <div className="space-y-2">
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">De la</label>
+                <DatePicker
+                  value={filters.dateFrom || ''}
+                  onChange={(v) => onFiltersChange({ ...filters, dateFrom: v || undefined })}
+                  placeholder="Alege data"
+                  className="h-8 text-sm w-full"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">Până la</label>
+                <DatePicker
+                  value={filters.dateTo || ''}
+                  onChange={(v) => onFiltersChange({ ...filters, dateTo: v || undefined })}
+                  placeholder="Alege data"
+                  className="h-8 text-sm w-full"
+                />
+              </div>
+              {hasDateFilter && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-full h-8 text-sm"
+                  onClick={clearDateRange}
+                >
+                  <X className="h-3 w-3 mr-1" /> Șterge perioadă
+                </Button>
+              )}
+            </div>
           </div>
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-muted-foreground">Sumă (RON)</label>

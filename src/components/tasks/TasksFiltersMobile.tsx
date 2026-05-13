@@ -498,33 +498,27 @@ function MobileFilterControls({
       <div className="space-y-1.5">
         <span className="text-sm font-medium text-muted-foreground">Perioadă</span>
         <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <span className="w-12 shrink-0 text-xs text-muted-foreground">De la</span>
-            <div className="min-w-0 flex-1">
-              <DatePicker
-                value={filters.dueDateFrom || ''}
-                onChange={(value) =>
-                  onFiltersChange({ ...filters, dueDateFrom: value || undefined })
-                }
-                placeholder="Selectează data"
-                className="h-8 text-sm"
-              />
-            </div>
+          <div className="space-y-1">
+            <label className="text-xs text-muted-foreground">De la</label>
+            <DatePicker
+              value={filters.dueDateFrom || ''}
+              onChange={(value) => onFiltersChange({ ...filters, dueDateFrom: value || undefined })}
+              placeholder="Alege data"
+              className="h-8 text-sm w-full"
+            />
           </div>
-          <div className="flex items-center gap-2">
-            <span className="w-12 shrink-0 text-xs text-muted-foreground">Până la</span>
-            <div className="min-w-0 flex-1">
-              <DatePicker
-                value={filters.dueDateTo || ''}
-                onChange={(value) => onFiltersChange({ ...filters, dueDateTo: value || undefined })}
-                placeholder="Selectează data"
-                className="h-8 text-sm"
-              />
-            </div>
+          <div className="space-y-1">
+            <label className="text-xs text-muted-foreground">Până la</label>
+            <DatePicker
+              value={filters.dueDateTo || ''}
+              onChange={(value) => onFiltersChange({ ...filters, dueDateTo: value || undefined })}
+              placeholder="Alege data"
+              className="h-8 text-sm w-full"
+            />
           </div>
         </div>
         {hasDateFilter && (
-          <Button variant="ghost" size="sm" className="w-full text-sm" onClick={clearDateRange}>
+          <Button variant="ghost" size="sm" className="w-full text-sm h-8" onClick={clearDateRange}>
             <X className="h-3 w-3 mr-1" /> Șterge perioadă
           </Button>
         )}
