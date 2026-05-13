@@ -59,6 +59,7 @@ import {
   useSpvSyncInfo,
   useSyncSpvInbox,
 } from '@/hooks/useReceivedInvoices';
+import { exportInvoicesCsv } from '@/lib/exportInvoicesCsv';
 
 function ReceivedInvoicesTab() {
   const { receivedInvoices, isLoading } = useReceivedInvoices();
@@ -368,7 +369,11 @@ export default function InvoicesPage() {
         {/* ============================================================ */}
         <TabsContent value="emise" className="space-y-5">
           {isConnected && (
-            <InvoicesFilters filters={emiseFilters} onFiltersChange={setEmiseFilters} />
+            <InvoicesFilters
+              filters={emiseFilters}
+              onFiltersChange={setEmiseFilters}
+              onExport={invoices.length > 0 ? () => exportInvoicesCsv(invoices) : undefined}
+            />
           )}
           <Card>
             <CardContent className="p-0">

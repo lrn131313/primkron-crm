@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronsUpDown, Search, SlidersHorizontal, X } from 'lucide-react';
+import { CalendarDays, ChevronsUpDown, Download, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -24,6 +24,7 @@ import { cn } from '@/lib/utils';
 interface InvoicesFiltersProps {
   filters: FiltersType;
   onFiltersChange: (filters: FiltersType) => void;
+  onExport?: () => void;
 }
 
 /**
@@ -34,7 +35,7 @@ interface InvoicesFiltersProps {
  * All filters are server-applied through `useInvoicesPaginated`. Search +
  * amount inputs debounce locally; date + multi-select commit immediately.
  */
-export function InvoicesFilters({ filters, onFiltersChange }: InvoicesFiltersProps) {
+export function InvoicesFilters({ filters, onFiltersChange, onExport }: InvoicesFiltersProps) {
   const [searchValue, setSearchValue] = useState(filters.search || '');
   const [amountMinValue, setAmountMinValue] = useState(filters.amountMin?.toString() || '');
   const [amountMaxValue, setAmountMaxValue] = useState(filters.amountMax?.toString() || '');
@@ -507,45 +508,64 @@ export function InvoicesFilters({ filters, onFiltersChange }: InvoicesFiltersPro
             className="pl-9 h-8"
           />
         </div>
-        <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
-          <SheetTrigger asChild>
-            <Button variant="outline" className="w-full h-8">
-              <SlidersHorizontal className="h-4 w-4 mr-2" />
-              Filtre
-              {activeFilterCount > 0 && (
-                <Badge
-                  variant="secondary"
-                  className="ml-1.5 h-5 w-5 p-0 flex items-center justify-center text-sm rounded-full"
-                >
-                  {activeFilterCount}
-                </Badge>
-              )}
+        <div className="flex gap-2">
+          <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
+            <SheetTrigger asChild>
+              <Button variant="outline" className="flex-1 h-8">
+                <SlidersHorizontal className="h-4 w-4 mr-2" />
+                Filtre
+                {activeFilterCount > 0 && (
+                  <Badge
+                    variant="secondary"
+                    className="ml-1.5 h-5 w-5 p-0 flex items-center justify-center text-sm rounded-full"
+                  >
+                    {activeFilterCount}
+                  </Badge>
+                )}
+              </Button>
+            </SheetTrigger>
+            <SheetContent
+              side="right"
+              className="w-[320px] sm:w-[380px] p-0 [&>button:last-child]:hidden"
+            >
+              <SheetHeader className="flex flex-row items-center justify-between px-4 pt-4 pb-2 border-b space-y-0">
+                <SheetTitle className="text-sm font-semibold">Filtre</SheetTitle>
+                <SheetClose asChild>
+                  <Button variant="ghost" size="icon" className="h-7 w-7 rounded-full">
+                    <X className="h-4 w-4" />
+                    <span className="sr-only">Închide</span>
+                  </Button>
+                </SheetClose>
+              </SheetHeader>
+              <div className="px-4 py-4 space-y-4">
+                {renderFilterControls('mobile')}
+                {hasActiveFilters && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={resetFilters}
+                    className="w-full h-8"
+                  >
+                    <X className="h-4 w-4 mr-1" />
+                    Resetează toate filtrele
+                  </Button>
+                )}
+              </div>
+            </SheetContent>
+          </Sheet>
+          {onExport && (
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-8 w-8 shrink-0"
+              onClick={onExport}
+              title="Export CSV"
+              aria-label="Export CSV"
+            >
+              <Download className="h-4 w-4" />
             </Button>
-          </SheetTrigger>
-          <SheetContent
-            side="right"
-            className="w-[320px] sm:w-[380px] p-0 [&>button:last-child]:hidden"
-          >
-            <SheetHeader className="flex flex-row items-center justify-between px-4 pt-4 pb-2 border-b space-y-0">
-              <SheetTitle className="text-sm font-semibold">Filtre</SheetTitle>
-              <SheetClose asChild>
-                <Button variant="ghost" size="icon" className="h-7 w-7 rounded-full">
-                  <X className="h-4 w-4" />
-                  <span className="sr-only">Închide</span>
-                </Button>
-              </SheetClose>
-            </SheetHeader>
-            <div className="px-4 py-4 space-y-4">
-              {renderFilterControls('mobile')}
-              {hasActiveFilters && (
-                <Button variant="secondary" size="sm" onClick={resetFilters} className="w-full h-8">
-                  <X className="h-4 w-4 mr-1" />
-                  Resetează toate filtrele
-                </Button>
-              )}
-            </div>
-          </SheetContent>
-        </Sheet>
+          )}
+        </div>
       </div>
 
       {/* Desktop */}
@@ -566,6 +586,13 @@ export function InvoicesFilters({ filters, onFiltersChange }: InvoicesFiltersPro
           <Button variant="ghost" size="sm" onClick={resetFilters} className="text-sm h-8">
             <X className="h-3 w-3 mr-1" />
             Resetează
+          </Button>
+        )}
+
+        {onExport && (
+          <Button variant="outline" size="sm" onClick={onExport} className="ml-auto h-8 text-sm">
+            <Download className="h-3.5 w-3.5 mr-1" />
+            Export CSV
           </Button>
         )}
       </div>
