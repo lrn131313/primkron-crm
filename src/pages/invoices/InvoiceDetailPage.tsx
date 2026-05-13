@@ -40,6 +40,7 @@ import {
 } from '@/components/detail-pages';
 import { DeleteInvoiceDialog } from '@/components/invoices/DeleteInvoiceDialog';
 import { InvoiceNotesTab } from '@/components/invoices/InvoiceNotesTab';
+import { InvoicePaymentsTab } from '@/components/invoices/InvoicePaymentsTab';
 import { InvoicePreview } from '@/components/invoices/InvoicePreview';
 import { StornoInvoiceDialog } from '@/components/invoices/StornoInvoiceDialog';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -1077,15 +1078,10 @@ export default function InvoiceDetailPage() {
           ),
         },
 
-        // #plati — placeholder
+        // #plati — read-only list of payments on the parent sale
         {
           id: 'plati',
-          content: (
-            <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
-              <CreditCard className="h-8 w-8 mb-2 opacity-40" />
-              <p className="text-sm">Modulul de plăți va fi disponibil în curând.</p>
-            </div>
-          ),
+          content: <InvoicePaymentsTab saleId={invoice.sale_id} />,
         },
 
         // #documente — read-only print-style preview + download links
