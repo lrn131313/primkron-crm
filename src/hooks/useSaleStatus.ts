@@ -252,6 +252,10 @@ export function useChangeSaleStatus() {
       queryClient.invalidateQueries({ queryKey: ['activity'] });
     },
     onError: (error) => {
+      // ANAF soft-gate is handled by the caller (useSaleStatusFlow opens a
+      // dedicated warning dialog with override option). Swallow the toast
+      // here so we don't double-render the raw server message on top of it.
+      if (error instanceof AnafMismatchError) return;
       // Translate common server errors to friendlier Romanian. The RPC
       // RAISE messages are technical (e.g. "Tranziție invalidă: livrat
       // → castigat"); end-users need plain-language guidance.
