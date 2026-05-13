@@ -14,10 +14,15 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { DeleteInvoiceDialog } from '@/components/invoices/DeleteInvoiceDialog';
 import { InvoicesFilters } from '@/components/invoices/InvoicesFilters';
+import {
+  applyReceivedInvoicesFilters,
+  type ReceivedInvoicesFilterShape,
+  ReceivedInvoicesFilters,
+} from '@/components/invoices/ReceivedInvoicesFilters';
 import { StornoInvoiceDialog } from '@/components/invoices/StornoInvoiceDialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -60,6 +65,18 @@ function ReceivedInvoicesTab() {
   const syncInbox = useSyncSpvInbox();
   const downloadInvoice = useDownloadReceivedInvoice();
   const { data: syncInfo } = useSpvSyncInfo();
+  const [filters, setFilters] = useState<ReceivedInvoicesFilterShape>({});
+
+  const filteredInvoices = useMemo(
+    () => applyReceivedInvoicesFilters(receivedInvoices, filters),
+    [receivedInvoices, filters]
+  );
+
+  const hasActiveFilters =
+    !!filters.search ||
+    (filters.statuses?.length ?? 0) > 0 ||
+    !!filters.dateFrom ||
+    !!filters.dateTo;
 
   // Not-connected state is handled by the parent InvoicesPage wrapper so the
   // two tabs (Emise / Primite) show identical empty cards. By the time this
@@ -76,132 +93,149 @@ function ReceivedInvoicesTab() {
   }
 
   return (
-    <Card>
-      <CardContent className="p-0">
-        <div className="flex items-center justify-between p-4 border-b">
-          <div className="text-sm text-muted-foreground">
-            {syncInfo?.spv_last_synced_at ? (
-              <>
-                Ultima sincronizare:{' '}
-                {formatDistanceToNow(new Date(syncInfo.spv_last_synced_at), {
-                  addSuffix: true,
-                  locale: ro,
-                })}
-                {syncInfo.spv_last_sync_count != null && (
-                  <span className="ml-1">({syncInfo.spv_last_sync_count} mesaje)</span>
-                )}
-              </>
-            ) : (
-              'Niciodată sincronizat'
-            )}
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-1.5"
-            onClick={() => syncInbox.mutate({ zile: 30 })}
-            disabled={syncInbox.isPending}
-          >
-            {syncInbox.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <RefreshCw className="h-4 w-4" />
-            )}
-            Sincronizează
-          </Button>
-        </div>
-
-        {receivedInvoices.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center">
-            <Inbox className="h-12 w-12 text-muted-foreground/30 mb-4" />
-            <p className="text-muted-foreground">Nu sunt facturi primite.</p>
+    <div className="space-y-3">
+      <ReceivedInvoicesFilters filters={filters} onFiltersChange={setFilters} />
+      <Card>
+        <CardContent className="p-0">
+          <div className="flex items-center justify-between p-4 border-b">
+            <div className="text-sm text-muted-foreground">
+              {syncInfo?.spv_last_synced_at ? (
+                <>
+                  Ultima sincronizare:{' '}
+                  {formatDistanceToNow(new Date(syncInfo.spv_last_synced_at), {
+                    addSuffix: true,
+                    locale: ro,
+                  })}
+                  {syncInfo.spv_last_sync_count != null && (
+                    <span className="ml-1">({syncInfo.spv_last_sync_count} mesaje)</span>
+                  )}
+                </>
+              ) : (
+                'Niciodată sincronizat'
+              )}
+            </div>
             <Button
               variant="outline"
-              className="mt-4 gap-2"
-              onClick={() => syncInbox.mutate({ zile: 60 })}
+              size="sm"
+              className="gap-1.5"
+              onClick={() => syncInbox.mutate({ zile: 30 })}
               disabled={syncInbox.isPending}
             >
-              <RefreshCw className="h-4 w-4" />
-              Sincronizează ultimele 60 zile
+              {syncInbox.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <RefreshCw className="h-4 w-4" />
+              )}
+              Sincronizează
             </Button>
           </div>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Tip</TableHead>
-                <TableHead>Furnizor (CUI)</TableHead>
-                <TableHead>Detalii</TableHead>
-                <TableHead>Data ANAF</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="w-[100px]">Acțiuni</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {receivedInvoices.map((inv) => (
-                <TableRow key={inv.id}>
-                  <TableCell>
-                    <Badge variant="outline" className="text-xs">
-                      {MESSAGE_TYPE_LABELS[inv.message_type] || inv.message_type}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-sm">
-                    {inv.matched_customer ? (
-                      <Link
-                        to={`/clienti/${inv.matched_customer.id}`}
-                        className="font-medium text-primary hover:underline"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {inv.matched_customer.name}
-                      </Link>
-                    ) : (
-                      <span className="font-mono">{inv.sender_cui || '—'}</span>
-                    )}
-                    {inv.matched_customer && inv.sender_cui && (
-                      <span className="block text-xs text-muted-foreground font-mono">
-                        {inv.sender_cui}
-                      </span>
-                    )}
-                  </TableCell>
-                  <TableCell className="max-w-[300px] truncate text-sm">
-                    {inv.message_details || inv.invoice_number || '—'}
-                  </TableCell>
-                  <TableCell className="text-sm">
-                    {inv.anaf_created_at
-                      ? format(new Date(inv.anaf_created_at), 'dd MMM yyyy', { locale: ro })
-                      : '—'}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className={RECEIVED_STATUS_COLORS[inv.status] || ''}>
-                      {RECEIVED_STATUS_LABELS[inv.status] || inv.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8"
-                      aria-label="Descarcă factura"
-                      disabled={
-                        downloadInvoice.isPending && downloadInvoice.variables?.messageId === inv.id
-                      }
-                      onClick={() =>
-                        downloadInvoice.mutate({
-                          messageId: inv.id,
-                          anafMessageId: inv.anaf_message_id,
-                        })
-                      }
-                    >
-                      <Download className="h-4 w-4" />
-                    </Button>
-                  </TableCell>
+
+          {filteredInvoices.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-16 text-center">
+              <Inbox className="h-12 w-12 text-muted-foreground/30 mb-4" />
+              <p className="text-muted-foreground">
+                {hasActiveFilters
+                  ? 'Nicio factură primită nu corespunde filtrelor active.'
+                  : 'Nu sunt facturi primite.'}
+              </p>
+              <Button
+                variant="outline"
+                className="mt-4 gap-2"
+                onClick={() => (hasActiveFilters ? setFilters({}) : syncInbox.mutate({ zile: 60 }))}
+                disabled={!hasActiveFilters && syncInbox.isPending}
+              >
+                {hasActiveFilters ? (
+                  <>
+                    <X className="h-4 w-4" />
+                    Resetează filtrele
+                  </>
+                ) : (
+                  <>
+                    <RefreshCw className="h-4 w-4" />
+                    Sincronizează ultimele 60 zile
+                  </>
+                )}
+              </Button>
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Tip</TableHead>
+                  <TableHead>Furnizor (CUI)</TableHead>
+                  <TableHead>Detalii</TableHead>
+                  <TableHead>Data ANAF</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="w-[100px]">Acțiuni</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </CardContent>
-    </Card>
+              </TableHeader>
+              <TableBody>
+                {filteredInvoices.map((inv) => (
+                  <TableRow key={inv.id}>
+                    <TableCell>
+                      <Badge variant="outline" className="text-xs">
+                        {MESSAGE_TYPE_LABELS[inv.message_type] || inv.message_type}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-sm">
+                      {inv.matched_customer ? (
+                        <Link
+                          to={`/clienti/${inv.matched_customer.id}`}
+                          className="font-medium text-primary hover:underline"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {inv.matched_customer.name}
+                        </Link>
+                      ) : (
+                        <span className="font-mono">{inv.sender_cui || '—'}</span>
+                      )}
+                      {inv.matched_customer && inv.sender_cui && (
+                        <span className="block text-xs text-muted-foreground font-mono">
+                          {inv.sender_cui}
+                        </span>
+                      )}
+                    </TableCell>
+                    <TableCell className="max-w-[300px] truncate text-sm">
+                      {inv.message_details || inv.invoice_number || '—'}
+                    </TableCell>
+                    <TableCell className="text-sm">
+                      {inv.anaf_created_at
+                        ? format(new Date(inv.anaf_created_at), 'dd MMM yyyy', { locale: ro })
+                        : '—'}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className={RECEIVED_STATUS_COLORS[inv.status] || ''}>
+                        {RECEIVED_STATUS_LABELS[inv.status] || inv.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        aria-label="Descarcă factura"
+                        disabled={
+                          downloadInvoice.isPending &&
+                          downloadInvoice.variables?.messageId === inv.id
+                        }
+                        onClick={() =>
+                          downloadInvoice.mutate({
+                            messageId: inv.id,
+                            anafMessageId: inv.anaf_message_id,
+                          })
+                        }
+                      >
+                        <Download className="h-4 w-4" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+    </div>
   );
 }
 
