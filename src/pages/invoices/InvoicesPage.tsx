@@ -19,11 +19,13 @@ import { InvoiceActionsDropdown } from '@/components/invoices/InvoiceActionsDrop
 import { InvoiceFromSaleDialog } from '@/components/invoices/InvoiceFromSaleDialog';
 import { InvoicesFilters } from '@/components/invoices/InvoicesFilters';
 import { InvoicesKpiCards } from '@/components/invoices/InvoicesKpiCards';
+import { InvoicesMobileCards } from '@/components/invoices/InvoicesMobileCards';
 import {
   applyReceivedInvoicesFilters,
   type ReceivedInvoicesFilterShape,
   ReceivedInvoicesFilters,
 } from '@/components/invoices/ReceivedInvoicesFilters';
+import { ReceivedInvoicesMobileCards } from '@/components/invoices/ReceivedInvoicesMobileCards';
 import { StornoInvoiceDialog } from '@/components/invoices/StornoInvoiceDialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -159,99 +161,117 @@ function ReceivedInvoicesTab() {
               </Button>
             </div>
           ) : (
-            <Table className="table-fixed w-full">
-              <colgroup>
-                <col style={{ width: '12%' }} />
-                <col style={{ width: '20%' }} />
-                <col style={{ width: '30%' }} />
-                <col style={{ width: '14%' }} />
-                <col style={{ width: '16%' }} />
-                <col style={{ width: '8%' }} />
-              </colgroup>
-              <TableHeader>
-                <TableRow className="bg-muted/40 dark:bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
-                  <TableHead className="text-xs uppercase tracking-wider">Tip</TableHead>
-                  <TableHead className="text-xs uppercase tracking-wider">Furnizor (CUI)</TableHead>
-                  <TableHead className="text-xs uppercase tracking-wider">Detalii</TableHead>
-                  <TableHead className="text-xs uppercase tracking-wider">Data ANAF</TableHead>
-                  <TableHead className="text-xs uppercase tracking-wider">Status</TableHead>
-                  <TableHead className="text-xs uppercase tracking-wider whitespace-nowrap">
-                    Acțiuni
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredInvoices.map((inv) => (
-                  <TableRow
-                    key={inv.id}
-                    className="h-[57px] bg-white dark:bg-background hover:bg-muted/50 [&>td]:py-2 even:bg-muted/30"
-                  >
-                    <TableCell>
-                      <Badge variant="outline" className="text-xs">
-                        {MESSAGE_TYPE_LABELS[inv.message_type] || inv.message_type}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-sm">
-                      {inv.matched_customer ? (
-                        <Link
-                          to={`/clienti/${inv.matched_customer.id}`}
-                          className="font-medium text-primary hover:underline"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          {inv.matched_customer.name}
-                        </Link>
-                      ) : (
-                        <span className="font-mono">{inv.sender_cui || '—'}</span>
-                      )}
-                      {inv.matched_customer && inv.sender_cui && (
-                        <span className="block text-xs text-muted-foreground font-mono">
-                          {inv.sender_cui}
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell className="max-w-[300px] truncate text-sm">
-                      {inv.message_details || inv.invoice_number || '—'}
-                    </TableCell>
-                    <TableCell className="text-sm">
-                      {inv.anaf_created_at
-                        ? format(new Date(inv.anaf_created_at), 'dd MMM yyyy', { locale: ro })
-                        : '—'}
-                    </TableCell>
-                    <TableCell>
-                      <div
-                        className={`inline-flex h-7 w-[120px] items-center justify-center rounded-md border px-2.5 py-1 text-xs font-medium ${RECEIVED_STATUS_COLORS[inv.status] || ''}`}
-                        title="Status SPV (read-only — vine de la ANAF)"
-                      >
-                        <span className="truncate">
-                          {RECEIVED_STATUS_LABELS[inv.status] || inv.status}
-                        </span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7"
-                        aria-label="Descarcă factura"
-                        title="Descarcă factura"
-                        disabled={
-                          downloadInvoice.isPending &&
-                          downloadInvoice.variables?.messageId === inv.id
-                        }
-                        onClick={() =>
-                          downloadInvoice.mutate({
-                            messageId: inv.id,
-                            anafMessageId: inv.anaf_message_id,
-                          })
-                        }
-                      >
-                        <Download className="h-3.5 w-3.5 text-muted-foreground" />
-                      </Button>
-                    </TableCell>
+            <>
+              <div className="lg:hidden p-4">
+                <ReceivedInvoicesMobileCards
+                  invoices={filteredInvoices}
+                  isDownloadingId={
+                    downloadInvoice.isPending ? downloadInvoice.variables?.messageId : undefined
+                  }
+                  onDownload={(inv) =>
+                    downloadInvoice.mutate({
+                      messageId: inv.id,
+                      anafMessageId: inv.anaf_message_id,
+                    })
+                  }
+                />
+              </div>
+              <Table className="hidden lg:table table-fixed w-full">
+                <colgroup>
+                  <col style={{ width: '12%' }} />
+                  <col style={{ width: '20%' }} />
+                  <col style={{ width: '30%' }} />
+                  <col style={{ width: '14%' }} />
+                  <col style={{ width: '16%' }} />
+                  <col style={{ width: '8%' }} />
+                </colgroup>
+                <TableHeader>
+                  <TableRow className="bg-muted/40 dark:bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
+                    <TableHead className="text-xs uppercase tracking-wider">Tip</TableHead>
+                    <TableHead className="text-xs uppercase tracking-wider">
+                      Furnizor (CUI)
+                    </TableHead>
+                    <TableHead className="text-xs uppercase tracking-wider">Detalii</TableHead>
+                    <TableHead className="text-xs uppercase tracking-wider">Data ANAF</TableHead>
+                    <TableHead className="text-xs uppercase tracking-wider">Status</TableHead>
+                    <TableHead className="text-xs uppercase tracking-wider whitespace-nowrap">
+                      Acțiuni
+                    </TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {filteredInvoices.map((inv) => (
+                    <TableRow
+                      key={inv.id}
+                      className="h-[57px] bg-white dark:bg-background hover:bg-muted/50 [&>td]:py-2 even:bg-muted/30"
+                    >
+                      <TableCell>
+                        <Badge variant="outline" className="text-xs">
+                          {MESSAGE_TYPE_LABELS[inv.message_type] || inv.message_type}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-sm">
+                        {inv.matched_customer ? (
+                          <Link
+                            to={`/clienti/${inv.matched_customer.id}`}
+                            className="font-medium text-primary hover:underline"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {inv.matched_customer.name}
+                          </Link>
+                        ) : (
+                          <span className="font-mono">{inv.sender_cui || '—'}</span>
+                        )}
+                        {inv.matched_customer && inv.sender_cui && (
+                          <span className="block text-xs text-muted-foreground font-mono">
+                            {inv.sender_cui}
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell className="max-w-[300px] truncate text-sm">
+                        {inv.message_details || inv.invoice_number || '—'}
+                      </TableCell>
+                      <TableCell className="text-sm">
+                        {inv.anaf_created_at
+                          ? format(new Date(inv.anaf_created_at), 'dd MMM yyyy', { locale: ro })
+                          : '—'}
+                      </TableCell>
+                      <TableCell>
+                        <div
+                          className={`inline-flex h-7 w-[120px] items-center justify-center rounded-md border px-2.5 py-1 text-xs font-medium ${RECEIVED_STATUS_COLORS[inv.status] || ''}`}
+                          title="Status SPV (read-only — vine de la ANAF)"
+                        >
+                          <span className="truncate">
+                            {RECEIVED_STATUS_LABELS[inv.status] || inv.status}
+                          </span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7"
+                          aria-label="Descarcă factura"
+                          title="Descarcă factura"
+                          disabled={
+                            downloadInvoice.isPending &&
+                            downloadInvoice.variables?.messageId === inv.id
+                          }
+                          onClick={() =>
+                            downloadInvoice.mutate({
+                              messageId: inv.id,
+                              anafMessageId: inv.anaf_message_id,
+                            })
+                          }
+                        >
+                          <Download className="h-3.5 w-3.5 text-muted-foreground" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </>
           )}
         </CardContent>
       </Card>
@@ -423,95 +443,106 @@ export default function InvoicesPage() {
                   </Button>
                 </div>
               ) : (
-                <Table className="table-fixed w-full">
-                  <colgroup>
-                    <col style={{ width: '20%' }} />
-                    <col style={{ width: '10%' }} />
-                    <col style={{ width: '22%' }} />
-                    <col style={{ width: '12%' }} />
-                    <col style={{ width: '12%' }} />
-                    <col style={{ width: '16%' }} />
-                    <col style={{ width: '8%' }} />
-                  </colgroup>
-                  <TableHeader>
-                    <TableRow className="bg-muted/40 dark:bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
-                      <TableHead className="text-xs uppercase tracking-wider">
-                        Nr. factură
-                      </TableHead>
-                      <TableHead className="text-xs uppercase tracking-wider">Tip</TableHead>
-                      <TableHead className="text-xs uppercase tracking-wider">Client</TableHead>
-                      <TableHead className="text-xs uppercase tracking-wider">
-                        Data emiterii
-                      </TableHead>
-                      <TableHead className="text-xs uppercase tracking-wider">Total</TableHead>
-                      <TableHead className="text-xs uppercase tracking-wider">
-                        Status ANAF
-                      </TableHead>
-                      <TableHead className="text-xs uppercase tracking-wider whitespace-nowrap">
-                        Acțiuni
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {paginated.map((invoice: Invoice) => (
-                      <TableRow
-                        key={invoice.id}
-                        className="h-[57px] bg-white dark:bg-background hover:bg-muted/50 [&>td]:py-2 even:bg-muted/30 cursor-pointer"
-                        onClick={() => navigate(`/facturi/${invoice.id}`)}
-                      >
-                        <TableCell className="text-xs font-medium truncate">
-                          {invoice.invoice_number}
-                        </TableCell>
-                        <TableCell className="text-xs">
-                          {getInvoiceTypeLabel(invoice.invoice_type)}
-                        </TableCell>
-                        <TableCell className="text-xs truncate">{invoice.customer_name}</TableCell>
-                        <TableCell className="text-muted-foreground text-xs">
-                          {format(new Date(invoice.issue_date), 'dd MMM yyyy', { locale: ro })}
-                        </TableCell>
-                        <TableCell className="text-xs font-medium tabular-nums">
-                          {fmt(invoice.total_with_vat)}
-                        </TableCell>
-                        <TableCell>
-                          <div
-                            className={`inline-flex h-7 w-[120px] items-center justify-center rounded-md border px-2.5 py-1 text-xs font-medium ${getAnafStatusColor(invoice.anaf_status)}`}
-                            title="Status ANAF (read-only — vine de la ANAF)"
-                          >
-                            <span className="truncate">
-                              {getAnafStatusLabel(invoice.anaf_status)}
-                            </span>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div
-                            className="flex items-center gap-0.5"
-                            onClick={(e) => e.stopPropagation()}
-                            onKeyDown={(e) => e.stopPropagation()}
-                          >
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-7 w-7"
-                              title="Detalii"
-                              aria-label="Detalii factură"
-                              onClick={() => navigate(`/facturi/${invoice.id}`)}
-                            >
-                              <Eye className="h-3.5 w-3.5 text-muted-foreground" />
-                            </Button>
-                            <InvoiceActionsDropdown
-                              invoice={invoice}
-                              onView={(inv) => navigate(`/facturi/${inv.id}`)}
-                              onStorno={(inv) => setStornoInvoice(inv)}
-                              onDelete={(inv) =>
-                                setDeleteTarget({ id: inv.id, label: inv.invoice_number })
-                              }
-                            />
-                          </div>
-                        </TableCell>
+                <>
+                  <div className="lg:hidden p-4">
+                    <InvoicesMobileCards
+                      invoices={paginated}
+                      onStorno={(inv) => setStornoInvoice(inv)}
+                      onDelete={(inv) => setDeleteTarget({ id: inv.id, label: inv.invoice_number })}
+                    />
+                  </div>
+                  <Table className="hidden lg:table table-fixed w-full">
+                    <colgroup>
+                      <col style={{ width: '20%' }} />
+                      <col style={{ width: '10%' }} />
+                      <col style={{ width: '22%' }} />
+                      <col style={{ width: '12%' }} />
+                      <col style={{ width: '12%' }} />
+                      <col style={{ width: '16%' }} />
+                      <col style={{ width: '8%' }} />
+                    </colgroup>
+                    <TableHeader>
+                      <TableRow className="bg-muted/40 dark:bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
+                        <TableHead className="text-xs uppercase tracking-wider">
+                          Nr. factură
+                        </TableHead>
+                        <TableHead className="text-xs uppercase tracking-wider">Tip</TableHead>
+                        <TableHead className="text-xs uppercase tracking-wider">Client</TableHead>
+                        <TableHead className="text-xs uppercase tracking-wider">
+                          Data emiterii
+                        </TableHead>
+                        <TableHead className="text-xs uppercase tracking-wider">Total</TableHead>
+                        <TableHead className="text-xs uppercase tracking-wider">
+                          Status ANAF
+                        </TableHead>
+                        <TableHead className="text-xs uppercase tracking-wider whitespace-nowrap">
+                          Acțiuni
+                        </TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                    </TableHeader>
+                    <TableBody>
+                      {paginated.map((invoice: Invoice) => (
+                        <TableRow
+                          key={invoice.id}
+                          className="h-[57px] bg-white dark:bg-background hover:bg-muted/50 [&>td]:py-2 even:bg-muted/30 cursor-pointer"
+                          onClick={() => navigate(`/facturi/${invoice.id}`)}
+                        >
+                          <TableCell className="text-xs font-medium truncate">
+                            {invoice.invoice_number}
+                          </TableCell>
+                          <TableCell className="text-xs">
+                            {getInvoiceTypeLabel(invoice.invoice_type)}
+                          </TableCell>
+                          <TableCell className="text-xs truncate">
+                            {invoice.customer_name}
+                          </TableCell>
+                          <TableCell className="text-muted-foreground text-xs">
+                            {format(new Date(invoice.issue_date), 'dd MMM yyyy', { locale: ro })}
+                          </TableCell>
+                          <TableCell className="text-xs font-medium tabular-nums">
+                            {fmt(invoice.total_with_vat)}
+                          </TableCell>
+                          <TableCell>
+                            <div
+                              className={`inline-flex h-7 w-[120px] items-center justify-center rounded-md border px-2.5 py-1 text-xs font-medium ${getAnafStatusColor(invoice.anaf_status)}`}
+                              title="Status ANAF (read-only — vine de la ANAF)"
+                            >
+                              <span className="truncate">
+                                {getAnafStatusLabel(invoice.anaf_status)}
+                              </span>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div
+                              className="flex items-center gap-0.5"
+                              onClick={(e) => e.stopPropagation()}
+                              onKeyDown={(e) => e.stopPropagation()}
+                            >
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-7 w-7"
+                                title="Detalii"
+                                aria-label="Detalii factură"
+                                onClick={() => navigate(`/facturi/${invoice.id}`)}
+                              >
+                                <Eye className="h-3.5 w-3.5 text-muted-foreground" />
+                              </Button>
+                              <InvoiceActionsDropdown
+                                invoice={invoice}
+                                onView={(inv) => navigate(`/facturi/${inv.id}`)}
+                                onStorno={(inv) => setStornoInvoice(inv)}
+                                onDelete={(inv) =>
+                                  setDeleteTarget({ id: inv.id, label: inv.invoice_number })
+                                }
+                              />
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </>
               )}
             </CardContent>
           </Card>
