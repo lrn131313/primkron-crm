@@ -1,7 +1,6 @@
 import { format, formatDistanceToNow } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import {
-  ChevronDown,
   CloudOff,
   Download,
   Eye,
@@ -218,13 +217,12 @@ function ReceivedInvoicesTab() {
                     </TableCell>
                     <TableCell>
                       <div
-                        className={`inline-flex h-7 items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium ${RECEIVED_STATUS_COLORS[inv.status] || ''}`}
+                        className={`inline-flex h-7 w-[120px] items-center justify-center rounded-md border px-2.5 py-1 text-xs font-medium ${RECEIVED_STATUS_COLORS[inv.status] || ''}`}
                         title="Status SPV (read-only — vine de la ANAF)"
                       >
                         <span className="truncate">
                           {RECEIVED_STATUS_LABELS[inv.status] || inv.status}
                         </span>
-                        <ChevronDown className="h-3.5 w-3.5 opacity-50 shrink-0" />
                       </div>
                     </TableCell>
                     <TableCell>
@@ -440,9 +438,7 @@ export default function InvoicesPage() {
                       <TableHead className="text-xs uppercase tracking-wider">
                         Data emiterii
                       </TableHead>
-                      <TableHead className="text-xs uppercase tracking-wider text-right">
-                        Total
-                      </TableHead>
+                      <TableHead className="text-xs uppercase tracking-wider">Total</TableHead>
                       <TableHead className="text-xs uppercase tracking-wider">
                         Status ANAF
                       </TableHead>
@@ -468,18 +464,17 @@ export default function InvoicesPage() {
                         <TableCell className="text-muted-foreground text-xs">
                           {format(new Date(invoice.issue_date), 'dd MMM yyyy', { locale: ro })}
                         </TableCell>
-                        <TableCell className="text-right text-xs font-medium tabular-nums">
+                        <TableCell className="text-xs font-medium tabular-nums">
                           {fmt(invoice.total_with_vat)}
                         </TableCell>
                         <TableCell>
                           <div
-                            className={`inline-flex h-7 items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium ${getAnafStatusColor(invoice.anaf_status)}`}
+                            className={`inline-flex h-7 w-[120px] items-center justify-center rounded-md border px-2.5 py-1 text-xs font-medium ${getAnafStatusColor(invoice.anaf_status)}`}
                             title="Status ANAF (read-only — vine de la ANAF)"
                           >
                             <span className="truncate">
                               {getAnafStatusLabel(invoice.anaf_status)}
                             </span>
-                            <ChevronDown className="h-3.5 w-3.5 opacity-50 shrink-0" />
                           </div>
                         </TableCell>
                         <TableCell>

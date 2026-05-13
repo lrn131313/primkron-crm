@@ -141,6 +141,13 @@ export function InvoicesFilters({ filters, onFiltersChange }: InvoicesFiltersPro
     typeof filters.amountMin === 'number' || typeof filters.amountMax === 'number',
   ].filter(Boolean).length;
 
+  // Count of "advanced" filters surfaced inside the desktop Filtre popover —
+  // mirrors Cars/CarsFilters.tsx's `advancedCount` (Perioadă + Min/Max sumă).
+  const advancedFilterCount = [
+    !!filters.dateFrom || !!filters.dateTo,
+    typeof filters.amountMin === 'number' || typeof filters.amountMax === 'number',
+  ].filter(Boolean).length;
+
   const renderFilterControls = (variant: 'desktop' | 'mobile') => {
     const isMobile = variant === 'mobile';
     const triggerCls = isMobile
@@ -387,12 +394,111 @@ export function InvoicesFilters({ filters, onFiltersChange }: InvoicesFiltersPro
       );
     }
 
+    // Desktop layout: inline Tip + Status ANAF (the two everyday filters),
+    // plus a "Filtre" popover trigger that holds the advanced ones (Perioadă +
+    // Sumă) — mirrors Cars/CarsFilters.tsx advancedFiltersPopover.
     return (
       <>
         {typeEl}
         {statusEl}
-        {dateRangeEl}
-        {amountRangeEl}
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              size="sm"
+              className={cn('h-8 text-sm gap-1.5', advancedFilterCount > 0 && 'border-primary/50')}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              Filtre
+              {advancedFilterCount > 0 && (
+                <Badge
+                  variant="secondary"
+                  className="ml-0.5 h-5 w-5 p-0 flex items-center justify-center text-xs rounded-full"
+                >
+                  {advancedFilterCount}
+                </Badge>
+              )}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-80 p-0" align="start">
+            <div className="p-4 space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-muted-foreground">
+                  Perioada emiterii
+                </label>
+                <div className="flex gap-2">
+                  <Input
+                    type="date"
+                    value={filters.dateFrom || ''}
+                    onChange={(e) =>
+                      onFiltersChange({ ...filters, dateFrom: e.target.value || undefined })
+                    }
+                    className="h-8 text-sm"
+                    aria-label="De la"
+                  />
+                  <Input
+                    type="date"
+                    value={filters.dateTo || ''}
+                    onChange={(e) =>
+                      onFiltersChange({ ...filters, dateTo: e.target.value || undefined })
+                    }
+                    className="h-8 text-sm"
+                    aria-label="Până la"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-muted-foreground">
+                  Sumă factură (RON)
+                </label>
+                <div className="flex gap-2">
+                  <Input
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step="0.01"
+                    placeholder="Min"
+                    value={amountMinValue}
+                    onChange={(e) => commitAmountMin(e.target.value)}
+                    className="h-8 text-sm"
+                  />
+                  <Input
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step="0.01"
+                    placeholder="Max"
+                    value={amountMaxValue}
+                    onChange={(e) => commitAmountMax(e.target.value)}
+                    className="h-8 text-sm"
+                  />
+                </div>
+              </div>
+
+              {advancedFilterCount > 0 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-full text-sm h-8"
+                  onClick={() => {
+                    setAmountMinValue('');
+                    setAmountMaxValue('');
+                    onFiltersChange({
+                      ...filters,
+                      dateFrom: undefined,
+                      dateTo: undefined,
+                      amountMin: undefined,
+                      amountMax: undefined,
+                    });
+                  }}
+                >
+                  <X className="h-3 w-3 mr-1" /> Șterge filtrele avansate
+                </Button>
+              )}
+            </div>
+          </PopoverContent>
+        </Popover>
       </>
     );
   };

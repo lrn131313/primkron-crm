@@ -1,4 +1,4 @@
-import { type QueryKey, useInfiniteQuery } from '@tanstack/react-query';
+import { keepPreviousData, type QueryKey, useInfiniteQuery } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -170,6 +170,10 @@ export function useServerPaginatedQuery<T = Record<string, unknown>>(
   const infiniteQuery = useInfiniteQuery<PageData<T>, Error>({
     queryKey,
     staleTime,
+    // Keep showing old rows + isLoading=false while a filter change refetches —
+    // otherwise consumers like InvoicesPage flash a top-level skeleton between
+    // every checkbox toggle in the filter popovers.
+    placeholderData: keepPreviousData,
 
     queryFn: async ({ pageParam }) => {
       const cursor = pageParam as PaginationCursor | null;

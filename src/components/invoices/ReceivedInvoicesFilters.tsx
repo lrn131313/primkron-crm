@@ -245,10 +245,75 @@ export function ReceivedInvoicesFilters({
       );
     }
 
+    // Desktop layout: inline Status, advanced Perioadă moved into a "Filtre"
+    // popover trigger to mirror InvoicesFilters / Cars convention.
+    const advancedCount = filters.dateFrom || filters.dateTo ? 1 : 0;
     return (
       <>
         {statusEl}
-        {dateRangeEl}
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              size="sm"
+              className={cn('h-8 text-sm gap-1.5', advancedCount > 0 && 'border-primary/50')}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              Filtre
+              {advancedCount > 0 && (
+                <Badge
+                  variant="secondary"
+                  className="ml-0.5 h-5 w-5 p-0 flex items-center justify-center text-xs rounded-full"
+                >
+                  {advancedCount}
+                </Badge>
+              )}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-72 p-0" align="start">
+            <div className="p-4 space-y-3">
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-muted-foreground">Perioada ANAF</label>
+                <div className="flex gap-2">
+                  <Input
+                    type="date"
+                    value={filters.dateFrom || ''}
+                    onChange={(e) =>
+                      onFiltersChange({ ...filters, dateFrom: e.target.value || undefined })
+                    }
+                    className="h-8 text-sm"
+                    aria-label="De la"
+                  />
+                  <Input
+                    type="date"
+                    value={filters.dateTo || ''}
+                    onChange={(e) =>
+                      onFiltersChange({ ...filters, dateTo: e.target.value || undefined })
+                    }
+                    className="h-8 text-sm"
+                    aria-label="Până la"
+                  />
+                </div>
+              </div>
+              {advancedCount > 0 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-full text-sm h-8"
+                  onClick={() =>
+                    onFiltersChange({
+                      ...filters,
+                      dateFrom: undefined,
+                      dateTo: undefined,
+                    })
+                  }
+                >
+                  <X className="h-3 w-3 mr-1" /> Șterge perioada
+                </Button>
+              )}
+            </div>
+          </PopoverContent>
+        </Popover>
       </>
     );
   };
