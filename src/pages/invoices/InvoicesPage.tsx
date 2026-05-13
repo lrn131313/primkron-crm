@@ -15,17 +15,8 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { DeleteInvoiceDialog } from '@/components/invoices/DeleteInvoiceDialog';
 import { StornoInvoiceDialog } from '@/components/invoices/StornoInvoiceDialog';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -235,7 +226,7 @@ export default function InvoicesPage() {
     deleteInvoice,
   } = useInvoicesPaginated();
   const { data: spvSettings, isLoading: spvLoading } = useSpvSettings();
-  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; label: string } | null>(null);
   const [stornoInvoice, setStornoInvoice] = useState<(Invoice & { has_storno: boolean }) | null>(
     null
   );
@@ -245,11 +236,9 @@ export default function InvoicesPage() {
     !!spvSettings.spv_token_expires_at &&
     new Date(spvSettings.spv_token_expires_at) > new Date();
 
-  const handleDelete = async () => {
-    if (deleteId) {
-      await deleteInvoice.mutateAsync(deleteId);
-      setDeleteId(null);
-    }
+  const handleDelete = async (id: string) => {
+    await deleteInvoice.mutateAsync(id);
+    setDeleteTarget(null);
   };
 
   const fmt = useCurrencyFormat();
@@ -409,7 +398,10 @@ export default function InvoicesPage() {
                               variant="ghost"
                               size="icon"
                               className="h-8 w-8 text-destructive hover:text-destructive"
-                              onClick={() => setDeleteId(invoice.id)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setDeleteTarget({ id: invoice.id, label: invoice.invoice_number });
+                              }}
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
@@ -461,27 +453,13 @@ export default function InvoicesPage() {
         </TabsContent>
       </Tabs>
 
-      {/* Delete confirmation */}
-      <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Șterge factura?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Această acțiune este ireversibilă. Factura și toate liniile asociate vor fi șterse
-              permanent.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Anulează</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDelete}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              Șterge
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DeleteInvoiceDialog
+        invoiceId={deleteTarget?.id ?? null}
+        invoiceLabel={deleteTarget?.label}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleDelete}
+        isDeleting={deleteInvoice.isPending}
+      />
 
       {stornoInvoice && (
         <StornoInvoiceDialog

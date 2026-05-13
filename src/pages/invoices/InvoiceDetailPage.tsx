@@ -26,6 +26,7 @@ import {
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { FieldGrid } from '@/components/customers/FieldGrid';
 import {
   ActivityFeed,
   DetailPageHeader,
@@ -37,6 +38,7 @@ import {
   type StatusOption,
   useDetailPageTabs,
 } from '@/components/detail-pages';
+import { DeleteInvoiceDialog } from '@/components/invoices/DeleteInvoiceDialog';
 import { InvoiceNotesTab } from '@/components/invoices/InvoiceNotesTab';
 import { StornoInvoiceDialog } from '@/components/invoices/StornoInvoiceDialog';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -70,7 +72,6 @@ import { useDownloadStoredXml, useStoreAuditXml } from '@/hooks/useEfactura';
 import { useInvoiceNotes } from '@/hooks/useInvoiceNotes';
 import {
   type AnafStatus,
-  getAnafStatusColor,
   getAnafStatusLabel,
   getInvoiceTypeLabel,
   type InvoiceWithLines,
@@ -84,6 +85,36 @@ import { canStorno } from '@/lib/stornoValidation';
 // ============================================================================
 // HELPERS (unchanged)
 // ============================================================================
+
+/** Stacked label-above-value row, INV-30 pattern. Hides row if value is empty. */
+function DetailRow({
+  label,
+  value,
+  href,
+  valueClassName,
+}: {
+  label: string;
+  value: string | null | undefined;
+  href?: string;
+  valueClassName?: string;
+}) {
+  if (value == null || value === '') return null;
+  return (
+    <div className="group flex flex-col gap-0.5 py-2.5 px-2 rounded-md transition-colors hover:bg-muted/50">
+      <span className="text-xs text-muted-foreground uppercase tracking-wide">{label}</span>
+      {href ? (
+        <a
+          href={href}
+          className={`text-sm font-medium truncate text-primary hover:text-primary/80 hover:underline transition-colors ${valueClassName ?? ''}`}
+        >
+          {value}
+        </a>
+      ) : (
+        <span className={`text-sm font-medium truncate ${valueClassName ?? ''}`}>{value}</span>
+      )}
+    </div>
+  );
+}
 
 const ANAF_FLOW: AnafStatus[] = ['draft', 'xml_generated', 'sent', 'accepted'];
 
@@ -257,6 +288,12 @@ const STATUS_OPTIONS: StatusOption[] = [
     triggerClass: 'bg-orange-100 text-orange-700 border-orange-200 hover:bg-orange-200',
     disabled: true,
   },
+  {
+    value: 'cancelled',
+    label: 'Anulată',
+    triggerClass: 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200',
+    disabled: true,
+  },
 ];
 
 // ============================================================================
@@ -270,7 +307,7 @@ export default function InvoiceDetailPage() {
   const isOwner = role === 'owner' || role === 'saas_admin';
   const isNewMode = id === 'new';
   const { data: invoice, isLoading, error } = useInvoice(isNewMode ? undefined : id);
-  const { updateInvoice } = useInvoices();
+  const { updateInvoice, deleteInvoice } = useInvoices();
   const downloadStoredXml = useDownloadStoredXml();
   const storeAuditXml = useStoreAuditXml();
   const { data: dealershipInfo } = useDealershipInfo();
@@ -285,6 +322,7 @@ export default function InvoiceDetailPage() {
   const [markSentDialogOpen, setMarkSentDialogOpen] = useState(false);
   const [markRejectedDialogOpen, setMarkRejectedDialogOpen] = useState(false);
   const [stornoDialogOpen, setStornoDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [indexIncarcare, setIndexIncarcare] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [validationErrors, setValidationErrors] = useState<ValidationError[]>([]);
@@ -551,7 +589,7 @@ export default function InvoiceDetailPage() {
         {
           label: 'Șterge',
           icon: Trash2,
-          onClick: () => toast.info('Soft-delete: funcționalitate în dezvoltare'),
+          onClick: () => setDeleteDialogOpen(true),
           destructive: true,
         },
       ]
@@ -580,180 +618,160 @@ export default function InvoiceDetailPage() {
                 </Alert>
               )}
 
-              <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-5 items-start">
-                {/* LEFT column */}
-                <div className="space-y-5">
-                  {/* Supplier & Customer */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-                      <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-                        <Building2 className="h-4 w-4 text-primary" />
-                        Furnizor
-                      </h3>
-                      <div className="space-y-1 text-sm">
-                        <p className="font-medium">{invoice.supplier_name}</p>
-                        <p className="text-muted-foreground">CUI: {invoice.supplier_cui}</p>
-                        {invoice.supplier_reg_com && (
-                          <p className="text-muted-foreground">
-                            Reg. Com.: {invoice.supplier_reg_com}
-                          </p>
-                        )}
-                        {invoice.supplier_address && (
-                          <p className="text-muted-foreground">
-                            {[
+              <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-3 items-start">
+                {/* LEFT — single catchall Info card with FieldGrid sections */}
+                <div className="rounded-xl border border-border bg-card p-5">
+                  <div className="flex items-center justify-between mb-4 h-8">
+                    <h3 className="text-sm font-semibold flex items-center gap-2">
+                      <Info className="h-4 w-4 text-primary" />
+                      Detalii factură
+                    </h3>
+                  </div>
+
+                  <div>
+                    <FieldGrid
+                      title="Furnizor"
+                      icon={Building2}
+                      collapsible
+                      bare
+                      defaultExpanded
+                      storageKey={`crm:invoice_supplier:${invoice.id}`}
+                      fields={[
+                        { label: 'Denumire', value: invoice.supplier_name, copyable: true },
+                        { label: 'CUI', value: invoice.supplier_cui, copyable: true },
+                        { label: 'Reg. Com.', value: invoice.supplier_reg_com, copyable: true },
+                        {
+                          label: 'Adresă',
+                          value:
+                            [
                               invoice.supplier_address,
                               invoice.supplier_city,
                               invoice.supplier_county,
                             ]
                               .filter(Boolean)
-                              .join(', ')}
-                          </p>
-                        )}
-                        {invoice.supplier_iban && (
-                          <p className="text-muted-foreground">
-                            IBAN: {invoice.supplier_iban}
-                            {invoice.supplier_bank && ` — ${invoice.supplier_bank}`}
-                          </p>
-                        )}
-                        {invoice.supplier_phone && (
-                          <p className="text-muted-foreground">Tel: {invoice.supplier_phone}</p>
-                        )}
-                        {invoice.supplier_email && (
-                          <p className="text-muted-foreground">Email: {invoice.supplier_email}</p>
-                        )}
-                      </div>
-                    </div>
+                              .join(', ') || null,
+                        },
+                        { label: 'IBAN', value: invoice.supplier_iban, copyable: true },
+                        { label: 'Bancă', value: invoice.supplier_bank },
+                        {
+                          label: 'Telefon',
+                          value: invoice.supplier_phone,
+                          copyable: true,
+                          linkType: 'phone',
+                        },
+                        {
+                          label: 'Email',
+                          value: invoice.supplier_email,
+                          copyable: true,
+                          linkType: 'email',
+                        },
+                      ]}
+                    />
 
-                    <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-                      <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-                        <UserIcon className="h-4 w-4 text-primary" />
-                        Client
-                      </h3>
-                      <div className="space-y-1 text-sm">
-                        <p className="font-medium">{invoice.customer_name}</p>
-                        {invoice.customer_cui && (
-                          <p className="text-muted-foreground">CUI: {invoice.customer_cui}</p>
-                        )}
-                        {invoice.customer_cnp && (
-                          <p className="text-muted-foreground">CNP: {invoice.customer_cnp}</p>
-                        )}
-                        {invoice.customer_address && (
-                          <p className="text-muted-foreground">
-                            {[
+                    <FieldGrid
+                      title="Client"
+                      icon={UserIcon}
+                      collapsible
+                      bare
+                      defaultExpanded
+                      storageKey={`crm:invoice_customer:${invoice.id}`}
+                      fields={[
+                        { label: 'Denumire', value: invoice.customer_name, copyable: true },
+                        { label: 'CUI', value: invoice.customer_cui, copyable: true },
+                        { label: 'CNP', value: invoice.customer_cnp, copyable: true },
+                        {
+                          label: 'Adresă',
+                          value:
+                            [
                               invoice.customer_address,
                               invoice.customer_city,
                               invoice.customer_county,
                             ]
                               .filter(Boolean)
-                              .join(', ')}
-                          </p>
-                        )}
-                        {invoice.customer_phone && (
-                          <p className="text-muted-foreground">Tel: {invoice.customer_phone}</p>
-                        )}
-                        {invoice.customer_email && (
-                          <p className="text-muted-foreground">Email: {invoice.customer_email}</p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
+                              .join(', ') || null,
+                        },
+                        {
+                          label: 'Telefon',
+                          value: invoice.customer_phone,
+                          copyable: true,
+                          linkType: 'phone',
+                        },
+                        {
+                          label: 'Email',
+                          value: invoice.customer_email,
+                          copyable: true,
+                          linkType: 'email',
+                        },
+                      ]}
+                    />
 
-                  {/* Invoice notes (text field, not CRUD notes) */}
-                  {invoice.notes && (
-                    <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-                      <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-                        <MessageSquare className="h-4 w-4 text-primary" /> Observații factură
-                      </h3>
-                      <p className="text-sm text-muted-foreground whitespace-pre-wrap">
-                        {invoice.notes}
-                      </p>
-                    </div>
-                  )}
+                    {invoice.notes && (
+                      <FieldGrid
+                        title="Observații"
+                        icon={MessageSquare}
+                        collapsible
+                        bare
+                        defaultExpanded
+                        storageKey={`crm:invoice_obs:${invoice.id}`}
+                        fields={[{ label: 'Notă pe factură', value: invoice.notes }]}
+                      />
+                    )}
+                  </div>
                 </div>
 
-                {/* RIGHT column */}
-                <div className="space-y-5">
-                  {/* Invoice details */}
-                  <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-                    <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-                      <Calendar className="h-4 w-4 text-primary" />
-                      Detalii
-                    </h3>
-                    <div className="space-y-2 text-sm">
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Nr. factură</span>
-                        <span className="font-mono font-medium">{invoice.invoice_number}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Tip</span>
-                        <span>{getInvoiceTypeLabel(invoice.invoice_type)}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Data emitere</span>
-                        <span>
-                          {format(new Date(invoice.issue_date), 'dd MMM yyyy', { locale: ro })}
-                        </span>
-                      </div>
+                {/* RIGHT — aux cards (Detalii + Sumar financiar) */}
+                <div className="flex flex-col gap-5">
+                  {/* Detalii */}
+                  <div className="rounded-xl border border-border bg-card p-5">
+                    <div className="flex items-center justify-between mb-4 h-8">
+                      <h3 className="text-sm font-semibold flex items-center gap-2">
+                        <Calendar className="h-4 w-4 text-primary" />
+                        Detalii
+                      </h3>
+                    </div>
+                    <div className="grid grid-cols-1">
+                      <DetailRow label="Nr. factură" value={invoice.invoice_number} />
+                      <DetailRow label="Tip" value={getInvoiceTypeLabel(invoice.invoice_type)} />
+                      <DetailRow
+                        label="Data emitere"
+                        value={format(new Date(invoice.issue_date), 'dd MMM yyyy', { locale: ro })}
+                      />
                       {invoice.due_date && (
-                        <div className="flex justify-between">
-                          <span className="text-muted-foreground">Scadență</span>
-                          <span className={isOverdue ? 'text-destructive font-medium' : ''}>
-                            {format(new Date(invoice.due_date), 'dd MMM yyyy', { locale: ro })}
-                          </span>
-                        </div>
+                        <DetailRow
+                          label="Scadență"
+                          value={format(new Date(invoice.due_date), 'dd MMM yyyy', { locale: ro })}
+                          valueClassName={isOverdue ? 'text-destructive font-semibold' : undefined}
+                        />
                       )}
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Monedă</span>
-                        <span>{invoice.currency}</span>
-                      </div>
-                      {invoice.payment_method && (
-                        <div className="flex justify-between">
-                          <span className="text-muted-foreground">Metodă plată</span>
-                          <span>{invoice.payment_method}</span>
-                        </div>
-                      )}
-                      {invoice.payment_terms && (
-                        <div className="flex justify-between">
-                          <span className="text-muted-foreground">Condiții plată</span>
-                          <span>{invoice.payment_terms}</span>
-                        </div>
-                      )}
+                      <DetailRow label="Monedă" value={invoice.currency} />
+                      <DetailRow label="Metodă plată" value={invoice.payment_method} />
+                      <DetailRow label="Condiții plată" value={invoice.payment_terms} />
                       {invoice.sale_id && (
-                        <div className="flex justify-between items-center">
-                          <span className="text-muted-foreground">Vânzare</span>
-                          <Button
-                            variant="link"
-                            size="sm"
-                            className="h-auto p-0"
-                            onClick={() => navigate(`/vanzari/${invoice.sale_id}`)}
-                          >
-                            Vezi vânzarea
-                          </Button>
-                        </div>
+                        <DetailRow
+                          label="Vânzare"
+                          value="Vezi vânzarea"
+                          href={`/vanzari/${invoice.sale_id}`}
+                        />
                       )}
                     </div>
                   </div>
 
-                  {/* Financial summary */}
-                  <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-                    <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-                      <CreditCard className="h-4 w-4 text-primary" />
-                      Sumar financiar
-                    </h3>
-                    <div className="space-y-2 text-sm">
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Total fără TVA</span>
-                        <span>{fmt(invoice.total_without_vat, 2)}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">TVA</span>
-                        <span>{fmt(invoice.vat_total, 2)}</span>
-                      </div>
-                      <Separator />
-                      <div className="flex justify-between font-bold">
-                        <span>Total</span>
-                        <span>{fmt(invoice.total_with_vat, 2)}</span>
-                      </div>
+                  {/* Sumar financiar */}
+                  <div className="rounded-xl border border-border bg-card p-5">
+                    <div className="flex items-center justify-between mb-4 h-8">
+                      <h3 className="text-sm font-semibold flex items-center gap-2">
+                        <CreditCard className="h-4 w-4 text-primary" />
+                        Sumar financiar
+                      </h3>
+                    </div>
+                    <div className="grid grid-cols-1">
+                      <DetailRow label="Total fără TVA" value={fmt(invoice.total_without_vat, 2)} />
+                      <DetailRow label="TVA" value={fmt(invoice.vat_total, 2)} />
+                      <DetailRow
+                        label="Total cu TVA"
+                        value={fmt(invoice.total_with_vat, 2)}
+                        valueClassName="text-base font-bold"
+                      />
                     </div>
                   </div>
                 </div>
@@ -766,11 +784,13 @@ export default function InvoiceDetailPage() {
         {
           id: 'linii',
           content: (
-            <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-              <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-                <List className="h-4 w-4 text-primary" />
-                Linii factură ({lines.length})
-              </h3>
+            <div className="rounded-xl border border-border bg-card p-5">
+              <div className="flex items-center justify-between mb-4 h-8">
+                <h3 className="text-sm font-semibold flex items-center gap-2">
+                  <List className="h-4 w-4 text-primary" />
+                  Linii factură ({lines.length})
+                </h3>
+              </div>
               {lines.length === 0 ? (
                 <div className="py-8 text-center text-muted-foreground text-sm">
                   Nu există linii pe această factură.
@@ -849,11 +869,13 @@ export default function InvoiceDetailPage() {
           id: 'efactura',
           content: (
             <div className="space-y-5">
-              <div className="rounded-xl border border-border bg-gradient-to-b from-muted/30 to-transparent p-5">
-                <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-                  <FileCode2 className="h-4 w-4 text-primary" />
-                  Status e-Factura ANAF
-                </h3>
+              <div className="rounded-xl border border-border bg-card p-5">
+                <div className="flex items-center justify-between mb-4 h-8">
+                  <h3 className="text-sm font-semibold flex items-center gap-2">
+                    <FileCode2 className="h-4 w-4 text-primary" />
+                    Status e-Factura ANAF
+                  </h3>
+                </div>
                 <div className="space-y-4">
                   {/* Status timeline */}
                   <div className="relative space-y-0">
@@ -1144,9 +1166,6 @@ export default function InvoiceDetailPage() {
               backLabel="Înapoi la facturi"
               identity={
                 <div className="flex items-center gap-2 min-w-0">
-                  <Badge variant="outline" className={getAnafStatusColor(invoice.anaf_status)}>
-                    {getAnafStatusLabel(invoice.anaf_status)}
-                  </Badge>
                   <h1 className="text-xl font-bold truncate">Factura #{invoice.invoice_number}</h1>
                   <Badge variant="outline" className="text-xs shrink-0">
                     {getInvoiceTypeLabel(invoice.invoice_type)}
@@ -1308,6 +1327,18 @@ export default function InvoiceDetailPage() {
           onOpenChange={setStornoDialogOpen}
         />
       )}
+
+      <DeleteInvoiceDialog
+        invoiceId={deleteDialogOpen && invoice ? invoice.id : null}
+        invoiceLabel={invoice?.invoice_number}
+        onClose={() => setDeleteDialogOpen(false)}
+        onConfirm={async (id) => {
+          await deleteInvoice.mutateAsync(id);
+          setDeleteDialogOpen(false);
+          navigate('/facturi');
+        }}
+        isDeleting={deleteInvoice.isPending}
+      />
     </>
   );
 }

@@ -27,10 +27,11 @@ describe('Invoice ANAF status labels and colors', () => {
     'accepted',
     'rejected',
     'error',
+    'cancelled',
   ];
 
-  it('defines exactly 6 ANAF statuses', () => {
-    expect(ANAF_STATUSES).toHaveLength(6);
+  it('defines exactly 7 ANAF statuses', () => {
+    expect(ANAF_STATUSES).toHaveLength(7);
   });
 
   it('covers all expected status values', () => {

@@ -15,7 +15,14 @@ import { useAuth } from './useAuth';
 // ============================================================================
 
 export type InvoiceType = 'standard' | 'advance' | 'storno' | 'proforma';
-export type AnafStatus = 'draft' | 'xml_generated' | 'sent' | 'accepted' | 'rejected' | 'error';
+export type AnafStatus =
+  | 'draft'
+  | 'xml_generated'
+  | 'sent'
+  | 'accepted'
+  | 'rejected'
+  | 'error'
+  | 'cancelled';
 
 export interface Invoice {
   id: string;
@@ -184,6 +191,12 @@ export const ANAF_STATUSES = [
     color:
       'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800',
   },
+  {
+    value: 'cancelled',
+    label: 'Anulată',
+    color:
+      'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-900 dark:text-slate-400 dark:border-slate-700',
+  },
 ] as const;
 
 export function getAnafStatusLabel(status: string) {
@@ -199,6 +212,55 @@ export function getAnafStatusColor(status: string) {
 
 export function getInvoiceTypeLabel(type: string) {
   return INVOICE_TYPES.find((t) => t.value === type)?.label || type;
+}
+
+// ============================================================================
+// DELETE BLOCK-RULES (mirror customer/sale pattern — see DeleteBlockersList)
+// ============================================================================
+
+export interface InvoiceDeleteImpact {
+  lines: number;
+  notes: number;
+}
+
+export function useInvoiceDeleteBlockers(invoiceId: string | null) {
+  return useQuery({
+    queryKey: ['invoice-delete-blockers', invoiceId],
+    enabled: !!invoiceId,
+    staleTime: 0,
+    gcTime: 0,
+    queryFn: async () => {
+      if (!invoiceId) throw new Error('invoiceId required');
+      const { data, error } = await supabase.rpc('get_invoice_delete_blockers', {
+        p_invoice_id: invoiceId,
+      });
+      if (error) throw error;
+      return (data ?? []) as unknown as Array<{
+        entity_type: string;
+        id: string;
+        label: string;
+        route: string;
+        hint: string | null;
+      }>;
+    },
+  });
+}
+
+export function useInvoiceDeleteImpact(invoiceId: string | null) {
+  return useQuery({
+    queryKey: ['invoice-delete-impact', invoiceId],
+    enabled: !!invoiceId,
+    staleTime: 0,
+    gcTime: 0,
+    queryFn: async (): Promise<InvoiceDeleteImpact> => {
+      if (!invoiceId) throw new Error('invoiceId required');
+      const { data, error } = await supabase.rpc('get_invoice_delete_impact', {
+        p_invoice_id: invoiceId,
+      });
+      if (error) throw error;
+      return data as unknown as InvoiceDeleteImpact;
+    },
+  });
 }
 
 // ============================================================================
@@ -318,18 +380,15 @@ export function useInvoices() {
 
   const deleteInvoice = useMutation({
     mutationFn: async (id: string) => {
-      if (!profile?.dealership_id) throw new Error('Dealership invalid');
-      const { error } = await supabase
-        .from('invoices')
-        .update({ deleted_at: new Date().toISOString() })
-        .eq('id', id)
-        .eq('dealership_id', profile.dealership_id);
+      const { error } = await supabase.rpc('delete_invoice_cascade', { p_invoice_id: id });
       if (error) throw error;
       return id;
     },
     onSuccess: () => {
       toast.success('Factura a fost ștearsă.');
       queryClient.invalidateQueries({ queryKey: queryKeys.invoices() });
+      queryClient.invalidateQueries({ queryKey: ['customer-delete-blockers'] });
+      queryClient.invalidateQueries({ queryKey: ['sale-delete-blockers'] });
     },
     onError: (error) => {
       toast.error(error.message || 'Nu s-a putut șterge factura.');
@@ -409,18 +468,15 @@ export function useInvoicesPaginated(filters: InvoicesFilters = {}): UseInvoices
 
   const deleteInvoice = useMutation({
     mutationFn: async (id: string) => {
-      if (!dealershipId) throw new Error('Dealership invalid');
-      const { error } = await supabase
-        .from('invoices')
-        .update({ deleted_at: new Date().toISOString() })
-        .eq('id', id)
-        .eq('dealership_id', dealershipId);
+      const { error } = await supabase.rpc('delete_invoice_cascade', { p_invoice_id: id });
       if (error) throw error;
       return id;
     },
     onSuccess: () => {
       toast.success('Factura a fost ștearsă.');
       queryClient.invalidateQueries({ queryKey: queryKeys.invoices() });
+      queryClient.invalidateQueries({ queryKey: ['customer-delete-blockers'] });
+      queryClient.invalidateQueries({ queryKey: ['sale-delete-blockers'] });
     },
     onError: (error) => {
       toast.error(error.message || 'Nu s-a putut șterge factura.');

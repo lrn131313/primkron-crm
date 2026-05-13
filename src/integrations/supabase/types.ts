@@ -7382,6 +7382,10 @@ export type Database = {
         Args: { p_customer_id: string }
         Returns: Json
       }
+      delete_invoice_cascade: {
+        Args: { p_invoice_id: string }
+        Returns: undefined
+      }
       delete_my_dealership: { Args: never; Returns: undefined }
       delete_sale_cascade: { Args: { p_sale_id: string }; Returns: Json }
       delete_team_message: {
@@ -7494,6 +7498,14 @@ export type Database = {
       get_delivered_deals_count: {
         Args: { p_customer_id: string }
         Returns: number
+      }
+      get_invoice_delete_blockers: {
+        Args: { p_invoice_id: string }
+        Returns: Json
+      }
+      get_invoice_delete_impact: {
+        Args: { p_invoice_id: string }
+        Returns: Json
       }
       get_leaderboard: {
         Args: {

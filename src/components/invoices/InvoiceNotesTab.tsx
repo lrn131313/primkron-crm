@@ -1,5 +1,5 @@
-import { useState } from 'react';
 import { MessageSquare, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 
 import {
   AlertDialog,
@@ -15,8 +15,8 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
-import { useInvoiceNotes, type InvoiceNote } from '@/hooks/useInvoiceNotes';
 import { useAuth } from '@/hooks/useAuth';
+import { type InvoiceNote, useInvoiceNotes } from '@/hooks/useInvoiceNotes';
 import { formatRelativeDate } from '@/lib/utils';
 
 interface InvoiceNotesTabProps {

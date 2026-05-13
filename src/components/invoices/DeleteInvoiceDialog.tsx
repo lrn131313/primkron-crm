@@ -1,0 +1,116 @@
+import { DeleteBlockersList } from '@/components/shared/DeleteBlockersList';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { useInvoiceDeleteBlockers, useInvoiceDeleteImpact } from '@/hooks/useInvoices';
+
+interface DeleteInvoiceDialogProps {
+  /** When non-null, dialog is open and impact for this invoice is fetched. */
+  invoiceId: string | null;
+  /** Human-readable invoice label shown in the heading (e.g. "DRAFT-1234"). */
+  invoiceLabel?: string;
+  onClose: () => void;
+  onConfirm: (id: string) => void;
+  isDeleting: boolean;
+}
+
+/** Confirmation dialog for hard-deleting an invoice. Fetches the block-rules
+ *  preview (`get_invoice_delete_blockers`); ANAF-sent / accepted invoices and
+ *  invoices with storno children refuse with a clickable list. Otherwise renders
+ *  the cascade-counts preview from `get_invoice_delete_impact`. */
+export function DeleteInvoiceDialog({
+  invoiceId,
+  invoiceLabel,
+  onClose,
+  onConfirm,
+  isDeleting,
+}: DeleteInvoiceDialogProps) {
+  const { data: blockers, isLoading: isLoadingBlockers } = useInvoiceDeleteBlockers(invoiceId);
+  const { data: impact, isLoading: isLoadingImpact } = useInvoiceDeleteImpact(invoiceId);
+
+  const blocked = !!blockers && blockers.length > 0;
+  const isLoading = isLoadingBlockers || isLoadingImpact;
+
+  const cascadeItems: Array<{ label: string; count: number }> = impact
+    ? [
+        { label: 'linii factură', count: impact.lines },
+        { label: 'note', count: impact.notes },
+      ].filter((it) => it.count > 0)
+    : [];
+
+  return (
+    <AlertDialog
+      open={!!invoiceId}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            Șterge factura{invoiceLabel ? ` — ${invoiceLabel}` : ''}
+          </AlertDialogTitle>
+          <AlertDialogDescription asChild>
+            <div className="space-y-3">
+              <p>
+                Această acțiune <strong>șterge definitiv</strong> factura și liniile asociate. Nu
+                poate fi anulată.
+              </p>
+
+              {isLoading ? (
+                <p className="text-sm text-muted-foreground">Se calculează impactul…</p>
+              ) : (
+                <>
+                  {blocked ? (
+                    <DeleteBlockersList
+                      blockers={blockers as never}
+                      heading="Nu poți șterge această factură. Există:"
+                      footer="Șterge mai întâi aceste înregistrări."
+                      parentLabel={invoiceLabel}
+                    />
+                  ) : null}
+
+                  {cascadeItems.length > 0 ? (
+                    <div className="space-y-1.5 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-left">
+                      <p className="text-sm font-medium text-foreground">
+                        {blocked ? 'În plus, se vor șterge automat:' : 'Vor fi șterse:'}
+                      </p>
+                      <ul className="space-y-0.5 text-sm">
+                        {cascadeItems.map((it) => (
+                          <li key={it.label} className="flex items-baseline gap-2">
+                            <span className="font-medium tabular-nums">{it.count}</span>
+                            <span>{it.label}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                </>
+              )}
+            </div>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Anulează</AlertDialogCancel>
+          <AlertDialogAction
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            disabled={isDeleting || blocked || isLoading}
+            onClick={(e) => {
+              e.preventDefault();
+              if (invoiceId && !blocked) onConfirm(invoiceId);
+            }}
+          >
+            {isDeleting ? 'Se șterge...' : 'Șterge definitiv'}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
