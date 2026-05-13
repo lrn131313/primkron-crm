@@ -4,6 +4,7 @@ import { EMPTY_FILTERS, type ReportFilters } from '@/features/reports/schema';
 import { supabase } from '@/integrations/supabase/client';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuth } from './useAuth';
+import { useRoleScopedFilters } from './useReportData';
 
 interface SaleRow {
   id: string;
@@ -97,6 +98,7 @@ function useSalesRaw() {
 }
 
 export function useSalesReportData(filters: ReportFilters = EMPTY_FILTERS) {
+  const effectiveFilters = useRoleScopedFilters(filters);
   const { data, isLoading } = useSalesRaw();
   const sales = data?.sales || [];
   const payments = data?.payments || [];
@@ -107,16 +109,17 @@ export function useSalesReportData(filters: ReportFilters = EMPTY_FILTERS) {
     // ReportsIndex's preset row sets `from` to 00:00 local on the start day
     // and `to` to 23:59:59.999 local on the end day, so a single ISO compare
     // suffices.
-    const fromIso = filters.from ? filters.from.toISOString() : null;
-    const toIso = filters.to ? filters.to.toISOString() : null;
+    const fromIso = effectiveFilters.from ? effectiveFilters.from.toISOString() : null;
+    const toIso = effectiveFilters.to ? effectiveFilters.to.toISOString() : null;
 
     const filtered = sales.filter((s) => {
       if (fromIso && s.created_at < fromIso) return false;
       if (toIso && s.created_at > toIso) return false;
-      if (filters.agentIds.length > 0 && !filters.agentIds.includes(s.agent_id)) return false;
-      if (filters.brands.length > 0) {
+      if (effectiveFilters.agentIds.length > 0 && !effectiveFilters.agentIds.includes(s.agent_id))
+        return false;
+      if (effectiveFilters.brands.length > 0) {
         if (!s.car?.make) return false;
-        if (!filters.brands.includes(s.car.make)) return false;
+        if (!effectiveFilters.brands.includes(s.car.make)) return false;
       }
       return true;
     });
@@ -237,5 +240,5 @@ export function useSalesReportData(filters: ReportFilters = EMPTY_FILTERS) {
       paymentsByMethod,
       top5Sales,
     };
-  }, [sales, payments, totalDeals, filters, isLoading]);
+  }, [sales, payments, totalDeals, effectiveFilters, isLoading]);
 }

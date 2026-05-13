@@ -14,6 +14,22 @@ import { daysAgo, daysBetween, fmt, inDateRange, LIMIT_CAP, warnIfCapped } from 
 // working — schema.ts is the source of truth, this file is the data layer.
 export { EMPTY_FILTERS, type ReportFilters } from '@/features/reports/schema';
 
+/**
+ * Wraps the caller-supplied filters with role-based scoping. When the
+ * authenticated user has role 'agent', force `agentIds = [profile.id]` so
+ * every Rapoarte query reads as "only mine", regardless of UI state. Owner
+ * and saas_admin keep whatever the user picked.
+ */
+export const useRoleScopedFilters = (filters: ReportFilters): ReportFilters => {
+  const { profile, role } = useAuth();
+  return useMemo(() => {
+    if (role === 'agent' && profile?.id) {
+      return { ...filters, agentIds: [profile.id] };
+    }
+    return filters;
+  }, [filters, role, profile?.id]);
+};
+
 // ---------- shared fetch hooks ----------
 
 type ContractWithCar = Omit<Contract, 'car'> & {
@@ -300,6 +316,7 @@ export interface RotationBySource {
 }
 
 export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
+  const effectiveFilters = useRoleScopedFilters(filters);
   const carsQ = useAllCars();
   const customersQ = useAllCustomers();
   const allCars = carsQ.data || [];
@@ -307,15 +324,16 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
 
   const data = useMemo(() => {
     let cars = allCars;
-    if (filters.brands.length > 0) cars = cars.filter((c) => filters.brands.includes(c.make));
+    if (effectiveFilters.brands.length > 0)
+      cars = cars.filter((c) => effectiveFilters.brands.includes(c.make));
 
     const available = cars.filter((c) => c.status === 'available');
     const sold = cars.filter((c) => c.status === 'sold');
 
     // Apply date range to sold cars (sold_at)
     const filteredSold =
-      filters.from || filters.to
-        ? sold.filter((c) => inDateRange(c.sold_at, filters.from, filters.to))
+      effectiveFilters.from || effectiveFilters.to
+        ? sold.filter((c) => inDateRange(c.sold_at, effectiveFilters.from, effectiveFilters.to))
         : sold;
 
     // 1. Age distribution (available only)
@@ -662,7 +680,7 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
       availableCount: available.length,
       soldCount: filteredSold.length,
     };
-  }, [allCars, allCustomers, filters.from, filters.to, filters.brands]);
+  }, [allCars, allCustomers, effectiveFilters.from, effectiveFilters.to, effectiveFilters.brands]);
 
   return { ...data, isLoading: carsQ.isLoading || customersQ.isLoading };
 };
@@ -692,6 +710,7 @@ export interface SaleMarginRow {
 }
 
 export const useSalesReport = (filters: ReportFilters = EMPTY_FILTERS) => {
+  const effectiveFilters = useRoleScopedFilters(filters);
   const contractsQ = useSignedContracts();
   const profilesQ = useProfiles();
   const allContracts = contractsQ.data || [];
@@ -701,14 +720,20 @@ export const useSalesReport = (filters: ReportFilters = EMPTY_FILTERS) => {
     const profileMap = new Map(profiles.map((p) => [p.id, p.full_name || 'Agent']));
 
     let contracts = allContracts;
-    if (filters.from || filters.to) {
-      contracts = contracts.filter((c) => inDateRange(c.signed_date, filters.from, filters.to));
+    if (effectiveFilters.from || effectiveFilters.to) {
+      contracts = contracts.filter((c) =>
+        inDateRange(c.signed_date, effectiveFilters.from, effectiveFilters.to)
+      );
     }
-    if (filters.agentIds.length > 0) {
-      contracts = contracts.filter((c) => c.created_by && filters.agentIds.includes(c.created_by));
+    if (effectiveFilters.agentIds.length > 0) {
+      contracts = contracts.filter(
+        (c) => c.created_by && effectiveFilters.agentIds.includes(c.created_by)
+      );
     }
-    if (filters.brands.length > 0) {
-      contracts = contracts.filter((c) => c.car?.make && filters.brands.includes(c.car.make));
+    if (effectiveFilters.brands.length > 0) {
+      contracts = contracts.filter(
+        (c) => c.car?.make && effectiveFilters.brands.includes(c.car.make)
+      );
     }
     // Single cohort: drop contracts whose car FK is missing (orphaned/deleted car).
     // Keeps marginRows (per-car table) and agentSales (per-agent rollup) on the
@@ -789,7 +814,14 @@ export const useSalesReport = (filters: ReportFilters = EMPTY_FILTERS) => {
     });
 
     return { marginRows, agentSales };
-  }, [allContracts, profiles, filters.from, filters.to, filters.agentIds, filters.brands]);
+  }, [
+    allContracts,
+    profiles,
+    effectiveFilters.from,
+    effectiveFilters.to,
+    effectiveFilters.agentIds,
+    effectiveFilters.brands,
+  ]);
 
   return { ...data, isLoading: contractsQ.isLoading || profilesQ.isLoading };
 };
@@ -812,6 +844,7 @@ export interface AgentConversion {
 }
 
 export const useLeadReport = (filters: ReportFilters = EMPTY_FILTERS) => {
+  const effectiveFilters = useRoleScopedFilters(filters);
   const customersQ = useAllCustomers();
   const profilesQ = useProfiles();
   const allCustomers = customersQ.data || [];
@@ -821,11 +854,15 @@ export const useLeadReport = (filters: ReportFilters = EMPTY_FILTERS) => {
     const profileMap = new Map(profiles.map((p) => [p.id, p.full_name || 'Agent']));
 
     let customers = allCustomers;
-    if (filters.from || filters.to) {
-      customers = customers.filter((c) => inDateRange(c.created_at, filters.from, filters.to));
+    if (effectiveFilters.from || effectiveFilters.to) {
+      customers = customers.filter((c) =>
+        inDateRange(c.created_at, effectiveFilters.from, effectiveFilters.to)
+      );
     }
-    if (filters.agentIds.length > 0) {
-      customers = customers.filter((c) => c.added_by && filters.agentIds.includes(c.added_by));
+    if (effectiveFilters.agentIds.length > 0) {
+      customers = customers.filter(
+        (c) => c.added_by && effectiveFilters.agentIds.includes(c.added_by)
+      );
     }
 
     const totalLeads = customers.length;
@@ -885,7 +922,13 @@ export const useLeadReport = (filters: ReportFilters = EMPTY_FILTERS) => {
       agentConversion,
       leadSourcePerf,
     };
-  }, [allCustomers, profiles, filters.from, filters.to, filters.agentIds]);
+  }, [
+    allCustomers,
+    profiles,
+    effectiveFilters.from,
+    effectiveFilters.to,
+    effectiveFilters.agentIds,
+  ]);
 
   return { ...data, isLoading: customersQ.isLoading || profilesQ.isLoading };
 };
@@ -984,6 +1027,7 @@ const useTestDriveCustomerIds = () => {
 };
 
 export const useLeadFunnel = (filters: ReportFilters = EMPTY_FILTERS) => {
+  const effectiveFilters = useRoleScopedFilters(filters);
   const customersQ = useAllCustomers();
   const contractsQ = useSignedContracts();
   const activityQ = useCustomerActivity();
@@ -996,11 +1040,15 @@ export const useLeadFunnel = (filters: ReportFilters = EMPTY_FILTERS) => {
   const data = useMemo((): LeadFunnelData => {
     // Filter customers
     let customers = allCustomers;
-    if (filters.from || filters.to) {
-      customers = customers.filter((c) => inDateRange(c.created_at, filters.from, filters.to));
+    if (effectiveFilters.from || effectiveFilters.to) {
+      customers = customers.filter((c) =>
+        inDateRange(c.created_at, effectiveFilters.from, effectiveFilters.to)
+      );
     }
-    if (filters.agentIds.length > 0) {
-      customers = customers.filter((c) => c.added_by && filters.agentIds.includes(c.added_by));
+    if (effectiveFilters.agentIds.length > 0) {
+      customers = customers.filter(
+        (c) => c.added_by && effectiveFilters.agentIds.includes(c.added_by)
+      );
     }
 
     const customerIds = new Set(customers.map((c) => c.id));
@@ -1116,9 +1164,13 @@ export const useLeadFunnel = (filters: ReportFilters = EMPTY_FILTERS) => {
     //   skipping April entirely). Using `new Date(year, monthIndex, 1)` lets JS
     //   normalize negative month indices via the year carry, no day rollover.
     const cohortMonths: string[] = [];
-    if (filters.from && filters.to) {
-      let cursor = new Date(filters.from.getFullYear(), filters.from.getMonth(), 1);
-      const limit = new Date(filters.to.getFullYear(), filters.to.getMonth(), 1);
+    if (effectiveFilters.from && effectiveFilters.to) {
+      let cursor = new Date(
+        effectiveFilters.from.getFullYear(),
+        effectiveFilters.from.getMonth(),
+        1
+      );
+      const limit = new Date(effectiveFilters.to.getFullYear(), effectiveFilters.to.getMonth(), 1);
       while (cursor <= limit) {
         cohortMonths.push(
           `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}`
@@ -1222,9 +1274,9 @@ export const useLeadFunnel = (filters: ReportFilters = EMPTY_FILTERS) => {
     allContracts,
     activityData,
     testDriveRows,
-    filters.from,
-    filters.to,
-    filters.agentIds,
+    effectiveFilters.from,
+    effectiveFilters.to,
+    effectiveFilters.agentIds,
   ]);
 
   return {
@@ -1259,20 +1311,27 @@ export interface FinancialSummary {
 }
 
 export const useFinancialReport = (filters: ReportFilters = EMPTY_FILTERS) => {
+  const effectiveFilters = useRoleScopedFilters(filters);
   const contractsQ = useSignedContracts();
   const profilesQ = useProfiles();
   const allContracts = contractsQ.data || [];
 
   const data = useMemo((): FinancialSummary => {
     let contracts = allContracts;
-    if (filters.from || filters.to) {
-      contracts = contracts.filter((c) => inDateRange(c.signed_date, filters.from, filters.to));
+    if (effectiveFilters.from || effectiveFilters.to) {
+      contracts = contracts.filter((c) =>
+        inDateRange(c.signed_date, effectiveFilters.from, effectiveFilters.to)
+      );
     }
-    if (filters.agentIds.length > 0) {
-      contracts = contracts.filter((c) => c.created_by && filters.agentIds.includes(c.created_by));
+    if (effectiveFilters.agentIds.length > 0) {
+      contracts = contracts.filter(
+        (c) => c.created_by && effectiveFilters.agentIds.includes(c.created_by)
+      );
     }
-    if (filters.brands.length > 0) {
-      contracts = contracts.filter((c) => c.car?.make && filters.brands.includes(c.car.make));
+    if (effectiveFilters.brands.length > 0) {
+      contracts = contracts.filter(
+        (c) => c.car?.make && effectiveFilters.brands.includes(c.car.make)
+      );
     }
     // RAPO-Q12: Drop contracts that have no computable cost — `cost_at_signing`
     // missing AND the car FK is dangling (deleted, joined as null). Previously
@@ -1331,17 +1390,20 @@ export const useFinancialReport = (filters: ReportFilters = EMPTY_FILTERS) => {
     // When no date filters, we scope current period to this month only.
     let currentPeriodRevenue = totalRevenue;
     let currentPeriodProfit = totalProfit;
-    if (filters.from && filters.to) {
-      const periodMs = filters.to.getTime() - filters.from.getTime();
-      const prevFrom = new Date(filters.from.getTime() - periodMs);
-      const prevTo = new Date(filters.from.getTime() - 1);
+    if (effectiveFilters.from && effectiveFilters.to) {
+      const periodMs = effectiveFilters.to.getTime() - effectiveFilters.from.getTime();
+      const prevFrom = new Date(effectiveFilters.from.getTime() - periodMs);
+      const prevTo = new Date(effectiveFilters.from.getTime() - 1);
       const prevContracts = allContracts.filter((c) => {
         if (
-          filters.agentIds.length > 0 &&
-          (!c.created_by || !filters.agentIds.includes(c.created_by))
+          effectiveFilters.agentIds.length > 0 &&
+          (!c.created_by || !effectiveFilters.agentIds.includes(c.created_by))
         )
           return false;
-        if (filters.brands.length > 0 && (!c.car?.make || !filters.brands.includes(c.car.make)))
+        if (
+          effectiveFilters.brands.length > 0 &&
+          (!c.car?.make || !effectiveFilters.brands.includes(c.car.make))
+        )
           return false;
         return inDateRange(c.signed_date, prevFrom, prevTo);
       });
@@ -1358,11 +1420,14 @@ export const useFinancialReport = (filters: ReportFilters = EMPTY_FILTERS) => {
       // Apply agent/brand filters first, then scope by date
       const filteredAll = allContracts.filter((c) => {
         if (
-          filters.agentIds.length > 0 &&
-          (!c.created_by || !filters.agentIds.includes(c.created_by))
+          effectiveFilters.agentIds.length > 0 &&
+          (!c.created_by || !effectiveFilters.agentIds.includes(c.created_by))
         )
           return false;
-        if (filters.brands.length > 0 && (!c.car?.make || !filters.brands.includes(c.car.make)))
+        if (
+          effectiveFilters.brands.length > 0 &&
+          (!c.car?.make || !effectiveFilters.brands.includes(c.car.make))
+        )
           return false;
         return true;
       });
@@ -1420,7 +1485,13 @@ export const useFinancialReport = (filters: ReportFilters = EMPTY_FILTERS) => {
       revenueChange,
       profitChange,
     };
-  }, [allContracts, filters.from, filters.to, filters.agentIds, filters.brands]);
+  }, [
+    allContracts,
+    effectiveFilters.from,
+    effectiveFilters.to,
+    effectiveFilters.agentIds,
+    effectiveFilters.brands,
+  ]);
 
   return { ...data, isLoading: contractsQ.isLoading || profilesQ.isLoading };
 };
@@ -1627,6 +1698,7 @@ export interface MonthlyServiceData {
 }
 
 export const useServiceReport = (filters: ReportFilters = EMPTY_FILTERS) => {
+  const effectiveFilters = useRoleScopedFilters(filters);
   const ordersQ = useServiceOrders();
   const profilesQ = useProfiles();
   const allOrders = ordersQ.data || [];
@@ -1636,19 +1708,23 @@ export const useServiceReport = (filters: ReportFilters = EMPTY_FILTERS) => {
     const profileMap = new Map(profiles.map((p) => [p.id, p.full_name || 'Mecanic']));
 
     let orders = allOrders;
-    if (filters.from || filters.to) {
+    if (effectiveFilters.from || effectiveFilters.to) {
       orders = orders.filter((o) =>
-        inDateRange(o.completed_at || o.reception_date || o.created_at, filters.from, filters.to)
+        inDateRange(
+          o.completed_at || o.reception_date || o.created_at,
+          effectiveFilters.from,
+          effectiveFilters.to
+        )
       );
     }
-    if (filters.agentIds.length > 0) {
+    if (effectiveFilters.agentIds.length > 0) {
       // RAPO-N1: guard the null on mechanic_id before passing into Array.includes
       // (the field is `string | null` in the schema; runtime would return false
       // anyway, but the explicit guard avoids the type-cast against strict TS).
       orders = orders.filter(
         (o) =>
-          (o.mechanic_id != null && filters.agentIds.includes(o.mechanic_id)) ||
-          (o.created_by != null && filters.agentIds.includes(o.created_by))
+          (o.mechanic_id != null && effectiveFilters.agentIds.includes(o.mechanic_id)) ||
+          (o.created_by != null && effectiveFilters.agentIds.includes(o.created_by))
       );
     }
 
@@ -1779,7 +1855,7 @@ export const useServiceReport = (filters: ReportFilters = EMPTY_FILTERS) => {
       statusPie,
       monthlyServiceData,
     };
-  }, [allOrders, profiles, filters.from, filters.to, filters.agentIds]);
+  }, [allOrders, profiles, effectiveFilters.from, effectiveFilters.to, effectiveFilters.agentIds]);
 
   return { ...data, isLoading: ordersQ.isLoading || profilesQ.isLoading };
 };
@@ -1859,6 +1935,7 @@ const ACTIVE_STAGES = PIPELINE_STAGES.filter(
 ).map((s) => s.value);
 
 export const usePipelineForecast = (filters: ReportFilters = EMPTY_FILTERS) => {
+  const effectiveFilters = useRoleScopedFilters(filters);
   const dealsQ = usePipelineDeals();
   const transitionsQ = useStageTransitions();
   const carsQ = useAllCars();
@@ -1873,14 +1950,16 @@ export const usePipelineForecast = (filters: ReportFilters = EMPTY_FILTERS) => {
     // excluded — Pipeline reflects current state, not a historical window.
     const carMakeById = new Map(cars.map((c) => [c.id, c.make]));
     let allDeals = allDealsRaw;
-    if (filters.agentIds.length > 0) {
-      allDeals = allDeals.filter((d) => d.assigned_to && filters.agentIds.includes(d.assigned_to));
+    if (effectiveFilters.agentIds.length > 0) {
+      allDeals = allDeals.filter(
+        (d) => d.assigned_to && effectiveFilters.agentIds.includes(d.assigned_to)
+      );
     }
-    if (filters.brands.length > 0) {
+    if (effectiveFilters.brands.length > 0) {
       allDeals = allDeals.filter((d) => {
         if (!d.car_id) return false;
         const make = carMakeById.get(d.car_id);
-        return !!make && filters.brands.includes(make);
+        return !!make && effectiveFilters.brands.includes(make);
       });
     }
     // Restrict transition rows to the filtered deal cohort so conversion
@@ -1888,7 +1967,7 @@ export const usePipelineForecast = (filters: ReportFilters = EMPTY_FILTERS) => {
     // entity_id can't be attributed and are dropped under any active filter.
     const filteredDealIds = new Set(allDeals.map((d) => d.id));
     const transitions =
-      filters.agentIds.length === 0 && filters.brands.length === 0
+      effectiveFilters.agentIds.length === 0 && effectiveFilters.brands.length === 0
         ? transitionsRaw
         : transitionsRaw.filter((t) => t.entity_id && filteredDealIds.has(t.entity_id));
 
@@ -2065,7 +2144,7 @@ export const usePipelineForecast = (filters: ReportFilters = EMPTY_FILTERS) => {
       avgDealSize,
       monthlyVelocity,
     };
-  }, [allDealsRaw, transitionsRaw, cars, filters.agentIds, filters.brands]);
+  }, [allDealsRaw, transitionsRaw, cars, effectiveFilters.agentIds, effectiveFilters.brands]);
 
   return {
     ...data,
