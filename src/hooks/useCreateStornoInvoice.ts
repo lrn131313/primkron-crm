@@ -28,6 +28,8 @@ export function useCreateStornoInvoice() {
     },
     onSuccess: (newInvoiceId) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.invoices() });
+      // Flip has_storno=true on the original so the storno gate closes.
+      queryClient.invalidateQueries({ queryKey: ['invoices', 'storno-refs'] });
       toast.success('Factură storno emisă cu succes');
       navigate(`/facturi/${newInvoiceId}`);
     },

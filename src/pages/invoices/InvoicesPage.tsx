@@ -46,7 +46,6 @@ import {
   getAnafStatusLabel,
   getInvoiceTypeLabel,
   type Invoice,
-  type InvoiceMaybeStorno,
   type InvoicesFilters as InvoicesFiltersShape,
   useInvoicesPaginated,
 } from '@/hooks/useInvoices';
@@ -500,7 +499,7 @@ export default function InvoicesPage() {
                               <Eye className="h-3.5 w-3.5 text-muted-foreground" />
                             </Button>
                             <InvoiceActionsDropdown
-                              invoice={invoice as InvoiceMaybeStorno}
+                              invoice={invoice}
                               onView={(inv) => navigate(`/facturi/${inv.id}`)}
                               onStorno={(inv) => setStornoInvoice(inv)}
                               onDelete={(inv) =>

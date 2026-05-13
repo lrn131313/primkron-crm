@@ -358,6 +358,7 @@ export function useInvoices() {
     onSuccess: () => {
       toast.success('Factura a fost creată.');
       queryClient.invalidateQueries({ queryKey: queryKeys.invoices() });
+      queryClient.invalidateQueries({ queryKey: ['invoices', 'storno-refs'] });
       // KPI strip on /facturi reads from invoices + sale_payments via the
       // get_invoice_kpis RPC — refresh it on any mutation.
       queryClient.invalidateQueries({ queryKey: ['invoice-kpis'] });
@@ -383,6 +384,8 @@ export function useInvoices() {
     onSuccess: () => {
       toast.success('Factura a fost actualizată.');
       queryClient.invalidateQueries({ queryKey: queryKeys.invoices() });
+      // anaf_status change to/from "cancelled" on a storno row flips the gate.
+      queryClient.invalidateQueries({ queryKey: ['invoices', 'storno-refs'] });
       queryClient.invalidateQueries({ queryKey: ['invoice-kpis'] });
     },
     onError: (error) => {
@@ -399,6 +402,8 @@ export function useInvoices() {
     onSuccess: () => {
       toast.success('Factura a fost ștearsă.');
       queryClient.invalidateQueries({ queryKey: queryKeys.invoices() });
+      // Deleting a storno row flips the original's has_storno back to false.
+      queryClient.invalidateQueries({ queryKey: ['invoices', 'storno-refs'] });
       queryClient.invalidateQueries({ queryKey: ['invoice-kpis'] });
       queryClient.invalidateQueries({ queryKey: ['customer-delete-blockers'] });
       queryClient.invalidateQueries({ queryKey: ['sale-delete-blockers'] });
@@ -427,7 +432,23 @@ export function useInvoice(id: string | undefined) {
         .single();
 
       if (error) throw error;
-      return data as InvoiceWithLines;
+
+      // Enrich with has_storno — true if a non-cancelled storno exists for
+      // this invoice. Used by the storno action gate (canStorno) in the
+      // detail page to prevent a second storno.
+      const { data: stornoRef } = await supabase
+        .from('invoices')
+        .select('id')
+        .eq('original_invoice_id', id)
+        .eq('invoice_type', 'storno')
+        .is('deleted_at', null)
+        .neq('anaf_status', 'cancelled')
+        .limit(1)
+        .maybeSingle();
+
+      return { ...data, has_storno: !!stornoRef } as InvoiceWithLines & {
+        has_storno: boolean;
+      };
     },
     enabled: !!id && id !== 'new' && !!profile?.dealership_id,
   });
@@ -451,7 +472,7 @@ export interface InvoicesFilters {
   amountMax?: number;
 }
 
-export interface UseInvoicesPaginatedResult extends ServerPaginatedResult<Invoice> {
+export interface UseInvoicesPaginatedResult extends ServerPaginatedResult<InvoiceMaybeStorno> {
   deleteInvoice: ReturnType<typeof useInvoices>['deleteInvoice'];
 }
 
@@ -506,6 +527,34 @@ export function useInvoicesPaginated(filters: InvoicesFilters = {}): UseInvoices
     queryKeyPrefix: ['invoices'],
   });
 
+  // Storno cardinality per dealership is small (rare event), so a single
+  // dealership-wide fetch + Set lookup is cheaper than per-page joins.
+  // Used to enrich paginated rows with `has_storno` so the row-actions
+  // dropdown can correctly gate "Emite Storno" against a double-storno.
+  const { data: stornoRefIds = [] } = useQuery({
+    queryKey: ['invoices', 'storno-refs', dealershipId],
+    enabled: !!dealershipId,
+    staleTime: 30_000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('invoices')
+        .select('original_invoice_id')
+        .eq('dealership_id', dealershipId!)
+        .eq('invoice_type', 'storno')
+        .is('deleted_at', null)
+        .neq('anaf_status', 'cancelled');
+      if (error) throw error;
+      return (data || []).map((r) => r.original_invoice_id).filter(Boolean) as string[];
+    },
+  });
+
+  const stornoSet = useMemo(() => new Set(stornoRefIds), [stornoRefIds]);
+
+  const enrichedData = useMemo<InvoiceMaybeStorno[]>(
+    () => paginated.data.map((inv) => ({ ...inv, has_storno: stornoSet.has(inv.id) })),
+    [paginated.data, stornoSet]
+  );
+
   const deleteInvoice = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.rpc('delete_invoice_cascade', { p_invoice_id: id });
@@ -515,6 +564,7 @@ export function useInvoicesPaginated(filters: InvoicesFilters = {}): UseInvoices
     onSuccess: () => {
       toast.success('Factura a fost ștearsă.');
       queryClient.invalidateQueries({ queryKey: queryKeys.invoices() });
+      queryClient.invalidateQueries({ queryKey: ['invoices', 'storno-refs'] });
       queryClient.invalidateQueries({ queryKey: ['invoice-kpis'] });
       queryClient.invalidateQueries({ queryKey: ['customer-delete-blockers'] });
       queryClient.invalidateQueries({ queryKey: ['sale-delete-blockers'] });
@@ -526,6 +576,7 @@ export function useInvoicesPaginated(filters: InvoicesFilters = {}): UseInvoices
 
   return {
     ...paginated,
+    data: enrichedData,
     deleteInvoice,
   };
 }

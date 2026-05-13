@@ -76,7 +76,6 @@ import {
   type AnafStatus,
   getAnafStatusLabel,
   getInvoiceTypeLabel,
-  type InvoiceMaybeStorno,
   type InvoiceWithLines,
   useInvoice,
   useInvoices,
@@ -548,7 +547,7 @@ export default function InvoiceDetailPage() {
           const stornoCheck = canStorno({
             invoice_type: invoice.invoice_type,
             anaf_status: invoice.anaf_status,
-            has_storno: (invoice as InvoiceMaybeStorno).has_storno ?? false,
+            has_storno: invoice.has_storno,
           });
           if (!stornoCheck.allowed) return [];
           return [
