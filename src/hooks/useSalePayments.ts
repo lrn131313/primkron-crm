@@ -32,6 +32,8 @@ export function useSalePayments(saleId: string | undefined) {
     queryClient.invalidateQueries({ queryKey: queryKeys.salePrefix });
     queryClient.invalidateQueries({ queryKey: queryKeys.sales });
     queryClient.invalidateQueries({ queryKey: queryKeys.saleActivityLog(saleId) });
+    // Payments feed Total încasat + De încasat on /facturi KPI strip.
+    queryClient.invalidateQueries({ queryKey: ['invoice-kpis'] });
     if (customerId) {
       queryClient.invalidateQueries({ queryKey: queryKeys.customerSales(customerId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog(customerId) });

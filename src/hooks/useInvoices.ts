@@ -350,6 +350,9 @@ export function useInvoices() {
     onSuccess: () => {
       toast.success('Factura a fost creată.');
       queryClient.invalidateQueries({ queryKey: queryKeys.invoices() });
+      // KPI strip on /facturi reads from invoices + sale_payments via the
+      // get_invoice_kpis RPC — refresh it on any mutation.
+      queryClient.invalidateQueries({ queryKey: ['invoice-kpis'] });
     },
     onError: (error) => {
       toast.error(error.message || 'Nu s-a putut crea factura.');
@@ -372,6 +375,7 @@ export function useInvoices() {
     onSuccess: () => {
       toast.success('Factura a fost actualizată.');
       queryClient.invalidateQueries({ queryKey: queryKeys.invoices() });
+      queryClient.invalidateQueries({ queryKey: ['invoice-kpis'] });
     },
     onError: (error) => {
       toast.error(error.message || 'Nu s-a putut actualiza factura.');
@@ -387,6 +391,7 @@ export function useInvoices() {
     onSuccess: () => {
       toast.success('Factura a fost ștearsă.');
       queryClient.invalidateQueries({ queryKey: queryKeys.invoices() });
+      queryClient.invalidateQueries({ queryKey: ['invoice-kpis'] });
       queryClient.invalidateQueries({ queryKey: ['customer-delete-blockers'] });
       queryClient.invalidateQueries({ queryKey: ['sale-delete-blockers'] });
     },
@@ -502,6 +507,7 @@ export function useInvoicesPaginated(filters: InvoicesFilters = {}): UseInvoices
     onSuccess: () => {
       toast.success('Factura a fost ștearsă.');
       queryClient.invalidateQueries({ queryKey: queryKeys.invoices() });
+      queryClient.invalidateQueries({ queryKey: ['invoice-kpis'] });
       queryClient.invalidateQueries({ queryKey: ['customer-delete-blockers'] });
       queryClient.invalidateQueries({ queryKey: ['sale-delete-blockers'] });
     },
