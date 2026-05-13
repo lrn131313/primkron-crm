@@ -401,8 +401,9 @@ export default function InvoicesPage() {
             </CardContent>
           </Card>
 
-          {/* Load more */}
-          {hasMore && (
+          {/* Load more + total count — only when connected (otherwise we hide
+              the table card entirely, the counter would be misleading) */}
+          {isConnected && hasMore && (
             <div className="flex justify-center pt-2">
               <Button
                 variant="outline"
@@ -423,8 +424,7 @@ export default function InvoicesPage() {
             </div>
           )}
 
-          {/* Total count indicator */}
-          {totalCount !== null && invoices.length > 0 && (
+          {isConnected && totalCount !== null && invoices.length > 0 && (
             <p className="text-xs text-muted-foreground text-center mt-2">
               {invoices.length} din {totalCount} facturi
             </p>
