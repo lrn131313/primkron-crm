@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Boxes, CalendarCheck, CreditCard, Loader2, Pencil, Wrench } from 'lucide-react';
+import { Boxes, CalendarCheck, CreditCard, Pencil, Wrench } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
@@ -11,6 +11,7 @@ import {
   kpiColors,
   useDetailPageTabs,
 } from '@/components/detail-pages';
+import { DeleteServiceOrderDialog } from '@/components/service/DeleteServiceOrderDialog';
 import { ServiceActivityDetailTab } from '@/components/service/ServiceActivityDetailTab';
 import { ServiceDocumenteDetailTab } from '@/components/service/ServiceDocumenteDetailTab';
 import { ServiceGarantieDetailTab } from '@/components/service/ServiceGarantieDetailTab';
@@ -18,16 +19,6 @@ import { ServiceInfoDetailTab } from '@/components/service/ServiceInfoDetailTab'
 import { ServiceLucrariDetailTab } from '@/components/service/ServiceLucrariDetailTab';
 import { ServiceNotesDetailTab } from '@/components/service/ServiceNotesDetailTab';
 import { ServicePhotosDetailTab } from '@/components/service/ServicePhotosDetailTab';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import { useServiceActivityLog } from '@/hooks/useServiceActivityLog';
 import { useServiceDetailsStats } from '@/hooks/useServiceDetailsStats';
 import { useServiceNotes } from '@/hooks/useServiceNotes';
@@ -75,9 +66,16 @@ export default function ServiceDetailPage() {
 
   const [deleteOpen, setDeleteOpen] = useState(false);
 
-  const { notes: serviceNotes } = useServiceNotes(id || null);
+  const { notes: serviceNotes } = useServiceNotes(id || null, order?.car_id ?? null);
 
-  const { data: activityLogs = [], isLoading: activityLoading } = useServiceActivityLog(id);
+  const {
+    data: activityPages,
+    isLoading: activityLoading,
+    hasNextPage: hasMoreActivity,
+    isFetchingNextPage: isFetchingMoreActivity,
+    fetchNextPage: fetchMoreActivity,
+  } = useServiceActivityLog(id);
+  const activityLogs = activityPages?.pages.flatMap((p) => p.rows) ?? [];
 
   // Check if the car has an active sale
   const { data: linkedSale } = useQuery({
@@ -89,7 +87,7 @@ export default function ServiceDetailPage() {
         .select('id, status')
         .eq('car_id', order.car_id)
         .is('deleted_at', null)
-        .neq('status', 'cancelled')
+        .not('status', 'in', '(cancelled,pierdut)')
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();
@@ -101,29 +99,23 @@ export default function ServiceDetailPage() {
 
   // Event handlers
   const handleStatusChange = async (status: string) => {
-    if (!order || updateStatus.isPending) {
-      throw new Error('SUPPRESS_TOAST');
+    if (!order) {
+      throw new Error('Comanda nu a fost găsită.');
     }
-    // Let the rejection propagate so DetailPageHeader skips the success toast
-    // when the mutation fails. The mutation's onError already toasts the
-    // (translated) DB error.
+    if (updateStatus.isPending) {
+      // Double-click protection — DetailPageHeader skips its success toast
+      // when this rejects. The user-facing message is friendly if it ever
+      // surfaces via a generic error toast.
+      throw new Error('Operațiune în curs, așteaptă să se termine.');
+    }
     await updateStatus.mutateAsync({ id: order.id, status: status as ServiceOrderStatus });
   };
 
-  const handleDelete = async () => {
-    if (!order || deleteOrder.isPending) return;
-    try {
-      await deleteOrder.mutateAsync(order.id);
-      setDeleteOpen(false);
-      navigate('/service');
-    } catch {
-      // toast shown by mutation
-    }
-  };
-
   /* ─── Derived stats (memoized) ─── */
-  const { itemCount, partCount, computedTotal, isOverdue, customerName, carLabel } =
-    useServiceDetailsStats({ order, notesCount: serviceNotes.length });
+  const { itemCount, partCount, computedTotal, isOverdue, carLabel } = useServiceDetailsStats({
+    order,
+    notesCount: serviceNotes.length,
+  });
 
   /* ─── Header orchestration (sidebar, status, actions, identity, alerts) ─── */
   const { sidebarSections, statusOptions, secondaryActions, headerIdentity, headerAlerts } =
@@ -139,9 +131,7 @@ export default function ServiceDetailPage() {
       onAddPartClick: () => order && navigate(`/service/${order.id}/editare?tab=piese`),
       onAddToPipelineClick: () => {
         if (!order) return;
-        navigate(
-          `/pipeline/oportunitati/nou?car_id=${order.car_id}${order.customer_id ? `&customer_id=${order.customer_id}` : ''}`
-        );
+        navigate(`/pipeline/oportunitati/nou?car_id=${order.car_id}`);
       },
       onDeleteClick: () => setDeleteOpen(true),
     });
@@ -223,7 +213,6 @@ export default function ServiceDetailPage() {
               itemCount={itemCount}
               partCount={partCount}
               computedTotal={computedTotal}
-              customerName={customerName}
               carLabel={carLabel}
             />
           ),
@@ -245,17 +234,23 @@ export default function ServiceDetailPage() {
         },
         {
           id: 'note',
-          content: <ServiceNotesDetailTab serviceOrderId={order.id} />,
+          content: <ServiceNotesDetailTab serviceOrderId={order.id} carId={order.car_id} />,
         },
         {
           id: 'activitate',
-          content: <ServiceActivityDetailTab entries={activityLogs} isLoading={activityLoading} />,
+          content: (
+            <ServiceActivityDetailTab
+              entries={activityLogs}
+              isLoading={activityLoading}
+              hasMore={hasMoreActivity}
+              isFetchingMore={isFetchingMoreActivity}
+              onLoadMore={() => fetchMoreActivity()}
+            />
+          ),
         },
         {
           id: 'documente',
-          content: (
-            <ServiceDocumenteDetailTab serviceOrderId={order.id} customerId={order.customer_id} />
-          ),
+          content: <ServiceDocumenteDetailTab serviceOrderId={order.id} />,
         },
         {
           id: 'fotografii',
@@ -298,32 +293,22 @@ export default function ServiceDetailPage() {
         tabs={tabContents}
       />
 
-      {/* ── Delete Confirmation ── */}
-      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Șterge comanda de service</AlertDialogTitle>
-            <AlertDialogDescription>
-              Ești sigur că vrei să ștergi comanda <strong>{order?.order_number}</strong>? Acțiunea
-              nu poate fi anulată. Toate lucrările și piesele asociate vor fi șterse.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Anulează</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={(e) => {
-                e.preventDefault();
-                handleDelete();
-              }}
-              disabled={deleteOrder.isPending}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {deleteOrder.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              Șterge
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {/* ── Delete confirmation — cascade preview + invoice blocker ── */}
+      <DeleteServiceOrderDialog
+        serviceOrderId={deleteOpen && order ? order.id : null}
+        orderNumber={order?.order_number}
+        onClose={() => setDeleteOpen(false)}
+        onConfirm={async (id) => {
+          try {
+            await deleteOrder.mutateAsync(id);
+            setDeleteOpen(false);
+            navigate('/service');
+          } catch {
+            // toast shown by mutation onError
+          }
+        }}
+        isDeleting={deleteOrder.isPending}
+      />
     </>
   );
 }

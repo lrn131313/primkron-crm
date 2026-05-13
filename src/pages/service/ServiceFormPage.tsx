@@ -2,6 +2,7 @@ import { Loader2 } from 'lucide-react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ServiceFormDialog } from '@/components/service/ServiceFormDialog';
+import type { ServiceFormSubmitData } from '@/features/service-form/mappers';
 import { useAuth } from '@/hooks/useAuth';
 import { useServiceOrderById, useServiceOrders } from '@/hooks/useServiceOrders';
 import { uploadPendingPhotos } from '@/hooks/useServicePhotoUpload';
@@ -43,7 +44,7 @@ const ServiceFormPage = () => {
     );
   }
 
-  const handleFormSubmit = async (data: any) => {
+  const handleFormSubmit = async (data: ServiceFormSubmitData) => {
     // Null check for edit mode
     if (isEditMode && !existingOrder) {
       toast.error('Comanda nu a fost găsită.');

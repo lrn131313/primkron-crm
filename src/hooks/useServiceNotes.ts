@@ -19,25 +19,31 @@ export interface ServiceNote {
   } | null;
 }
 
-export function useServiceNotes(serviceOrderId: string | null) {
+/** Optional `carId` short-circuits the per-mutation `service_orders` fetch we
+ *  used to do just to populate the activity-log entry's `car_id`. When the
+ *  caller already knows the car (e.g. on the detail page) it should pass
+ *  it in and we save a round-trip per note operation (SVC-Q6). */
+export function useServiceNotes(serviceOrderId: string | null, carId?: string | null) {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
 
+  const dealershipId = profile?.dealership_id;
   const { data: notes = [], isLoading } = useQuery({
-    queryKey: ['service-notes', serviceOrderId],
+    queryKey: ['service-notes', serviceOrderId, dealershipId],
     queryFn: async () => {
-      if (!serviceOrderId) return [];
+      if (!serviceOrderId || !dealershipId) return [];
       const { data, error } = await supabase
         .from('service_notes')
         .select(
           '*, author:profiles!service_notes_created_by_profiles_fkey(id, full_name, avatar_url)'
         )
         .eq('service_order_id', serviceOrderId)
+        .eq('dealership_id', dealershipId)
         .order('created_at', { ascending: false });
       if (error) throw error;
       return data as ServiceNote[];
     },
-    enabled: !!serviceOrderId,
+    enabled: !!serviceOrderId && !!dealershipId,
   });
 
   const addNote = useMutation({
@@ -60,11 +66,11 @@ export function useServiceNotes(serviceOrderId: string | null) {
       return data as ServiceNote;
     },
     onMutate: async (content) => {
-      await queryClient.cancelQueries({ queryKey: ['service-notes', serviceOrderId] });
-      const previous = queryClient.getQueryData<ServiceNote[]>(['service-notes', serviceOrderId]);
-      queryClient.setQueryData<ServiceNote[]>(['service-notes', serviceOrderId], (old = []) => [
+      await queryClient.cancelQueries({ queryKey: ['service-notes', serviceOrderId, dealershipId] });
+      const previous = queryClient.getQueryData<ServiceNote[]>(['service-notes', serviceOrderId, dealershipId]);
+      queryClient.setQueryData<ServiceNote[]>(['service-notes', serviceOrderId, dealershipId], (old = []) => [
         {
-          id: `optimistic-${Date.now()}`,
+          id: `optimistic-${crypto.randomUUID()}`,
           service_order_id: serviceOrderId!,
           content,
           created_by: profile?.id || '',
@@ -83,29 +89,24 @@ export function useServiceNotes(serviceOrderId: string | null) {
     },
     onError: (_err, _content, context) => {
       if (context?.previous) {
-        queryClient.setQueryData(['service-notes', serviceOrderId], context.previous);
+        queryClient.setQueryData(['service-notes', serviceOrderId, dealershipId], context.previous);
       }
       toast.error('Nu s-a putut adăuga nota.');
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['service-notes', serviceOrderId] });
+      queryClient.invalidateQueries({ queryKey: ['service-notes', serviceOrderId, dealershipId] });
     },
     onSuccess: async (newNote) => {
       toast.success('Notă adăugată');
       if (profile && serviceOrderId) {
         const preview =
           newNote.content.length > 40 ? `${newNote.content.slice(0, 40)}...` : newNote.content;
-        const { data: order } = await supabase
-          .from('service_orders')
-          .select('customer_id, car_id')
-          .eq('id', serviceOrderId)
-          .maybeSingle();
+        const resolvedCarId = carId ?? (await fetchCarIdForOrder(serviceOrderId, profile.dealership_id));
         await logActivity({
           actionType: 'note_created',
           entityType: 'service_orders',
           entityId: serviceOrderId,
-          customerId: order?.customer_id || undefined,
-          carId: order?.car_id || undefined,
+          carId: resolvedCarId,
           description: `Notă adăugată: ${preview}`,
         });
         queryClient.invalidateQueries({ queryKey: ['service-activity-log', serviceOrderId] });
@@ -115,19 +116,21 @@ export function useServiceNotes(serviceOrderId: string | null) {
 
   const updateNote = useMutation({
     mutationFn: async ({ noteId, content }: { noteId: string; content: string }) => {
+      if (!profile?.dealership_id) throw new Error('Dealership invalid');
       const { data, error } = await supabase
         .from('service_notes')
         .update({ content })
         .eq('id', noteId)
+        .eq('dealership_id', profile.dealership_id)
         .select('id')
         .maybeSingle();
       if (error) throw error;
       if (!data) throw new Error('Notița nu a fost găsită');
     },
     onMutate: async ({ noteId, content }) => {
-      await queryClient.cancelQueries({ queryKey: ['service-notes', serviceOrderId] });
-      const previous = queryClient.getQueryData<ServiceNote[]>(['service-notes', serviceOrderId]);
-      queryClient.setQueryData<ServiceNote[]>(['service-notes', serviceOrderId], (old = []) =>
+      await queryClient.cancelQueries({ queryKey: ['service-notes', serviceOrderId, dealershipId] });
+      const previous = queryClient.getQueryData<ServiceNote[]>(['service-notes', serviceOrderId, dealershipId]);
+      queryClient.setQueryData<ServiceNote[]>(['service-notes', serviceOrderId, dealershipId], (old = []) =>
         old.map((n) =>
           n.id === noteId ? { ...n, content, updated_at: new Date().toISOString() } : n
         )
@@ -136,27 +139,22 @@ export function useServiceNotes(serviceOrderId: string | null) {
     },
     onError: (_err, _vars, context) => {
       if (context?.previous) {
-        queryClient.setQueryData(['service-notes', serviceOrderId], context.previous);
+        queryClient.setQueryData(['service-notes', serviceOrderId, dealershipId], context.previous);
       }
       toast.error('Nu s-a putut actualiza nota.');
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['service-notes', serviceOrderId] });
+      queryClient.invalidateQueries({ queryKey: ['service-notes', serviceOrderId, dealershipId] });
     },
     onSuccess: async () => {
       toast.success('Notă actualizată');
       if (profile && serviceOrderId) {
-        const { data: order } = await supabase
-          .from('service_orders')
-          .select('customer_id, car_id')
-          .eq('id', serviceOrderId)
-          .maybeSingle();
+        const resolvedCarId = carId ?? (await fetchCarIdForOrder(serviceOrderId, profile.dealership_id));
         await logActivity({
           actionType: 'note_updated',
           entityType: 'service_orders',
           entityId: serviceOrderId,
-          customerId: order?.customer_id || undefined,
-          carId: order?.car_id || undefined,
+          carId: resolvedCarId,
           description: 'Notă editată',
         });
         queryClient.invalidateQueries({ queryKey: ['service-activity-log', serviceOrderId] });
@@ -166,46 +164,43 @@ export function useServiceNotes(serviceOrderId: string | null) {
 
   const deleteNote = useMutation({
     mutationFn: async (noteId: string) => {
+      if (!profile?.dealership_id) throw new Error('Dealership invalid');
       const { data, error } = await supabase
         .from('service_notes')
         .delete()
         .eq('id', noteId)
+        .eq('dealership_id', profile.dealership_id)
         .select('id')
         .maybeSingle();
       if (error) throw error;
       if (!data) throw new Error('Notița nu a fost găsită');
     },
     onMutate: async (noteId) => {
-      await queryClient.cancelQueries({ queryKey: ['service-notes', serviceOrderId] });
-      const previous = queryClient.getQueryData<ServiceNote[]>(['service-notes', serviceOrderId]);
-      queryClient.setQueryData<ServiceNote[]>(['service-notes', serviceOrderId], (old = []) =>
+      await queryClient.cancelQueries({ queryKey: ['service-notes', serviceOrderId, dealershipId] });
+      const previous = queryClient.getQueryData<ServiceNote[]>(['service-notes', serviceOrderId, dealershipId]);
+      queryClient.setQueryData<ServiceNote[]>(['service-notes', serviceOrderId, dealershipId], (old = []) =>
         old.filter((n) => n.id !== noteId)
       );
       return { previous };
     },
     onError: (_err, _noteId, context) => {
       if (context?.previous) {
-        queryClient.setQueryData(['service-notes', serviceOrderId], context.previous);
+        queryClient.setQueryData(['service-notes', serviceOrderId, dealershipId], context.previous);
       }
       toast.error('Nu s-a putut șterge nota.');
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['service-notes', serviceOrderId] });
+      queryClient.invalidateQueries({ queryKey: ['service-notes', serviceOrderId, dealershipId] });
     },
     onSuccess: async () => {
       toast.success('Notă ștearsă');
       if (profile && serviceOrderId) {
-        const { data: order } = await supabase
-          .from('service_orders')
-          .select('customer_id, car_id')
-          .eq('id', serviceOrderId)
-          .maybeSingle();
+        const resolvedCarId = carId ?? (await fetchCarIdForOrder(serviceOrderId, profile.dealership_id));
         await logActivity({
           actionType: 'note_deleted',
           entityType: 'service_orders',
           entityId: serviceOrderId,
-          customerId: order?.customer_id || undefined,
-          carId: order?.car_id || undefined,
+          carId: resolvedCarId,
           description: 'Notă ștearsă',
         });
         queryClient.invalidateQueries({ queryKey: ['service-activity-log', serviceOrderId] });
@@ -214,4 +209,17 @@ export function useServiceNotes(serviceOrderId: string | null) {
   });
 
   return { notes, isLoading, addNote, updateNote, deleteNote };
+}
+
+async function fetchCarIdForOrder(
+  serviceOrderId: string,
+  dealershipId: string
+): Promise<string | undefined> {
+  const { data } = await supabase
+    .from('service_orders')
+    .select('car_id')
+    .eq('id', serviceOrderId)
+    .eq('dealership_id', dealershipId)
+    .maybeSingle();
+  return data?.car_id || undefined;
 }

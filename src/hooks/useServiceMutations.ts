@@ -38,11 +38,13 @@ type PageSnapshot = Array<[readonly unknown[], ServiceOrderWithRelations]>;
 interface UpdateContext {
   prevRows: FlatSnapshot;
   prevPages: PageSnapshot;
+  prevDetail: ServiceOrderWithRelations | null;
 }
 
 interface DeleteContext {
   prevRows: FlatSnapshot;
   prevPages: PageSnapshot;
+  prevDetail: ServiceOrderWithRelations | null;
 }
 
 function isInfinitePages(value: unknown): value is InfiniteData<PageShape> {
@@ -66,11 +68,7 @@ export function useServiceMutations() {
     ? [...queryKeys.serviceOrders, 'paginated', dealershipId]
     : null;
 
-  async function invalidateRelated(
-    customerId?: string | null,
-    carId?: string | null,
-    orderId?: string | null
-  ) {
+  async function invalidateRelated(carId?: string | null, orderId?: string | null) {
     // Broad `['service_orders']` prefix is intentional: catches the flat
     // list, the paginated infinite cache, the KPI-counts query
     // (`[...serviceOrders, 'kpi-counts', dealershipId]`), and any other
@@ -85,11 +83,6 @@ export function useServiceMutations() {
         queryClient.invalidateQueries({ queryKey: ['service-activity-log', orderId] })
       );
     }
-    if (customerId) {
-      invalidations.push(
-        queryClient.invalidateQueries({ queryKey: ['customer-activity-log', customerId] })
-      );
-    }
     if (carId) {
       invalidations.push(
         queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(carId) })
@@ -98,11 +91,13 @@ export function useServiceMutations() {
     await Promise.all(invalidations);
   }
 
-  /** Snapshot current rows by id from both caches so we can roll back on error. */
+  /** Snapshot current rows by id from both caches so we can roll back on
+   *  error. Also snapshots the single-order detail cache (closes SVC-M7). */
   function snapshotById(id: string): UpdateContext {
     const prevRows: FlatSnapshot = [];
     const prevPages: PageSnapshot = [];
-    if (!flatKey || !paginatedKey) return { prevRows, prevPages };
+    let prevDetail: ServiceOrderWithRelations | null = null;
+    if (!flatKey || !paginatedKey) return { prevRows, prevPages, prevDetail };
 
     for (const [key, value] of queryClient.getQueriesData<ServiceOrderWithRelations[]>({
       queryKey: flatKey,
@@ -121,10 +116,22 @@ export function useServiceMutations() {
         }
       }
     }
-    return { prevRows, prevPages };
+    // Detail cache — key is ['service_order', id, dealershipId]. Read all
+    // matches in case the dealership disambiguator differs (saas_admin edge).
+    for (const [, value] of queryClient.getQueriesData<ServiceOrderWithRelations>({
+      queryKey: ['service_order', id],
+    })) {
+      if (value && typeof value === 'object' && 'id' in value && (value as { id: string }).id === id) {
+        prevDetail = value as ServiceOrderWithRelations;
+        break;
+      }
+    }
+    return { prevRows, prevPages, prevDetail };
   }
 
-  /** Patch matching rows in both caches with `patch`. Called from onMutate. */
+  /** Patch matching rows in both caches with `patch`. Called from onMutate.
+   *  Also patches the single-order detail cache so the detail page reflects
+   *  the optimistic edit until the refetch (SVC-M7). */
   function patchRowInCaches(id: string, patch: Partial<ServiceOrderWithRelations>) {
     if (!flatKey || !paginatedKey) return;
     queryClient.setQueriesData<ServiceOrderWithRelations[]>({ queryKey: flatKey }, (old) => {
@@ -141,10 +148,23 @@ export function useServiceMutations() {
         })),
       };
     });
+    queryClient.setQueriesData<ServiceOrderWithRelations>(
+      { queryKey: ['service_order', id] },
+      (old) => (old && old.id === id ? { ...old, ...patch } : old)
+    );
   }
 
-  /** Rollback helper — restore per-row snapshots into their original cache keys. */
+  /** Rollback helper — restore per-row snapshots into their original cache
+   *  keys, plus the single-order detail cache when it was patched. */
   function rollbackSnapshot(ctx: UpdateContext | DeleteContext) {
+    if (ctx.prevDetail) {
+      const detailId = ctx.prevDetail.id;
+      const snapshot = ctx.prevDetail;
+      queryClient.setQueriesData<ServiceOrderWithRelations>(
+        { queryKey: ['service_order', detailId] },
+        () => snapshot
+      );
+    }
     for (const [key, prevRow] of ctx.prevRows) {
       queryClient.setQueryData<ServiceOrderWithRelations[]>(key, (old) => {
         if (!Array.isArray(old)) return old;
@@ -188,6 +208,9 @@ export function useServiceMutations() {
 
       const { items, parts, ...orderData } = input;
 
+      // p_created_by is ignored server-side from 20260514220000 onwards — the
+      // RPC derives the creator from auth.uid() (SVC-S2). We still send it for
+      // backward-compat with deployments that haven't applied the migration yet.
       const { data: order, error } = await supabase.rpc('create_service_order_atomic', {
         p_order: orderData as unknown as Json,
         p_items: (items ?? []) as unknown as Json,
@@ -204,7 +227,7 @@ export function useServiceMutations() {
 
       // Optimistically splice the new row into every flat + paginated cache
       // so list views see it without waiting for the invalidate refetch.
-      // The row has no joined relations yet (customer, car, items, parts);
+      // The row has no joined relations yet (car, mechanic, items, parts);
       // the subsequent invalidateQueries triggers a proper refetch that
       // hydrates them.
       if (flatKey) {
@@ -242,26 +265,11 @@ export function useServiceMutations() {
           actionType: 'service_created',
           entityType: 'service_orders',
           entityId: order.id,
-          customerId: order.customer_id || undefined,
           carId: order.car_id || undefined,
           description: `Comandă service creată: ${order.order_number}`,
         });
-        if (order.internal_notes?.trim() && dealershipId) {
-          try {
-            await supabase.from('service_notes').insert({
-              service_order_id: order.id,
-              dealership_id: dealershipId,
-              created_by: profile.id,
-              content: order.internal_notes.trim(),
-            });
-            queryClient.invalidateQueries({ queryKey: ['service-notes', order.id] });
-          } catch (e) {
-            console.error('Failed to insert service note:', e);
-            toast.warning('Comanda a fost creată, dar nota internă nu a putut fi salvată.');
-          }
-        }
       }
-      await invalidateRelated(order.customer_id, order.car_id, order.id);
+      await invalidateRelated(order.car_id, order.id);
     },
     onError: (error) => {
       toast.error(error.message || 'Nu s-a putut crea comanda.');
@@ -276,13 +284,18 @@ export function useServiceMutations() {
       id,
       items,
       parts,
-      ...updates
+      ...rawUpdates
     }: Partial<ServiceOrderInsert> & {
       id: string;
       items?: ServiceItemInsert[];
       parts?: ServicePartInsert[];
     }) => {
       if (!dealershipId) throw new Error('Dealership invalid');
+
+      // Whitelist to fields the RPC honors. Strips anything the caller spread
+      // in by accident (id, created_by, dealership_id, status, etc.) — RPC
+      // ignores extras but defense-in-depth at the source (SVC-M2).
+      const updates = pickUpdatableServiceFields(rawUpdates);
 
       const { data: updatedOrder, error } = await supabase.rpc('update_service_order_atomic', {
         p_id: id,
@@ -294,11 +307,12 @@ export function useServiceMutations() {
       if (!updatedOrder) throw new Error('RPC update_service_order_atomic a returnat un rând gol');
       return { id, order: updatedOrder as unknown as ServiceOrderWithRelations };
     },
-    onMutate: async ({ id, items: _i, parts: _p, ...updates }): Promise<UpdateContext> => {
-      if (!flatKey || !paginatedKey) return { prevRows: [], prevPages: [] };
+    onMutate: async ({ id, items: _i, parts: _p, ...rawUpdates }): Promise<UpdateContext> => {
+      if (!flatKey || !paginatedKey) return { prevRows: [], prevPages: [], prevDetail: null };
       await queryClient.cancelQueries({ queryKey: flatKey });
       await queryClient.cancelQueries({ queryKey: paginatedKey });
       const ctx = snapshotById(id);
+      const updates = pickUpdatableServiceFields(rawUpdates);
       patchRowInCaches(id, updates as Partial<ServiceOrderWithRelations>);
       return ctx;
     },
@@ -311,12 +325,11 @@ export function useServiceMutations() {
           actionType: 'service_updated',
           entityType: 'service_orders',
           entityId: variables.id,
-          customerId: result.order.customer_id || undefined,
           carId: result.order.car_id || undefined,
           description: `Comandă service actualizată: ${result.order.order_number}`,
         });
       }
-      await invalidateRelated(result.order?.customer_id, result.order?.car_id, variables.id);
+      await invalidateRelated(result.order?.car_id, variables.id);
     },
     onError: (error, _vars, context) => {
       const ctx = context as UpdateContext | undefined;
@@ -326,27 +339,28 @@ export function useServiceMutations() {
   });
 
   // ---- UPDATE STATUS ----
+  // Routes through the `change_service_status` RPC which:
+  //   * tenant-gates the change against the caller's profile (SVC-S1),
+  //   * validates the transition against the state-machine matrix,
+  //   * sets completed_at server-side,
+  //   * is the ONLY path that can mutate `status` — a BEFORE UPDATE trigger
+  //     rejects direct UPDATEs (defense in depth).
   const updateStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: ServiceOrderStatus }) => {
       if (!dealershipId) throw new Error('Dealership invalid');
-      // Setting completed_at to null on non-completed transitions avoids
-      // a stale timestamp when an order is reopened.
-      const updates: { status: ServiceOrderStatus; completed_at: string | null } = {
-        status,
-        completed_at: status === 'completed' ? new Date().toISOString() : null,
-      };
-      const { data, error } = await supabase
-        .from('service_orders')
-        .update(updates)
-        .eq('id', id)
-        .eq('dealership_id', dealershipId)
-        .select('customer_id, car_id')
-        .maybeSingle();
+      // RPC ships in migration 20260514220000; supabase types haven't been
+      // regenerated yet on this worktree so cast through the loose-typed entry.
+      const { data, error } = await (
+        supabase.rpc as unknown as (
+          name: 'change_service_status',
+          args: { p_id: string; p_status: string }
+        ) => Promise<{ data: { car_id: string | null } | null; error: Error | null }>
+      )('change_service_status', { p_id: id, p_status: status });
       if (error) throw error;
       return { id, status, order: data };
     },
     onMutate: async ({ id, status }): Promise<UpdateContext> => {
-      if (!flatKey || !paginatedKey) return { prevRows: [], prevPages: [] };
+      if (!flatKey || !paginatedKey) return { prevRows: [], prevPages: [], prevDetail: null };
       await queryClient.cancelQueries({ queryKey: flatKey });
       await queryClient.cancelQueries({ queryKey: paginatedKey });
       const ctx = snapshotById(id);
@@ -367,12 +381,11 @@ export function useServiceMutations() {
           actionType: 'service_status_changed',
           entityType: 'service_orders',
           entityId: result.id,
-          customerId: result.order?.customer_id || undefined,
           carId: result.order?.car_id || undefined,
           description: `Serviciu actualizat: ${statusLabel}`,
         });
       }
-      await invalidateRelated(result.order?.customer_id, result.order?.car_id, result.id);
+      await invalidateRelated(result.order?.car_id, result.id);
     },
     onError: (error, _vars, context) => {
       const ctx = context as UpdateContext | undefined;
@@ -381,33 +394,70 @@ export function useServiceMutations() {
     },
   });
 
-  // ---- DELETE (soft) ----
+  // ---- DELETE (hard, cascade) ----
+  // Calls `delete_service_order_cascade` RPC which validates tenant +
+  // refuses when invoices are linked + collects storage paths before nuking
+  // the row. We then clean up the photo / document buckets client-side
+  // (storage.objects has a BEFORE DELETE trigger that rejects DB-side
+  // deletes, per the cars audit lesson).
   const deleteOrder = useMutation({
     mutationFn: async (id: string) => {
       if (!dealershipId) throw new Error('Dealership invalid');
 
-      const { data: orderData } = await supabase
-        .from('service_orders')
-        .select('order_number, customer_id, car_id')
-        .eq('id', id)
-        .maybeSingle();
-
-      const { error } = await supabase
-        .from('service_orders')
-        .update({ deleted_at: new Date().toISOString() })
-        .eq('id', id)
-        .eq('dealership_id', dealershipId);
+      // RPC ships in migration 20260514210000; supabase types haven't been
+      // regenerated yet on this worktree so cast through the loose-typed entry.
+      type DeleteCascadeResult = {
+        order_number: string | null;
+        photo_paths: string[];
+        document_urls: string[];
+      };
+      const { data, error } = await (
+        supabase.rpc as unknown as (
+          name: 'delete_service_order_cascade',
+          args: { p_id: string }
+        ) => Promise<{ data: DeleteCascadeResult | null; error: Error | null }>
+      )('delete_service_order_cascade', { p_id: id });
       if (error) throw error;
+      if (!data) throw new Error('Comanda nu a fost găsită');
+
+      const result = data;
+
+      // Best-effort storage cleanup. We collect failures but don't throw —
+      // the DB row is already gone; orphans are visible only to admins.
+      if (result.photo_paths.length > 0) {
+        await supabase.storage.from('service-photos').remove(result.photo_paths);
+      }
+      if (result.document_urls.length > 0) {
+        const docPaths = result.document_urls
+          .map((url) => url.split('/service-files/')[1])
+          .filter((p): p is string => !!p)
+          .map((p) => decodeURIComponent(p));
+        if (docPaths.length > 0) {
+          await supabase.storage.from('service-files').remove(docPaths);
+        }
+      }
+
+      // Fetch car_id from the (already deleted) breadcrumb so onSuccess can
+      // invalidate the car activity log. Use the activity_log entry the RPC
+      // just inserted.
+      const { data: breadcrumb } = await supabase
+        .from('activity_log')
+        .select('car_id')
+        .eq('entity_type', 'service_orders')
+        .eq('entity_id', id)
+        .eq('action_type', 'service_deleted')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
 
       return {
         id,
-        orderNumber: orderData?.order_number,
-        customerId: orderData?.customer_id,
-        carId: orderData?.car_id,
+        orderNumber: result.order_number ?? undefined,
+        carId: breadcrumb?.car_id ?? undefined,
       };
     },
     onMutate: async (id): Promise<DeleteContext> => {
-      if (!flatKey || !paginatedKey) return { prevRows: [], prevPages: [] };
+      if (!flatKey || !paginatedKey) return { prevRows: [], prevPages: [], prevDetail: null };
       await queryClient.cancelQueries({ queryKey: flatKey });
       await queryClient.cancelQueries({ queryKey: paginatedKey });
       const ctx = snapshotById(id);
@@ -436,22 +486,13 @@ export function useServiceMutations() {
     },
     onSuccess: async (result) => {
       toast.success('Comanda a fost ștearsă.');
-      if (profile) {
-        await logActivity({
-          actionType: 'service_deleted',
-          entityType: 'service_orders',
-          entityId: result.id,
-          customerId: result.customerId || undefined,
-          carId: result.carId || undefined,
-          description: `Comandă service ștearsă: ${result.orderNumber || ''}`,
-        });
-      }
-      await invalidateRelated(result.customerId, result.carId, result.id);
+      // The RPC already wrote the breadcrumb in activity_log — don't double-log.
+      await invalidateRelated(result.carId, result.id);
     },
     onError: (error, _vars, context) => {
       const ctx = context as DeleteContext | undefined;
       if (ctx) rollbackSnapshot(ctx);
-      toast.error(error.message || 'Nu s-a putut șterge comanda.');
+      toast.error(humanizeServiceDeleteError(error));
     },
   });
 
@@ -461,4 +502,49 @@ export function useServiceMutations() {
     updateStatus,
     deleteOrder,
   };
+}
+
+/** Whitelist of fields the `update_service_order_atomic` RPC honors. Strips
+ *  everything else from a caller's spread payload — `dealership_id`,
+ *  `created_by`, `id`, generated columns, etc. (SVC-M2). `status` is allowed
+ *  here because the RPC forbids it server-side; if we drop it client-side
+ *  too, callers that accidentally pass `status` get a silent no-op instead
+ *  of the actionable RPC error. */
+const UPDATABLE_SERVICE_FIELDS = new Set<string>([
+  'car_id',
+  'mechanic_id',
+  'mechanic_text',
+  'title',
+  'priority',
+  'reception_date',
+  'estimated_completion',
+  'completed_at',
+  'km_at_reception',
+  'client_request',
+  'warranty_until',
+  'currency',
+  'exchange_rate',
+  'branch_id',
+  'status',
+]);
+
+function pickUpdatableServiceFields(
+  raw: Record<string, unknown>
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(raw)) {
+    if (UPDATABLE_SERVICE_FIELDS.has(key)) out[key] = raw[key];
+  }
+  return out;
+}
+
+/** Translates RPC errors from `delete_service_order_cascade` into friendly
+ *  Romanian. P0001 with BLOCKED_BY_INVOICES hint is the common case. */
+function humanizeServiceDeleteError(error: Error): string {
+  const msg = error.message || '';
+  if (msg.includes('factură') || msg.includes('facturi')) return msg;
+  if (msg.includes('Unauthorized')) return 'Nu ai permisiunea să ștergi această comandă.';
+  if (msg.includes('Service order not found') || msg.includes('Comanda nu a fost găsită'))
+    return 'Comanda nu a fost găsită.';
+  return msg || 'Nu s-a putut șterge comanda.';
 }

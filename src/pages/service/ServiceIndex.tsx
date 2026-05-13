@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { DeleteServiceOrderDialog } from '@/components/service/DeleteServiceOrderDialog';
 import { ServiceFilters as ServiceFiltersComponent } from '@/components/service/ServiceFilters';
 import { ServiceKPICards } from '@/components/service/ServiceKPICards';
 import { ServiceList } from '@/components/service/ServiceList';
@@ -75,18 +76,6 @@ const ServiceIndex = () => {
     setDeleteOrderId(orderId);
   };
 
-  const confirmDelete = async () => {
-    if (deleteOrderId) {
-      try {
-        await deleteOrder.mutateAsync(deleteOrderId);
-        setDeleteOrderId(null);
-      } catch {
-        setDeleteOrderId(null);
-        // toast is shown by mutation onError
-      }
-    }
-  };
-
   // === Export CSV ===
   const handleExport = useCallback(() => {
     const dataToExport =
@@ -114,7 +103,6 @@ const ServiceIndex = () => {
       'Total Piese',
       'Total',
       'Monedă',
-      'Note',
     ];
 
     const escCsv = (v: string | null | undefined | boolean | number) => {
@@ -141,7 +129,6 @@ const ServiceIndex = () => {
         o.parts_total,
         o.total_amount,
         o.currency,
-        o.internal_notes,
       ]
         .map(escCsv)
         .join(',')
@@ -166,10 +153,15 @@ const ServiceIndex = () => {
     setIsBatchDeleting(true);
     const results = await Promise.allSettled(ids.map((id) => deleteOrder.mutateAsync(id)));
     const deleted = results.filter((r) => r.status === 'fulfilled').length;
+    const failed = results.length - deleted;
     setIsBatchDeleting(false);
     setShowBatchDeleteConfirm(false);
     setSelectedServiceIds(new Set());
-    toast.success(`${deleted} comenzi șterse`);
+    if (failed > 0) {
+      toast.warning(`${deleted} comenzi șterse, ${failed} eșuate.`);
+    } else {
+      toast.success(`${deleted} comenzi șterse`);
+    }
   };
 
   // === Batch Status Change ===
@@ -179,9 +171,13 @@ const ServiceIndex = () => {
       ids.map((id) => updateStatus.mutateAsync({ id, status: status as ServiceOrderStatus }))
     );
     const updated = results.filter((r) => r.status === 'fulfilled').length;
-    toast.success(
-      `${updated} comenzi actualizate la „${SERVICE_STATUSES.find((s) => s.value === status)?.label || status}"`
-    );
+    const failed = results.length - updated;
+    const label = SERVICE_STATUSES.find((s) => s.value === status)?.label || status;
+    if (failed > 0) {
+      toast.warning(`${updated} comenzi actualizate la „${label}", ${failed} eșuate.`);
+    } else {
+      toast.success(`${updated} comenzi actualizate la „${label}"`);
+    }
   };
 
   if (error) {
@@ -240,33 +236,14 @@ const ServiceIndex = () => {
         onClearSelection={() => setSelectedServiceIds(new Set())}
       />
 
-      {/* Delete Confirmation */}
-      <AlertDialog open={!!deleteOrderId} onOpenChange={() => setDeleteOrderId(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Confirmare ștergere</AlertDialogTitle>
-            <AlertDialogDescription>
-              Sigur doriți să ștergeți comanda{' '}
-              <strong>{orders.find((o) => o.id === deleteOrderId)?.order_number || ''}</strong>?
-              Această acțiune nu poate fi anulată. Toate lucrările și piesele asociate vor fi
-              șterse.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteOrder.isPending}>Anulează</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={(e) => {
-                e.preventDefault();
-                confirmDelete();
-              }}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              disabled={deleteOrder.isPending}
-            >
-              {deleteOrder.isPending ? 'Se șterge...' : 'Șterge'}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {/* Delete confirmation — cascade preview + invoice blocker */}
+      <DeleteServiceOrderDialog
+        serviceOrderId={deleteOrderId}
+        orderNumber={orders.find((o) => o.id === deleteOrderId)?.order_number}
+        onClose={() => setDeleteOrderId(null)}
+        onConfirm={(id) => deleteOrder.mutate(id, { onSuccess: () => setDeleteOrderId(null) })}
+        isDeleting={deleteOrder.isPending}
+      />
 
       {/* Batch Delete Confirmation */}
       <AlertDialog open={showBatchDeleteConfirm} onOpenChange={setShowBatchDeleteConfirm}>

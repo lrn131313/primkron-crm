@@ -24,24 +24,29 @@ export function useServiceTestDriveIncident(serviceOrderId: string | null | unde
     queryFn: async () => {
       if (!serviceOrderId) return null;
 
+      // Single round-trip with PostgREST embed (SVC-Q5).
       const { data: incident, error } = await supabase
         .from('test_drive_incidents')
-        .select('id, test_drive_id, description, damage_zones, responsible_party, created_at')
+        .select(
+          'id, test_drive_id, description, damage_zones, responsible_party, created_at, ' +
+            'testDrive:test_drives!test_drive_id(id, customer_id, car_id, test_drive_date)'
+        )
         .eq('service_order_id', serviceOrderId)
         .maybeSingle();
 
       if (error) throw error;
       if (!incident) return null;
 
-      const { data: testDrive, error: tdError } = await supabase
-        .from('test_drives')
-        .select('id, customer_id, car_id, test_drive_date')
-        .eq('id', incident.test_drive_id)
-        .maybeSingle();
-
-      if (tdError) throw tdError;
-
-      return { incident, testDrive };
+      const { testDrive, ...incidentFields } = incident as unknown as {
+        id: string;
+        test_drive_id: string;
+        description: string;
+        damage_zones: string | null;
+        responsible_party: string | null;
+        created_at: string;
+        testDrive: ServiceTestDriveIncidentLink['testDrive'] | null;
+      };
+      return { incident: incidentFields, testDrive: testDrive ?? null };
     },
     enabled: !!serviceOrderId,
   });

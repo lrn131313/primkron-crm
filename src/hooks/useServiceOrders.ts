@@ -18,7 +18,6 @@ export interface ServiceOrder {
   id: string;
   dealership_id: string;
   order_number: string;
-  customer_id: string | null;
   car_id: string;
   mechanic_id: string | null;
   mechanic_text: string | null;
@@ -33,7 +32,6 @@ export interface ServiceOrder {
   parts_total: number;
   total_amount: number;
   client_request: string | null;
-  internal_notes: string | null;
   currency: 'RON' | 'EUR';
   exchange_rate: number | null;
   warranty_until: string | null;
@@ -67,14 +65,6 @@ export interface ServicePart {
 }
 
 export interface ServiceOrderWithRelations extends ServiceOrder {
-  customer: {
-    id: string;
-    first_name: string | null;
-    last_name: string | null;
-    company_name: string | null;
-    customer_type: string;
-    phone: string | null;
-  } | null;
   car: {
     id: string;
     make: string;
@@ -108,12 +98,16 @@ export interface ServiceOrderWithRelations extends ServiceOrder {
   service_parts: ServicePart[];
 }
 
-export type ServiceOrderStatus = 'scheduled' | 'in_service' | 'completed' | 'cancelled';
+export type ServiceOrderStatus =
+  | 'scheduled'
+  | 'in_service'
+  | 'awaiting_parts'
+  | 'completed'
+  | 'cancelled';
 export type ServicePriority = 'low' | 'normal' | 'high';
 export type ServiceItemType = 'labor' | 'diagnostic' | 'inspection' | 'other';
 
 export interface ServiceOrderInsert {
-  customer_id?: string | null;
   car_id: string;
   mechanic_id?: string | null;
   mechanic_text?: string | null;
@@ -123,7 +117,6 @@ export interface ServiceOrderInsert {
   estimated_completion?: string | null;
   km_at_reception?: number | null;
   client_request?: string | null;
-  internal_notes?: string | null;
   currency?: 'RON' | 'EUR';
   exchange_rate?: number | null;
   warranty_until?: string | null;
@@ -158,6 +151,7 @@ export interface ServicePartInsert {
 export const SERVICE_STATUSES = [
   { value: 'scheduled', label: 'Programat', color: 'blue', emoji: '📅' },
   { value: 'in_service', label: 'În Service', color: 'orange', emoji: '🔧' },
+  { value: 'awaiting_parts', label: 'Așteaptă piese', color: 'amber', emoji: '⏳' },
   { value: 'completed', label: 'Finalizat', color: 'green', emoji: '✅' },
   { value: 'cancelled', label: 'Anulat', color: 'red', emoji: '❌' },
 ] as const;
@@ -185,7 +179,6 @@ export interface ServiceFilters {
   priority?: string[];
   mechanicId?: string;
   carId?: string;
-  customerId?: string;
 }
 
 // ============================================================================
@@ -208,19 +201,19 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
     queryFn: async () => {
       if (!dealershipId) return [];
 
+      // Slim list-view select: drop the items/parts full bodies (only the
+      // descriptions are needed for client-side search) and the `creator`
+      // join (not rendered anywhere in the list). Detail page uses
+      // `useServiceOrderById` which fetches the full shape (SVC-PF3).
       let query = supabase
         .from('service_orders')
         .select(`
           *,
-          customer:customers(id, first_name, last_name, company_name, customer_type, phone),
           car:cars(id, make, model, year, vin, registration_number),
           mechanic:profiles!mechanic_id(id, full_name, avatar_url),
-          creator:profiles!created_by(id, full_name),
-          service_items(*),
-          service_parts(*)
+          service_items(description)
         `)
         .eq('dealership_id', dealershipId)
-        .is('deleted_at', null)
         .order('updated_at', { ascending: false, nullsFirst: false });
 
       if (filters.carId) {
@@ -239,10 +232,6 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
         query = query.eq('mechanic_id', filters.mechanicId);
       }
 
-      if (filters.customerId) {
-        query = query.eq('customer_id', filters.customerId);
-      }
-
       const { data, error } = await query;
       if (error) throw error;
 
@@ -258,16 +247,12 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
         const term = normalize(filters.search);
 
         result = result.filter((o) => {
-          const customerName = o.customer
-            ? `${o.customer.first_name || ''} ${o.customer.last_name || ''} ${o.customer.company_name || ''}`
-            : '';
           const carName = o.car ? `${o.car.make} ${o.car.model}` : '';
           const plate = o.car?.registration_number || '';
           const items = o.service_items?.map((i) => i.description).join(' ') || '';
 
           return (
             normalize(o.order_number).includes(term) ||
-            normalize(customerName).includes(term) ||
             normalize(carName).includes(term) ||
             normalize(plate).includes(term) ||
             normalize(items).includes(term) ||
@@ -311,14 +296,15 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
 // SERVER-PAGINATED HOOK (keyset pagination, server-side filters)
 // ============================================================================
 
+// Slim list-view select for the paginated hook (closes SVC-PF3). Drops the
+// creator join + the full service_parts body. We still pull
+// `service_items(description)` because the mobile card composes a short
+// "work summary" from the first two descriptions.
 const SERVICE_ORDER_SELECT = `
   *,
-  customer:customers(id, first_name, last_name, company_name, customer_type, phone),
   car:cars(id, make, model, year, vin, registration_number),
   mechanic:profiles!mechanic_id(id, full_name, avatar_url),
-  creator:profiles!created_by(id, full_name),
-  service_items(*),
-  service_parts(*)
+  service_items(description)
 `;
 
 export interface UseServiceOrdersPaginatedResult
@@ -351,12 +337,9 @@ export function useServiceOrdersPaginated(
     if (filters.carId) {
       result.push({ column: 'car_id', op: 'eq', value: filters.carId });
     }
-    if (filters.customerId) {
-      result.push({ column: 'customer_id', op: 'eq', value: filters.customerId });
-    }
 
     return result;
-  }, [filters.status, filters.priority, filters.mechanicId, filters.carId, filters.customerId]);
+  }, [filters.status, filters.priority, filters.mechanicId, filters.carId]);
 
   const paginated = useServerPaginatedQuery<ServiceOrderWithRelations>({
     table: 'service_orders',
@@ -368,7 +351,7 @@ export function useServiceOrdersPaginated(
     sortColumn: 'updated_at',
     sortDirection: 'desc',
     pageSize: 25,
-    softDelete: true,
+    softDelete: false,
     queryKeyPrefix: queryKeys.serviceOrders,
   });
 
@@ -387,7 +370,7 @@ export function useServiceOrderById(id: string | undefined) {
   const dealershipId = profile?.dealership_id;
 
   return useQuery({
-    queryKey: ['service_order', id],
+    queryKey: ['service_order', id, dealershipId],
     queryFn: async () => {
       if (!id || !dealershipId) return null;
 
@@ -395,7 +378,6 @@ export function useServiceOrderById(id: string | undefined) {
         .from('service_orders')
         .select(`
           *,
-          customer:customers(id, first_name, last_name, company_name, customer_type, phone),
           car:cars(id, make, model, year, vin, registration_number, horsepower, engine, transmission, fuel_type, stock_number, mileage, list_price, status, vehicle_condition, primary_image_url, warranty_date, warranty_km),
           mechanic:profiles!mechanic_id(id, full_name, avatar_url),
           creator:profiles!created_by(id, full_name),
@@ -404,7 +386,6 @@ export function useServiceOrderById(id: string | undefined) {
         `)
         .eq('id', id)
         .eq('dealership_id', dealershipId)
-        .is('deleted_at', null)
         .single();
 
       if (error) throw error;

@@ -19,7 +19,6 @@ export function serviceOrderToFormValues(order: ServiceOrderWithRelations): Serv
     estimated_completion: toLocalDatetime(order.estimated_completion) || null,
     km_at_reception: order.km_at_reception ?? null,
     mechanic_text: order.mechanic_text || null,
-    internal_notes: order.internal_notes || null,
     currency: order.currency || 'RON',
     exchange_rate: order.exchange_rate ?? null,
     items:

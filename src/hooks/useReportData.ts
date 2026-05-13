@@ -1452,7 +1452,6 @@ interface ServiceOrderRow {
   completed_at: string | null;
   created_at: string | null;
   client_request: string | null;
-  internal_notes: string | null;
 }
 
 const useServiceOrders = () => {
