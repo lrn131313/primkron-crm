@@ -18,7 +18,6 @@ export interface ServiceOrder {
   id: string;
   dealership_id: string;
   order_number: string;
-  customer_id: string | null;
   car_id: string;
   mechanic_id: string | null;
   mechanic_text: string | null;
@@ -67,14 +66,6 @@ export interface ServicePart {
 }
 
 export interface ServiceOrderWithRelations extends ServiceOrder {
-  customer: {
-    id: string;
-    first_name: string | null;
-    last_name: string | null;
-    company_name: string | null;
-    customer_type: string;
-    phone: string | null;
-  } | null;
   car: {
     id: string;
     make: string;
@@ -113,7 +104,6 @@ export type ServicePriority = 'low' | 'normal' | 'high';
 export type ServiceItemType = 'labor' | 'diagnostic' | 'inspection' | 'other';
 
 export interface ServiceOrderInsert {
-  customer_id?: string | null;
   car_id: string;
   mechanic_id?: string | null;
   mechanic_text?: string | null;
@@ -185,7 +175,6 @@ export interface ServiceFilters {
   priority?: string[];
   mechanicId?: string;
   carId?: string;
-  customerId?: string;
 }
 
 // ============================================================================
@@ -212,7 +201,6 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
         .from('service_orders')
         .select(`
           *,
-          customer:customers(id, first_name, last_name, company_name, customer_type, phone),
           car:cars(id, make, model, year, vin, registration_number),
           mechanic:profiles!mechanic_id(id, full_name, avatar_url),
           creator:profiles!created_by(id, full_name),
@@ -239,10 +227,6 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
         query = query.eq('mechanic_id', filters.mechanicId);
       }
 
-      if (filters.customerId) {
-        query = query.eq('customer_id', filters.customerId);
-      }
-
       const { data, error } = await query;
       if (error) throw error;
 
@@ -258,16 +242,12 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
         const term = normalize(filters.search);
 
         result = result.filter((o) => {
-          const customerName = o.customer
-            ? `${o.customer.first_name || ''} ${o.customer.last_name || ''} ${o.customer.company_name || ''}`
-            : '';
           const carName = o.car ? `${o.car.make} ${o.car.model}` : '';
           const plate = o.car?.registration_number || '';
           const items = o.service_items?.map((i) => i.description).join(' ') || '';
 
           return (
             normalize(o.order_number).includes(term) ||
-            normalize(customerName).includes(term) ||
             normalize(carName).includes(term) ||
             normalize(plate).includes(term) ||
             normalize(items).includes(term) ||
@@ -313,7 +293,6 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
 
 const SERVICE_ORDER_SELECT = `
   *,
-  customer:customers(id, first_name, last_name, company_name, customer_type, phone),
   car:cars(id, make, model, year, vin, registration_number),
   mechanic:profiles!mechanic_id(id, full_name, avatar_url),
   creator:profiles!created_by(id, full_name),
@@ -351,12 +330,9 @@ export function useServiceOrdersPaginated(
     if (filters.carId) {
       result.push({ column: 'car_id', op: 'eq', value: filters.carId });
     }
-    if (filters.customerId) {
-      result.push({ column: 'customer_id', op: 'eq', value: filters.customerId });
-    }
 
     return result;
-  }, [filters.status, filters.priority, filters.mechanicId, filters.carId, filters.customerId]);
+  }, [filters.status, filters.priority, filters.mechanicId, filters.carId]);
 
   const paginated = useServerPaginatedQuery<ServiceOrderWithRelations>({
     table: 'service_orders',
@@ -387,7 +363,7 @@ export function useServiceOrderById(id: string | undefined) {
   const dealershipId = profile?.dealership_id;
 
   return useQuery({
-    queryKey: ['service_order', id],
+    queryKey: ['service_order', id, dealershipId],
     queryFn: async () => {
       if (!id || !dealershipId) return null;
 
@@ -395,7 +371,6 @@ export function useServiceOrderById(id: string | undefined) {
         .from('service_orders')
         .select(`
           *,
-          customer:customers(id, first_name, last_name, company_name, customer_type, phone),
           car:cars(id, make, model, year, vin, registration_number, horsepower, engine, transmission, fuel_type, stock_number, mileage, list_price, status, vehicle_condition, primary_image_url, warranty_date, warranty_km),
           mechanic:profiles!mechanic_id(id, full_name, avatar_url),
           creator:profiles!created_by(id, full_name),

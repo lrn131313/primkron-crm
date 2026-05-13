@@ -20,7 +20,6 @@ import { cn } from '@/lib/utils';
 
 interface ServiceDocumenteDetailTabProps {
   serviceOrderId: string;
-  customerId?: string | null;
 }
 
 const MAX_FILE_SIZE = 25 * 1024 * 1024;
@@ -251,7 +250,6 @@ function UploadZone({
 
 export function ServiceDocumenteDetailTab({
   serviceOrderId,
-  customerId,
 }: ServiceDocumenteDetailTabProps) {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -304,13 +302,7 @@ export function ServiceDocumenteDetailTab({
           <Button
             size="sm"
             className="h-8 text-sm"
-            onClick={() =>
-              navigate(
-                customerId
-                  ? `/documente/nou?customerId=${customerId}`
-                  : '/documente/nou'
-              )
-            }
+            onClick={() => navigate('/documente/nou')}
           >
             <Plus className="h-3.5 w-3.5 mr-1" />
             Document

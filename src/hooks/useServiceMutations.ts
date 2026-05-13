@@ -66,11 +66,7 @@ export function useServiceMutations() {
     ? [...queryKeys.serviceOrders, 'paginated', dealershipId]
     : null;
 
-  async function invalidateRelated(
-    customerId?: string | null,
-    carId?: string | null,
-    orderId?: string | null
-  ) {
+  async function invalidateRelated(carId?: string | null, orderId?: string | null) {
     // Broad `['service_orders']` prefix is intentional: catches the flat
     // list, the paginated infinite cache, the KPI-counts query
     // (`[...serviceOrders, 'kpi-counts', dealershipId]`), and any other
@@ -83,11 +79,6 @@ export function useServiceMutations() {
     if (orderId) {
       invalidations.push(
         queryClient.invalidateQueries({ queryKey: ['service-activity-log', orderId] })
-      );
-    }
-    if (customerId) {
-      invalidations.push(
-        queryClient.invalidateQueries({ queryKey: ['customer-activity-log', customerId] })
       );
     }
     if (carId) {
@@ -204,7 +195,7 @@ export function useServiceMutations() {
 
       // Optimistically splice the new row into every flat + paginated cache
       // so list views see it without waiting for the invalidate refetch.
-      // The row has no joined relations yet (customer, car, items, parts);
+      // The row has no joined relations yet (car, mechanic, items, parts);
       // the subsequent invalidateQueries triggers a proper refetch that
       // hydrates them.
       if (flatKey) {
@@ -242,7 +233,6 @@ export function useServiceMutations() {
           actionType: 'service_created',
           entityType: 'service_orders',
           entityId: order.id,
-          customerId: order.customer_id || undefined,
           carId: order.car_id || undefined,
           description: `Comandă service creată: ${order.order_number}`,
         });
@@ -261,7 +251,7 @@ export function useServiceMutations() {
           }
         }
       }
-      await invalidateRelated(order.customer_id, order.car_id, order.id);
+      await invalidateRelated(order.car_id, order.id);
     },
     onError: (error) => {
       toast.error(error.message || 'Nu s-a putut crea comanda.');
@@ -311,12 +301,11 @@ export function useServiceMutations() {
           actionType: 'service_updated',
           entityType: 'service_orders',
           entityId: variables.id,
-          customerId: result.order.customer_id || undefined,
           carId: result.order.car_id || undefined,
           description: `Comandă service actualizată: ${result.order.order_number}`,
         });
       }
-      await invalidateRelated(result.order?.customer_id, result.order?.car_id, variables.id);
+      await invalidateRelated(result.order?.car_id, variables.id);
     },
     onError: (error, _vars, context) => {
       const ctx = context as UpdateContext | undefined;
@@ -340,7 +329,7 @@ export function useServiceMutations() {
         .update(updates)
         .eq('id', id)
         .eq('dealership_id', dealershipId)
-        .select('customer_id, car_id')
+        .select('car_id')
         .maybeSingle();
       if (error) throw error;
       return { id, status, order: data };
@@ -367,12 +356,11 @@ export function useServiceMutations() {
           actionType: 'service_status_changed',
           entityType: 'service_orders',
           entityId: result.id,
-          customerId: result.order?.customer_id || undefined,
           carId: result.order?.car_id || undefined,
           description: `Serviciu actualizat: ${statusLabel}`,
         });
       }
-      await invalidateRelated(result.order?.customer_id, result.order?.car_id, result.id);
+      await invalidateRelated(result.order?.car_id, result.id);
     },
     onError: (error, _vars, context) => {
       const ctx = context as UpdateContext | undefined;
@@ -388,21 +376,25 @@ export function useServiceMutations() {
 
       const { data: orderData } = await supabase
         .from('service_orders')
-        .select('order_number, customer_id, car_id')
+        .select('order_number, car_id')
         .eq('id', id)
+        .eq('dealership_id', dealershipId)
         .maybeSingle();
 
-      const { error } = await supabase
+      const { data: updated, error } = await supabase
         .from('service_orders')
         .update({ deleted_at: new Date().toISOString() })
         .eq('id', id)
-        .eq('dealership_id', dealershipId);
+        .eq('dealership_id', dealershipId)
+        .is('deleted_at', null)
+        .select('id')
+        .maybeSingle();
       if (error) throw error;
+      if (!updated) throw new Error('Comanda nu a fost găsită');
 
       return {
         id,
         orderNumber: orderData?.order_number,
-        customerId: orderData?.customer_id,
         carId: orderData?.car_id,
       };
     },
@@ -441,12 +433,11 @@ export function useServiceMutations() {
           actionType: 'service_deleted',
           entityType: 'service_orders',
           entityId: result.id,
-          customerId: result.customerId || undefined,
           carId: result.carId || undefined,
           description: `Comandă service ștearsă: ${result.orderNumber || ''}`,
         });
       }
-      await invalidateRelated(result.customerId, result.carId, result.id);
+      await invalidateRelated(result.carId, result.id);
     },
     onError: (error, _vars, context) => {
       const ctx = context as DeleteContext | undefined;

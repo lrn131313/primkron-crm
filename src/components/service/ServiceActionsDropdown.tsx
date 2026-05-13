@@ -1,4 +1,4 @@
-import { Car, Eye, MoreVertical, Pencil, Plus, RefreshCw, Trash2, User } from 'lucide-react';
+import { Car, Eye, MoreVertical, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import {
@@ -15,7 +15,7 @@ import {
 import { SERVICE_STATUSES } from '@/hooks/useServiceOrders';
 
 interface ServiceActionsDropdownProps {
-  serviceOrder: { id: string; car_id: string; customer_id: string | null };
+  serviceOrder: { id: string; car_id: string };
   onView: () => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -52,23 +52,11 @@ export function ServiceActionsDropdown({
           <DropdownMenuItem
             onClick={(e) => {
               e.stopPropagation();
-              navigate(`/masini?carId=${serviceOrder.car_id}`);
+              navigate(`/masini/${serviceOrder.car_id}`);
             }}
           >
             <Car className="h-4 w-4 mr-2" />
             Vezi mașină
-          </DropdownMenuItem>
-        )}
-
-        {serviceOrder.customer_id && (
-          <DropdownMenuItem
-            onClick={(e) => {
-              e.stopPropagation();
-              navigate(`/clienti/${serviceOrder.customer_id}`);
-            }}
-          >
-            <User className="h-4 w-4 mr-2" />
-            Vezi client
           </DropdownMenuItem>
         )}
 

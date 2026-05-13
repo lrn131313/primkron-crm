@@ -122,8 +122,10 @@ export default function ServiceDetailPage() {
   };
 
   /* ─── Derived stats (memoized) ─── */
-  const { itemCount, partCount, computedTotal, isOverdue, customerName, carLabel } =
-    useServiceDetailsStats({ order, notesCount: serviceNotes.length });
+  const { itemCount, partCount, computedTotal, isOverdue, carLabel } = useServiceDetailsStats({
+    order,
+    notesCount: serviceNotes.length,
+  });
 
   /* ─── Header orchestration (sidebar, status, actions, identity, alerts) ─── */
   const { sidebarSections, statusOptions, secondaryActions, headerIdentity, headerAlerts } =
@@ -139,9 +141,7 @@ export default function ServiceDetailPage() {
       onAddPartClick: () => order && navigate(`/service/${order.id}/editare?tab=piese`),
       onAddToPipelineClick: () => {
         if (!order) return;
-        navigate(
-          `/pipeline/oportunitati/nou?car_id=${order.car_id}${order.customer_id ? `&customer_id=${order.customer_id}` : ''}`
-        );
+        navigate(`/pipeline/oportunitati/nou?car_id=${order.car_id}`);
       },
       onDeleteClick: () => setDeleteOpen(true),
     });
@@ -223,7 +223,6 @@ export default function ServiceDetailPage() {
               itemCount={itemCount}
               partCount={partCount}
               computedTotal={computedTotal}
-              customerName={customerName}
               carLabel={carLabel}
             />
           ),
@@ -253,9 +252,7 @@ export default function ServiceDetailPage() {
         },
         {
           id: 'documente',
-          content: (
-            <ServiceDocumenteDetailTab serviceOrderId={order.id} customerId={order.customer_id} />
-          ),
+          content: <ServiceDocumenteDetailTab serviceOrderId={order.id} />,
         },
         {
           id: 'fotografii',

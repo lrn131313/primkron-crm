@@ -1,10 +1,9 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { AlertCircle, ExternalLink, FileText, User as UserIcon } from 'lucide-react';
+import { AlertCircle, ExternalLink, FileText } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { type FieldDef, FieldGrid } from '@/components/customers/FieldGrid';
 import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
 import { SERVICE_PRIORITIES, type ServiceOrderWithRelations } from '@/hooks/useServiceOrders';
 import { useServiceTestDriveIncident } from '@/hooks/useServiceTestDriveIncident';
 
@@ -134,27 +133,11 @@ function getFinancialFields(
   ];
 }
 
-function getClientFields(
-  order: ServiceOrderWithRelations,
-  customerName: string | null
-): FieldDef[] {
-  if (!order.customer) return [];
-  return [
-    { label: 'Nume', value: customerName },
-    {
-      label: 'Tip',
-      value: order.customer.customer_type === 'business' ? 'Persoană juridică' : 'Persoană fizică',
-    },
-    { label: 'Telefon', value: order.customer.phone, copyable: true, linkType: 'phone' },
-  ];
-}
-
 interface ServiceInfoDetailTabProps {
   order: ServiceOrderWithRelations;
   itemCount: number;
   partCount: number;
   computedTotal: number;
-  customerName: string | null;
   carLabel: string | null;
 }
 
@@ -163,7 +146,6 @@ export function ServiceInfoDetailTab({
   itemCount,
   partCount,
   computedTotal,
-  customerName,
   carLabel: _carLabel,
 }: ServiceInfoDetailTabProps) {
   const navigate = useNavigate();
@@ -232,40 +214,6 @@ export function ServiceInfoDetailTab({
           storageKey={`crm:section_service_financial:${order.id}`}
           fields={getFinancialFields(order, itemCount, partCount, computedTotal)}
         />
-
-        {order.customer && incidentLink && (
-          <FieldGrid
-            title="Client"
-            collapsible
-            bare
-            defaultExpanded
-            storageKey={`crm:section_service_client:${order.id}`}
-            fields={getClientFields(order, customerName)}
-          />
-        )}
-
-        {/* Link to client detail — shown only when order has a customer_id (non-incident orders too) */}
-        {order.customer && !incidentLink && (
-          <>
-            <Separator className="my-3" />
-            <div className="flex items-center justify-between px-3.5">
-              <div className="flex items-center gap-2 text-sm">
-                <UserIcon className="h-4 w-4 text-muted-foreground" />
-                <span className="text-muted-foreground">Client:</span>
-                <span className="font-medium">{customerName}</span>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-8 text-xs"
-                onClick={() => order.customer_id && navigate(`/clienti/${order.customer_id}`)}
-              >
-                Vezi client
-                <ExternalLink className="h-3 w-3 ml-1" />
-              </Button>
-            </div>
-          </>
-        )}
       </div>
 
       {/* Dates line at the very bottom */}

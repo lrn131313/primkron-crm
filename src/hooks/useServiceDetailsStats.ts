@@ -28,12 +28,6 @@ export function useServiceDetailsStats({ order, notesCount }: UseServiceDetailsS
       return est < today;
     })();
 
-    const customerName = order?.customer
-      ? order.customer.customer_type === 'business'
-        ? order.customer.company_name
-        : `${order.customer.first_name || ''} ${order.customer.last_name || ''}`.trim()
-      : null;
-
     const carLabel = order?.car
       ? `${order.car.make} ${order.car.model}${order.car.year ? ` (${order.car.year})` : ''}`
       : null;
@@ -43,7 +37,6 @@ export function useServiceDetailsStats({ order, notesCount }: UseServiceDetailsS
       partCount,
       computedTotal,
       isOverdue,
-      customerName,
       carLabel,
       notesCount,
     };

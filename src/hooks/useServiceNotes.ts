@@ -97,14 +97,14 @@ export function useServiceNotes(serviceOrderId: string | null) {
           newNote.content.length > 40 ? `${newNote.content.slice(0, 40)}...` : newNote.content;
         const { data: order } = await supabase
           .from('service_orders')
-          .select('customer_id, car_id')
+          .select('car_id')
           .eq('id', serviceOrderId)
+          .eq('dealership_id', profile.dealership_id)
           .maybeSingle();
         await logActivity({
           actionType: 'note_created',
           entityType: 'service_orders',
           entityId: serviceOrderId,
-          customerId: order?.customer_id || undefined,
           carId: order?.car_id || undefined,
           description: `Notă adăugată: ${preview}`,
         });
@@ -148,14 +148,14 @@ export function useServiceNotes(serviceOrderId: string | null) {
       if (profile && serviceOrderId) {
         const { data: order } = await supabase
           .from('service_orders')
-          .select('customer_id, car_id')
+          .select('car_id')
           .eq('id', serviceOrderId)
+          .eq('dealership_id', profile.dealership_id)
           .maybeSingle();
         await logActivity({
           actionType: 'note_updated',
           entityType: 'service_orders',
           entityId: serviceOrderId,
-          customerId: order?.customer_id || undefined,
           carId: order?.car_id || undefined,
           description: 'Notă editată',
         });
@@ -197,14 +197,14 @@ export function useServiceNotes(serviceOrderId: string | null) {
       if (profile && serviceOrderId) {
         const { data: order } = await supabase
           .from('service_orders')
-          .select('customer_id, car_id')
+          .select('car_id')
           .eq('id', serviceOrderId)
+          .eq('dealership_id', profile.dealership_id)
           .maybeSingle();
         await logActivity({
           actionType: 'note_deleted',
           entityType: 'service_orders',
           entityId: serviceOrderId,
-          customerId: order?.customer_id || undefined,
           carId: order?.car_id || undefined,
           description: 'Notă ștearsă',
         });
