@@ -16,6 +16,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { DeleteInvoiceDialog } from '@/components/invoices/DeleteInvoiceDialog';
 import { InvoiceActionsDropdown } from '@/components/invoices/InvoiceActionsDropdown';
+import { InvoiceFromSaleDialog } from '@/components/invoices/InvoiceFromSaleDialog';
 import { InvoicesFilters } from '@/components/invoices/InvoicesFilters';
 import { InvoicesKpiCards } from '@/components/invoices/InvoicesKpiCards';
 import {
@@ -273,6 +274,7 @@ export default function InvoicesPage() {
   const [stornoInvoice, setStornoInvoice] = useState<(Invoice & { has_storno: boolean }) | null>(
     null
   );
+  const [salePickerOpen, setSalePickerOpen] = useState(false);
 
   // Pagination parity with Customer module (CustomersList.tsx): client-side
   // window paging on top of server keyset loads, plus an IntersectionObserver
@@ -341,7 +343,7 @@ export default function InvoicesPage() {
             Gestionează facturile și integrarea e-Factura ANAF.
           </p>
         </div>
-        <Button onClick={() => navigate('/facturi/nou')} className="gap-2" disabled={!isConnected}>
+        <Button onClick={() => setSalePickerOpen(true)} className="gap-2" disabled={!isConnected}>
           <Plus className="h-4 w-4" />
           Factură nouă
         </Button>
@@ -401,7 +403,7 @@ export default function InvoicesPage() {
                     variant="outline"
                     className="mt-4 gap-2"
                     onClick={() =>
-                      hasActiveEmiseFilters ? setEmiseFilters({}) : navigate('/facturi/nou')
+                      hasActiveEmiseFilters ? setEmiseFilters({}) : setSalePickerOpen(true)
                     }
                   >
                     {hasActiveEmiseFilters ? (
@@ -570,6 +572,8 @@ export default function InvoicesPage() {
           )}
         </TabsContent>
       </Tabs>
+
+      <InvoiceFromSaleDialog open={salePickerOpen} onOpenChange={setSalePickerOpen} />
 
       <DeleteInvoiceDialog
         invoiceId={deleteTarget?.id ?? null}

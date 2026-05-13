@@ -259,10 +259,10 @@ const App = () => (
                           }
                         />
                         <Route path="/facturi" element={<InvoicesPage />} />
-                        <Route
-                          path="/facturi/nou"
-                          element={<Navigate to="/documente/nou" replace />}
-                        />
+                        {/* /facturi/nou removed — invoice creation now happens via the
+                            sale-picker modal on the /facturi index. Stale deep-links
+                            bounce back to the index, where the user can pick a sale. */}
+                        <Route path="/facturi/nou" element={<Navigate to="/facturi" replace />} />
                         <Route
                           path="/facturi/:id"
                           element={
