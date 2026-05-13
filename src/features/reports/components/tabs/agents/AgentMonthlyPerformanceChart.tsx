@@ -1,6 +1,7 @@
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
+import { pickColor, REPORT_SEMANTIC } from '@/features/reports/chartPalette';
 import type { MonthlyPerformancePoint } from './types';
 
 interface AgentMonthlyPerformanceChartProps {
@@ -19,8 +20,8 @@ export const AgentMonthlyPerformanceChart = ({ data }: AgentMonthlyPerformanceCh
       <CardContent>
         <ChartContainer
           config={{
-            deals: { label: 'Deals câștigate', color: '#22c55e' },
-            testDrives: { label: 'Test drives', color: '#3b82f6' },
+            deals: { label: 'Deals câștigate', color: REPORT_SEMANTIC.won },
+            testDrives: { label: 'Test drives', color: pickColor(0) },
           }}
           className="h-[250px] w-full"
         >
@@ -29,8 +30,8 @@ export const AgentMonthlyPerformanceChart = ({ data }: AgentMonthlyPerformanceCh
             <XAxis dataKey="month" tick={{ fontSize: 12 }} />
             <YAxis allowDecimals={false} />
             <ChartTooltip content={<ChartTooltipContent />} />
-            <Bar dataKey="deals" fill="#22c55e" radius={[4, 4, 0, 0]} />
-            <Bar dataKey="testDrives" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="deals" fill={REPORT_SEMANTIC.won} radius={[4, 4, 0, 0]} />
+            <Bar dataKey="testDrives" fill={pickColor(0)} radius={[4, 4, 0, 0]} />
           </BarChart>
         </ChartContainer>
       </CardContent>
