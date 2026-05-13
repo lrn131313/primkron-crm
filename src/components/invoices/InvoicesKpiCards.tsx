@@ -47,7 +47,7 @@ export function InvoicesKpiCards() {
   ];
 
   return (
-    <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-3 grid-cols-2 md:grid-cols-3 lg:grid-cols-4 [&>*:last-child]:col-span-2 md:[&>*:last-child]:col-span-1">
       {cards.map((card) => (
         <Card key={card.label}>
           <CardContent className="pt-4 pb-4 px-4">
@@ -55,15 +55,13 @@ export function InvoicesKpiCards() {
               <div className={`rounded-md p-2 ${card.bg}`}>
                 <card.icon className={`h-5 w-5 ${card.color}`} />
               </div>
-              <div className="min-w-0">
+              <div>
                 {isLoading || card.value === null ? (
                   <Skeleton className="h-5 w-20" />
                 ) : (
-                  <p className="text-base font-bold leading-tight tabular-nums truncate">
-                    {card.value}
-                  </p>
+                  <p className="text-base font-bold leading-tight tabular-nums">{card.value}</p>
                 )}
-                <p className="text-xs text-muted-foreground leading-tight mt-0.5">{card.label}</p>
+                <p className="text-xs text-muted-foreground leading-tight">{card.label}</p>
               </div>
             </div>
           </CardContent>

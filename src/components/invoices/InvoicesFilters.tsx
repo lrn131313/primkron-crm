@@ -1,4 +1,4 @@
-import { ChevronsUpDown, Search, SlidersHorizontal, X } from 'lucide-react';
+import { CalendarDays, ChevronsUpDown, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -254,24 +254,78 @@ export function InvoicesFilters({ filters, onFiltersChange }: InvoicesFiltersPro
       </Popover>
     );
 
+    const hasDateFilter = !!filters.dateFrom || !!filters.dateTo;
+    const dateLabel = (() => {
+      if (filters.dateFrom && filters.dateTo) return `${filters.dateFrom} – ${filters.dateTo}`;
+      if (filters.dateFrom) return `de la ${filters.dateFrom}`;
+      if (filters.dateTo) return `până la ${filters.dateTo}`;
+      return '';
+    })();
+    const clearDateRange = () =>
+      onFiltersChange({ ...filters, dateFrom: undefined, dateTo: undefined });
+
+    // Popover Perioadă — clones ContractsFilters pattern (D-U4 parity). Inline
+    // native date inputs were too raw; this trigger + popover matches Documente.
     const dateRangeEl = (
-      <div className={cn('flex items-center gap-1.5', isMobile ? '' : 'sm:w-[230px]')}>
-        <Input
-          type="date"
-          value={filters.dateFrom || ''}
-          onChange={(e) => onFiltersChange({ ...filters, dateFrom: e.target.value || undefined })}
-          className={cn('h-8 text-sm', (filters.dateFrom || filters.dateTo) && 'border-primary/50')}
-          aria-label="Data emiterii — de la"
-        />
-        <span className="text-xs text-muted-foreground">–</span>
-        <Input
-          type="date"
-          value={filters.dateTo || ''}
-          onChange={(e) => onFiltersChange({ ...filters, dateTo: e.target.value || undefined })}
-          className={cn('h-8 text-sm', (filters.dateFrom || filters.dateTo) && 'border-primary/50')}
-          aria-label="Data emiterii — până la"
-        />
-      </div>
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button
+            variant={hasDateFilter ? 'secondary' : 'outline'}
+            size="sm"
+            className={cn(
+              'h-8 gap-1.5 text-sm',
+              isMobile ? 'w-full justify-start font-normal' : ''
+            )}
+          >
+            <CalendarDays className="h-3.5 w-3.5" />
+            {dateLabel || 'Perioadă'}
+            {hasDateFilter && (
+              <button
+                type="button"
+                className="ml-1 cursor-pointer"
+                aria-label="Șterge perioada"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  clearDateRange();
+                }}
+              >
+                <X className="h-3 w-3" />
+              </button>
+            )}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-auto p-3" align="start">
+          <div className="space-y-2">
+            <div className="space-y-1">
+              <label className="text-sm font-medium text-muted-foreground">De la</label>
+              <Input
+                type="date"
+                value={filters.dateFrom || ''}
+                onChange={(e) =>
+                  onFiltersChange({ ...filters, dateFrom: e.target.value || undefined })
+                }
+                className="w-[160px] h-8 text-sm"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-sm font-medium text-muted-foreground">Până la</label>
+              <Input
+                type="date"
+                value={filters.dateTo || ''}
+                onChange={(e) =>
+                  onFiltersChange({ ...filters, dateTo: e.target.value || undefined })
+                }
+                className="w-[160px] h-8 text-sm"
+              />
+            </div>
+            {hasDateFilter && (
+              <Button variant="ghost" size="sm" className="w-full text-sm" onClick={clearDateRange}>
+                <X className="h-3 w-3 mr-1" /> Șterge perioadă
+              </Button>
+            )}
+          </div>
+        </PopoverContent>
+      </Popover>
     );
 
     const amountRangeEl = (
