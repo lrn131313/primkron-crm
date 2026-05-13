@@ -1,4 +1,4 @@
-import { Banknote, HandCoins, TrendingUp } from 'lucide-react';
+import { Banknote, HandCoins, Percent, TrendingUp } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -10,6 +10,8 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { DataBar } from '@/features/reports/components/_shared/DataBar';
+import { EmptyState } from '@/features/reports/components/_shared/EmptyState';
+import { KpiStrip } from '@/features/reports/components/_shared/KpiStrip';
 import { getStatusLabel } from '@/hooks/useSales';
 import { formatRON, getMethodLabel, getStatusColor, METHOD_BAR_COLORS } from './utils';
 
@@ -52,32 +54,31 @@ export const FinancialMetricsSection = ({
         Metrici Financiare
       </h2>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-4">
-        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
-          <p className="text-xs text-muted-foreground">Total încasat</p>
-          <p className="text-lg font-bold text-green-600 dark:text-green-400">
-            {formatRON(totalPaid)}
-          </p>
-        </div>
-        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
-          <p className="text-xs text-muted-foreground">Total de încasat</p>
-          <p className="text-lg font-bold text-amber-600 dark:text-amber-400">
-            {formatRON(totalRemaining)}
-          </p>
-        </div>
-        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm col-span-2 md:col-span-1">
-          <p className="text-xs text-muted-foreground">Rata de colectare</p>
-          <div className="flex items-center gap-2">
-            <p className="text-lg font-bold">{collectionRate}%</p>
-            <div className="flex-1 h-3 rounded-md bg-muted overflow-hidden">
-              <div
-                className="h-full rounded-md bg-green-500 transition-all"
-                style={{ width: `${collectionRate}%` }}
-              />
-            </div>
-          </div>
-        </div>
-      </div>
+      <KpiStrip
+        cards={[
+          {
+            icon: Banknote,
+            iconColor: 'text-emerald-600',
+            iconBg: 'bg-emerald-100 dark:bg-emerald-950',
+            value: formatRON(totalPaid),
+            label: 'Total încasat',
+          },
+          {
+            icon: HandCoins,
+            iconColor: 'text-amber-600',
+            iconBg: 'bg-amber-100 dark:bg-amber-950',
+            value: formatRON(totalRemaining),
+            label: 'Total de încasat',
+          },
+          {
+            icon: Percent,
+            iconColor: 'text-blue-600',
+            iconBg: 'bg-blue-100 dark:bg-blue-950',
+            value: `${collectionRate}%`,
+            label: 'Rată de colectare',
+          },
+        ]}
+      />
 
       <Card className="mb-4">
         <CardHeader className="pb-3">
@@ -101,7 +102,7 @@ export const FinancialMetricsSection = ({
               ))}
             </div>
           ) : (
-            <p className="text-muted-foreground text-center py-8">Nu există plăți înregistrate.</p>
+            <EmptyState title="Nu există plăți înregistrate." />
           )}
         </CardContent>
       </Card>
@@ -149,9 +150,7 @@ export const FinancialMetricsSection = ({
               </Table>
             </div>
           ) : (
-            <p className="text-muted-foreground text-center py-8">
-              Nu există vânzări în această perioadă.
-            </p>
+            <EmptyState title="Nu există vânzări în această perioadă." />
           )}
         </CardContent>
       </Card>

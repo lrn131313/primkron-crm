@@ -1,4 +1,13 @@
-import { ArrowRight, Clock, Download, Target, TrendingUp } from 'lucide-react';
+import {
+  ArrowRight,
+  Clock,
+  Download,
+  Euro,
+  Percent,
+  Target,
+  TrendingUp,
+  Users,
+} from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { Bar, BarChart, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from 'recharts';
 import { Badge } from '@/components/ui/badge';
@@ -15,6 +24,9 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
+import { pickColor, REPORT_SEMANTIC } from '@/features/reports/chartPalette';
+import { EmptyState } from '@/features/reports/components/_shared/EmptyState';
+import { KpiStrip } from '@/features/reports/components/_shared/KpiStrip';
 import { type ReportFilters, usePipelineForecast } from '@/hooks/useReportData';
 import { currencyVal, fmtNum } from '@/lib/csvExport';
 import { exportToPDF } from '@/lib/pdfExport';
@@ -96,14 +108,14 @@ export const PipelineForecastTab = ({ filters, exportSlotRef }: PipelineForecast
   const hasData = totalActiveDeals > 0 || dealsWonLast90 > 0 || dealsLostLast90 > 0;
 
   const velocityConfig = {
-    won: { label: 'Câștigate', color: '#22c55e' },
-    lost: { label: 'Pierdute', color: '#ef4444' },
-    revenue: { label: 'Venit', color: '#3b82f6' },
+    won: { label: 'Câștigate', color: REPORT_SEMANTIC.won },
+    lost: { label: 'Pierdute', color: REPORT_SEMANTIC.lost },
+    revenue: { label: 'Venit', color: pickColor(0) },
   };
 
   const stageChartConfig = {
-    totalValue: { label: 'Valoare Totală', color: '#94a3b8' },
-    weightedValue: { label: 'Valoare Ponderată', color: '#3b82f6' },
+    totalValue: { label: 'Valoare Totală', color: REPORT_SEMANTIC.neutral },
+    weightedValue: { label: 'Valoare Ponderată', color: pickColor(0) },
   };
 
   // Currency-converted datasets for charts
@@ -132,56 +144,46 @@ export const PipelineForecastTab = ({ filters, exportSlotRef }: PipelineForecast
         <div className="flex justify-end gap-2">{exportButtons}</div>
       )}
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
-          <p className="text-xs text-muted-foreground">Valoare Pipeline</p>
-          <p className="text-lg font-bold">{fmt(totalPipelineValue)}</p>
-          <p className="text-xs text-muted-foreground">{totalActiveDeals} deal-uri active</p>
-        </div>
-        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
-          <p className="text-xs text-muted-foreground">Valoare Ponderată</p>
-          <p className="text-lg font-bold text-blue-600 dark:text-blue-400">
-            {fmt(totalWeightedValue)}
-          </p>
-          <p className="text-xs text-muted-foreground">Ponderat cu probabilitate</p>
-        </div>
-        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
-          <p className="text-xs text-muted-foreground">Rată Câștig (12 luni)</p>
-          <p
-            className={`text-lg font-bold ${winRate >= 30 ? 'text-green-600 dark:text-green-400' : winRate >= 15 ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400'}`}
-          >
-            {winRate}%
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Ultimele 90 zile: {dealsWonLast90} câștigate / {dealsLostLast90} pierdute
-          </p>
-        </div>
-        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
-          <p className="text-xs text-muted-foreground">Ciclu Mediu Vânzare</p>
-          <p className="text-lg font-bold">{avgCycleTimeDays} zile</p>
-          <p className="text-xs text-muted-foreground">De la creare la câștig</p>
-        </div>
-        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
-          <p className="text-xs text-muted-foreground">Deal Mediu (câștigat)</p>
-          <p className="text-lg font-bold">{fmt(avgDealSize)}</p>
-        </div>
-      </div>
+      {/* KPI Strip */}
+      <KpiStrip
+        cards={[
+          {
+            icon: Users,
+            iconColor: 'text-blue-600',
+            iconBg: 'bg-blue-100 dark:bg-blue-950',
+            value: totalActiveDeals,
+            label: 'Deal-uri active',
+          },
+          {
+            icon: Euro,
+            iconColor: 'text-emerald-600',
+            iconBg: 'bg-emerald-100 dark:bg-emerald-950',
+            value: fmt(totalWeightedValue),
+            label: 'Valoare așteptată',
+          },
+          {
+            icon: Percent,
+            iconColor: 'text-amber-600',
+            iconBg: 'bg-amber-100 dark:bg-amber-950',
+            value: `${winRate}%`,
+            label: 'Rată câștig',
+          },
+          {
+            icon: Clock,
+            iconColor: 'text-violet-600',
+            iconBg: 'bg-violet-100 dark:bg-violet-950',
+            value: `${avgCycleTimeDays} zile`,
+            label: 'Ciclu mediu',
+          },
+        ]}
+      />
 
       {!hasData ? (
-        <Card>
-          <CardContent className="py-16">
-            <div className="text-center">
-              <div className="mx-auto w-fit rounded-full bg-muted p-4">
-                <TrendingUp className="h-12 w-12 text-muted-foreground" />
-              </div>
-              <p className="mt-4 text-lg font-semibold">Nu există deal-uri în pipeline</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Adaugă deal-uri în pipeline pentru a vedea previziunile.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
+        <EmptyState
+          icon={TrendingUp}
+          title="Nu există deal-uri în pipeline"
+          description="Adaugă deal-uri în pipeline pentru a vedea previziunile."
+        />
       ) : (
         <>
           {/* Pipeline per Stage Chart */}

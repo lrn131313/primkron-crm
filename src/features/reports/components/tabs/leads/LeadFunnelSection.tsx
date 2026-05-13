@@ -13,6 +13,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
+import { REPORT_CHART_PALETTE } from '@/features/reports/chartPalette';
 import { type ReportFilters, useLeadFunnel } from '@/hooks/useReportData';
 
 interface LeadFunnelSectionProps {
@@ -27,10 +28,10 @@ const getRateBadgeClass = (rate: number) =>
       : 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800';
 
 const cohortConfig = {
-  total: { label: 'Total', color: '#3b82f6' },
-  contacted: { label: 'Contactați', color: '#8b5cf6' },
-  testDrive: { label: 'Test Drive', color: '#f59e0b' },
-  converted: { label: 'Convertiți', color: '#22c55e' },
+  total: { label: 'Total', color: REPORT_CHART_PALETTE[0] },
+  contacted: { label: 'Contactați', color: REPORT_CHART_PALETTE[1] },
+  testDrive: { label: 'Test Drive', color: REPORT_CHART_PALETTE[4] },
+  converted: { label: 'Convertiți', color: REPORT_CHART_PALETTE[3] },
 };
 
 export const LeadFunnelSection = ({ filters }: LeadFunnelSectionProps) => {

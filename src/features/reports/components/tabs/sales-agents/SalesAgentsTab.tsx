@@ -1,4 +1,4 @@
-import { Download } from 'lucide-react';
+import { BarChart2, Crown, Download, Euro, Percent, TrendingUp } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { Badge } from '@/components/ui/badge';
@@ -15,6 +15,9 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
+import { pickColor, REPORT_SEMANTIC } from '@/features/reports/chartPalette';
+import { EmptyState } from '@/features/reports/components/_shared/EmptyState';
+import { KpiStrip } from '@/features/reports/components/_shared/KpiStrip';
 import { type ReportFilters, useSalesReport } from '@/hooks/useReportData';
 import { currencyVal, exportToCSV, fmtNum } from '@/lib/csvExport';
 import { exportToPDF } from '@/lib/pdfExport';
@@ -100,12 +103,12 @@ export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) 
   };
 
   const marginChartConfig = {
-    margin: { label: 'Marjă', color: '#22c55e' },
+    margin: { label: 'Marjă', color: REPORT_SEMANTIC.won },
   };
 
   const salesChartConfig = {
-    salesCount: { label: 'Vânzări', color: '#3b82f6' },
-    totalRevenue: { label: 'Venit', color: '#22c55e' },
+    salesCount: { label: 'Vânzări', color: pickColor(0) },
+    totalRevenue: { label: 'Venit', color: pickColor(3) },
   };
 
   const exportButtons = (
@@ -127,26 +130,49 @@ export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) 
         <div className="flex justify-end gap-2">{exportButtons}</div>
       )}
       {/* KPI Summary */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
-          <p className="text-xs text-muted-foreground">Venit Total</p>
-          <p className="text-lg font-bold">{fmt(totalRevenue)}</p>
-        </div>
-        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
-          <p className="text-xs text-muted-foreground">Marjă Totală</p>
-          <p className="text-lg font-bold">{fmt(totalMargin)}</p>
-        </div>
-        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
-          <p className="text-xs text-muted-foreground">Contracte Semnate</p>
-          <p className="text-lg font-bold">{totalSales}</p>
-        </div>
-        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
-          <p className="text-xs text-muted-foreground">Marjă Medie</p>
-          <p className="text-lg font-bold">
-            {totalSales > 0 ? fmt(totalMargin / totalSales) : fmt(0)}
-          </p>
-        </div>
-      </div>
+      <KpiStrip
+        cards={[
+          {
+            icon: TrendingUp,
+            iconColor: 'text-blue-600',
+            iconBg: 'bg-blue-100 dark:bg-blue-950',
+            value: String(totalSales),
+            label: 'Total vânzări',
+          },
+          {
+            icon: Euro,
+            iconColor: 'text-emerald-600',
+            iconBg: 'bg-emerald-100 dark:bg-emerald-950',
+            value: fmt(totalRevenue),
+            label: 'Venit total',
+          },
+          {
+            icon: Percent,
+            iconColor: 'text-amber-600',
+            iconBg: 'bg-amber-100 dark:bg-amber-950',
+            value: totalSales > 0 ? `${((totalMargin / totalRevenue) * 100).toFixed(1)}%` : '0%',
+            label: 'Marjă medie %',
+          },
+          {
+            icon: Crown,
+            iconColor: 'text-violet-600',
+            iconBg: 'bg-violet-100 dark:bg-violet-950',
+            value:
+              agentSales.length > 0
+                ? agentSales.reduce((best, a) => (a.salesCount > best.salesCount ? a : best))
+                    .agentName
+                : '—',
+            label: 'Best agent',
+          },
+          {
+            icon: BarChart2,
+            iconColor: 'text-cyan-600',
+            iconBg: 'bg-cyan-100 dark:bg-cyan-950',
+            value: totalSales > 0 ? fmt(totalRevenue / totalSales) : fmt(0),
+            label: 'Avg deal size',
+          },
+        ]}
+      />
 
       {/* Raport 5: Marjă per mașină vândută */}
       <Card>
@@ -167,11 +193,11 @@ export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) 
                 />
                 <YAxis />
                 <ChartTooltip content={<ChartTooltipContent />} />
-                <Bar dataKey="margin" fill="#22c55e" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="margin" fill={REPORT_SEMANTIC.won} radius={[4, 4, 0, 0]} />
               </BarChart>
             </ChartContainer>
           ) : (
-            <p className="text-muted-foreground text-center py-16">Nu există contracte semnate.</p>
+            <EmptyState title="Nu există contracte semnate." />
           )}
           <Table className="table-fixed w-full mt-4">
             <TableHeader className="sticky top-0 z-10 bg-muted/40">
@@ -229,12 +255,22 @@ export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) 
                 <YAxis yAxisId="left" />
                 <YAxis yAxisId="right" orientation="right" />
                 <ChartTooltip content={<ChartTooltipContent />} />
-                <Bar yAxisId="left" dataKey="salesCount" fill="#3b82f6" radius={[4, 4, 0, 0]} />
-                <Bar yAxisId="right" dataKey="totalRevenue" fill="#22c55e" radius={[4, 4, 0, 0]} />
+                <Bar
+                  yAxisId="left"
+                  dataKey="salesCount"
+                  fill={pickColor(0)}
+                  radius={[4, 4, 0, 0]}
+                />
+                <Bar
+                  yAxisId="right"
+                  dataKey="totalRevenue"
+                  fill={pickColor(3)}
+                  radius={[4, 4, 0, 0]}
+                />
               </BarChart>
             </ChartContainer>
           ) : (
-            <p className="text-muted-foreground text-center py-8">Nu există date.</p>
+            <EmptyState title="Nu există date." />
           )}
         </CardContent>
       </Card>

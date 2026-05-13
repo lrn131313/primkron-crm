@@ -1,4 +1,4 @@
-import { Download, Wrench } from 'lucide-react';
+import { CheckCircle2, Download, Euro, Loader, TrendingUp, Wrench } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, XAxis, YAxis } from 'recharts';
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,9 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
+import { REPORT_CHART_PALETTE } from '@/features/reports/chartPalette';
+import { EmptyState } from '@/features/reports/components/_shared/EmptyState';
+import { KpiStrip } from '@/features/reports/components/_shared/KpiStrip';
 import { type ReportFilters, useServiceReport } from '@/hooks/useReportData';
 import { currencyVal, exportToCSV, fmtNum } from '@/lib/csvExport';
 import { exportToPDF } from '@/lib/pdfExport';
@@ -24,8 +27,8 @@ interface ServiceTabProps {
 }
 
 const revenueChartConfig = {
-  orders: { label: 'Comenzi', color: '#3b82f6' },
-  revenue: { label: 'Venit', color: '#22c55e' },
+  orders: { label: 'Comenzi', color: REPORT_CHART_PALETTE[0] },
+  revenue: { label: 'Venit', color: REPORT_CHART_PALETTE[3] },
 };
 
 export const ServiceTab = ({ filters, exportSlotRef }: ServiceTabProps) => {
@@ -130,41 +133,52 @@ export const ServiceTab = ({ filters, exportSlotRef }: ServiceTabProps) => {
         <div className="flex justify-end gap-2">{exportButtons}</div>
       )}
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
-          <p className="text-xs text-muted-foreground">Total Comenzi</p>
-          <p className="text-lg font-bold">{totalOrders}</p>
-        </div>
-        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
-          <p className="text-xs text-muted-foreground">Finalizate</p>
-          <p className="text-lg font-bold text-green-600 dark:text-green-400">{completedOrders}</p>
-        </div>
-        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
-          <p className="text-xs text-muted-foreground">Active</p>
-          <p className="text-lg font-bold">{activeOrders}</p>
-        </div>
-        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
-          <p className="text-xs text-muted-foreground">Venit Service</p>
-          <p className="text-lg font-bold">{fmt(totalRevenue)}</p>
-          <p className="text-xs text-muted-foreground">Val. medie: {fmt(avgOrderValue)}</p>
-        </div>
-      </div>
+      <KpiStrip
+        cards={[
+          {
+            icon: Wrench,
+            iconBg: 'bg-blue-100 dark:bg-blue-950',
+            iconColor: 'text-blue-700 dark:text-blue-300',
+            value: totalOrders,
+            label: 'Total comenzi',
+          },
+          {
+            icon: CheckCircle2,
+            iconBg: 'bg-emerald-100 dark:bg-emerald-950',
+            iconColor: 'text-emerald-700 dark:text-emerald-300',
+            value: completedOrders,
+            label: 'Comenzi finalizate',
+          },
+          {
+            icon: Loader,
+            iconBg: 'bg-amber-100 dark:bg-amber-950',
+            iconColor: 'text-amber-700 dark:text-amber-300',
+            value: activeOrders,
+            label: 'Comenzi active',
+          },
+          {
+            icon: Euro,
+            iconBg: 'bg-violet-100 dark:bg-violet-950',
+            iconColor: 'text-violet-700 dark:text-violet-300',
+            value: fmt(totalRevenue),
+            label: 'Venit service',
+          },
+          {
+            icon: TrendingUp,
+            iconBg: 'bg-cyan-100 dark:bg-cyan-950',
+            iconColor: 'text-cyan-700 dark:text-cyan-300',
+            value: fmt(avgOrderValue),
+            label: 'Valoare medie comandă',
+          },
+        ]}
+      />
 
       {!hasData ? (
-        <Card>
-          <CardContent className="py-16">
-            <div className="text-center">
-              <div className="mx-auto w-fit rounded-full bg-muted p-4">
-                <Wrench className="h-12 w-12 text-muted-foreground" />
-              </div>
-              <p className="mt-4 text-lg font-semibold">Nu există comenzi de service</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Datele vor apărea aici după ce se adaugă comenzi în modulul de service.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
+        <EmptyState
+          icon={Wrench}
+          title="Nu există comenzi de service"
+          description="Datele vor apărea aici după ce se adaugă comenzi în modulul de service."
+        />
       ) : (
         <>
           {/* Status Distribution + Cost Breakdown */}
@@ -301,8 +315,18 @@ export const ServiceTab = ({ filters, exportSlotRef }: ServiceTabProps) => {
                   <YAxis yAxisId="left" />
                   <YAxis yAxisId="right" orientation="right" />
                   <ChartTooltip content={<ChartTooltipContent />} />
-                  <Bar yAxisId="left" dataKey="orders" fill="#3b82f6" radius={[4, 4, 0, 0]} />
-                  <Bar yAxisId="right" dataKey="revenue" fill="#22c55e" radius={[4, 4, 0, 0]} />
+                  <Bar
+                    yAxisId="left"
+                    dataKey="orders"
+                    fill={REPORT_CHART_PALETTE[0]}
+                    radius={[4, 4, 0, 0]}
+                  />
+                  <Bar
+                    yAxisId="right"
+                    dataKey="revenue"
+                    fill={REPORT_CHART_PALETTE[3]}
+                    radius={[4, 4, 0, 0]}
+                  />
                 </BarChart>
               </ChartContainer>
             </CardContent>

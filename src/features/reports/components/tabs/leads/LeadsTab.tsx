@@ -1,4 +1,4 @@
-import { Download } from 'lucide-react';
+import { Download, MessageSquare, Phone, TrendingUp, Trophy, Users } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, XAxis, YAxis } from 'recharts';
 import { Badge } from '@/components/ui/badge';
@@ -15,6 +15,8 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useCurrency } from '@/contexts/CurrencyContext';
+import { REPORT_CHART_PALETTE } from '@/features/reports/chartPalette';
+import { KpiStrip } from '@/features/reports/components/_shared/KpiStrip';
 import { type ReportFilters, useLeadReport } from '@/hooks/useReportData';
 import { exportToCSV } from '@/lib/csvExport';
 import { exportToPDF } from '@/lib/pdfExport';
@@ -26,7 +28,7 @@ interface LeadsTabProps {
 }
 
 const conversionChartConfig = {
-  rate: { label: 'Rată Conversie %', color: '#3b82f6' },
+  rate: { label: 'Rată Conversie %', color: REPORT_CHART_PALETTE[0] },
 };
 
 export const LeadsTab = ({ filters, exportSlotRef }: LeadsTabProps) => {
@@ -126,24 +128,45 @@ export const LeadsTab = ({ filters, exportSlotRef }: LeadsTabProps) => {
         <div className="flex justify-end gap-2">{exportButtons}</div>
       )}
       {/* KPI Summary */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
-          <p className="text-xs text-muted-foreground">Total Lead-uri</p>
-          <p className="text-lg font-bold">{totalLeads}</p>
-        </div>
-        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
-          <p className="text-xs text-muted-foreground">Câștigate</p>
-          <p className="text-lg font-bold text-green-600 dark:text-green-400">{converted}</p>
-        </div>
-        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
-          <p className="text-xs text-muted-foreground">Rată Conversie</p>
-          <p className="text-lg font-bold">{conversionRate}%</p>
-        </div>
-        <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
-          <p className="text-xs text-muted-foreground">Pierdute</p>
-          <p className="text-lg font-bold text-red-600 dark:text-red-400">{lost}</p>
-        </div>
-      </div>
+      <KpiStrip
+        cards={[
+          {
+            icon: Users,
+            iconBg: 'bg-blue-100 dark:bg-blue-950',
+            iconColor: 'text-blue-700 dark:text-blue-300',
+            value: totalLeads,
+            label: 'Total lead-uri',
+          },
+          {
+            icon: Phone,
+            iconBg: 'bg-emerald-100 dark:bg-emerald-950',
+            iconColor: 'text-emerald-700 dark:text-emerald-300',
+            value: converted,
+            label: 'Câștigate',
+          },
+          {
+            icon: TrendingUp,
+            iconBg: 'bg-violet-100 dark:bg-violet-950',
+            iconColor: 'text-violet-700 dark:text-violet-300',
+            value: `${conversionRate}%`,
+            label: 'Rată conversie',
+          },
+          {
+            icon: Trophy,
+            iconBg: 'bg-amber-100 dark:bg-amber-950',
+            iconColor: 'text-amber-700 dark:text-amber-300',
+            value: lost,
+            label: 'Pierdute',
+          },
+          {
+            icon: MessageSquare,
+            iconBg: 'bg-pink-100 dark:bg-pink-950',
+            iconColor: 'text-pink-700 dark:text-pink-300',
+            value: totalLeads - converted - lost,
+            label: 'În curs',
+          },
+        ]}
+      />
 
       {/* Raport 4: Conversie Lead — PieChart */}
       <Card>
@@ -222,7 +245,7 @@ export const LeadsTab = ({ filters, exportSlotRef }: LeadsTabProps) => {
                 <XAxis dataKey="agentName" />
                 <YAxis domain={[0, 100]} />
                 <ChartTooltip content={<ChartTooltipContent />} />
-                <Bar dataKey="rate" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="rate" fill={REPORT_CHART_PALETTE[0]} radius={[4, 4, 0, 0]} />
               </BarChart>
             </ChartContainer>
           ) : (

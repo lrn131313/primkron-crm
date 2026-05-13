@@ -1,4 +1,15 @@
-import { Archive, Download, FileSpreadsheet, Info, Loader2, Trash2, X } from 'lucide-react';
+import {
+  Archive,
+  Download,
+  Euro,
+  FileSpreadsheet,
+  FileText,
+  Globe,
+  Info,
+  Loader2,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
@@ -18,6 +29,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { EmptyState } from '@/features/reports/components/_shared/EmptyState';
+import { KpiStrip } from '@/features/reports/components/_shared/KpiStrip';
 import { useAuth } from '@/hooks/useAuth';
 import { useCars } from '@/hooks/useCars';
 import { useIntrastatReports } from '@/hooks/useIntrastatReports';
@@ -242,6 +255,10 @@ export function IntrastatTab({ filters, exportSlotRef }: IntrastatTabProps) {
     );
   };
 
+  // KPI strip derived values
+  const totalValue = rows.reduce((sum, r) => sum + (Number(r.invoice_value) || 0), 0);
+  const distinctCountries = new Set(rows.map((r) => r.country_origin).filter(Boolean)).size;
+
   const exportButtons = (
     <div className="flex items-center gap-2">
       <Select value={flow} onValueChange={(v) => setFlow(v as FlowType)}>
@@ -280,6 +297,33 @@ export function IntrastatTab({ filters, exportSlotRef }: IntrastatTabProps) {
       ) : (
         <div className="flex justify-end gap-2">{exportButtons}</div>
       )}
+
+      {/* KPI Strip — 3 cards */}
+      <KpiStrip
+        cards={[
+          {
+            icon: FileText,
+            iconColor: 'text-blue-600',
+            iconBg: 'bg-blue-100 dark:bg-blue-950',
+            value: rows.length,
+            label: 'Total declarații',
+          },
+          {
+            icon: Euro,
+            iconColor: 'text-emerald-600',
+            iconBg: 'bg-emerald-100 dark:bg-emerald-950',
+            value: totalValue > 0 ? totalValue.toLocaleString('ro-RO') : '—',
+            label: 'Valoare totală (lei)',
+          },
+          {
+            icon: Globe,
+            iconColor: 'text-violet-600',
+            iconBg: 'bg-violet-100 dark:bg-violet-950',
+            value: distinctCountries,
+            label: 'Țări distincte',
+          },
+        ]}
+      />
 
       {/* Intrastat-specific filters */}
       <div className="flex items-center gap-2 flex-wrap">
@@ -402,9 +446,11 @@ export function IntrastatTab({ filters, exportSlotRef }: IntrastatTabProps) {
               </Table>
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground text-center py-10">
-              Nu sunt mașini cu țara de origine completată în perioada selectată.
-            </p>
+            <EmptyState
+              icon={Globe}
+              title="Nu sunt înregistrări Intrastat"
+              description="Nu există mașini cu țara de origine completată în perioada selectată."
+            />
           )}
         </CardContent>
       </Card>
@@ -479,9 +525,11 @@ export function IntrastatTab({ filters, exportSlotRef }: IntrastatTabProps) {
               </Table>
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground text-center py-6">
-              Nu ai rapoarte salvate. Folosește butonul „Salvează Raport" pentru a crea un snapshot.
-            </p>
+            <EmptyState
+              icon={Archive}
+              title="Nu ai rapoarte salvate"
+              description={'Folosește butonul „Salvează Raport” pentru a crea un snapshot.'}
+            />
           )}
         </CardContent>
       </Card>
