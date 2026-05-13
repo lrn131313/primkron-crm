@@ -86,36 +86,6 @@ import { canStorno } from '@/lib/stornoValidation';
 // HELPERS (unchanged)
 // ============================================================================
 
-/** Stacked label-above-value row, INV-30 pattern. Hides row if value is empty. */
-function DetailRow({
-  label,
-  value,
-  href,
-  valueClassName,
-}: {
-  label: string;
-  value: string | null | undefined;
-  href?: string;
-  valueClassName?: string;
-}) {
-  if (value == null || value === '') return null;
-  return (
-    <div className="group flex flex-col gap-0.5 py-2.5 px-2 rounded-md transition-colors hover:bg-muted/50">
-      <span className="text-xs text-muted-foreground uppercase tracking-wide">{label}</span>
-      {href ? (
-        <a
-          href={href}
-          className={`text-sm font-medium truncate text-primary hover:text-primary/80 hover:underline transition-colors ${valueClassName ?? ''}`}
-        >
-          {value}
-        </a>
-      ) : (
-        <span className={`text-sm font-medium truncate ${valueClassName ?? ''}`}>{value}</span>
-      )}
-    </div>
-  );
-}
-
 const ANAF_FLOW: AnafStatus[] = ['draft', 'xml_generated', 'sent', 'accepted'];
 
 const INVOICE_TYPE_CODE_MAP: Record<string, string> = {
@@ -575,7 +545,8 @@ export default function InvoiceDetailPage() {
           const stornoCheck = canStorno({
             invoice_type: invoice.invoice_type,
             anaf_status: invoice.anaf_status,
-            has_storno: (invoice as any).has_storno ?? false,
+            has_storno:
+              (invoice as InvoiceWithLines & { has_storno?: boolean }).has_storno ?? false,
           });
           if (!stornoCheck.allowed) return [];
           return [
@@ -607,173 +578,158 @@ export default function InvoiceDetailPage() {
           content: (
             <div className="space-y-5">
               {/* Overdue alert */}
-              {isOverdue && (
+              {isOverdue && invoice.due_date && (
                 <Alert variant="destructive">
                   <AlertTriangle className="h-4 w-4" />
                   <AlertTitle>Factură scadentă</AlertTitle>
                   <AlertDescription>
                     Scadența a fost pe{' '}
-                    {format(new Date(invoice.due_date!), 'dd MMMM yyyy', { locale: ro })}.
+                    {format(new Date(invoice.due_date), 'dd MMMM yyyy', { locale: ro })}.
                   </AlertDescription>
                 </Alert>
               )}
 
-              <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-3 items-start">
-                {/* LEFT — single catchall Info card with FieldGrid sections */}
-                <div className="rounded-xl border border-border bg-card p-5">
-                  <div className="flex items-center justify-between mb-4 h-8">
-                    <h3 className="text-sm font-semibold flex items-center gap-2">
-                      <Info className="h-4 w-4 text-primary" />
-                      Detalii factură
-                    </h3>
-                  </div>
-
-                  <div>
-                    <FieldGrid
-                      title="Furnizor"
-                      icon={Building2}
-                      collapsible
-                      bare
-                      defaultExpanded
-                      storageKey={`crm:invoice_supplier:${invoice.id}`}
-                      fields={[
-                        { label: 'Denumire', value: invoice.supplier_name, copyable: true },
-                        { label: 'CUI', value: invoice.supplier_cui, copyable: true },
-                        { label: 'Reg. Com.', value: invoice.supplier_reg_com, copyable: true },
-                        {
-                          label: 'Adresă',
-                          value:
-                            [
-                              invoice.supplier_address,
-                              invoice.supplier_city,
-                              invoice.supplier_county,
-                            ]
-                              .filter(Boolean)
-                              .join(', ') || null,
-                        },
-                        { label: 'IBAN', value: invoice.supplier_iban, copyable: true },
-                        { label: 'Bancă', value: invoice.supplier_bank },
-                        {
-                          label: 'Telefon',
-                          value: invoice.supplier_phone,
-                          copyable: true,
-                          linkType: 'phone',
-                        },
-                        {
-                          label: 'Email',
-                          value: invoice.supplier_email,
-                          copyable: true,
-                          linkType: 'email',
-                        },
-                      ]}
-                    />
-
-                    <FieldGrid
-                      title="Client"
-                      icon={UserIcon}
-                      collapsible
-                      bare
-                      defaultExpanded
-                      storageKey={`crm:invoice_customer:${invoice.id}`}
-                      fields={[
-                        { label: 'Denumire', value: invoice.customer_name, copyable: true },
-                        { label: 'CUI', value: invoice.customer_cui, copyable: true },
-                        { label: 'CNP', value: invoice.customer_cnp, copyable: true },
-                        {
-                          label: 'Adresă',
-                          value:
-                            [
-                              invoice.customer_address,
-                              invoice.customer_city,
-                              invoice.customer_county,
-                            ]
-                              .filter(Boolean)
-                              .join(', ') || null,
-                        },
-                        {
-                          label: 'Telefon',
-                          value: invoice.customer_phone,
-                          copyable: true,
-                          linkType: 'phone',
-                        },
-                        {
-                          label: 'Email',
-                          value: invoice.customer_email,
-                          copyable: true,
-                          linkType: 'email',
-                        },
-                      ]}
-                    />
-
-                    {invoice.notes && (
-                      <FieldGrid
-                        title="Observații"
-                        icon={MessageSquare}
-                        collapsible
-                        bare
-                        defaultExpanded
-                        storageKey={`crm:invoice_obs:${invoice.id}`}
-                        fields={[{ label: 'Notă pe factură', value: invoice.notes }]}
-                      />
-                    )}
-                  </div>
+              {/* Single full-width catchall Info card with FieldGrid sections */}
+              <div className="rounded-xl border border-border bg-card p-5">
+                <div className="flex items-center justify-between mb-4 h-8">
+                  <h3 className="text-sm font-semibold flex items-center gap-2">
+                    <Info className="h-4 w-4 text-primary" />
+                    Detalii factură
+                  </h3>
                 </div>
 
-                {/* RIGHT — aux cards (Detalii + Sumar financiar) */}
-                <div className="flex flex-col gap-5">
-                  {/* Detalii */}
-                  <div className="rounded-xl border border-border bg-card p-5">
-                    <div className="flex items-center justify-between mb-4 h-8">
-                      <h3 className="text-sm font-semibold flex items-center gap-2">
-                        <Calendar className="h-4 w-4 text-primary" />
-                        Detalii
-                      </h3>
-                    </div>
-                    <div className="grid grid-cols-1">
-                      <DetailRow label="Nr. factură" value={invoice.invoice_number} />
-                      <DetailRow label="Tip" value={getInvoiceTypeLabel(invoice.invoice_type)} />
-                      <DetailRow
-                        label="Data emitere"
-                        value={format(new Date(invoice.issue_date), 'dd MMM yyyy', { locale: ro })}
-                      />
-                      {invoice.due_date && (
-                        <DetailRow
-                          label="Scadență"
-                          value={format(new Date(invoice.due_date), 'dd MMM yyyy', { locale: ro })}
-                          valueClassName={isOverdue ? 'text-destructive font-semibold' : undefined}
-                        />
-                      )}
-                      <DetailRow label="Monedă" value={invoice.currency} />
-                      <DetailRow label="Metodă plată" value={invoice.payment_method} />
-                      <DetailRow label="Condiții plată" value={invoice.payment_terms} />
-                      {invoice.sale_id && (
-                        <DetailRow
-                          label="Vânzare"
-                          value="Vezi vânzarea"
-                          href={`/vanzari/${invoice.sale_id}`}
-                        />
-                      )}
-                    </div>
-                  </div>
+                <div>
+                  <FieldGrid
+                    title="Detalii"
+                    icon={Calendar}
+                    collapsible
+                    bare
+                    defaultExpanded
+                    storageKey={`crm:invoice_details:${invoice.id}`}
+                    fields={[
+                      { label: 'Nr. factură', value: invoice.invoice_number, copyable: true },
+                      { label: 'Tip', value: getInvoiceTypeLabel(invoice.invoice_type) },
+                      {
+                        label: 'Data emitere',
+                        value: format(new Date(invoice.issue_date), 'dd MMM yyyy', { locale: ro }),
+                      },
+                      {
+                        label: 'Scadență',
+                        value: invoice.due_date
+                          ? format(new Date(invoice.due_date), 'dd MMM yyyy', { locale: ro })
+                          : null,
+                        valueClassName: isOverdue ? 'text-destructive font-semibold' : undefined,
+                      },
+                      { label: 'Monedă', value: invoice.currency },
+                      { label: 'Metodă plată', value: invoice.payment_method },
+                      { label: 'Condiții plată', value: invoice.payment_terms },
+                      invoice.sale_id
+                        ? {
+                            label: 'Vânzare',
+                            value: 'Vezi vânzarea',
+                            href: `/vanzari/${invoice.sale_id}`,
+                          }
+                        : { label: 'Vânzare', value: null },
+                    ]}
+                  />
 
-                  {/* Sumar financiar */}
-                  <div className="rounded-xl border border-border bg-card p-5">
-                    <div className="flex items-center justify-between mb-4 h-8">
-                      <h3 className="text-sm font-semibold flex items-center gap-2">
-                        <CreditCard className="h-4 w-4 text-primary" />
-                        Sumar financiar
-                      </h3>
-                    </div>
-                    <div className="grid grid-cols-1">
-                      <DetailRow label="Total fără TVA" value={fmt(invoice.total_without_vat, 2)} />
-                      <DetailRow label="TVA" value={fmt(invoice.vat_total, 2)} />
-                      <DetailRow
-                        label="Total cu TVA"
-                        value={fmt(invoice.total_with_vat, 2)}
-                        valueClassName="text-base font-bold"
-                      />
-                    </div>
-                  </div>
+                  <FieldGrid
+                    title="Furnizor"
+                    icon={Building2}
+                    collapsible
+                    bare
+                    defaultExpanded
+                    storageKey={`crm:invoice_supplier:${invoice.id}`}
+                    fields={[
+                      { label: 'Denumire', value: invoice.supplier_name, copyable: true },
+                      { label: 'CUI', value: invoice.supplier_cui, copyable: true },
+                      { label: 'Reg. Com.', value: invoice.supplier_reg_com, copyable: true },
+                      {
+                        label: 'Adresă',
+                        value:
+                          [invoice.supplier_address, invoice.supplier_city, invoice.supplier_county]
+                            .filter(Boolean)
+                            .join(', ') || null,
+                      },
+                      { label: 'IBAN', value: invoice.supplier_iban, copyable: true },
+                      { label: 'Bancă', value: invoice.supplier_bank },
+                      {
+                        label: 'Telefon',
+                        value: invoice.supplier_phone,
+                        copyable: true,
+                        linkType: 'phone',
+                      },
+                      {
+                        label: 'Email',
+                        value: invoice.supplier_email,
+                        copyable: true,
+                        linkType: 'email',
+                      },
+                    ]}
+                  />
+
+                  <FieldGrid
+                    title="Client"
+                    icon={UserIcon}
+                    collapsible
+                    bare
+                    defaultExpanded
+                    storageKey={`crm:invoice_customer:${invoice.id}`}
+                    fields={[
+                      { label: 'Denumire', value: invoice.customer_name, copyable: true },
+                      { label: 'CUI', value: invoice.customer_cui, copyable: true },
+                      { label: 'CNP', value: invoice.customer_cnp, copyable: true },
+                      {
+                        label: 'Adresă',
+                        value:
+                          [invoice.customer_address, invoice.customer_city, invoice.customer_county]
+                            .filter(Boolean)
+                            .join(', ') || null,
+                      },
+                      {
+                        label: 'Telefon',
+                        value: invoice.customer_phone,
+                        copyable: true,
+                        linkType: 'phone',
+                      },
+                      {
+                        label: 'Email',
+                        value: invoice.customer_email,
+                        copyable: true,
+                        linkType: 'email',
+                      },
+                    ]}
+                  />
+
+                  <FieldGrid
+                    title="Sumar financiar"
+                    icon={CreditCard}
+                    collapsible
+                    bare
+                    defaultExpanded
+                    storageKey={`crm:invoice_totals:${invoice.id}`}
+                    fields={[
+                      { label: 'Total fără TVA', value: fmt(invoice.total_without_vat, 2) },
+                      { label: 'TVA', value: fmt(invoice.vat_total, 2) },
+                      {
+                        label: 'Total cu TVA',
+                        value: fmt(invoice.total_with_vat, 2),
+                        valueClassName: 'text-base font-bold',
+                      },
+                    ]}
+                  />
+
+                  {invoice.notes && (
+                    <FieldGrid
+                      title="Observații"
+                      icon={MessageSquare}
+                      collapsible
+                      bare
+                      defaultExpanded
+                      storageKey={`crm:invoice_obs:${invoice.id}`}
+                      fields={[{ label: 'Notă pe factură', value: invoice.notes }]}
+                    />
+                  )}
                 </div>
               </div>
             </div>
