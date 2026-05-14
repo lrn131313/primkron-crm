@@ -9,7 +9,7 @@ export interface KpiTrendRowProps {
 export const KpiTrendRow = ({ title, cards }: KpiTrendRowProps) => (
   <div className="mb-6">
     {title && (
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-2">
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">
         {title}
       </p>
     )}

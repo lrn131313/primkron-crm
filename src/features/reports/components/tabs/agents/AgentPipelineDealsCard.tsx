@@ -35,12 +35,8 @@ export const AgentPipelineDealsCard = ({ deals }: AgentPipelineDealsCardProps) =
               <TableRow>
                 <TableHead className="bg-muted/40 rounded-md text-sm">Deal</TableHead>
                 <TableHead className="bg-muted/40 rounded-md text-sm">Etapă</TableHead>
-                <TableHead className="bg-muted/40 rounded-md text-sm text-right">
-                  Preț estimat
-                </TableHead>
-                <TableHead className="bg-muted/40 rounded-md text-sm text-right">
-                  Probabilitate
-                </TableHead>
+                <TableHead className="bg-muted/40 rounded-md text-sm">Preț estimat</TableHead>
+                <TableHead className="bg-muted/40 rounded-md text-sm">Probabilitate</TableHead>
                 <TableHead className="bg-muted/40 rounded-md text-sm">Follow-up</TableHead>
               </TableRow>
             </TableHeader>
@@ -51,10 +47,10 @@ export const AgentPipelineDealsCard = ({ deals }: AgentPipelineDealsCardProps) =
                     {d.deal_name || 'Deal fără nume'}
                   </TableCell>
                   <TableCell className="text-sm">{d.stage}</TableCell>
-                  <TableCell className="text-sm text-right">
+                  <TableCell className="text-sm">
                     {d.expected_price ? fmt(d.expected_price) : '—'}
                   </TableCell>
-                  <TableCell className="text-sm text-right">
+                  <TableCell className="text-sm">
                     {d.probability_percentage != null ? `${d.probability_percentage}%` : '—'}
                   </TableCell>
                   <TableCell className="text-sm">

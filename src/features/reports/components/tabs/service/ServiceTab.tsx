@@ -202,10 +202,6 @@ export const ServiceTab = ({ filters, exportSlotRef }: ServiceTabProps) => {
                           cx="50%"
                           cy="50%"
                           outerRadius={90}
-                          label={({ name, percent }) =>
-                            percent >= 0.05 ? `${name} ${(percent * 100).toFixed(0)}%` : ''
-                          }
-                          labelLine={true}
                         >
                           {statusPie.map((entry, i) => (
                             <Cell key={i} fill={entry.fill} />
@@ -342,20 +338,20 @@ export const ServiceTab = ({ filters, exportSlotRef }: ServiceTabProps) => {
                 <TableHeader className="sticky top-0 z-10 bg-muted/40">
                   <TableRow className="[&>th]:py-1.5 [&>th]:text-[12.5px]">
                     <TableHead>Mecanic</TableHead>
-                    <TableHead className="text-right">Total Comenzi</TableHead>
-                    <TableHead className="text-right">Finalizate</TableHead>
-                    <TableHead className="text-right">Venit Total</TableHead>
-                    <TableHead className="text-right">Val. Medie</TableHead>
+                    <TableHead className="">Total Comenzi</TableHead>
+                    <TableHead className="">Finalizate</TableHead>
+                    <TableHead className="">Venit Total</TableHead>
+                    <TableHead className="">Val. Medie</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {mechanicStats.map((m) => (
                     <TableRow key={m.mechanicId} className="hover:bg-muted/50">
                       <TableCell className="font-medium">{m.mechanicName}</TableCell>
-                      <TableCell className="text-right">{m.totalOrders}</TableCell>
-                      <TableCell className="text-right">{m.completedOrders}</TableCell>
-                      <TableCell className="text-right">{fmt(m.totalRevenue)}</TableCell>
-                      <TableCell className="text-right">{fmt(m.avgOrderValue)}</TableCell>
+                      <TableCell className="">{m.totalOrders}</TableCell>
+                      <TableCell className="">{m.completedOrders}</TableCell>
+                      <TableCell className="">{fmt(m.totalRevenue)}</TableCell>
+                      <TableCell className="">{fmt(m.avgOrderValue)}</TableCell>
                     </TableRow>
                   ))}
                   {mechanicStats.length === 0 && (
@@ -380,16 +376,16 @@ export const ServiceTab = ({ filters, exportSlotRef }: ServiceTabProps) => {
                 <TableHeader className="sticky top-0 z-10 bg-muted/40">
                   <TableRow className="[&>th]:py-1.5 [&>th]:text-[12.5px]">
                     <TableHead>Tip</TableHead>
-                    <TableHead className="text-right">Comenzi</TableHead>
-                    <TableHead className="text-right">Venit</TableHead>
+                    <TableHead className="">Comenzi</TableHead>
+                    <TableHead className="">Venit</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {serviceTypeStats.map((t) => (
                     <TableRow key={t.type} className="hover:bg-muted/50">
                       <TableCell className="font-medium">{t.type}</TableCell>
-                      <TableCell className="text-right">{t.count}</TableCell>
-                      <TableCell className="text-right">{fmt(t.revenue)}</TableCell>
+                      <TableCell className="">{t.count}</TableCell>
+                      <TableCell className="">{fmt(t.revenue)}</TableCell>
                     </TableRow>
                   ))}
                   {serviceTypeStats.length === 0 && (

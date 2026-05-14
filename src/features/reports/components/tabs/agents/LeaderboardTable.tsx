@@ -44,90 +44,90 @@ export const LeaderboardTable = ({ rows, onToggleSort, onSelectAgent }: Leaderbo
                   <ArrowUpDown className="h-3.5 w-3.5" />
                 </button>
               </TableHead>
-              <TableHead className="bg-muted/40 rounded-md text-sm text-right">
+              <TableHead className="bg-muted/40 rounded-md text-sm">
                 <button
                   type="button"
-                  className="flex items-center gap-1 ml-auto"
+                  className="flex items-center gap-1"
                   onClick={() => onToggleSort('salesCount')}
                 >
                   Vânzări
                   <ArrowUpDown className="h-3.5 w-3.5" />
                 </button>
               </TableHead>
-              <TableHead className="bg-muted/40 rounded-md text-sm text-right">
+              <TableHead className="bg-muted/40 rounded-md text-sm">
                 <button
                   type="button"
-                  className="flex items-center gap-1 ml-auto"
+                  className="flex items-center gap-1"
                   onClick={() => onToggleSort('totalRevenue')}
                 >
                   Venituri
                   <ArrowUpDown className="h-3.5 w-3.5" />
                 </button>
               </TableHead>
-              <TableHead className="bg-muted/40 rounded-md text-sm text-right">
+              <TableHead className="bg-muted/40 rounded-md text-sm">
                 <button
                   type="button"
-                  className="flex items-center gap-1 ml-auto"
+                  className="flex items-center gap-1"
                   onClick={() => onToggleSort('totalMargin')}
                 >
                   Marjă
                   <ArrowUpDown className="h-3.5 w-3.5" />
                 </button>
               </TableHead>
-              <TableHead className="bg-muted/40 rounded-md text-sm text-right">
+              <TableHead className="bg-muted/40 rounded-md text-sm">
                 <button
                   type="button"
-                  className="flex items-center gap-1 ml-auto"
+                  className="flex items-center gap-1"
                   onClick={() => onToggleSort('dealsOpen')}
                 >
                   Deals deschise
                   <ArrowUpDown className="h-3.5 w-3.5" />
                 </button>
               </TableHead>
-              <TableHead className="bg-muted/40 rounded-md text-sm text-right">
+              <TableHead className="bg-muted/40 rounded-md text-sm">
                 <button
                   type="button"
-                  className="flex items-center gap-1 ml-auto"
+                  className="flex items-center gap-1"
                   onClick={() => onToggleSort('weightedPipeline')}
                 >
                   Pipeline ponderat
                   <ArrowUpDown className="h-3.5 w-3.5" />
                 </button>
               </TableHead>
-              <TableHead className="bg-muted/40 rounded-md text-sm text-right">
+              <TableHead className="bg-muted/40 rounded-md text-sm">
                 <button
                   type="button"
-                  className="flex items-center gap-1 ml-auto"
+                  className="flex items-center gap-1"
                   onClick={() => onToggleSort('conversionRate')}
                 >
                   Rată conversie
                   <ArrowUpDown className="h-3.5 w-3.5" />
                 </button>
               </TableHead>
-              <TableHead className="bg-muted/40 rounded-md text-sm text-right">
+              <TableHead className="bg-muted/40 rounded-md text-sm">
                 <button
                   type="button"
-                  className="flex items-center gap-1 ml-auto"
+                  className="flex items-center gap-1"
                   onClick={() => onToggleSort('testDriveCount')}
                 >
                   Test drives
                   <ArrowUpDown className="h-3.5 w-3.5" />
                 </button>
               </TableHead>
-              <TableHead className="bg-muted/40 rounded-md text-sm text-right">
+              <TableHead className="bg-muted/40 rounded-md text-sm">
                 <button
                   type="button"
-                  className="flex items-center gap-1 ml-auto"
+                  className="flex items-center gap-1"
                   onClick={() => onToggleSort('tasksCompleted')}
                 >
                   Tasks finalizate
                   <ArrowUpDown className="h-3.5 w-3.5" />
                 </button>
               </TableHead>
-              <TableHead className="bg-muted/40 rounded-md text-sm text-right">
+              <TableHead className="bg-muted/40 rounded-md text-sm">
                 <button
                   type="button"
-                  className="flex items-center gap-1 ml-auto"
+                  className="flex items-center gap-1"
                   onClick={() => onToggleSort('customersAdded')}
                 >
                   Clienți
@@ -161,17 +161,17 @@ export const LeaderboardTable = ({ rows, onToggleSort, onSelectAgent }: Leaderbo
                       {row.agentName}
                     </button>
                   </TableCell>
-                  <TableCell className="text-sm text-right">{row.salesCount}</TableCell>
-                  <TableCell className="text-sm text-right">{fmt(row.totalRevenue)}</TableCell>
-                  <TableCell className="text-sm text-right">{fmt(row.totalMargin)}</TableCell>
-                  <TableCell className="text-sm text-right">{row.dealsOpen}</TableCell>
-                  <TableCell className="text-sm text-right">{fmt(row.weightedPipeline)}</TableCell>
-                  <TableCell className="text-sm text-right">{row.conversionRate}%</TableCell>
-                  <TableCell className="text-sm text-right">{row.testDriveCount}</TableCell>
-                  <TableCell className="text-sm text-right">
+                  <TableCell className="text-sm">{row.salesCount}</TableCell>
+                  <TableCell className="text-sm">{fmt(row.totalRevenue)}</TableCell>
+                  <TableCell className="text-sm">{fmt(row.totalMargin)}</TableCell>
+                  <TableCell className="text-sm">{row.dealsOpen}</TableCell>
+                  <TableCell className="text-sm">{fmt(row.weightedPipeline)}</TableCell>
+                  <TableCell className="text-sm">{row.conversionRate}%</TableCell>
+                  <TableCell className="text-sm">{row.testDriveCount}</TableCell>
+                  <TableCell className="text-sm">
                     {row.tasksCompleted}/{row.tasksTotal}
                   </TableCell>
-                  <TableCell className="text-sm text-right">{row.customersAdded}</TableCell>
+                  <TableCell className="text-sm">{row.customersAdded}</TableCell>
                 </TableRow>
               ))
             )}

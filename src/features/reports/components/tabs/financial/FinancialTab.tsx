@@ -283,11 +283,11 @@ export const FinancialTab = ({ filters, exportSlotRef }: FinancialTabProps) => {
             <TableHeader className="sticky top-0 z-10 bg-muted/40">
               <TableRow className="[&>th]:py-1.5 [&>th]:text-[12.5px]">
                 <TableHead>Lună</TableHead>
-                <TableHead className="text-right">Venit</TableHead>
-                <TableHead className="text-right">Costuri</TableHead>
-                <TableHead className="text-right">Profit</TableHead>
-                <TableHead className="text-right">Marjă %</TableHead>
-                <TableHead className="text-right">Tranzacții</TableHead>
+                <TableHead className="">Venit</TableHead>
+                <TableHead className="">Costuri</TableHead>
+                <TableHead className="">Profit</TableHead>
+                <TableHead className="">Marjă %</TableHead>
+                <TableHead className="">Tranzacții</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -297,9 +297,9 @@ export const FinancialTab = ({ filters, exportSlotRef }: FinancialTabProps) => {
                 return (
                   <TableRow key={row.month} className="hover:bg-muted/50">
                     <TableCell className="font-medium">{row.month}</TableCell>
-                    <TableCell className="text-right">{fmt(row.revenue)}</TableCell>
-                    <TableCell className="text-right">{fmt(row.costs)}</TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="">{fmt(row.revenue)}</TableCell>
+                    <TableCell className="">{fmt(row.costs)}</TableCell>
+                    <TableCell className="">
                       <span
                         className={
                           row.profit >= 0
@@ -310,7 +310,7 @@ export const FinancialTab = ({ filters, exportSlotRef }: FinancialTabProps) => {
                         {fmt(row.profit)}
                       </span>
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="">
                       <Badge
                         variant="outline"
                         className={`rounded-md ${marginPct >= 15 ? 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800' : marginPct >= 5 ? 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800' : 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800'}`}
@@ -318,7 +318,7 @@ export const FinancialTab = ({ filters, exportSlotRef }: FinancialTabProps) => {
                         {marginPct}%
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right">{row.count}</TableCell>
+                    <TableCell className="">{row.count}</TableCell>
                   </TableRow>
                 );
               })}
@@ -332,9 +332,9 @@ export const FinancialTab = ({ filters, exportSlotRef }: FinancialTabProps) => {
               {monthlyData.length > 0 && (
                 <TableRow className="border-t-2 font-bold hover:bg-muted/50">
                   <TableCell>Total</TableCell>
-                  <TableCell className="text-right">{fmt(totals.revenue)}</TableCell>
-                  <TableCell className="text-right">{fmt(totals.costs)}</TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="">{fmt(totals.revenue)}</TableCell>
+                  <TableCell className="">{fmt(totals.costs)}</TableCell>
+                  <TableCell className="">
                     <span
                       className={
                         totals.profit >= 0
@@ -345,7 +345,7 @@ export const FinancialTab = ({ filters, exportSlotRef }: FinancialTabProps) => {
                       {fmt(totals.profit)}
                     </span>
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="">
                     <Badge
                       variant="outline"
                       className={`rounded-md ${profitMarginPct >= 15 ? 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800' : profitMarginPct >= 5 ? 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800' : 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800'}`}
@@ -353,7 +353,7 @@ export const FinancialTab = ({ filters, exportSlotRef }: FinancialTabProps) => {
                       {profitMarginPct}%
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-right">{totals.count}</TableCell>
+                  <TableCell className="">{totals.count}</TableCell>
                 </TableRow>
               )}
             </TableBody>

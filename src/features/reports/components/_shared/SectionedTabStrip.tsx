@@ -41,7 +41,7 @@ export const SectionedTabStrip = ({ activeTab: _activeTab, sections }: Sectioned
         <div className="flex flex-col items-start mr-2">
           <p
             aria-hidden="true"
-            className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-1 px-1"
+            className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1 px-1"
           >
             {section.group}
           </p>

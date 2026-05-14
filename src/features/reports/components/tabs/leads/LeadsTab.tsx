@@ -188,10 +188,6 @@ export const LeadsTab = ({ filters, exportSlotRef }: LeadsTabProps) => {
                     cx="50%"
                     cy="50%"
                     outerRadius={100}
-                    label={({ name, percent }) =>
-                      percent >= 0.05 ? `${name} ${(percent * 100).toFixed(0)}%` : ''
-                    }
-                    labelLine={true}
                   >
                     {conversionPie.map((entry, i) => (
                       <Cell key={i} fill={entry.fill} />
@@ -255,9 +251,9 @@ export const LeadsTab = ({ filters, exportSlotRef }: LeadsTabProps) => {
             <TableHeader className="sticky top-0 z-10 bg-muted/40">
               <TableRow className="[&>th]:py-1.5 [&>th]:text-[12.5px]">
                 <TableHead>Agent</TableHead>
-                <TableHead className="text-right">Total Lead-uri</TableHead>
-                <TableHead className="text-right">Convertite</TableHead>
-                <TableHead className="text-right">Rată %</TableHead>
+                <TableHead className="">Total Lead-uri</TableHead>
+                <TableHead className="">Convertite</TableHead>
+                <TableHead className="">Rată %</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -266,9 +262,9 @@ export const LeadsTab = ({ filters, exportSlotRef }: LeadsTabProps) => {
                 return (
                   <TableRow key={row.agentId} className="hover:bg-muted/50">
                     <TableCell className="font-medium">{row.agentName}</TableCell>
-                    <TableCell className="text-right">{row.total}</TableCell>
-                    <TableCell className="text-right">{row.converted}</TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="">{row.total}</TableCell>
+                    <TableCell className="">{row.converted}</TableCell>
+                    <TableCell className="">
                       <Badge
                         variant="outline"
                         className={`rounded-md ${rate >= 20 ? 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800' : rate >= 10 ? 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800' : 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800'}`}
@@ -301,9 +297,9 @@ export const LeadsTab = ({ filters, exportSlotRef }: LeadsTabProps) => {
             <TableHeader className="sticky top-0 z-10 bg-muted/40">
               <TableRow className="[&>th]:py-1.5 [&>th]:text-[12.5px]">
                 <TableHead>Sursă</TableHead>
-                <TableHead className="text-right">Total Lead-uri</TableHead>
-                <TableHead className="text-right">Convertite</TableHead>
-                <TableHead className="text-right">Rată Conversie</TableHead>
+                <TableHead className="">Total Lead-uri</TableHead>
+                <TableHead className="">Convertite</TableHead>
+                <TableHead className="">Rată Conversie</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -312,9 +308,9 @@ export const LeadsTab = ({ filters, exportSlotRef }: LeadsTabProps) => {
                 return (
                   <TableRow key={row.source} className="hover:bg-muted/50">
                     <TableCell className="font-medium">{row.source}</TableCell>
-                    <TableCell className="text-right">{row.total}</TableCell>
-                    <TableCell className="text-right">{row.converted}</TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="">{row.total}</TableCell>
+                    <TableCell className="">{row.converted}</TableCell>
+                    <TableCell className="">
                       <Badge
                         variant="outline"
                         className={`rounded-md ${rate >= 20 ? 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800' : rate >= 10 ? 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800' : 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800'}`}

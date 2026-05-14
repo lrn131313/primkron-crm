@@ -132,13 +132,13 @@ export const DatePresetButton = ({
       <PopoverTrigger asChild>
         <Button variant="outline" size="sm" className="h-8 gap-2">
           <CalendarIcon className="h-3.5 w-3.5" />
-          <span className="text-xs font-medium">{buttonLabel}</span>
+          <span className="text-sm font-medium">{buttonLabel}</span>
           <ChevronDown className="h-3 w-3 opacity-60" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align="start">
         <div className="flex">
-          <ul className="border-r p-1 text-xs min-w-[180px]">
+          <ul className="border-r p-1 text-sm min-w-[180px]">
             {(Object.keys(PRESET_LABELS) as DatePreset[]).map((p) => (
               <li key={p}>
                 <button

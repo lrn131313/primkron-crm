@@ -50,13 +50,18 @@ export const BrandMultiSelect = ({
       <PopoverTrigger asChild>
         <Button variant="outline" size="sm" className="h-8 gap-2" disabled={disabled}>
           <Car className="h-3.5 w-3.5" />
-          <span className="text-xs">{label}</span>
+          <span className="text-sm">{label}</span>
           <ChevronsUpDown className="h-3 w-3 opacity-60" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[260px] p-0" align="start">
         <Command shouldFilter={false}>
-          <CommandInput placeholder="Caută marcă…" value={search} onValueChange={setSearch} />
+          <CommandInput
+            placeholder="Caută marcă…"
+            value={search}
+            onValueChange={setSearch}
+            className="h-8 py-0 text-sm"
+          />
           <CommandList>
             <CommandEmpty>Nicio marcă găsită.</CommandEmpty>
             <CommandGroup>

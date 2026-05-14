@@ -197,22 +197,22 @@ export const LeadFunnelSection = ({ filters }: LeadFunnelSectionProps) => {
                 <TableHeader className="sticky top-0 z-10 bg-muted/40">
                   <TableRow className="[&>th]:py-1.5 [&>th]:text-[12.5px]">
                     <TableHead>Cohortă</TableHead>
-                    <TableHead className="text-right">Total</TableHead>
-                    <TableHead className="text-right">Contactați</TableHead>
-                    <TableHead className="text-right">Test Drive</TableHead>
-                    <TableHead className="text-right">Convertiți</TableHead>
-                    <TableHead className="text-right">Rată</TableHead>
+                    <TableHead className="">Total</TableHead>
+                    <TableHead className="">Contactați</TableHead>
+                    <TableHead className="">Test Drive</TableHead>
+                    <TableHead className="">Convertiți</TableHead>
+                    <TableHead className="">Rată</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {cohorts.map((c) => (
                     <TableRow key={c.cohort} className="hover:bg-muted/50">
                       <TableCell className="font-medium">{c.cohort}</TableCell>
-                      <TableCell className="text-right">{c.total}</TableCell>
-                      <TableCell className="text-right">{c.contacted}</TableCell>
-                      <TableCell className="text-right">{c.testDrive}</TableCell>
-                      <TableCell className="text-right">{c.converted}</TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="">{c.total}</TableCell>
+                      <TableCell className="">{c.contacted}</TableCell>
+                      <TableCell className="">{c.testDrive}</TableCell>
+                      <TableCell className="">{c.converted}</TableCell>
+                      <TableCell className="">
                         <Badge
                           variant="outline"
                           className={`rounded-md ${getRateBadgeClass(c.conversionRate)}`}
@@ -240,25 +240,25 @@ export const LeadFunnelSection = ({ filters }: LeadFunnelSectionProps) => {
               <TableHeader className="sticky top-0 z-10 bg-muted/40">
                 <TableRow className="[&>th]:py-1.5 [&>th]:text-[12.5px]">
                   <TableHead>Sursă</TableHead>
-                  <TableHead className="text-right">Total</TableHead>
-                  <TableHead className="text-right">Contactați</TableHead>
-                  <TableHead className="text-right">Test Drive</TableHead>
-                  <TableHead className="text-right">Convertiți</TableHead>
-                  <TableHead className="text-right">Rată Conversie</TableHead>
-                  <TableHead className="text-right">Revenue</TableHead>
-                  <TableHead className="text-right">Marja</TableHead>
-                  <TableHead className="text-right">Revenue / Lead</TableHead>
+                  <TableHead className="">Total</TableHead>
+                  <TableHead className="">Contactați</TableHead>
+                  <TableHead className="">Test Drive</TableHead>
+                  <TableHead className="">Convertiți</TableHead>
+                  <TableHead className="">Rată Conversie</TableHead>
+                  <TableHead className="">Revenue</TableHead>
+                  <TableHead className="">Marja</TableHead>
+                  <TableHead className="">Revenue / Lead</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {sourceConversion.map((s) => (
                   <TableRow key={s.source} className="hover:bg-muted/50">
                     <TableCell className="font-medium">{s.source}</TableCell>
-                    <TableCell className="text-right">{s.total}</TableCell>
-                    <TableCell className="text-right">{s.contacted}</TableCell>
-                    <TableCell className="text-right">{s.testDrive}</TableCell>
-                    <TableCell className="text-right">{s.converted}</TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="">{s.total}</TableCell>
+                    <TableCell className="">{s.contacted}</TableCell>
+                    <TableCell className="">{s.testDrive}</TableCell>
+                    <TableCell className="">{s.converted}</TableCell>
+                    <TableCell className="">
                       <Badge
                         variant="outline"
                         className={`rounded-md ${getRateBadgeClass(s.rate)}`}
@@ -266,9 +266,9 @@ export const LeadFunnelSection = ({ filters }: LeadFunnelSectionProps) => {
                         {s.rate}%
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right font-medium">{fmt(s.totalRevenue)}</TableCell>
-                    <TableCell className="text-right font-medium">{fmt(s.totalMargin)}</TableCell>
-                    <TableCell className="text-right">{fmt(s.avgRevenuePerLead)}</TableCell>
+                    <TableCell className="font-medium">{fmt(s.totalRevenue)}</TableCell>
+                    <TableCell className="font-medium">{fmt(s.totalMargin)}</TableCell>
+                    <TableCell className="">{fmt(s.avgRevenuePerLead)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

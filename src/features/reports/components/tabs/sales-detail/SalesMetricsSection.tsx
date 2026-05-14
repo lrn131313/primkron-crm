@@ -119,9 +119,9 @@ export const SalesMetricsSection = ({
                 <TableHeader className="sticky top-0 z-10 bg-muted/40">
                   <TableRow className="[&>th]:py-1.5 [&>th]:text-[12.5px]">
                     <TableHead>Agent</TableHead>
-                    <TableHead className="text-right">Vânzări</TableHead>
-                    <TableHead className="text-right">Valoare totală</TableHead>
-                    <TableHead className="text-right">Valoare medie</TableHead>
+                    <TableHead className="">Vânzări</TableHead>
+                    <TableHead className="">Valoare totală</TableHead>
+                    <TableHead className="">Valoare medie</TableHead>
                     <TableHead className="w-[30%]">Distribuție</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -132,9 +132,9 @@ export const SalesMetricsSection = ({
                     return (
                       <TableRow key={agent.agentId} className="hover:bg-muted/50">
                         <TableCell className="font-medium">{agent.agentName}</TableCell>
-                        <TableCell className="text-right">{agent.count}</TableCell>
-                        <TableCell className="text-right">{formatRON(agent.totalValue)}</TableCell>
-                        <TableCell className="text-right">{formatRON(agent.avgValue)}</TableCell>
+                        <TableCell className="">{agent.count}</TableCell>
+                        <TableCell className="">{formatRON(agent.totalValue)}</TableCell>
+                        <TableCell className="">{formatRON(agent.avgValue)}</TableCell>
                         <TableCell>
                           <div className="flex items-center gap-2">
                             <div className="h-2.5 flex-1 rounded-md bg-muted overflow-hidden">

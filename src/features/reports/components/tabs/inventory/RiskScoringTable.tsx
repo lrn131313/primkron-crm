@@ -51,8 +51,8 @@ export const RiskScoringTable = ({ carsAtRisk }: RiskScoringTableProps) => {
                 <TableHead>Mașină</TableHead>
                 <TableHead className="text-center">Scor Risc</TableHead>
                 <TableHead className="text-center">Nivel</TableHead>
-                <TableHead className="text-right">Zile Stoc</TableHead>
-                <TableHead className="text-right">Marjă</TableHead>
+                <TableHead className="">Zile Stoc</TableHead>
+                <TableHead className="">Marjă</TableHead>
                 <TableHead className="text-center">Vechime</TableHead>
                 <TableHead className="text-center">Preț</TableHead>
                 <TableHead className="text-center">Marjă</TableHead>
@@ -75,8 +75,8 @@ export const RiskScoringTable = ({ carsAtRisk }: RiskScoringTableProps) => {
                       {RISK_LABELS[row.riskLevel]}
                     </span>
                   </TableCell>
-                  <TableCell className="text-right">{row.daysInStock}</TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="">{row.daysInStock}</TableCell>
+                  <TableCell className="">
                     <span
                       className={
                         row.margin >= 0

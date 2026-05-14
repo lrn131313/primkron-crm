@@ -104,9 +104,9 @@ const ReportsIndex = () => {
   const showFilterBar = !!tabConfig && tabConfig.supportedFilters.length > 0;
 
   return (
-    <div className="px-6 py-6">
-      <div className="mb-4">
-        <h1 className="text-2xl font-semibold">Rapoarte</h1>
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-xl font-bold">Rapoarte</h1>
         <p className="text-sm text-muted-foreground">
           Analize detaliate pe inventar, vânzări, financiar și performanță echipă
         </p>

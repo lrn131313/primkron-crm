@@ -228,24 +228,24 @@ export const PipelineForecastTab = ({ filters, exportSlotRef }: PipelineForecast
                 <TableHeader className="sticky top-0 z-10 bg-muted/40">
                   <TableRow className="[&>th]:py-1.5 [&>th]:text-[12.5px]">
                     <TableHead>Stagiu</TableHead>
-                    <TableHead className="text-right">Deal-uri</TableHead>
-                    <TableHead className="text-right">Valoare</TableHead>
-                    <TableHead className="text-right">Ponderată</TableHead>
-                    <TableHead className="text-right">Zile Medii</TableHead>
-                    <TableHead className="text-right">Probabilitate</TableHead>
+                    <TableHead className="">Deal-uri</TableHead>
+                    <TableHead className="">Valoare</TableHead>
+                    <TableHead className="">Ponderată</TableHead>
+                    <TableHead className="">Zile Medii</TableHead>
+                    <TableHead className="">Probabilitate</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {stageMetrics.map((m) => (
                     <TableRow key={m.stage} className="hover:bg-muted/50">
                       <TableCell className="font-medium">{m.label}</TableCell>
-                      <TableCell className="text-right">{m.dealCount}</TableCell>
-                      <TableCell className="text-right">{fmt(m.totalValue)}</TableCell>
-                      <TableCell className="text-right text-blue-600 dark:text-blue-400">
+                      <TableCell className="">{m.dealCount}</TableCell>
+                      <TableCell className="">{fmt(m.totalValue)}</TableCell>
+                      <TableCell className="text-blue-600 dark:text-blue-400">
                         {fmt(m.weightedValue)}
                       </TableCell>
-                      <TableCell className="text-right">{m.avgDaysInStage}</TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="">{m.avgDaysInStage}</TableCell>
+                      <TableCell className="">
                         <Badge variant="outline" className="rounded-md">
                           {m.probability}%
                         </Badge>
@@ -255,9 +255,9 @@ export const PipelineForecastTab = ({ filters, exportSlotRef }: PipelineForecast
                   {stageMetrics.length > 0 && (
                     <TableRow className="font-semibold border-t-2">
                       <TableCell>Total</TableCell>
-                      <TableCell className="text-right">{totalActiveDeals}</TableCell>
-                      <TableCell className="text-right">{fmt(totalPipelineValue)}</TableCell>
-                      <TableCell className="text-right text-blue-600 dark:text-blue-400">
+                      <TableCell className="">{totalActiveDeals}</TableCell>
+                      <TableCell className="">{fmt(totalPipelineValue)}</TableCell>
+                      <TableCell className="text-blue-600 dark:text-blue-400">
                         {fmt(totalWeightedValue)}
                       </TableCell>
                       <TableCell />

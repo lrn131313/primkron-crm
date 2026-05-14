@@ -426,7 +426,7 @@ export function IntrastatTab({ filters, exportSlotRef }: IntrastatTabProps) {
                       <TableCell>{row.fuel_type}</TableCell>
                       <TableCell>{row.country_origin}</TableCell>
                       <TableCell>{row.country_dispatch}</TableCell>
-                      <TableCell className="text-right">{row.invoice_value}</TableCell>
+                      <TableCell className="">{row.invoice_value}</TableCell>
                       <TableCell>
                         {NATURE_LABELS[row.transaction_nature] || row.transaction_nature || (
                           <span className="text-amber-500">—</span>
@@ -477,9 +477,9 @@ export function IntrastatTab({ filters, exportSlotRef }: IntrastatTabProps) {
                     <TableHead>Flux</TableHead>
                     <TableHead>Luna</TableHead>
                     <TableHead>Țara</TableHead>
-                    <TableHead className="text-right">Înregistrări</TableHead>
-                    <TableHead className="text-right">Valoare totală</TableHead>
-                    <TableHead className="text-right">Acțiuni</TableHead>
+                    <TableHead className="">Înregistrări</TableHead>
+                    <TableHead className="">Valoare totală</TableHead>
+                    <TableHead className="">Acțiuni</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -491,13 +491,13 @@ export function IntrastatTab({ filters, exportSlotRef }: IntrastatTabProps) {
                       <TableCell className="capitalize">{report.flow}</TableCell>
                       <TableCell>{report.report_month || 'Toate'}</TableCell>
                       <TableCell>{report.filter_country || 'Toate'}</TableCell>
-                      <TableCell className="text-right">{report.row_count}</TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="">{report.row_count}</TableCell>
+                      <TableCell className="">
                         {report.total_value
                           ? Number(report.total_value).toLocaleString('ro-RO')
                           : '—'}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="">
                         <div className="flex items-center justify-end gap-1">
                           <Button
                             variant="ghost"

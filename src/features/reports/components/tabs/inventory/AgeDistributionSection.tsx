@@ -43,16 +43,16 @@ export const AgeDistributionSection = ({ ageDistribution }: AgeDistributionSecti
           <TableHeader className="sticky top-0 z-10 bg-muted/40">
             <TableRow className="[&>th]:py-1.5 [&>th]:text-[12.5px]">
               <TableHead>Interval</TableHead>
-              <TableHead className="text-right">Mașini</TableHead>
-              <TableHead className="text-right">Valoare Cost</TableHead>
+              <TableHead className="">Mașini</TableHead>
+              <TableHead className="">Valoare Cost</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {ageDistribution.map((row) => (
               <TableRow key={row.range} className="hover:bg-muted/50">
                 <TableCell>{row.range}</TableCell>
-                <TableCell className="text-right">{row.count}</TableCell>
-                <TableCell className="text-right">{fmt(row.value)}</TableCell>
+                <TableCell className="">{row.count}</TableCell>
+                <TableCell className="">{fmt(row.value)}</TableCell>
               </TableRow>
             ))}
           </TableBody>

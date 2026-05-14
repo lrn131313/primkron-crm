@@ -99,16 +99,14 @@ export const CostPerUnitSection = ({ costRows }: CostPerUnitSectionProps) => {
                 active={sortKey === 'totalCost'}
                 dir={sortDir}
                 onSort={() => handleSort('totalCost')}
-                className="text-right"
               >
                 Cost Total
               </SortableHeader>
-              <TableHead className="text-right">Preț Listare</TableHead>
+              <TableHead className="">Preț Listare</TableHead>
               <SortableHeader
                 active={sortKey === 'margin'}
                 dir={sortDir}
                 onSort={() => handleSort('margin')}
-                className="text-right"
               >
                 Marjă
               </SortableHeader>
@@ -116,7 +114,6 @@ export const CostPerUnitSection = ({ costRows }: CostPerUnitSectionProps) => {
                 active={sortKey === 'marginPct'}
                 dir={sortDir}
                 onSort={() => handleSort('marginPct')}
-                className="text-right"
               >
                 %
               </SortableHeader>
@@ -124,7 +121,6 @@ export const CostPerUnitSection = ({ costRows }: CostPerUnitSectionProps) => {
                 active={sortKey === 'daysInStock'}
                 dir={sortDir}
                 onSort={() => handleSort('daysInStock')}
-                className="text-right"
               >
                 Zile
               </SortableHeader>
@@ -137,9 +133,9 @@ export const CostPerUnitSection = ({ costRows }: CostPerUnitSectionProps) => {
                   {row.make} {row.model} {row.year}
                 </TableCell>
                 <TableCell>{row.stockNumber}</TableCell>
-                <TableCell className="text-right">{fmt(row.totalCost)}</TableCell>
-                <TableCell className="text-right">{fmt(row.listPrice)}</TableCell>
-                <TableCell className="text-right">
+                <TableCell className="">{fmt(row.totalCost)}</TableCell>
+                <TableCell className="">{fmt(row.listPrice)}</TableCell>
+                <TableCell className="">
                   <span
                     className={
                       row.margin >= 0
@@ -150,7 +146,7 @@ export const CostPerUnitSection = ({ costRows }: CostPerUnitSectionProps) => {
                     {fmt(row.margin)}
                   </span>
                 </TableCell>
-                <TableCell className="text-right">
+                <TableCell className="">
                   <Badge
                     variant="outline"
                     className={`rounded-md ${marginPctBadgeClass(row.marginPct)}`}
@@ -158,7 +154,7 @@ export const CostPerUnitSection = ({ costRows }: CostPerUnitSectionProps) => {
                     {row.marginPct}%
                   </Badge>
                 </TableCell>
-                <TableCell className="text-right">{row.daysInStock}</TableCell>
+                <TableCell className="">{row.daysInStock}</TableCell>
               </TableRow>
             ))}
           </TableBody>

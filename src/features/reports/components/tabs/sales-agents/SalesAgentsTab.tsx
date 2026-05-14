@@ -203,19 +203,19 @@ export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) 
             <TableHeader className="sticky top-0 z-10 bg-muted/40">
               <TableRow className="[&>th]:py-1.5 [&>th]:text-[12.5px]">
                 <TableHead>Mașină</TableHead>
-                <TableHead className="text-right">Preț Vânzare</TableHead>
-                <TableHead className="text-right">Cost Total</TableHead>
-                <TableHead className="text-right">Marjă</TableHead>
-                <TableHead className="text-right">%</TableHead>
+                <TableHead className="">Preț Vânzare</TableHead>
+                <TableHead className="">Cost Total</TableHead>
+                <TableHead className="">Marjă</TableHead>
+                <TableHead className="">%</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {marginRows.slice(0, 20).map((row) => (
                 <TableRow key={row.contractId} className="hover:bg-muted/50">
                   <TableCell className="font-medium truncate">{row.carLabel}</TableCell>
-                  <TableCell className="text-right">{fmt(row.salePrice)}</TableCell>
-                  <TableCell className="text-right">{fmt(row.totalCost)}</TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="">{fmt(row.salePrice)}</TableCell>
+                  <TableCell className="">{fmt(row.totalCost)}</TableCell>
+                  <TableCell className="">
                     <span
                       className={
                         row.margin >= 0
@@ -226,7 +226,7 @@ export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) 
                       {fmt(row.margin)}
                     </span>
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="">
                     <Badge
                       variant="outline"
                       className={`rounded-md ${row.marginPct >= 10 ? 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800' : row.marginPct >= 0 ? 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800' : 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800'}`}
@@ -285,20 +285,20 @@ export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) 
             <TableHeader className="sticky top-0 z-10 bg-muted/40">
               <TableRow className="[&>th]:py-1.5 [&>th]:text-[12.5px]">
                 <TableHead>Agent</TableHead>
-                <TableHead className="text-right">Vânzări</TableHead>
-                <TableHead className="text-right">Venit Total</TableHead>
-                <TableHead className="text-right">Marjă Totală</TableHead>
-                <TableHead className="text-right">Marjă Medie</TableHead>
-                <TableHead className="text-right">Marjă %</TableHead>
+                <TableHead className="">Vânzări</TableHead>
+                <TableHead className="">Venit Total</TableHead>
+                <TableHead className="">Marjă Totală</TableHead>
+                <TableHead className="">Marjă Medie</TableHead>
+                <TableHead className="">Marjă %</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {agentSales.map((agent) => (
                 <TableRow key={agent.agentId} className="hover:bg-muted/50">
                   <TableCell className="font-medium">{agent.agentName}</TableCell>
-                  <TableCell className="text-right">{agent.salesCount}</TableCell>
-                  <TableCell className="text-right">{fmt(agent.totalRevenue)}</TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="">{agent.salesCount}</TableCell>
+                  <TableCell className="">{fmt(agent.totalRevenue)}</TableCell>
+                  <TableCell className="">
                     <span
                       className={
                         agent.totalMargin >= 0
@@ -309,8 +309,8 @@ export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) 
                       {fmt(agent.totalMargin)}
                     </span>
                   </TableCell>
-                  <TableCell className="text-right">{fmt(agent.avgMargin)}</TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="">{fmt(agent.avgMargin)}</TableCell>
+                  <TableCell className="">
                     <Badge
                       variant="outline"
                       className={`rounded-md ${agent.marginPct >= 10 ? 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800' : agent.marginPct >= 0 ? 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800' : 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800'}`}
@@ -342,17 +342,17 @@ export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) 
             <TableHeader className="sticky top-0 z-10 bg-muted/40">
               <TableRow className="[&>th]:py-1.5 [&>th]:text-[12.5px]">
                 <TableHead>Agent</TableHead>
-                <TableHead className="text-right">Discount Mediu</TableHead>
-                <TableHead className="text-right">Discount %</TableHead>
-                <TableHead className="text-right">Impact Total Marjă</TableHead>
+                <TableHead className="">Discount Mediu</TableHead>
+                <TableHead className="">Discount %</TableHead>
+                <TableHead className="">Impact Total Marjă</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {agentSales.map((agent) => (
                 <TableRow key={agent.agentId} className="hover:bg-muted/50">
                   <TableCell className="font-medium">{agent.agentName}</TableCell>
-                  <TableCell className="text-right">{fmt(agent.avgDiscount)}</TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="">{fmt(agent.avgDiscount)}</TableCell>
+                  <TableCell className="">
                     <Badge
                       variant="outline"
                       className={`rounded-md ${agent.avgDiscountPct <= 3 ? 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800' : agent.avgDiscountPct <= 7 ? 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800' : 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800'}`}
@@ -360,7 +360,7 @@ export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) 
                       {agent.avgDiscountPct}%
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-right text-red-600 dark:text-red-400">
+                  <TableCell className="text-red-600 dark:text-red-400">
                     {agent.discountImpact > 0 ? `-${fmt(agent.discountImpact)}` : fmt(0)}
                   </TableCell>
                 </TableRow>

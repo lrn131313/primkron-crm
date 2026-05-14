@@ -40,13 +40,13 @@ export const AgingLossesTable = ({ agingCars }: AgingLossesTableProps) => {
               <TableRow className="[&>th]:py-1.5 [&>th]:text-[12.5px]">
                 <TableHead>Mașină</TableHead>
                 <TableHead>Nr. Stoc</TableHead>
-                <TableHead className="text-right">Zile</TableHead>
-                <TableHead className="text-right">Cost Total</TableHead>
-                <TableHead className="text-right">Marjă Inițială</TableHead>
-                <TableHead className="text-right">Val. Estimată</TableHead>
-                <TableHead className="text-right">Marjă Actuală</TableHead>
-                <TableHead className="text-right">Pierdere Marjă</TableHead>
-                <TableHead className="text-right">% Pierdere</TableHead>
+                <TableHead className="">Zile</TableHead>
+                <TableHead className="">Cost Total</TableHead>
+                <TableHead className="">Marjă Inițială</TableHead>
+                <TableHead className="">Val. Estimată</TableHead>
+                <TableHead className="">Marjă Actuală</TableHead>
+                <TableHead className="">Pierdere Marjă</TableHead>
+                <TableHead className="">% Pierdere</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -56,7 +56,7 @@ export const AgingLossesTable = ({ agingCars }: AgingLossesTableProps) => {
                     {row.make} {row.model} {row.year}
                   </TableCell>
                   <TableCell>{row.stockNumber}</TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="">
                     <Badge
                       variant="outline"
                       className="rounded-md bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800"
@@ -64,12 +64,12 @@ export const AgingLossesTable = ({ agingCars }: AgingLossesTableProps) => {
                       {row.daysInStock}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-right">{fmt(row.totalCost)}</TableCell>
-                  <TableCell className="text-right">{fmt(row.initialMargin)}</TableCell>
-                  <TableCell className="text-right text-muted-foreground">
+                  <TableCell className="">{fmt(row.totalCost)}</TableCell>
+                  <TableCell className="">{fmt(row.initialMargin)}</TableCell>
+                  <TableCell className="text-muted-foreground">
                     {fmt(row.currentEstimatedValue)}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="">
                     <span
                       className={
                         row.currentMargin >= 0
@@ -80,10 +80,10 @@ export const AgingLossesTable = ({ agingCars }: AgingLossesTableProps) => {
                       {fmt(row.currentMargin)}
                     </span>
                   </TableCell>
-                  <TableCell className="text-right text-red-600 dark:text-red-400 font-medium">
+                  <TableCell className="text-red-600 dark:text-red-400 font-medium">
                     {fmt(row.marginLoss)}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="">
                     <Badge
                       variant="outline"
                       className={`rounded-md ${lossPctBadgeClass(row.marginLossPct)}`}

@@ -123,7 +123,7 @@ export const FinancialMetricsSection = ({
                     <TableHead>#</TableHead>
                     <TableHead>Client</TableHead>
                     <TableHead>Mașină</TableHead>
-                    <TableHead className="text-right">Preț vânzare</TableHead>
+                    <TableHead className="">Preț vânzare</TableHead>
                     <TableHead>Status</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -133,9 +133,7 @@ export const FinancialMetricsSection = ({
                       <TableCell className="font-bold text-muted-foreground">{idx + 1}</TableCell>
                       <TableCell className="font-medium truncate">{sale.customerName}</TableCell>
                       <TableCell className="truncate">{sale.carName}</TableCell>
-                      <TableCell className="text-right font-semibold">
-                        {formatRON(sale.salePrice)}
-                      </TableCell>
+                      <TableCell className="font-semibold">{formatRON(sale.salePrice)}</TableCell>
                       <TableCell>
                         <Badge
                           variant="outline"

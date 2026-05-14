@@ -83,7 +83,7 @@ export const RotationTable = <TRow extends BaseRotationRow>({
                 {sortArrow(sort.key === labelKey, sort.dir)}
               </TableHead>
               <TableHead
-                className="text-right cursor-pointer select-none w-[80px]"
+                className="cursor-pointer select-none w-[80px]"
                 role="button"
                 tabIndex={0}
                 onClick={() => toggleSort('count')}
@@ -97,7 +97,7 @@ export const RotationTable = <TRow extends BaseRotationRow>({
                 Vândute{sortArrow(sort.key === 'count', sort.dir)}
               </TableHead>
               <TableHead
-                className="text-right cursor-pointer select-none w-[100px]"
+                className="cursor-pointer select-none w-[100px]"
                 role="button"
                 tabIndex={0}
                 onClick={() => toggleSort('avgDays')}
@@ -131,8 +131,8 @@ export const RotationTable = <TRow extends BaseRotationRow>({
               return (
                 <TableRow key={label} className="hover:bg-muted/50">
                   <TableCell className="font-medium">{label}</TableCell>
-                  <TableCell className="text-right">{row.count}</TableCell>
-                  <TableCell className="text-right">{row.avgDays}</TableCell>
+                  <TableCell className="">{row.count}</TableCell>
+                  <TableCell className="">{row.avgDays}</TableCell>
                   <TableCell>
                     <div className="flex items-center gap-1.5">
                       <div className="h-2 rounded-md flex-1 bg-muted overflow-hidden">
