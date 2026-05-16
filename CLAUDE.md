@@ -23,7 +23,7 @@ Checks that `tsc` and AI reviewers miss:
 ## Rules
 - **UI text**: Romanian
 - **Commit + push**: only on explicit user request, never proactive
-- **SQL migrations**: Claude writes AND runs them directly (Supabase CLI available)
+- **SQL migrations**: Claude writes AND runs them directly. **Primary path: Supabase MCP server** (`mcp__supabase__apply_migration` / `execute_sql` / `list_migrations` / `get_advisors` / `get_logs` / `deploy_edge_function`) — scoped to ref `rlimecnytanppzmgbtlp` via project `.mcp.json` (OAuth, no PAT). Fallback when MCP is down: Management API curl (`POST /v1/projects/{ref}/database/query`, see MEMORY.md). Old `supabase db push` still SASL-fails (DB_PASSWORD stale)
 - **Linter/formatter**: Biome only (never ESLint)
 - **Tests**: Vitest (`npx vitest run`)
 - **Secrets**: all credentials in `.env.local` (gitignored), never in markdown files
