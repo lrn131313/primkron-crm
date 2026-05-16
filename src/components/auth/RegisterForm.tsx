@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/hooks/useAuth';
+import { PasswordHint } from './PasswordHint';
 
 const registerSchema = z
   .object({
@@ -147,7 +148,11 @@ export const RegisterForm = ({ onSuccess }: RegisterFormProps) => {
             {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
           </button>
         </div>
-        {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
+        {errors.password ? (
+          <p className="text-sm text-destructive">{errors.password.message}</p>
+        ) : (
+          <PasswordHint />
+        )}
       </div>
 
       <div className="space-y-2">

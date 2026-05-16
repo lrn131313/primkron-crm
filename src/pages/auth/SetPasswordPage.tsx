@@ -2,6 +2,7 @@ import { Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { PasswordHint } from '@/components/auth/PasswordHint';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -80,6 +81,7 @@ export default function SetPasswordPage() {
               onChange={(e) => setPassword(e.target.value)}
               autoFocus
             />
+            <PasswordHint />
           </div>
           <div className="space-y-2">
             <Label className="text-sm">Confirmă parola</Label>
