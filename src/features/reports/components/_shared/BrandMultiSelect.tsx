@@ -65,7 +65,7 @@ export const BrandMultiSelect = ({
             <CommandEmpty>Nicio marcă găsită.</CommandEmpty>
             <CommandGroup>
               {filtered.map((b) => (
-                <CommandItem key={b} onSelect={() => toggle(b)}>
+                <CommandItem key={b} onSelect={() => toggle(b)} className="h-8 my-0.5 text-sm">
                   <Check
                     className={cn(
                       'mr-2 h-4 w-4',

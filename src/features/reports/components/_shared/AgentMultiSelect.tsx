@@ -74,7 +74,11 @@ export const AgentMultiSelect = ({
             <CommandEmpty>Niciun agent găsit.</CommandEmpty>
             <CommandGroup>
               {filtered.map((a) => (
-                <CommandItem key={a.id} onSelect={() => toggle(a.id)}>
+                <CommandItem
+                  key={a.id}
+                  onSelect={() => toggle(a.id)}
+                  className="h-8 my-0.5 text-sm"
+                >
                   <Check
                     className={cn(
                       'mr-2 h-4 w-4',
