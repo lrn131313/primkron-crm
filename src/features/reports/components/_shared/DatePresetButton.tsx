@@ -1,6 +1,6 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { CalendarIcon, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
@@ -130,28 +130,30 @@ export const DatePresetButton = ({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className="h-8 gap-2">
-          <CalendarIcon className="h-3.5 w-3.5" />
-          <span className="text-sm font-medium">{buttonLabel}</span>
+        <Button variant="outline" size="sm" className="h-8 gap-2 font-normal">
+          <span className="text-sm">{buttonLabel}</span>
           <ChevronDown className="h-3 w-3 opacity-60" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align="start">
         <div className="flex">
-          <ul className="border-r p-1 text-sm min-w-[180px]">
+          <ul className="border-r p-1 text-sm min-w-[180px] space-y-1">
             {(Object.keys(PRESET_LABELS) as DatePreset[]).map((p) => (
               <li key={p}>
                 <button
                   type="button"
                   onClick={() => selectPreset(p)}
-                  className={cn(
-                    'flex w-full items-center justify-between rounded px-2 py-1.5 hover:bg-muted',
-                    preset === p && 'bg-muted font-medium'
-                  )}
+                  className="flex h-8 w-full items-center gap-2 rounded px-2 hover:bg-muted"
                 >
-                  <span>{PRESET_LABELS[p]}</span>
+                  <Check
+                    className={cn(
+                      'h-3.5 w-3.5 shrink-0',
+                      preset === p ? 'opacity-100' : 'opacity-0'
+                    )}
+                  />
+                  <span className="flex-1 text-left">{PRESET_LABELS[p]}</span>
                   {p !== 'all' && p !== 'custom' && (
-                    <kbd className="ml-2 rounded border bg-card px-1 text-[10px] text-muted-foreground">
+                    <kbd className="rounded border bg-card px-1 text-[10px] text-muted-foreground">
                       {SHORTCUTS[p]}
                     </kbd>
                   )}

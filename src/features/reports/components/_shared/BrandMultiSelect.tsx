@@ -1,4 +1,4 @@
-import { Car, Check, ChevronsUpDown } from 'lucide-react';
+import { Check, ChevronsUpDown } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -48,8 +48,7 @@ export const BrandMultiSelect = ({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className="h-8 gap-2" disabled={disabled}>
-          <Car className="h-3.5 w-3.5" />
+        <Button variant="outline" size="sm" className="h-8 gap-2 font-normal" disabled={disabled}>
           <span className="text-sm">{label}</span>
           <ChevronsUpDown className="h-3 w-3 opacity-60" />
         </Button>

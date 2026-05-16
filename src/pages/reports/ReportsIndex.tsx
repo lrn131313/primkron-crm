@@ -1,5 +1,7 @@
+import { X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { AgentMultiSelect } from '@/features/reports/components/_shared/AgentMultiSelect';
 import { BrandMultiSelect } from '@/features/reports/components/_shared/BrandMultiSelect';
@@ -103,6 +105,20 @@ const ReportsIndex = () => {
   const tabConfig = getTabConfig(activeTab);
   const showFilterBar = !!tabConfig && tabConfig.supportedFilters.length > 0;
 
+  const hasActiveFilters =
+    (tabSupports(activeTab, 'date') &&
+      (preset !== '30d' || customFrom !== null || customTo !== null)) ||
+    (tabSupports(activeTab, 'agent') && !isAgent && agentIds.length > 0) ||
+    (tabSupports(activeTab, 'brand') && brands.length > 0);
+
+  const resetFilters = () => {
+    setPreset('30d');
+    setCustomFrom(null);
+    setCustomTo(null);
+    setAgentIds([]);
+    setBrands([]);
+  };
+
   return (
     <div className="space-y-5">
       <div>
@@ -147,6 +163,12 @@ const ReportsIndex = () => {
               ))}
             {tabSupports(activeTab, 'brand') && (
               <BrandMultiSelect brands={allBrands} selected={brands} onChange={setBrands} />
+            )}
+            {hasActiveFilters && (
+              <Button variant="ghost" size="sm" onClick={resetFilters} className="text-sm h-8">
+                <X className="h-3 w-3 mr-1" />
+                Resetează
+              </Button>
             )}
             <div ref={setExportSlotContainer} className="ml-auto flex items-center gap-2" />
           </div>
