@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { AuthProvider } from '@/components/auth/AuthProvider';
 import { OnboardingProvider } from '@/components/auth/OnboardingProvider';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
+import { FeatureGuard } from '@/components/feature/FeatureGuard';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { ProtectedLayout } from '@/components/layout/ProtectedLayout';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
@@ -186,15 +187,38 @@ const App = () => (
                           }
                         />
                         <Route path="/clienti/:id/editare" element={<CustomerEditPage />} />
-                        <Route path="/sarcini" element={<TasksIndex />} />
-                        <Route path="/sarcini/nou" element={<TaskFormPage />} />
-                        <Route path="/sarcini/:id/editare" element={<TaskFormPage />} />
+                        <Route
+                          path="/sarcini"
+                          element={
+                            <FeatureGuard feature="module.tasks">
+                              <TasksIndex />
+                            </FeatureGuard>
+                          }
+                        />
+                        <Route
+                          path="/sarcini/nou"
+                          element={
+                            <FeatureGuard feature="module.tasks">
+                              <TaskFormPage />
+                            </FeatureGuard>
+                          }
+                        />
+                        <Route
+                          path="/sarcini/:id/editare"
+                          element={
+                            <FeatureGuard feature="module.tasks">
+                              <TaskFormPage />
+                            </FeatureGuard>
+                          }
+                        />
                         <Route
                           path="/sarcini/:id"
                           element={
-                            <ErrorBoundary>
-                              <TaskDetailPage />
-                            </ErrorBoundary>
+                            <FeatureGuard feature="module.tasks">
+                              <ErrorBoundary>
+                                <TaskDetailPage />
+                              </ErrorBoundary>
+                            </FeatureGuard>
                           }
                         />
                         <Route path="/pipeline" element={<PipelineIndex />} />
@@ -211,19 +235,56 @@ const App = () => (
                             </ErrorBoundary>
                           }
                         />
-                        <Route path="/test-drive/nou" element={<TestDriveFormPage />} />
-                        <Route path="/test-drive/:id/editare" element={<TestDriveFormPage />} />
+                        <Route
+                          path="/test-drive/nou"
+                          element={
+                            <FeatureGuard feature="module.test_drive">
+                              <TestDriveFormPage />
+                            </FeatureGuard>
+                          }
+                        />
+                        <Route
+                          path="/test-drive/:id/editare"
+                          element={
+                            <FeatureGuard feature="module.test_drive">
+                              <TestDriveFormPage />
+                            </FeatureGuard>
+                          }
+                        />
                         <Route
                           path="/test-drive/:id"
                           element={
-                            <ErrorBoundary>
-                              <TestDriveDetailPage />
-                            </ErrorBoundary>
+                            <FeatureGuard feature="module.test_drive">
+                              <ErrorBoundary>
+                                <TestDriveDetailPage />
+                              </ErrorBoundary>
+                            </FeatureGuard>
                           }
                         />
-                        <Route path="/test-drive" element={<TestDrivesIndex />} />
-                        <Route path="/documente" element={<DocumentsIndex />} />
-                        <Route path="/documente/nou" element={<DocumentFormPage />} />
+                        <Route
+                          path="/test-drive"
+                          element={
+                            <FeatureGuard feature="module.test_drive">
+                              <TestDrivesIndex />
+                            </FeatureGuard>
+                          }
+                        />
+                        <Route
+                          path="/documente"
+                          element={
+                            <FeatureGuard feature="module.documents">
+                              <DocumentsIndex />
+                            </FeatureGuard>
+                          }
+                        />
+                        <Route
+                          path="/documente/nou"
+                          element={
+                            <FeatureGuard feature="module.documents">
+                              <DocumentFormPage />
+                            </FeatureGuard>
+                          }
+                        />
                         <Route
                           path="/documente/lista"
                           element={<Navigate to="/documente" replace />}
@@ -232,13 +293,22 @@ const App = () => (
                           path="/documente/generator"
                           element={<Navigate to="/documente/nou" replace />}
                         />
-                        <Route path="/documente/:id/editare" element={<DocumentEditPage />} />
+                        <Route
+                          path="/documente/:id/editare"
+                          element={
+                            <FeatureGuard feature="module.documents">
+                              <DocumentEditPage />
+                            </FeatureGuard>
+                          }
+                        />
                         <Route
                           path="/documente/:id"
                           element={
-                            <ErrorBoundary>
-                              <DocumentDetailPage />
-                            </ErrorBoundary>
+                            <FeatureGuard feature="module.documents">
+                              <ErrorBoundary>
+                                <DocumentDetailPage />
+                              </ErrorBoundary>
+                            </FeatureGuard>
                           }
                         />
                         <Route path="/comparare" element={<CompareIndex />} />
@@ -247,18 +317,48 @@ const App = () => (
                           path="/rapoarte-vanzari"
                           element={<Navigate to="/rapoarte#sales-detail" replace />}
                         />
-                        <Route path="/vanzari" element={<SalesIndex />} />
-                        <Route path="/vanzari/nou" element={<SaleFormPage />} />
-                        <Route path="/vanzari/:id/editare" element={<SaleFormPage />} />
+                        <Route
+                          path="/vanzari"
+                          element={
+                            <FeatureGuard feature="module.sales">
+                              <SalesIndex />
+                            </FeatureGuard>
+                          }
+                        />
+                        <Route
+                          path="/vanzari/nou"
+                          element={
+                            <FeatureGuard feature="module.sales">
+                              <SaleFormPage />
+                            </FeatureGuard>
+                          }
+                        />
+                        <Route
+                          path="/vanzari/:id/editare"
+                          element={
+                            <FeatureGuard feature="module.sales">
+                              <SaleFormPage />
+                            </FeatureGuard>
+                          }
+                        />
                         <Route
                           path="/vanzari/:id"
                           element={
-                            <ErrorBoundary>
-                              <SaleDetailPage />
-                            </ErrorBoundary>
+                            <FeatureGuard feature="module.sales">
+                              <ErrorBoundary>
+                                <SaleDetailPage />
+                              </ErrorBoundary>
+                            </FeatureGuard>
                           }
                         />
-                        <Route path="/facturi" element={<InvoicesPage />} />
+                        <Route
+                          path="/facturi"
+                          element={
+                            <FeatureGuard feature="module.invoices">
+                              <InvoicesPage />
+                            </FeatureGuard>
+                          }
+                        />
                         {/* /facturi/nou removed — invoice creation now happens via the
                             sale-picker modal on the /facturi index. Stale deep-links
                             bounce back to the index, where the user can pick a sale. */}
@@ -266,25 +366,57 @@ const App = () => (
                         <Route
                           path="/facturi/:id"
                           element={
-                            <ErrorBoundary>
-                              <InvoiceDetailPage />
-                            </ErrorBoundary>
+                            <FeatureGuard feature="module.invoices">
+                              <ErrorBoundary>
+                                <InvoiceDetailPage />
+                              </ErrorBoundary>
+                            </FeatureGuard>
                           }
                         />
-                        <Route path="/service" element={<ServiceIndex />} />
-                        <Route path="/service/nou" element={<ServiceFormPage />} />
+                        <Route
+                          path="/service"
+                          element={
+                            <FeatureGuard feature="module.service">
+                              <ServiceIndex />
+                            </FeatureGuard>
+                          }
+                        />
+                        <Route
+                          path="/service/nou"
+                          element={
+                            <FeatureGuard feature="module.service">
+                              <ServiceFormPage />
+                            </FeatureGuard>
+                          }
+                        />
                         <Route
                           path="/service/:id"
                           element={
-                            <ErrorBoundary>
-                              <ServiceDetailPage />
-                            </ErrorBoundary>
+                            <FeatureGuard feature="module.service">
+                              <ErrorBoundary>
+                                <ServiceDetailPage />
+                              </ErrorBoundary>
+                            </FeatureGuard>
                           }
                         />
-                        <Route path="/service/:id/editare" element={<ServiceFormPage />} />
+                        <Route
+                          path="/service/:id/editare"
+                          element={
+                            <FeatureGuard feature="module.service">
+                              <ServiceFormPage />
+                            </FeatureGuard>
+                          }
+                        />
                         <Route path="/alerte" element={<AlertsIndex />} />
                         <Route path="/calendar" element={<CalendarTestIndex />} />
-                        <Route path="/mesaje" element={<MessagesPage />} />
+                        <Route
+                          path="/mesaje"
+                          element={
+                            <FeatureGuard feature="module.messages">
+                              <MessagesPage />
+                            </FeatureGuard>
+                          }
+                        />
 
                         {/* Settings — flat 9-tab structure (Claude.ai style) */}
                         <Route path="/setari" element={<SettingsLayout />}>
