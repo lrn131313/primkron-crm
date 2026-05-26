@@ -69,7 +69,7 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
       - name: Wait for server
         run: npx wait-on http://localhost:8080 --timeout 60000
-      - name: Run E2E smoke tests (plan-gating: login + sidebar + lock UX)
+      - name: 'Run E2E smoke tests (plan-gating: login + sidebar + lock UX)'
         env:
           TEST_SILVER_EMAIL: ${{ secrets.TEST_SILVER_EMAIL }}
           TEST_SILVER_PASSWORD: ${{ secrets.TEST_SILVER_PASSWORD }}
