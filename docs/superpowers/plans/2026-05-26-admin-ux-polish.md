@@ -199,9 +199,8 @@ BEGIN
         WHERE deleted_at IS NULL AND is_active = false
       ),
       'templatesPending', (
-        SELECT count(*) FROM public.dealership_document_templates
-        WHERE notified_at IS NULL
-          AND (body_json IS NOT NULL OR body_html IS NOT NULL)
+        SELECT count(*) FROM public.dealership_template_uploads
+        WHERE status = 'pending' AND processed_at IS NULL
       )
     )
   ) INTO v_result;
@@ -419,14 +418,16 @@ BEGIN
 
     WHEN 'templatesPending' THEN
       SELECT COALESCE(jsonb_agg(jsonb_build_object(
-        'id', t.id, 'name', t.name, 'dealership_name', d.company_name,
-        'updated_at', t.updated_at
+        'id', t.id, 'original_filename', t.original_filename,
+        'document_type', t.document_type,
+        'dealership_name', d.company_name,
+        'uploaded_at', t.uploaded_at,
+        'is_modification_request', t.is_modification_request
       )), '[]'::jsonb) INTO v_result
-      FROM public.dealership_document_templates t
+      FROM public.dealership_template_uploads t
       LEFT JOIN public.dealerships d ON d.id = t.dealership_id
-      WHERE t.notified_at IS NULL
-        AND (t.body_json IS NOT NULL OR t.body_html IS NOT NULL)
-      ORDER BY t.updated_at DESC NULLS LAST;
+      WHERE t.status = 'pending' AND t.processed_at IS NULL
+      ORDER BY t.uploaded_at DESC NULLS LAST;
 
     ELSE
       RAISE EXCEPTION 'unknown_category' USING HINT = p_category;
