@@ -215,14 +215,17 @@ const CustomerDetailsPage = () => {
         },
         {
           id: 'vanzari',
+          feature: 'module.sales' as const,
           content: <SalesTab customerId={id!} enabled={activeTab === 'vanzari'} />,
         },
         {
           id: 'documente',
+          feature: 'module.documents' as const,
           content: <DocumentsTab customerId={customer.id} enabled={activeTab === 'documente'} />,
         },
         {
           id: 'test-drive',
+          feature: 'module.test_drive' as const,
           content: <TestDriveTab customerId={customer.id} enabled={activeTab === 'test-drive'} />,
         },
         {
@@ -231,10 +234,12 @@ const CustomerDetailsPage = () => {
         },
         {
           id: 'comunicare',
+          feature: 'module.messages' as const,
           content: id ? <CustomerCommunicationTab customerId={id} /> : null,
         },
         {
           id: 'facturi',
+          feature: 'module.invoices' as const,
           content: <InvoicesTab customerId={customer.id} enabled={activeTab === 'facturi'} />,
         },
         {
@@ -250,6 +255,7 @@ const CustomerDetailsPage = () => {
         {
           id: 'sarcini',
           className: '',
+          feature: 'module.tasks' as const,
           content: <TasksTab customerId={id!} enabled={activeTab === 'sarcini'} />,
         },
         {

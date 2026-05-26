@@ -17,6 +17,7 @@ import { CustomerTypeBadge } from '@/components/customers/CustomerTypeBadge';
 import type { HeaderAction, SidebarSection, StatusOption } from '@/components/detail-pages';
 import { Button } from '@/components/ui/button';
 import type { TestDriveWithRelations } from '@/features/test-drives/hooks/useTestDrives';
+import { useAllowedFeatures } from '@/hooks/useAllowedFeatures';
 import type { CarReservation } from '@/hooks/useCarReservations';
 import type { CustomerNote } from '@/hooks/useCustomerNotes';
 import { CUSTOMER_STATUSES, type Customer } from '@/hooks/useCustomers';
@@ -78,6 +79,11 @@ export function useCustomerDetailPageHeader(
     onDeleteClick,
   } = input;
 
+  // Plan tier gating — used to mark sidebar items with a padlock and
+  // (paired with `feature` on the tab config in the parent page) to render
+  // the lock screen instead of tab content.
+  const { allowed: allowedFeatures } = useAllowedFeatures();
+
   // Sidebar / mobile tab bar sections
   const sidebarSections: SidebarSection[] = [
     {
@@ -98,18 +104,25 @@ export function useCustomerDetailPageHeader(
       key: 'financiar',
       label: 'Financiar',
       items: [
-        { id: 'vanzari', label: 'Vânzări', Icon: TrendingUp },
+        {
+          id: 'vanzari',
+          label: 'Vânzări',
+          Icon: TrendingUp,
+          locked: !allowedFeatures.has('module.sales'),
+        },
         {
           id: 'documente',
           label: 'Documente',
           Icon: FileText,
           alertCount: draftContractsCount || undefined,
+          locked: !allowedFeatures.has('module.documents'),
         },
         {
           id: 'facturi',
           label: 'Facturi',
           Icon: Receipt,
           alertCount: invoiceIssuesCount || undefined,
+          locked: !allowedFeatures.has('module.invoices'),
         },
       ],
     },
@@ -122,6 +135,7 @@ export function useCustomerDetailPageHeader(
           label: 'Sarcini',
           Icon: ClipboardList,
           count: openTasks.length || undefined,
+          locked: !allowedFeatures.has('module.tasks'),
         },
         {
           id: 'test-drive',
@@ -130,6 +144,7 @@ export function useCustomerDetailPageHeader(
           count:
             allTestDrives.filter((td) => td.status === 'scheduled' || td.status === 'in_progress')
               .length || undefined,
+          locked: !allowedFeatures.has('module.test_drive'),
         },
         {
           id: 'rezervari',
@@ -137,7 +152,12 @@ export function useCustomerDetailPageHeader(
           Icon: Lock,
           count: activeReservations.length || undefined,
         },
-        { id: 'comunicare', label: 'Comunicare', Icon: Phone },
+        {
+          id: 'comunicare',
+          label: 'Comunicare',
+          Icon: Phone,
+          locked: !allowedFeatures.has('module.messages'),
+        },
       ],
     },
   ];

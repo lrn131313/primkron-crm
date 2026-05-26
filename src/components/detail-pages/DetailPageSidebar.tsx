@@ -1,6 +1,9 @@
 // src/components/detail-pages/DetailPageSidebar.tsx
+
+import { ChevronDown, LayoutDashboard, X } from 'lucide-react';
 import { useState } from 'react';
-import { ChevronDown, X, LayoutDashboard } from 'lucide-react';
+import { LockedBadge } from '@/components/feature/LockedBadge';
+import { Button } from '@/components/ui/button';
 import {
   Sheet,
   SheetClose,
@@ -9,7 +12,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 // ── Types ──────────────────────────────────────────────────────────
@@ -20,6 +22,10 @@ export interface SidebarItem {
   Icon: React.ComponentType<{ className?: string }>;
   count?: number;
   alertCount?: number;
+  /** Plan tier gating — show padlock + opacity when the dealership's plan
+   *  doesn't include this tab's feature. Computed by the parent detail page
+   *  via useAllowedFeatures. */
+  locked?: boolean;
 }
 
 export interface SidebarSection {
@@ -82,6 +88,7 @@ function TabButton({
   Icon,
   count,
   alertCount,
+  locked,
   activeTab,
   onClick,
 }: SidebarItem & { activeTab: string; onClick: () => void }) {
@@ -96,14 +103,15 @@ function TabButton({
         'w-full flex items-center justify-between gap-2 py-2 px-2 text-sm transition-colors rounded-md',
         isActive
           ? 'bg-primary/[0.07] text-primary font-medium'
-          : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+          : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+        locked && 'opacity-60'
       )}
     >
       <span className="flex items-center gap-2">
         <Icon className="h-3.5 w-3.5 shrink-0" />
         {label}
       </span>
-      <CountBadges count={count} alertCount={alertCount} />
+      {locked ? <LockedBadge size="sm" /> : <CountBadges count={count} alertCount={alertCount} />}
     </button>
   );
 }
@@ -241,8 +249,7 @@ function MobileNav({
 
 // ── Public exports ─────────────────────────────────────────────────
 
-export { DesktopSidebar as DetailPageDesktopSidebar };
-export { MobileNav as DetailPageMobileNav };
+export { DesktopSidebar as DetailPageDesktopSidebar, MobileNav as DetailPageMobileNav };
 
 /** Convenience wrapper that renders both. Use the individual exports when they
  *  must live in different DOM positions (e.g. inside DetailPageLayout). */
