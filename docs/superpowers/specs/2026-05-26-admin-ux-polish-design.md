@@ -55,7 +55,9 @@ No URL changes. No new routes in V1.
    - Utilizatori (total across all dealerships)
    - ⚠ Atenție (count of unresolved alerts, amber card, click-through to alerts view)
 3. **Two-column body** (1.5fr / 1fr):
-   - **Left — Activitate live** — feed of recent events (signups, plan changes, first logins, contract events). Toggle pill bar: "Highlights" (default) / "Toate" (full audit_log). Live indicator (green pulse) when realtime channel is connected.
+   - **Left — Activitate live** — feed of recent events (signups, plan changes, contract events, sale events). Toggle pill bar: "Highlights" (default) / "Toate" (full audit_log). Live indicator (green pulse) when realtime channel is connected.
+
+*Note: "first_login" was originally proposed but dropped — no event source exists today, and emitting it would require a Supabase auth hook. Punted to Phase 2.*
    - **Right — ⚠ Atenție** — 4 alert cards (live data) + 2 reserved-slot cards with "Soon" / "Phase 2" badges:
      1. Emails respinse (Resend `email_status='bounced'`)
      2. Trial expiră în <7 zile
@@ -90,7 +92,7 @@ No URL changes. No new routes in V1.
 
 Refactor to match Customer-module table pattern (canonical: `src/components/customers/CustomersDesktopTable.tsx`):
 - **Row actions column**: standalone `<Eye>` button **and** `<MoreVertical>` dropdown (INV per memory `feedback_row_actions_dropdown_convention`). Dropdown first item = "Detalii" (same as Eye).
-- **Sortable columns**: Nume firmă, CUI, Plan, Status, Creat la, Utilizatori (count), Mașini (count)
+- **Sortable columns**: Nume firmă, CUI, Plan, Status, Creat la, Utilizatori (count), Mașini (count). *Note: `Plan` requires a join to `subscriptions.plan_id → subscription_plans.code` — there's no `dealerships.plan` column. The list RPC will return `current_plan_code` via that join; server-side ORDER BY on the joined column.*
 - **Inline plan badge** (Silver / Gold / Platinum) — colored chip
 - **Filters bar**: Plan dropdown + Status dropdown + Email status dropdown + Search input
 - **Empty state** styled like Customer's: centered icon + text + primary CTA "Invită primul dealer"
@@ -143,7 +145,7 @@ The other 5 pages (`functionalitati`, `jurnal-audit`, `documente`, `rapoarte`, `
 - `src/hooks/useAdminSearch.ts` — debounced (150ms) Cmd+K query
 - `src/hooks/useAdminAlerts.ts` — fetches alert counts + details
 - `src/hooks/useAdminActivityFeed.ts` — realtime subscription + pagination
-- `src/hooks/useAdminDealerDetail.ts` — single hook for the detail page tabs (analog to `useCustomerDetails`)
+- `src/hooks/useAdminDealerDetail.ts` — bootstrap hook for the detail page (one RPC call returning the JSON envelope). Tabs that need pagination (Billing/Documente) get their own paginated hooks (see §5 RPC #5 note for deviation rationale from Customer pattern).
 
 ---
 
@@ -155,24 +157,48 @@ The other 5 pages (`functionalitati`, `jurnal-audit`, `documente`, `rapoarte`, `
 
 2. **`admin_search(p_query text)`** — returns JSON: `{ dealers: [...], users: [...], pages: [...], auditLog: [...] }`. Each array max 5. Uses `ILIKE` for now (consider `pg_trgm` later if slow).
 
-3. **`admin_recent_activity(p_filter text DEFAULT 'highlights', p_limit int DEFAULT 30)`** — returns activity_log rows joined with dealership name. `p_filter='highlights'` restricts to event types (`signup`, `plan_change`, `first_login`, `contract_signed`); `p_filter='all'` returns everything.
+3. **`admin_recent_activity(p_filter text DEFAULT 'highlights', p_limit int DEFAULT 30)`** — returns activity_log rows joined with dealership name. `p_filter='highlights'` restricts to event types (`signup`, `plan_change`, `contract_signed`, `sale_won`); `p_filter='all'` returns everything.
 
 4. **`admin_alerts_detail(p_category text)`** — returns the actual rows behind a count (e.g., which dealers have bounced emails). Called when user clicks an alert card to expand.
 
-5. **`admin_dealer_detail(p_dealer_id uuid)`** — single fetch for the detail page (dealership + owner profile + counts + recent activity). Reuses the unified-fetch pattern from Customer (`useCustomerDetails`).
+5. **`admin_dealer_detail(p_dealer_id uuid)`** — single SECURITY DEFINER call returning a JSON envelope `{ dealership, owner_profile, counts, recent_activity }`. Used as the **bootstrap** fetch for the dealer detail page. *Pattern note:* this is a deliberate divergence from the Customer-module convention. CustomerDetailsPage composes 6+ small hooks (`useCustomers({customerId})`, `useCustomerNotes`, `useCustomerSales`, `useCustomerDetailsStats` etc., see `CustomerDetailsPage.tsx:77-181`) because each entity has its own RLS-scoped table. For the admin dealer detail, a single SECURITY DEFINER RPC is cheaper (one round-trip across all tenant tables) and correct because saas_admin has cross-tenant read anyway. Tabs that need pagination (Billing/Documente) still get their own paginated hooks; the bootstrap RPC just seeds the page.
 
 All RPCs append themselves to the gating-guards pattern (no plan-tier gate since admin role bypasses, but still defensive `is_saas_admin` check up top).
 
+### 5.A — `admin_search_log` table (NEW in V1, paired with `admin_search`)
+
+PII access auditing. Cmd+K palette returns dealership emails and user phones across all tenants — every search must be recorded so we can prove "who looked up what, when."
+
+```sql
+CREATE TABLE public.admin_search_log (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id),
+  query text not null,
+  result_count int not null,
+  categories jsonb,           -- {dealers:5, users:3, pages:1, auditLog:2}
+  created_at timestamptz default now()
+);
+ALTER TABLE public.admin_search_log ENABLE ROW LEVEL SECURITY;
+CREATE POLICY admin_search_log_saas_only ON public.admin_search_log
+  FOR SELECT USING (public.is_saas_admin(auth.uid()));
+-- No insert/update/delete policy; only the SECURITY DEFINER RPC writes.
+```
+
+`admin_search` RPC inserts one row per non-empty query before returning results. Throttled to max 60 searches/min/user (rate limit in RPC body via `pg_throttle` if available, else simple count over last 60s).
+
 ### Realtime channel for activity feed
 
+- **Migration prerequisite (NEW):** `ALTER PUBLICATION supabase_realtime ADD TABLE public.activity_log;` — currently NOT in the publication (verified against `20260512190000_realtime_dealership_tables.sql`). Without this, the channel silently delivers nothing.
 - Channel: `admin-activity`, subscribes to `INSERT` on `public.activity_log`
+- RLS check: existing policy on `activity_log` already grants `saas_admin` cross-tenant SELECT (`20260322210000:535-560`), so cross-tenant events will be received once published. No new policy needed.
 - Filter on the client: only keep events newer than 15 min (avoid backfill spam on (re)connect)
-- Reconnect logic: fall back to 30s polling if realtime disconnects (use `keepPreviousData` from TanStack Query)
+- Reconnect logic: when the channel reports `CLOSED` or `CHANNEL_ERROR`, the activity-feed query flips to `refetchInterval: 30_000` (polling). When the channel reconnects (`SUBSCRIBED`), `refetchInterval` flips back to `false`. (Earlier draft mentioned `keepPreviousData` — that's pagination preservation, not polling; corrected.)
 
 ### Migrations needed
 
 - `20260527XXXXXX_admin_dashboard_rpcs.sql` — adds the 5 RPCs above with guards
-- No new tables in V1
+- `20260527XXXXXX_admin_search_log.sql` — new table + RLS + write-only-via-RPC
+- `20260527XXXXXX_realtime_activity_log.sql` — adds `activity_log` to `supabase_realtime` publication
 
 ---
 
@@ -199,7 +225,8 @@ AdminDashboard mounts
 - **Realtime disconnects**: client switches to 30s polling, shows a small grey dot (no green pulse) — let user know they're not on live updates.
 - **Cmd+K empty query**: show "Recent" (last 5 visited from localStorage). Empty localStorage → empty state with hint "Începe să tastezi numele unui dealer sau secțiune".
 - **Cmd+K no results**: empty state with hint "Niciun rezultat. Verifică ortografia sau caută după CUI."
-- **Pending dealer approval action**: clicking "Aprobă" on the alert card → confirm dialog → mutation → optimistic remove from alert list → toast.
+- **Pending dealer approval action**: clicking "Aprobă" on the alert card → confirm dialog → mutation → on success `queryClient.invalidateQueries({ queryKey: ['admin-alerts'] })` → toast. *No optimistic update in V1* — the dual-shape cache pattern (`Customer[]` vs `InfiniteData<PageShape>`) called out in CLAUDE.md INV is not yet justified for admin alerts (<10 items typical). Punted to a hypothetical `useAdminMutations` when the list grows.
+- **Cmd+K result navigation + back button**: clicking an Audit-log result navigates to `/administrare/jurnal-audit?q=<query>&type=<entity>` using `useSearchParams`. Browser back returns to the previous page (palette closes on selection; user sees the page they came from, not the palette). Reloading the URL re-applies the filter from URL params (source of truth). Filter changes inside the page push to history, so back nav steps through filter states.
 - **Admin role check** at component boundary: `AdminLayout` already gates `allowedRoles=['saas_admin']`. Components inside trust the gate — no per-component re-check.
 
 ---
@@ -220,7 +247,7 @@ Carried out alongside the refactor:
 - ✅ Each new RPC begins with `IF NOT is_saas_admin(auth.uid()) THEN RAISE EXCEPTION 'not_authorized'; END IF;`.
 - ✅ `admin_search` results sanitized server-side (no full PII in audit log results — show only `description` + dealership name, not raw old/new field values).
 - ✅ No service-role key in `src/` — Cmd+K + KPI calls use the regular client + RLS-bypass via the SECURITY DEFINER RPCs.
-- ✅ Cmd+K palette doesn't render raw `dealership.email` to the saas_admin without server-side audit log of the lookup (write to `admin_search_log` table — Phase 2).
+- ✅ Cmd+K palette renders dealership/user emails to saas_admin **with server-side audit logging** — every `admin_search` call inserts a row in `admin_search_log` (see §5.A) recording who searched what and how many hits returned. Rate-limited to 60 searches/min/user inside the RPC.
 
 ---
 
@@ -294,9 +321,11 @@ The work is done when:
 
 ## 15. Estimated effort
 
-~2-3 working days for me, distributed:
-- Day 1: backend RPCs + migration + new component shells
-- Day 2: dashboard rewrite + Cmd+K wiring + activity feed + alerts
-- Day 3: dealer table + dealer detail + polish pass + tests + visual QA
+~4-5 working days for me (revised up from 3 after review). Distribution:
+- Day 1: 5 RPCs + `admin_search_log` migration + realtime publication migration + `get_advisors` pass + RPC unit tests
+- Day 2: new component shells (KPIStrip, ActivityFeed, AlertsColumn, PageHeader, StateBlock) + their hooks
+- Day 3: dashboard rewrite + Cmd+K palette (a11y: focus trap, Esc, Tab cycling, screen-reader announcements) + realtime wire + 30s poll fallback toggle
+- Day 4: dealer table redesign (Customer pattern + filters + pagination) + visual QA
+- Day 5: dealer detail (sticky header + 5 tabs) + polish pass on the other 5 pages + Playwright spec + visual QA per page
 
-Will be sliced into N vertical slices in the implementation plan, each ending with a green commit.
+Will be sliced into N vertical slices in the implementation plan, each ending with a green commit. If pressure mounts, the descope candidate is Day 5's Billing/Documente tabs on dealer detail — render placeholders only until sub-project #2 / Phase 2.
