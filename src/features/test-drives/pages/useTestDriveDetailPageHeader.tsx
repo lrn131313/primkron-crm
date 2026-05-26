@@ -30,6 +30,7 @@ import type { TestDriveIncident } from '@/features/test-drives/hooks/useTestDriv
 import type { TestDriveNote } from '@/features/test-drives/hooks/useTestDriveNotes';
 import type { TestDriveWithRelations } from '@/features/test-drives/hooks/useTestDrives';
 import { STATUS_OPTIONS } from '@/features/test-drives/lib/testDriveStateMachine';
+import { useAllowedFeatures } from '@/hooks/useAllowedFeatures';
 
 const EMPTY = '—';
 
@@ -93,6 +94,8 @@ export function useTestDriveDetailPageHeader(
   } = input;
 
   // ── Sidebar sections ───────────────────────────────────────────────────────
+  const { allowed: allowedFeatures } = useAllowedFeatures();
+
   const sidebarSections: SidebarSection[] = [
     {
       key: 'general',
@@ -111,7 +114,14 @@ export function useTestDriveDetailPageHeader(
     {
       key: 'financiar',
       label: 'Financiar',
-      items: [{ id: 'documente', label: 'Documente', Icon: FileText }],
+      items: [
+        {
+          id: 'documente',
+          label: 'Documente',
+          Icon: FileText,
+          locked: !allowedFeatures.has('module.documents'),
+        },
+      ],
     },
     {
       key: 'interactiuni',

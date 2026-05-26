@@ -375,6 +375,7 @@ export default function TestDriveDetailPage() {
     },
     {
       id: 'documente',
+      feature: 'module.documents' as const,
       content: (
         <Suspense fallback={<TabFallback />}>
           <TestDriveDocumentsCard testDriveId={td.id} />

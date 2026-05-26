@@ -250,6 +250,7 @@ export default function ServiceDetailPage() {
         },
         {
           id: 'documente',
+          feature: 'module.documents' as const,
           content: <ServiceDocumenteDetailTab serviceOrderId={order.id} />,
         },
         {
