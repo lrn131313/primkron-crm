@@ -10,6 +10,7 @@ import { StatsCards } from '@/components/dashboard/StatsCards';
 import { StockStatusChart } from '@/components/dashboard/StockStatusChart';
 import { TopBrandsChart } from '@/components/dashboard/TopBrandsChart';
 import { UpcomingTestDrives } from '@/components/dashboard/UpcomingTestDrives';
+import { FeatureLock } from '@/components/feature/FeatureLock';
 import { useAuth } from '@/hooks/useAuth';
 
 const Dashboard = () => {
@@ -39,7 +40,9 @@ const Dashboard = () => {
         </div>
         <div className="grid gap-3 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 [&>*]:h-[350px] md:[&>*]:h-[400px]">
           <InventoryAgeCard />
-          <RecentSalesCard />
+          <FeatureLock feature="module.sales" variant="widget">
+            <RecentSalesCard />
+          </FeatureLock>
           <RecentActivity />
         </div>
       </div>
@@ -53,8 +56,12 @@ const Dashboard = () => {
           </h2>
         </div>
         <div className="grid gap-3 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-          <UpcomingTestDrives />
-          <RecentTasks />
+          <FeatureLock feature="module.test_drive" variant="widget">
+            <UpcomingTestDrives />
+          </FeatureLock>
+          <FeatureLock feature="module.tasks" variant="widget">
+            <RecentTasks />
+          </FeatureLock>
           <AlertsItpRcaCard />
         </div>
       </div>
@@ -68,7 +75,9 @@ const Dashboard = () => {
           </h2>
         </div>
         <div className="grid gap-3 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 [&>*]:h-[300px] md:[&>*]:h-[350px]">
-          <SalesTrendChart />
+          <FeatureLock feature="module.sales" variant="widget">
+            <SalesTrendChart />
+          </FeatureLock>
           <StockStatusChart />
           <TopBrandsChart />
         </div>
