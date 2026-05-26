@@ -19,10 +19,16 @@ import { useSubscriptionStatus } from './useSubscriptionStatus';
 
 export type FeatureGateResult = {
   allowed: boolean;
-  reason: 'allowed' | 'plan_required' | 'loading' | 'no_subscription';
+  reason: 'allowed' | 'plan_required' | 'disabled_by_override' | 'loading' | 'no_subscription';
   minPlan?: 'Gold' | 'Platinum';
   isLoading: boolean;
 };
+
+const PLAN_CODES: PlanCode[] = ['basic', 'premium', 'enterprise'];
+
+function isValidPlanCode(value: unknown): value is PlanCode {
+  return typeof value === 'string' && (PLAN_CODES as string[]).includes(value);
+}
 
 export function useFeatureGate(key: FeatureKey): FeatureGateResult {
   const { dealershipId, role } = useAuth();
@@ -31,7 +37,11 @@ export function useFeatureGate(key: FeatureKey): FeatureGateResult {
   // saas_admin bypass — matches the convention in useFeature + useSubscriptionStatus
   const isAdmin = role === 'saas_admin';
 
-  const { data: override, isLoading: overrideLoading } = useQuery({
+  const {
+    data: override,
+    isLoading: overrideLoading,
+    isError: overrideError,
+  } = useQuery({
     queryKey: ['dealership-feature-override', dealershipId, key],
     queryFn: async (): Promise<boolean | null> => {
       if (!dealershipId) return null;
@@ -41,18 +51,33 @@ export function useFeatureGate(key: FeatureKey): FeatureGateResult {
         .eq('dealership_id', dealershipId)
         .eq('feature_code', key)
         .maybeSingle();
-      if (error) {
-        console.error(`useFeatureGate: override fetch failed for ${key}`, error);
-        return null;
-      }
+      // Don't swallow — let React Query retry + surface isError so the
+      // hook can fail closed instead of silently allowing the feature
+      // when an explicit `enabled=false` override exists.
+      if (error) throw error;
       return data?.enabled ?? null;
     },
     enabled: !!dealershipId && !isAdmin,
     staleTime: 5 * 60_000,
+    retry: 1,
   });
 
   if (isAdmin) {
     return { allowed: true, reason: 'allowed', isLoading: false };
+  }
+
+  // Auth still resolving — useSubscriptionStatus disables when dealershipId
+  // is null, so without this guard we'd return no_subscription before auth
+  // has even loaded the user's profile.
+  if (!dealershipId) {
+    return { allowed: false, reason: 'loading', isLoading: true };
+  }
+
+  // Fail closed on override fetch error — we don't know if the dealership
+  // has an explicit `enabled=false` override, so don't risk falsely
+  // allowing. UI shows skeleton via isLoading.
+  if (overrideError) {
+    return { allowed: false, reason: 'loading', isLoading: true };
   }
 
   if (subLoading || overrideLoading) {
@@ -60,11 +85,19 @@ export function useFeatureGate(key: FeatureKey): FeatureGateResult {
   }
 
   // Override beats plan baseline
-  if (override !== null && override !== undefined) {
+  if (override === true) {
     return {
-      allowed: override,
-      reason: override ? 'allowed' : 'plan_required',
-      minPlan: FEATURE_LABELS[key].minPlan,
+      allowed: true,
+      reason: 'allowed',
+      minPlan: FEATURE_LABELS[key]?.minPlan,
+      isLoading: false,
+    };
+  }
+  if (override === false) {
+    return {
+      allowed: false,
+      reason: 'disabled_by_override',
+      minPlan: FEATURE_LABELS[key]?.minPlan,
       isLoading: false,
     };
   }
@@ -73,11 +106,20 @@ export function useFeatureGate(key: FeatureKey): FeatureGateResult {
     return { allowed: false, reason: 'no_subscription', isLoading: false };
   }
 
-  const allowed = planGrantsFeature(subscription.planCode as PlanCode, key);
+  if (!isValidPlanCode(subscription.planCode)) {
+    // Unknown plan code in DB (corrupted enum or unmigrated row). Fail
+    // closed — a bad row must not accidentally grant access.
+    console.error(
+      `useFeatureGate: unexpected planCode "${subscription.planCode}" — failing closed`
+    );
+    return { allowed: false, reason: 'no_subscription', isLoading: false };
+  }
+
+  const allowed = planGrantsFeature(subscription.planCode, key);
   return {
     allowed,
     reason: allowed ? 'allowed' : 'plan_required',
-    minPlan: FEATURE_LABELS[key].minPlan,
+    minPlan: FEATURE_LABELS[key]?.minPlan,
     isLoading: false,
   };
 }
