@@ -39,6 +39,7 @@ dist-ssr
 .claude/*
 !.claude/settings.json
 !.claude/gitnexus-rules.md
+!.claude/claude-security-guidance.md
 
 # Test artifacts (regenerated on each run)
 .screenshots/
