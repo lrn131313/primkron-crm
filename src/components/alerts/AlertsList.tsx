@@ -10,7 +10,8 @@ import {
   Search,
   User,
 } from 'lucide-react';
-import React, { useEffect, useRef, useState } from 'react';
+import type React from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ItpRcaAlerts } from '@/components/cars/ItpRcaBadge';

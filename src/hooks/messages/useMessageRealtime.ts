@@ -4,7 +4,7 @@ import { useAuth } from '@/hooks/useAuth';
 import type { TeamMember } from '@/hooks/useTeamMembers';
 import { supabase } from '@/integrations/supabase/client';
 import { queryKeys } from '@/lib/queryKeys';
-import { type TeamMessage } from './types';
+import type { TeamMessage } from './types';
 
 type SenderShape = NonNullable<TeamMessage['sender']>;
 

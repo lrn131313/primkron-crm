@@ -175,7 +175,12 @@ describe('TASK_PRIORITIES', () => {
 // ---------------------------------------------------------------------------
 describe('TASK_STATUSES', () => {
   it('contains pending, completed, cancelled', () => {
-    expect(TASK_STATUSES.map((s) => s.value)).toEqual(['pending', 'in_progress', 'completed', 'cancelled']);
+    expect(TASK_STATUSES.map((s) => s.value)).toEqual([
+      'pending',
+      'in_progress',
+      'completed',
+      'cancelled',
+    ]);
   });
 
   it('every entry has value, label, and color', () => {

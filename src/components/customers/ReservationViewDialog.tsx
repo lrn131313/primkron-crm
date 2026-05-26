@@ -1,5 +1,3 @@
-import { getReservationCarLabel } from '@/components/customers/ReservationsTab';
-import { safeFormatDate } from '@/lib/utils';
 import {
   Banknote,
   Calendar,
@@ -14,6 +12,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { getReservationCarLabel } from '@/components/customers/ReservationsTab';
 import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
@@ -24,6 +23,7 @@ import {
 } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
 import type { CarReservation } from '@/hooks/useCarReservations';
+import { safeFormatDate } from '@/lib/utils';
 
 // --- Helpers ---
 
@@ -33,7 +33,6 @@ const formatCurrency = (price: number) =>
     currency: 'RON',
     minimumFractionDigits: 0,
   }).format(price);
-
 
 function getCustomerLabel(res: CarReservation): string {
   if (!res.customer) return 'Rezervare generală';
@@ -119,6 +118,8 @@ export function ReservationViewDialog({
   reservation: res,
   context = 'customer',
 }: ReservationViewDialogProps) {
+  const navigate = useNavigate();
+
   if (!res) return null;
 
   const status = getStatusInfo(res);
@@ -131,8 +132,6 @@ export function ReservationViewDialog({
   ]
     .filter(Boolean)
     .join(' | ');
-
-  const navigate = useNavigate();
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

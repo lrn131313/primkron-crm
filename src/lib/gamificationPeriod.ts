@@ -1,12 +1,12 @@
 import {
-  startOfWeek,
-  endOfWeek,
-  startOfMonth,
   endOfMonth,
-  startOfQuarter,
   endOfQuarter,
-  startOfYear,
+  endOfWeek,
   endOfYear,
+  startOfMonth,
+  startOfQuarter,
+  startOfWeek,
+  startOfYear,
 } from 'date-fns';
 
 export type GamificationPeriod = 'weekly' | 'monthly' | 'quarterly' | 'yearly';

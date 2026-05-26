@@ -61,7 +61,8 @@ serve(async (req: Request) => {
     return new Response('ok', {
       headers: {
         'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, baggage, sentry-trace',
+        'Access-Control-Allow-Headers':
+          'authorization, x-client-info, apikey, content-type, baggage, sentry-trace',
       },
     });
   }

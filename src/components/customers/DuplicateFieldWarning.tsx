@@ -1,5 +1,5 @@
-import { useState } from 'react';
 import { AlertTriangle, ChevronDown, ChevronUp, ExternalLink, Loader2 } from 'lucide-react';
+import { useState } from 'react';
 import type { FieldDuplicateWarning } from '@/hooks/useDuplicateFieldCheck';
 
 interface DuplicateFieldWarningProps {

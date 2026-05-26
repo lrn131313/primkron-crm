@@ -43,7 +43,10 @@ Deno.serve(async (req) => {
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     const token = authHeader.replace('Bearer ', '');
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser(token);
 
     if (authError || !user) {
       return new Response(JSON.stringify({ error: 'Token invalid' }), {
@@ -74,13 +77,10 @@ Deno.serve(async (req) => {
       .single();
 
     if (!sub?.stripe_customer_id) {
-      return new Response(
-        JSON.stringify({ error: 'Nu ai un abonament activ pentru a gestiona' }),
-        {
-          status: 400,
-          headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
-        }
-      );
+      return new Response(JSON.stringify({ error: 'Nu ai un abonament activ pentru a gestiona' }), {
+        status: 400,
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
+      });
     }
 
     // Init Stripe
@@ -103,12 +103,9 @@ Deno.serve(async (req) => {
     });
   } catch (error) {
     console.error('create-portal-session error:', error);
-    return new Response(
-      JSON.stringify({ error: 'Eroare la deschiderea portalului de plăți' }),
-      {
-        status: 500,
-        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
-      }
-    );
+    return new Response(JSON.stringify({ error: 'Eroare la deschiderea portalului de plăți' }), {
+      status: 500,
+      headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
+    });
   }
 });

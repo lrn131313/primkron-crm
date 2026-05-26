@@ -3,8 +3,8 @@ import { BarChart3, TrendingUp } from 'lucide-react';
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 

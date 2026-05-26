@@ -38,8 +38,7 @@ export function DeleteServiceOrderDialog({
 }: DeleteServiceOrderDialogProps) {
   const { data: blockers, isLoading: isLoadingBlockers } =
     useServiceOrderDeleteBlockers(serviceOrderId);
-  const { data: impact, isLoading: isLoadingImpact } =
-    useServiceOrderDeleteImpact(serviceOrderId);
+  const { data: impact, isLoading: isLoadingImpact } = useServiceOrderDeleteImpact(serviceOrderId);
 
   const blocked = !!blockers && blockers.length > 0;
   const isLoading = isLoadingBlockers || isLoadingImpact;

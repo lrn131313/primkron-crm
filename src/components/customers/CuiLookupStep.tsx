@@ -1,5 +1,5 @@
 import { Building2, Check, Loader2, Search, X } from 'lucide-react';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
@@ -20,6 +20,11 @@ export const CuiLookupStep = ({ form, onComplete }: CuiLookupStepProps) => {
     'idle'
   );
   const cuiAbortRef = useRef<AbortController | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
 
   const handleCheckCui = useCallback(async (): Promise<boolean> => {
     const cuiValue = form.getValues('cui') || '';
@@ -149,7 +154,7 @@ export const CuiLookupStep = ({ form, onComplete }: CuiLookupStepProps) => {
               onKeyDown={handleKeyDown}
               disabled={cuiCheckStatus === 'loading'}
               className="h-9 flex-1 bg-transparent px-3 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
-              autoFocus
+              ref={inputRef}
             />
             {cuiInput && (
               <button

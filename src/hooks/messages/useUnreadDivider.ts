@@ -1,5 +1,5 @@
 import { useAuth } from '@/hooks/useAuth';
-import { type TeamMessage } from './types';
+import type { TeamMessage } from './types';
 
 /**
  * Computes the first unread message ID for the "Mesaje noi" divider.

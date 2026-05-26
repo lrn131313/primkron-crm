@@ -5,7 +5,7 @@ import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/comp
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 
-import { type TaskFormValues } from '../TaskFormFields';
+import type { TaskFormValues } from '../TaskFormFields';
 
 interface TaskFormBasicsSectionProps {
   form: UseFormReturn<TaskFormValues>;

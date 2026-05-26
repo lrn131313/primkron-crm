@@ -100,8 +100,7 @@ export function useServicePhotos(serviceOrderId: string | null) {
       photoType: 'before' | 'after';
       description?: string;
     }) => {
-      if (!dealershipId || !profile?.id || !serviceOrderId)
-        throw new Error('Date invalide');
+      if (!dealershipId || !profile?.id || !serviceOrderId) throw new Error('Date invalide');
 
       // Defense in depth on file content — bucket also enforces mime allowlist.
       const isValid = await validateFileMagicBytes(file);
@@ -112,9 +111,7 @@ export function useServicePhotos(serviceOrderId: string | null) {
       const ext = sanitizedPhotoExt(file.name);
       const storagePath = `${dealershipId}/${serviceOrderId}/${crypto.randomUUID()}.${ext}`;
 
-      const { error: uploadError } = await supabase.storage
-        .from(BUCKET)
-        .upload(storagePath, file);
+      const { error: uploadError } = await supabase.storage.from(BUCKET).upload(storagePath, file);
       if (uploadError) throw uploadError;
 
       // Append after the current MAX(sort_order). `.maybeSingle()` returns
@@ -147,9 +144,7 @@ export function useServicePhotos(serviceOrderId: string | null) {
         .single();
       if (error) {
         // Orphan cleanup — best effort, surface storage error if it bubbles.
-        const { error: removeError } = await supabase.storage
-          .from(BUCKET)
-          .remove([storagePath]);
+        const { error: removeError } = await supabase.storage.from(BUCKET).remove([storagePath]);
         if (removeError && !error.message) throw removeError;
         throw error;
       }

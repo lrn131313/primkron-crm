@@ -1,2 +1,2 @@
+export type { SendMessageParams, TeamMessage } from './types';
 export { useMessages } from './useMessages';
-export { type TeamMessage, type SendMessageParams } from './types';

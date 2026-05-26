@@ -1,6 +1,6 @@
 import { Check, ChevronsUpDown, Loader2, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { type ControllerRenderProps } from 'react-hook-form';
+import type { ControllerRenderProps } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import {
   Command,
@@ -65,7 +65,7 @@ export function CustomerCombobox({
   const { customer: customerById } = useCustomerById(field.value || undefined);
   const selectedFromResults = searchResults.find((c) => c.id === field.value);
   const selectedCustomer: CustomerLike | undefined =
-    selectedFromResults ?? (field.value ? customerById ?? undefined : undefined);
+    selectedFromResults ?? (field.value ? (customerById ?? undefined) : undefined);
 
   // Ensure the selected customer is always visible in the list so the check mark renders
   const displayedCustomers = useMemo<CustomerLike[]>(() => {

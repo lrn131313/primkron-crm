@@ -1,6 +1,6 @@
 import { CheckCircle2, FileQuestion, FileSpreadsheet, FileText, FileX } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
-import { type Contract } from '@/hooks/useContracts';
+import type { Contract } from '@/hooks/useContracts';
 
 interface ContractKPICardsProps {
   contracts: Contract[];

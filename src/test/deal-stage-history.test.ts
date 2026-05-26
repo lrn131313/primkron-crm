@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { isRegression } from '@/lib/stagnation';
 import { PIPELINE_STAGES } from '@/hooks/usePipeline';
+import { isRegression } from '@/lib/stagnation';
 
 describe('Timeline display logic', () => {
   it('detects regression when deal goes backward in pipeline', () => {

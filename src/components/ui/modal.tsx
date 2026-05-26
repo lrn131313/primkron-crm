@@ -1,6 +1,4 @@
 import * as React from 'react';
-import { cn } from '@/lib/utils';
-import { useIsMobile } from '@/hooks/use-media-query';
 import {
   Dialog,
   DialogClose,
@@ -21,6 +19,8 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from '@/components/ui/drawer';
+import { useIsMobile } from '@/hooks/use-media-query';
+import { cn } from '@/lib/utils';
 
 const ModalContext = React.createContext<{ isMobile: boolean } | null>(null);
 
@@ -137,12 +137,12 @@ const ModalFooter = ({ className, ...props }: React.ComponentProps<'div'>) => {
 
 export {
   Modal,
-  ModalTrigger,
+  ModalBody,
   ModalClose,
   ModalContent,
   ModalDescription,
+  ModalFooter,
   ModalHeader,
   ModalTitle,
-  ModalBody,
-  ModalFooter,
+  ModalTrigger,
 };

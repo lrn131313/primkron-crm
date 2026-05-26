@@ -13,7 +13,8 @@ function getCorsHeaders(req?: Request) {
   const allowedOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
   return {
     'Access-Control-Allow-Origin': allowedOrigin,
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, baggage, sentry-trace',
+    'Access-Control-Allow-Headers':
+      'authorization, x-client-info, apikey, content-type, baggage, sentry-trace',
   };
 }
 
@@ -59,7 +60,10 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const inviteId = body.invite_id;
     if (!inviteId) {
-      return new Response(JSON.stringify({ error: 'invite_id obligatoriu' }), { status: 400, headers });
+      return new Response(JSON.stringify({ error: 'invite_id obligatoriu' }), {
+        status: 400,
+        headers,
+      });
     }
 
     // 4. Get invite details
@@ -70,7 +74,10 @@ Deno.serve(async (req) => {
       .single();
 
     if (fetchErr || !invite) {
-      return new Response(JSON.stringify({ error: 'Invitație negăsită' }), { status: 404, headers });
+      return new Response(JSON.stringify({ error: 'Invitație negăsită' }), {
+        status: 404,
+        headers,
+      });
     }
 
     // Don't delete accepted invites that have active dealerships
@@ -121,7 +128,9 @@ Deno.serve(async (req) => {
 
     // If user_id not linked on invite, look up by email
     if (!authUserId) {
-      const { data: { users } } = await admin.auth.admin.listUsers({ filter: invite.email });
+      const {
+        data: { users },
+      } = await admin.auth.admin.listUsers({ filter: invite.email });
       const match = users?.find((u: { email?: string }) => u.email === invite.email);
       if (match) authUserId = match.id;
     }

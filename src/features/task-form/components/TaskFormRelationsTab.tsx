@@ -5,7 +5,7 @@ import { CarCombobox } from '@/components/cars/CarCombobox';
 import { CustomerCombobox } from '@/components/customers/CustomerCombobox';
 import { FormField } from '@/components/ui/form';
 
-import { type TaskFormValues } from './TaskFormFields';
+import type { TaskFormValues } from './TaskFormFields';
 
 interface TaskFormRelationsTabProps {
   form: UseFormReturn<TaskFormValues>;

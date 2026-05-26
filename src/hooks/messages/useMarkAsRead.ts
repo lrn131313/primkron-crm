@@ -1,9 +1,9 @@
-import { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { queryKeys } from '@/lib/queryKeys';
-import { type TeamMessage } from './types';
+import type { TeamMessage } from './types';
 
 /**
  * Marks channel as read up to the last real (non-optimistic) message.

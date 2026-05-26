@@ -6,11 +6,11 @@ import { toast } from 'sonner';
 import { CustomerFormContent } from '@/components/customers/CustomerFormContent';
 import { CustomerFormShell } from '@/components/customers/CustomerFormShell';
 import { Form } from '@/components/ui/form';
+import { CustomerFormErrorBoundary } from '@/features/customer-form/components/CustomerFormErrorBoundary';
 import {
   type CustomerFormContextValue,
   CustomerFormProvider,
 } from '@/features/customer-form/context/CustomerFormContext';
-import { CustomerFormErrorBoundary } from '@/features/customer-form/components/CustomerFormErrorBoundary';
 import { NavigateToCustomerProvider } from '@/features/customer-form/context/NavigateToCustomerContext';
 import { saveCustomerType } from '@/features/customer-form/schema';
 import { useAuth } from '@/hooks/useAuth';

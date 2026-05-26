@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizePrefix, isValidPrefix, isValidDeclaredAt } from '@/lib/invoiceSeriesValidation';
+import { isValidDeclaredAt, isValidPrefix, normalizePrefix } from '@/lib/invoiceSeriesValidation';
 
 // ---------------------------------------------------------------------------
 // normalizePrefix

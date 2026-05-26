@@ -1,5 +1,5 @@
-import { cn } from '@/lib/utils';
 import { Car, CheckCircle2, FileText, MessageSquare, Phone, User } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 type LeadStatus =
   | 'nou'

@@ -26,7 +26,9 @@ export interface ContractDetailsStats {
  * Pure computation hook for document detail page stats.
  * Drives banner display, financial section visibility, and PDF action availability.
  */
-export function useContractDetailsStats(contract: Contract | null | undefined): ContractDetailsStats {
+export function useContractDetailsStats(
+  contract: Contract | null | undefined
+): ContractDetailsStats {
   return useMemo(() => {
     if (!contract) {
       return {
@@ -45,9 +47,7 @@ export function useContractDetailsStats(contract: Contract | null | undefined): 
     const hasPdf = !!contract.pdf_url;
     const nextDoc = NEXT_DOCUMENT_MAP[contract.document_type];
     const daysSinceCreation = contract.created_at
-      ? Math.floor(
-          (Date.now() - new Date(contract.created_at).getTime()) / (1000 * 60 * 60 * 24)
-        )
+      ? Math.floor((Date.now() - new Date(contract.created_at).getTime()) / (1000 * 60 * 60 * 24))
       : 0;
 
     return {

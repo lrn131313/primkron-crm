@@ -2,7 +2,7 @@ import { type InfiniteData, useMutation, useQueryClient } from '@tanstack/react-
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { queryKeys } from '@/lib/queryKeys';
-import { type SendMessageParams, type TeamMessage } from './types';
+import type { SendMessageParams, TeamMessage } from './types';
 
 /**
  * Optimistic message send via RPC.

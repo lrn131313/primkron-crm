@@ -13,7 +13,8 @@ function getCorsHeaders(req?: Request) {
   const allowedOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
   return {
     'Access-Control-Allow-Origin': allowedOrigin,
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, baggage, sentry-trace',
+    'Access-Control-Allow-Headers':
+      'authorization, x-client-info, apikey, content-type, baggage, sentry-trace',
   };
 }
 
@@ -74,7 +75,10 @@ Deno.serve(async (req) => {
     const inviteErr = byUserId.error || byEmail.error;
     if (inviteErr) {
       console.error('Invite lookup error:', inviteErr);
-      return new Response(JSON.stringify({ error: 'Eroare la căutarea invitației' }), { status: 500, headers });
+      return new Response(JSON.stringify({ error: 'Eroare la căutarea invitației' }), {
+        status: 500,
+        headers,
+      });
     }
 
     // Prefer user_id match over email match
@@ -100,10 +104,10 @@ Deno.serve(async (req) => {
 
     // Only process pending invites
     if (invite.status !== 'pending') {
-      return new Response(
-        JSON.stringify({ error: 'Invitația nu este în stare validă' }),
-        { status: 400, headers }
-      );
+      return new Response(JSON.stringify({ error: 'Invitația nu este în stare validă' }), {
+        status: 400,
+        headers,
+      });
     }
 
     const dealershipId = invite.dealership_id;
@@ -118,10 +122,10 @@ Deno.serve(async (req) => {
 
       if (dealershipErr) {
         console.error('Dealership activation error:', dealershipErr);
-        return new Response(
-          JSON.stringify({ error: 'Eroare la activarea dealership-ului' }),
-          { status: 500, headers }
-        );
+        return new Response(JSON.stringify({ error: 'Eroare la activarea dealership-ului' }), {
+          status: 500,
+          headers,
+        });
       }
     }
 
@@ -140,10 +144,10 @@ Deno.serve(async (req) => {
 
     if (acceptErr) {
       console.error('Invite accept error:', acceptErr);
-      return new Response(
-        JSON.stringify({ error: 'Eroare la acceptarea invitației' }),
-        { status: 500, headers }
-      );
+      return new Response(JSON.stringify({ error: 'Eroare la acceptarea invitației' }), {
+        status: 500,
+        headers,
+      });
     }
 
     // If no row was updated, another request already accepted it (race condition)

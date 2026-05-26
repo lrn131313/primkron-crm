@@ -60,7 +60,7 @@ describe('normalize() ↔ PG lower(immutable_unaccent(x)) contract', () => {
     // must normalize identically to their modern counterparts ș/ț. Verified live
     // against PG lower(immutable_unaccent(x)) during Phase 8 review — both client
     // and server strip combining cedilla (U+0327) via NFD decomposition.
-    ['Mureş', 'mures'],       // s-cedilla U+015F
+    ['Mureş', 'mures'], // s-cedilla U+015F
     ['mureş', 'mures'],
     ['Gheorghiţă', 'gheorghita'], // mixed: t-cedilla U+0163 + a-breve
     ['ţuţurigă', 'tuturiga'],

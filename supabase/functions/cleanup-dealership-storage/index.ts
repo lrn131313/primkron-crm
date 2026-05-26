@@ -13,7 +13,8 @@ function getCorsHeaders(req?: Request) {
   const allowedOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
   return {
     'Access-Control-Allow-Origin': allowedOrigin,
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, baggage, sentry-trace',
+    'Access-Control-Allow-Headers':
+      'authorization, x-client-info, apikey, content-type, baggage, sentry-trace',
   };
 }
 
@@ -223,10 +224,7 @@ Deno.serve(async (req) => {
             if (!delErr) deletedUsers++;
           }
         }
-        await adminClient
-          .from('admin_invites')
-          .delete()
-          .eq('dealership_id', dealershipId);
+        await adminClient.from('admin_invites').delete().eq('dealership_id', dealershipId);
       }
     } catch (err) {
       console.error('Error in user deletion process:', err);

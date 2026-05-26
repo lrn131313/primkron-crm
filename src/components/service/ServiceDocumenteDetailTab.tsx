@@ -17,8 +17,8 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   type ServiceDocument,
-  useServiceDocuments,
   useServiceDocumentSignedUrl,
+  useServiceDocuments,
 } from '@/hooks/useServiceDocuments';
 import { cn } from '@/lib/utils';
 
@@ -259,9 +259,7 @@ function UploadZone({
   );
 }
 
-export function ServiceDocumenteDetailTab({
-  serviceOrderId,
-}: ServiceDocumenteDetailTabProps) {
+export function ServiceDocumenteDetailTab({ serviceOrderId }: ServiceDocumenteDetailTabProps) {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { documents, isLoading, uploadDocument, deleteDocument } =
@@ -310,11 +308,7 @@ export function ServiceDocumenteDetailTab({
             <FileText className="h-4 w-4 text-primary" />
             Documente
           </h3>
-          <Button
-            size="sm"
-            className="h-8 text-sm"
-            onClick={() => navigate('/documente/nou')}
-          >
+          <Button size="sm" className="h-8 text-sm" onClick={() => navigate('/documente/nou')}>
             <Plus className="h-3.5 w-3.5 mr-1" />
             Document
           </Button>

@@ -25,13 +25,13 @@ function getCorsHeaders(req?: Request) {
 
 const VALID_PRICE_IDS: Record<string, string> = {
   // Monthly
-  'price_1THnyWDI89ULigW3mexFjAC9': 'basic',       // Starter 195 RON/mo
-  'price_1THnyXDI89ULigW3LJ5t4mvi': 'premium',      // Professional 345 RON/mo
-  'price_1THnyYDI89ULigW3KklmZTnJ': 'enterprise',   // Business 495 RON/mo
+  price_1THnyWDI89ULigW3mexFjAC9: 'basic', // Starter 195 RON/mo
+  price_1THnyXDI89ULigW3LJ5t4mvi: 'premium', // Professional 345 RON/mo
+  price_1THnyYDI89ULigW3KklmZTnJ: 'enterprise', // Business 495 RON/mo
   // Annual
-  'price_1THnyXDI89ULigW3BlGLf0aq': 'basic',        // Starter annual
-  'price_1THnyYDI89ULigW3NNZCzkoT': 'premium',      // Professional annual
-  'price_1THnyZDI89ULigW3ZSYRFNnq': 'enterprise',   // Business annual
+  price_1THnyXDI89ULigW3BlGLf0aq: 'basic', // Starter annual
+  price_1THnyYDI89ULigW3NNZCzkoT: 'premium', // Professional annual
+  price_1THnyZDI89ULigW3ZSYRFNnq: 'enterprise', // Business annual
 };
 
 // ---------- Handler ----------
@@ -57,7 +57,10 @@ Deno.serve(async (req) => {
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     const token = authHeader.replace('Bearer ', '');
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser(token);
 
     if (authError || !user) {
       return new Response(JSON.stringify({ error: 'Token invalid' }), {
@@ -104,10 +107,15 @@ Deno.serve(async (req) => {
 
     // F8: Guard against creating checkout for already-active subscription
     if (sub?.stripe_subscription_id) {
-      return new Response(JSON.stringify({ error: 'Abonamentul este deja activ. Folosește portalul pentru modificări.' }), {
-        status: 400,
-        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
-      });
+      return new Response(
+        JSON.stringify({
+          error: 'Abonamentul este deja activ. Folosește portalul pentru modificări.',
+        }),
+        {
+          status: 400,
+          headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
+        }
+      );
     }
 
     let customerId = sub?.stripe_customer_id;
@@ -158,12 +166,9 @@ Deno.serve(async (req) => {
     });
   } catch (error) {
     console.error('create-checkout-session error:', error);
-    return new Response(
-      JSON.stringify({ error: 'Eroare la crearea sesiunii de plată' }),
-      {
-        status: 500,
-        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
-      }
-    );
+    return new Response(JSON.stringify({ error: 'Eroare la crearea sesiunii de plată' }), {
+      status: 500,
+      headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
+    });
   }
 });

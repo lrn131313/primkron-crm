@@ -2,7 +2,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { queryKeys } from '@/lib/queryKeys';
-import { type TeamMessage, PAGE_SIZE } from './types';
+import { PAGE_SIZE, type TeamMessage } from './types';
 
 /**
  * Fetches paginated messages for a channel + last-read pointer.

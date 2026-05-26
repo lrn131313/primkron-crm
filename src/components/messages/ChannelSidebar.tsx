@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { useAuth } from '@/hooks/useAuth';
-import { ChannelListItem } from './ChannelListItem';
 import type { TeamChannel, TeamMemberContact } from '@/hooks/useChannels';
+import { ChannelListItem } from './ChannelListItem';
 
 interface ChannelSidebarProps {
   channels: TeamChannel[];
@@ -76,17 +76,17 @@ export const ChannelSidebar = ({
                 Canale
               </p>
               <div className="flex flex-col gap-1">
-              {filteredPinned.map((channel) => (
-                <ChannelListItem
-                  key={channel.id}
-                  id={channel.id}
-                  name={channel.name || channel.type}
-                  type={channel.type}
-                  isActive={activeChannelId === channel.id}
-                  unreadCount={unreadCounts[channel.id] || 0}
-                  onClick={() => onSelectChannel(channel.id)}
-                />
-              ))}
+                {filteredPinned.map((channel) => (
+                  <ChannelListItem
+                    key={channel.id}
+                    id={channel.id}
+                    name={channel.name || channel.type}
+                    type={channel.type}
+                    isActive={activeChannelId === channel.id}
+                    unreadCount={unreadCounts[channel.id] || 0}
+                    onClick={() => onSelectChannel(channel.id)}
+                  />
+                ))}
               </div>
             </div>
           )}
@@ -104,27 +104,27 @@ export const ChannelSidebar = ({
               </p>
             ) : (
               <div className="flex flex-col gap-1">
-              {filteredContacts.map((contact) => {
-                const channelId = contactChannelMap[contact.id];
+                {filteredContacts.map((contact) => {
+                  const channelId = contactChannelMap[contact.id];
 
-                return (
-                  <ChannelListItem
-                    key={contact.id}
-                    id={contact.id}
-                    name={contact.full_name}
-                    type="private"
-                    isActive={channelId ? activeChannelId === channelId : false}
-                    unreadCount={channelId ? unreadCounts[channelId] || 0 : 0}
-                    avatarInitials={contact.full_name
-                      .split(' ')
-                      .map((n) => n[0])
-                      .join('')
-                      .slice(0, 2)
-                      .toUpperCase()}
-                    onClick={() => onSelectContact(contact.id)}
-                  />
-                );
-              })}
+                  return (
+                    <ChannelListItem
+                      key={contact.id}
+                      id={contact.id}
+                      name={contact.full_name}
+                      type="private"
+                      isActive={channelId ? activeChannelId === channelId : false}
+                      unreadCount={channelId ? unreadCounts[channelId] || 0 : 0}
+                      avatarInitials={contact.full_name
+                        .split(' ')
+                        .map((n) => n[0])
+                        .join('')
+                        .slice(0, 2)
+                        .toUpperCase()}
+                      onClick={() => onSelectContact(contact.id)}
+                    />
+                  );
+                })}
               </div>
             )}
           </div>

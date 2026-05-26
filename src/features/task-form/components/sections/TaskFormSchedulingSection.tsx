@@ -19,7 +19,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { cn } from '@/lib/utils';
 
-import { type TaskFormValues } from '../TaskFormFields';
+import type { TaskFormValues } from '../TaskFormFields';
 
 interface TaskFormSchedulingSectionProps {
   form: UseFormReturn<TaskFormValues>;

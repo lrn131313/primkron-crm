@@ -1,4 +1,4 @@
-import { Megaphone, Hash } from 'lucide-react';
+import { Hash, Megaphone } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 

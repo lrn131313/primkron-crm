@@ -121,7 +121,12 @@ export function useServiceMutations() {
     for (const [, value] of queryClient.getQueriesData<ServiceOrderWithRelations>({
       queryKey: ['service_order', id],
     })) {
-      if (value && typeof value === 'object' && 'id' in value && (value as { id: string }).id === id) {
+      if (
+        value &&
+        typeof value === 'object' &&
+        'id' in value &&
+        (value as { id: string }).id === id
+      ) {
         prevDetail = value as ServiceOrderWithRelations;
         break;
       }
@@ -528,9 +533,7 @@ const UPDATABLE_SERVICE_FIELDS = new Set<string>([
   'status',
 ]);
 
-function pickUpdatableServiceFields(
-  raw: Record<string, unknown>
-): Record<string, unknown> {
+function pickUpdatableServiceFields(raw: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const key of Object.keys(raw)) {
     if (UPDATABLE_SERVICE_FIELDS.has(key)) out[key] = raw[key];

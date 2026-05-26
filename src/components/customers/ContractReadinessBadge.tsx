@@ -29,7 +29,10 @@ export function getMissingFields(customer: Customer): string[] {
   return missing;
 }
 
-export const ContractReadinessBadge = ({ customer, missingFields }: ContractReadinessBadgeProps) => {
+export const ContractReadinessBadge = ({
+  customer,
+  missingFields,
+}: ContractReadinessBadgeProps) => {
   const [expanded, setExpanded] = useState(false);
   const missing = missingFields ?? getMissingFields(customer);
   const isReady = missing.length === 0;

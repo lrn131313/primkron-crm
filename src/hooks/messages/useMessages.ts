@@ -1,10 +1,10 @@
-import { useMessageQuery } from './useMessageQuery';
-import { useSendMessage } from './useSendMessage';
 import { useDeleteMessage } from './useDeleteMessage';
 import { useEditMessage } from './useEditMessage';
-import { useMessageRealtime } from './useMessageRealtime';
-import { useUnreadDivider } from './useUnreadDivider';
 import { useMarkAsRead } from './useMarkAsRead';
+import { useMessageQuery } from './useMessageQuery';
+import { useMessageRealtime } from './useMessageRealtime';
+import { useSendMessage } from './useSendMessage';
+import { useUnreadDivider } from './useUnreadDivider';
 
 /**
  * Compositor hook — combines all message sub-hooks.

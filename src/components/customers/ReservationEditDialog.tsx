@@ -92,7 +92,8 @@ export function ReservationEditDialog({
       {
         id: reservation.id,
         reservation_type: values.reservation_type,
-        deposit_amount: values.reservation_type === 'deposit' ? values.deposit_amount ?? null : null,
+        deposit_amount:
+          values.reservation_type === 'deposit' ? (values.deposit_amount ?? null) : null,
         expires_at:
           values.reservation_type === 'temporary'
             ? new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString()

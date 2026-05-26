@@ -1,6 +1,5 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { toast } from 'sonner';
 import {
   AlertTriangle,
   Building2,
@@ -17,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -39,7 +39,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import {
   Select,
@@ -50,12 +49,13 @@ import {
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
 import {
   type DealerWithAccess,
   useAdminActivate,
   useAdminChangePlan,
-  useAdminDealers,
   useAdminDeactivate,
+  useAdminDealers,
   useAdminExtend,
   useDeleteDealership,
 } from '@/hooks/useAdminData';

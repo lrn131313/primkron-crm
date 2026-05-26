@@ -24,9 +24,9 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<'input'>>(
       (event: React.ClipboardEvent<HTMLInputElement>) => {
         if (type === 'number') {
           const pasted = event.clipboardData.getData('text');
-          if (/[eE+\-]/.test(pasted)) {
+          if (/[eE+-]/.test(pasted)) {
             event.preventDefault();
-            const cleaned = pasted.replace(/[eE+\-]/g, '');
+            const cleaned = pasted.replace(/[eE+-]/g, '');
             if (cleaned) {
               const target = event.currentTarget;
               const start = target.selectionStart ?? target.value.length;

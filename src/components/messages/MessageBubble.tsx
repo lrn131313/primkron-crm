@@ -1,7 +1,7 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { useState, useRef, useEffect } from 'react';
 import { Check, Pencil, Reply, Trash2, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { type TeamMessage } from '@/hooks/messages';
+import type { TeamMessage } from '@/hooks/messages';
 import { MessageAttachment } from './MessageAttachment';
 
 interface MessageBubbleProps {
@@ -117,9 +117,7 @@ const AnnouncementCard = ({
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-2">
             <span className="text-xs font-medium text-foreground">{fullDate}</span>
-            {isEdited && (
-              <span className="text-[10px] text-muted-foreground">(editat)</span>
-            )}
+            {isEdited && <span className="text-[10px] text-muted-foreground">(editat)</span>}
           </div>
           {canDelete && !isEditing && (
             <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -179,7 +177,12 @@ const AnnouncementCard = ({
               rows={3}
             />
             <div className="flex gap-1.5 justify-end mt-5">
-              <Button variant="ghost" size="sm" onClick={handleCancel} className="h-8 px-2 text-[14px]">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleCancel}
+                className="h-8 px-2 text-[14px]"
+              >
                 <X className="h-3.5 w-3.5 mr-1" />
                 Anulează
               </Button>
@@ -243,7 +246,7 @@ export const MessageBubble = ({
   const replyQuote = message.reply_to ? (
     <div className="flex flex-col items-stretch mb-1">
       <p className="text-[11px] text-muted-foreground mb-0.5">
-        {isOwn ? 'Ai răspuns lui' : `A răspuns lui`}{' '}
+        {isOwn ? 'Ai răspuns lui' : 'A răspuns lui'}{' '}
         <span className="font-medium">{replyToSenderName || 'Utilizator'}</span>
       </p>
       <div className="bg-muted/50 dark:bg-muted/40 rounded-md px-3 py-1.5 text-sm text-muted-foreground line-clamp-2">

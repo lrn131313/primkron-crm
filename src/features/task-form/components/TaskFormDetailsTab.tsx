@@ -3,7 +3,7 @@ import type { UseFormReturn } from 'react-hook-form';
 import { TaskFormAttributesSection } from './sections/TaskFormAttributesSection';
 import { TaskFormBasicsSection } from './sections/TaskFormBasicsSection';
 import { TaskFormSchedulingSection } from './sections/TaskFormSchedulingSection';
-import { type TaskFormValues } from './TaskFormFields';
+import type { TaskFormValues } from './TaskFormFields';
 
 interface TaskFormDetailsTabProps {
   form: UseFormReturn<TaskFormValues>;

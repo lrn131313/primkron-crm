@@ -13,7 +13,8 @@ function getCorsHeaders(req?: Request) {
   const allowedOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
   return {
     'Access-Control-Allow-Origin': allowedOrigin,
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, baggage, sentry-trace',
+    'Access-Control-Allow-Headers':
+      'authorization, x-client-info, apikey, content-type, baggage, sentry-trace',
   };
 }
 
@@ -85,7 +86,10 @@ Deno.serve(async (req) => {
       });
 
       // If user already exists, generate a magic link instead
-      if (inviteErr?.message?.includes('already registered') || inviteErr?.message?.includes('already been registered')) {
+      if (
+        inviteErr?.message?.includes('already registered') ||
+        inviteErr?.message?.includes('already been registered')
+      ) {
         const { error: linkErr } = await admin.auth.admin.generateLink({
           type: 'magiclink',
           email,
@@ -93,11 +97,17 @@ Deno.serve(async (req) => {
         });
         if (linkErr) {
           console.error('Generate link error:', linkErr);
-          return new Response(JSON.stringify({ error: 'Eroare la retrimitere' }), { status: 500, headers });
+          return new Response(JSON.stringify({ error: 'Eroare la retrimitere' }), {
+            status: 500,
+            headers,
+          });
         }
       } else if (inviteErr) {
         console.error('Resend invite error:', inviteErr);
-        return new Response(JSON.stringify({ error: 'Eroare la retrimitere' }), { status: 500, headers });
+        return new Response(JSON.stringify({ error: 'Eroare la retrimitere' }), {
+          status: 500,
+          headers,
+        });
       }
 
       // Insert fresh invite row
@@ -109,7 +119,10 @@ Deno.serve(async (req) => {
 
       if (insertErr) {
         console.error('Insert error:', insertErr);
-        return new Response(JSON.stringify({ error: 'Eroare la salvare' }), { status: 500, headers });
+        return new Response(JSON.stringify({ error: 'Eroare la salvare' }), {
+          status: 500,
+          headers,
+        });
       }
 
       // Audit log
@@ -122,7 +135,9 @@ Deno.serve(async (req) => {
         details: { notes: body.notes },
       });
 
-      return new Response(JSON.stringify({ success: true, invite_id: invite?.id, resent: true }), { headers });
+      return new Response(JSON.stringify({ success: true, invite_id: invite?.id, resent: true }), {
+        headers,
+      });
     }
 
     // --- NEW INVITE FLOW ---
@@ -137,10 +152,10 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     if (existing) {
-      return new Response(
-        JSON.stringify({ error: 'Invitație deja trimisă pentru acest email' }),
-        { status: 409, headers }
-      );
+      return new Response(JSON.stringify({ error: 'Invitație deja trimisă pentru acest email' }), {
+        status: 409,
+        headers,
+      });
     }
 
     // 5. Insert invite row FIRST (rollback if inviteUserByEmail fails)
@@ -152,7 +167,10 @@ Deno.serve(async (req) => {
 
     if (insertErr) {
       console.error('Insert error:', insertErr);
-      return new Response(JSON.stringify({ error: 'Eroare la salvarea invitației' }), { status: 500, headers });
+      return new Response(JSON.stringify({ error: 'Eroare la salvarea invitației' }), {
+        status: 500,
+        headers,
+      });
     }
 
     // 6. Send invite via Supabase Auth
@@ -206,7 +224,8 @@ Deno.serve(async (req) => {
         JSON.stringify({
           success: true,
           invite_id: invite.id,
-          warning: 'Invitație trimisă, dar dealership-ul nu a fost creat automat. Contactează suportul.',
+          warning:
+            'Invitație trimisă, dar dealership-ul nu a fost creat automat. Contactează suportul.',
         }),
         { headers }
       );
@@ -262,10 +281,13 @@ Deno.serve(async (req) => {
     }
 
     // 7f. Link invite to dealership (keep status 'pending' — accepted only when user sets password)
-    await admin.from('admin_invites').update({
-      dealership_id: dealershipId,
-      user_id: invitedUserId,
-    }).eq('id', invite.id);
+    await admin
+      .from('admin_invites')
+      .update({
+        dealership_id: dealershipId,
+        user_id: invitedUserId,
+      })
+      .eq('id', invite.id);
 
     // 8. Audit log
     await admin.from('admin_audit_log').insert({

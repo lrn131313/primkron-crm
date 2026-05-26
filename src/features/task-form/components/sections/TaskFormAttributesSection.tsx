@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/select';
 import { TASK_PRIORITIES, TASK_STATUSES, TASK_TYPES } from '@/hooks/useTasks';
 
-import { type TaskFormValues } from '../TaskFormFields';
+import type { TaskFormValues } from '../TaskFormFields';
 
 interface TaskFormAttributesSectionProps {
   form: UseFormReturn<TaskFormValues>;

@@ -1,19 +1,20 @@
 // src/components/detail-pages/index.ts
-export { DetailPageLayout, type DetailPageTab } from './DetailPageLayout';
+
+export { ActivityFeed, type ActivityFeedEntry } from './ActivityFeed';
 export {
   DetailPageHeader,
   type DetailPageHeaderProps,
-  type StatusOption,
   type HeaderAction,
+  type StatusOption,
 } from './DetailPageHeader';
+export { DetailPageKPIs, type KPICardConfig, kpiColors } from './DetailPageKPIs';
+export { DetailPageLayout, type DetailPageTab } from './DetailPageLayout';
 export {
-  DetailPageSidebar,
   DetailPageDesktopSidebar,
   DetailPageMobileNav,
+  DetailPageSidebar,
   type DetailPageSidebarProps,
-  type SidebarSection,
   type SidebarItem,
+  type SidebarSection,
 } from './DetailPageSidebar';
-export { DetailPageKPIs, kpiColors, type KPICardConfig } from './DetailPageKPIs';
 export { useDetailPageTabs } from './useDetailPageTabs';
-export { ActivityFeed, type ActivityFeedEntry } from './ActivityFeed';

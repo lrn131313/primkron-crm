@@ -1,7 +1,7 @@
 import { type InfiniteData, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { queryKeys } from '@/lib/queryKeys';
-import { type TeamMessage } from './types';
+import type { TeamMessage } from './types';
 
 /**
  * Optimistic message edit via RPC.
@@ -11,7 +11,14 @@ export function useEditMessage(channelId: string | null) {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
-    mutationFn: async ({ messageId, content }: { messageId: string; channelId: string; content: string }) => {
+    mutationFn: async ({
+      messageId,
+      content,
+    }: {
+      messageId: string;
+      channelId: string;
+      content: string;
+    }) => {
       const { error } = await supabase.rpc('edit_team_message', {
         p_message_id: messageId,
         p_content: content,

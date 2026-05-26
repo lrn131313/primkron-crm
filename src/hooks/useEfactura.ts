@@ -2,10 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { generateInvoiceXml, type InvoiceXmlData } from '@/lib/efactura/generateInvoiceXml';
+import { queryKeys } from '@/lib/queryKeys';
 import { useAuth } from './useAuth';
 import type { DealershipInfo } from './useDealershipSettings';
 import type { InvoiceWithLines } from './useInvoices';
-import { queryKeys } from '@/lib/queryKeys';
 
 // ============================================================================
 // SPV Settings

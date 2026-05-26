@@ -32,7 +32,9 @@ export class AppErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       return (
         <div style={{ padding: '2rem', textAlign: 'center', fontFamily: 'system-ui' }}>
-          <h1 style={{ fontSize: '1.25rem', marginBottom: '0.5rem' }}>A apărut o eroare neașteptată</h1>
+          <h1 style={{ fontSize: '1.25rem', marginBottom: '0.5rem' }}>
+            A apărut o eroare neașteptată
+          </h1>
           <p style={{ color: '#666' }}>Reîncarcă pagina sau contactează suportul.</p>
           <button
             onClick={() => window.location.reload()}

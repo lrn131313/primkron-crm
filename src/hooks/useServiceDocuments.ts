@@ -26,7 +26,10 @@ const SIGNED_URL_TTL_SECONDS = 60 * 60; // 1 hour
 function sanitizedExtension(fileName: string): string {
   const dot = fileName.lastIndexOf('.');
   if (dot < 0) return '.bin';
-  const ext = fileName.slice(dot + 1).toLowerCase().replace(/[^a-z0-9]/g, '');
+  const ext = fileName
+    .slice(dot + 1)
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
   if (!ext) return '.bin';
   return `.${ext.slice(0, 12)}`;
 }
@@ -88,9 +91,7 @@ export function useServiceDocuments(serviceOrderId: string, options?: { enabled?
       const ext = sanitizedExtension(file.name);
       const storagePath = `${dealershipId}/service/${serviceOrderId}/${crypto.randomUUID()}${ext}`;
 
-      const { error: uploadError } = await supabase.storage
-        .from(BUCKET)
-        .upload(storagePath, file);
+      const { error: uploadError } = await supabase.storage.from(BUCKET).upload(storagePath, file);
       if (uploadError) throw uploadError;
 
       try {
@@ -158,13 +159,9 @@ export function useServiceDocuments(serviceOrderId: string, options?: { enabled?
       // Now remove from storage. Prefer storage_path; fall back to extracting
       // from legacy file_url for pre-backfill rows.
       const storagePath =
-        doc.storage_path ||
-        decodeURIComponent(doc.file_url.split(`/${BUCKET}/`)[1] || '') ||
-        null;
+        doc.storage_path || decodeURIComponent(doc.file_url.split(`/${BUCKET}/`)[1] || '') || null;
       if (storagePath) {
-        const { error: removeError } = await supabase.storage
-          .from(BUCKET)
-          .remove([storagePath]);
+        const { error: removeError } = await supabase.storage.from(BUCKET).remove([storagePath]);
         if (removeError) throw removeError;
       }
     },

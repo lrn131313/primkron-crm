@@ -1,12 +1,12 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { formatPrice } from '@/lib/currency';
+import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
 import {
-  DEFAULT_EXCHANGE_RATE,
   CACHE_KEY_CURRENCY,
   CACHE_KEY_RATE,
+  type CachedRate,
+  DEFAULT_EXCHANGE_RATE,
+  formatPrice,
   getCachedRate,
   isCacheValid,
-  type CachedRate,
 } from '@/lib/currency';
 
 interface CurrencyContextType {
