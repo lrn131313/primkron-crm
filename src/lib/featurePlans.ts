@@ -1,0 +1,96 @@
+// Plan tier gating — typed source of truth.
+//
+// Mirrored in DB via migration 20260519120200_plan_gating_seed_features.sql.
+// Drift checker (Slice 10) keeps the two in sync.
+//
+// Spec: docs/superpowers/specs/2026-05-18-plan-tier-gating-design.md
+
+export type FeatureKey =
+  | 'module.test_drive'
+  | 'module.documents'
+  | 'module.tasks'
+  | 'module.messages'
+  | 'module.sales'
+  | 'module.service'
+  | 'module.invoices'
+  | 'module.automations'
+  | 'module.integrations';
+
+export type PlanCode = 'basic' | 'premium' | 'enterprise';
+
+const premiumExtras: FeatureKey[] = [
+  'module.test_drive',
+  'module.documents',
+  'module.tasks',
+  'module.messages',
+  'module.sales',
+  'module.service',
+];
+
+const enterpriseExtras: FeatureKey[] = [
+  'module.invoices',
+  'module.automations',
+  'module.integrations',
+];
+
+export const PLAN_FEATURES: Record<PlanCode, readonly FeatureKey[]> = {
+  basic: [],
+  premium: premiumExtras,
+  enterprise: [...premiumExtras, ...enterpriseExtras],
+};
+
+export const FEATURE_LABELS: Record<
+  FeatureKey,
+  { title: string; description: string; minPlan: 'Gold' | 'Platinum' }
+> = {
+  'module.test_drive': {
+    title: 'Test Drive',
+    description: 'Programare și gestionare test drive-uri.',
+    minPlan: 'Gold',
+  },
+  'module.documents': {
+    title: 'Documente',
+    description: 'Generare contracte cu semnătură electronică.',
+    minPlan: 'Gold',
+  },
+  'module.tasks': {
+    title: 'Sarcini',
+    description: 'Organizează echipa cu sarcini, atribuire pe agent și termene-limită.',
+    minPlan: 'Gold',
+  },
+  'module.messages': {
+    title: 'Mesaje',
+    description: 'Chat intern între membrii dealership-ului.',
+    minPlan: 'Gold',
+  },
+  'module.sales': {
+    title: 'Vânzări',
+    description: 'Închide vânzări, gestionează ciclul complet.',
+    minPlan: 'Gold',
+  },
+  'module.service': {
+    title: 'Service',
+    description: 'Atelier auto: comenzi, piese, status.',
+    minPlan: 'Gold',
+  },
+  'module.invoices': {
+    title: 'Facturi',
+    description: 'Emitere și gestionare facturi fiscale.',
+    minPlan: 'Platinum',
+  },
+  'module.automations': {
+    title: 'Automatizări',
+    description: 'Reguli automate între module.',
+    minPlan: 'Platinum',
+  },
+  'module.integrations': {
+    title: 'Integrări',
+    description: 'Conectare cu servicii externe.',
+    minPlan: 'Platinum',
+  },
+};
+
+export function planGrantsFeature(plan: PlanCode | null | undefined, key: FeatureKey): boolean {
+  if (!plan) return false;
+  return PLAN_FEATURES[plan].includes(key);
+}

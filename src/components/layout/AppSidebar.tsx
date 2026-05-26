@@ -26,6 +26,7 @@ import { useTheme } from 'next-themes';
 import { useLocation, useNavigate } from 'react-router-dom';
 import logoDark from '@/assets/logos/logo-crown-dark.png';
 import logoLight from '@/assets/logos/logo-crown-new.png';
+import { LockedBadge } from '@/components/feature/LockedBadge';
 import { NavLink } from '@/components/NavLink';
 import { getInitials } from '@/components/settings/shared-utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -50,41 +51,54 @@ import {
   SidebarTrigger,
   useSidebar,
 } from '@/components/ui/sidebar';
+import { useAllowedFeatures } from '@/hooks/useAllowedFeatures';
 import { useAuth } from '@/hooks/useAuth';
 import { useTeamUnread } from '@/hooks/useTeamUnread';
+import type { FeatureKey } from '@/lib/featurePlans';
+
+type NavItem = {
+  title: string;
+  url: string;
+  icon: typeof LayoutDashboard;
+  feature?: FeatureKey;
+};
 
 // WORKSPACE — daily-work entries (Task-uri requires owner/agent role)
-const workspaceItems = [
+const workspaceItems: NavItem[] = [
   { title: 'Dashboard', url: '/dashboard', icon: LayoutDashboard },
   { title: 'Calendar', url: '/calendar', icon: Calendar },
 ];
 
-const workspaceItemsRoleGated = [{ title: 'Task-uri', url: '/sarcini', icon: CheckSquare }];
+const workspaceItemsRoleGated: NavItem[] = [
+  { title: 'Task-uri', url: '/sarcini', icon: CheckSquare, feature: 'module.tasks' },
+];
 
 // CLIENȚI — customer record (cross-cutting, standalone)
-const customerItems = [{ title: 'Clienți', url: '/clienti', icon: Users }];
+const customerItems: NavItem[] = [{ title: 'Clienți', url: '/clienti', icon: Users }];
 
 // VÂNZĂRI — sales funnel (Lead → Test Drive → Sale → Invoice → Document)
-const salesItems = [
+const salesItems: NavItem[] = [
   { title: 'Lead-uri', url: '/pipeline', icon: Target },
-  { title: 'Test Drive', url: '/test-drive', icon: Car },
-  { title: 'Vânzări', url: '/vanzari', icon: HandCoins },
-  { title: 'Facturi', url: '/facturi', icon: Receipt },
-  { title: 'Documente', url: '/documente', icon: FileText },
+  { title: 'Test Drive', url: '/test-drive', icon: Car, feature: 'module.test_drive' },
+  { title: 'Vânzări', url: '/vanzari', icon: HandCoins, feature: 'module.sales' },
+  { title: 'Facturi', url: '/facturi', icon: Receipt, feature: 'module.invoices' },
+  { title: 'Documente', url: '/documente', icon: FileText, feature: 'module.documents' },
 ];
 
 // INVENTAR — stock + compliance
-const inventoryItems = [
+const inventoryItems: NavItem[] = [
   { title: 'Inventar', url: '/masini', icon: CarFront },
   { title: 'Comparare', url: '/comparare', icon: GitCompareArrows },
   { title: 'Alerte ITP/RCA', url: '/alerte', icon: ShieldAlert },
 ];
 
 // SERVICE — workshop ops
-const serviceItems = [{ title: 'Service', url: '/service', icon: Wrench }];
+const serviceItems: NavItem[] = [
+  { title: 'Service', url: '/service', icon: Wrench, feature: 'module.service' },
+];
 
 // ANALIZE — single Rapoarte entry (Vânzări reports merged as a tab inside)
-const analyticsItems = [{ title: 'Rapoarte', url: '/rapoarte', icon: BarChart3 }];
+const analyticsItems: NavItem[] = [{ title: 'Rapoarte', url: '/rapoarte', icon: BarChart3 }];
 
 export const AppSidebar = () => {
   const { setTheme, resolvedTheme } = useTheme();
@@ -93,6 +107,7 @@ export const AppSidebar = () => {
   const navigate = useNavigate();
   const { profile, role, signOut } = useAuth();
   const { totalUnread } = useTeamUnread();
+  const { allowed: allowedFeatures } = useAllowedFeatures();
   const collapsed = state === 'collapsed';
 
   const isActive = (path: string) =>
@@ -106,14 +121,18 @@ export const AppSidebar = () => {
     }
   };
 
-  const renderNavItems = (items: typeof workspaceItems) =>
+  const renderNavItems = (items: NavItem[]) =>
     items.map((item) => {
-      const disabled = 'disabled' in item && Boolean(item.disabled);
+      const disabled = 'disabled' in item && Boolean((item as { disabled?: boolean }).disabled);
+      const locked = !!item.feature && !allowedFeatures.has(item.feature);
+      const linkTarget = locked
+        ? `/planuri?highlight=${encodeURIComponent(item.feature as string)}`
+        : item.url;
       return (
         <SidebarMenuItem key={item.title}>
           <SidebarMenuButton
             asChild
-            isActive={isActive(item.url)}
+            isActive={!locked && isActive(item.url)}
             disabled={disabled}
             tooltip={item.title}
           >
@@ -124,13 +143,14 @@ export const AppSidebar = () => {
               </span>
             ) : (
               <NavLink
-                to={item.url}
-                className="flex items-center gap-3"
+                to={linkTarget}
+                className={`flex items-center gap-3${locked ? ' opacity-60' : ''}`}
                 activeClassName="bg-accent text-accent-foreground"
                 onClick={handleNavClick}
               >
                 <item.icon className="h-[22px] w-[22px]" />
-                <span className="font-medium">{item.title}</span>
+                <span className="font-medium flex-1">{item.title}</span>
+                {locked && <LockedBadge size="sm" />}
               </NavLink>
             )}
           </SidebarMenuButton>
@@ -183,24 +203,40 @@ export const AppSidebar = () => {
             <SidebarMenu>
               {renderNavItems(workspaceItems)}
               {(role === 'owner' || role === 'agent') && renderNavItems(workspaceItemsRoleGated)}
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={isActive('/mesaje')} tooltip="Mesaje">
-                  <NavLink
-                    to="/mesaje"
-                    className="flex items-center gap-3"
-                    activeClassName="bg-accent text-accent-foreground"
-                    onClick={handleNavClick}
-                  >
-                    <MessageSquare className="h-[22px] w-[22px]" />
-                    <span className="font-medium flex-1">Mesaje</span>
-                    {totalUnread > 0 && (
-                      <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-medium text-primary-foreground">
-                        {totalUnread > 99 ? '99+' : totalUnread}
-                      </span>
-                    )}
-                  </NavLink>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+              {(() => {
+                const messagesLocked = !allowedFeatures.has('module.messages');
+                const messagesTarget = messagesLocked
+                  ? '/planuri?highlight=module.messages'
+                  : '/mesaje';
+                return (
+                  <SidebarMenuItem>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={!messagesLocked && isActive('/mesaje')}
+                      tooltip="Mesaje"
+                    >
+                      <NavLink
+                        to={messagesTarget}
+                        className={`flex items-center gap-3${messagesLocked ? ' opacity-60' : ''}`}
+                        activeClassName="bg-accent text-accent-foreground"
+                        onClick={handleNavClick}
+                      >
+                        <MessageSquare className="h-[22px] w-[22px]" />
+                        <span className="font-medium flex-1">Mesaje</span>
+                        {messagesLocked ? (
+                          <LockedBadge size="sm" />
+                        ) : (
+                          totalUnread > 0 && (
+                            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-medium text-primary-foreground">
+                              {totalUnread > 99 ? '99+' : totalUnread}
+                            </span>
+                          )
+                        )}
+                      </NavLink>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })()}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

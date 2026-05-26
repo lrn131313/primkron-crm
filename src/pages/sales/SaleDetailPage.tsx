@@ -418,6 +418,7 @@ export default function SaleDetailPage() {
         },
         {
           id: 'documente',
+          feature: 'module.documents' as const,
           content: (
             <SaleDocumentsTab
               saleId={sale.id}
@@ -430,6 +431,7 @@ export default function SaleDetailPage() {
         },
         {
           id: 'facturi',
+          feature: 'module.invoices' as const,
           content: <SaleInvoicesTab saleId={id} invoices={saleInvoices as SaleRelatedInvoice[]} />,
         },
         {
@@ -612,6 +614,7 @@ export default function SaleDetailPage() {
         },
         {
           id: 'sarcini',
+          feature: 'module.tasks' as const,
           content: (
             <SaleTasksTab
               saleId={sale.id}

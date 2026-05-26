@@ -1,3 +1,5 @@
+import { FEATURE_LABELS, type FeatureKey } from '@/lib/featurePlans';
+
 /**
  * Translate common English DB trigger/constraint error messages to Romanian
  * AND wrap our own Romanian-but-terse trigger errors with a friendlier
@@ -47,6 +49,45 @@ const CONTRACT_TRANSITION_HINTS: Record<string, string> = {
   'trimis→generated':
     'Documentul trimis nu mai poate reveni la „generat". Anulează contractul și pornește unul nou.',
 };
+
+export interface FeatureGateError {
+  featureKey: FeatureKey;
+  minPlan: 'Gold' | 'Platinum';
+  message: string;
+}
+
+const VALID_FEATURE_KEYS: ReadonlySet<FeatureKey> = new Set(
+  Object.keys(FEATURE_LABELS) as FeatureKey[]
+);
+
+function isFeatureKey(value: unknown): value is FeatureKey {
+  return typeof value === 'string' && VALID_FEATURE_KEYS.has(value as FeatureKey);
+}
+
+/**
+ * Detect a feature_not_in_plan exception raised by Slice 6 RPC guards.
+ *
+ * Slice 6 RPCs raise `RAISE EXCEPTION 'feature_not_in_plan' USING ERRCODE='42501', HINT='module.<key>'`.
+ * Supabase JS surfaces this as `{ code: '42501', message: 'feature_not_in_plan', hint: 'module.<key>' }`.
+ *
+ * Returns `null` when the input is not a feature-gate error so callers can
+ * fall through to the regular `translateDbError(error.message)` path.
+ */
+export function parseFeatureGateError(error: unknown): FeatureGateError | null {
+  if (!error || typeof error !== 'object') return null;
+  const err = error as { message?: unknown; hint?: unknown };
+  if (typeof err.message !== 'string' || !err.message.includes('feature_not_in_plan')) {
+    return null;
+  }
+  if (!isFeatureKey(err.hint)) return null;
+
+  const label = FEATURE_LABELS[err.hint];
+  return {
+    featureKey: err.hint,
+    minPlan: label.minPlan,
+    message: `Această acțiune necesită planul ${label.minPlan}. Vezi planurile →`,
+  };
+}
 
 export function translateDbError(msg: string): string {
   // Match `Tranziție status invalidă: X → Y.` and replace with a path hint.

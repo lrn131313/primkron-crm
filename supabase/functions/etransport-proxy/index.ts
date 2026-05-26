@@ -18,7 +18,8 @@ function getCorsHeaders(req?: Request) {
   const allowedOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
   return {
     'Access-Control-Allow-Origin': allowedOrigin,
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, baggage, sentry-trace',
+    'Access-Control-Allow-Headers':
+      'authorization, x-client-info, apikey, content-type, baggage, sentry-trace',
   };
 }
 
@@ -215,10 +216,26 @@ serve(async (req) => {
 
     const effectiveDealershipId = dealershipId || userDealershipId;
 
+    // Plan tier gate (Slice 7 — defense-in-depth Layer 3 on top of RLS + RPC guards).
+    // e-Transport is part of the Sales workflow; gate on module.sales so basic-plan
+    // dealerships can't submit/cancel/sync e-Transport declarations.
+    {
+      const { data: hasFeature, error: featErr } = await supabaseAdmin.rpc(
+        'dealership_has_feature',
+        { p_dealership_id: effectiveDealershipId, p_feature_code: 'module.sales' }
+      );
+      if (featErr || !hasFeature) {
+        return jsonResponse({ error: 'feature_not_in_plan', feature: 'module.sales' }, 403);
+      }
+    }
+
     // Get SPV token
     const creds = await getSpvToken(supabaseAdmin, effectiveDealershipId);
     if (!creds) {
-      return jsonResponse({ error: 'Token SPV nu este configurat. Conectați-vă la ANAF din Setări.' }, 400);
+      return jsonResponse(
+        { error: 'Token SPV nu este configurat. Conectați-vă la ANAF din Setări.' },
+        400
+      );
     }
 
     const base = creds.testMode ? ANAF_ETRANSPORT_TEST : ANAF_ETRANSPORT_PROD;
@@ -234,7 +251,9 @@ serve(async (req) => {
         // Fetch sale with etransport_data
         const { data: sale, error: saleErr } = await supabaseAdmin
           .from('sales')
-          .select('id, sale_price, etransport_data, etransport_status, car_id, cars(make, model, vin)')
+          .select(
+            'id, sale_price, etransport_data, etransport_status, car_id, cars(make, model, vin)'
+          )
           .eq('id', saleId)
           .eq('dealership_id', effectiveDealershipId)
           .single();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { translateDbError } from '@/lib/translateDbError';
+import { parseFeatureGateError, translateDbError } from '@/lib/translateDbError';
 
 describe('translateDbError', () => {
   it('translates "PDI not completed"', () => {
@@ -79,5 +79,69 @@ describe('translateDbError', () => {
     expect(translateDbError('Error: PDI not completed for this vehicle')).toBe(
       'PDI (inspecția pre-livrare) nu este finalizată'
     );
+  });
+});
+
+describe('parseFeatureGateError', () => {
+  it('parses a Gold-tier feature_not_in_plan error', () => {
+    const result = parseFeatureGateError({
+      code: '42501',
+      message: 'feature_not_in_plan',
+      hint: 'module.documents',
+      details: '',
+    });
+    expect(result).toEqual({
+      featureKey: 'module.documents',
+      minPlan: 'Gold',
+      message: 'Această acțiune necesită planul Gold. Vezi planurile →',
+    });
+  });
+
+  it('parses a Platinum-tier feature_not_in_plan error', () => {
+    const result = parseFeatureGateError({
+      code: '42501',
+      message: 'feature_not_in_plan',
+      hint: 'module.invoices',
+    });
+    expect(result?.minPlan).toBe('Platinum');
+    expect(result?.featureKey).toBe('module.invoices');
+    expect(result?.message).toBe('Această acțiune necesită planul Platinum. Vezi planurile →');
+  });
+
+  it('handles all 9 gated feature keys', () => {
+    const keys = [
+      'module.test_drive',
+      'module.documents',
+      'module.tasks',
+      'module.messages',
+      'module.sales',
+      'module.service',
+      'module.invoices',
+      'module.automations',
+      'module.integrations',
+    ] as const;
+    for (const key of keys) {
+      const result = parseFeatureGateError({ message: 'feature_not_in_plan', hint: key });
+      expect(result?.featureKey).toBe(key);
+    }
+  });
+
+  it('returns null for unrelated DB errors', () => {
+    expect(parseFeatureGateError({ message: 'duplicate key value', hint: 'something' })).toBeNull();
+  });
+
+  it('returns null when hint is not a known FeatureKey (defense against malformed input)', () => {
+    expect(
+      parseFeatureGateError({ message: 'feature_not_in_plan', hint: 'module.bogus' })
+    ).toBeNull();
+    expect(parseFeatureGateError({ message: 'feature_not_in_plan', hint: '' })).toBeNull();
+    expect(parseFeatureGateError({ message: 'feature_not_in_plan' })).toBeNull();
+  });
+
+  it('returns null for non-object inputs', () => {
+    expect(parseFeatureGateError(null)).toBeNull();
+    expect(parseFeatureGateError(undefined)).toBeNull();
+    expect(parseFeatureGateError('feature_not_in_plan')).toBeNull();
+    expect(parseFeatureGateError(42)).toBeNull();
   });
 });

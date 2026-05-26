@@ -20,6 +20,7 @@ import {
   useDetailPageTabs,
 } from '@/components/detail-pages';
 import { useTestDrivesByCar } from '@/features/test-drives/hooks/useTestDrives';
+import { useAllowedFeatures } from '@/hooks/useAllowedFeatures';
 import { useCarDetailsStats } from '@/hooks/useCarDetailsStats';
 import { useCarNotes } from '@/hooks/useCarNotes';
 import { useCarPipelineDeals } from '@/hooks/useCarPipelineDeals';
@@ -106,6 +107,9 @@ export function CarDetailPage({
   // ── Shared tab navigation (replaces manual hash nav) ──
   const { activeTab, changeTab } = useDetailPageTabs({ validTabs: VALID_TABS });
 
+  // Plan tier gating
+  const { allowed: allowedFeatures } = useAllowedFeatures();
+
   // ── Sidebar badge counts ────────────────────────────────────────
   const { notes: carNotes } = useCarNotes(car.id);
   const { data: carTestDrives = [] } = useTestDrivesByCar(car.id);
@@ -153,9 +157,24 @@ export function CarDetailPage({
         label: 'Financiar',
         items: [
           { id: 'financiar', label: 'Financiar', Icon: DollarSign },
-          { id: 'vanzari', label: 'Vânzări', Icon: TrendingUp },
-          { id: 'documente', label: 'Documente', Icon: FileText },
-          { id: 'facturi', label: 'Facturi', Icon: Receipt },
+          {
+            id: 'vanzari',
+            label: 'Vânzări',
+            Icon: TrendingUp,
+            locked: !allowedFeatures.has('module.sales'),
+          },
+          {
+            id: 'documente',
+            label: 'Documente',
+            Icon: FileText,
+            locked: !allowedFeatures.has('module.documents'),
+          },
+          {
+            id: 'facturi',
+            label: 'Facturi',
+            Icon: Receipt,
+            locked: !allowedFeatures.has('module.invoices'),
+          },
         ],
       },
       {
@@ -167,12 +186,14 @@ export function CarDetailPage({
             label: 'Sarcini',
             Icon: ClipboardList,
             count: openTasksForCar || undefined,
+            locked: !allowedFeatures.has('module.tasks'),
           },
           {
             id: 'test-drive',
             label: 'Test Drive',
             Icon: CarIcon,
             count: activeTestDrives || undefined,
+            locked: !allowedFeatures.has('module.test_drive'),
           },
           {
             id: 'rezervari',
@@ -185,6 +206,7 @@ export function CarDetailPage({
             label: 'Service',
             Icon: Wrench,
             count: activeServiceOrders || undefined,
+            locked: !allowedFeatures.has('module.service'),
           },
         ],
       },
@@ -195,6 +217,7 @@ export function CarDetailPage({
       activeTestDrives,
       carActiveReservations.length,
       activeServiceOrders,
+      allowedFeatures,
     ]
   );
 
@@ -220,14 +243,17 @@ export function CarDetailPage({
       { id: 'financiar', content: <CarFinancialsTab car={car} onUpdateCar={onUpdateCar} /> },
       {
         id: 'vanzari',
+        feature: 'module.sales' as const,
         content: <CarSalesTab carId={car.id} enabled={activeTab === 'vanzari'} />,
       },
       {
         id: 'documente',
+        feature: 'module.documents' as const,
         content: <CarDocumentsTab car={car} enabled={activeTab === 'documente'} />,
       },
       {
         id: 'facturi',
+        feature: 'module.invoices' as const,
         content: <CarInvoicesTab carId={car.id} enabled={activeTab === 'facturi'} />,
       },
       {
@@ -243,6 +269,7 @@ export function CarDetailPage({
       },
       {
         id: 'test-drive',
+        feature: 'module.test_drive' as const,
         content: (
           <CarTestDrivesTab
             carId={car.id}
@@ -250,8 +277,16 @@ export function CarDetailPage({
           />
         ),
       },
-      { id: 'sarcini', content: <CarTasksTab carId={car.id} /> },
-      { id: 'service', content: <CarServiceTab carId={car.id} /> },
+      {
+        id: 'sarcini',
+        feature: 'module.tasks' as const,
+        content: <CarTasksTab carId={car.id} />,
+      },
+      {
+        id: 'service',
+        feature: 'module.service' as const,
+        content: <CarServiceTab carId={car.id} />,
+      },
     ],
     [
       car,

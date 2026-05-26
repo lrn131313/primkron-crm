@@ -2,9 +2,11 @@
 import type { ReactNode } from 'react';
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { FeatureLock } from '@/components/feature/FeatureLock';
 import { ErrorCard } from '@/components/ui/error-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
+import type { FeatureKey } from '@/lib/featurePlans';
 import { DetailPageKPIs, type KPICardConfig } from './DetailPageKPIs';
 import {
   DetailPageDesktopSidebar,
@@ -19,6 +21,11 @@ export interface DetailPageTab {
   content: ReactNode;
   /** Override default tab panel classes. Default: 'px-4 pb-4'. Pass '' to remove padding. */
   className?: string;
+  /** Plan tier gating — when set, content is wrapped in <FeatureLock> and
+   *  renders the lock screen if the dealership's plan doesn't include it.
+   *  The sidebar item should also carry `locked: true` so the user sees a
+   *  padlock in the tab strip. */
+  feature?: FeatureKey;
 }
 
 interface DetailPageLayoutProps {
@@ -177,7 +184,13 @@ export function DetailPageLayout({
                   value={tab.id}
                   className={`flex-1 min-h-0 data-[state=inactive]:hidden mt-0 ${tab.className ?? 'px-4 pb-4'}`}
                 >
-                  {tab.content}
+                  {tab.feature ? (
+                    <FeatureLock feature={tab.feature} variant="tab">
+                      {tab.content}
+                    </FeatureLock>
+                  ) : (
+                    tab.content
+                  )}
                 </TabsContent>
               ))}
             </Tabs>

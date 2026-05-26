@@ -20,7 +20,8 @@ function getCorsHeaders(req?: Request) {
   const allowedOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
   return {
     'Access-Control-Allow-Origin': allowedOrigin,
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, baggage, sentry-trace',
+    'Access-Control-Allow-Headers':
+      'authorization, x-client-info, apikey, content-type, baggage, sentry-trace',
   };
 }
 
@@ -151,6 +152,20 @@ serve(async (req) => {
       }
       if (dealershipId && dealershipId !== userDealershipId) {
         return jsonResponse({ error: 'Forbidden: dealership mismatch' }, 403);
+      }
+
+      // Plan tier gate (Slice 7 — defense-in-depth Layer 3 on top of RLS + RPC guards).
+      // ANAF e-Factura is part of the Invoices module (Platinum-only).
+      // Cron path is exempt: pg_cron syncs ANAF inboxes across all dealerships
+      // and the per-dealership work below is harmless for tenants without the
+      // feature (writes are RLS-blocked at the table level anyway).
+      const effectiveDealershipId = dealershipId || userDealershipId;
+      const { data: hasFeature, error: featErr } = await supabaseAdmin.rpc(
+        'dealership_has_feature',
+        { p_dealership_id: effectiveDealershipId, p_feature_code: 'module.invoices' }
+      );
+      if (featErr || !hasFeature) {
+        return jsonResponse({ error: 'feature_not_in_plan', feature: 'module.invoices' }, 403);
       }
     }
     const efacturaBase = testMode ? ANAF_EFACTURA_TEST : ANAF_EFACTURA_PROD;

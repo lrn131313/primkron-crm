@@ -1,9 +1,10 @@
-import { ArrowLeft, Check, Crown, Rocket, Star } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { ArrowLeft, Check, Crown, Rocket, Sparkles, Star } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
+import { FEATURE_LABELS, type FeatureKey } from '@/lib/featurePlans';
 
 interface Plan {
   // Internal id maps to DB subscription_plans.code (basic|premium|enterprise).
@@ -80,10 +81,34 @@ const PLANS: Plan[] = [
   },
 ];
 
+// Maps the FeatureKey's display tier ('Gold' | 'Platinum') back to the
+// internal plan id used by the PLANS list above so the highlight pass
+// can locate the matching card. (FEATURE_LABELS lives in featurePlans.ts
+// and uses display names; PLANS here uses DB codes.)
+const PLAN_ID_BY_TIER: Record<'Gold' | 'Platinum', Plan['id']> = {
+  Gold: 'premium',
+  Platinum: 'enterprise',
+};
+
+function isFeatureKey(value: string | null): value is FeatureKey {
+  return value !== null && value in FEATURE_LABELS;
+}
+
 const PricingPage = () => {
   const navigate = useNavigate();
   const { data: sub } = useSubscriptionStatus();
   const currentPlanId = sub?.planCode as Plan['id'] | undefined;
+
+  // Slice 9 — `?highlight=module.<key>` deep-links from FeatureLock /
+  // FeatureGuard / RPC-blocked toasts. Render an amber ring + banner on
+  // the plan card that unlocks the requested feature.
+  const [params] = useSearchParams();
+  const highlightParam = params.get('highlight');
+  const highlightKey: FeatureKey | null = isFeatureKey(highlightParam) ? highlightParam : null;
+  const highlightLabel = highlightKey ? FEATURE_LABELS[highlightKey] : null;
+  const highlightedPlanId: Plan['id'] | null = highlightLabel
+    ? PLAN_ID_BY_TIER[highlightLabel.minPlan]
+    : null;
 
   return (
     <div className="container mx-auto max-w-6xl px-4 py-8">
@@ -110,6 +135,10 @@ const PricingPage = () => {
         {PLANS.map((plan) => {
           const isRecommended = plan.recommended;
           const isCurrent = plan.id === currentPlanId;
+          // Highlight wins over recommended/current borders to make the
+          // deep-link affordance unmistakable. Current-plan emerald ring
+          // still renders inside the card via the badge below.
+          const isHighlighted = plan.id === highlightedPlanId;
           const seatLine =
             plan.seats === null
               ? 'Utilizatori nelimitați (fără supliment)'
@@ -119,14 +148,23 @@ const PricingPage = () => {
             <Card
               key={plan.id}
               className={`rounded-md relative flex flex-col ${
-                isCurrent
-                  ? 'border-emerald-500 ring-2 ring-emerald-500/40'
-                  : isRecommended
-                    ? 'border-primary shadow-lg ring-1 ring-primary/20'
-                    : ''
+                isHighlighted
+                  ? 'border-amber-500 ring-2 ring-amber-500/50 shadow-lg'
+                  : isCurrent
+                    ? 'border-emerald-500 ring-2 ring-emerald-500/40'
+                    : isRecommended
+                      ? 'border-primary shadow-lg ring-1 ring-primary/20'
+                      : ''
               }`}
             >
-              {isCurrent ? (
+              {isHighlighted && highlightLabel ? (
+                <div className="absolute -top-3 left-1/2 -translate-x-1/2">
+                  <Badge className="bg-amber-500 text-white rounded-md px-3 flex items-center gap-1">
+                    <Sparkles className="h-3 w-3" />
+                    Recomandat pentru tine
+                  </Badge>
+                </div>
+              ) : isCurrent ? (
                 <div className="absolute -top-3 left-1/2 -translate-x-1/2">
                   <Badge className="bg-emerald-600 text-white rounded-md px-3">
                     Planul tău actual
@@ -146,6 +184,11 @@ const PricingPage = () => {
                   <plan.icon className="h-5 w-5 text-primary" />
                   <CardTitle className="text-lg">{plan.name}</CardTitle>
                 </div>
+                {isHighlighted && highlightLabel && (
+                  <p className="text-xs text-amber-700 dark:text-amber-400 font-medium mt-1">
+                    ← Deblochează „{highlightLabel.title}"
+                  </p>
+                )}
                 <div className="mt-3">
                   <span className="text-3xl font-bold">€{plan.monthlyPriceEur}</span>
                   <span className="text-muted-foreground text-sm"> + TVA / lună</span>

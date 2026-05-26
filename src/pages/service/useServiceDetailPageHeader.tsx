@@ -18,6 +18,7 @@ import {
 import type { ReactNode } from 'react';
 import type { HeaderAction, SidebarSection, StatusOption } from '@/components/detail-pages';
 import { Button } from '@/components/ui/button';
+import { useAllowedFeatures } from '@/hooks/useAllowedFeatures';
 import { SERVICE_STATUSES, type ServiceOrderWithRelations } from '@/hooks/useServiceOrders';
 
 const statusTriggerColors: Record<string, string> = {
@@ -69,6 +70,8 @@ export function useServiceDetailPageHeader({
   onAddToPipelineClick,
   onDeleteClick,
 }: UseServiceDetailPageHeaderInput): ServiceDetailPageHeaderResult {
+  const { allowed: allowedFeatures } = useAllowedFeatures();
+
   const sidebarSections: SidebarSection[] = [
     {
       key: 'general',
@@ -85,7 +88,12 @@ export function useServiceDetailPageHeader({
       label: 'Financiar',
       items: [
         { id: 'garantie', label: 'Garanție', Icon: Shield },
-        { id: 'documente', label: 'Documente', Icon: FileText },
+        {
+          id: 'documente',
+          label: 'Documente',
+          Icon: FileText,
+          locked: !allowedFeatures.has('module.documents'),
+        },
       ],
     },
     {

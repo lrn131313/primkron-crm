@@ -24,6 +24,7 @@ import {
   type StatusOption,
 } from '@/components/detail-pages';
 import { Button } from '@/components/ui/button';
+import { useAllowedFeatures } from '@/hooks/useAllowedFeatures';
 import { canTransitionSaleStatus, disabledReasonFor } from '@/hooks/useSaleStatus';
 import { SALE_STATUSES, type SaleWithRelations } from '@/hooks/useSales';
 import type { Database } from '@/integrations/supabase/types';
@@ -230,6 +231,8 @@ export function useSaleDetailPageHeader({
     <h1 className="text-xl font-bold truncate">{titleDisplay}</h1>
   ) : null;
 
+  const { allowed: allowedFeatures } = useAllowedFeatures();
+
   const sidebarSections: SidebarSection[] = [
     {
       key: 'general',
@@ -245,8 +248,20 @@ export function useSaleDetailPageHeader({
       label: 'Financiar',
       items: [
         { id: 'plati', label: 'Plăți', Icon: Banknote, count: paymentsCount || undefined },
-        { id: 'documente', label: 'Documente', Icon: FileText, count: contractsCount || undefined },
-        { id: 'facturi', label: 'Facturi', Icon: Receipt, count: invoicesCount || undefined },
+        {
+          id: 'documente',
+          label: 'Documente',
+          Icon: FileText,
+          count: contractsCount || undefined,
+          locked: !allowedFeatures.has('module.documents'),
+        },
+        {
+          id: 'facturi',
+          label: 'Facturi',
+          Icon: Receipt,
+          count: invoicesCount || undefined,
+          locked: !allowedFeatures.has('module.invoices'),
+        },
         { id: 'etransport', label: 'e-Transport', Icon: Truck },
         { id: 'finantare', label: 'Finanțare', Icon: CreditCard },
       ],
@@ -267,7 +282,13 @@ export function useSaleDetailPageHeader({
       key: 'interactiuni',
       label: 'Interacțiuni',
       items: [
-        { id: 'sarcini', label: 'Sarcini', Icon: ClipboardList, count: tasksCount || undefined },
+        {
+          id: 'sarcini',
+          label: 'Sarcini',
+          Icon: ClipboardList,
+          count: tasksCount || undefined,
+          locked: !allowedFeatures.has('module.tasks'),
+        },
       ],
     },
   ];
