@@ -13,7 +13,8 @@ function getCorsHeaders(req?: Request) {
   const allowedOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
   return {
     'Access-Control-Allow-Origin': allowedOrigin,
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, baggage, sentry-trace',
+    'Access-Control-Allow-Headers':
+      'authorization, x-client-info, apikey, content-type, baggage, sentry-trace',
   };
 }
 
@@ -146,6 +147,23 @@ Deno.serve(async (req) => {
       }
 
       dealershipId = callerProfile.dealership_id;
+
+      // Plan tier gate (Slice 7 — defense-in-depth Layer 3 on top of RLS + RPC guards).
+      // Automations is a Platinum-only module. Cron path (dealershipId === '__all__')
+      // applies a per-rule feature check below before each rule's tasks are created.
+      const { data: hasFeature, error: featErr } = await admin.rpc('dealership_has_feature', {
+        p_dealership_id: dealershipId,
+        p_feature_code: 'module.automations',
+      });
+      if (featErr || !hasFeature) {
+        return new Response(
+          JSON.stringify({ error: 'feature_not_in_plan', feature: 'module.automations' }),
+          {
+            status: 403,
+            headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
+          }
+        );
+      }
     }
     const now = new Date();
 
@@ -202,10 +220,33 @@ Deno.serve(async (req) => {
       return ownerId;
     }
 
+    // Cache per-dealership feature lookup so the cron path doesn't fire one
+    // RPC call per rule. (User path is already gated above; for the cron
+    // case, dealershipId === '__all__' and rules can belong to any tenant.)
+    const featureCache = new Map<string, boolean>();
+    async function dealershipHasAutomations(dId: string): Promise<boolean> {
+      if (featureCache.has(dId)) return featureCache.get(dId)!;
+      const { data, error } = await admin.rpc('dealership_has_feature', {
+        p_dealership_id: dId,
+        p_feature_code: 'module.automations',
+      });
+      const ok = !error && data === true;
+      featureCache.set(dId, ok);
+      return ok;
+    }
+
     for (const rule of rules as AutomationRule[]) {
       try {
         // Use rule's own dealership_id (critical for multi-dealership cron runs)
         const ruleDealershipId = rule.dealership_id;
+
+        // Plan tier gate (Slice 7) — silently skip rules whose dealership
+        // doesn't have module.automations. Happens post-downgrade when
+        // legacy rules linger after the subscription drops to Silver/Gold.
+        if (!(await dealershipHasAutomations(ruleDealershipId))) {
+          continue;
+        }
+
         const matches = await findMatches(admin, rule, ruleDealershipId, now);
 
         if (!perDealershipCounts.has(ruleDealershipId)) {
@@ -235,19 +276,23 @@ Deno.serve(async (req) => {
 
           // Insert with conflict handling via idx_tasks_dedup_pending unique index
           // If a duplicate pending/overdue task exists, the DB constraint silently rejects it
-          const { data: newTask, error: insertError } = await admin.from('tasks').insert({
-            dealership_id: ruleDealershipId,
-            title: match.title,
-            description: match.description,
-            task_type: 'other',
-            priority: priorityMap[rule.priority] ?? 'medium',
-            status: 'pending',
-            created_by: ownerId,
-            assigned_to: assignTo,
-            related_customer_id: match.customer_id,
-            related_car_id: match.car_id,
-            due_date: dueDate,
-          }).select('id').single();
+          const { data: newTask, error: insertError } = await admin
+            .from('tasks')
+            .insert({
+              dealership_id: ruleDealershipId,
+              title: match.title,
+              description: match.description,
+              task_type: 'other',
+              priority: priorityMap[rule.priority] ?? 'medium',
+              status: 'pending',
+              created_by: ownerId,
+              assigned_to: assignTo,
+              related_customer_id: match.customer_id,
+              related_car_id: match.car_id,
+              due_date: dueDate,
+            })
+            .select('id')
+            .single();
 
           if (insertError) {
             // 23505 = unique_violation — expected for duplicates, skip silently
