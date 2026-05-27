@@ -1,6 +1,5 @@
-import type { RealtimeChannel } from '@supabase/supabase-js';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
 export interface AdminActivityRow {
@@ -19,7 +18,6 @@ export type ActivityFilter = 'highlights' | 'all';
 export function useAdminActivityFeed(filter: ActivityFilter = 'highlights') {
   const queryClient = useQueryClient();
   const [connected, setConnected] = useState(true);
-  const channelRef = useRef<RealtimeChannel | null>(null);
 
   const query = useQuery({
     queryKey: ['admin-activity', filter],
@@ -47,10 +45,8 @@ export function useAdminActivityFeed(filter: ActivityFilter = 'highlights') {
         else if (status === 'CHANNEL_ERROR' || status === 'CLOSED') setConnected(false);
       });
 
-    channelRef.current = channel;
     return () => {
-      channel.unsubscribe();
-      channelRef.current = null;
+      supabase.removeChannel(channel);
     };
   }, [queryClient]);
 
