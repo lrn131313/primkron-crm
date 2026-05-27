@@ -37,8 +37,11 @@ export const RequireAdminMfa = () => {
         // is forced through enrollment again rather than silently bypassed.
         return { enrolled: false, error: error.message };
       }
-      const factors = data?.totp ?? [];
-      const verified = factors.some((f) => f.status === 'verified');
+      // Accept ANY verified TOTP factor as proof of enrollment — the user
+      // may have enrolled via dealer surface ("Primkron CRM") OR admin
+      // surface ("Primkron Admin"). Both lock down the same auth account.
+      const allFactors = [...(data?.all ?? []), ...(data?.totp ?? [])];
+      const verified = allFactors.some((f) => f.factor_type === 'totp' && f.status === 'verified');
       return { enrolled: verified, error: null };
     },
   });
@@ -81,6 +84,7 @@ export const RequireAdminMfa = () => {
 
         <MfaEnrollDialog
           open
+          friendlyName="Primkron Admin"
           onOpenChange={() => {
             // No-op — dialog cannot be dismissed without successful enroll
             // (or sign-out via the button above).

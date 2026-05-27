@@ -5,9 +5,11 @@ const FALLBACK_RATE = 4.97;
 
 const ALLOWED_ORIGINS = [
   'https://app.primkron.ro',
+  'https://admin.primkron.ro',
   'https://primkron.ro',
   'https://www.primkron.ro',
   'http://localhost:8080',
+  'http://admin.localhost:8080',
   'http://localhost:5173',
 ];
 

@@ -18,11 +18,23 @@ interface MfaEnrollDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess: () => void;
+  /**
+   * Friendly name attached to the TOTP factor. Defaults to "Primkron CRM"
+   * (dealer surface). Admin surface passes "Primkron Admin" so the two
+   * surfaces can coexist as separate factors and don't collide on the
+   * `mfa_factors_user_friendly_name_unique` constraint.
+   */
+  friendlyName?: string;
 }
 
 type Step = 'loading' | 'scan' | 'verify';
 
-export function MfaEnrollDialog({ open, onOpenChange, onSuccess }: MfaEnrollDialogProps) {
+export function MfaEnrollDialog({
+  open,
+  onOpenChange,
+  onSuccess,
+  friendlyName = 'Primkron CRM',
+}: MfaEnrollDialogProps) {
   const { enroll, listFactors, unenroll, challengeAndVerify, isLoading } = useMfa();
   const [step, setStep] = useState<Step>('loading');
   const [qrCode, setQrCode] = useState('');
@@ -46,34 +58,41 @@ export function MfaEnrollDialog({ open, onOpenChange, onSuccess }: MfaEnrollDial
     const startEnroll = async () => {
       setStep('loading');
 
-      // Pre-emptive cleanup: a previous abandoned enroll leaves an unverified
-      // factor with the same friendly name → re-enroll would fail with
-      // `mfa_factor_name_conflict`. We scan `all` (not just `totp`) because
-      // some SDK versions filter `totp` to verified factors only.
+      // Pre-emptive cleanup: a previous abandoned enroll leaves an
+      // unverified factor with the same friendly name → re-enroll would
+      // fail with `mfa_factors_user_friendly_name_unique` (SQLSTATE 23505).
+      // We scan `all` AND `totp` because the SDK splits them inconsistently
+      // (some versions filter `totp` to verified-only). We unenroll EVERY
+      // matching stale factor, not just the first — a previous bug only
+      // cleaned one and broke enrollment when 2+ accumulated.
       const cleanupByName = async (): Promise<boolean> => {
         const { data: existing } = await listFactors();
         const candidates = [...(existing?.all ?? []), ...(existing?.totp ?? [])];
-        const stale = candidates.find(
-          (f) => f.factor_type === 'totp' && f.friendly_name === 'Primkron CRM'
-        );
-        if (!stale) return false;
-        await unenroll(stale.id);
+        // Deduplicate by id (the two arrays can overlap).
+        const seen = new Set<string>();
+        const stale = candidates.filter((f) => {
+          if (seen.has(f.id)) return false;
+          seen.add(f.id);
+          return f.factor_type === 'totp' && f.friendly_name === friendlyName;
+        });
+        if (stale.length === 0) return false;
+        await Promise.all(stale.map((f) => unenroll(f.id)));
         return true;
       };
 
       await cleanupByName();
 
-      let { data, error: enrollError } = await enroll('Primkron CRM');
+      let { data, error: enrollError } = await enroll(friendlyName);
 
       // Fallback: if enroll still fails with a name conflict, the proactive
       // sweep missed something (server-side filter, race, etc). Re-list with
       // the freshest server state and retry once.
       if (
         enrollError &&
-        /already exists|name_conflict/i.test(enrollError.message ?? '') &&
+        /already exists|name_conflict|duplicate key|23505/i.test(enrollError.message ?? '') &&
         (await cleanupByName())
       ) {
-        const retry = await enroll('Primkron CRM');
+        const retry = await enroll(friendlyName);
         data = retry.data;
         enrollError = retry.error;
       }
@@ -90,7 +109,7 @@ export function MfaEnrollDialog({ open, onOpenChange, onSuccess }: MfaEnrollDial
     };
 
     startEnroll();
-  }, [open, enroll, listFactors, unenroll, onOpenChange]);
+  }, [open, enroll, listFactors, unenroll, onOpenChange, friendlyName]);
 
   useEffect(() => {
     if (step === 'verify' && inputRef.current) {

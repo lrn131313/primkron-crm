@@ -5,9 +5,11 @@ import Stripe from 'https://esm.sh/stripe@14.x?target=deno';
 
 const ALLOWED_ORIGINS = [
   'https://app.primkron.ro',
+  'https://admin.primkron.ro',
   'https://primkron.ro',
   'https://www.primkron.ro',
   'http://localhost:8080',
+  'http://admin.localhost:8080',
   'http://localhost:5173',
 ];
 

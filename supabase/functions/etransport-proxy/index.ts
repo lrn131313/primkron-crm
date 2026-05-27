@@ -7,9 +7,11 @@ const ANAF_TOKEN_URL = 'https://logincert.anaf.ro/anaf-oauth2/v1/token';
 
 const ALLOWED_ORIGINS = [
   'https://app.primkron.ro',
+  'https://admin.primkron.ro',
   'https://primkron.ro',
   'https://www.primkron.ro',
   'http://localhost:8080',
+  'http://admin.localhost:8080',
   'http://localhost:5173',
 ];
 
