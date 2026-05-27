@@ -57,11 +57,14 @@ export function DealerTable({
   const sortIcon = (col: keyof AdminDealerRow) =>
     sortBy === col ? (sortDir === 'asc' ? ' ↑' : ' ↓') : '';
 
+  const ariaSortFor = (col: keyof AdminDealerRow): 'ascending' | 'descending' | 'none' =>
+    sortBy === col ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none';
+
   return (
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>
+          <TableHead aria-sort={ariaSortFor('company_name')}>
             <button
               type="button"
               className="flex items-center gap-1 hover:text-foreground"
@@ -75,7 +78,7 @@ export function DealerTable({
           <TableHead>Plan</TableHead>
           <TableHead>Status</TableHead>
           <TableHead>Email</TableHead>
-          <TableHead>
+          <TableHead aria-sort={ariaSortFor('created_at')}>
             <button
               type="button"
               className="flex items-center gap-1 hover:text-foreground"
@@ -90,10 +93,16 @@ export function DealerTable({
       </TableHeader>
       <TableBody>
         {loading
-          ? SKELETON_ROWS.map((rowKey) => (
-              <TableRow key={rowKey}>
-                {SKELETON_COLS.map((colKey) => (
+          ? SKELETON_ROWS.map((rowKey, idx) => (
+              <TableRow
+                key={rowKey}
+                {...(idx === 0 ? { role: 'status' as const, 'aria-live': 'polite' as const } : {})}
+              >
+                {SKELETON_COLS.map((colKey, colIdx) => (
                   <TableCell key={`${rowKey}-${colKey}`}>
+                    {idx === 0 && colIdx === 0 && (
+                      <span className="sr-only">Se încarcă dealerii</span>
+                    )}
                     <div className="h-4 bg-muted/50 rounded animate-pulse" />
                   </TableCell>
                 ))}

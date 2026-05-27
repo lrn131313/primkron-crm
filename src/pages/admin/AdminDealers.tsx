@@ -298,6 +298,7 @@ export default function AdminDealers() {
               <SelectContent>
                 <SelectItem value="all">Toate</SelectItem>
                 <SelectItem value="active">Activ</SelectItem>
+                <SelectItem value="trial">Trial</SelectItem>
                 <SelectItem value="pending">În așteptare</SelectItem>
               </SelectContent>
             </Select>

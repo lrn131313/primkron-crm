@@ -272,13 +272,17 @@ export function useAdminDealersPaged(filters: DealerFilters, page = 0, pageSize 
   return useQuery({
     queryKey: ['admin-dealers-paged', filters, page, pageSize] as const,
     queryFn: async (): Promise<{ rows: AdminDealerRow[]; total: number }> => {
+      // Trial filter requires an inner join + WHERE on subscriptions.status,
+      // since "trial" lives on subscriptions, not on dealerships.is_active.
+      const subsRelation =
+        filters.status === 'trial'
+          ? 'subscriptions:subscriptions!inner(plan_id, status, subscription_plans(code))'
+          : 'subscriptions:subscriptions(plan_id, status, subscription_plans(code))';
+
       let query = supabase
         .from('dealerships')
         .select(
-          `
-          id, company_name, cui, email, is_active, status, email_status, created_at,
-          subscriptions:subscriptions(plan_id, status, subscription_plans(code))
-        `,
+          `id, company_name, cui, email, is_active, status, email_status, created_at, ${subsRelation}`,
           { count: 'exact' }
         )
         .is('deleted_at', null)
@@ -290,6 +294,10 @@ export function useAdminDealersPaged(filters: DealerFilters, page = 0, pageSize 
       }
       if (filters.status === 'active') query = query.eq('is_active', true);
       if (filters.status === 'pending') query = query.eq('is_active', false);
+      if (filters.status === 'trial') {
+        // Filter on the embedded subscriptions table via PostgREST resource embedding.
+        query = query.eq('subscriptions.status', 'trial');
+      }
       if (filters.email_status) query = query.eq('email_status', filters.email_status);
 
       const sortCol = filters.sortBy ?? 'created_at';
@@ -334,7 +342,12 @@ export function useAdminDealersPaged(filters: DealerFilters, page = 0, pageSize 
         ? rows.filter((r) => r.current_plan_code === filters.plan)
         : rows;
 
-      return { rows: filtered, total: count ?? rows.length };
+      // When plan filter is active, the DB `count` reflects pre-filter total —
+      // use filtered.length so the footer + pagination math match what the
+      // user actually sees (small-N trade-off accepted per spec).
+      const total = filters.plan ? filtered.length : (count ?? rows.length);
+
+      return { rows: filtered, total };
     },
     placeholderData: keepPreviousData,
     staleTime: 30_000,
