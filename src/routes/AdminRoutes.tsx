@@ -1,0 +1,77 @@
+import { Loader2 } from 'lucide-react';
+import { lazy, Suspense } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
+import { RequireAdminMfa } from '@/components/auth/RequireAdminMfa';
+import { AdminLayout } from '@/components/layout/AdminLayout';
+import Index from '@/pages/Index';
+import NotFound from '@/pages/NotFound';
+
+const AdminDashboard = lazy(() => import('@/pages/admin/AdminDashboard'));
+const AdminDealers = lazy(() => import('@/pages/admin/AdminDealers'));
+const AdminDealerDetail = lazy(() => import('@/pages/admin/AdminDealerDetail'));
+const AdminFeatures = lazy(() => import('@/pages/admin/AdminFeatures'));
+const AdminAuditLog = lazy(() => import('@/pages/admin/AdminAuditLog'));
+const AdminDocumentUploads = lazy(() => import('@/pages/admin/AdminDocumentUploads'));
+const AdminReports = lazy(() => import('@/pages/admin/AdminReports'));
+const AdminSettings = lazy(() => import('@/pages/admin/AdminSettings'));
+const InviteAcceptPage = lazy(() => import('@/pages/auth/InviteAcceptPage'));
+const SetPasswordPage = lazy(() => import('@/pages/auth/SetPasswordPage'));
+const ResetPasswordPage = lazy(() => import('@/pages/auth/ResetPasswordPage'));
+
+const SuspenseFallback = () => (
+  <div className="flex min-h-screen items-center justify-center">
+    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+  </div>
+);
+
+/**
+ * Routes exposed on admin.primkron.ro. Strictly limited to:
+ * - `/` → Index (handles login / role gate / MFA / redirect to /administrare)
+ * - `/administrare/*` → AdminLayout + admin pages (saas_admin only)
+ * - Shared auth flows (reset password, invite accept, set password)
+ *
+ * Any other path on this domain bounces back to `/` so dealer URLs cannot
+ * be probed against the admin surface.
+ */
+export const AdminRoutes = () => (
+  <Suspense fallback={<SuspenseFallback />}>
+    <Routes>
+      <Route path="/" element={<Index />} />
+      <Route path="/resetare-parola" element={<ResetPasswordPage />} />
+      <Route path="/acceptare-invitatie" element={<InviteAcceptPage />} />
+      <Route path="/setare-parola" element={<SetPasswordPage />} />
+
+      <Route element={<ProtectedRoute allowedRoles={['saas_admin']} requireOnboarding={false} />}>
+        <Route element={<RequireAdminMfa />}>
+          <Route element={<AdminLayout />}>
+            <Route path="/administrare" element={<AdminDashboard />} />
+            <Route path="/administrare/dealeri" element={<AdminDealers />} />
+            <Route path="/administrare/dealeri/:id" element={<AdminDealerDetail />} />
+            <Route path="/administrare/functionalitati" element={<AdminFeatures />} />
+            <Route path="/administrare/jurnal-audit" element={<AdminAuditLog />} />
+            <Route path="/administrare/documente" element={<AdminDocumentUploads />} />
+            <Route path="/administrare/rapoarte" element={<AdminReports />} />
+            <Route path="/administrare/setari" element={<AdminSettings />} />
+          </Route>
+        </Route>
+      </Route>
+
+      {/* Any dealer path on admin subdomain → bounce to root */}
+      <Route path="/dashboard" element={<Navigate to="/" replace />} />
+      <Route path="/masini/*" element={<Navigate to="/" replace />} />
+      <Route path="/clienti/*" element={<Navigate to="/" replace />} />
+      <Route path="/pipeline/*" element={<Navigate to="/" replace />} />
+      <Route path="/vanzari/*" element={<Navigate to="/" replace />} />
+      <Route path="/facturi/*" element={<Navigate to="/" replace />} />
+      <Route path="/service/*" element={<Navigate to="/" replace />} />
+      <Route path="/documente/*" element={<Navigate to="/" replace />} />
+      <Route path="/sarcini/*" element={<Navigate to="/" replace />} />
+      <Route path="/test-drive/*" element={<Navigate to="/" replace />} />
+      <Route path="/setari/*" element={<Navigate to="/" replace />} />
+      <Route path="/onboarding" element={<Navigate to="/" replace />} />
+
+      <Route path="*" element={<NotFound />} />
+    </Routes>
+  </Suspense>
+);

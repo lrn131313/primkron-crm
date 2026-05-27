@@ -37,6 +37,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useDealershipInfo } from '@/hooks/useDealershipSettings';
 import { useNotifications } from '@/hooks/useNotifications';
 import { useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
+import { adminUrl } from '@/lib/adminHost';
 
 const getInitials = (name: string) => {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -258,11 +259,22 @@ export const Header = () => {
                   <Shield className="h-4 w-4" />
                   Admin Panel
                 </DropdownMenuLabel>
-                <DropdownMenuItem onClick={() => navigate('/administrare/dealeri')}>
+                {/* Admin surface lives on admin.primkron.ro with isolated
+                    session — open in a new tab so the dealer context here
+                    stays intact. */}
+                <DropdownMenuItem
+                  onClick={() =>
+                    window.open(adminUrl('/administrare/dealeri'), '_blank', 'noopener')
+                  }
+                >
                   <Users className="mr-2 h-4 w-4" />
                   Gestionare Dealerships
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => navigate('/administrare/functionalitati')}>
+                <DropdownMenuItem
+                  onClick={() =>
+                    window.open(adminUrl('/administrare/functionalitati'), '_blank', 'noopener')
+                  }
+                >
                   <Puzzle className="mr-2 h-4 w-4" />
                   Feature Flags
                 </DropdownMenuItem>

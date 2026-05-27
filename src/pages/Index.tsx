@@ -1,6 +1,8 @@
 import { Loader2 } from 'lucide-react';
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
+import { AdminAuthPage } from '@/components/auth/AdminAuthPage';
 import { AuthPage } from '@/components/auth/AuthPage';
 import { EmailConfirmationPending } from '@/components/auth/EmailConfirmationPending';
 import { MfaVerifyScreen } from '@/components/auth/MfaVerifyScreen';
@@ -9,6 +11,7 @@ import { SubscriptionExpiredPage } from '@/components/subscription/SubscriptionE
 import { useAuth } from '@/hooks/useAuth';
 import { useOnboarding } from '@/hooks/useOnboarding';
 import { useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
+import { appUrl, isAdminSubdomain } from '@/lib/adminHost';
 
 const Spinner = ({ text = 'Se încarcă...' }: { text?: string }) => (
   <div className="flex min-h-screen items-center justify-center bg-background">
@@ -39,6 +42,10 @@ const Index = () => {
   } = useSubscriptionStatus();
   const navigate = useNavigate();
 
+  // Surface = which subdomain the user landed on. Stable for the lifetime
+  // of this render — the hostname does not change without a full reload.
+  const onAdminSurface = isAdminSubdomain();
+
   // Navigation via useEffect to avoid calling navigate during render
   useEffect(() => {
     if (authLoading || !user || !isEmailConfirmed || mfaRequired) return;
@@ -50,7 +57,27 @@ const Index = () => {
       return;
     }
 
-    // saas_admin → dashboard
+    // Admin subdomain: only saas_admin is allowed. Other roles get kicked
+    // back to the dealer CRM (full-page nav because isolated origin).
+    if (onAdminSurface) {
+      if (role === 'saas_admin') {
+        navigate('/administrare', { replace: true });
+        return;
+      }
+      if (role) {
+        toast.error('Acces interzis — această zonă este pentru staff Primkron.');
+        signOut().then(() => {
+          window.location.replace(appUrl('/'));
+        });
+        return;
+      }
+      // Role still loading — wait for next tick
+      return;
+    }
+
+    // Dealer subdomain: saas_admin lands on the dealer dashboard (they may
+    // also have an owner dealership for testing). Restricted /administrare
+    // navigation is enforced by DealerRoutes.
     if (role === 'saas_admin') {
       navigate('/dashboard', { replace: true });
       return;
@@ -88,6 +115,8 @@ const Index = () => {
     subscription,
     onboardingStatus?.isComplete,
     navigate,
+    onAdminSurface,
+    signOut,
   ]);
 
   // MFA verification required
@@ -107,9 +136,10 @@ const Index = () => {
     return <Spinner />;
   }
 
-  // Not logged in
+  // Not logged in — admin surface gets its own login page so staff
+  // immediately see they are on the restricted surface.
   if (!user) {
-    return <AuthPage />;
+    return onAdminSurface ? <AdminAuthPage /> : <AuthPage />;
   }
 
   // User set but profile not yet loaded (login flow race — AuthProvider else branch
@@ -125,6 +155,13 @@ const Index = () => {
         <EmailConfirmationPending email={user.email || ''} />
       </div>
     );
+  }
+
+  // Admin surface — if logged in but not saas_admin, the useEffect above
+  // is signing them out; render a spinner in the meantime so we don't
+  // briefly flash the dealer dashboard chrome.
+  if (onAdminSurface) {
+    return <Spinner />;
   }
 
   // saas_admin → spinner while navigating
