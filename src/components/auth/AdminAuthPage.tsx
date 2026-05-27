@@ -1,4 +1,4 @@
-import { ShieldCheck } from 'lucide-react';
+import { Fingerprint, ScrollText, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import logo from '@/assets/logos/logo-primkron.png';
 import { appUrl } from '@/lib/adminHost';
@@ -48,13 +48,29 @@ export const AdminAuthPage = () => {
               </>
             ) : (
               <>
-                <div className="mb-6 space-y-1.5">
+                <div className="mb-5 space-y-1.5">
                   <h1 className="text-2xl font-semibold tracking-tight">Admin Primkron</h1>
                   <p className="text-sm text-muted-foreground">
                     Acces restrâns. Doar pentru echipa SaaS Primkron.
                   </p>
                 </div>
-                <LoginForm onForgotPassword={() => setShowForgotPassword(true)} />
+                <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-muted-foreground">
+                  <span className="inline-flex items-center gap-1">
+                    <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                    Captcha
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span className="inline-flex items-center gap-1">
+                    <Fingerprint className="h-3 w-3" aria-hidden="true" />
+                    2FA obligatoriu
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span className="inline-flex items-center gap-1">
+                    <ScrollText className="h-3 w-3" aria-hidden="true" />
+                    Audit log
+                  </span>
+                </div>
+                <LoginForm variant="admin" onForgotPassword={() => setShowForgotPassword(true)} />
               </>
             )}
           </div>
