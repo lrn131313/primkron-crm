@@ -3,6 +3,7 @@ import { ro } from 'date-fns/locale';
 import { ChevronLeft, ChevronRight, RotateCcw, ScrollText, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -204,14 +205,8 @@ export default function AdminAuditLog() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-xl font-bold">Jurnal Audit</h1>
-        <p className="text-sm text-muted-foreground">
-          Istoricul acțiunilor administrative din platformă
-        </p>
-      </div>
+    <div className="space-y-5">
+      <AdminPageHeader title="Jurnal Audit" description="Toate acțiunile din sistem, pe perioadă" />
 
       {/* Filters */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">

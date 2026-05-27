@@ -1,6 +1,8 @@
 import { Building2, Check, Loader2, Plus, Puzzle, Settings2, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { AdminStateBlock } from '@/components/admin/AdminStateBlock';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -32,7 +34,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -116,20 +117,17 @@ export default function AdminFeatures() {
   const selectedDealershipData = dealerships.find((d) => d.id === selectedDealership);
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-bold">Feature Flags</h1>
-          <p className="text-sm text-muted-foreground">
-            Gestionează features custom per dealership
-          </p>
-        </div>
-        <Button onClick={() => setShowNewFeature(true)}>
-          <Plus className="h-4 w-4 mr-2" />
-          Feature nou
-        </Button>
-      </div>
+    <div className="space-y-5">
+      <AdminPageHeader
+        title="Funcționalități"
+        description="Activează / dezactivează module per dealership"
+        action={
+          <Button onClick={() => setShowNewFeature(true)}>
+            <Plus className="h-4 w-4 mr-2" aria-hidden="true" />
+            Feature nou
+          </Button>
+        }
+      />
 
       {/* New Feature Dialog */}
       <Dialog open={showNewFeature} onOpenChange={setShowNewFeature}>
@@ -197,29 +195,7 @@ export default function AdminFeatures() {
 
       {/* Loading skeletons */}
       {isLoading ? (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <Card>
-            <CardHeader>
-              <Skeleton className="h-5 w-48" />
-              <Skeleton className="h-4 w-36 mt-1" />
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {[1, 2, 3].map((i) => (
-                <Skeleton key={i} className="h-24 w-full rounded-md" />
-              ))}
-            </CardContent>
-          </Card>
-          <Card className="lg:col-span-2">
-            <CardHeader>
-              <Skeleton className="h-5 w-56" />
-              <Skeleton className="h-4 w-64 mt-1" />
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <Skeleton className="h-10 w-full rounded-md" />
-              <Skeleton className="h-32 w-full rounded-md" />
-            </CardContent>
-          </Card>
-        </div>
+        <AdminStateBlock variant="loading" />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Features List */}
@@ -233,9 +209,12 @@ export default function AdminFeatures() {
             </CardHeader>
             <CardContent>
               {features.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-4">
-                  Niciun feature definit. Creează primul!
-                </p>
+                <AdminStateBlock
+                  variant="empty"
+                  icon={<Puzzle className="h-10 w-10" aria-hidden="true" />}
+                  title="Niciun feature definit"
+                  description="Creează primul feature pentru a-l putea activa per dealership."
+                />
               ) : (
                 <div className="space-y-2">
                   {features.map((feature) => {
@@ -369,9 +348,12 @@ export default function AdminFeatures() {
                   </div>
 
                   {features.length === 0 ? (
-                    <p className="text-sm text-muted-foreground text-center py-4">
-                      Creează features pentru a le putea activa.
-                    </p>
+                    <AdminStateBlock
+                      variant="empty"
+                      icon={<Puzzle className="h-10 w-10" aria-hidden="true" />}
+                      title="Niciun feature"
+                      description="Creează features pentru a le putea activa."
+                    />
                   ) : (
                     <div className="space-y-2">
                       {features.map((feature) => {
@@ -409,9 +391,12 @@ export default function AdminFeatures() {
               )}
 
               {!selectedDealership && (
-                <p className="text-sm text-muted-foreground text-center py-8">
-                  Selectează un dealership pentru a vedea și gestiona features.
-                </p>
+                <AdminStateBlock
+                  variant="empty"
+                  icon={<Building2 className="h-10 w-10" aria-hidden="true" />}
+                  title="Selectează un dealership"
+                  description="Alege un dealership din listă pentru a vedea și gestiona features."
+                />
               )}
             </CardContent>
           </Card>

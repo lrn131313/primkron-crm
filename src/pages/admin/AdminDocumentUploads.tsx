@@ -15,6 +15,8 @@ import {
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { AdminStateBlock } from '@/components/admin/AdminStateBlock';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,7 +29,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { getContractTypeInfo } from '@/hooks/useContracts';
@@ -80,11 +81,11 @@ export default function AdminDocumentUploads() {
   const [section, setSection] = useState<'uploads' | 'types'>('uploads');
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex items-center gap-2 min-h-8">
-        <FileText className="h-5 w-5 text-primary" />
-        <h1 className="text-base font-semibold">Documente — administrare</h1>
-      </div>
+    <div className="space-y-5">
+      <AdminPageHeader
+        title="Template-uri Document"
+        description="Procesează template-urile încărcate de dealeri"
+      />
 
       <Tabs value={section} onValueChange={(v) => setSection(v as 'uploads' | 'types')}>
         <TabsList>
@@ -119,15 +120,14 @@ function UploadsSection() {
       </Tabs>
 
       {isLoading ? (
-        <div className="flex flex-col gap-2">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-24 w-full" />
-          ))}
-        </div>
+        <AdminStateBlock variant="loading" />
       ) : uploads.length === 0 ? (
-        <div className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
-          Nu există încărcări în această categorie.
-        </div>
+        <AdminStateBlock
+          variant="empty"
+          icon={<FileText className="h-10 w-10" aria-hidden="true" />}
+          title="Nicio solicitare"
+          description="Nu există încărcări în această categorie."
+        />
       ) : (
         <ul className="flex flex-col gap-2">
           {uploads.map((u) => (

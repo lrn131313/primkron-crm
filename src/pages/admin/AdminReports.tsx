@@ -1,10 +1,11 @@
 import { useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { AdminStateBlock } from '@/components/admin/AdminStateBlock';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useAdminReportData } from '@/hooks/useAdminData';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -39,23 +40,18 @@ export default function AdminReports() {
 
   if (error) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <p className="text-sm text-destructive">Eroare la încărcarea rapoartelor.</p>
+      <div className="space-y-5">
+        <AdminPageHeader title="Rapoarte" description="Statistici și exporturi pe perioade" />
+        <AdminStateBlock variant="error" message="Eroare la încărcarea rapoartelor." />
       </div>
     );
   }
 
   if (isLoading) {
     return (
-      <div className="space-y-6">
-        <Skeleton className="h-8 w-48" />
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
-          {Array.from({ length: 7 }).map((_, i) => (
-            <Skeleton key={i} className="h-20 w-full rounded-md" />
-          ))}
-        </div>
-        <Skeleton className="h-[360px] w-full rounded-md" />
-        <Skeleton className="h-64 w-full rounded-md" />
+      <div className="space-y-5">
+        <AdminPageHeader title="Rapoarte" description="Statistici și exporturi pe perioade" />
+        <AdminStateBlock variant="loading" />
       </div>
     );
   }
@@ -81,12 +77,8 @@ export default function AdminReports() {
   ];
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-xl font-bold">Rapoarte Admin</h1>
-        <p className="text-sm text-muted-foreground">Statistici cross-dealership</p>
-      </div>
+    <div className="space-y-5">
+      <AdminPageHeader title="Rapoarte" description="Statistici și exporturi pe perioade" />
 
       {/* KPI Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">

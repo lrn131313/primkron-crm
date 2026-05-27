@@ -1,10 +1,11 @@
 import { Loader2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { AdminStateBlock } from '@/components/admin/AdminStateBlock';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { type SystemSetting, useSystemSettings, useUpdateSetting } from '@/hooks/useAdminData';
 import { useAuth } from '@/hooks/useAuth';
@@ -190,39 +191,6 @@ const LIMITS_SETTINGS: SettingConfig[] = [
   { key: 'max_cars_per_dealership', type: 'number' },
 ];
 
-// ─── Skeleton ───────────────────────────────────────────────────────────────
-
-function SettingsSkeleton() {
-  return (
-    <div className="space-y-6">
-      <div>
-        <Skeleton className="h-8 w-48 mb-1" />
-        <Skeleton className="h-4 w-72" />
-      </div>
-      <div className="grid gap-6 md:grid-cols-2">
-        {[0, 1].map((i) => (
-          <Card key={i} className="shadow-sm">
-            <CardHeader>
-              <Skeleton className="h-5 w-32" />
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {[0, 1, 2].map((j) => (
-                <div key={j} className="flex items-center justify-between gap-4">
-                  <div className="space-y-1">
-                    <Skeleton className="h-4 w-28" />
-                    <Skeleton className="h-3 w-44" />
-                  </div>
-                  <Skeleton className="h-10 w-48" />
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 // ─── Main Page ──────────────────────────────────────────────────────────────
 
 export default function AdminSettings() {
@@ -279,15 +247,11 @@ export default function AdminSettings() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-xl font-bold">Setări Sistem</h1>
-        <p className="text-sm text-muted-foreground">Configurare globală platformă</p>
-      </div>
+    <div className="space-y-5">
+      <AdminPageHeader title="Setări sistem" description="Configurare SaaS și valori implicite" />
 
       {settingsLoading ? (
-        <SettingsSkeleton />
+        <AdminStateBlock variant="loading" />
       ) : (
         <div className="grid gap-6 md:grid-cols-2">
           {/* General Card */}

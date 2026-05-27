@@ -18,14 +18,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAdminDealerDetail } from '@/hooks/useAdminDealerDetail';
+import { PLAN_LABEL } from '@/lib/planLabels';
 
 const EMPTY = '—';
-
-const PLAN_LABEL: Record<string, string> = {
-  basic: 'Silver',
-  premium: 'Gold',
-  enterprise: 'Platinum',
-};
 
 const formatDate = (iso: string | null | undefined, fmt = 'dd MMM yyyy'): string => {
   if (!iso) return EMPTY;

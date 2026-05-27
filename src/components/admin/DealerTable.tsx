@@ -19,6 +19,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import type { AdminDealerRow } from '@/hooks/useAdminData';
+import { PLAN_LABEL } from '@/lib/planLabels';
 
 interface DealerTableProps {
   rows: AdminDealerRow[];
@@ -29,12 +30,6 @@ interface DealerTableProps {
   onDelete?: (row: AdminDealerRow) => void;
   onToggleActive?: (row: AdminDealerRow) => void;
 }
-
-const PLAN_LABEL: Record<string, string> = {
-  basic: 'Silver',
-  premium: 'Gold',
-  enterprise: 'Platinum',
-};
 
 const PLAN_COLOR: Record<string, string> = {
   basic: 'bg-slate-200 text-slate-700 hover:bg-slate-200',
