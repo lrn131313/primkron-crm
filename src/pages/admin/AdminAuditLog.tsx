@@ -2,7 +2,7 @@ import { format, isValid } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import { ChevronLeft, ChevronRight, RotateCcw, ScrollText, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -122,21 +122,45 @@ function renderDetails(entry: AuditLogEntry): string {
 export default function AdminAuditLog() {
   const { role, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  // Initial search seeded from URL (?q=...) so deep-links from the Cmd+K
+  // command palette land on the filtered view and back/reload keep it.
+  const initialQuery = searchParams.get('q') ?? '';
+  const [search, setSearch] = useState(initialQuery);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialQuery);
   const [actionFilter, setActionFilter] = useState<string>('');
   const [entityTypeFilter, setEntityTypeFilter] = useState<string>('');
   const [page, setPage] = useState(0);
 
-  // Debounce search
+  // Debounce search + sync to URL (?q=...) so reload/back preserve filter.
   useEffect(() => {
     const timeout = setTimeout(() => {
       setDebouncedSearch(search);
       setPage(0);
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (search.trim()) {
+            next.set('q', search);
+          } else {
+            next.delete('q');
+          }
+          return next;
+        },
+        { replace: true }
+      );
     }, 300);
     return () => clearTimeout(timeout);
-  }, [search]);
+  }, [search, setSearchParams]);
+
+  // React to URL ?q= changes from outside (e.g. navigating from Cmd+K while
+  // already on this page). Functional updater bails out when the value is
+  // already in sync, preventing a render loop with the debounce-write effect.
+  useEffect(() => {
+    const urlQuery = searchParams.get('q') ?? '';
+    setSearch((current) => (current === urlQuery ? current : urlQuery));
+  }, [searchParams]);
 
   // Reset page when filters change
   useEffect(() => {
