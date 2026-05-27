@@ -1,0 +1,37 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { AdminKPIStrip } from '../AdminKPIStrip';
+
+const STATS = {
+  totalDealerships: 12,
+  activeDealerships: 9,
+  trialDealerships: 3,
+  totalUsers: 47,
+  totalCars: 138,
+  mrrCents: null,
+  newDealershipsThisMonth: 2,
+  alertCounts: {
+    emailsBounced: 3,
+    trialExpiringSoon: 1,
+    pendingApproval: 2,
+    templatesPending: 0,
+  },
+};
+
+describe('AdminKPIStrip', () => {
+  it('renders 6 KPI cards', () => {
+    render(<AdminKPIStrip stats={STATS} />);
+    expect(screen.getByText('12')).toBeInTheDocument(); // Dealeri
+    expect(screen.getByText('9')).toBeInTheDocument(); // Activi
+    expect(screen.getByText('3')).toBeInTheDocument(); // Trial
+    expect(screen.getByText('47')).toBeInTheDocument(); // Users
+    // MRR placeholder when null
+    expect(screen.getByText('—')).toBeInTheDocument();
+  });
+
+  it('shows alert count card with total of all 4 alert types', () => {
+    render(<AdminKPIStrip stats={STATS} />);
+    // 3 + 1 + 2 + 0 = 6
+    expect(screen.getByText('6')).toBeInTheDocument();
+  });
+});

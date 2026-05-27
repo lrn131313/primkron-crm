@@ -7187,16 +7187,36 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_alerts_detail: {
+        Args: { p_category: string }
+        Returns: Json
+      }
       admin_change_plan: {
         Args: { p_dealership_id: string; p_plan_code: string }
+        Returns: Json
+      }
+      admin_dashboard_stats: {
+        Args: Record<string, never>
         Returns: Json
       }
       admin_deactivate_subscription: {
         Args: { p_dealership_id: string }
         Returns: Json
       }
+      admin_dealer_detail: {
+        Args: { p_dealer_id: string }
+        Returns: Json
+      }
       admin_extend_subscription: {
         Args: { p_days?: number; p_dealership_id: string; p_end_date?: string }
+        Returns: Json
+      }
+      admin_recent_activity: {
+        Args: { p_filter?: string; p_limit?: number }
+        Returns: Json
+      }
+      admin_search: {
+        Args: { p_query: string }
         Returns: Json
       }
       apply_contract_sync: {

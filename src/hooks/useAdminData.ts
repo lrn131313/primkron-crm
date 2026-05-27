@@ -37,10 +37,17 @@ async function logAdminAudit(entry: {
 export interface AdminStats {
   totalDealerships: number;
   activeDealerships: number;
-  pendingDealerships: number;
+  trialDealerships: number;
   totalUsers: number;
   totalCars: number;
-  totalFeatures: number;
+  mrrCents: number | null;
+  newDealershipsThisMonth: number;
+  alertCounts: {
+    emailsBounced: number;
+    trialExpiringSoon: number;
+    pendingApproval: number;
+    templatesPending: number;
+  };
 }
 
 export interface DealerWithAccess {
@@ -94,34 +101,11 @@ export const useAdminStats = () =>
   useQuery({
     queryKey: queryKeys.adminStats,
     queryFn: async (): Promise<AdminStats> => {
-      const [dealershipsRes, activeRes, usersRes, carsRes, featuresRes] = await Promise.all([
-        supabase
-          .from('dealerships')
-          .select('id', { count: 'exact', head: true })
-          .is('deleted_at', null),
-        supabase
-          .from('dealerships')
-          .select('id', { count: 'exact', head: true })
-          .is('deleted_at', null)
-          .eq('is_active', true),
-        supabase.from('profiles').select('id', { count: 'exact', head: true }),
-        supabase.from('cars').select('id', { count: 'exact', head: true }).is('deleted_at', null),
-        supabase.from('feature_definitions').select('id', { count: 'exact', head: true }),
-      ]);
-
-      const totalDealerships = dealershipsRes.count || 0;
-      const activeDealerships = activeRes.count || 0;
-
-      return {
-        totalDealerships,
-        activeDealerships,
-        pendingDealerships: totalDealerships - activeDealerships,
-        totalUsers: usersRes.count || 0,
-        totalCars: carsRes.count || 0,
-        totalFeatures: featuresRes.count || 0,
-      };
+      const { data, error } = await supabase.rpc('admin_dashboard_stats');
+      if (error) throw error;
+      return data as unknown as AdminStats;
     },
-    staleTime: 30_000,
+    staleTime: 60_000,
   });
 
 export const useRecentDealers = () =>
