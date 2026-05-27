@@ -233,6 +233,114 @@ export const useAdminDealers = () =>
     staleTime: 30_000,
   });
 
+// ─── Paged dealer list (Slice 5: redesign) ───────────────────────────────────
+
+export interface AdminDealerRow {
+  id: string;
+  company_name: string;
+  cui: string;
+  email: string;
+  is_active: boolean;
+  status: string;
+  email_status: string;
+  created_at: string;
+  current_plan_code: string | null;
+  users_count: number;
+  cars_count: number;
+}
+
+export interface DealerFilters {
+  q?: string;
+  plan?: string;
+  status?: string;
+  email_status?: string;
+  sortBy?: keyof AdminDealerRow;
+  sortDir?: 'asc' | 'desc';
+}
+
+const DEALER_DB_SORT_COLS = new Set<keyof AdminDealerRow>([
+  'company_name',
+  'cui',
+  'email',
+  'is_active',
+  'status',
+  'email_status',
+  'created_at',
+]);
+
+export function useAdminDealersPaged(filters: DealerFilters, page = 0, pageSize = 20) {
+  return useQuery({
+    queryKey: ['admin-dealers-paged', filters, page, pageSize] as const,
+    queryFn: async (): Promise<{ rows: AdminDealerRow[]; total: number }> => {
+      let query = supabase
+        .from('dealerships')
+        .select(
+          `
+          id, company_name, cui, email, is_active, status, email_status, created_at,
+          subscriptions:subscriptions(plan_id, status, subscription_plans(code))
+        `,
+          { count: 'exact' }
+        )
+        .is('deleted_at', null)
+        .range(page * pageSize, (page + 1) * pageSize - 1);
+
+      if (filters.q) {
+        const term = filters.q.replace(/[%_]/g, '\\$&');
+        query = query.or(`company_name.ilike.%${term}%,cui.ilike.%${term}%,email.ilike.%${term}%`);
+      }
+      if (filters.status === 'active') query = query.eq('is_active', true);
+      if (filters.status === 'pending') query = query.eq('is_active', false);
+      if (filters.email_status) query = query.eq('email_status', filters.email_status);
+
+      const sortCol = filters.sortBy ?? 'created_at';
+      const ascending = filters.sortDir === 'asc';
+      if (DEALER_DB_SORT_COLS.has(sortCol)) {
+        query = query.order(sortCol, { ascending });
+      } else {
+        query = query.order('created_at', { ascending: false });
+      }
+
+      const { data, error, count } = await query;
+      if (error) throw error;
+
+      const rows: AdminDealerRow[] = (data ?? []).map((d) => {
+        const subsRaw = (d as { subscriptions?: unknown }).subscriptions;
+        const subs = Array.isArray(subsRaw)
+          ? (subsRaw as Array<{
+              plan_id: string | null;
+              status: string;
+              subscription_plans: { code: string } | null;
+            }>)
+          : [];
+        const activeSub =
+          subs.find((s) => ['trial', 'active', 'suspended', 'grace'].includes(s.status)) ?? subs[0];
+        const planCode = activeSub?.subscription_plans?.code ?? null;
+        return {
+          id: d.id,
+          company_name: d.company_name,
+          cui: d.cui,
+          email: d.email,
+          is_active: d.is_active,
+          status: d.status,
+          email_status: d.email_status,
+          created_at: d.created_at ?? '',
+          current_plan_code: planCode,
+          users_count: 0,
+          cars_count: 0,
+        };
+      });
+
+      const filtered = filters.plan
+        ? rows.filter((r) => r.current_plan_code === filters.plan)
+        : rows;
+
+      return { rows: filtered, total: count ?? rows.length };
+    },
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
+  });
+}
+
 export const useFeatureDefinitions = () =>
   useQuery({
     queryKey: queryKeys.adminFeatures,

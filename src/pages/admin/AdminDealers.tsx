@@ -1,22 +1,10 @@
-import { format } from 'date-fns';
-import { ro } from 'date-fns/locale';
-import {
-  AlertTriangle,
-  Building2,
-  Calendar,
-  Car,
-  CheckCircle,
-  Clock,
-  Loader2,
-  Mail,
-  Search,
-  Trash2,
-  Users,
-  XCircle,
-} from 'lucide-react';
+import { AlertTriangle, Car, Loader2, Mail, Plus, Trash2, Users } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { AdminStateBlock } from '@/components/admin/AdminStateBlock';
+import { DealerTable } from '@/components/admin/DealerTable';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,9 +15,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -47,87 +33,60 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import {
+  type AdminDealerRow,
+  type DealerFilters,
   type DealerWithAccess,
   useAdminActivate,
-  useAdminChangePlan,
   useAdminDeactivate,
   useAdminDealers,
-  useAdminExtend,
+  useAdminDealersPaged,
   useDeleteDealership,
 } from '@/hooks/useAdminData';
 import { useAuth } from '@/hooks/useAuth';
 import { AdminInvitesTab } from './AdminInvitesTab';
 import { InviteDealershipDialog } from './InviteDealershipDialog';
 
-// ─── Status Badge ──────────────────────────────────────────────────────────────
-
-function SubscriptionStatusBadge({ status }: { status: string }) {
-  switch (status) {
-    case 'trial':
-      return (
-        <Badge variant="outline" className="border-yellow-500 text-yellow-700 dark:text-yellow-400">
-          Trial
-        </Badge>
-      );
-    case 'active':
-      return (
-        <Badge variant="outline" className="border-green-500 text-green-700 dark:text-green-400">
-          Activ
-        </Badge>
-      );
-    case 'suspended':
-      return (
-        <Badge variant="outline" className="border-orange-500 text-orange-700 dark:text-orange-400">
-          Suspendat
-        </Badge>
-      );
-    case 'expired':
-      return (
-        <Badge variant="outline" className="border-red-500 text-red-700 dark:text-red-400">
-          Expirat
-        </Badge>
-      );
-    case 'grace':
-      return (
-        <Badge variant="outline" className="border-red-500 text-red-700 dark:text-red-400">
-          Perioadă de grație
-        </Badge>
-      );
-    default:
-      return (
-        <Badge variant="outline" className="text-muted-foreground">
-          {status}
-        </Badge>
-      );
-  }
-}
-
-// ─── Plan Label Helper ─────────────────────────────────────────────────────────
-
-const PLAN_LABELS: Record<string, string> = {
-  basic: 'Basic',
-  premium: 'Premium',
-  enterprise: 'Enterprise',
-};
-
-// ─── Main Component ────────────────────────────────────────────────────────────
+const PAGE_SIZE = 20;
 
 export default function AdminDealers() {
   const { role, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
-  const { data: dealers = [], isLoading } = useAdminDealers();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // Pull initial filters from URL once (so dashboard alert-card links work).
+  // Lazy initializer reads searchParams at mount; later URL changes do not
+  // overwrite local filter state — that's an explicit Slice 6 decision.
+  const [filters, setFilters] = useState<DealerFilters>(() => ({
+    q: searchParams.get('q') ?? undefined,
+    plan: searchParams.get('plan') ?? undefined,
+    status: searchParams.get('status') ?? undefined,
+    email_status: searchParams.get('email_status') ?? undefined,
+  }));
+  const [page, setPage] = useState(0);
+  const [activeTab, setActiveTab] = useState(searchParams.get('tab') ?? 'dealers');
+
+  // Open invite dialog when ?action=invite present
+  const [showInviteDialog, setShowInviteDialog] = useState(searchParams.get('action') === 'invite');
+
+  const { data, isLoading, isError, refetch } = useAdminDealersPaged(filters, page, PAGE_SIZE);
+
+  // Legacy DealerWithAccess[] feed — needed so dialogs receive the rich
+  // `subscription`/`owner_id`/`car_count` shape that the existing mutation
+  // payloads consume. Cheaper than re-fetching per-row, and shares cache
+  // with other admin views (useAdminDealers already used elsewhere).
+  const { data: legacyDealers = [] } = useAdminDealers();
+  const legacyById = useMemo(() => {
+    const m = new Map<string, DealerWithAccess>();
+    for (const d of legacyDealers) m.set(d.id, d);
+    return m;
+  }, [legacyDealers]);
+
   const adminActivate = useAdminActivate();
-  const adminExtend = useAdminExtend();
-  const adminChangePlan = useAdminChangePlan();
   const adminDeactivate = useAdminDeactivate();
   const deleteDealership = useDeleteDealership();
-
-  const [search, setSearch] = useState('');
-  const [showInviteDialog, setShowInviteDialog] = useState(false);
 
   // Override reason (shared across all dialogs)
   const [overrideReason, setOverrideReason] = useState('');
@@ -139,20 +98,6 @@ export default function AdminDealers() {
   }>({ open: false, dealer: null });
   const [activatePlan, setActivatePlan] = useState('basic');
   const [activateDays, setActivateDays] = useState(30);
-
-  // Extend dialog state
-  const [extendDialog, setExtendDialog] = useState<{
-    open: boolean;
-    dealer: DealerWithAccess | null;
-  }>({ open: false, dealer: null });
-  const [extendDays, setExtendDays] = useState(30);
-
-  // Change plan dialog state
-  const [changePlanDialog, setChangePlanDialog] = useState<{
-    open: boolean;
-    dealer: DealerWithAccess | null;
-  }>({ open: false, dealer: null });
-  const [newPlanCode, setNewPlanCode] = useState('basic');
 
   // Deactivate dialog state
   const [deactivateDialog, setDeactivateDialog] = useState<{
@@ -167,48 +112,82 @@ export default function AdminDealers() {
   }>({ open: false, dealer: null });
   const [confirmName, setConfirmName] = useState('');
 
-  // Guard: Only saas_admin can access
+  // Guard: only saas_admin
   useEffect(() => {
     if (!authLoading && role !== 'saas_admin') {
       navigate('/', { replace: true });
     }
   }, [role, authLoading, navigate]);
 
-  const filteredDealers = useMemo(() => {
-    if (!search.trim()) return dealers;
-    const term = search.toLowerCase().trim();
-    return dealers.filter(
-      (d) =>
-        d.company_name?.toLowerCase().includes(term) ||
-        d.email?.toLowerCase().includes(term) ||
-        d.owner_email?.toLowerCase().includes(term)
-    );
-  }, [dealers, search]);
+  // Helper: update filters AND reset to page 0 (page reset must accompany
+  // every filter change; an effect-driven reset trips biome's
+  // useExhaustiveDependencies since the effect body reads no filter field).
+  const updateFilters = (patch: Partial<DealerFilters>) => {
+    setFilters((f) => ({ ...f, ...patch }));
+    setPage(0);
+  };
 
-  const inactiveDealers = useMemo(
-    () =>
-      filteredDealers.filter((d) => !d.subscription || ['expired'].includes(d.subscription.status)),
-    [filteredDealers]
-  );
+  // Strip ?action=invite from URL once consumed (avoid reopening on refresh)
+  useEffect(() => {
+    if (searchParams.get('action') === 'invite') {
+      const next = new URLSearchParams(searchParams);
+      next.delete('action');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
-  const activeDealers = useMemo(
-    () =>
-      filteredDealers.filter(
-        (d) =>
-          d.subscription &&
-          ['trial', 'active', 'suspended', 'grace'].includes(d.subscription.status)
-      ),
-    [filteredDealers]
-  );
+  if (role !== 'saas_admin' && !authLoading) {
+    return null;
+  }
 
-  // ─── Handlers ──────────────────────────────────────────────────────────────
+  const sortChange = (col: keyof AdminDealerRow) => {
+    setFilters((f) => ({
+      ...f,
+      sortBy: col,
+      sortDir: f.sortBy === col && f.sortDir === 'desc' ? 'asc' : 'desc',
+    }));
+  };
 
-  const openActivateDialog = (dealer: DealerWithAccess) => {
-    setActivateDialog({ open: true, dealer });
-    setActivatePlan('basic');
-    setActivateDays(30);
+  // Resolve row → legacy dealer (with subscription, owner_id, counts) for
+  // dialog handlers. Falls back to a synthetic shape if not yet loaded.
+  const toLegacy = (row: AdminDealerRow): DealerWithAccess => {
+    const existing = legacyById.get(row.id);
+    if (existing) return existing;
+    return {
+      id: row.id,
+      company_name: row.company_name,
+      email: row.email,
+      created_at: row.created_at,
+      is_active: row.is_active,
+      subscription: null,
+      onboarding_complete: false,
+      owner_id: null,
+      owner_email: null,
+      user_count: 0,
+      car_count: 0,
+    };
+  };
+
+  const handleRowToggleActive = (row: AdminDealerRow) => {
+    const dealer = toLegacy(row);
+    if (row.is_active) {
+      setDeactivateDialog({ open: true, dealer });
+      setOverrideReason('');
+    } else {
+      setActivateDialog({ open: true, dealer });
+      setActivatePlan(legacyById.get(row.id)?.subscription?.plan_code || 'basic');
+      setActivateDays(30);
+      setOverrideReason('');
+    }
+  };
+
+  const handleRowDelete = (row: AdminDealerRow) => {
+    setDeleteDialog({ open: true, dealer: toLegacy(row) });
+    setConfirmName('');
     setOverrideReason('');
   };
+
+  // ─── Mutation handlers (preserved from previous AdminDealers) ───────────
 
   const handleActivate = () => {
     if (!activateDialog.dealer) return;
@@ -233,59 +212,6 @@ export default function AdminDealers() {
     );
   };
 
-  const openExtendDialog = (dealer: DealerWithAccess) => {
-    setExtendDialog({ open: true, dealer });
-    setExtendDays(30);
-    setOverrideReason('');
-  };
-
-  const handleExtend = () => {
-    if (!extendDialog.dealer) return;
-    adminExtend.mutate(
-      {
-        dealershipId: extendDialog.dealer.id,
-        days: extendDays,
-        reason: overrideReason.trim() || undefined,
-        dealerName: extendDialog.dealer.company_name,
-      },
-      {
-        onSettled: () => {
-          setExtendDialog({ open: false, dealer: null });
-          setOverrideReason('');
-        },
-      }
-    );
-  };
-
-  const openChangePlanDialog = (dealer: DealerWithAccess) => {
-    setChangePlanDialog({ open: true, dealer });
-    setNewPlanCode(dealer.subscription?.plan_code || 'basic');
-    setOverrideReason('');
-  };
-
-  const handleChangePlan = () => {
-    if (!changePlanDialog.dealer) return;
-    adminChangePlan.mutate(
-      {
-        dealershipId: changePlanDialog.dealer.id,
-        planCode: newPlanCode,
-        reason: overrideReason.trim() || undefined,
-        dealerName: changePlanDialog.dealer.company_name,
-      },
-      {
-        onSettled: () => {
-          setChangePlanDialog({ open: false, dealer: null });
-          setOverrideReason('');
-        },
-      }
-    );
-  };
-
-  const openDeactivateDialog = (dealer: DealerWithAccess) => {
-    setDeactivateDialog({ open: true, dealer });
-    setOverrideReason('');
-  };
-
   const handleDeactivate = () => {
     if (!deactivateDialog.dealer) return;
     adminDeactivate.mutate(
@@ -303,12 +229,6 @@ export default function AdminDealers() {
     );
   };
 
-  const openDeleteDialog = (dealer: DealerWithAccess) => {
-    setDeleteDialog({ open: true, dealer });
-    setConfirmName('');
-    setOverrideReason('');
-  };
-
   const handleDeleteDealership = async () => {
     if (!deleteDialog.dealer || confirmName.trim() !== deleteDialog.dealer.company_name.trim()) {
       return;
@@ -323,210 +243,135 @@ export default function AdminDealers() {
     setOverrideReason('');
   };
 
-  if (role !== 'saas_admin' && !authLoading) {
-    return null;
-  }
-
-  // ─── Render Helpers ────────────────────────────────────────────────────────
-
-  const renderInactiveRow = (dealer: DealerWithAccess) => (
-    <div
-      key={dealer.id}
-      className="flex items-center justify-between p-3 rounded-md border bg-amber-50 border-amber-200 dark:bg-amber-950/30 dark:border-amber-800 hover:bg-amber-100/50 dark:hover:bg-amber-950/50 transition-colors"
-    >
-      <div className="space-y-1 min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <Building2 className="h-4 w-4 shrink-0 text-muted-foreground" />
-          <span className="font-medium truncate">{dealer.company_name}</span>
-          {dealer.subscription?.status === 'expired' && (
-            <SubscriptionStatusBadge status="expired" />
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-          <span className="flex items-center gap-1">
-            <Mail className="h-3 w-3" />
-            {dealer.owner_email || dealer.email}
-          </span>
-          <span className="flex items-center gap-1">
-            <Calendar className="h-3 w-3" />
-            {format(new Date(dealer.created_at), 'dd MMM yyyy', { locale: ro })}
-          </span>
-        </div>
-      </div>
-      <div className="flex items-center gap-2 shrink-0 ml-3">
-        <Button size="sm" onClick={() => openActivateDialog(dealer)}>
-          Activează
-        </Button>
-        <Button variant="destructive" size="sm" onClick={() => openDeleteDialog(dealer)}>
-          <Trash2 className="h-4 w-4" />
-        </Button>
-      </div>
-    </div>
-  );
-
-  const renderActiveRow = (dealer: DealerWithAccess) => (
-    <div
-      key={dealer.id}
-      className="flex items-center justify-between p-3 rounded-md border hover:bg-muted/50 transition-colors"
-    >
-      <div className="space-y-1 min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <Building2 className="h-4 w-4 shrink-0 text-muted-foreground" />
-          <span className="font-medium truncate">{dealer.company_name}</span>
-          {dealer.subscription && (
-            <>
-              <SubscriptionStatusBadge status={dealer.subscription.status} />
-              <Badge variant="secondary" className="text-xs">
-                {dealer.subscription.plan_name}
-              </Badge>
-            </>
-          )}
-          {dealer.onboarding_complete && (
-            <Badge variant="outline" className="text-xs text-muted-foreground">
-              Onboarding complet
-            </Badge>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-          <span className="flex items-center gap-1">
-            <Mail className="h-3 w-3" />
-            {dealer.owner_email || dealer.email}
-          </span>
-          <span className="flex items-center gap-1">
-            <Calendar className="h-3 w-3" />
-            {format(new Date(dealer.created_at), 'dd MMM yyyy', { locale: ro })}
-          </span>
-          {dealer.subscription?.current_period_end && (
-            <span className="flex items-center gap-1">
-              <Clock className="h-3 w-3" />
-              Expiră:{' '}
-              {format(new Date(dealer.subscription.current_period_end), 'dd MMM yyyy', {
-                locale: ro,
-              })}
-            </span>
-          )}
-          <span className="flex items-center gap-1">
-            <Users className="h-3 w-3" />
-            {dealer.user_count} utilizatori
-          </span>
-          <span className="flex items-center gap-1">
-            <Car className="h-3 w-3" />
-            {dealer.car_count} mașini
-          </span>
-        </div>
-      </div>
-      <div className="flex items-center gap-2 shrink-0 ml-3">
-        <Button variant="outline" size="sm" onClick={() => openExtendDialog(dealer)}>
-          Extinde
-        </Button>
-        <Button variant="outline" size="sm" onClick={() => openChangePlanDialog(dealer)}>
-          Schimbă plan
-        </Button>
-        <Button variant="outline" size="sm" onClick={() => openDeactivateDialog(dealer)}>
-          Dezactivează
-        </Button>
-        <Button variant="destructive" size="sm" onClick={() => openDeleteDialog(dealer)}>
-          <Trash2 className="h-4 w-4" />
-        </Button>
-      </div>
-    </div>
-  );
-
-  const renderSkeletons = () => (
-    <div className="space-y-3">
-      {Array.from({ length: 3 }).map((_, i) => (
-        <div key={i} className="flex items-center justify-between p-3 rounded-md border">
-          <div className="space-y-2 flex-1">
-            <Skeleton className="h-4 w-48" />
-            <Skeleton className="h-3 w-72" />
-          </div>
-          <Skeleton className="h-8 w-24" />
-        </div>
-      ))}
-    </div>
-  );
+  const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
+  const hasRows = !isLoading && (data?.rows.length ?? 0) > 0;
+  const hasNoRows = !isLoading && (data?.rows.length ?? 0) === 0;
 
   return (
-    <div className="space-y-6">
-      {/* Page header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-bold">Administrare Dealeri</h1>
-          <p className="text-sm text-muted-foreground">
-            Gestionează abonamente, planuri și acces dealeri
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="relative flex-1 min-w-[220px] max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Caută dealer..."
-              className="pl-9"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
+    <div className="space-y-5">
+      <AdminPageHeader
+        title="Dealeri"
+        description="Listă completă · activează, suspendă, șterge."
+        action={
           <Button size="sm" onClick={() => setShowInviteDialog(true)}>
-            <Mail className="h-4 w-4 mr-1" />
-            Invită Dealership
+            <Plus className="h-4 w-4 mr-1.5" aria-hidden="true" />
+            Invită dealer
           </Button>
-        </div>
-      </div>
+        }
+      />
 
-      <Tabs defaultValue="dealers">
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
           <TabsTrigger value="dealers">Dealerships</TabsTrigger>
           <TabsTrigger value="invites">Invitații</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="dealers" className="space-y-6 mt-4">
-          {/* Without subscription */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <XCircle className="h-5 w-5 text-amber-500" />
-                Fără abonament ({inactiveDealers.length})
-              </CardTitle>
-              <CardDescription>Dealeri fără abonament activ</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {isLoading ? (
-                renderSkeletons()
-              ) : inactiveDealers.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-4">
-                  Toți dealerii au abonament activ
-                </p>
-              ) : (
-                <div className="space-y-3">
-                  {inactiveDealers.map((dealer) => renderInactiveRow(dealer))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+        <TabsContent value="dealers" className="space-y-4 mt-4">
+          <div className="flex flex-wrap gap-2 items-center">
+            <Input
+              placeholder="Caută după nume / CUI / email..."
+              className="h-8 w-72"
+              value={filters.q ?? ''}
+              onChange={(e) => updateFilters({ q: e.target.value || undefined })}
+            />
+            <Select
+              value={filters.plan ?? 'all'}
+              onValueChange={(v) => updateFilters({ plan: v === 'all' ? undefined : v })}
+            >
+              <SelectTrigger className="h-8 w-32">
+                <SelectValue placeholder="Plan" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Toate planurile</SelectItem>
+                <SelectItem value="basic">Silver</SelectItem>
+                <SelectItem value="premium">Gold</SelectItem>
+                <SelectItem value="enterprise">Platinum</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select
+              value={filters.status ?? 'all'}
+              onValueChange={(v) => updateFilters({ status: v === 'all' ? undefined : v })}
+            >
+              <SelectTrigger className="h-8 w-36">
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Toate</SelectItem>
+                <SelectItem value="active">Activ</SelectItem>
+                <SelectItem value="pending">În așteptare</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select
+              value={filters.email_status ?? 'all'}
+              onValueChange={(v) => updateFilters({ email_status: v === 'all' ? undefined : v })}
+            >
+              <SelectTrigger className="h-8 w-36">
+                <SelectValue placeholder="Email" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Toate</SelectItem>
+                <SelectItem value="valid">Valid</SelectItem>
+                <SelectItem value="bounced">Respins</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
 
-          {/* Active Dealers */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <CheckCircle className="h-5 w-5 text-green-500" />
-                Activi ({activeDealers.length})
-              </CardTitle>
-              <CardDescription>Dealeri cu abonament activ</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {isLoading ? (
-                renderSkeletons()
-              ) : activeDealers.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-4">
-                  Niciun dealer activ
-                </p>
-              ) : (
-                <div className="space-y-3">
-                  {activeDealers.map((dealer) => renderActiveRow(dealer))}
+          {isError ? (
+            <AdminStateBlock
+              variant="error"
+              message="Nu s-au putut încărca dealerii."
+              onRetry={() => refetch()}
+            />
+          ) : hasNoRows ? (
+            <AdminStateBlock
+              variant="empty"
+              title="Niciun dealer încă"
+              description="Trimite o invitație pentru a începe."
+              action={
+                <Button size="sm" onClick={() => setShowInviteDialog(true)}>
+                  Invită primul dealer
+                </Button>
+              }
+            />
+          ) : (
+            <>
+              <DealerTable
+                rows={data?.rows ?? []}
+                loading={isLoading}
+                sortBy={filters.sortBy ?? 'created_at'}
+                sortDir={filters.sortDir ?? 'desc'}
+                onSortChange={sortChange}
+                onDelete={handleRowDelete}
+                onToggleActive={handleRowToggleActive}
+              />
+
+              {hasRows && data && data.total > PAGE_SIZE && (
+                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground pt-2">
+                  <span>
+                    {data.total} dealeri total · pagina {page + 1} din {totalPages}
+                  </span>
+                  <div className="flex gap-1">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={page === 0}
+                      onClick={() => setPage(page - 1)}
+                    >
+                      Anterior
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={(page + 1) * PAGE_SIZE >= data.total}
+                      onClick={() => setPage(page + 1)}
+                    >
+                      Următor
+                    </Button>
+                  </div>
                 </div>
               )}
-            </CardContent>
-          </Card>
+            </>
+          )}
         </TabsContent>
 
         <TabsContent value="invites" className="mt-4">
@@ -597,139 +442,10 @@ export default function AdminDealers() {
               Anulează
             </Button>
             <Button onClick={handleActivate} disabled={adminActivate.isPending}>
-              {adminActivate.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+              {adminActivate.isPending && (
+                <Loader2 className="h-4 w-4 animate-spin mr-2" aria-hidden="true" />
+              )}
               Activează
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* ─── Extend Dialog ──────────────────────────────────────────────────── */}
-      <Dialog
-        open={extendDialog.open}
-        onOpenChange={(open) => {
-          if (!open) setExtendDialog({ open: false, dealer: null });
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Extinde abonament</DialogTitle>
-            <DialogDescription>
-              Extinde abonamentul pentru{' '}
-              <span className="font-semibold">{extendDialog.dealer?.company_name}</span>
-              {extendDialog.dealer?.subscription?.current_period_end && (
-                <>
-                  {' '}
-                  (expiră{' '}
-                  {format(
-                    new Date(extendDialog.dealer.subscription.current_period_end),
-                    'dd MMM yyyy',
-                    { locale: ro }
-                  )}
-                  )
-                </>
-              )}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="extend-days">Număr de zile</Label>
-              <Input
-                id="extend-days"
-                type="number"
-                min={1}
-                max={365}
-                value={extendDays}
-                onChange={(e) => setExtendDays(Number(e.target.value) || 30)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="extend-reason">Motiv (opțional)</Label>
-              <Textarea
-                id="extend-reason"
-                value={overrideReason}
-                onChange={(e) => setOverrideReason(e.target.value)}
-                placeholder="De ce extinzi acest abonament..."
-                rows={2}
-                maxLength={500}
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setExtendDialog({ open: false, dealer: null })}
-            >
-              Anulează
-            </Button>
-            <Button onClick={handleExtend} disabled={adminExtend.isPending}>
-              {adminExtend.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-              Extinde
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* ─── Change Plan Dialog ─────────────────────────────────────────────── */}
-      <Dialog
-        open={changePlanDialog.open}
-        onOpenChange={(open) => {
-          if (!open) setChangePlanDialog({ open: false, dealer: null });
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Schimbă planul</DialogTitle>
-            <DialogDescription>
-              Schimbă planul pentru{' '}
-              <span className="font-semibold">{changePlanDialog.dealer?.company_name}</span>
-              {changePlanDialog.dealer?.subscription && (
-                <>
-                  {' '}
-                  (actualmente:{' '}
-                  {PLAN_LABELS[changePlanDialog.dealer.subscription.plan_code] ||
-                    changePlanDialog.dealer.subscription.plan_name}
-                  )
-                </>
-              )}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label>Plan nou</Label>
-              <Select value={newPlanCode} onValueChange={setNewPlanCode}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="basic">Basic</SelectItem>
-                  <SelectItem value="premium">Premium</SelectItem>
-                  <SelectItem value="enterprise">Enterprise</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="changeplan-reason">Motiv (opțional)</Label>
-              <Textarea
-                id="changeplan-reason"
-                value={overrideReason}
-                onChange={(e) => setOverrideReason(e.target.value)}
-                placeholder="De ce schimbi planul..."
-                rows={2}
-                maxLength={500}
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setChangePlanDialog({ open: false, dealer: null })}
-            >
-              Anulează
-            </Button>
-            <Button onClick={handleChangePlan} disabled={adminChangePlan.isPending}>
-              {adminChangePlan.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-              Schimbă plan
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -771,7 +487,9 @@ export default function AdminDealers() {
               }}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {adminDeactivate.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+              {adminDeactivate.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin mr-2" aria-hidden="true" />
+              ) : null}
               Dezactivează
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -791,7 +509,7 @@ export default function AdminDealers() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center justify-center gap-2 text-destructive">
-              <AlertTriangle className="h-5 w-5" />
+              <AlertTriangle className="h-5 w-5" aria-hidden="true" />
               Șterge Dealership
             </DialogTitle>
             <DialogDescription>Această acțiune este ireversibilă. Se vor șterge:</DialogDescription>
@@ -803,15 +521,15 @@ export default function AdminDealers() {
                 <p className="font-medium text-destructive">{deleteDialog.dealer.company_name}</p>
                 <ul className="text-sm text-muted-foreground space-y-1">
                   <li className="flex items-center gap-2">
-                    <Users className="h-4 w-4" />
+                    <Users className="h-4 w-4" aria-hidden="true" />
                     {deleteDialog.dealer.user_count} utilizatori (inclusiv din auth)
                   </li>
                   <li className="flex items-center gap-2">
-                    <Car className="h-4 w-4" />
+                    <Car className="h-4 w-4" aria-hidden="true" />
                     {deleteDialog.dealer.car_count} mașini și imagini
                   </li>
                   <li className="flex items-center gap-2">
-                    <Building2 className="h-4 w-4" />
+                    <Mail className="h-4 w-4" aria-hidden="true" />
                     Toate datele asociate (clienți, contracte, etc.)
                   </li>
                 </ul>
@@ -864,12 +582,12 @@ export default function AdminDealers() {
             >
               {deleteDealership.isPending ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" aria-hidden="true" />
                   Se șterge...
                 </>
               ) : (
                 <>
-                  <Trash2 className="h-4 w-4 mr-2" />
+                  <Trash2 className="h-4 w-4 mr-2" aria-hidden="true" />
                   Șterge permanent
                 </>
               )}
