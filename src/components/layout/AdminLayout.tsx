@@ -17,13 +17,13 @@ import { useAuth } from '@/hooks/useAuth';
 import { cn } from '@/lib/utils';
 
 const navItems = [
-  { title: 'Dashboard', url: '/admin', icon: LayoutDashboard },
-  { title: 'Dealeri', url: '/administrare/dealers', icon: Building2 },
+  { title: 'Dashboard', url: '/administrare', icon: LayoutDashboard },
+  { title: 'Dealeri', url: '/administrare/dealeri', icon: Building2 },
   { title: 'Documente', url: '/administrare/documente', icon: FileText },
-  { title: 'Funcționalități', url: '/administrare/features', icon: Settings },
-  { title: 'Audit Log', url: '/administrare/audit-log', icon: ScrollText },
-  { title: 'Rapoarte', url: '/administrare/reports', icon: BarChart3 },
-  { title: 'Setări', url: '/administrare/settings', icon: Cog },
+  { title: 'Funcționalități', url: '/administrare/functionalitati', icon: Settings },
+  { title: 'Audit Log', url: '/administrare/jurnal-audit', icon: ScrollText },
+  { title: 'Rapoarte', url: '/administrare/rapoarte', icon: BarChart3 },
+  { title: 'Setări', url: '/administrare/setari', icon: Cog },
 ];
 
 export const AdminLayout = () => {
