@@ -20,49 +20,77 @@ import { useAuth } from '@/hooks/useAuth';
 
 const ITEMS_PER_PAGE = 20;
 
+// Color presets — keep semantic: green=created/accepted/activated, red=deleted/revoked,
+// blue=modified neutrally, amber=changed (delta).
+const GREEN =
+  'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800';
+const RED =
+  'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800';
+const BLUE =
+  'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800';
+const AMBER =
+  'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800';
+
 const ACTION_CONFIG: Record<string, { label: string; colors: string }> = {
-  grant_access: {
-    label: 'Acces acordat',
-    colors:
-      'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800',
-  },
-  revoke_access: {
-    label: 'Acces revocat',
-    colors:
-      'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800',
-  },
-  delete_dealership: {
-    label: 'Dealer șters',
-    colors:
-      'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800',
-  },
-  toggle_feature: {
-    label: 'Feature toggle',
-    colors:
-      'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800',
-  },
-  update_setting: {
-    label: 'Setare modificată',
-    colors:
-      'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800',
-  },
-  create_feature: {
-    label: 'Feature creat',
-    colors:
-      'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800',
-  },
-  delete_feature: {
-    label: 'Feature șters',
-    colors:
-      'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800',
-  },
+  // Invitations
+  invite_dealership: { label: 'Invitație trimisă', colors: GREEN },
+  accept_invite: { label: 'Invitație acceptată', colors: GREEN },
+  delete_invite: { label: 'Invitație ștearsă', colors: RED },
+  // Subscriptions
+  activate_subscription: { label: 'Abonament activat', colors: GREEN },
+  deactivate_subscription: { label: 'Abonament dezactivat', colors: RED },
+  extend_subscription: { label: 'Abonament prelungit', colors: BLUE },
+  change_plan: { label: 'Plan schimbat', colors: AMBER },
+  // Access
+  grant_access: { label: 'Acces acordat', colors: GREEN },
+  revoke_access: { label: 'Acces revocat', colors: RED },
+  // Dealerships
+  delete_dealership: { label: 'Dealer șters', colors: RED },
+  // Features + settings
+  create_feature: { label: 'Funcționalitate creată', colors: GREEN },
+  toggle_feature: { label: 'Funcționalitate activată/dezactivată', colors: BLUE },
+  delete_feature: { label: 'Funcționalitate ștearsă', colors: RED },
+  update_setting: { label: 'Setare modificată', colors: AMBER },
 };
 
 const ENTITY_TYPES = [
-  { value: 'dealership', label: 'Dealership' },
-  { value: 'feature', label: 'Feature' },
+  { value: 'dealership', label: 'Dealer' },
+  { value: 'subscription', label: 'Abonament' },
+  { value: 'invite', label: 'Invitație' },
+  { value: 'feature', label: 'Funcționalitate' },
   { value: 'setting', label: 'Setare' },
 ];
+
+const ENTITY_LABEL: Record<string, string> = {
+  dealership: 'Dealer',
+  subscription: 'Abonament',
+  invite: 'Invitație',
+  feature: 'Funcționalitate',
+  setting: 'Setare',
+};
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isUuid(s: string | null | undefined): boolean {
+  return !!s && UUID_RE.test(s);
+}
+
+function formatShortDate(iso: unknown): string | null {
+  if (typeof iso !== 'string' || !iso) return null;
+  const d = new Date(iso);
+  if (!isValid(d)) return null;
+  return format(d, 'dd MMM yyyy', { locale: ro });
+}
+
+function asNumber(v: unknown): number | null {
+  if (typeof v === 'number' && Number.isFinite(v)) return v;
+  if (typeof v === 'string' && v.trim() && !Number.isNaN(Number(v))) return Number(v);
+  return null;
+}
+
+function asString(v: unknown): string | null {
+  return typeof v === 'string' && v.trim() ? v : null;
+}
 
 function formatDate(dateStr: string): string {
   const date = new Date(dateStr);
@@ -87,34 +115,71 @@ function ActionBadge({ action }: { action: string }) {
 }
 
 function renderDetails(entry: AuditLogEntry): string {
-  const details = entry.details;
-  if (!details || Object.keys(details).length === 0) {
-    return entry.entity_name || '—';
-  }
-
+  const details = entry.details ?? {};
   const parts: string[] = [];
 
-  if (entry.entity_name) {
+  // Show entity_name only if it's human-readable (not a raw UUID, common on the
+  // "subscription" duplicate row that's emitted alongside extend_subscription etc).
+  if (entry.entity_name && !isUuid(entry.entity_name)) {
     parts.push(entry.entity_name);
   }
 
-  if (details.feature_name) {
-    parts.push(`Feature: ${details.feature_name}`);
-  }
-  if (details.feature_code) {
-    parts.push(`Cod: ${details.feature_code}`);
-  }
-  if (details.old_value !== undefined && details.new_value !== undefined) {
-    parts.push(`${String(details.old_value)} → ${String(details.new_value)}`);
-  }
-  if (details.enabled !== undefined) {
-    parts.push(details.enabled ? 'Activat' : 'Dezactivat');
-  }
-  if (details.dealership_name) {
-    parts.push(`Dealer: ${details.dealership_name}`);
-  }
-  if (details.setting_key) {
-    parts.push(`Cheie: ${details.setting_key}`);
+  // Action-specific enrichment from the details JSONB.
+  switch (entry.action) {
+    case 'extend_subscription': {
+      const days = asNumber(details.days) ?? asNumber(details.p_days);
+      if (days != null) parts.push(`Prelungit cu ${days} zile`);
+      const oldEnd = formatShortDate(details.old_end);
+      const newEnd = formatShortDate(details.new_end);
+      if (oldEnd && newEnd) parts.push(`${oldEnd} → ${newEnd}`);
+      const reason = asString(details.reason);
+      if (reason) parts.push(`Motiv: ${reason}`);
+      break;
+    }
+    case 'activate_subscription': {
+      const plan = asString(details.plan_code) ?? asString(details.plan);
+      if (plan) parts.push(`Plan: ${plan}`);
+      const days = asNumber(details.days);
+      if (days != null) parts.push(`${days} zile`);
+      break;
+    }
+    case 'deactivate_subscription': {
+      const reason = asString(details.reason);
+      if (reason) parts.push(`Motiv: ${reason}`);
+      break;
+    }
+    case 'change_plan': {
+      const oldPlan = asString(details.old_plan_code) ?? asString(details.old_plan);
+      const newPlan = asString(details.new_plan_code) ?? asString(details.new_plan);
+      if (oldPlan && newPlan) parts.push(`${oldPlan} → ${newPlan}`);
+      break;
+    }
+    case 'invite_dealership': {
+      const notes = asString(details.notes);
+      if (notes) parts.push(`Notă: ${notes}`);
+      break;
+    }
+    case 'delete_invite':
+    case 'accept_invite':
+      // entity_name (email) already added above; no extra fields needed.
+      break;
+    default: {
+      // Generic fallback for older feature/setting actions.
+      const featureName = asString(details.feature_name);
+      if (featureName) parts.push(`Funcționalitate: ${featureName}`);
+      const featureCode = asString(details.feature_code);
+      if (featureCode) parts.push(`Cod: ${featureCode}`);
+      if (details.old_value !== undefined && details.new_value !== undefined) {
+        parts.push(`${String(details.old_value)} → ${String(details.new_value)}`);
+      }
+      if (details.enabled !== undefined) {
+        parts.push(details.enabled ? 'Activat' : 'Dezactivat');
+      }
+      const dealershipName = asString(details.dealership_name);
+      if (dealershipName) parts.push(`Dealer: ${dealershipName}`);
+      const settingKey = asString(details.setting_key);
+      if (settingKey) parts.push(`Cheie: ${settingKey}`);
+    }
   }
 
   return parts.length > 0 ? parts.join(' · ') : '—';
@@ -306,9 +371,14 @@ export default function AdminAuditLog() {
                     <ActionBadge action={entry.action} />
                   </td>
                   <td className="p-4 align-middle">
-                    <span className="text-sm capitalize">{entry.entity_type}</span>
+                    <span className="text-sm">
+                      {ENTITY_LABEL[entry.entity_type] ?? entry.entity_type}
+                    </span>
                     {entry.entity_id && (
-                      <span className="block text-xs text-muted-foreground truncate max-w-[120px]">
+                      <span
+                        className="block text-xs text-muted-foreground truncate max-w-[120px] font-mono"
+                        title={entry.entity_id}
+                      >
                         {entry.entity_id.substring(0, 8)}…
                       </span>
                     )}
