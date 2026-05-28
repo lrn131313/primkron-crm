@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { AdminStateBlock } from '@/components/admin/AdminStateBlock';
+import { DocumentsTab } from '@/components/admin/dealer-detail/DocumentsTab';
 import { IntegrationsTab } from '@/components/admin/dealer-detail/IntegrationsTab';
 import { ModulesTab } from '@/components/admin/dealer-detail/ModulesTab';
 import { OnboardingTab } from '@/components/admin/dealer-detail/OnboardingTab';
@@ -288,17 +289,7 @@ export default function AdminDealerDetail() {
           </TabsContent>
 
           <TabsContent value="documents">
-            <Card>
-              <CardContent className="pt-5">
-                <p className="text-sm text-muted-foreground">
-                  Template-uri document — vezi{' '}
-                  <Link to="/administrare/documente" className="underline">
-                    /administrare/documente
-                  </Link>
-                  .
-                </p>
-              </CardContent>
-            </Card>
+            <DocumentsTab dealershipId={d.id} />
           </TabsContent>
 
           <TabsContent value="activity">

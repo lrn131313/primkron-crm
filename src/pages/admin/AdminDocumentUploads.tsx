@@ -12,8 +12,8 @@ import {
   Trash2,
   XCircle,
 } from 'lucide-react';
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { AdminStateBlock } from '@/components/admin/AdminStateBlock';
@@ -79,6 +79,22 @@ const formatBytes = (bytes: number): string => {
 
 export default function AdminDocumentUploads() {
   const [section, setSection] = useState<'uploads' | 'types'>('uploads');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const dealershipFilter = searchParams.get('dealership');
+
+  // When opened with ?dealership=:id, force the Solicitări tab so the
+  // dealer scope is immediately visible (the Tipuri tab is global anyway).
+  useEffect(() => {
+    if (dealershipFilter && section !== 'uploads') {
+      setSection('uploads');
+    }
+  }, [dealershipFilter, section]);
+
+  const clearDealershipFilter = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('dealership');
+    setSearchParams(next, { replace: true });
+  };
 
   return (
     <div className="space-y-5">
@@ -93,7 +109,10 @@ export default function AdminDocumentUploads() {
           <TabsTrigger value="types">Tipuri documente</TabsTrigger>
         </TabsList>
         <TabsContent value="uploads" className="mt-5 data-[state=inactive]:hidden">
-          <UploadsSection />
+          <UploadsSection
+            dealershipFilter={dealershipFilter}
+            onClearDealershipFilter={clearDealershipFilter}
+          />
         </TabsContent>
         <TabsContent value="types" className="mt-5 data-[state=inactive]:hidden">
           <AdminDocumentTypes />
@@ -103,12 +122,59 @@ export default function AdminDocumentUploads() {
   );
 }
 
-function UploadsSection() {
-  const [filter, setFilter] = useState<TemplateUploadStatus | 'all'>('pending');
-  const { data: uploads = [], isLoading } = useAdminTemplateUploads(filter);
+function UploadsSection({
+  dealershipFilter,
+  onClearDealershipFilter,
+}: {
+  dealershipFilter: string | null;
+  onClearDealershipFilter: () => void;
+}) {
+  // Without a dealer scope, the default makes sense (Pending = inbox).
+  // Scoped to a single dealer, the page is more useful with all rows
+  // because the inbox concept doesn't apply per-dealer.
+  const initialFilter: TemplateUploadStatus | 'all' = dealershipFilter ? 'all' : 'pending';
+  const [filter, setFilter] = useState<TemplateUploadStatus | 'all'>(initialFilter);
+  const { data: uploads = [], isLoading } = useAdminTemplateUploads(filter, dealershipFilter);
+
+  const dealershipName = useMemo(() => {
+    if (!dealershipFilter) return null;
+    // Pluck the name from the first row, if any — saves a separate fetch.
+    return uploads[0]?.dealership_name ?? null;
+  }, [dealershipFilter, uploads]);
 
   return (
     <div className="flex flex-col gap-5">
+      {dealershipFilter && (
+        <div className="flex items-center justify-between gap-3 rounded-md border border-blue-200 bg-blue-50/50 px-3 py-2 text-sm dark:border-blue-900 dark:bg-blue-950/30">
+          <div className="min-w-0 flex items-center gap-2">
+            <Badge
+              variant="outline"
+              className="border-blue-300 bg-blue-100 text-blue-900 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-200"
+            >
+              Filtrat
+            </Badge>
+            <span className="text-xs">
+              Doar pentru dealer:{' '}
+              <strong className="truncate">
+                {dealershipName ?? dealershipFilter.slice(0, 8)}…
+              </strong>
+            </span>
+            <Button asChild size="sm" variant="link" className="h-auto p-0 text-xs">
+              <Link to={`/administrare/dealeri/${dealershipFilter}`}>Profil dealer</Link>
+            </Button>
+          </div>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-7 text-xs"
+            onClick={onClearDealershipFilter}
+          >
+            <XCircle className="h-3 w-3 mr-1" />
+            Șterge filtru
+          </Button>
+        </div>
+      )}
+
       <Tabs value={filter} onValueChange={(v) => setFilter(v as TemplateUploadStatus | 'all')}>
         <TabsList>
           <TabsTrigger value="pending">{STATUS_LABEL.pending}</TabsTrigger>

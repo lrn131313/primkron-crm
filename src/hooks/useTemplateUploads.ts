@@ -242,9 +242,12 @@ export interface AdminTemplateUpload extends TemplateUpload {
   uploaded_by_name: string | null;
 }
 
-export const useAdminTemplateUploads = (statusFilter?: TemplateUploadStatus | 'all') => {
+export const useAdminTemplateUploads = (
+  statusFilter?: TemplateUploadStatus | 'all',
+  dealershipId?: string | null
+) => {
   return useQuery({
-    queryKey: [...ADMIN_QK, statusFilter ?? 'all'],
+    queryKey: [...ADMIN_QK, statusFilter ?? 'all', dealershipId ?? 'any'],
     queryFn: async (): Promise<AdminTemplateUpload[]> => {
       let query = supabase
         .from('dealership_template_uploads')
@@ -259,6 +262,9 @@ export const useAdminTemplateUploads = (statusFilter?: TemplateUploadStatus | 'a
 
       if (statusFilter && statusFilter !== 'all') {
         query = query.eq('status', statusFilter);
+      }
+      if (dealershipId) {
+        query = query.eq('dealership_id', dealershipId);
       }
 
       const { data, error } = await query;
