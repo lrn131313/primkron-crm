@@ -43,9 +43,15 @@ export function MfaEnrollDialog({
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  // Guard: only run enroll ONCE per dialog open. Without this, an unstable
+  // `onOpenChange` reference from the parent (e.g. inline arrow) re-triggers
+  // the effect, which cleanups+re-enrolls, generating a new TOTP secret
+  // every render and littering Google Authenticator with duplicates.
+  const hasStartedRef = useRef(false);
 
   useEffect(() => {
     if (!open) {
+      hasStartedRef.current = false;
       setStep('loading');
       setQrCode('');
       setSecret('');
@@ -54,6 +60,9 @@ export function MfaEnrollDialog({
       setError('');
       return;
     }
+
+    if (hasStartedRef.current) return;
+    hasStartedRef.current = true;
 
     const startEnroll = async () => {
       setStep('loading');

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Loader2, LogOut, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { useCallback } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
@@ -12,8 +13,8 @@ import { MfaEnrollDialog } from './MfaEnrollDialog';
  *
  * Two states matter:
  *   1. **Enrolled**: at least one TOTP factor with `status === 'verified'`.
- *      Subsequent logins will trigger Supabase's AAL2 requirement, which
- *      is handled by the existing MfaVerifyScreen → mfaRequired flow.
+ *      Subsequent logins trigger Supabase's AAL2 requirement, handled by
+ *      the existing MfaVerifyScreen → mfaRequired flow in AuthProvider.
  *   2. **Not enrolled**: render a full-screen blocker with an
  *      always-open MfaEnrollDialog. Only a successful enrollment dismisses
  *      it; the only escape hatch is Deconectare.
@@ -33,8 +34,9 @@ export const RequireAdminMfa = () => {
     queryFn: async () => {
       const { data, error } = await listFactors();
       if (error) {
-        // Fail-closed: treat MFA check failure as not-enrolled so the user
-        // is forced through enrollment again rather than silently bypassed.
+        // Fail-closed: MFA check failure → treat as not-enrolled so the
+        // user is forced through enrollment again rather than silently
+        // bypassed.
         return { enrolled: false, error: error.message };
       }
       // Accept ANY verified TOTP factor as proof of enrollment — the user
@@ -58,49 +60,65 @@ export const RequireAdminMfa = () => {
   }
 
   if (!mfaState.enrolled) {
-    return (
-      <>
-        <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 px-4">
-          <div className="max-w-md text-center space-y-5">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-400">
-              <ShieldAlert className="h-7 w-7" />
-            </div>
-            <div className="space-y-2">
-              <h1 className="text-2xl font-semibold tracking-tight">2FA obligatoriu</h1>
-              <p className="text-sm text-muted-foreground">
-                Consola Admin Primkron necesită autentificare în doi pași. Scanează codul QR cu o
-                aplicație de autentificare (Google Authenticator, Authy, 1Password) pentru a
-                continua.
-              </p>
-            </div>
-            <div className="flex items-center justify-center gap-3 pt-2">
-              <Button variant="ghost" size="sm" onClick={signOut} className="text-muted-foreground">
-                <LogOut className="h-4 w-4 mr-2" />
-                Deconectare
-              </Button>
-            </div>
-          </div>
-        </div>
-
-        <MfaEnrollDialog
-          open
-          friendlyName="Primkron Admin"
-          onOpenChange={() => {
-            // No-op — dialog cannot be dismissed without successful enroll
-            // (or sign-out via the button above).
-          }}
-          onSuccess={() => {
-            refetch();
-          }}
-        />
-      </>
-    );
+    return <PendingEnrollment onSignOut={signOut} onEnrolled={() => refetch()} />;
   }
 
-  // MFA enrolled + AAL2 already verified (admin sessions force AAL2 on
-  // every sign-in). Show a one-time confirmation toast via the icon in the
-  // header (handled inside AdminLayout); just pass through here.
   return <Outlet />;
+};
+
+/**
+ * Extracted so its `useCallback` handlers keep a stable identity across
+ * renders. Inlining them in the parent caused MfaEnrollDialog to re-enroll
+ * (new QR + new TOTP secret) on every parent re-render — that is what was
+ * littering Google Authenticator with duplicate entries.
+ */
+const PendingEnrollment = ({
+  onSignOut,
+  onEnrolled,
+}: {
+  onSignOut: () => Promise<void> | void;
+  onEnrolled: () => void;
+}) => {
+  // Dialog cannot be dismissed without successful enroll (or Deconectare).
+  const handleOpenChange = useCallback(() => {
+    /* intentionally blank */
+  }, []);
+  const handleSuccess = useCallback(() => {
+    onEnrolled();
+  }, [onEnrolled]);
+
+  return (
+    <>
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 px-4">
+        <div className="max-w-md text-center space-y-5">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-400">
+            <ShieldAlert className="h-7 w-7" />
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-2xl font-semibold tracking-tight">2FA obligatoriu</h1>
+            <p className="text-sm text-muted-foreground">
+              Consola Admin Primkron necesită autentificare în doi pași. Scanează codul QR cu o
+              aplicație de autentificare (Google Authenticator, Authy, 1Password), apoi introdu
+              codul de 6 cifre pentru a finaliza.
+            </p>
+          </div>
+          <div className="flex items-center justify-center gap-3 pt-2">
+            <Button variant="ghost" size="sm" onClick={onSignOut} className="text-muted-foreground">
+              <LogOut className="h-4 w-4 mr-2" />
+              Deconectare
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      <MfaEnrollDialog
+        open
+        friendlyName="Primkron Admin"
+        onOpenChange={handleOpenChange}
+        onSuccess={handleSuccess}
+      />
+    </>
+  );
 };
 
 // Convenience re-export so consumers can render the icon inline without
