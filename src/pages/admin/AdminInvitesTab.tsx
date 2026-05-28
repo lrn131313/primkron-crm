@@ -1,10 +1,13 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Loader2, Mail, RefreshCw, Trash2, XCircle } from 'lucide-react';
+import { Copy, Loader2, Mail, RefreshCw, Trash2, XCircle } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   type AdminInvite,
   type InvitePlanCode,
@@ -20,10 +23,27 @@ const PLAN_LABEL: Record<InvitePlanCode, string> = {
   enterprise: 'Platinum',
 };
 
-function InviteStatusBadge({ invite }: { invite: AdminInvite }) {
-  const isExpired = invite.status === 'pending' && new Date(invite.expires_at) < new Date();
+type FilterKey = 'all' | 'pending' | 'accepted' | 'expired' | 'cancelled';
 
-  if (isExpired) {
+const FILTER_OPTIONS: Array<{ key: FilterKey; label: string }> = [
+  { key: 'all', label: 'Toate' },
+  { key: 'pending', label: 'Pending' },
+  { key: 'accepted', label: 'Acceptate' },
+  { key: 'expired', label: 'Expirate' },
+  { key: 'cancelled', label: 'Anulate' },
+];
+
+function isExpiredInvite(invite: AdminInvite): boolean {
+  return invite.status === 'pending' && new Date(invite.expires_at) < new Date();
+}
+
+function effectiveStatus(invite: AdminInvite): FilterKey {
+  if (isExpiredInvite(invite)) return 'expired';
+  return invite.status as FilterKey;
+}
+
+function InviteStatusBadge({ invite }: { invite: AdminInvite }) {
+  if (isExpiredInvite(invite)) {
     return (
       <Badge variant="outline" className="border-red-500 text-red-700 dark:text-red-400">
         Expirat
@@ -69,6 +89,32 @@ export function AdminInvitesTab() {
   const sendInvite = useSendInvite();
   const cancelInvite = useCancelInvite();
   const deleteInvite = useDeleteInvite();
+  const [filter, setFilter] = useState<FilterKey>('all');
+
+  const counts = useMemo(() => {
+    const c: Record<FilterKey, number> = {
+      all: invites.length,
+      pending: 0,
+      accepted: 0,
+      expired: 0,
+      cancelled: 0,
+    };
+    for (const i of invites) {
+      const s = effectiveStatus(i);
+      if (s in c) c[s as Exclude<FilterKey, 'all'>] += 1;
+    }
+    return c;
+  }, [invites]);
+
+  const visibleInvites = useMemo(() => {
+    if (filter === 'all') return invites;
+    return invites.filter((i) => effectiveStatus(i) === filter);
+  }, [invites, filter]);
+
+  const handleCopyEmail = (email: string) => {
+    navigator.clipboard.writeText(email);
+    toast.success(`Email copiat: ${email}`);
+  };
 
   if (isLoading) {
     return (
@@ -97,17 +143,30 @@ export function AdminInvitesTab() {
         </CardTitle>
         <CardDescription>Invitații trimise către potențiali dealeri</CardDescription>
       </CardHeader>
-      <CardContent>
-        {invites.length === 0 ? (
+      <CardContent className="space-y-3">
+        <Tabs value={filter} onValueChange={(v) => setFilter(v as FilterKey)}>
+          <TabsList>
+            {FILTER_OPTIONS.map((opt) => (
+              <TabsTrigger key={opt.key} value={opt.key} className="gap-1.5">
+                {opt.label}
+                <Badge variant="outline" className="h-4 px-1 text-[10px] tabular-nums">
+                  {counts[opt.key]}
+                </Badge>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+
+        {visibleInvites.length === 0 ? (
           <p className="text-sm text-muted-foreground text-center py-8">
-            Nicio invitație trimisă. Folosește butonul „Invită Dealership" pentru a trimite prima
-            invitație.
+            {filter === 'all'
+              ? 'Nicio invitație trimisă. Folosește butonul „Invită Dealership" pentru a trimite prima invitație.'
+              : 'Nicio invitație în această stare.'}
           </p>
         ) : (
           <div className="space-y-2">
-            {invites.map((invite) => {
-              const isExpired =
-                invite.status === 'pending' && new Date(invite.expires_at) < new Date();
+            {visibleInvites.map((invite) => {
+              const isExpired = isExpiredInvite(invite);
               const canResend = invite.status === 'pending' || isExpired;
               const canCancel = invite.status === 'pending' && !isExpired;
 
@@ -145,6 +204,16 @@ export function AdminInvitesTab() {
                     </div>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 text-xs"
+                      onClick={() => handleCopyEmail(invite.email)}
+                      title="Copiază email"
+                    >
+                      <Copy className="h-3 w-3 mr-1" />
+                      Email
+                    </Button>
                     {canResend && (
                       <Button
                         variant="ghost"
