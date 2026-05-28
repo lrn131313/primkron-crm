@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2, LogOut, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { useCallback } from 'react';
 import { Outlet } from 'react-router-dom';
@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { useMfa } from '@/hooks/useMfa';
 import { MfaEnrollDialog } from './MfaEnrollDialog';
+
+const adminMfaQueryKey = (userId: string | undefined) => ['admin-mfa-enrollment', userId];
 
 /**
  * Gates the admin surface on a verified TOTP factor. saas_admin users must
@@ -22,13 +24,10 @@ import { MfaEnrollDialog } from './MfaEnrollDialog';
 export const RequireAdminMfa = () => {
   const { user, signOut } = useAuth();
   const { listFactors } = useMfa();
+  const queryClient = useQueryClient();
 
-  const {
-    data: mfaState,
-    isLoading,
-    refetch,
-  } = useQuery({
-    queryKey: ['admin-mfa-enrollment', user?.id],
+  const { data: mfaState, isLoading } = useQuery({
+    queryKey: adminMfaQueryKey(user?.id),
     enabled: !!user,
     staleTime: 30_000,
     queryFn: async () => {
@@ -48,6 +47,15 @@ export const RequireAdminMfa = () => {
     },
   });
 
+  // Optimistic enrollment confirmation: set the query data to enrolled=true
+  // synchronously so the parent re-renders into <Outlet /> on the same tick.
+  // This closes the post-verify window where the stale React Query cache
+  // would still return `enrolled:false` and remount PendingEnrollment +
+  // MfaEnrollDialog, whose cleanup deleted the just-verified factor.
+  const handleEnrolled = useCallback(() => {
+    queryClient.setQueryData(adminMfaQueryKey(user?.id), { enrolled: true, error: null });
+  }, [queryClient, user?.id]);
+
   if (isLoading || !mfaState) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
@@ -60,7 +68,7 @@ export const RequireAdminMfa = () => {
   }
 
   if (!mfaState.enrolled) {
-    return <PendingEnrollment onSignOut={signOut} onEnrolled={() => refetch()} />;
+    return <PendingEnrollment onSignOut={signOut} onEnrolled={handleEnrolled} />;
   }
 
   return <Outlet />;

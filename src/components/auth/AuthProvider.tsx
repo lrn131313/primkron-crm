@@ -203,12 +203,20 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
-      // TOKEN_REFRESHED fires on tab visibility change (Supabase auto-refresh).
-      // The Supabase client already has the new token internally for API calls.
-      // Do NOT update any React state here — new object refs for session/user
-      // cascade re-renders through the entire tree (AuthProvider → OnboardingProvider
-      // → OnboardingPage), which unmounts active forms and loses user input.
-      if (event === 'TOKEN_REFRESHED') {
+      // Pass-through events: the Supabase client has already applied the
+      // new session internally; we do NOT update any React state. New
+      // object refs for session/user cascade re-renders through the whole
+      // tree which:
+      //  - unmounts active forms (loses user input)
+      //  - briefly flips MFA enrollment query to stale `enrolled:false`,
+      //    which used to cause the admin enroll dialog to remount and
+      //    silently delete the just-verified factor on cleanup.
+      //
+      // TOKEN_REFRESHED: fires on tab visibility (Supabase auto-refresh).
+      // MFA_CHALLENGE_VERIFIED: fires immediately after a successful MFA
+      //   challenge; the session AAL upgrades to aal2 but the user is
+      //   unchanged.
+      if (event === 'TOKEN_REFRESHED' || event === 'MFA_CHALLENGE_VERIFIED') {
         return;
       }
 

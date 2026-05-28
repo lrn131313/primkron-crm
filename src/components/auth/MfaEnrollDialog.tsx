@@ -70,6 +70,16 @@ export function MfaEnrollDialog({
       // Pre-emptive cleanup: a previous abandoned enroll leaves an
       // unverified factor with the same friendly name → re-enroll would
       // fail with `mfa_factors_user_friendly_name_unique` (SQLSTATE 23505).
+      //
+      // CRITICAL: status must equal 'unverified'. A previous version
+      // omitted this filter and silently deleted a just-verified factor
+      // when the dialog remounted in the post-verify render cascade
+      // (Supabase fires MFA_CHALLENGE_VERIFIED → AuthProvider resets
+      // session refs → RequireAdminMfa re-renders → useQuery briefly
+      // still returns `enrolled:false` from stale cache → PendingEnrollment
+      // remounts → cleanup runs → verified factor wiped). Audit log shows
+      // `factor_unenrolled` with `factor_status: "verified"`. Never again.
+      //
       // We scan `all` AND `totp` because the SDK splits them inconsistently
       // (some versions filter `totp` to verified-only). We unenroll EVERY
       // matching stale factor, not just the first — a previous bug only
@@ -82,7 +92,11 @@ export function MfaEnrollDialog({
         const stale = candidates.filter((f) => {
           if (seen.has(f.id)) return false;
           seen.add(f.id);
-          return f.factor_type === 'totp' && f.friendly_name === friendlyName;
+          return (
+            f.factor_type === 'totp' &&
+            f.friendly_name === friendlyName &&
+            f.status === 'unverified'
+          );
         });
         if (stale.length === 0) return false;
         await Promise.all(stale.map((f) => unenroll(f.id)));
