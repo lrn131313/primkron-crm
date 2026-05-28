@@ -88,7 +88,7 @@ export default function AdminDealerDetail() {
 
   return (
     <div className="space-y-5">
-      <header className="sticky top-0 z-10 -mx-4 px-4 py-3 bg-background border-b">
+      <header className="sticky top-0 z-10 -mx-3 px-3 md:-mx-6 md:px-6 py-3 bg-background border-b">
         <Button asChild variant="ghost" size="sm" className="mb-2 -ml-2">
           <Link to="/administrare/dealeri">
             <ArrowLeft className="h-4 w-4 mr-1.5" aria-hidden="true" />
@@ -118,9 +118,9 @@ export default function AdminDealerDetail() {
         </div>
       </header>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-5">
-        <Tabs defaultValue="overview" className="space-y-4 min-w-0">
-          <div className="overflow-x-auto -mx-4 px-4 pb-1">
+      <div className="min-w-0">
+        <Tabs defaultValue="overview" className="space-y-5 min-w-0">
+          <div className="overflow-x-auto -mx-3 px-3 md:-mx-6 md:px-6 pb-1">
             <TabsList className="inline-flex w-max">
               {TABS.map((t) => {
                 const Icon = t.icon;
@@ -286,36 +286,6 @@ export default function AdminDealerDetail() {
             </Card>
           </TabsContent>
         </Tabs>
-
-        <aside className="space-y-3">
-          <Card>
-            <CardContent className="pt-5 space-y-2">
-              <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Statistici
-              </div>
-              <StatRow
-                icon={<Users className="h-4 w-4" aria-hidden="true" />}
-                label="Utilizatori"
-                value={counts.users}
-              />
-              <StatRow
-                icon={<FileText className="h-4 w-4" aria-hidden="true" />}
-                label="Mașini"
-                value={counts.cars}
-              />
-              <StatRow
-                icon={<ActivityIcon className="h-4 w-4" aria-hidden="true" />}
-                label="Clienți"
-                value={counts.customers}
-              />
-              <StatRow
-                icon={<ActivityIcon className="h-4 w-4" aria-hidden="true" />}
-                label="Vânzări"
-                value={counts.sales}
-              />
-            </CardContent>
-          </Card>
-        </aside>
       </div>
     </div>
   );
@@ -327,18 +297,6 @@ function InfoRow({ icon, label, value }: { icon?: React.ReactNode; label: string
       {icon && <span className="text-muted-foreground mt-0.5">{icon}</span>}
       <span className="text-muted-foreground w-28 shrink-0">{label}</span>
       <span className="flex-1">{value || EMPTY}</span>
-    </div>
-  );
-}
-
-function StatRow({ icon, label, value }: { icon: React.ReactNode; label: string; value: number }) {
-  return (
-    <div className="flex items-center justify-between text-sm">
-      <div className="flex items-center gap-2 text-muted-foreground">
-        {icon}
-        <span>{label}</span>
-      </div>
-      <span className="font-semibold">{value}</span>
     </div>
   );
 }
