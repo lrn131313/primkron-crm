@@ -23,6 +23,8 @@ import { Link, useParams } from 'react-router-dom';
 import { AdminStateBlock } from '@/components/admin/AdminStateBlock';
 import { IntegrationsTab } from '@/components/admin/dealer-detail/IntegrationsTab';
 import { ModulesTab } from '@/components/admin/dealer-detail/ModulesTab';
+import { OnboardingTab } from '@/components/admin/dealer-detail/OnboardingTab';
+import { ReferralTab } from '@/components/admin/dealer-detail/ReferralTab';
 import { StorageTab } from '@/components/admin/dealer-detail/StorageTab';
 import { TeamTab } from '@/components/admin/dealer-detail/TeamTab';
 import { Badge } from '@/components/ui/badge';
@@ -278,17 +280,11 @@ export default function AdminDealerDetail() {
           </TabsContent>
 
           <TabsContent value="referral">
-            <PlaceholderCard
-              title="Referral"
-              hint="Cine i-a invitat, pe cine au invitat ei (tabelele referrals / referral_codes există). Slice E7."
-            />
+            <ReferralTab referral={data.referral} />
           </TabsContent>
 
           <TabsContent value="onboarding">
-            <PlaceholderCard
-              title="Onboarding"
-              hint="Sursa signup-ului, timestamps pași finalizați, zile de la înregistrare. Slice E7."
-            />
+            <OnboardingTab onboarding={data.onboarding} />
           </TabsContent>
 
           <TabsContent value="documents">
@@ -393,36 +389,5 @@ function KpiBox({ label, value, icon }: { label: string; value: number; icon: Re
       </div>
       <div className="text-xl font-semibold mt-1">{value}</div>
     </div>
-  );
-}
-
-function PlaceholderCard({
-  title,
-  hint,
-  fallbackCount,
-  fallbackLabel,
-}: {
-  title: string;
-  hint: string;
-  fallbackCount?: number;
-  fallbackLabel?: string;
-}) {
-  return (
-    <Card>
-      <CardContent className="pt-5 space-y-2">
-        <div className="flex items-center gap-2">
-          <h3 className="text-sm font-semibold">{title}</h3>
-          <Badge variant="outline" className="text-[10px] uppercase">
-            în curând
-          </Badge>
-        </div>
-        {fallbackCount !== undefined && (
-          <p className="text-sm">
-            <strong>{fallbackCount}</strong> {fallbackLabel ?? ''}.
-          </p>
-        )}
-        <p className="text-xs text-muted-foreground">{hint}</p>
-      </CardContent>
-    </Card>
   );
 }
