@@ -1,4 +1,4 @@
-import { Copy, Loader2, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Copy, Loader2, ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -242,15 +242,33 @@ export function MfaEnrollDialog({
             </Button>
           )}
           {step === 'verify' && (
-            <Button
-              size="sm"
-              onClick={handleVerify}
-              disabled={code.length !== 6 || isLoading}
-              className="h-8 w-full"
-            >
-              {isLoading ? <Loader2 className="h-4 w-4 animate-spin mr-1.5" /> : null}
-              Verifică și activează
-            </Button>
+            <div className="flex w-full gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  // Going back keeps the same factor (don't re-enroll) so
+                  // the QR + secret stay matched to Authenticator entry.
+                  setStep('scan');
+                  setCode('');
+                  setError('');
+                }}
+                disabled={isLoading}
+                className="h-8 shrink-0"
+              >
+                <ArrowLeft className="h-4 w-4 mr-1.5" />
+                Înapoi la QR
+              </Button>
+              <Button
+                size="sm"
+                onClick={handleVerify}
+                disabled={code.length !== 6 || isLoading}
+                className="h-8 flex-1"
+              >
+                {isLoading ? <Loader2 className="h-4 w-4 animate-spin mr-1.5" /> : null}
+                Verifică și activează
+              </Button>
+            </div>
           )}
         </DialogFooter>
       </DialogContent>
