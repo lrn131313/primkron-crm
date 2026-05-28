@@ -3,12 +3,20 @@ import { ro } from 'date-fns/locale';
 import {
   Activity as ActivityIcon,
   ArrowLeft,
+  Boxes,
   Building2,
   CreditCard,
   FileText,
+  HardDrive,
+  IdCard,
+  LayoutDashboard,
+  LinkIcon,
+  type LucideIcon,
   Mail,
   MapPin,
   Phone,
+  Sparkles,
+  UserPlus,
   Users,
 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
@@ -28,6 +36,26 @@ const formatDate = (iso: string | null | undefined, fmt = 'dd MMM yyyy'): string
   if (Number.isNaN(d.getTime())) return EMPTY;
   return format(d, fmt, { locale: ro });
 };
+
+interface TabDef {
+  value: string;
+  label: string;
+  icon: LucideIcon;
+}
+
+const TABS: TabDef[] = [
+  { value: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { value: 'team', label: 'Echipă', icon: Users },
+  { value: 'modules', label: 'Module', icon: Boxes },
+  { value: 'storage', label: 'Storage', icon: HardDrive },
+  { value: 'ids', label: 'IDs', icon: IdCard },
+  { value: 'integrations', label: 'Integrări', icon: LinkIcon },
+  { value: 'billing', label: 'Plan & Billing', icon: CreditCard },
+  { value: 'referral', label: 'Referral', icon: UserPlus },
+  { value: 'onboarding', label: 'Onboarding', icon: Sparkles },
+  { value: 'documents', label: 'Documente', icon: FileText },
+  { value: 'activity', label: 'Activitate', icon: ActivityIcon },
+];
 
 export default function AdminDealerDetail() {
   const { id } = useParams<{ id: string }>();
@@ -52,7 +80,6 @@ export default function AdminDealerDetail() {
 
   return (
     <div className="space-y-5">
-      {/* Sticky header */}
       <header className="sticky top-0 z-10 -mx-4 px-4 py-3 bg-background border-b">
         <Button asChild variant="ghost" size="sm" className="mb-2 -ml-2">
           <Link to="/administrare/dealeri">
@@ -84,19 +111,96 @@ export default function AdminDealerDetail() {
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-5">
-        {/* Main tabs */}
-        <Tabs defaultValue="info" className="space-y-4">
-          <TabsList>
-            <TabsTrigger value="info">Info</TabsTrigger>
-            <TabsTrigger value="billing">Billing</TabsTrigger>
-            <TabsTrigger value="activity">Activitate</TabsTrigger>
-            <TabsTrigger value="users">Utilizatori</TabsTrigger>
-            <TabsTrigger value="documents">Documente</TabsTrigger>
-          </TabsList>
+        <Tabs defaultValue="overview" className="space-y-4 min-w-0">
+          <div className="overflow-x-auto -mx-4 px-4 pb-1">
+            <TabsList className="inline-flex w-max">
+              {TABS.map((t) => {
+                const Icon = t.icon;
+                return (
+                  <TabsTrigger key={t.value} value={t.value} className="flex items-center gap-1.5">
+                    <Icon className="h-3.5 w-3.5" aria-hidden={true} />
+                    {t.label}
+                  </TabsTrigger>
+                );
+              })}
+            </TabsList>
+          </div>
 
-          <TabsContent value="info">
+          {/* Overview — top-level dashboard for this dealer */}
+          <TabsContent value="overview">
+            <Card>
+              <CardContent className="pt-5 space-y-4">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <KpiBox
+                    label="Utilizatori"
+                    value={counts.users}
+                    icon={<Users className="h-4 w-4" aria-hidden="true" />}
+                  />
+                  <KpiBox
+                    label="Mașini"
+                    value={counts.cars}
+                    icon={<FileText className="h-4 w-4" aria-hidden="true" />}
+                  />
+                  <KpiBox
+                    label="Clienți"
+                    value={counts.customers}
+                    icon={<Users className="h-4 w-4" aria-hidden="true" />}
+                  />
+                  <KpiBox
+                    label="Vânzări"
+                    value={counts.sales}
+                    icon={<CreditCard className="h-4 w-4" aria-hidden="true" />}
+                  />
+                </div>
+                <div className="border-t pt-4 space-y-2 text-sm">
+                  <InfoRow
+                    icon={<Mail className="h-4 w-4" aria-hidden="true" />}
+                    label="Email"
+                    value={d.email || EMPTY}
+                  />
+                  <InfoRow
+                    icon={<Phone className="h-4 w-4" aria-hidden="true" />}
+                    label="Telefon"
+                    value={d.phone ?? EMPTY}
+                  />
+                  <InfoRow
+                    icon={<MapPin className="h-4 w-4" aria-hidden="true" />}
+                    label="Adresă"
+                    value={addressDisplay}
+                  />
+                  <InfoRow label="Înregistrat la" value={formatDate(d.created_at)} />
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="team">
+            <PlaceholderCard
+              title="Echipă"
+              hint="Listă completă utilizatori (cu rol, ultimul login, status invitație) — Slice E3."
+              fallbackCount={counts.users}
+              fallbackLabel="utilizatori activi"
+            />
+          </TabsContent>
+
+          <TabsContent value="modules">
+            <PlaceholderCard
+              title="Statistici module"
+              hint="Per modul activat: număr înregistrări + ultima activitate — Slice E4."
+            />
+          </TabsContent>
+
+          <TabsContent value="storage">
+            <PlaceholderCard
+              title="Storage & Usage"
+              hint="Spațiu folosit, număr documente/imagini per bucket — Slice E5."
+            />
+          </TabsContent>
+
+          <TabsContent value="ids">
             <Card>
               <CardContent className="space-y-3 pt-5">
+                <InfoRow label="CUI" value={d.cui || EMPTY} />
                 <InfoRow
                   icon={<Mail className="h-4 w-4" aria-hidden="true" />}
                   label="Email"
@@ -139,6 +243,13 @@ export default function AdminDealerDetail() {
             </Card>
           </TabsContent>
 
+          <TabsContent value="integrations">
+            <PlaceholderCard
+              title="Integrări"
+              hint="ANAF, SMTP, Stripe — status conexiune + ultima sincronizare. Slice E6."
+            />
+          </TabsContent>
+
           <TabsContent value="billing">
             <Card>
               <CardContent className="pt-5">
@@ -176,6 +287,34 @@ export default function AdminDealerDetail() {
             </Card>
           </TabsContent>
 
+          <TabsContent value="referral">
+            <PlaceholderCard
+              title="Referral"
+              hint="Cine i-a invitat, pe cine au invitat ei (tabelele referrals / referral_codes există). Slice E7."
+            />
+          </TabsContent>
+
+          <TabsContent value="onboarding">
+            <PlaceholderCard
+              title="Onboarding"
+              hint="Sursa signup-ului, timestamps pași finalizați, zile de la înregistrare. Slice E7."
+            />
+          </TabsContent>
+
+          <TabsContent value="documents">
+            <Card>
+              <CardContent className="pt-5">
+                <p className="text-sm text-muted-foreground">
+                  Template-uri document — vezi{' '}
+                  <Link to="/administrare/documente" className="underline">
+                    /administrare/documente
+                  </Link>
+                  .
+                </p>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
           <TabsContent value="activity">
             <Card>
               <CardContent className="pt-5">
@@ -197,33 +336,8 @@ export default function AdminDealerDetail() {
               </CardContent>
             </Card>
           </TabsContent>
-
-          <TabsContent value="users">
-            <Card>
-              <CardContent className="pt-5">
-                <p className="text-sm text-muted-foreground">
-                  {counts.users} utilizatori activi. Listă detaliată vine în următoarea iterație.
-                </p>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="documents">
-            <Card>
-              <CardContent className="pt-5">
-                <p className="text-sm text-muted-foreground">
-                  Template-uri document — vezi{' '}
-                  <Link to="/administrare/documente" className="underline">
-                    /administrare/documente
-                  </Link>
-                  .
-                </p>
-              </CardContent>
-            </Card>
-          </TabsContent>
         </Tabs>
 
-        {/* Sidebar stats */}
         <aside className="space-y-3">
           <Card>
             <CardContent className="pt-5 space-y-2">
@@ -277,5 +391,48 @@ function StatRow({ icon, label, value }: { icon: React.ReactNode; label: string;
       </div>
       <span className="font-semibold">{value}</span>
     </div>
+  );
+}
+
+function KpiBox({ label, value, icon }: { label: string; value: number; icon: React.ReactNode }) {
+  return (
+    <div className="rounded-md border bg-muted/30 px-3 py-2.5">
+      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        {icon}
+        <span>{label}</span>
+      </div>
+      <div className="text-xl font-semibold mt-1">{value}</div>
+    </div>
+  );
+}
+
+function PlaceholderCard({
+  title,
+  hint,
+  fallbackCount,
+  fallbackLabel,
+}: {
+  title: string;
+  hint: string;
+  fallbackCount?: number;
+  fallbackLabel?: string;
+}) {
+  return (
+    <Card>
+      <CardContent className="pt-5 space-y-2">
+        <div className="flex items-center gap-2">
+          <h3 className="text-sm font-semibold">{title}</h3>
+          <Badge variant="outline" className="text-[10px] uppercase">
+            în curând
+          </Badge>
+        </div>
+        {fallbackCount !== undefined && (
+          <p className="text-sm">
+            <strong>{fallbackCount}</strong> {fallbackLabel ?? ''}.
+          </p>
+        )}
+        <p className="text-xs text-muted-foreground">{hint}</p>
+      </CardContent>
+    </Card>
   );
 }
