@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { AdminStateBlock } from '@/components/admin/AdminStateBlock';
+import { ModulesTab } from '@/components/admin/dealer-detail/ModulesTab';
 import { TeamTab } from '@/components/admin/dealer-detail/TeamTab';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -180,10 +181,7 @@ export default function AdminDealerDetail() {
           </TabsContent>
 
           <TabsContent value="modules">
-            <PlaceholderCard
-              title="Statistici module"
-              hint="Per modul activat: număr înregistrări + ultima activitate — Slice E4."
-            />
+            <ModulesTab modules={data.module_stats} counts={counts} />
           </TabsContent>
 
           <TabsContent value="storage">
