@@ -169,6 +169,7 @@ export type Database = {
           id: string
           invited_by: string
           notes: string | null
+          plan_code: string | null
           status: string
           user_id: string | null
         }
@@ -181,6 +182,7 @@ export type Database = {
           id?: string
           invited_by: string
           notes?: string | null
+          plan_code?: string | null
           status?: string
           user_id?: string | null
         }
@@ -193,6 +195,7 @@ export type Database = {
           id?: string
           invited_by?: string
           notes?: string | null
+          plan_code?: string | null
           status?: string
           user_id?: string | null
         }
