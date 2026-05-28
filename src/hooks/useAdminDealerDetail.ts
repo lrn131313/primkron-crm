@@ -32,6 +32,12 @@ export interface AdminDealerDetail {
     plan_code: string | null;
     current_period_end: string | null;
     trial_ends_at: string | null;
+    stripe_customer_id?: string | null;
+    stripe_subscription_id?: string | null;
+    cancelled_at?: string | null;
+    cancel_reason?: string | null;
+    activated_at?: string | null;
+    current_period_start?: string | null;
   } | null;
   counts: {
     users: number;
@@ -46,6 +52,84 @@ export interface AdminDealerDetail {
     created_at: string;
     user_name: string | null;
   }>;
+  // ▼ Slice E2 envelope ─────────────────────────────────────────────
+  team_members: Array<{
+    id: string;
+    full_name: string | null;
+    email: string | null;
+    phone: string | null;
+    avatar_url: string | null;
+    position: string | null;
+    is_active: boolean;
+    last_login: string | null;
+    created_at: string;
+    role: string | null;
+  }>;
+  module_stats: {
+    leads: number;
+    test_drives: number;
+    contracts: number;
+    invoices: number;
+    tasks: number;
+    service_orders: number;
+    notifications: number;
+    features_enabled: number;
+  };
+  storage_usage: {
+    car_images: number;
+    car_documents: number;
+    customer_documents: number;
+    sale_documents: number;
+    service_documents: number;
+    contract_attachments: number;
+    task_attachments: number;
+    bytes_used: number;
+  };
+  integrations: {
+    anaf: {
+      connected: boolean;
+      last_sync: string | null;
+      last_sync_count: number | null;
+      test_mode: boolean | null;
+      token_expires_at: string | null;
+    } | null;
+    stripe: {
+      connected: boolean;
+      customer_id: string | null;
+      subscription_id: string | null;
+    } | null;
+    email: {
+      status: string | null;
+      reason: string | null;
+      changed_at: string | null;
+    };
+  };
+  referral: {
+    code: string | null;
+    max_uses: number | null;
+    referred_by: {
+      dealership_id: string;
+      company_name: string | null;
+      code: string;
+      activated_at: string | null;
+    } | null;
+    referred_count: number;
+    pending_count: number;
+  };
+  onboarding: {
+    is_complete: boolean;
+    completed_steps: number;
+    total_steps: number;
+    step_company_info: boolean;
+    step_fiscal_data: boolean;
+    step_branding: boolean;
+    step_first_car: boolean;
+    step_first_customer: boolean;
+    step_invite_agent: boolean;
+    step_payment_method: boolean;
+    completed_at: string | null;
+    created_at: string;
+  } | null;
 }
 
 export function useAdminDealerDetail(dealerId: string | undefined) {
