@@ -86,8 +86,12 @@ export const AdminSidebar = ({ onOpenPalette }: { onOpenPalette: () => void }) =
       </SidebarMenuItem>
     ));
 
+  // The shared Sidebar primitive hardcodes `top-12 md:top-14` + a matching
+  // short height to slot beneath the dealer CRM's top <Header/>. Admin has no
+  // top header, so we override those to pin the panel to the viewport top at
+  // full height (tailwind-merge keeps these last-wins classes).
   return (
-    <Sidebar collapsible="icon" className="border-r">
+    <Sidebar collapsible="icon" className="border-r top-0 h-svh md:top-0 md:h-svh">
       <SidebarHeader className="border-b p-0 gap-0">
         {collapsed ? (
           <div className="group relative flex h-12 md:h-14 w-full items-center justify-center">
