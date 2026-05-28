@@ -24,6 +24,7 @@
 - **Modify** `src/pages/admin/AdminDealerDetail.tsx` — delete duplicate Statistici sidebar, full-width tabs, gutter fix, spacing.
 - **Modify** (L3 sweep) `src/components/admin/AdminPageHeader.tsx`, `AdminActivityFeed.tsx`, `AdminAlertsColumn.tsx`, `AdminKPIStrip.tsx`, `src/pages/admin/AdminDashboard.tsx`, `AdminReports.tsx`, `AdminSettings.tsx`.
 - **Create** `src/hooks/useSubscriptionPlans.ts` (L5) — plan code/name/features[].
+- **Modify** (L5) `src/hooks/useAdminData.ts` — add `current_plan_code` to `useAdminDealerships` (select embed + the `DealershipBasic` interface).
 - **Modify** (L5) `src/pages/admin/AdminFeatures.tsx` — plan column + effective-state cells + legend.
 - **Create** (L5) `supabase/migrations/20260528160000_drop_stale_automations_from_enterprise_plan.sql`.
 - **Modify** (L4, parallel) 6 page files: `AdminDashboard.tsx`, `AdminDealers.tsx`, `AdminAuditLog.tsx`, `AdminReports.tsx`, `AdminDocumentUploads.tsx`, `AdminSettings.tsx`.
@@ -327,7 +328,7 @@ The `<Tabs defaultValue="overview" className="space-y-4 min-w-0">` → `classNam
 
 - [ ] **Step 5: typecheck + biome**
 
-Run: `npm run typecheck` (expect clean — deleting `StatRow` must remove all its usages; the `Users`/`FileText`/`ActivityIcon` imports used only by the aside may now be unused → remove unused imports flagged by tsc/biome).
+Run: `npm run typecheck`. NOTE (reviewer-verified): deleting the `<aside>` + `StatRow` does NOT free up `Users` / `FileText` / `ActivityIcon` — all three remain used by the `TABS` array and `KpiBox`. Do NOT pre-emptively remove those imports (would break the build). Only remove an import if tsc/biome actually flags it unused.
 Run: `npx @biomejs/biome check --write src/pages/admin/AdminDealerDetail.tsx`
 
 - [ ] **Step 6: vitest**
@@ -376,13 +377,13 @@ git -c user.email=stanoiloren20@gmail.com push origin main
 - [ ] **Step 6: AdminReports KPI cards → Card + typography + grid**
 
 `src/pages/admin/AdminReports.tsx`:
-- KPI grid `lg:grid-cols-7` → `lg:grid-cols-5`.
+- KPI grid (7 KPIs): the audit flagged `lg:grid-cols-7` as "too aggressive" on smaller screens, but a flat `lg:grid-cols-5` leaves a ragged 5+2 row. Use a responsive ladder that stays a clean single row only where there's room (admin is now full-width): `grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-7`. (Wrapping rows are left-aligned and acceptable; this avoids cramming 7 across on a laptop.)
 - Replace each KPI `<div className="rounded-md border bg-muted/30 px-3 py-2 text-center">…</div>` with `<Card><CardContent className="p-4 text-center">…</CardContent></Card>`. KPI value class `text-lg font-bold` → `text-base font-bold leading-tight tabular-nums`; label `text-xs text-muted-foreground` → add `leading-tight`.
 - Table body cells: change the dealer-row `<td>` text from `text-sm` → `text-xs` (lines rendering `company_name`, counts, revenue).
 
 - [ ] **Step 7: AdminSettings spacing**
 
-`src/pages/admin/AdminSettings.tsx`: the General + Limits `<CardContent className="space-y-4">` → `space-y-5`; the grid `gap-6` → `gap-4`.
+`src/pages/admin/AdminSettings.tsx`: the General + Limits `<CardContent className="space-y-4">` → `space-y-5`; the grid `gap-6` → `gap-4`. NOTE: there are TWO identical `<CardContent className="space-y-4">` strings (General + Limits) — use `replace_all: true` on that exact string (the page-root `space-y-5` at the top is a different string and unaffected).
 
 - [ ] **Step 8: typecheck + biome (all touched files)**
 
@@ -414,9 +415,13 @@ git -c user.email=stanoiloren20@gmail.com push origin main
 - Modify: `src/pages/admin/AdminFeatures.tsx`
 - Create: `supabase/migrations/20260528160000_drop_stale_automations_from_enterprise_plan.sql`
 
-- [ ] **Step 1: Confirm the dealer→plan source**
+- [ ] **Step 1: Add `current_plan_code` to `useAdminDealerships`**
 
-Run: `grep -n "plan" src/hooks/useAdminData.ts | head` and inspect `useAdminDealerships` (around line 367). If each dealer row already carries `plan_code` (or `subscription_plan`), use it. If NOT, the cleanest path: in `useAdminDealerships`'s select, add the latest subscription's plan code. Document which you found before Step 2. (AdminDealers shows plan badges, so the data path exists — confirm the exact field name.)
+Reviewer-confirmed: `useAdminDealerships` (`useAdminData.ts:367`) returns `DealershipBasic = {id, company_name, email}` — NO plan code. Add it using the embed pattern already proven in the same file (`useAdminData.ts:280-325`: `subscriptions(plan_id, status, subscription_plans(code))`). Steps:
+- Extend the `DealershipBasic` interface with `current_plan_code: string | null`.
+- In the select, embed `subscriptions(status, subscription_plans(code))`.
+- Map each row: pick the active subscription (`status in ('trial','active','grace','suspended')`, latest) → `.subscription_plans.code`, else `null`. Set `current_plan_code`.
+- This keeps the existing consumers working (additive field).
 
 - [ ] **Step 2: Create `useSubscriptionPlans` hook**
 
@@ -441,10 +446,10 @@ export function useSubscriptionPlans() {
       if (error) throw error;
       return (data ?? []).map((p) => ({
         id: p.id,
-        code: p.code,
+        code: p.code as string, // code is the subscription_plan_type enum; widen for the map key
         name: p.name,
-        // features is jsonb (array of feature codes) or null
-        features: Array.isArray(p.features) ? (p.features as string[]) : [],
+        // features is jsonb (Json | null); narrow via Array.isArray then cast
+        features: Array.isArray(p.features) ? (p.features as unknown as string[]) : [],
       }));
     },
     staleTime: 60_000,
@@ -455,9 +460,18 @@ export function useSubscriptionPlans() {
 - [ ] **Step 3: Add plan + effective-state logic to AdminFeatures**
 
 In `AdminFeatures.tsx`:
-- Import `useSubscriptionPlans`. Build `planFeatureSet: Map<planCode, Set<featureCode>>` and `planLabel: Map<planCode,name>` from it.
-- Each dealer row needs its `plan_code` (from Step 1). Build `dealerPlan: Map<dealerId, planCode>`.
-- Define the effective-state resolver (place near `enabledMap`):
+- Import `useSubscriptionPlans` + `PLAN_LABEL` from `@/lib/planLabels`. Build `planFeatureSet: Map<string, Set<string>>` (plan code → its feature codes) from the hook:
+
+```tsx
+const { data: plans = [] } = useSubscriptionPlans();
+const planFeatureSet = useMemo(() => {
+  const m = new Map<string, Set<string>>();
+  for (const p of plans) m.set(p.code, new Set(p.features));
+  return m;
+}, [plans]);
+```
+
+- Each dealer row now carries `current_plan_code` (from Step 1). Define the effective-state resolver (place near `enabledMap`):
 
 ```tsx
 type CellState = 'plan' | 'override_on' | 'override_off' | 'unavailable';
@@ -475,7 +489,7 @@ const cellState = (dealerId: string, planCode: string | null, code: string): Cel
 
 - [ ] **Step 4: Render plan column + cell visuals + legend**
 
-- Add a **Plan badge** in the sticky left dealer column (next to company name): `<Badge variant="outline" className="text-[10px]">{planLabel.get(dealerPlan.get(d.id) ?? '') ?? '—'}</Badge>`.
+- Add a **Plan badge** in the sticky left dealer column (next to company name). Reuse the canonical `PLAN_LABEL` from `@/lib/planLabels` (keyed by plan code → Silver/Gold/Platinum), consistent with AdminDealerDetail: `<Badge variant="outline" className="text-[10px]">{d.current_plan_code ? (PLAN_LABEL[d.current_plan_code] ?? d.current_plan_code) : '—'}</Badge>`.
 - Replace the current cell (a checkbox/switch) with a state-aware visual. Keep the existing toggle interaction (writes override via `toggleFeature`), but style by `cellState`:
   - `plan` → green check + tiny "plan" caption
   - `override_on` → blue/emerald check + "manual" caption
@@ -536,7 +550,7 @@ Per-page change set (each agent applies ONLY its file):
 
 - [ ] **Step 1: Author + run the L4 workflow**
 
-Author a Workflow script: `pipeline(PAGES, transform)` is NOT needed — use `parallel()` with one agent per page, each `isolation: 'worktree'`, each instructed to (a) read its file + DESIGN-SYSTEM.md, (b) apply ONLY the polish change set above, (c) run `npm run typecheck` in its worktree, (d) return a summary of edits. Schema: `{ page, file, edits: string[], typecheckClean: boolean }`.
+Author a Workflow script: use `parallel()` with one agent per page, each `agent(..., { isolation: 'worktree', schema })`, instructed to (a) read its file + DESIGN-SYSTEM.md, (b) apply ONLY the polish change set above, (c) run `npm run typecheck` in its worktree, (d) return a summary of edits. Schema: `{ page, file, edits: string[], typecheckClean: boolean }`. (The Workflow harness IS available in this environment — it ran the 9-agent `admin-redesign-audit`. FALLBACK if unavailable: do the 6 pages sequentially inline, one commit each — they're independent visual-only edits, so order doesn't matter.)
 
 - [ ] **Step 2: Review each worktree diff, merge clean ones**
 
