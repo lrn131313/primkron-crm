@@ -22,6 +22,7 @@ import {
 import { Link, useParams } from 'react-router-dom';
 import { AdminStateBlock } from '@/components/admin/AdminStateBlock';
 import { ModulesTab } from '@/components/admin/dealer-detail/ModulesTab';
+import { StorageTab } from '@/components/admin/dealer-detail/StorageTab';
 import { TeamTab } from '@/components/admin/dealer-detail/TeamTab';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -185,10 +186,7 @@ export default function AdminDealerDetail() {
           </TabsContent>
 
           <TabsContent value="storage">
-            <PlaceholderCard
-              title="Storage & Usage"
-              hint="Spațiu folosit, număr documente/imagini per bucket — Slice E5."
-            />
+            <StorageTab usage={data.storage_usage} />
           </TabsContent>
 
           <TabsContent value="ids">
