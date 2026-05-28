@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { AdminStateBlock } from '@/components/admin/AdminStateBlock';
+import { IntegrationsTab } from '@/components/admin/dealer-detail/IntegrationsTab';
 import { ModulesTab } from '@/components/admin/dealer-detail/ModulesTab';
 import { StorageTab } from '@/components/admin/dealer-detail/StorageTab';
 import { TeamTab } from '@/components/admin/dealer-detail/TeamTab';
@@ -236,10 +237,7 @@ export default function AdminDealerDetail() {
           </TabsContent>
 
           <TabsContent value="integrations">
-            <PlaceholderCard
-              title="Integrări"
-              hint="ANAF, SMTP, Stripe — status conexiune + ultima sincronizare. Slice E6."
-            />
+            <IntegrationsTab integrations={data.integrations} />
           </TabsContent>
 
           <TabsContent value="billing">
