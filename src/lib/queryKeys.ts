@@ -157,6 +157,7 @@ export const queryKeys = {
   adminAuditLog: ['admin', 'audit-log'] as const,
   adminReports: ['admin', 'reports'] as const,
   adminSystemSettings: ['admin', 'system-settings'] as const,
+  adminSaasTeam: ['admin', 'saas-team'] as const,
   featureDefinitions: ['feature-definitions'] as const,
   dealershipFeature: (dealershipId?: string, featureCode?: string) =>
     ['dealership-feature', dealershipId, featureCode] as const,

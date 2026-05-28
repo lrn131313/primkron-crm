@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { AdminStateBlock } from '@/components/admin/AdminStateBlock';
+import { SaasTeamSection } from '@/components/admin/SaasTeamSection';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -290,6 +291,11 @@ export default function AdminSettings() {
             </CardHeader>
             <CardContent className="space-y-4">{LIMITS_SETTINGS.map(renderSetting)}</CardContent>
           </Card>
+
+          {/* Echipa SaaS — spans both columns on md+ so the member list has room. */}
+          <div className="md:col-span-2">
+            <SaasTeamSection />
+          </div>
         </div>
       )}
     </div>

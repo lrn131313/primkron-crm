@@ -7034,6 +7034,7 @@ export type Database = {
         Args: { p_dealership_id: string; p_test_drive_id: string }
         Returns: undefined
       }
+      _is_founder: { Args: { uid: string }; Returns: boolean }
       _sales_allow_status_bypass: { Args: never; Returns: undefined }
       _update_chip_frozen_text: {
         Args: { p_body: Json; p_field_changes: Json }
@@ -7615,6 +7616,7 @@ export type Database = {
         Args: { p_user_id: string }
         Returns: Database["public"]["Enums"]["app_role"]
       }
+      grant_saas_admin: { Args: { p_email: string }; Returns: string }
       has_role: {
         Args: {
           p_role: Database["public"]["Enums"]["app_role"]
@@ -7632,6 +7634,16 @@ export type Database = {
       is_dealership_owner: { Args: { _user_id?: string }; Returns: boolean }
       is_owner_or_admin: { Args: never; Returns: boolean }
       is_saas_admin: { Args: { _user_id: string }; Returns: boolean }
+      list_saas_admins: {
+        Args: never
+        Returns: {
+          created_at: string
+          email: string
+          full_name: string
+          is_founder: boolean
+          user_id: string
+        }[]
+      }
       log_activity: {
         Args: {
           p_action_type: string
@@ -7818,6 +7830,7 @@ export type Database = {
         Args: { target_session_id: string }
         Returns: undefined
       }
+      revoke_saas_admin: { Args: { p_user_id: string }; Returns: undefined }
       save_gamification_objectives: {
         Args: {
           p_dealership_id: string

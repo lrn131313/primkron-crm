@@ -1041,3 +1041,58 @@ export const useAdminReportData = () =>
 // Moved to src/hooks/useAdminDealerDetail.ts (Slice 6 admin UX polish, 2026-05-27).
 // The new hook calls the single admin_dealer_detail RPC envelope instead of
 // composing 6 separate selects on the client.
+
+// ─── SaaS Team (Slice C, 2026-05-28) ─────────────────────────────────────────
+// Founder-gated grant/revoke of the saas_admin role. The DB trigger
+// `_gate_saas_admin_role` enforces the founder check at the row level; these
+// hooks are the UI surface. `list_saas_admins` returns ANY saas_admin (so the
+// section is browsable by any admin) — only the founder sees the grant/revoke
+// affordances and the RPCs actually mutate from their session.
+
+export interface SaasAdmin {
+  user_id: string;
+  email: string;
+  full_name: string;
+  is_founder: boolean;
+  created_at: string;
+}
+
+export const useSaasAdmins = () =>
+  useQuery({
+    queryKey: queryKeys.adminSaasTeam,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('list_saas_admins');
+      if (error) throw error;
+      return (data ?? []) as SaasAdmin[];
+    },
+    staleTime: 30_000,
+  });
+
+export const useGrantSaasAdmin = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (email: string) => {
+      const { data, error } = await supabase.rpc('grant_saas_admin', { p_email: email });
+      if (error) throw error;
+      return data as string;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.adminSaasTeam });
+      queryClient.invalidateQueries({ queryKey: queryKeys.adminAuditLog });
+    },
+  });
+};
+
+export const useRevokeSaasAdmin = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (userId: string) => {
+      const { error } = await supabase.rpc('revoke_saas_admin', { p_user_id: userId });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.adminSaasTeam });
+      queryClient.invalidateQueries({ queryKey: queryKeys.adminAuditLog });
+    },
+  });
+};
