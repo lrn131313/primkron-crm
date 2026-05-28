@@ -745,7 +745,7 @@ describe('URL tab state (2.2)', () => {
 // =============================================================================
 describe('Cascade delete — dealership FK constraints (4.2)', () => {
   // 4 tables had RESTRICT (default) instead of CASCADE on dealership_id FK
-  const TABLES_NEEDING_CASCADE = ['invoices', 'branches', 'communication_logs', 'automation_rules'];
+  const TABLES_NEEDING_CASCADE = ['invoices', 'branches', 'communication_logs'];
 
   // 10 tables already had CASCADE
   const TABLES_ALREADY_OK = [
@@ -760,8 +760,8 @@ describe('Cascade delete — dealership FK constraints (4.2)', () => {
     'task_attachments',
   ];
 
-  it('identifies exactly 4 tables needing CASCADE fix', () => {
-    expect(TABLES_NEEDING_CASCADE).toHaveLength(4);
+  it('identifies exactly 3 tables needing CASCADE fix', () => {
+    expect(TABLES_NEEDING_CASCADE).toHaveLength(3);
   });
 
   it('9 tables already had CASCADE (no changes needed)', () => {

@@ -117,7 +117,6 @@ describe('parseFeatureGateError', () => {
       'module.sales',
       'module.service',
       'module.invoices',
-      'module.automations',
       'module.integrations',
     ] as const;
     for (const key of keys) {

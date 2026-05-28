@@ -40,7 +40,6 @@ const TeamSection = lazy(() => import('@/pages/settings/sections/TeamSection'));
 const DocumentsSection = lazy(() => import('@/pages/settings/sections/DocumentsSection'));
 const DocumentTemplateEditPage = lazy(() => import('@/pages/settings/DocumentTemplateEditPage'));
 const IntegrationsSection = lazy(() => import('@/pages/settings/sections/IntegrationsSection'));
-const AutomationsSection = lazy(() => import('@/pages/settings/sections/AutomationsSection'));
 const PlanSection = lazy(() => import('@/pages/settings/sections/PlanSection'));
 const ReferralSection = lazy(() => import('@/pages/settings/sections/ReferralSection'));
 const PricingPage = lazy(() => import('@/pages/pricing/PricingPage'));
@@ -382,7 +381,7 @@ export const DealerRoutes = () => (
             <Route path="documente" element={<DocumentsSection />} />
             <Route path="documente/sablon/:type" element={<DocumentTemplateEditPage />} />
             <Route path="integrari" element={<IntegrationsSection />} />
-            <Route path="automatizari" element={<AutomationsSection />} />
+            <Route path="automatizari" element={<Navigate to="/setari/integrari" replace />} />
             <Route path="plan" element={<PlanSection />} />
             <Route path="recomanda" element={<ReferralSection />} />
 
@@ -394,10 +393,7 @@ export const DealerRoutes = () => (
             <Route path="efactura" element={<Navigate to="/setari/integrari" replace />} />
             <Route path="facturare" element={<Navigate to="/setari/plan" replace />} />
             <Route path="securitate-org" element={<Navigate to="/setari/firma" replace />} />
-            <Route
-              path="linkuri-partajate"
-              element={<Navigate to="/setari/automatizari" replace />}
-            />
+            <Route path="linkuri-partajate" element={<Navigate to="/setari/integrari" replace />} />
           </Route>
 
           {/* Pricing — separate full page */}

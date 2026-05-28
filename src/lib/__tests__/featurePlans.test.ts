@@ -10,8 +10,8 @@ describe('PLAN_FEATURES', () => {
     expect(PLAN_FEATURES.premium).toHaveLength(6);
   });
 
-  it('enterprise plan has all 9 features', () => {
-    expect(PLAN_FEATURES.enterprise).toHaveLength(9);
+  it('enterprise plan has all 8 features', () => {
+    expect(PLAN_FEATURES.enterprise).toHaveLength(8);
   });
 
   it('enterprise is a superset of premium', () => {
@@ -21,11 +21,7 @@ describe('PLAN_FEATURES', () => {
   });
 
   it('enterprise contains all Platinum-only features', () => {
-    const platinumOnly: FeatureKey[] = [
-      'module.invoices',
-      'module.automations',
-      'module.integrations',
-    ];
+    const platinumOnly: FeatureKey[] = ['module.invoices', 'module.integrations'];
     for (const f of platinumOnly) {
       expect(PLAN_FEATURES.enterprise).toContain(f);
       expect(PLAN_FEATURES.premium).not.toContain(f);
@@ -44,7 +40,6 @@ describe('FEATURE_LABELS', () => {
 
   it('marks Platinum-only features as minPlan=Platinum', () => {
     expect(FEATURE_LABELS['module.invoices'].minPlan).toBe('Platinum');
-    expect(FEATURE_LABELS['module.automations'].minPlan).toBe('Platinum');
     expect(FEATURE_LABELS['module.integrations'].minPlan).toBe('Platinum');
   });
 
@@ -76,7 +71,7 @@ describe('planGrantsFeature', () => {
 
   it('returns false for premium + Platinum feature', () => {
     expect(planGrantsFeature('premium', 'module.invoices')).toBe(false);
-    expect(planGrantsFeature('premium', 'module.automations')).toBe(false);
+    expect(planGrantsFeature('premium', 'module.integrations')).toBe(false);
   });
 
   it('returns true for enterprise + any feature', () => {

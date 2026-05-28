@@ -85,7 +85,6 @@ export const ROUTES = {
   setariEchipa: '/setari/echipa',
   setariDocumente: '/setari/documente',
   setariIntegrari: '/setari/integrari',
-  setariAutomatizari: '/setari/automatizari',
   setariPlan: '/setari/plan',
   setariRecomanda: '/setari/recomanda',
 

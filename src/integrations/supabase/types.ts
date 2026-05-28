@@ -12,31 +12,6 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "14.1"
   }
-  graphql_public: {
-    Tables: {
-      [_ in never]: never
-    }
-    Views: {
-      [_ in never]: never
-    }
-    Functions: {
-      graphql: {
-        Args: {
-          extensions?: Json
-          operationName?: string
-          query?: string
-          variables?: Json
-        }
-        Returns: Json
-      }
-    }
-    Enums: {
-      [_ in never]: never
-    }
-    CompositeTypes: {
-      [_ in never]: never
-    }
-  }
   public: {
     Tables: {
       activity_log: {
@@ -245,6 +220,33 @@ export type Database = {
           },
         ]
       }
+      admin_search_log: {
+        Row: {
+          categories: Json | null
+          created_at: string
+          id: string
+          query: string
+          result_count: number
+          user_id: string
+        }
+        Insert: {
+          categories?: Json | null
+          created_at?: string
+          id?: string
+          query: string
+          result_count: number
+          user_id: string
+        }
+        Update: {
+          categories?: Json | null
+          created_at?: string
+          id?: string
+          query?: string
+          result_count?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       agent_achievements: {
         Row: {
           achievement_code: string
@@ -439,102 +441,6 @@ export type Database = {
           },
           {
             foreignKeyName: "agent_targets_dealership_id_fkey"
-            columns: ["dealership_id"]
-            isOneToOne: false
-            referencedRelation: "saas_pending_approvals"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      automation_rules: {
-        Row: {
-          assign_to_agent: boolean
-          conditions: Json | null
-          created_at: string
-          created_by: string | null
-          dealership_id: string
-          due_in_days: number
-          id: string
-          is_active: boolean
-          last_run_at: string | null
-          last_run_error: string | null
-          last_run_tasks_created: number | null
-          name: string
-          priority: string
-          task_description_template: string | null
-          task_title_template: string
-          trigger_type: string
-          updated_at: string
-        }
-        Insert: {
-          assign_to_agent?: boolean
-          conditions?: Json | null
-          created_at?: string
-          created_by?: string | null
-          dealership_id: string
-          due_in_days?: number
-          id?: string
-          is_active?: boolean
-          last_run_at?: string | null
-          last_run_error?: string | null
-          last_run_tasks_created?: number | null
-          name: string
-          priority?: string
-          task_description_template?: string | null
-          task_title_template: string
-          trigger_type: string
-          updated_at?: string
-        }
-        Update: {
-          assign_to_agent?: boolean
-          conditions?: Json | null
-          created_at?: string
-          created_by?: string | null
-          dealership_id?: string
-          due_in_days?: number
-          id?: string
-          is_active?: boolean
-          last_run_at?: string | null
-          last_run_error?: string | null
-          last_run_tasks_created?: number | null
-          name?: string
-          priority?: string
-          task_description_template?: string | null
-          task_title_template?: string
-          trigger_type?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "automation_rules_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "automation_rules_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "user_task_workload"
-            referencedColumns: ["user_id"]
-          },
-          {
-            foreignKeyName: "automation_rules_dealership_id_fkey"
-            columns: ["dealership_id"]
-            isOneToOne: false
-            referencedRelation: "dealerships"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "automation_rules_dealership_id_fkey"
-            columns: ["dealership_id"]
-            isOneToOne: false
-            referencedRelation: "saas_dealers_overview"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "automation_rules_dealership_id_fkey"
             columns: ["dealership_id"]
             isOneToOne: false
             referencedRelation: "saas_pending_approvals"
@@ -2872,9 +2778,6 @@ export type Database = {
           anaf_client_secret: string | null
           anaf_refresh_token: string | null
           anaf_token_type: string
-          automations_cron_enabled: boolean | null
-          automations_last_run_at: string | null
-          automations_last_run_result: Json | null
           contract_template: Json | null
           created_at: string | null
           custom_clauses: string[] | null
@@ -2895,9 +2798,6 @@ export type Database = {
           anaf_client_secret?: string | null
           anaf_refresh_token?: string | null
           anaf_token_type?: string
-          automations_cron_enabled?: boolean | null
-          automations_last_run_at?: string | null
-          automations_last_run_result?: Json | null
           contract_template?: Json | null
           created_at?: string | null
           custom_clauses?: string[] | null
@@ -2918,9 +2818,6 @@ export type Database = {
           anaf_client_secret?: string | null
           anaf_refresh_token?: string | null
           anaf_token_type?: string
-          automations_cron_enabled?: boolean | null
-          automations_last_run_at?: string | null
-          automations_last_run_result?: Json | null
           contract_template?: Json | null
           created_at?: string | null
           custom_clauses?: string[] | null
@@ -7187,26 +7084,17 @@ export type Database = {
         }
         Returns: Json
       }
-      admin_alerts_detail: {
-        Args: { p_category: string }
-        Returns: Json
-      }
+      admin_alerts_detail: { Args: { p_category: string }; Returns: Json }
       admin_change_plan: {
         Args: { p_dealership_id: string; p_plan_code: string }
         Returns: Json
       }
-      admin_dashboard_stats: {
-        Args: Record<string, never>
-        Returns: Json
-      }
+      admin_dashboard_stats: { Args: never; Returns: Json }
       admin_deactivate_subscription: {
         Args: { p_dealership_id: string }
         Returns: Json
       }
-      admin_dealer_detail: {
-        Args: { p_dealer_id: string }
-        Returns: Json
-      }
+      admin_dealer_detail: { Args: { p_dealer_id: string }; Returns: Json }
       admin_extend_subscription: {
         Args: { p_days?: number; p_dealership_id: string; p_end_date?: string }
         Returns: Json
@@ -7215,10 +7103,7 @@ export type Database = {
         Args: { p_filter?: string; p_limit?: number }
         Returns: Json
       }
-      admin_search: {
-        Args: { p_query: string }
-        Returns: Json
-      }
+      admin_search: { Args: { p_query: string }; Returns: Json }
       apply_contract_sync: {
         Args: {
           p_contract_ids: string[]
@@ -7441,6 +7326,10 @@ export type Database = {
       create_task_with_assignees: {
         Args: { assignee_ids: string[]; task_payload: Json }
         Returns: string
+      }
+      dealership_has_feature: {
+        Args: { p_dealership_id: string; p_feature_code: string }
+        Returns: boolean
       }
       delete_car_cascade: { Args: { p_car_id: string }; Returns: Json }
       delete_contract_with_cascade: {
@@ -8324,9 +8213,6 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
-  graphql_public: {
-    Enums: {},
-  },
   public: {
     Enums: {
       app_role: ["saas_admin", "owner", "agent"],

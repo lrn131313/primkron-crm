@@ -13,7 +13,6 @@ export type FeatureKey =
   | 'module.sales'
   | 'module.service'
   | 'module.invoices'
-  | 'module.automations'
   | 'module.integrations';
 
 export type PlanCode = 'basic' | 'premium' | 'enterprise';
@@ -27,11 +26,7 @@ const premiumExtras: FeatureKey[] = [
   'module.service',
 ];
 
-const enterpriseExtras: FeatureKey[] = [
-  'module.invoices',
-  'module.automations',
-  'module.integrations',
-];
+const enterpriseExtras: FeatureKey[] = ['module.invoices', 'module.integrations'];
 
 export const PLAN_FEATURES: Record<PlanCode, readonly FeatureKey[]> = {
   basic: [],
@@ -76,11 +71,6 @@ export const FEATURE_LABELS: Record<
   'module.invoices': {
     title: 'Facturi',
     description: 'Emitere și gestionare facturi fiscale.',
-    minPlan: 'Platinum',
-  },
-  'module.automations': {
-    title: 'Automatizări',
-    description: 'Reguli automate între module.',
     minPlan: 'Platinum',
   },
   'module.integrations': {
