@@ -111,24 +111,68 @@ commit, verified once with typecheck + tests + a browser spot-check:
 
 One agent per independent page. Each: wrap tables in
 `rounded-md border overflow-auto`, add `max-w-7xl` inner cap on
-text/table-heavy content (full-bleed for the Features matrix), align empty
-states + filter rows to the gold standard. Pages:
+text/table-heavy content, align empty states + filter rows to the gold
+standard. Pages (6 — AdminFeatures moves to L5 because it has data/logic):
 
-- AdminDashboard, AdminDealers, AdminFeatures, AdminAuditLog, AdminReports,
+- AdminDashboard, AdminDealers, AdminAuditLog, AdminReports,
   AdminDocumentUploads, AdminSettings.
 
 Each worktree agent runs `npm run typecheck` on its change. After all merge:
 full `npm run typecheck` + `npx vitest run` + browser-verify each page
 (logged in via the test-account MFA path established in Phase 2).
 
+### L5 — Funcționalități: per-dealer clarity (strict vertical, data + UI)
+
+**User requirement:** for every dealership, make it crystal-clear WHAT is
+enabled, what is NOT, and WHICH plan they are on.
+
+**Feature access model** (`dealership_has_feature`, verified 2026-05-28):
+1. If `dealership_features` has an explicit row for (dealer, feature_code) →
+   that `enabled` value wins (an OVERRIDE — on or off).
+2. Else → the dealer's active subscription plan's `subscription_plans.features`
+   jsonb set: present → enabled, absent → disabled.
+
+Current AdminFeatures matrix reads ONLY explicit `dealership_features` rows,
+so a Gold dealer with no overrides shows every cell "off" even though their
+plan grants 6 modules. This is misleading and is the core of the requirement.
+
+**Changes:**
+- Add a **Plan column/badge** per dealer row (Silver / Gold / Platinum), from
+  the dealer's current subscription.
+- Each cell shows the **effective** state with a distinguishable visual for
+  each of 4 cases (with a legend at top):
+  - **Din plan** (plan grants it, no override) — green ✓, subtle "plan" tag
+  - **Activat manual** (override ON beyond plan) — blue/emerald ✓ "override"
+  - **Blocat manual** (override OFF despite plan) — red ✗ "blocat"
+  - **Indisponibil** (no plan grant, no override) — muted ✗
+- The existing per-cell toggle continues to write `dealership_features`
+  overrides; toggling makes the override→plan distinction visible.
+- **Data:** fetch `subscription_plans` (code, name, `features` jsonb) + each
+  dealer's plan_code; compute effective state client-side (override map ∪
+  plan feature-set lookup). No new RPC needed (all readable via existing
+  hooks + one plans fetch).
+- Fold AdminFeatures' visual polish (table wrapper, `max-w-7xl`/full-bleed
+  matrix, density) into this slice.
+
+**Cleanup (small, same slice):** the `enterprise` plan's `features` jsonb
+still contains `module.automations` (dropped from `feature_definitions` in
+Slice A). Remove that stale entry so plan feature-sets match the live
+catalog. Migration: one `UPDATE subscription_plans SET features = features - 'module.automations' WHERE code='enterprise'`.
+
 ## Out of scope
 
 - Tab grouping / nested tablists on Dealer Detail.
-- Any behavior, data, RPC, or routing change.
+- No behavior, RPC, or routing changes. The ONLY data touch is L5's
+  one-line cleanup migration removing the stale `module.automations` entry
+  from the `enterprise` plan; L5 otherwise only READS `subscription_plans`
+  (no schema/RPC change) to compute effective access for display.
 - New visual language / new tokens / new component primitives beyond the
   shadcn `Sidebar` already in the repo.
-- Module-adoption semantics fix (counts explicit `dealership_features` rows
-  vs effective plan access) — noted in memory as a separate refinement.
+- **Rapoarte "Adopție module" card** semantics — L5 fixes the AdminFeatures
+  MATRIX to show effective (plan-derived) access, but the Reports adoption
+  card still counts explicit `dealership_features` rows. Aligning that card
+  to effective access is a separate follow-up (noted in memory), unless the
+  user asks to fold it in.
 
 ## Verification
 
