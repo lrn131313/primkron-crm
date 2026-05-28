@@ -1,9 +1,9 @@
-import { Loader2 } from 'lucide-react';
+import { Info, Loader2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { AdminStateBlock } from '@/components/admin/AdminStateBlock';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -248,7 +248,22 @@ export default function AdminSettings() {
 
   return (
     <div className="space-y-5">
-      <AdminPageHeader title="Setări sistem" description="Configurare SaaS și valori implicite" />
+      <AdminPageHeader
+        title="Setări sistem"
+        description="Valori SaaS globale care se aplică tuturor dealerilor. Override per dealership se face din pagina detaliată a fiecărui dealer."
+      />
+
+      <div
+        role="note"
+        className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100"
+      >
+        <Info aria-hidden="true" className="h-4 w-4 mt-0.5 shrink-0" />
+        <p>
+          <strong>Aceste setări sunt globale.</strong> Sunt vizibile DOAR pentru saas_admin și se
+          aplică tuturor dealerilor. Schimbarea unei valori aici afectează imediat platforma — nu
+          necesită deploy. Modificările sunt înregistrate în jurnalul de audit.
+        </p>
+      </div>
 
       {settingsLoading ? (
         <AdminStateBlock variant="loading" />
@@ -258,6 +273,9 @@ export default function AdminSettings() {
           <Card className="shadow-sm">
             <CardHeader>
               <CardTitle className="text-base">General</CardTitle>
+              <CardDescription className="text-xs">
+                Branding și mod operațional al platformei.
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">{GENERAL_SETTINGS.map(renderSetting)}</CardContent>
           </Card>
@@ -265,7 +283,10 @@ export default function AdminSettings() {
           {/* Limits Card */}
           <Card className="shadow-sm">
             <CardHeader>
-              <CardTitle className="text-base">Limite</CardTitle>
+              <CardTitle className="text-base">Limite implicite</CardTitle>
+              <CardDescription className="text-xs">
+                Valori aplicate dealerilor noi sau celor fără override individual.
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">{LIMITS_SETTINGS.map(renderSetting)}</CardContent>
           </Card>
