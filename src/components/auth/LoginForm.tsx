@@ -33,6 +33,9 @@ export const LoginForm = ({ onForgotPassword, variant = 'dealer' }: LoginFormPro
   const isLocalhost =
     window.location.hostname === 'localhost' ||
     window.location.hostname === '127.0.0.1' ||
+    // `.localhost` is a reserved loopback TLD (RFC 6761) — covers the admin
+    // surface served at admin.localhost, which Turnstile can't validate.
+    window.location.hostname.endsWith('.localhost') ||
     window.location.hostname.endsWith('.trycloudflare.com');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
