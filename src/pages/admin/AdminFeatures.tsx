@@ -1,5 +1,5 @@
-import { Building2, Check, Loader2, Plus, Puzzle, Settings2, Trash2, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Building2, Loader2, MoreVertical, Plus, Puzzle, Search, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { AdminStateBlock } from '@/components/admin/AdminStateBlock';
@@ -12,11 +12,10 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -25,15 +24,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -47,24 +46,42 @@ import {
 } from '@/hooks/useAdminData';
 import { useAuth } from '@/hooks/useAuth';
 
+interface FeatureDef {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  is_premium: boolean;
+}
+
+interface DealerRow {
+  id: string;
+  company_name: string;
+  email?: string | null;
+}
+
+/**
+ * Admin features matrix. Rows = dealers, columns = features, cells =
+ * per-dealer toggle. Each column header has bulk toggles ("Toți / Nimeni")
+ * that flip the feature for every dealer in the current filtered view.
+ * Each feature column has a `…` menu with the Delete affordance.
+ */
 export default function AdminFeatures() {
   const { role, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
 
-  // Data hooks
   const { data: features = [], isLoading: featuresLoading } = useFeatureDefinitions();
   const { data: dealerships = [], isLoading: dealershipsLoading } = useAdminDealerships();
   const { data: dealershipFeatures = [], isLoading: dfLoading } = useDealershipFeatures();
 
-  // Mutations
   const createFeature = useCreateFeature();
   const toggleFeature = useToggleFeature();
   const toggleFeatureForAll = useToggleFeatureForAll();
   const deleteFeature = useDeleteFeature();
 
-  // Local state
-  const [selectedDealership, setSelectedDealership] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
   const [showNewFeature, setShowNewFeature] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<FeatureDef | null>(null);
   const [newFeature, setNewFeature] = useState({
     code: '',
     name: '',
@@ -72,27 +89,35 @@ export default function AdminFeatures() {
     is_premium: true,
   });
 
-  const isLoading = featuresLoading || dealershipsLoading || dfLoading;
-
-  // Guard: Only saas_admin can access
   useEffect(() => {
-    if (!authLoading && role !== 'saas_admin') {
-      navigate('/', { replace: true });
-    }
+    if (!authLoading && role !== 'saas_admin') navigate('/', { replace: true });
   }, [role, authLoading, navigate]);
 
-  if (authLoading) {
-    return null;
-  }
+  // Index for O(1) cell lookups.
+  const enabledMap = useMemo(() => {
+    const m = new Map<string, boolean>();
+    for (const df of dealershipFeatures) {
+      m.set(`${df.dealership_id}::${df.feature_code}`, !!df.enabled);
+    }
+    return m;
+  }, [dealershipFeatures]);
 
-  if (role !== 'saas_admin') {
-    return null;
-  }
+  const filteredDealers = useMemo<DealerRow[]>(() => {
+    const q = search.trim().toLowerCase();
+    const list = dealerships as DealerRow[];
+    if (!q) return list;
+    return list.filter(
+      (d) =>
+        d.company_name?.toLowerCase().includes(q) || d.email?.toLowerCase().includes(q) || false
+    );
+  }, [dealerships, search]);
+
+  const isLoading = featuresLoading || dealershipsLoading || dfLoading;
+
+  if (authLoading || role !== 'saas_admin') return null;
 
   const handleCreateFeature = async () => {
-    if (!newFeature.code || !newFeature.name) {
-      return;
-    }
+    if (!newFeature.code || !newFeature.name) return;
     await createFeature.mutateAsync({
       code: newFeature.code,
       name: newFeature.name,
@@ -103,24 +128,14 @@ export default function AdminFeatures() {
     setNewFeature({ code: '', name: '', description: '', is_premium: true });
   };
 
-  const isFeatureEnabled = (dealershipId: string, featureCode: string): boolean => {
-    const feature = dealershipFeatures.find(
-      (df) => df.dealership_id === dealershipId && df.feature_code === featureCode
-    );
-    return feature?.enabled ?? false;
-  };
-
-  const getFeatureUsageCount = (featureCode: string): number => {
-    return dealershipFeatures.filter((df) => df.feature_code === featureCode && df.enabled).length;
-  };
-
-  const selectedDealershipData = dealerships.find((d) => d.id === selectedDealership);
+  const featureUsageCount = (code: string) =>
+    dealershipFeatures.filter((df) => df.feature_code === code && df.enabled).length;
 
   return (
     <div className="space-y-5">
       <AdminPageHeader
         title="Funcționalități"
-        description="Activează / dezactivează module per dealership"
+        description="Activează / dezactivează module per dealership. Bifează doar ce a contractat."
         action={
           <Button onClick={() => setShowNewFeature(true)}>
             <Plus className="h-4 w-4 mr-2" aria-hidden="true" />
@@ -129,7 +144,164 @@ export default function AdminFeatures() {
         }
       />
 
-      {/* New Feature Dialog */}
+      {/* Search bar */}
+      <div className="flex items-center gap-3">
+        <div className="relative flex-1 min-w-[200px] max-w-sm">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Caută dealer…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+        <span className="text-xs text-muted-foreground">
+          {filteredDealers.length} dealeri · {features.length} feature-uri
+        </span>
+      </div>
+
+      {isLoading ? (
+        <AdminStateBlock variant="loading" />
+      ) : features.length === 0 ? (
+        <AdminStateBlock
+          variant="empty"
+          icon={<Puzzle className="h-10 w-10" aria-hidden="true" />}
+          title="Niciun feature definit"
+          description="Creează primul feature ca să-l poți activa per dealership."
+        />
+      ) : filteredDealers.length === 0 ? (
+        <AdminStateBlock
+          variant="empty"
+          icon={<Building2 className="h-10 w-10" aria-hidden="true" />}
+          title="Niciun dealer pentru filtrul curent"
+          description={search ? `Niciun rezultat pentru „${search}".` : 'Niciun dealer în sistem.'}
+        />
+      ) : (
+        <Card>
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-sm">
+                <thead className="sticky top-0 z-10 bg-muted/40 backdrop-blur">
+                  <tr>
+                    <th className="sticky left-0 z-20 min-w-[220px] border-b border-r bg-muted/40 px-4 py-2 text-left text-xs font-medium text-muted-foreground">
+                      Dealer
+                    </th>
+                    {features.map((f) => {
+                      const used = featureUsageCount(f.code);
+                      return (
+                        <th
+                          key={f.id}
+                          className="min-w-[160px] border-b px-3 py-2 text-left align-top"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5">
+                                <span className="truncate text-xs font-semibold">{f.name}</span>
+                                {f.is_premium && (
+                                  <Badge variant="secondary" className="h-4 px-1 text-[10px]">
+                                    Premium
+                                  </Badge>
+                                )}
+                              </div>
+                              <code className="block truncate text-[10px] text-muted-foreground">
+                                {f.code}
+                              </code>
+                              <span className="mt-0.5 block text-[10px] text-muted-foreground">
+                                Activ la {used}/{dealerships.length}
+                              </span>
+                            </div>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-6 w-6 shrink-0"
+                                  aria-label={`Acțiuni pentru ${f.name}`}
+                                >
+                                  <MoreVertical className="h-3.5 w-3.5" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuItem
+                                  onClick={() =>
+                                    toggleFeatureForAll.mutate({
+                                      featureCode: f.code,
+                                      enable: true,
+                                      dealershipIds: filteredDealers.map((d) => d.id),
+                                    })
+                                  }
+                                >
+                                  Activează la toți
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  onClick={() =>
+                                    toggleFeatureForAll.mutate({
+                                      featureCode: f.code,
+                                      enable: false,
+                                      dealershipIds: filteredDealers.map((d) => d.id),
+                                    })
+                                  }
+                                >
+                                  Dezactivează la toți
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                  onClick={() => setPendingDelete(f)}
+                                  className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+                                >
+                                  <Trash2 className="h-4 w-4 mr-2" />
+                                  Șterge feature
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </div>
+                        </th>
+                      );
+                    })}
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredDealers.map((d, idx) => (
+                    <tr
+                      key={d.id}
+                      className={idx % 2 === 0 ? 'bg-background' : 'bg-muted/20 hover:bg-muted/30'}
+                    >
+                      <td className="sticky left-0 z-10 min-w-[220px] border-r border-b bg-inherit px-4 py-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium">{d.company_name}</p>
+                          {d.email && (
+                            <p className="truncate text-xs text-muted-foreground">{d.email}</p>
+                          )}
+                        </div>
+                      </td>
+                      {features.map((f) => {
+                        const enabled = enabledMap.get(`${d.id}::${f.code}`) ?? false;
+                        return (
+                          <td key={f.id} className="border-b px-3 py-2 align-middle">
+                            <Switch
+                              checked={enabled}
+                              aria-label={`${f.name} pentru ${d.company_name}`}
+                              onCheckedChange={() =>
+                                toggleFeature.mutate({
+                                  dealershipId: d.id,
+                                  featureCode: f.code,
+                                  enabled,
+                                })
+                              }
+                            />
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* New Feature Dialog (unchanged from previous AdminFeatures impl) */}
       <Dialog open={showNewFeature} onOpenChange={setShowNewFeature}>
         <DialogContent>
           <DialogHeader>
@@ -164,7 +336,7 @@ export default function AdminFeatures() {
               <Label htmlFor="description">Descriere</Label>
               <Textarea
                 id="description"
-                placeholder="Ce face acest feature..."
+                placeholder="Ce face acest feature…"
                 value={newFeature.description}
                 onChange={(e) => setNewFeature({ ...newFeature, description: e.target.value })}
               />
@@ -193,215 +365,38 @@ export default function AdminFeatures() {
         </DialogContent>
       </Dialog>
 
-      {/* Loading skeletons */}
-      {isLoading ? (
-        <AdminStateBlock variant="loading" />
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Features List */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Puzzle className="h-5 w-5" />
-                Features Disponibile ({features.length})
-              </CardTitle>
-              <CardDescription>Toate feature-urile definite</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {features.length === 0 ? (
-                <AdminStateBlock
-                  variant="empty"
-                  icon={<Puzzle className="h-10 w-10" aria-hidden="true" />}
-                  title="Niciun feature definit"
-                  description="Creează primul feature pentru a-l putea activa per dealership."
-                />
-              ) : (
-                <div className="space-y-2">
-                  {features.map((feature) => {
-                    const usageCount = getFeatureUsageCount(feature.code);
-                    return (
-                      <div key={feature.id} className="rounded-md border p-3 space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="font-medium">{feature.name}</span>
-                          <div className="flex items-center gap-2">
-                            {feature.is_premium && <Badge variant="secondary">Premium</Badge>}
-                            <AlertDialog>
-                              <AlertDialogTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-7 w-7 text-destructive hover:text-destructive"
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
-                              </AlertDialogTrigger>
-                              <AlertDialogContent>
-                                <AlertDialogHeader>
-                                  <AlertDialogTitle>Șterge Feature</AlertDialogTitle>
-                                  <AlertDialogDescription>
-                                    Ești sigur că vrei să ștergi &quot;{feature.name}&quot;?
-                                    {usageCount > 0 && (
-                                      <span className="block mt-2 text-amber-600 dark:text-amber-400">
-                                        Acest feature este activ la {usageCount} dealeri.
-                                      </span>
-                                    )}
-                                  </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                  <AlertDialogCancel>Anulează</AlertDialogCancel>
-                                  <AlertDialogAction
-                                    className="bg-destructive hover:bg-destructive/90"
-                                    onClick={() =>
-                                      deleteFeature.mutate({
-                                        featureId: feature.id,
-                                        featureCode: feature.code,
-                                      })
-                                    }
-                                  >
-                                    Șterge
-                                  </AlertDialogAction>
-                                </AlertDialogFooter>
-                              </AlertDialogContent>
-                            </AlertDialog>
-                          </div>
-                        </div>
-                        <code className="text-xs text-muted-foreground block">{feature.code}</code>
-                        {feature.description && (
-                          <p className="text-xs text-muted-foreground">{feature.description}</p>
-                        )}
-                        <div className="flex items-center justify-between pt-2 border-t">
-                          <span className="text-xs text-muted-foreground">
-                            Activ la {usageCount}/{dealerships.length} dealeri
-                          </span>
-                          <div className="flex gap-1">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              className="h-6 text-xs"
-                              onClick={() =>
-                                toggleFeatureForAll.mutate({
-                                  featureCode: feature.code,
-                                  enable: true,
-                                  dealershipIds: dealerships.map((d) => d.id),
-                                })
-                              }
-                            >
-                              <Check className="h-3 w-3 mr-1" />
-                              Toți
-                            </Button>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              className="h-6 text-xs"
-                              onClick={() =>
-                                toggleFeatureForAll.mutate({
-                                  featureCode: feature.code,
-                                  enable: false,
-                                  dealershipIds: dealerships.map((d) => d.id),
-                                })
-                              }
-                            >
-                              <X className="h-3 w-3 mr-1" />
-                              Nimeni
-                            </Button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+      {/* Delete feature confirm */}
+      <AlertDialog open={!!pendingDelete} onOpenChange={(open) => !open && setPendingDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Șterge {pendingDelete?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Acest feature va fi eliminat permanent + activările lui per dealer.
+              {pendingDelete && featureUsageCount(pendingDelete.code) > 0 && (
+                <span className="mt-2 block text-amber-600 dark:text-amber-400">
+                  Activ la {featureUsageCount(pendingDelete.code)} dealeri. Vor pierde acces.
+                </span>
               )}
-            </CardContent>
-          </Card>
-
-          {/* Dealership Selector & Feature Assignment */}
-          <Card className="lg:col-span-2">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Settings2 className="h-5 w-5" />
-                Configurare per Dealership
-              </CardTitle>
-              <CardDescription>Selectează un dealership pentru a gestiona features</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <Select value={selectedDealership || ''} onValueChange={setSelectedDealership}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Selectează dealership..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {dealerships.map((dealer) => (
-                    <SelectItem key={dealer.id} value={dealer.id}>
-                      <div className="flex items-center gap-2">
-                        <Building2 className="h-4 w-4" />
-                        {dealer.company_name}
-                      </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              {selectedDealership && selectedDealershipData && (
-                <div className="space-y-4">
-                  <div className="p-3 bg-muted/30 rounded-md border">
-                    <p className="font-medium">{selectedDealershipData.company_name}</p>
-                    <p className="text-sm text-muted-foreground">{selectedDealershipData.email}</p>
-                  </div>
-
-                  {features.length === 0 ? (
-                    <AdminStateBlock
-                      variant="empty"
-                      icon={<Puzzle className="h-10 w-10" aria-hidden="true" />}
-                      title="Niciun feature"
-                      description="Creează features pentru a le putea activa."
-                    />
-                  ) : (
-                    <div className="space-y-2">
-                      {features.map((feature) => {
-                        const enabled = isFeatureEnabled(selectedDealership, feature.code);
-                        return (
-                          <div
-                            key={feature.id}
-                            className={`rounded-md border p-3 flex items-center justify-between transition-colors ${
-                              enabled
-                                ? 'bg-green-100 border-green-200 dark:bg-green-950 dark:border-green-800'
-                                : ''
-                            }`}
-                          >
-                            <div>
-                              <span className="font-medium">{feature.name}</span>
-                              <p className="text-xs text-muted-foreground">{feature.code}</p>
-                            </div>
-                            <Switch
-                              checked={enabled}
-                              aria-label={`Toggle ${feature.name}`}
-                              onCheckedChange={() =>
-                                toggleFeature.mutate({
-                                  dealershipId: selectedDealership,
-                                  featureCode: feature.code,
-                                  enabled,
-                                })
-                              }
-                            />
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {!selectedDealership && (
-                <AdminStateBlock
-                  variant="empty"
-                  icon={<Building2 className="h-10 w-10" aria-hidden="true" />}
-                  title="Selectează un dealership"
-                  description="Alege un dealership din listă pentru a vedea și gestiona features."
-                />
-              )}
-            </CardContent>
-          </Card>
-        </div>
-      )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Anulează</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive hover:bg-destructive/90"
+              onClick={() => {
+                if (!pendingDelete) return;
+                deleteFeature.mutate({
+                  featureId: pendingDelete.id,
+                  featureCode: pendingDelete.code,
+                });
+                setPendingDelete(null);
+              }}
+            >
+              Șterge
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
