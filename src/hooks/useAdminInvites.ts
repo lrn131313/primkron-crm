@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 
+export type InvitePlanCode = 'basic' | 'premium' | 'enterprise';
+
 export interface AdminInvite {
   id: string;
   email: string;
@@ -13,6 +15,7 @@ export interface AdminInvite {
   created_at: string;
   accepted_at: string | null;
   expires_at: string;
+  plan_code: InvitePlanCode | null;
 }
 
 export function useAdminInvites() {
@@ -37,13 +40,15 @@ export function useSendInvite() {
       email,
       notes,
       resend,
+      plan_code,
     }: {
       email: string;
       notes?: string;
       resend?: boolean;
+      plan_code?: InvitePlanCode;
     }) => {
       const res = await supabase.functions.invoke('invite-dealership-owner', {
-        body: { email, notes, resend },
+        body: { email, notes, resend, plan_code },
       });
 
       if (res.error) throw new Error(res.error.message || 'Eroare la trimiterea invitației');

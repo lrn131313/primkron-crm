@@ -21,8 +21,25 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { useSendInvite } from '@/hooks/useAdminInvites';
+import { type InvitePlanCode, useSendInvite } from '@/hooks/useAdminInvites';
+
+const PLAN_OPTIONS: Array<{ code: InvitePlanCode; label: string; hint: string }> = [
+  { code: 'basic', label: 'Silver', hint: 'Pachet de start, ideal pentru testare.' },
+  { code: 'premium', label: 'Gold', hint: 'Acces la modulele de management avansat.' },
+  {
+    code: 'enterprise',
+    label: 'Platinum',
+    hint: 'Tot ce e disponibil pe platformă, fără limite.',
+  },
+];
 
 interface InviteDealershipDialogProps {
   open: boolean;
@@ -32,10 +49,12 @@ interface InviteDealershipDialogProps {
 export function InviteDealershipDialog({ open, onOpenChange }: InviteDealershipDialogProps) {
   const [email, setEmail] = useState('');
   const [notes, setNotes] = useState('');
+  const [planCode, setPlanCode] = useState<InvitePlanCode>('basic');
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
   const sendInvite = useSendInvite();
 
-  const isDirty = email.trim() !== '' || notes.trim() !== '';
+  const isDirty = email.trim() !== '' || notes.trim() !== '' || planCode !== 'basic';
+  const planHint = PLAN_OPTIONS.find((p) => p.code === planCode)?.hint;
 
   const handleClose = () => {
     if (isDirty) {
@@ -49,13 +68,19 @@ export function InviteDealershipDialog({ open, onOpenChange }: InviteDealershipD
     setShowCloseConfirm(false);
     setEmail('');
     setNotes('');
+    setPlanCode('basic');
     onOpenChange(false);
   };
 
   const handleSubmit = async () => {
-    await sendInvite.mutateAsync({ email: email.trim(), notes: notes.trim() || undefined });
+    await sendInvite.mutateAsync({
+      email: email.trim(),
+      notes: notes.trim() || undefined,
+      plan_code: planCode,
+    });
     setEmail('');
     setNotes('');
+    setPlanCode('basic');
     onOpenChange(false);
   };
 
@@ -90,6 +115,25 @@ export function InviteDealershipDialog({ open, onOpenChange }: InviteDealershipD
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-sm">Plan inițial</Label>
+              <Select
+                value={planCode}
+                onValueChange={(value) => setPlanCode(value as InvitePlanCode)}
+              >
+                <SelectTrigger className="h-8 text-sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PLAN_OPTIONS.map((p) => (
+                    <SelectItem key={p.code} value={p.code}>
+                      {p.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {planHint && <p className="text-xs text-muted-foreground">{planHint}</p>}
             </div>
             <div className="space-y-2">
               <Label className="text-sm">Notă internă</Label>

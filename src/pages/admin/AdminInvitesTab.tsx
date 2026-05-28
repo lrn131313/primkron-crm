@@ -7,11 +7,18 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   type AdminInvite,
+  type InvitePlanCode,
   useAdminInvites,
   useCancelInvite,
   useDeleteInvite,
   useSendInvite,
 } from '@/hooks/useAdminInvites';
+
+const PLAN_LABEL: Record<InvitePlanCode, string> = {
+  basic: 'Silver',
+  premium: 'Gold',
+  enterprise: 'Platinum',
+};
 
 function InviteStatusBadge({ invite }: { invite: AdminInvite }) {
   const isExpired = invite.status === 'pending' && new Date(invite.expires_at) < new Date();
@@ -113,6 +120,11 @@ export function AdminInvitesTab() {
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-sm font-medium">{invite.email}</span>
                       <InviteStatusBadge invite={invite} />
+                      {invite.plan_code && (
+                        <Badge variant="outline" className="text-[10px]">
+                          {PLAN_LABEL[invite.plan_code]}
+                        </Badge>
+                      )}
                     </div>
                     <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1 flex-wrap">
                       <span>Trimisă: {safeFormat(invite.created_at, 'd MMM yyyy, HH:mm')}</span>
@@ -143,6 +155,7 @@ export function AdminInvitesTab() {
                           sendInvite.mutate({
                             email: invite.email,
                             notes: invite.notes || undefined,
+                            plan_code: invite.plan_code ?? undefined,
                             resend: true,
                           })
                         }

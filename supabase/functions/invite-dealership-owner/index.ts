@@ -24,7 +24,11 @@ interface InviteRequest {
   email: string;
   notes?: string;
   resend?: boolean;
+  plan_code?: 'basic' | 'premium' | 'enterprise';
 }
+
+const ALLOWED_PLAN_CODES = new Set(['basic', 'premium', 'enterprise']);
+const DEFAULT_PLAN_CODE = 'basic';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -75,6 +79,8 @@ Deno.serve(async (req) => {
 
     const origin = req.headers.get('Origin') || 'https://app.primkron.ro';
     const isResend = body.resend === true;
+    const planCode =
+      body.plan_code && ALLOWED_PLAN_CODES.has(body.plan_code) ? body.plan_code : DEFAULT_PLAN_CODE;
 
     if (isResend) {
       // --- RESEND FLOW ---
@@ -115,7 +121,13 @@ Deno.serve(async (req) => {
       // Insert fresh invite row
       const { data: invite, error: insertErr } = await admin
         .from('admin_invites')
-        .insert({ email, invited_by: callerId, notes: body.notes || null, status: 'pending' })
+        .insert({
+          email,
+          invited_by: callerId,
+          notes: body.notes || null,
+          status: 'pending',
+          plan_code: planCode,
+        })
         .select('id')
         .single();
 
@@ -134,7 +146,7 @@ Deno.serve(async (req) => {
         entity_type: 'invite',
         entity_id: invite?.id,
         entity_name: email,
-        details: { notes: body.notes },
+        details: { notes: body.notes, plan_code: planCode },
       });
 
       return new Response(JSON.stringify({ success: true, invite_id: invite?.id, resent: true }), {
@@ -163,7 +175,13 @@ Deno.serve(async (req) => {
     // 5. Insert invite row FIRST (rollback if inviteUserByEmail fails)
     const { data: invite, error: insertErr } = await admin
       .from('admin_invites')
-      .insert({ email, invited_by: callerId, notes: body.notes || null, status: 'pending' })
+      .insert({
+        email,
+        invited_by: callerId,
+        notes: body.notes || null,
+        status: 'pending',
+        plan_code: planCode,
+      })
       .select('id')
       .single();
 
@@ -215,7 +233,7 @@ Deno.serve(async (req) => {
         status: 'pending',
         is_active: false,
         subscription_status: 'trial',
-        subscription_plan: 'basic',
+        subscription_plan: planCode,
       })
       .select('id')
       .single();
@@ -267,19 +285,29 @@ Deno.serve(async (req) => {
       if (onboardingErr) console.error('Onboarding progress create error:', onboardingErr);
     }
 
-    // 7e. Create subscription (trial, 30 days)
+    // 7e. Create subscription (trial, 30 days) on the chosen plan
     if (!profileErr) {
       const trialEnd = new Date();
       trialEnd.setDate(trialEnd.getDate() + 30);
-      const { error: subErr } = await admin.from('subscriptions').insert({
-        dealership_id: dealershipId,
-        plan_id: 'fcd7c538-1266-41e9-9031-d6f76aada18c', // Basic plan
-        status: 'trial',
-        current_period_start: new Date().toISOString(),
-        current_period_end: trialEnd.toISOString(),
-        trial_ends_at: trialEnd.toISOString(),
-      });
-      if (subErr) console.error('Subscription create error:', subErr);
+      const { data: plan, error: planLookupErr } = await admin
+        .from('subscription_plans')
+        .select('id')
+        .eq('code', planCode)
+        .single();
+
+      if (planLookupErr || !plan) {
+        console.error('Plan lookup error:', planLookupErr);
+      } else {
+        const { error: subErr } = await admin.from('subscriptions').insert({
+          dealership_id: dealershipId,
+          plan_id: plan.id,
+          status: 'trial',
+          current_period_start: new Date().toISOString(),
+          current_period_end: trialEnd.toISOString(),
+          trial_ends_at: trialEnd.toISOString(),
+        });
+        if (subErr) console.error('Subscription create error:', subErr);
+      }
     }
 
     // 7f. Link invite to dealership (keep status 'pending' — accepted only when user sets password)
@@ -300,6 +328,7 @@ Deno.serve(async (req) => {
       entity_name: email,
       details: {
         notes: body.notes,
+        plan_code: planCode,
         dealership_id: dealershipId,
         invited_user_id: invitedUserId,
       },
