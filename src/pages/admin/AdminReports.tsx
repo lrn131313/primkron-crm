@@ -108,6 +108,67 @@ export default function AdminReports() {
         </CardContent>
       </Card>
 
+      {/* Pricing health + module adoption — Slice J */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <Card className="shadow-sm">
+          <CardHeader>
+            <CardTitle className="text-base">Distribuție plan</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {data?.planDistribution?.length ? (
+              <ul className="space-y-3">
+                {data.planDistribution.map((p) => {
+                  const total = data.planDistribution.reduce((s, q) => s + q.count, 0);
+                  const pct = total ? Math.round((p.count / total) * 100) : 0;
+                  return (
+                    <li key={p.code} className="space-y-1">
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="font-medium">{p.name}</span>
+                        <span className="text-muted-foreground">
+                          <strong>{p.count}</strong> dealeri · {pct}%
+                        </span>
+                      </div>
+                      <div className="h-2 rounded-full bg-muted overflow-hidden">
+                        <div className="h-full bg-blue-500" style={{ width: `${pct}%` }} />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">Niciun abonament activ.</p>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="shadow-sm">
+          <CardHeader>
+            <CardTitle className="text-base">Adopție module</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {data?.featureAdoption?.length ? (
+              <ul className="space-y-2">
+                {data.featureAdoption.slice(0, 12).map((f) => (
+                  <li key={f.code} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <code className="font-mono text-[11px] truncate max-w-[60%]">{f.code}</code>
+                      <span className="text-muted-foreground">
+                        <strong className="text-foreground">{f.count}</strong> · {f.share}%
+                      </span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                      <div className="h-full bg-emerald-500" style={{ width: `${f.share}%` }} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">Niciun modul activat.</p>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
       {/* Dealer Performance Table */}
       <Card className="shadow-sm">
         <CardHeader>

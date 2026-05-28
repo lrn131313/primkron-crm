@@ -929,24 +929,40 @@ export const useAdminReportData = () =>
 
       // Bulk fetch profiles and cars counts
       const dealerIds = (dealerships || []).map((d) => d.id);
-      const [profilesRes, carsRes, contractsRes] = await Promise.all([
-        supabase
-          .from('profiles')
-          .select('dealership_id')
-          .in('dealership_id', dealerIds.length > 0 ? dealerIds : ['__none__']),
-        supabase
-          .from('cars')
-          .select('dealership_id, status')
-          .in('dealership_id', dealerIds.length > 0 ? dealerIds : ['__none__']),
-        supabase
-          .from('contracts')
-          .select('dealership_id, sale_price, created_at')
-          .in('dealership_id', dealerIds.length > 0 ? dealerIds : ['__none__']),
-      ]);
+      const [profilesRes, carsRes, contractsRes, subsRes, featuresRes, plansRes] =
+        await Promise.all([
+          supabase
+            .from('profiles')
+            .select('dealership_id')
+            .in('dealership_id', dealerIds.length > 0 ? dealerIds : ['__none__']),
+          supabase
+            .from('cars')
+            .select('dealership_id, status')
+            .in('dealership_id', dealerIds.length > 0 ? dealerIds : ['__none__']),
+          supabase
+            .from('contracts')
+            .select('dealership_id, sale_price, created_at')
+            .in('dealership_id', dealerIds.length > 0 ? dealerIds : ['__none__']),
+          // Active subscriptions per plan, for the plan distribution card.
+          supabase
+            .from('subscriptions')
+            .select('dealership_id, status, plan_id')
+            .in('dealership_id', dealerIds.length > 0 ? dealerIds : ['__none__']),
+          // Enabled features per dealer, for the module adoption card.
+          supabase
+            .from('dealership_features')
+            .select('feature_code, dealership_id, enabled')
+            .eq('enabled', true)
+            .in('dealership_id', dealerIds.length > 0 ? dealerIds : ['__none__']),
+          supabase.from('subscription_plans').select('id, code, name'),
+        ]);
 
       const profiles = profilesRes.data || [];
       const cars = carsRes.data || [];
       const contracts = contractsRes.data || [];
+      const allSubs = subsRes.data || [];
+      const enabledFeatures = featuresRes.data || [];
+      const plans = plansRes.data || [];
 
       // Group counts
       const usersByDealer = new Map<string, number>();
@@ -1020,9 +1036,42 @@ export const useAdminReportData = () =>
         };
       });
 
+      // Plan distribution — only count subscriptions with a billable status.
+      const planById = new Map(plans.map((p) => [p.id, p]));
+      const planCounts = new Map<string, { code: string; name: string; count: number }>();
+      const activeStatusSet = new Set(['trial', 'active', 'suspended', 'grace']);
+      for (const sub of allSubs) {
+        if (!activeStatusSet.has(sub.status)) continue;
+        const plan = planById.get(sub.plan_id);
+        if (!plan) continue;
+        const existing = planCounts.get(plan.code);
+        if (existing) existing.count += 1;
+        else planCounts.set(plan.code, { code: plan.code, name: plan.name, count: 1 });
+      }
+      const planDistribution = Array.from(planCounts.values()).sort((a, b) => b.count - a.count);
+
+      // Feature adoption — distinct dealers per feature_code (a dealer with
+      // duplicate rows shouldn't inflate the share).
+      const adoptionMap = new Map<string, Set<string>>();
+      for (const row of enabledFeatures) {
+        const set = adoptionMap.get(row.feature_code) ?? new Set<string>();
+        if (row.dealership_id) set.add(row.dealership_id);
+        adoptionMap.set(row.feature_code, set);
+      }
+      const featureAdoption = Array.from(adoptionMap.entries())
+        .map(([code, dealers]) => ({
+          code,
+          count: dealers.size,
+          // % share of total dealers (post-soft-delete filter, matches dealerRows)
+          share: dealerRows.length ? Math.round((dealers.size / dealerRows.length) * 100) : 0,
+        }))
+        .sort((a, b) => b.count - a.count);
+
       return {
         dealerRows,
         monthlyGrowth,
+        planDistribution,
+        featureAdoption,
         totals: {
           dealerships: dealerRows.length,
           active: dealerRows.filter((d) => d.has_access).length,
