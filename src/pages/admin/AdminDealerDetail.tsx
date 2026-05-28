@@ -25,6 +25,7 @@ import { DocumentsTab } from '@/components/admin/dealer-detail/DocumentsTab';
 import { IntegrationsTab } from '@/components/admin/dealer-detail/IntegrationsTab';
 import { ModulesTab } from '@/components/admin/dealer-detail/ModulesTab';
 import { OnboardingTab } from '@/components/admin/dealer-detail/OnboardingTab';
+import { PlanBillingTab } from '@/components/admin/dealer-detail/PlanBillingTab';
 import { ReferralTab } from '@/components/admin/dealer-detail/ReferralTab';
 import { StorageTab } from '@/components/admin/dealer-detail/StorageTab';
 import { TeamTab } from '@/components/admin/dealer-detail/TeamTab';
@@ -244,40 +245,11 @@ export default function AdminDealerDetail() {
           </TabsContent>
 
           <TabsContent value="billing">
-            <Card>
-              <CardContent className="pt-5">
-                {subscription ? (
-                  <div className="space-y-2 text-sm">
-                    <InfoRow
-                      label="Plan curent"
-                      value={
-                        subscription.plan_code
-                          ? (PLAN_LABEL[subscription.plan_code] ?? subscription.plan_code)
-                          : EMPTY
-                      }
-                    />
-                    <InfoRow label="Status" value={subscription.status || EMPTY} />
-                    {subscription.trial_ends_at && (
-                      <InfoRow
-                        label="Trial expiră la"
-                        value={formatDate(subscription.trial_ends_at)}
-                      />
-                    )}
-                    {subscription.current_period_end && (
-                      <InfoRow
-                        label="Următoarea reînnoire"
-                        value={formatDate(subscription.current_period_end)}
-                      />
-                    )}
-                  </div>
-                ) : (
-                  <p className="text-sm text-muted-foreground">Niciun abonament activ.</p>
-                )}
-                <p className="text-xs text-muted-foreground mt-4 italic">
-                  Istoric plăți + emiteri Stripe vin în sub-proiectul #2 (self-serve plans).
-                </p>
-              </CardContent>
-            </Card>
+            <PlanBillingTab
+              dealership={d}
+              ownerProfile={owner_profile}
+              subscription={subscription}
+            />
           </TabsContent>
 
           <TabsContent value="referral">
