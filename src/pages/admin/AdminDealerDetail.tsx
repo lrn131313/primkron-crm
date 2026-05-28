@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { AdminStateBlock } from '@/components/admin/AdminStateBlock';
+import { TeamTab } from '@/components/admin/dealer-detail/TeamTab';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -175,12 +176,7 @@ export default function AdminDealerDetail() {
           </TabsContent>
 
           <TabsContent value="team">
-            <PlaceholderCard
-              title="Echipă"
-              hint="Listă completă utilizatori (cu rol, ultimul login, status invitație) — Slice E3."
-              fallbackCount={counts.users}
-              fallbackLabel="utilizatori activi"
-            />
+            <TeamTab members={data.team_members ?? []} />
           </TabsContent>
 
           <TabsContent value="modules">
