@@ -1,7 +1,7 @@
 # Admin Dealer-Detail Rework — Design Spec
 
 **Date:** 2026-05-30
-**Status:** Design — awaiting user review before plan
+**Status:** Design — subagent-reviewed & corrected (see review notes inline), proceeding to plan
 **Sub-project:** B+C of the "admin round-2" effort (the first to build). Other sub-projects
 (A list-parity, D dashboard-reports, E settings-cleanup) are specced separately, later.
 **Approach:** reuse the already-migrated `DetailPageLayout` L-frame + the shared `FieldGrid`
@@ -49,11 +49,18 @@ per-dealer admin grant**:
 | **Available, not granted** (not in plan, no override) | interactive toggle, OFF | Turning ON creates the override (`enabled=true`). |
 
 **Removed capability:** the current Funcționalități UI's "Blocat manual" (override that *disables*
-a plan feature) is **dropped** — admins cannot turn off anything the plan includes. The DB column
-`dealership_features.enabled` can still hold `false`, but the UI never writes it and treats any
-existing `enabled=false` row on a plan-included item as a no-op (plan wins). `useToggleFeature`
-(`useAdminData.ts`) is simplified: it only ever upserts `enabled=true` (grant) or deletes the row
-(revoke a non-plan grant); it never writes `enabled=false`.
+a plan feature) is **dropped** — admins cannot turn off anything the plan includes.
+`useToggleFeature` (`useAdminData.ts`) is simplified: it only ever upserts `enabled=true` (grant)
+or deletes the row (revoke a non-plan grant); it never writes `enabled=false`.
+
+**⚠️ Runtime correctness (review B1):** `dealership_has_feature` returns an override
+UNCONDITIONALLY when present, and `useFeatureGate` denies on `enabled=false`
+(`useFeatureGate.ts:96-103`, with a passing test). So an existing `enabled=false` row genuinely
+BLOCKS access at runtime — it is NOT a display no-op. Today `dealership_features` holds exactly 2
+rows, both `enabled=false`. Without cleanup, the new Module tab would render those features
+"Inclus în plan / locked ON" while the dealer stays blocked (display-vs-access drift). **D2 MUST
+include a data migration** deleting `enabled=false` rows (simplest: all of them, since the UI no
+longer supports blocking) so runtime and UI agree.
 
 This model is the single source of truth for the Module tab (features), and is applied — with the
 same plan-locked-on / grant-extra-only rule — to Documente (document types) and Integrări (ANAF).
@@ -88,7 +95,11 @@ prior slice). Then one card with `FieldGrid bare collapsible` sections:
   link to the Onboarding tab; show completed_at.
 - **SISTEM:** dealership ID (copy), owner (name + email + last login), created_at, status,
   is_active.
-The old standalone `ids` tab id is removed; `useDetailPageTabs` VALID_TABS drops `ids`.
+The `ids` tab id is removed from the **local `VALID_TABS` const in `AdminDealerDetail.tsx`** (review:
+`useDetailPageTabs` has no internal list; `'ids'` is referenced only in the page file). **Extend the
+`AdminDealerDetail` TS interface** (`useAdminDealerDetail.ts`) with `reg_commerce`, `postal_code`,
+`bank_branch`, `logo_url` — the RPC returns them via `to_jsonb(d.*)` but the interface omits them,
+so §5.1 fields won't type-check otherwise.
 
 ### 5.2 Module (relocated Funcționalități — sub-project C)
 Primary section: **Funcționalități** — the module features rendered with the §3 entitlement model
@@ -99,18 +110,28 @@ ON / toggle). Uses `useToggleFeature` (simplified) + `useSubscriptionPlans` + th
 Secondary section: **Înregistrări per modul** — the existing count grid, redesigned (drop the
 "0 module activate" badge and the footer note pointing to /funcționalități, since features now live
 here). Card-title icon.
-**Sub-project C cleanup:** delete `src/pages/admin/AdminFeatures.tsx`, remove its route
-(`/administrare/functionalitati`) from `AdminRoutes.tsx`, and remove the "Funcționalități" sidebar
-entry from `AdminSidebar.tsx`. Keep `useToggleFeature`/`useSubscriptionPlans` (now consumed by the
-Module tab). Remove the "Feature nou" creation button entirely (feature definitions are
-migration-managed).
+**Sub-project C cleanup (review B2/R1):** delete `src/pages/admin/AdminFeatures.tsx` and remove
+ALL references to the standalone page so nothing 404s: the route in `AdminRoutes.tsx`, the constant
+`administrareFunctionalitati` in `src/lib/routes.ts:95`, the "Funcționalități" sidebar entry in
+`AdminSidebar.tsx`, AND the "Feature Flags" dropdown item in the main CRM
+`src/components/layout/Header.tsx:273-280` (repoint or remove). Keep `useToggleFeature` (simplified)
++ `useSubscriptionPlans` (now consumed by the Module tab); the Module tab wires its own data
+(`useSubscriptionPlans` + the dealer's `current_plan_code` + `dealership_features`). Remove the
+now-orphaned `useCreateFeature`, `useDeleteFeature`, `useToggleFeatureForAll` from `useAdminData.ts`
+(AdminFeatures was their only consumer; `useToggleFeatureForAll` is itself an `enabled=false`
+writer). Remove the "Feature nou" creation button (feature definitions are migration-managed).
 
 ### 5.3 Storage
-Per-bucket rows: **count + size + location (bucket name)**. Requires envelope `storage_usage` to
-return `{ bucket: { count, bytes } }` per bucket + `total_bytes` (§7). Keep the soft-reference
-progress bar but **fix the font** — the % uses `font-mono` (ugly); change to
-`font-semibold tabular-nums` (matches the better reference). **Remove** the explainer paragraph
-("Bytes calculat prin scanare storage.objects…"). Card-title icon.
+Per-bucket rows keyed by the **real storage bucket** (`storage.objects.bucket_id`): each shows
+**count + size + bucket label**. ⚠️ **Review B3:** the current per-bucket *counts* are APP-TABLE row
+counts whose keys do NOT map 1:1 to real buckets, and `StorageTab.tsx` hard-codes a partly-fictional
+label→bucket map (`car_documents`, `service-files` don't all exist as buckets). New model: the
+envelope returns rows grouped by actual `bucket_id`
+(`SELECT bucket_id, count(*), sum((metadata->>'size')::bigint) FROM storage.objects
+WHERE name LIKE '<dealer_id>/%' GROUP BY bucket_id`) + `total_bytes`; the frontend maps real
+bucket_ids → friendly RO labels (fixing the bogus ones). Keep the soft-reference progress bar;
+**fix the % font at `StorageTab.tsx:116`** `font-mono` → `font-semibold tabular-nums` (the per-bucket
+count at :140 is already correct). **Remove** the explainer paragraph. Card-title icon.
 
 ### 5.4 Integrări (ANAF SPV only)
 Drop the Stripe + Resend cards (SaaS-level, not the dealer's integrations). Show a clean table/row
@@ -132,16 +153,22 @@ A table of document types for this dealer, with the §3 model:
 - **Deferred:** a second card listing per-dealer **custom-document-requests** as a 1:1 table
   (click → dedicated request page) — built only AFTER the CRM-side request feature exists. Spec
   notes the slot; no implementation this round.
-> ⚠️ Confirm at review: "what counts as plan-included for documents." This spec assumes standard
-> global types ride with the Documente module; admin grants extras. If document types should map to
-> finer plan tiers, adjust.
+> **Review R3/R4 notes:**
+> - The current `DocumentsTab` shows template *uploads* (`useAdminTemplateUploads`), not types. This
+>   rework REPLACES the primary surface with the document-types table, and keeps uploads as a
+>   **secondary card** ("Încărcări recente" + link to `/administrare/documente`) so nothing is lost.
+> - "Plan-included for documents" = standard global types ride with the **Documente module**
+>   (`module.documents`). **Silver/basic has NO `module.documents`** → a Silver dealer shows zero
+>   locked-on standard types (only admin-granted extras); handle that empty state
+>   ("Modulul Documente nu e inclus în plan"). Consistent with the entitlement model — confirmed with user.
 
 ### 5.6 Plan & Billing
 FieldGrid layout (not the current bespoke card):
 - **Card title = subscription/plan name** (e.g. "Platinum"), not "Abonament curent".
 - Fields (FieldGrid, copy where useful): **dealership ID** (copy), plan, status, **creat la**
-  (`subscription.created_at` or dealership.created_at), **ultima reînnoire**
-  (`current_period_start`), **expiră la** (`current_period_end`) **+ "(X zile rămase)"** computed,
+  (`dealership.created_at` — `subscription.created_at` is NOT in the envelope per review R2; use the
+  dealership date, or add `s.created_at` to the consolidated D1 envelope migration), **ultima
+  reînnoire** (`current_period_start`), **expiră la** (`current_period_end`) **+ "(X zile rămase)"** computed,
   **stare grație** when expired-but-in-grace ("Expirat — încă N zile de grație"), trial end if
   trialing, cancelled_at + reason if cancelled, Stripe customer/subscription id (copy).
 - **Actions:** Schimbă plan / Prelungește / Anulează (+ Activează/Reactivează as today) — **no
@@ -179,7 +206,8 @@ Unchanged (recent_activity list). Card-title icon for consistency.
   - **PROFIL:** full_name, first/last, email (copy), phone (copy), position, role(s), language.
   - **SISTEM:** user ID (copy), dealership, is_active, **data adăugării** (`created_at`),
     **last active** (`last_login`), created_by.
-  - **ISTORIC LOGIN:** recent `login_history` rows (action, ip, user_agent, created_at).
+  - **ISTORIC LOGIN:** recent `login_history` rows (action, **ip_address**, **user_agent**,
+    created_at — real column names, per review).
   - **NO password / auth secrets.**
 - **Backend:** NEW `admin_member_detail(p_user_id uuid)` RPC — `SECURITY DEFINER`, gated on
   `is_saas_admin(auth.uid())`, returns the profile + all `user_roles` + recent `login_history`
@@ -187,31 +215,41 @@ Unchanged (recent_activity list). Card-title icon for consistency.
 
 ## 7. Backend additions (migrations + RPC)
 
-1. **Extend `admin_dealer_detail` envelope:**
-   - `storage_usage`: return per-bucket `{ count, bytes }` + `total_bytes` (scan
-     `storage.objects.metadata->>'size'` grouped by bucket prefix).
-   - add `dealership.logo_url` (JOIN `dealership_settings`) for the Branding section.
-   - (optional) ANAF `token_type` for completeness.
-2. **New `admin_member_detail(p_user_id)` RPC** (§6).
+1. **ONE consolidated `admin_dealer_detail` envelope migration (in D1, review R5)** — the RPC is a
+   full `CREATE OR REPLACE`, so do ALL additions in a single migration to avoid two slices rewriting
+   it:
+   - `storage_usage`: rows grouped by real `bucket_id` with `{ count, bytes }` + `total_bytes`
+     (scan `storage.objects.metadata->>'size'` `WHERE name LIKE '<dealer_id>/%' GROUP BY bucket_id`).
+   - `dealership.logo_url` (JOIN `dealership_settings`) for the Branding section.
+   - `subscription.created_at` (for Plan & Billing "creat la").
+   - (optional) ANAF `token_type`.
+   - Extend the `AdminDealerDetail` TS interface accordingly (+ `reg_commerce`, `postal_code`,
+     `bank_branch`, `logo_url`).
+2. **New `admin_member_detail(p_user_id)` RPC** (§6) — D7.
 3. **New table `dealership_document_type_settings`** (`dealership_id`, `document_type_id`,
    `enabled bool`, `enabled_at`, `enabled_by`, unique `(dealership_id, document_type_id)`) +
-   RLS (saas_admin manage; SELECT scoped) + a grant/revoke RPC or reuse a generic upsert. Powers
-   the Documente per-dealer grants (§5.5).
+   RLS (saas_admin manage; SELECT scoped, mirroring `document_types_admin_write`) + grant/revoke
+   RPC. Powers the Documente per-dealer grants (§5.5) — D4.
 4. **Simplify `useToggleFeature`** (§3): grant (`enabled=true` upsert) or revoke (delete row); never
    write `enabled=false`. Audit action `enable_feature` / `disable_feature` (= revoke) preserved.
+5. **D2 data-cleanup migration (review B1):** `DELETE FROM dealership_features WHERE enabled = false`
+   (the UI no longer supports blocking; prevents display-vs-access drift).
 
 All migrations via Supabase MCP (`apply_migration`). RPCs writing = VOLATILE; reads = STABLE;
 `REVOKE … FROM anon`; filter by `is_saas_admin`. (Per `feedback_security_definer_rpc_lessons`.)
 
 ## 8. Slicing (for writing-plans)
 
-- **D1 — Cross-cutting + Info merge:** sticky-header simplify, card-title-icon convention,
-  Info tab (merge Overview+IDs via FieldGrid), grace util. (Frontend only; logo needs envelope add
-  — include the envelope migration here.)
+- **D1 — Cross-cutting + Info merge + envelope migration:** the SINGLE consolidated
+  `admin_dealer_detail` migration (logo_url + per-bucket bytes/bucket_id + subscription.created_at +
+  TS interface extension); sticky-header simplify; card-title-icon convention; Info tab (merge
+  Overview+IDs via FieldGrid); grace util. (D3/D5 are then frontend-only — no further envelope edits.)
 - **D2 — Module tab + Funcționalități relocation (C):** entitlement model + simplified
-  `useToggleFeature`, Module tab toggles + counts, delete AdminFeatures page/route/sidebar entry.
-- **D3 — Storage + Integrări:** envelope per-bucket bytes; Storage redesign + font fix; Integrări
-  ANAF-only + entitlement + connection status.
+  `useToggleFeature` + **B1 data-cleanup migration** (`DELETE … WHERE enabled=false`); Module tab
+  toggles + counts; **full reference cleanup (B2)** — delete AdminFeatures page + route +
+  `routes.ts` const + sidebar entry + Header.tsx "Feature Flags" item + **orphan hooks (R1)**.
+- **D3 — Storage + Integrări (frontend only):** Storage redesign (real `bucket_id` rows:
+  count+size+label) + font fix; Integrări ANAF-only + entitlement + connection status.
 - **D4 — Documente:** new `dealership_document_type_settings` table + RPC + Documente toggle table
   (deferred custom-request card slot noted).
 - **D5 — Plan & Billing:** FieldGrid restructure + grace + 3-per-row no-icon actions + copy.
