@@ -92,7 +92,6 @@ export const ROUTES = {
   administrare: '/administrare',
   administrareDealeri: '/administrare/dealeri',
   administrareDealerDetail: (id: string) => `/administrare/dealeri/${id}` as const,
-  administrareFunctionalitati: '/administrare/functionalitati',
   administrareJurnalAudit: '/administrare/jurnal-audit',
   administrareRapoarte: '/administrare/rapoarte',
   administrareSetari: '/administrare/setari',

@@ -8,7 +8,6 @@ import {
   FileText,
   LogOut,
   Plus,
-  Puzzle,
   Shield,
   User,
   UserPlus,
@@ -269,14 +268,6 @@ export const Header = () => {
                 >
                   <Users className="mr-2 h-4 w-4" />
                   Gestionare Dealerships
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() =>
-                    window.open(adminUrl('/administrare/functionalitati'), '_blank', 'noopener')
-                  }
-                >
-                  <Puzzle className="mr-2 h-4 w-4" />
-                  Feature Flags
                 </DropdownMenuItem>
               </>
             )}

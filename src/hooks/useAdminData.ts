@@ -630,38 +630,6 @@ export const useDeleteDealership = () => {
   });
 };
 
-export const useCreateFeature = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async (feature: {
-      code: string;
-      name: string;
-      description: string | null;
-      is_premium: boolean;
-    }) => {
-      const { error } = await supabase.from('feature_definitions').insert({
-        code: feature.code.toLowerCase().replace(/\s+/g, '_'),
-        name: feature.name,
-        description: feature.description,
-        is_premium: feature.is_premium,
-      });
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      toast.success('Feature creat cu succes');
-      queryClient.invalidateQueries({ queryKey: queryKeys.admin });
-    },
-    onError: (error: Error & { code?: string }) => {
-      if (error.code === '23505') {
-        toast.error('Un feature cu acest cod există deja');
-      } else {
-        toast.error('Eroare la crearea feature-ului');
-      }
-    },
-  });
-};
-
 export const useToggleFeature = () => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -671,49 +639,42 @@ export const useToggleFeature = () => {
       dealershipId,
       featureCode,
       enabled,
-      planGrants,
       reason,
       dealerName,
     }: {
       dealershipId: string;
       featureCode: string;
+      /** The dealer's CURRENT effective state for this feature; we flip it. */
       enabled: boolean;
-      /** Whether the dealer's plan already grants this feature. When the new
-       *  state would match the plan default, the explicit override row is
-       *  DELETED rather than written — overrides exist only when they DIVERGE
-       *  from the plan, so none survive a later plan up/downgrade. */
-      planGrants?: boolean;
       reason?: string;
       dealerName?: string;
     }) => {
-      // `enabled` is the dealer's CURRENT effective state; we want the opposite.
+      // Grant-extra-only entitlement model: NEVER persist enabled=false. Plan-included
+      // features are locked ON in the UI and never reach this mutation. Toggling an
+      // extra ON upserts enabled=true; toggling it OFF deletes the override row so
+      // access reverts to the plan default. (No "block" state — that path was removed
+      // along with the legacy enabled=false rows in migration 20260530130000.)
       const next = !enabled;
-      if (planGrants !== undefined && next === planGrants) {
-        // Target equals the plan default → no override needed; drop any explicit
-        // row so access tracks the plan (prevents stale overrides that would
-        // otherwise grant/deny access after a plan change). saas_admin has DELETE
-        // via the dealership_features "ALL" RLS policy.
+      if (next) {
+        const { error } = await supabase.from('dealership_features').upsert(
+          {
+            dealership_id: dealershipId,
+            feature_code: featureCode,
+            enabled: true,
+            enabled_at: new Date().toISOString(),
+            enabled_by: user?.id ?? null,
+          },
+          { onConflict: 'dealership_id,feature_code' }
+        );
+        if (error) throw error;
+      } else {
+        // Revoke the extra grant. saas_admin has DELETE via the dealership_features
+        // "ALL" RLS policy.
         const { error } = await supabase
           .from('dealership_features')
           .delete()
           .eq('dealership_id', dealershipId)
           .eq('feature_code', featureCode);
-        if (error) throw error;
-      } else {
-        // Override DIVERGES from the plan → persist it explicitly. Upsert in both
-        // directions so a plan-granted feature with no prior row can be blocked
-        // (enabled=false) in a single click — the "Blocat manual" state.
-        // enabled_at/enabled_by are nullable (history lives in admin_audit_log).
-        const { error } = await supabase.from('dealership_features').upsert(
-          {
-            dealership_id: dealershipId,
-            feature_code: featureCode,
-            enabled: next,
-            enabled_at: next ? new Date().toISOString() : null,
-            enabled_by: next ? (user?.id ?? null) : null,
-          },
-          { onConflict: 'dealership_id,feature_code' }
-        );
         if (error) throw error;
       }
       await logAdminAudit({
@@ -726,85 +687,12 @@ export const useToggleFeature = () => {
       });
     },
     onSuccess: (_, { enabled }) => {
-      toast.success(enabled ? 'Feature dezactivat' : 'Feature activat');
+      toast.success(enabled ? 'Funcționalitate dezactivată' : 'Funcționalitate activată');
       queryClient.invalidateQueries({ queryKey: queryKeys.adminDealershipFeatures });
       queryClient.invalidateQueries({ queryKey: queryKeys.adminAuditLog });
     },
     onError: () => {
-      toast.error('Eroare la actualizarea feature-ului');
-    },
-  });
-};
-
-export const useToggleFeatureForAll = () => {
-  const { user } = useAuth();
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async ({
-      featureCode,
-      enable,
-      dealershipIds,
-    }: {
-      featureCode: string;
-      enable: boolean;
-      dealershipIds: string[];
-    }) => {
-      if (enable) {
-        const inserts = dealershipIds.map((id) => ({
-          dealership_id: id,
-          feature_code: featureCode,
-          enabled: true,
-          enabled_at: new Date().toISOString(),
-          enabled_by: user?.id,
-        }));
-        const { error } = await supabase
-          .from('dealership_features')
-          .upsert(inserts, { onConflict: 'dealership_id,feature_code' });
-        if (error) throw error;
-      } else {
-        const { error } = await supabase
-          .from('dealership_features')
-          .update({ enabled: false })
-          .eq('feature_code', featureCode)
-          .in('dealership_id', dealershipIds);
-        if (error) throw error;
-      }
-    },
-    onSuccess: (_, { enable }) => {
-      toast.success(
-        enable ? 'Feature activat pentru toți dealerii' : 'Feature dezactivat pentru toți dealerii'
-      );
-      queryClient.invalidateQueries({ queryKey: queryKeys.adminDealershipFeatures });
-    },
-    onError: () => {
-      toast.error('Eroare la actualizare');
-    },
-  });
-};
-
-export const useDeleteFeature = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async ({ featureId, featureCode }: { featureId: string; featureCode: string }) => {
-      // Delete assignments first
-      const { error: assignError } = await supabase
-        .from('dealership_features')
-        .delete()
-        .eq('feature_code', featureCode);
-      if (assignError) throw assignError;
-
-      // Delete definition
-      const { error } = await supabase.from('feature_definitions').delete().eq('id', featureId);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      toast.success('Feature șters cu succes');
-      queryClient.invalidateQueries({ queryKey: queryKeys.admin });
-    },
-    onError: () => {
-      toast.error('Eroare la ștergerea feature-ului');
+      toast.error('Eroare la actualizarea funcționalității');
     },
   });
 };

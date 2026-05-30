@@ -292,7 +292,15 @@ export default function AdminDealerDetail() {
           {
             id: 'modules',
             className: TAB_CLASS,
-            content: <ModulesTab modules={data.module_stats} counts={counts} />,
+            content: (
+              <ModulesTab
+                dealershipId={d.id}
+                dealerName={d.company_name}
+                planCode={subscription?.plan_code ?? null}
+                modules={data.module_stats}
+                counts={counts}
+              />
+            ),
           },
           {
             id: 'storage',

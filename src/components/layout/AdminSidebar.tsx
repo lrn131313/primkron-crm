@@ -48,7 +48,6 @@ const workspaceItems: AdminNavItem[] = [
 const dealerItems: AdminNavItem[] = [
   { title: 'Dealeri', url: '/administrare/dealeri', icon: Building2 },
   { title: 'Documente', url: '/administrare/documente', icon: FileText },
-  { title: 'Funcționalități', url: '/administrare/functionalitati', icon: Settings },
 ];
 const opsItems: AdminNavItem[] = [
   { title: 'Audit Log', url: '/administrare/jurnal-audit', icon: ScrollText },
