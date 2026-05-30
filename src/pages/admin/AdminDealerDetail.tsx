@@ -310,7 +310,13 @@ export default function AdminDealerDetail() {
           {
             id: 'integrations',
             className: TAB_CLASS,
-            content: <IntegrationsTab integrations={data.integrations} />,
+            content: (
+              <IntegrationsTab
+                integrations={data.integrations}
+                dealershipId={d.id}
+                planCode={subscription?.plan_code ?? null}
+              />
+            ),
           },
           {
             id: 'billing',

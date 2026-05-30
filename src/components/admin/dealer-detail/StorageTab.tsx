@@ -1,12 +1,14 @@
 import {
+  AlertTriangle,
   Camera,
-  FileImage,
+  Car,
   FileSignature,
   FileText,
   HardDrive,
   Image as ImageIcon,
   type LucideIcon,
   Paperclip,
+  PenLine,
   Receipt,
   Wrench,
 } from 'lucide-react';
@@ -25,68 +27,31 @@ function formatBytes(bytes: number): string {
   return `${(bytes / GB).toFixed(2)} GB`;
 }
 
-interface BucketRow {
-  key: string;
-  label: string;
-  count: number;
-  icon: LucideIcon;
-  bucket: string;
-}
+/** RO label + icon per real storage bucket_id. Unknown buckets fall back to the
+ *  raw id + a generic icon. */
+const BUCKET_META: Record<string, { label: string; icon: LucideIcon }> = {
+  car_images: { label: 'Imagini mașini', icon: ImageIcon },
+  'customer-files': { label: 'Documente clienți', icon: FileText },
+  'sale-files': { label: 'Documente vânzări', icon: Receipt },
+  'service-files': { label: 'Documente service', icon: Wrench },
+  'service-photos': { label: 'Poze service', icon: Camera },
+  'incident-files': { label: 'Incidente service', icon: AlertTriangle },
+  'contract-files': { label: 'Atașamente contracte', icon: FileSignature },
+  contracts: { label: 'Contracte generate', icon: FileSignature },
+  'task-attachments': { label: 'Atașamente sarcini', icon: Paperclip },
+  'team-attachments': { label: 'Atașamente echipă', icon: Paperclip },
+  'test-drive-documents': { label: 'Documente test drive', icon: Car },
+  'efactura-xml': { label: 'e-Factura XML', icon: FileText },
+  'email-attachments': { label: 'Atașamente email', icon: Paperclip },
+  dealership_assets: { label: 'Branding / asset-uri', icon: ImageIcon },
+  dealership_signatures: { label: 'Semnături', icon: PenLine },
+  'template-uploads': { label: 'Template-uri documente', icon: FileText },
+  'primkron-assets': { label: 'Asset-uri Primkron', icon: ImageIcon },
+};
 
 export function StorageTab({ usage }: { usage: AdminDealerDetail['storage_usage'] }) {
-  const rows: BucketRow[] = [
-    {
-      key: 'car_images',
-      label: 'Imagini mașini',
-      count: usage.car_images,
-      icon: ImageIcon,
-      bucket: 'car_images',
-    },
-    {
-      key: 'car_documents',
-      label: 'Documente mașini',
-      count: usage.car_documents,
-      icon: FileImage,
-      bucket: 'car_documents',
-    },
-    {
-      key: 'customer_documents',
-      label: 'Documente clienți',
-      count: usage.customer_documents,
-      icon: FileText,
-      bucket: 'customer-files',
-    },
-    {
-      key: 'sale_documents',
-      label: 'Documente vânzări',
-      count: usage.sale_documents,
-      icon: Receipt,
-      bucket: 'sale-files',
-    },
-    {
-      key: 'service_documents',
-      label: 'Documente service',
-      count: usage.service_documents,
-      icon: Wrench,
-      bucket: 'service-files',
-    },
-    {
-      key: 'contract_attachments',
-      label: 'Atașamente contracte',
-      count: usage.contract_attachments,
-      icon: FileSignature,
-      bucket: 'contract-files',
-    },
-    {
-      key: 'task_attachments',
-      label: 'Atașamente sarcini',
-      count: usage.task_attachments,
-      icon: Paperclip,
-      bucket: 'task-attachments',
-    },
-  ];
-
-  const totalDocs = rows.reduce((sum, r) => sum + r.count, 0);
+  const buckets = usage.buckets ?? [];
+  const totalFiles = buckets.reduce((sum, b) => sum + b.count, 0);
 
   // 1 GB soft hint — pure visual, no plan-based hard limit yet.
   const softLimit = GB;
@@ -95,64 +60,57 @@ export function StorageTab({ usage }: { usage: AdminDealerDetail['storage_usage'
   return (
     <Card>
       <CardContent className="pt-5 space-y-4">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-semibold flex items-center gap-2">
-              <HardDrive className="h-4 w-4" aria-hidden="true" />
-              Storage utilizat
-            </h3>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              <strong>{formatBytes(usage.bytes_used)}</strong> · {totalDocs.toLocaleString('ro-RO')}{' '}
-              documente / imagini.
-            </p>
-          </div>
+        <div className="flex items-start justify-between gap-3 h-8">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
+            <HardDrive className="h-4 w-4 text-primary" aria-hidden="true" />
+            Storage utilizat
+          </h3>
+          <p className="text-xs text-muted-foreground">
+            <strong>{formatBytes(usage.bytes_used)}</strong> · {totalFiles.toLocaleString('ro-RO')}{' '}
+            fișiere
+          </p>
         </div>
 
         {/* Visual usage bar — soft 1GB reference, plan-based caps come later */}
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
             <span className="text-muted-foreground">vs. 1 GB referință vizuală</span>
-            <span className="font-mono">{usedPct}%</span>
+            <span className="font-semibold tabular-nums">{usedPct}%</span>
           </div>
           <div className="h-2 rounded-full bg-muted overflow-hidden">
             <div className="h-full bg-blue-500 transition-all" style={{ width: `${usedPct}%` }} />
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 border-t pt-3">
-          {rows.map((r) => {
-            const Icon = r.icon;
-            const isEmpty = r.count === 0;
-            return (
-              <div
-                key={r.key}
-                className={`flex items-center justify-between rounded-md px-3 py-2 text-sm ${
-                  isEmpty ? 'opacity-50' : 'bg-muted/30'
-                }`}
-              >
-                <span className="flex items-center gap-2 text-muted-foreground">
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                  {r.label}
-                  <span className="text-[10px] font-mono text-muted-foreground/70">
-                    ({r.bucket})
-                  </span>
-                </span>
-                <span className="font-semibold tabular-nums">
-                  {r.count.toLocaleString('ro-RO')}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="border-t pt-3 text-xs text-muted-foreground flex items-start gap-2">
-          <Camera className="h-3.5 w-3.5 mt-0.5 shrink-0" aria-hidden="true" />
-          <p>
-            Bytes calculat prin scanare <code>storage.objects</code> filtrate după prefix-ul
-            dealership-ului ({'<dealership_id>/'}). Plafonul concret per plan vine în Slice
-            sub-proiectul #2 (Stripe self-serve).
+        {buckets.length === 0 ? (
+          <p className="border-t pt-4 text-sm text-muted-foreground">
+            Niciun fișier stocat pentru acest dealer.
           </p>
-        </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 border-t pt-3">
+            {buckets.map((b) => {
+              const meta = BUCKET_META[b.bucket];
+              const Icon = meta?.icon ?? HardDrive;
+              return (
+                <div
+                  key={b.bucket}
+                  className="flex items-center justify-between gap-2 rounded-md bg-muted/30 px-3 py-2 text-sm"
+                >
+                  <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{meta?.label ?? b.bucket}</span>
+                  </span>
+                  <span className="shrink-0 text-right">
+                    <span className="font-semibold tabular-nums">{formatBytes(b.bytes)}</span>
+                    <span className="ml-1.5 text-xs text-muted-foreground tabular-nums">
+                      ({b.count.toLocaleString('ro-RO')})
+                    </span>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </CardContent>
     </Card>
   );

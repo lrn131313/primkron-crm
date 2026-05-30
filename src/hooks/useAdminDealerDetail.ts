@@ -81,15 +81,11 @@ export interface AdminDealerDetail {
     features_enabled: number;
   };
   storage_usage: {
-    car_images: number;
-    car_documents: number;
-    customer_documents: number;
-    sale_documents: number;
-    service_documents: number;
-    contract_attachments: number;
-    task_attachments: number;
+    /** Total bytes across all of this dealer's storage objects. */
     bytes_used: number;
-    /** Per-bucket usage keyed by real storage bucket_id (D1 envelope v2). */
+    /** Per-bucket usage keyed by real storage bucket_id (D1 envelope v2).
+     *  The RPC still returns legacy per-app-table count keys (car_images, …) but
+     *  the UI no longer reads them — drop from the envelope in a later cleanup. */
     buckets: { bucket: string; count: number; bytes: number }[];
   };
   integrations: {

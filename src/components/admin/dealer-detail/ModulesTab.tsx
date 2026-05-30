@@ -12,17 +12,12 @@ import {
   Users,
   Wrench,
 } from 'lucide-react';
-import { useMemo } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
-import {
-  useDealershipFeatures,
-  useFeatureDefinitions,
-  useToggleFeature,
-} from '@/hooks/useAdminData';
+import { useFeatureDefinitions, useToggleFeature } from '@/hooks/useAdminData';
 import type { AdminDealerDetail } from '@/hooks/useAdminDealerDetail';
-import { useSubscriptionPlans } from '@/hooks/useSubscriptionPlans';
+import { useDealerFeatureState } from './useDealerFeatureState';
 
 type Props = {
   dealershipId: string;
@@ -39,37 +34,12 @@ interface ModuleRow {
   icon: LucideIcon;
 }
 
-/** Per-(dealer, feature) entitlement state. Grant-extra-only model: no blocking. */
-type FeatureState = 'plan' | 'granted' | 'available';
-
 export function ModulesTab({ dealershipId, dealerName, planCode, modules, counts }: Props) {
   const { data: features = [], isLoading: featuresLoading } = useFeatureDefinitions();
-  const { data: plans = [], isLoading: plansLoading } = useSubscriptionPlans();
-  const { data: dealershipFeatures = [], isLoading: dfLoading } = useDealershipFeatures();
+  const { stateOf, isLoading: entLoading } = useDealerFeatureState(dealershipId, planCode);
   const toggleFeature = useToggleFeature();
 
-  // Feature codes granted by this dealer's plan (locked ON, cannot disable).
-  const planFeatures = useMemo(() => {
-    const plan = plans.find((p) => p.code === planCode);
-    return new Set(plan?.features ?? []);
-  }, [plans, planCode]);
-
-  // This dealer's explicit overrides (grant-extra rows only — enabled=true).
-  const overrideMap = useMemo(() => {
-    const m = new Map<string, boolean>();
-    for (const df of dealershipFeatures) {
-      if (df.dealership_id === dealershipId) m.set(df.feature_code, !!df.enabled);
-    }
-    return m;
-  }, [dealershipFeatures, dealershipId]);
-
-  const stateOf = (code: string): FeatureState => {
-    if (planFeatures.has(code)) return 'plan';
-    if (overrideMap.get(code) === true) return 'granted';
-    return 'available';
-  };
-
-  const entitlementsLoading = featuresLoading || plansLoading || dfLoading;
+  const entitlementsLoading = featuresLoading || entLoading;
 
   const rows: ModuleRow[] = [
     { key: 'cars', label: 'Mașini', value: counts.cars, icon: Car },
