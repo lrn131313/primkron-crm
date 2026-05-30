@@ -50,7 +50,7 @@ export function OnboardingTab({ onboarding }: { onboarding: AdminDealerDetail['o
         <div className="flex items-start justify-between gap-3">
           <div>
             <h3 className="text-sm font-semibold flex items-center gap-2">
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
+              <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
               Onboarding
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
@@ -79,7 +79,7 @@ export function OnboardingTab({ onboarding }: { onboarding: AdminDealerDetail['o
             <span className="text-muted-foreground">
               Progres: <strong>{onboarding.completed_steps}</strong> / {onboarding.total_steps} pași
             </span>
-            <span className="font-mono">{pct}%</span>
+            <span className="font-semibold tabular-nums">{pct}%</span>
           </div>
           <div className="h-2 rounded-full bg-muted overflow-hidden">
             <div
