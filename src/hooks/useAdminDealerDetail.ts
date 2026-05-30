@@ -6,18 +6,22 @@ export interface AdminDealerDetail {
     id: string;
     company_name: string;
     cui: string;
+    reg_commerce: string | null;
     email: string;
     phone: string | null;
     address: string | null;
     city: string | null;
     county: string | null;
     country: string;
+    postal_code: string | null;
     iban: string | null;
     bank_name: string | null;
+    bank_branch: string | null;
     vat_payer: boolean;
     is_active: boolean;
     status: string;
     email_status: string;
+    logo_url: string | null;
     created_at: string;
   };
   owner_profile: {
@@ -38,6 +42,7 @@ export interface AdminDealerDetail {
     cancel_reason?: string | null;
     activated_at?: string | null;
     current_period_start?: string | null;
+    created_at?: string | null;
   } | null;
   counts: {
     users: number;
@@ -84,6 +89,8 @@ export interface AdminDealerDetail {
     contract_attachments: number;
     task_attachments: number;
     bytes_used: number;
+    /** Per-bucket usage keyed by real storage bucket_id (D1 envelope v2). */
+    buckets: { bucket: string; count: number; bytes: number }[];
   };
   integrations: {
     anaf: {
@@ -92,6 +99,7 @@ export interface AdminDealerDetail {
       last_sync_count: number | null;
       test_mode: boolean | null;
       token_expires_at: string | null;
+      token_type: string | null;
     } | null;
     stripe: {
       connected: boolean;
