@@ -287,7 +287,7 @@ export default function AdminDealerDetail() {
           {
             id: 'team',
             className: TAB_CLASS,
-            content: <TeamTab members={data.team_members ?? []} />,
+            content: <TeamTab members={data.team_members ?? []} dealershipId={d.id} />,
           },
           {
             id: 'modules',

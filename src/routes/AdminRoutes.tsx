@@ -10,6 +10,7 @@ import NotFound from '@/pages/NotFound';
 const AdminDashboard = lazy(() => import('@/pages/admin/AdminDashboard'));
 const AdminDealers = lazy(() => import('@/pages/admin/AdminDealers'));
 const AdminDealerDetail = lazy(() => import('@/pages/admin/AdminDealerDetail'));
+const AdminMemberDetail = lazy(() => import('@/pages/admin/AdminMemberDetail'));
 const AdminAuditLog = lazy(() => import('@/pages/admin/AdminAuditLog'));
 const AdminDocumentUploads = lazy(() => import('@/pages/admin/AdminDocumentUploads'));
 const AdminReports = lazy(() => import('@/pages/admin/AdminReports'));
@@ -47,6 +48,10 @@ export const AdminRoutes = () => (
             <Route path="/administrare" element={<AdminDashboard />} />
             <Route path="/administrare/dealeri" element={<AdminDealers />} />
             <Route path="/administrare/dealeri/:id" element={<AdminDealerDetail />} />
+            <Route
+              path="/administrare/dealeri/:id/membri/:userId"
+              element={<AdminMemberDetail />}
+            />
             <Route path="/administrare/jurnal-audit" element={<AdminAuditLog />} />
             <Route path="/administrare/documente" element={<AdminDocumentUploads />} />
             <Route path="/administrare/rapoarte" element={<AdminReports />} />

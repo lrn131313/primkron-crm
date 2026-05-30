@@ -7099,6 +7099,7 @@ export type Database = {
         Returns: Json
       }
       admin_dealer_detail: { Args: { p_dealer_id: string }; Returns: Json }
+      admin_member_detail: { Args: { p_user_id: string }; Returns: Json }
       admin_extend_subscription: {
         Args: { p_days?: number; p_dealership_id: string; p_end_date?: string }
         Returns: Json

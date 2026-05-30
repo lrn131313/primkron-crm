@@ -1,6 +1,7 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { ShieldCheck, UserRound } from 'lucide-react';
+import { ChevronRight, ShieldCheck, UserRound } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import type { AdminDealerDetail } from '@/hooks/useAdminDealerDetail';
@@ -38,7 +39,7 @@ const formatLogin = (iso: string | null): string => {
   return format(new Date(iso), 'dd MMM yyyy HH:mm', { locale: ro });
 };
 
-export function TeamTab({ members }: { members: Member[] }) {
+export function TeamTab({ members, dealershipId }: { members: Member[]; dealershipId: string }) {
   if (members.length === 0) {
     return (
       <Card>
@@ -71,60 +72,69 @@ export function TeamTab({ members }: { members: Member[] }) {
           {sorted.map((m) => {
             const isSaas = m.role === 'saas_admin';
             return (
-              <li key={m.id} className="flex items-center gap-3 px-3 py-2.5">
-                <div className="relative h-9 w-9 shrink-0 rounded-full bg-muted flex items-center justify-center text-xs font-semibold">
-                  {m.avatar_url ? (
-                    <img
-                      src={m.avatar_url}
-                      alt=""
-                      className="h-full w-full rounded-full object-cover"
-                    />
-                  ) : (
-                    <span>{initials(m.full_name, m.email)}</span>
-                  )}
-                  {!m.is_active && (
-                    <span
-                      role="img"
-                      aria-label="Inactiv"
-                      className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-muted-foreground/30 border-2 border-background"
-                    />
-                  )}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="truncate text-sm font-medium">
-                      {m.full_name ?? m.email ?? '—'}
-                    </span>
-                    {isSaas && (
-                      <Badge
-                        variant="outline"
-                        className="gap-1 border-amber-300 bg-amber-50 text-amber-900 text-[10px] dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200"
-                      >
-                        <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                        Saas
-                      </Badge>
+              <li key={m.id}>
+                <Link
+                  to={`/administrare/dealeri/${dealershipId}/membri/${m.id}`}
+                  className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/40 transition-colors"
+                >
+                  <div className="relative h-9 w-9 shrink-0 rounded-full bg-muted flex items-center justify-center text-xs font-semibold">
+                    {m.avatar_url ? (
+                      <img
+                        src={m.avatar_url}
+                        alt=""
+                        className="h-full w-full rounded-full object-cover"
+                      />
+                    ) : (
+                      <span>{initials(m.full_name, m.email)}</span>
                     )}
                     {!m.is_active && (
-                      <Badge variant="outline" className="text-[10px]">
-                        Inactiv
-                      </Badge>
+                      <span
+                        role="img"
+                        aria-label="Inactiv"
+                        className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-muted-foreground/30 border-2 border-background"
+                      />
                     )}
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 mt-0.5 text-xs text-muted-foreground">
-                    {m.role && (
-                      <span className="inline-flex items-center gap-1">
-                        <UserRound className="h-3 w-3" aria-hidden="true" />
-                        {ROLE_LABEL[m.role] ?? m.role}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="truncate text-sm font-medium">
+                        {m.full_name ?? m.email ?? '—'}
                       </span>
-                    )}
-                    {m.position && <span>· {m.position}</span>}
-                    <span className="truncate">· {m.email ?? '—'}</span>
+                      {isSaas && (
+                        <Badge
+                          variant="outline"
+                          className="gap-1 border-amber-300 bg-amber-50 text-amber-900 text-[10px] dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200"
+                        >
+                          <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                          Saas
+                        </Badge>
+                      )}
+                      {!m.is_active && (
+                        <Badge variant="outline" className="text-[10px]">
+                          Inactiv
+                        </Badge>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 mt-0.5 text-xs text-muted-foreground">
+                      {m.role && (
+                        <span className="inline-flex items-center gap-1">
+                          <UserRound className="h-3 w-3" aria-hidden="true" />
+                          {ROLE_LABEL[m.role] ?? m.role}
+                        </span>
+                      )}
+                      {m.position && <span>· {m.position}</span>}
+                      <span className="truncate">· {m.email ?? '—'}</span>
+                    </div>
                   </div>
-                </div>
-                <div className="hidden sm:block text-right text-xs text-muted-foreground shrink-0">
-                  <div>Ultimul login</div>
-                  <div className="font-mono">{formatLogin(m.last_login)}</div>
-                </div>
+                  <div className="hidden sm:block text-right text-xs text-muted-foreground shrink-0">
+                    <div>Ultimul login</div>
+                    <div className="font-mono">{formatLogin(m.last_login)}</div>
+                  </div>
+                  <ChevronRight
+                    className="h-4 w-4 shrink-0 text-muted-foreground/50"
+                    aria-hidden="true"
+                  />
+                </Link>
               </li>
             );
           })}
