@@ -339,7 +339,13 @@ export default function AdminDealerDetail() {
             className: TAB_CLASS,
             content: <OnboardingTab onboarding={data.onboarding} />,
           },
-          { id: 'documents', className: TAB_CLASS, content: <DocumentsTab dealershipId={d.id} /> },
+          {
+            id: 'documents',
+            className: TAB_CLASS,
+            content: (
+              <DocumentsTab dealershipId={d.id} planCode={subscription?.plan_code ?? null} />
+            ),
+          },
           {
             id: 'activity',
             className: TAB_CLASS,
