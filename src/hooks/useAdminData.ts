@@ -373,17 +373,26 @@ export const useAdminDealerships = () =>
       const { data } = await supabase
         .from('dealerships')
         .select(
-          'id, company_name, email, subscriptions:subscriptions(status, subscription_plans(code))'
+          'id, company_name, email, subscriptions:subscriptions(status, created_at, subscription_plans(code))'
         )
         .is('deleted_at', null)
         .order('company_name');
       return (data ?? []).map((d) => {
         const subsRaw = (d as { subscriptions?: unknown }).subscriptions;
         const subs = Array.isArray(subsRaw)
-          ? (subsRaw as Array<{ status: string; subscription_plans: { code: string } | null }>)
+          ? (subsRaw as Array<{
+              status: string;
+              created_at: string | null;
+              subscription_plans: { code: string } | null;
+            }>)
           : [];
-        const activeSub =
-          subs.find((s) => ['trial', 'active', 'suspended', 'grace'].includes(s.status)) ?? subs[0];
+        // Most-recent ACTIVE-like subscription only. No fallback to an inactive
+        // (cancelled/expired) sub — that would make the Funcționalități matrix
+        // show plan-granted features for a churned dealer who no longer has
+        // access, diverging from the real dealership_has_feature() check.
+        const activeSub = subs
+          .filter((s) => ['trial', 'active', 'suspended', 'grace'].includes(s.status))
+          .sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''))[0];
         return {
           id: d.id,
           company_name: d.company_name,
@@ -662,32 +671,51 @@ export const useToggleFeature = () => {
       dealershipId,
       featureCode,
       enabled,
+      planGrants,
       reason,
       dealerName,
     }: {
       dealershipId: string;
       featureCode: string;
       enabled: boolean;
+      /** Whether the dealer's plan already grants this feature. When the new
+       *  state would match the plan default, the explicit override row is
+       *  DELETED rather than written — overrides exist only when they DIVERGE
+       *  from the plan, so none survive a later plan up/downgrade. */
+      planGrants?: boolean;
       reason?: string;
       dealerName?: string;
     }) => {
-      // `enabled` is the dealer's CURRENT effective state; persist the opposite
-      // as an explicit dealership_features override row. Upsert (not update) in
-      // both directions so a plan-granted feature with no prior row can be
-      // blocked (enabled=false) in a single click — the "Blocat manual" state.
-      // enabled_at/enabled_by are nullable metadata (cleared on disable).
+      // `enabled` is the dealer's CURRENT effective state; we want the opposite.
       const next = !enabled;
-      const { error } = await supabase.from('dealership_features').upsert(
-        {
-          dealership_id: dealershipId,
-          feature_code: featureCode,
-          enabled: next,
-          enabled_at: next ? new Date().toISOString() : null,
-          enabled_by: next ? (user?.id ?? null) : null,
-        },
-        { onConflict: 'dealership_id,feature_code' }
-      );
-      if (error) throw error;
+      if (planGrants !== undefined && next === planGrants) {
+        // Target equals the plan default → no override needed; drop any explicit
+        // row so access tracks the plan (prevents stale overrides that would
+        // otherwise grant/deny access after a plan change). saas_admin has DELETE
+        // via the dealership_features "ALL" RLS policy.
+        const { error } = await supabase
+          .from('dealership_features')
+          .delete()
+          .eq('dealership_id', dealershipId)
+          .eq('feature_code', featureCode);
+        if (error) throw error;
+      } else {
+        // Override DIVERGES from the plan → persist it explicitly. Upsert in both
+        // directions so a plan-granted feature with no prior row can be blocked
+        // (enabled=false) in a single click — the "Blocat manual" state.
+        // enabled_at/enabled_by are nullable (history lives in admin_audit_log).
+        const { error } = await supabase.from('dealership_features').upsert(
+          {
+            dealership_id: dealershipId,
+            feature_code: featureCode,
+            enabled: next,
+            enabled_at: next ? new Date().toISOString() : null,
+            enabled_by: next ? (user?.id ?? null) : null,
+          },
+          { onConflict: 'dealership_id,feature_code' }
+        );
+        if (error) throw error;
+      }
       await logAdminAudit({
         action: next ? 'enable_feature' : 'disable_feature',
         entity_type: 'feature',

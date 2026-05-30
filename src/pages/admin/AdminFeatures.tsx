@@ -386,6 +386,9 @@ export default function AdminFeatures() {
                         {features.map((f) => {
                           const state = cellState(d.id, d.current_plan_code, f.code);
                           const effectiveOn = state === 'plan' || state === 'override_on';
+                          const planGrants =
+                            !!d.current_plan_code &&
+                            (planFeatureSet.get(d.current_plan_code)?.has(f.code) ?? false);
                           const meta = CELL_META[state];
                           const Icon = meta.icon;
                           return (
@@ -399,6 +402,7 @@ export default function AdminFeatures() {
                                     dealershipId: d.id,
                                     featureCode: f.code,
                                     enabled: effectiveOn,
+                                    planGrants,
                                     dealerName: d.company_name,
                                   })
                                 }
