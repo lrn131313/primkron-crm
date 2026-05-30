@@ -248,7 +248,7 @@ export default function AdminDealers() {
   const hasNoRows = !isLoading && (data?.rows.length ?? 0) === 0;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-w-7xl">
       <AdminPageHeader
         title="Dealeri"
         description="Listă completă · activează, suspendă, șterge."
@@ -336,15 +336,17 @@ export default function AdminDealers() {
             />
           ) : (
             <>
-              <DealerTable
-                rows={data?.rows ?? []}
-                loading={isLoading}
-                sortBy={filters.sortBy ?? 'created_at'}
-                sortDir={filters.sortDir ?? 'desc'}
-                onSortChange={sortChange}
-                onDelete={handleRowDelete}
-                onToggleActive={handleRowToggleActive}
-              />
+              <div className="rounded-md border overflow-x-auto">
+                <DealerTable
+                  rows={data?.rows ?? []}
+                  loading={isLoading}
+                  sortBy={filters.sortBy ?? 'created_at'}
+                  sortDir={filters.sortDir ?? 'desc'}
+                  onSortChange={sortChange}
+                  onDelete={handleRowDelete}
+                  onToggleActive={handleRowToggleActive}
+                />
+              </div>
 
               {hasRows && data && data.total > PAGE_SIZE && (
                 <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground pt-2">

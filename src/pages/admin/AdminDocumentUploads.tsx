@@ -97,7 +97,7 @@ export default function AdminDocumentUploads() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-w-7xl">
       <AdminPageHeader
         title="Template-uri Document"
         description="Procesează template-urile încărcate de dealeri"

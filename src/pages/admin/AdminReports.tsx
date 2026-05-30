@@ -77,7 +77,7 @@ export default function AdminReports() {
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-w-7xl">
       <AdminPageHeader title="Rapoarte" description="Statistici și exporturi pe perioade" />
 
       {/* KPI Grid */}
