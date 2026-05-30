@@ -54,7 +54,7 @@ export function AdminAlertsColumn({ counts, onCardClick }: AdminAlertsColumnProp
   ];
 
   return (
-    <div className="rounded-md border bg-card p-3">
+    <div className="rounded-md border bg-card p-5">
       <div className="text-sm font-semibold mb-3 flex items-center gap-2">
         <span aria-hidden="true">⚠</span> Atenție · acum
       </div>

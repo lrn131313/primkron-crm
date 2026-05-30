@@ -269,7 +269,7 @@ export default function AdminSettings() {
       {settingsLoading ? (
         <AdminStateBlock variant="loading" />
       ) : (
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2">
           {/* General Card */}
           <Card className="shadow-sm">
             <CardHeader>
@@ -278,7 +278,7 @@ export default function AdminSettings() {
                 Branding și mod operațional al platformei.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">{GENERAL_SETTINGS.map(renderSetting)}</CardContent>
+            <CardContent className="space-y-5">{GENERAL_SETTINGS.map(renderSetting)}</CardContent>
           </Card>
 
           {/* Limits Card */}
@@ -289,7 +289,7 @@ export default function AdminSettings() {
                 Valori aplicate dealerilor noi sau celor fără override individual.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">{LIMITS_SETTINGS.map(renderSetting)}</CardContent>
+            <CardContent className="space-y-5">{LIMITS_SETTINGS.map(renderSetting)}</CardContent>
           </Card>
 
           {/* Echipa SaaS — spans both columns on md+ so the member list has room. */}

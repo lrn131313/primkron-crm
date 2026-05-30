@@ -57,7 +57,7 @@ export default function AdminDashboard() {
                 ?.scrollIntoView({ behavior: 'smooth' });
             }}
           />
-          <div className="grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] gap-3">
             <AdminActivityFeed />
             <div id="admin-alerts-column">
               <AdminAlertsColumn

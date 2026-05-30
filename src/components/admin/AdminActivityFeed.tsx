@@ -14,7 +14,7 @@ export function AdminActivityFeed() {
   const { data, isLoading, isError, connected, refetch } = useAdminActivityFeed(filter);
 
   return (
-    <div className="rounded-md border bg-card p-3">
+    <div className="rounded-md border bg-card p-5">
       <div className="flex items-center justify-between mb-3">
         <div className="text-sm font-semibold flex items-center gap-2">
           <span
@@ -82,7 +82,7 @@ export function AdminActivityFeed() {
           {data.map((a) => (
             <li
               key={a.id}
-              className="rounded-md bg-muted/40 px-2 py-1.5 text-xs flex items-center gap-2"
+              className="rounded-md bg-muted/50 px-2 py-1.5 text-xs flex items-center gap-2"
             >
               <span className="font-mono tabular-nums text-[10px] text-muted-foreground shrink-0">
                 {a.created_at

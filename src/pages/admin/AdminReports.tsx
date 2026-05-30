@@ -81,12 +81,14 @@ export default function AdminReports() {
       <AdminPageHeader title="Rapoarte" description="Statistici și exporturi pe perioade" />
 
       {/* KPI Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-7 gap-3">
         {kpis.map((kpi) => (
-          <div key={kpi.label} className="rounded-md border bg-muted/30 px-3 py-2 text-center">
-            <p className="text-xs text-muted-foreground">{kpi.label}</p>
-            <p className="text-lg font-bold">{kpi.value}</p>
-          </div>
+          <Card key={kpi.label}>
+            <CardContent className="p-4 text-center">
+              <p className="text-xs text-muted-foreground leading-tight">{kpi.label}</p>
+              <p className="text-base font-bold leading-tight tabular-nums">{kpi.value}</p>
+            </CardContent>
+          </Card>
         ))}
       </div>
 
@@ -212,16 +214,16 @@ export default function AdminReports() {
                 ) : (
                   sortedDealers.map((dealer) => (
                     <tr key={dealer.id} className="border-t hover:bg-muted/50 transition-colors">
-                      <td className="p-4 align-middle text-sm font-medium truncate pl-4">
+                      <td className="p-4 align-middle text-xs font-medium truncate pl-4">
                         {dealer.company_name}
                       </td>
-                      <td className="p-4 align-middle text-sm text-center">{dealer.user_count}</td>
-                      <td className="p-4 align-middle text-sm text-center">{dealer.car_count}</td>
-                      <td className="p-4 align-middle text-sm text-center">{dealer.sold_count}</td>
-                      <td className="p-4 align-middle text-sm text-center">
+                      <td className="p-4 align-middle text-xs text-center">{dealer.user_count}</td>
+                      <td className="p-4 align-middle text-xs text-center">{dealer.car_count}</td>
+                      <td className="p-4 align-middle text-xs text-center">{dealer.sold_count}</td>
+                      <td className="p-4 align-middle text-xs text-center">
                         {dealer.contract_count}
                       </td>
-                      <td className="p-4 align-middle text-sm text-right">
+                      <td className="p-4 align-middle text-xs text-right">
                         {currencyFmt.format(dealer.revenue)}
                       </td>
                       <td className="p-4 align-middle text-center pr-4">
