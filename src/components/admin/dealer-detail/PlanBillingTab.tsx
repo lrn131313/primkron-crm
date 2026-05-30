@@ -1,14 +1,8 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import {
-  ArrowRightLeft,
-  CalendarClock,
-  Loader2,
-  PauseCircle,
-  PlayCircle,
-  Settings2,
-} from 'lucide-react';
+import { CreditCard, Loader2 } from 'lucide-react';
 import { useState } from 'react';
+import { type FieldDef, FieldGrid } from '@/components/customers/FieldGrid';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,9 +13,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -47,6 +39,7 @@ import {
   useAdminExtend,
 } from '@/hooks/useAdminData';
 import type { AdminDealerDetail } from '@/hooks/useAdminDealerDetail';
+import { deriveSubscriptionDisplay } from './deriveSubscriptionDisplay';
 
 const PLAN_OPTIONS: Array<{ code: 'basic' | 'premium' | 'enterprise'; label: string }> = [
   { code: 'basic', label: 'Silver' },
@@ -98,6 +91,69 @@ export function PlanBillingTab({ dealership, ownerProfile, subscription }: Props
   const isActiveSub = !!subscription && subscription.status !== 'cancelled';
   const isCancelled = subscription?.status === 'cancelled';
 
+  const planName = subscription?.plan_code
+    ? (PLAN_LABEL[subscription.plan_code] ?? subscription.plan_code)
+    : 'Fără abonament';
+
+  // Grace-aware expiry display (mirrors useSubscriptionStatus 7-day grace).
+  const display = deriveSubscriptionDisplay(subscription, Date.now());
+  const expiryField: FieldDef = !subscription?.current_period_end
+    ? { label: 'Expiră la', value: null }
+    : display.isExpired
+      ? {
+          label: 'Expiră la',
+          value: `${formatDate(subscription.current_period_end)} · Expirat`,
+          valueClassName: 'text-red-600 dark:text-red-400',
+        }
+      : display.isInGrace
+        ? {
+            label: 'Expiră la',
+            value: `${formatDate(subscription.current_period_end)} · Grație ${display.graceDaysRemaining} zile`,
+            valueClassName: 'text-amber-600 dark:text-amber-400',
+          }
+        : {
+            label: 'Expiră la',
+            value: `${formatDate(subscription.current_period_end)} · ${display.daysRemaining} zile rămase`,
+          };
+
+  const subFields: FieldDef[] = [
+    { label: 'Plan', value: subscription?.plan_code ? planName : null },
+    { label: 'Status', value: subscription?.status ?? null },
+    expiryField,
+    {
+      label: 'Trial expiră',
+      value: subscription?.trial_ends_at ? formatDate(subscription.trial_ends_at) : null,
+    },
+    {
+      label: 'Activat la',
+      value: subscription?.activated_at ? formatDate(subscription.activated_at) : null,
+    },
+    {
+      label: 'Anulat la',
+      value: subscription?.cancelled_at ? formatDate(subscription.cancelled_at) : null,
+    },
+    ...(subscription?.cancel_reason
+      ? [{ label: 'Motiv anulare', value: subscription.cancel_reason }]
+      : []),
+  ];
+
+  const idFields: FieldDef[] = [
+    { label: 'ID Dealer', value: dealership.id, copyable: true },
+    { label: 'Creat la', value: formatDate(dealership.created_at) },
+    {
+      label: 'Ultima reînnoire',
+      value: subscription?.current_period_start
+        ? formatDate(subscription.current_period_start)
+        : null,
+    },
+    { label: 'Stripe customer', value: subscription?.stripe_customer_id ?? null, copyable: true },
+    {
+      label: 'Stripe subscription',
+      value: subscription?.stripe_subscription_id ?? null,
+      copyable: true,
+    },
+  ];
+
   const handleChangePlan = async () => {
     if (!nextPlan) return;
     await adminChangePlan.mutateAsync({
@@ -148,110 +204,82 @@ export function PlanBillingTab({ dealership, ownerProfile, subscription }: Props
 
   return (
     <>
-      <Card>
-        <CardContent className="pt-5 space-y-4">
-          {/* Status summary */}
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h3 className="text-sm font-semibold">Abonament curent</h3>
-              {subscription ? (
-                <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
-                  <Badge variant="outline">
-                    {subscription.plan_code
-                      ? (PLAN_LABEL[subscription.plan_code] ?? subscription.plan_code)
-                      : '—'}
-                  </Badge>
-                  <Badge
-                    variant={isActiveSub ? 'default' : 'outline'}
-                    className={
-                      isCancelled
-                        ? 'border-red-300 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200'
-                        : undefined
-                    }
-                  >
-                    {subscription.status ?? '—'}
-                  </Badge>
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground mt-1">Niciun abonament activ.</p>
-              )}
-            </div>
-          </div>
+      <div className="rounded-xl border border-border bg-card p-5 space-y-4">
+        <div className="flex items-center justify-between gap-3 h-8">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
+            <CreditCard className="h-4 w-4 text-primary" aria-hidden="true" />
+            {planName}
+          </h3>
+        </div>
 
-          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-sm border-t pt-3">
-            <Row label="Trial expiră" value={formatDate(subscription?.trial_ends_at)} />
-            <Row
-              label="Următoarea reînnoire"
-              value={formatDate(subscription?.current_period_end)}
+        {subscription ? (
+          <>
+            <FieldGrid
+              title="Abonament"
+              bare
+              collapsible
+              defaultExpanded
+              storageKey={`admin-billing-sub:${dealership.id}`}
+              fields={subFields}
             />
-            <Row label="Activat la" value={formatDate(subscription?.activated_at)} />
-            <Row label="Anulat la" value={formatDate(subscription?.cancelled_at)} />
-            <Row label="Stripe customer" value={subscription?.stripe_customer_id ?? '—'} mono />
-            <Row
-              label="Stripe subscription"
-              value={subscription?.stripe_subscription_id ?? '—'}
-              mono
+            <FieldGrid
+              title="Identificare & facturare"
+              bare
+              collapsible
+              defaultExpanded
+              storageKey={`admin-billing-id:${dealership.id}`}
+              fields={idFields}
             />
-          </dl>
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">Niciun abonament activ.</p>
+        )}
 
-          {/* Actions */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 border-t pt-3">
+        {/* Actions — no icons, 3 per row */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 border-t pt-4">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setNextPlan(subscription?.plan_code ?? 'basic');
+              setChangePlanOpen(true);
+            }}
+            disabled={!isActiveSub}
+          >
+            Schimbă plan
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setExtendOpen(true)}
+            disabled={!isActiveSub}
+          >
+            Prelungește
+          </Button>
+          {isActiveSub ? (
             <Button
               variant="outline"
               size="sm"
-              className="justify-start"
+              className="text-destructive"
+              onClick={() => setDeactivateOpen(true)}
+            >
+              Anulează abonament
+            </Button>
+          ) : (
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => {
-                setNextPlan(subscription?.plan_code ?? 'basic');
-                setChangePlanOpen(true);
+                setActivatePlan(subscription?.plan_code ?? 'basic');
+                setActivateOpen(true);
               }}
-              disabled={!isActiveSub}
+              disabled={!ownerProfile?.id}
             >
-              <ArrowRightLeft className="h-4 w-4 mr-2" aria-hidden="true" />
-              Schimbă plan
+              {isCancelled ? 'Reactivează abonament' : 'Activează abonament'}
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="justify-start"
-              onClick={() => setExtendOpen(true)}
-              disabled={!isActiveSub}
-            >
-              <CalendarClock className="h-4 w-4 mr-2" aria-hidden="true" />
-              Prelungește
-            </Button>
-            {isActiveSub ? (
-              <Button
-                variant="outline"
-                size="sm"
-                className="justify-start text-destructive sm:col-span-2"
-                onClick={() => setDeactivateOpen(true)}
-              >
-                <PauseCircle className="h-4 w-4 mr-2" aria-hidden="true" />
-                Anulează abonament
-              </Button>
-            ) : (
-              <Button
-                variant="outline"
-                size="sm"
-                className="justify-start sm:col-span-2"
-                onClick={() => {
-                  setActivatePlan(subscription?.plan_code ?? 'basic');
-                  setActivateOpen(true);
-                }}
-                disabled={!ownerProfile?.id}
-              >
-                <PlayCircle className="h-4 w-4 mr-2" aria-hidden="true" />
-                {isCancelled ? 'Reactivează abonament' : 'Activează abonament'}
-              </Button>
-            )}
-          </div>
-
-          <p className="text-xs text-muted-foreground italic flex items-center gap-1 pt-2 border-t">
-            <Settings2 className="h-3 w-3" aria-hidden="true" />
-            Toate acțiunile se înregistrează în jurnalul de audit.
-          </p>
-        </CardContent>
-      </Card>
+          )}
+        </div>
+      </div>
 
       {/* Change plan dialog */}
       <Dialog open={changePlanOpen} onOpenChange={setChangePlanOpen}>
@@ -440,14 +468,5 @@ export function PlanBillingTab({ dealership, ownerProfile, subscription }: Props
         </DialogContent>
       </Dialog>
     </>
-  );
-}
-
-function Row({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
-  return (
-    <div className="flex items-baseline justify-between gap-2 min-w-0">
-      <dt className="text-xs text-muted-foreground shrink-0">{label}</dt>
-      <dd className={`truncate text-right text-xs ${mono ? 'font-mono' : ''}`}>{value}</dd>
-    </div>
   );
 }
