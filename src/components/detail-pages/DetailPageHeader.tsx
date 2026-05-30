@@ -54,14 +54,16 @@ export interface DetailPageHeaderProps {
   backLabel?: string;
   /** Content rendered between back arrow and actions. Typically title + badges. */
   identity: ReactNode;
-  /** Current status value */
-  status: string;
-  statusOptions: StatusOption[];
+  /** Current status value. Omit (together with statusOptions/onStatusChange) to
+   *  hide the status Select entirely — e.g. admin dealer detail, which has no
+   *  status state-machine (only binary is_active, surfaced as a badge in `identity`). */
+  status?: string;
+  statusOptions?: StatusOption[];
   /** Promise-returning so the success toast only fires after the mutation
    * settles. A sync handler that fires-and-forgets would let the toast
    * appear even when the server later rejects (e.g. Pipeline's DB-level
    * state-machine guard). Resolve to fire toast, reject to suppress it. */
-  onStatusChange: (value: string) => Promise<unknown> | unknown;
+  onStatusChange?: (value: string) => Promise<unknown> | unknown;
   isStatusDisabled?: boolean;
   /** Primary action button (e.g. "Editează", "Finalizează") */
   primaryAction?: {
@@ -97,7 +99,7 @@ export function DetailPageHeader({
 }: DetailPageHeaderProps) {
   const navigate = useNavigate();
 
-  const currentOption = statusOptions.find((s) => s.value === status) ?? statusOptions[0];
+  const currentOption = statusOptions?.find((s) => s.value === status) ?? statusOptions?.[0];
 
   // Deduped reasons from currently-disabled options. Same gating rule
   // tends to apply to multiple options at once (e.g. "from=livrat, any
@@ -106,7 +108,7 @@ export function DetailPageHeader({
   // row (user 2026-05-12: per-row sub-text "arată foarte urât").
   const disabledHints = Array.from(
     new Set(
-      statusOptions
+      (statusOptions ?? [])
         .filter((s) => !!s.disabled && s.value !== status && !!s.disabledReason)
         .map((s) => s.disabledReason as string)
     )
@@ -143,55 +145,57 @@ export function DetailPageHeader({
 
           {extraControls && <Separator orientation="vertical" className="h-5 mx-1" />}
 
-          {/* Status select */}
-          <Select
-            value={status}
-            onValueChange={(value) => {
-              const opt = statusOptions.find((s) => s.value === value);
-              // Await the mutation so the success toast only appears after
-              // the server confirms. The mutation's onError handler owns
-              // the error toast — we just swallow rejections here so the
-              // unhandled-rejection warning doesn't fire.
-              Promise.resolve(onStatusChange(value))
-                .then(() => {
-                  if (opt) toast.success('Status actualizat', { description: opt.label });
-                })
-                .catch(() => {
-                  // Mutation toasts its own error message. Don't double-toast.
-                });
-            }}
-            disabled={isStatusDisabled}
-          >
-            <SelectTrigger
-              className={cn(
-                'w-auto min-w-[180px] h-8 text-sm px-3 gap-1.5 border rounded-md font-medium whitespace-nowrap [&>span]:line-clamp-none',
-                currentOption?.triggerClass
-              )}
-              aria-label="Status"
+          {/* Status select — omitted when the entity has no status machine (e.g. admin dealer) */}
+          {statusOptions && status !== undefined && (
+            <Select
+              value={status}
+              onValueChange={(value) => {
+                const opt = statusOptions.find((s) => s.value === value);
+                // Await the mutation so the success toast only appears after
+                // the server confirms. The mutation's onError handler owns
+                // the error toast — we just swallow rejections here so the
+                // unhandled-rejection warning doesn't fire.
+                Promise.resolve(onStatusChange?.(value))
+                  .then(() => {
+                    if (opt) toast.success('Status actualizat', { description: opt.label });
+                  })
+                  .catch(() => {
+                    // Mutation toasts its own error message. Don't double-toast.
+                  });
+              }}
+              disabled={isStatusDisabled}
             >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {disabledHints.length > 0 && (
-                <div className="px-2 py-1.5 mb-1 border-b border-border/40 text-[11px] text-muted-foreground leading-snug max-w-[300px] whitespace-normal">
-                  {disabledHints.map((h) => (
-                    <div key={h}>{h}</div>
-                  ))}
-                </div>
-              )}
-              {statusOptions.map((s) => {
-                // Never disable the option matching the current status — it's
-                // the "checked" entry; showing it greyed out is confusing.
-                const isCurrent = s.value === status;
-                const disabled = !!s.disabled && !isCurrent;
-                return (
-                  <SelectItem key={s.value} value={s.value} disabled={disabled}>
-                    {s.label}
-                  </SelectItem>
-                );
-              })}
-            </SelectContent>
-          </Select>
+              <SelectTrigger
+                className={cn(
+                  'w-auto min-w-[180px] h-8 text-sm px-3 gap-1.5 border rounded-md font-medium whitespace-nowrap [&>span]:line-clamp-none',
+                  currentOption?.triggerClass
+                )}
+                aria-label="Status"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {disabledHints.length > 0 && (
+                  <div className="px-2 py-1.5 mb-1 border-b border-border/40 text-[11px] text-muted-foreground leading-snug max-w-[300px] whitespace-normal">
+                    {disabledHints.map((h) => (
+                      <div key={h}>{h}</div>
+                    ))}
+                  </div>
+                )}
+                {statusOptions.map((s) => {
+                  // Never disable the option matching the current status — it's
+                  // the "checked" entry; showing it greyed out is confusing.
+                  const isCurrent = s.value === status;
+                  const disabled = !!s.disabled && !isCurrent;
+                  return (
+                    <SelectItem key={s.value} value={s.value} disabled={disabled}>
+                      {s.label}
+                    </SelectItem>
+                  );
+                })}
+              </SelectContent>
+            </Select>
+          )}
 
           {/* Acțiuni dropdown */}
           {visibleActions.length > 0 && (
