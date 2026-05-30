@@ -1,13 +1,11 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Plus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { AdminActivityFeed } from '@/components/admin/AdminActivityFeed';
 import { AdminAlertsColumn } from '@/components/admin/AdminAlertsColumn';
 import { AdminKPIStrip } from '@/components/admin/AdminKPIStrip';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { AdminStateBlock } from '@/components/admin/AdminStateBlock';
-import { Button } from '@/components/ui/button';
 import { useAdminStats } from '@/hooks/useAdminData';
 
 // Auth gating is handled by ProtectedRoute (allowedRoles=['saas_admin']) in App.tsx.
@@ -26,16 +24,7 @@ export default function AdminDashboard() {
 
   return (
     <div className="space-y-5">
-      <AdminPageHeader
-        title="Panou Admin"
-        description={today}
-        action={
-          <Button size="sm" onClick={() => navigate('/administrare/dealeri?action=invite')}>
-            <Plus aria-hidden="true" className="h-4 w-4 mr-1.5" />
-            Invită dealer
-          </Button>
-        }
-      />
+      <AdminPageHeader title="Panou Admin" description={today} />
 
       {isLoading ? (
         <AdminStateBlock variant="loading" />
