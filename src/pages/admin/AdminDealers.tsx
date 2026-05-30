@@ -281,7 +281,7 @@ export default function AdminDealers() {
               value={filters.plan ?? 'all'}
               onValueChange={(v) => updateFilters({ plan: v === 'all' ? undefined : v })}
             >
-              <SelectTrigger className="h-8 w-32">
+              <SelectTrigger className="h-8 w-40">
                 <SelectValue placeholder="Plan" />
               </SelectTrigger>
               <SelectContent>
@@ -295,7 +295,7 @@ export default function AdminDealers() {
               value={filters.status ?? 'all'}
               onValueChange={(v) => updateFilters({ status: v === 'all' ? undefined : v })}
             >
-              <SelectTrigger className="h-8 w-36">
+              <SelectTrigger className="h-8 w-40">
                 <SelectValue placeholder="Status" />
               </SelectTrigger>
               <SelectContent>
@@ -309,7 +309,7 @@ export default function AdminDealers() {
               value={filters.email_status ?? 'all'}
               onValueChange={(v) => updateFilters({ email_status: v === 'all' ? undefined : v })}
             >
-              <SelectTrigger className="h-8 w-36">
+              <SelectTrigger className="h-8 w-40">
                 <SelectValue placeholder="Email" />
               </SelectTrigger>
               <SelectContent>
