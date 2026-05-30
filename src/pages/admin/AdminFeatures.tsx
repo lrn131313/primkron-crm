@@ -211,7 +211,7 @@ export default function AdminFeatures() {
         title="Funcționalități"
         description="Activează / dezactivează module per dealership. Bifează doar ce a contractat."
         action={
-          <Button onClick={() => setShowNewFeature(true)}>
+          <Button size="sm" onClick={() => setShowNewFeature(true)}>
             <Plus className="h-4 w-4 mr-2" aria-hidden="true" />
             Feature nou
           </Button>

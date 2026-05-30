@@ -25,7 +25,7 @@ export default function AdminDashboard() {
   const today = format(new Date(), 'EEEE, d MMMM yyyy', { locale: ro });
 
   return (
-    <div className="space-y-5 max-w-7xl">
+    <div className="space-y-5">
       <AdminPageHeader
         title="Panou Admin"
         description={today}

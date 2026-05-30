@@ -270,7 +270,7 @@ export default function AdminAuditLog() {
   };
 
   return (
-    <div className="space-y-5 max-w-7xl">
+    <div className="space-y-5">
       <AdminPageHeader title="Jurnal Audit" description="Toate acțiunile din sistem, pe perioadă" />
 
       {/* Filters */}

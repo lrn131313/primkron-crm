@@ -29,7 +29,9 @@ export const AdminLayout = () => {
           className="flex-1 overflow-auto bg-muted/30 px-3 pt-3 pb-3 md:px-6 md:pt-6 md:pb-6"
           style={{ scrollbarGutter: 'stable' }}
         >
-          <Outlet />
+          <div className="min-h-full flex flex-col">
+            <Outlet />
+          </div>
         </main>
       </div>
     </SidebarProvider>

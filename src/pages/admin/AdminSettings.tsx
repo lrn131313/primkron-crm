@@ -248,7 +248,7 @@ export default function AdminSettings() {
   };
 
   return (
-    <div className="space-y-5 max-w-7xl">
+    <div className="space-y-5">
       <AdminPageHeader
         title="Setări sistem"
         description="Valori SaaS globale care se aplică tuturor dealerilor. Override per dealership se face din pagina detaliată a fiecărui dealer."
