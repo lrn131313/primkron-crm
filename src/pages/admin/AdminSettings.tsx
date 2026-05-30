@@ -69,7 +69,7 @@ function TextSettingRow({ setting, onSave, isSaving, savingKey }: TextSettingPro
         {busy && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
         <Input
           id={setting.key}
-          className="h-10 w-48"
+          className="h-8 w-48"
           type="text"
           value={localValue}
           onChange={(e) => setLocalValue(e.target.value)}
@@ -120,7 +120,7 @@ function NumberSettingRow({ setting, onSave, isSaving, savingKey }: TextSettingP
         {busy && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
         <Input
           id={setting.key}
-          className="h-10 w-48"
+          className="h-8 w-48"
           type="number"
           value={localValue}
           onChange={(e) => setLocalValue(e.target.value)}
