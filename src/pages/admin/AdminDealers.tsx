@@ -2,6 +2,7 @@ import { AlertTriangle, Car, Loader2, Mail, Plus, Trash2, Users } from 'lucide-r
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { AdminDealersKpiCards } from '@/components/admin/AdminDealersKpiCards';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { AdminStateBlock } from '@/components/admin/AdminStateBlock';
 import { DealerTable } from '@/components/admin/DealerTable';
@@ -260,6 +261,8 @@ export default function AdminDealers() {
         }
       />
 
+      <AdminDealersKpiCards dealers={legacyDealers} />
+
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
           <TabsTrigger value="dealers">Dealerships</TabsTrigger>
@@ -336,17 +339,15 @@ export default function AdminDealers() {
             />
           ) : (
             <>
-              <div className="rounded-md border overflow-x-auto">
-                <DealerTable
-                  rows={data?.rows ?? []}
-                  loading={isLoading}
-                  sortBy={filters.sortBy ?? 'created_at'}
-                  sortDir={filters.sortDir ?? 'desc'}
-                  onSortChange={sortChange}
-                  onDelete={handleRowDelete}
-                  onToggleActive={handleRowToggleActive}
-                />
-              </div>
+              <DealerTable
+                rows={data?.rows ?? []}
+                loading={isLoading}
+                sortBy={filters.sortBy ?? 'created_at'}
+                sortDir={filters.sortDir ?? 'desc'}
+                onSortChange={sortChange}
+                onDelete={handleRowDelete}
+                onToggleActive={handleRowToggleActive}
+              />
 
               {hasRows && data && data.total > PAGE_SIZE && (
                 <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground pt-2">

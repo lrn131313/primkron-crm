@@ -56,133 +56,164 @@ export function DealerTable({
     sortBy === col ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none';
 
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead aria-sort={ariaSortFor('company_name')}>
-            <button
-              type="button"
-              className="flex items-center gap-1 hover:text-foreground"
-              onClick={() => onSortChange('company_name')}
+    <div className="rounded-md border overflow-auto bg-white dark:bg-background">
+      <Table className="table-fixed w-full">
+        <colgroup>
+          <col style={{ width: '22%' }} />
+          <col style={{ width: '12%' }} />
+          <col style={{ width: '11%' }} />
+          <col style={{ width: '13%' }} />
+          <col style={{ width: '22%' }} />
+          <col style={{ width: '12%' }} />
+          <col style={{ width: '8%' }} />
+        </colgroup>
+        <TableHeader className="sticky top-0 z-10">
+          <TableRow className="bg-muted/40 dark:bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
+            <TableHead
+              className="text-xs uppercase tracking-wider"
+              aria-sort={ariaSortFor('company_name')}
             >
-              Nume firmă{sortIcon('company_name')}
-              <ArrowUpDown className="h-3 w-3 opacity-50" aria-hidden="true" />
-            </button>
-          </TableHead>
-          <TableHead>CUI</TableHead>
-          <TableHead>Plan</TableHead>
-          <TableHead>Status</TableHead>
-          <TableHead>Email</TableHead>
-          <TableHead aria-sort={ariaSortFor('created_at')}>
-            <button
-              type="button"
-              className="flex items-center gap-1 hover:text-foreground"
-              onClick={() => onSortChange('created_at')}
-            >
-              Creat la{sortIcon('created_at')}
-              <ArrowUpDown className="h-3 w-3 opacity-50" aria-hidden="true" />
-            </button>
-          </TableHead>
-          <TableHead className="w-24 text-right">Acțiuni</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {loading
-          ? SKELETON_ROWS.map((rowKey, idx) => (
-              <TableRow
-                key={rowKey}
-                {...(idx === 0 ? { role: 'status' as const, 'aria-live': 'polite' as const } : {})}
+              <button
+                type="button"
+                className="flex items-center gap-1 hover:text-foreground"
+                onClick={() => onSortChange('company_name')}
               >
-                {SKELETON_COLS.map((colKey, colIdx) => (
-                  <TableCell key={`${rowKey}-${colKey}`}>
-                    {idx === 0 && colIdx === 0 && (
-                      <span className="sr-only">Se încarcă dealerii</span>
-                    )}
-                    <div className="h-4 bg-muted/50 rounded animate-pulse" />
+                Nume firmă{sortIcon('company_name')}
+                <ArrowUpDown className="h-3 w-3 opacity-50" aria-hidden="true" />
+              </button>
+            </TableHead>
+            <TableHead className="text-xs uppercase tracking-wider">CUI</TableHead>
+            <TableHead className="text-xs uppercase tracking-wider">Plan</TableHead>
+            <TableHead className="text-xs uppercase tracking-wider">Status</TableHead>
+            <TableHead className="text-xs uppercase tracking-wider">Email</TableHead>
+            <TableHead
+              className="text-xs uppercase tracking-wider"
+              aria-sort={ariaSortFor('created_at')}
+            >
+              <button
+                type="button"
+                className="flex items-center gap-1 hover:text-foreground"
+                onClick={() => onSortChange('created_at')}
+              >
+                Creat la{sortIcon('created_at')}
+                <ArrowUpDown className="h-3 w-3 opacity-50" aria-hidden="true" />
+              </button>
+            </TableHead>
+            <TableHead className="text-right text-xs uppercase tracking-wider whitespace-nowrap">
+              Acțiuni
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {loading
+            ? SKELETON_ROWS.map((rowKey, idx) => (
+                <TableRow
+                  key={rowKey}
+                  className="h-[57px] [&>td]:py-2 even:bg-muted/30"
+                  {...(idx === 0
+                    ? { role: 'status' as const, 'aria-live': 'polite' as const }
+                    : {})}
+                >
+                  {SKELETON_COLS.map((colKey, colIdx) => (
+                    <TableCell key={`${rowKey}-${colKey}`}>
+                      {idx === 0 && colIdx === 0 && (
+                        <span className="sr-only">Se încarcă dealerii</span>
+                      )}
+                      <div className="h-4 bg-muted/50 rounded animate-pulse" />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            : rows.map((r) => (
+                <TableRow
+                  key={r.id}
+                  className="h-[57px] bg-white dark:bg-background hover:bg-muted/50 [&>td]:py-2 even:bg-muted/30"
+                >
+                  <TableCell className="font-medium truncate">
+                    <Link to={`/administrare/dealeri/${r.id}`} className="hover:underline">
+                      {r.company_name}
+                    </Link>
                   </TableCell>
-                ))}
-              </TableRow>
-            ))
-          : rows.map((r) => (
-              <TableRow key={r.id}>
-                <TableCell className="font-medium">
-                  <Link to={`/administrare/dealeri/${r.id}`} className="hover:underline">
-                    {r.company_name}
-                  </Link>
-                </TableCell>
-                <TableCell className="font-mono text-xs">{r.cui}</TableCell>
-                <TableCell>
-                  {r.current_plan_code && (
-                    <Badge className={PLAN_COLOR[r.current_plan_code] ?? ''}>
-                      {PLAN_LABEL[r.current_plan_code] ?? r.current_plan_code}
-                    </Badge>
-                  )}
-                </TableCell>
-                <TableCell>
-                  <Badge variant={r.is_active ? 'default' : 'outline'}>
-                    {r.is_active ? 'Activ' : 'În așteptare'}
-                  </Badge>
-                </TableCell>
-                <TableCell>
-                  <div className="flex items-center gap-1">
-                    {r.email_status === 'bounced' ? (
-                      <AlertCircle className="h-3 w-3 text-destructive" aria-hidden="true" />
-                    ) : (
-                      <Mail className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
+                  <TableCell className="font-mono text-xs">{r.cui}</TableCell>
+                  <TableCell>
+                    {r.current_plan_code && (
+                      <Badge className={PLAN_COLOR[r.current_plan_code] ?? ''}>
+                        {PLAN_LABEL[r.current_plan_code] ?? r.current_plan_code}
+                      </Badge>
                     )}
-                    <span className="text-xs truncate max-w-[180px]">{r.email}</span>
-                  </div>
-                </TableCell>
-                <TableCell className="text-xs text-muted-foreground">
-                  {r.created_at
-                    ? format(new Date(r.created_at), 'dd MMM yyyy', { locale: ro })
-                    : '—'}
-                </TableCell>
-                <TableCell className="text-right">
-                  <div className="flex items-center justify-end gap-0.5">
-                    <Button asChild variant="ghost" size="icon" className="h-7 w-7">
-                      <Link to={`/administrare/dealeri/${r.id}`} aria-label="Vezi detalii">
-                        <Eye className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                      </Link>
-                    </Button>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7"
-                          aria-label="Mai multe acțiuni"
-                        >
-                          <MoreVertical
-                            className="h-3.5 w-3.5 text-muted-foreground"
-                            aria-hidden="true"
-                          />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem asChild>
-                          <Link to={`/administrare/dealeri/${r.id}`}>Detalii</Link>
-                        </DropdownMenuItem>
-                        {onToggleActive && (
-                          <DropdownMenuItem onClick={() => onToggleActive(r)}>
-                            {r.is_active ? 'Suspendă' : 'Reactivează'}
-                          </DropdownMenuItem>
-                        )}
-                        {onDelete && (
-                          <DropdownMenuItem
-                            onClick={() => onDelete(r)}
-                            className="text-destructive focus:text-destructive"
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={r.is_active ? 'default' : 'outline'}>
+                      {r.is_active ? 'Activ' : 'În așteptare'}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-1">
+                      {r.email_status === 'bounced' ? (
+                        <AlertCircle
+                          className="h-3 w-3 text-destructive shrink-0"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <Mail
+                          className="h-3 w-3 text-muted-foreground shrink-0"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="text-xs truncate">{r.email}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-xs text-muted-foreground">
+                    {r.created_at
+                      ? format(new Date(r.created_at), 'dd MMM yyyy', { locale: ro })
+                      : '—'}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex items-center justify-end gap-0.5">
+                      <Button asChild variant="ghost" size="icon" className="h-7 w-7">
+                        <Link to={`/administrare/dealeri/${r.id}`} aria-label="Vezi detalii">
+                          <Eye className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                        </Link>
+                      </Button>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7"
+                            aria-label="Mai multe acțiuni"
                           >
-                            Șterge
+                            <MoreVertical
+                              className="h-3.5 w-3.5 text-muted-foreground"
+                              aria-hidden="true"
+                            />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem asChild>
+                            <Link to={`/administrare/dealeri/${r.id}`}>Detalii</Link>
                           </DropdownMenuItem>
-                        )}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-      </TableBody>
-    </Table>
+                          {onToggleActive && (
+                            <DropdownMenuItem onClick={() => onToggleActive(r)}>
+                              {r.is_active ? 'Suspendă' : 'Reactivează'}
+                            </DropdownMenuItem>
+                          )}
+                          {onDelete && (
+                            <DropdownMenuItem
+                              onClick={() => onDelete(r)}
+                              className="text-destructive focus:text-destructive"
+                            >
+                              Șterge
+                            </DropdownMenuItem>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+        </TableBody>
+      </Table>
+    </div>
   );
 }
