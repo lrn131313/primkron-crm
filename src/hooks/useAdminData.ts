@@ -83,6 +83,8 @@ export interface DealershipBasic {
   id: string;
   company_name: string;
   email: string;
+  /** Code of the dealer's current subscription plan (basic/premium/enterprise), or null. */
+  current_plan_code: string | null;
 }
 
 export interface DealershipFeature {
@@ -370,10 +372,25 @@ export const useAdminDealerships = () =>
     queryFn: async (): Promise<DealershipBasic[]> => {
       const { data } = await supabase
         .from('dealerships')
-        .select('id, company_name, email')
+        .select(
+          'id, company_name, email, subscriptions:subscriptions(status, subscription_plans(code))'
+        )
         .is('deleted_at', null)
         .order('company_name');
-      return data || [];
+      return (data ?? []).map((d) => {
+        const subsRaw = (d as { subscriptions?: unknown }).subscriptions;
+        const subs = Array.isArray(subsRaw)
+          ? (subsRaw as Array<{ status: string; subscription_plans: { code: string } | null }>)
+          : [];
+        const activeSub =
+          subs.find((s) => ['trial', 'active', 'suspended', 'grace'].includes(s.status)) ?? subs[0];
+        return {
+          id: d.id,
+          company_name: d.company_name,
+          email: d.email,
+          current_plan_code: activeSub?.subscription_plans?.code ?? null,
+        };
+      });
     },
     staleTime: 30_000,
   });
@@ -654,28 +671,25 @@ export const useToggleFeature = () => {
       reason?: string;
       dealerName?: string;
     }) => {
-      if (enabled) {
-        const { error } = await supabase
-          .from('dealership_features')
-          .update({ enabled: false })
-          .eq('dealership_id', dealershipId)
-          .eq('feature_code', featureCode);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.from('dealership_features').upsert(
-          {
-            dealership_id: dealershipId,
-            feature_code: featureCode,
-            enabled: true,
-            enabled_at: new Date().toISOString(),
-            enabled_by: user?.id,
-          },
-          { onConflict: 'dealership_id,feature_code' }
-        );
-        if (error) throw error;
-      }
+      // `enabled` is the dealer's CURRENT effective state; persist the opposite
+      // as an explicit dealership_features override row. Upsert (not update) in
+      // both directions so a plan-granted feature with no prior row can be
+      // blocked (enabled=false) in a single click — the "Blocat manual" state.
+      // enabled_at/enabled_by are nullable metadata (cleared on disable).
+      const next = !enabled;
+      const { error } = await supabase.from('dealership_features').upsert(
+        {
+          dealership_id: dealershipId,
+          feature_code: featureCode,
+          enabled: next,
+          enabled_at: next ? new Date().toISOString() : null,
+          enabled_by: next ? (user?.id ?? null) : null,
+        },
+        { onConflict: 'dealership_id,feature_code' }
+      );
+      if (error) throw error;
       await logAdminAudit({
-        action: enabled ? 'disable_feature' : 'enable_feature',
+        action: next ? 'enable_feature' : 'disable_feature',
         entity_type: 'feature',
         entity_id: dealershipId,
         entity_name: dealerName,

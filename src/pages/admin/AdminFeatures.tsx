@@ -1,4 +1,14 @@
-import { Building2, Loader2, MoreVertical, Plus, Puzzle, Search, Trash2 } from 'lucide-react';
+import {
+  Building2,
+  Check,
+  Loader2,
+  MoreVertical,
+  Plus,
+  Puzzle,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
@@ -45,6 +55,8 @@ import {
   useToggleFeatureForAll,
 } from '@/hooks/useAdminData';
 import { useAuth } from '@/hooks/useAuth';
+import { useSubscriptionPlans } from '@/hooks/useSubscriptionPlans';
+import { PLAN_LABEL } from '@/lib/planLabels';
 
 interface FeatureDef {
   id: string;
@@ -58,7 +70,47 @@ interface DealerRow {
   id: string;
   company_name: string;
   email?: string | null;
+  current_plan_code: string | null;
 }
+
+/**
+ * Effective feature access for one (dealer, feature) cell:
+ * - `plan`: granted by the dealer's subscription plan, no override (green ✓)
+ * - `override_on`: explicitly enabled beyond the plan (blue ✓)
+ * - `override_off`: explicitly blocked despite the plan (red ✗)
+ * - `unavailable`: not in the plan and no override (muted ✗)
+ */
+type CellState = 'plan' | 'override_on' | 'override_off' | 'unavailable';
+
+const CELL_META: Record<
+  CellState,
+  { caption: string; aria: string; icon: typeof Check; cls: string }
+> = {
+  plan: {
+    caption: 'Plan',
+    aria: 'inclus în plan',
+    icon: Check,
+    cls: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300',
+  },
+  override_on: {
+    caption: 'Manual',
+    aria: 'activat manual',
+    icon: Check,
+    cls: 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-300',
+  },
+  override_off: {
+    caption: 'Blocat',
+    aria: 'blocat manual',
+    icon: X,
+    cls: 'border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300',
+  },
+  unavailable: {
+    caption: '—',
+    aria: 'indisponibil',
+    icon: X,
+    cls: 'border-transparent bg-muted/40 text-muted-foreground',
+  },
+};
 
 /**
  * Admin features matrix. Rows = dealers, columns = features, cells =
@@ -73,6 +125,7 @@ export default function AdminFeatures() {
   const { data: features = [], isLoading: featuresLoading } = useFeatureDefinitions();
   const { data: dealerships = [], isLoading: dealershipsLoading } = useAdminDealerships();
   const { data: dealershipFeatures = [], isLoading: dfLoading } = useDealershipFeatures();
+  const { data: plans = [] } = useSubscriptionPlans();
 
   const createFeature = useCreateFeature();
   const toggleFeature = useToggleFeature();
@@ -93,7 +146,7 @@ export default function AdminFeatures() {
     if (!authLoading && role !== 'saas_admin') navigate('/', { replace: true });
   }, [role, authLoading, navigate]);
 
-  // Index for O(1) cell lookups.
+  // Index of explicit overrides for O(1) cell lookups (boolean | undefined).
   const enabledMap = useMemo(() => {
     const m = new Map<string, boolean>();
     for (const df of dealershipFeatures) {
@@ -101,6 +154,22 @@ export default function AdminFeatures() {
     }
     return m;
   }, [dealershipFeatures]);
+
+  // Plan code → set of feature codes that plan grants.
+  const planFeatureSet = useMemo(() => {
+    const m = new Map<string, Set<string>>();
+    for (const p of plans) m.set(p.code, new Set(p.features));
+    return m;
+  }, [plans]);
+
+  // Effective access for a cell: explicit override wins, else plan grant.
+  const cellState = (dealerId: string, planCode: string | null, code: string): CellState => {
+    const override = enabledMap.get(`${dealerId}::${code}`); // boolean | undefined
+    const planGrants = !!planCode && (planFeatureSet.get(planCode)?.has(code) ?? false);
+    if (override === true) return planGrants ? 'plan' : 'override_on';
+    if (override === false) return 'override_off';
+    return planGrants ? 'plan' : 'unavailable';
+  };
 
   const filteredDealers = useMemo<DealerRow[]>(() => {
     const q = search.trim().toLowerCase();
@@ -128,8 +197,13 @@ export default function AdminFeatures() {
     setNewFeature({ code: '', name: '', description: '', is_premium: true });
   };
 
+  // Effective adoption: dealers who actually have access (plan grant OR manual
+  // enable), matching the green cells in the matrix — not just explicit rows.
   const featureUsageCount = (code: string) =>
-    dealershipFeatures.filter((df) => df.feature_code === code && df.enabled).length;
+    dealerships.filter((d) => {
+      const s = cellState(d.id, d.current_plan_code, code);
+      return s === 'plan' || s === 'override_on';
+    }).length;
 
   return (
     <div className="space-y-5">
@@ -177,128 +251,173 @@ export default function AdminFeatures() {
           description={search ? `Niciun rezultat pentru „${search}".` : 'Niciun dealer în sistem.'}
         />
       ) : (
-        <Card>
-          <CardContent className="p-0">
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-sm">
-                <thead className="sticky top-0 z-10 bg-muted/40 backdrop-blur">
-                  <tr>
-                    <th className="sticky left-0 z-20 min-w-[220px] border-b border-r bg-muted/40 px-4 py-2 text-left text-xs font-medium text-muted-foreground">
-                      Dealer
-                    </th>
-                    {features.map((f) => {
-                      const used = featureUsageCount(f.code);
-                      return (
-                        <th
-                          key={f.id}
-                          className="min-w-[160px] border-b px-3 py-2 text-left align-top"
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-1.5">
-                                <span className="truncate text-xs font-semibold">{f.name}</span>
-                                {f.is_premium && (
-                                  <Badge variant="secondary" className="h-4 px-1 text-[10px]">
-                                    Premium
-                                  </Badge>
-                                )}
-                              </div>
-                              <code className="block truncate text-[10px] text-muted-foreground">
-                                {f.code}
-                              </code>
-                              <span className="mt-0.5 block text-[10px] text-muted-foreground">
-                                Activ la {used}/{dealerships.length}
-                              </span>
-                            </div>
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-6 w-6 shrink-0"
-                                  aria-label={`Acțiuni pentru ${f.name}`}
-                                >
-                                  <MoreVertical className="h-3.5 w-3.5" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuItem
-                                  onClick={() =>
-                                    toggleFeatureForAll.mutate({
-                                      featureCode: f.code,
-                                      enable: true,
-                                      dealershipIds: filteredDealers.map((d) => d.id),
-                                    })
-                                  }
-                                >
-                                  Activează la toți
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  onClick={() =>
-                                    toggleFeatureForAll.mutate({
-                                      featureCode: f.code,
-                                      enable: false,
-                                      dealershipIds: filteredDealers.map((d) => d.id),
-                                    })
-                                  }
-                                >
-                                  Dezactivează la toți
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem
-                                  onClick={() => setPendingDelete(f)}
-                                  className="text-destructive focus:bg-destructive/10 focus:text-destructive"
-                                >
-                                  <Trash2 className="h-4 w-4 mr-2" />
-                                  Șterge feature
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </div>
-                        </th>
-                      );
-                    })}
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredDealers.map((d, idx) => (
-                    <tr
-                      key={d.id}
-                      className={idx % 2 === 0 ? 'bg-background' : 'bg-muted/20 hover:bg-muted/30'}
-                    >
-                      <td className="sticky left-0 z-10 min-w-[220px] border-r border-b bg-inherit px-4 py-2">
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-medium">{d.company_name}</p>
-                          {d.email && (
-                            <p className="truncate text-xs text-muted-foreground">{d.email}</p>
-                          )}
-                        </div>
-                      </td>
+        <div className="space-y-3">
+          {/* Legend — the 4 effective-access states a cell can show */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
+            <span className="font-medium text-foreground">Legendă:</span>
+            {(
+              [
+                ['plan', 'Inclus în plan'],
+                ['override_on', 'Activat manual'],
+                ['override_off', 'Blocat manual'],
+                ['unavailable', 'Indisponibil'],
+              ] as [CellState, string][]
+            ).map(([s, label]) => {
+              const meta = CELL_META[s];
+              const Icon = meta.icon;
+              return (
+                <span key={s} className="inline-flex items-center gap-1.5">
+                  <span
+                    className={`inline-flex h-5 w-5 items-center justify-center rounded border ${meta.cls}`}
+                  >
+                    <Icon className="h-3 w-3" aria-hidden="true" />
+                  </span>
+                  {label}
+                </span>
+              );
+            })}
+          </div>
+          <Card>
+            <CardContent className="p-0">
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-sm">
+                  <thead className="sticky top-0 z-10 bg-muted/40 backdrop-blur">
+                    <tr>
+                      <th className="sticky left-0 z-20 min-w-[220px] border-b border-r bg-muted/40 px-4 py-2 text-left text-xs font-medium text-muted-foreground">
+                        Dealer
+                      </th>
                       {features.map((f) => {
-                        const enabled = enabledMap.get(`${d.id}::${f.code}`) ?? false;
+                        const used = featureUsageCount(f.code);
                         return (
-                          <td key={f.id} className="border-b px-3 py-2 align-middle">
-                            <Switch
-                              checked={enabled}
-                              aria-label={`${f.name} pentru ${d.company_name}`}
-                              onCheckedChange={() =>
-                                toggleFeature.mutate({
-                                  dealershipId: d.id,
-                                  featureCode: f.code,
-                                  enabled,
-                                })
-                              }
-                            />
-                          </td>
+                          <th
+                            key={f.id}
+                            className="min-w-[160px] border-b px-3 py-2 text-left align-top"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="truncate text-xs font-semibold">{f.name}</span>
+                                  {f.is_premium && (
+                                    <Badge variant="secondary" className="h-4 px-1 text-[10px]">
+                                      Premium
+                                    </Badge>
+                                  )}
+                                </div>
+                                <code className="block truncate text-[10px] text-muted-foreground">
+                                  {f.code}
+                                </code>
+                                <span className="mt-0.5 block text-[10px] text-muted-foreground">
+                                  Activ la {used}/{dealerships.length}
+                                </span>
+                              </div>
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-6 w-6 shrink-0"
+                                    aria-label={`Acțiuni pentru ${f.name}`}
+                                  >
+                                    <MoreVertical className="h-3.5 w-3.5" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  <DropdownMenuItem
+                                    onClick={() =>
+                                      toggleFeatureForAll.mutate({
+                                        featureCode: f.code,
+                                        enable: true,
+                                        dealershipIds: filteredDealers.map((d) => d.id),
+                                      })
+                                    }
+                                  >
+                                    Activează la toți
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    onClick={() =>
+                                      toggleFeatureForAll.mutate({
+                                        featureCode: f.code,
+                                        enable: false,
+                                        dealershipIds: filteredDealers.map((d) => d.id),
+                                      })
+                                    }
+                                  >
+                                    Dezactivează la toți
+                                  </DropdownMenuItem>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem
+                                    onClick={() => setPendingDelete(f)}
+                                    className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+                                  >
+                                    <Trash2 className="h-4 w-4 mr-2" />
+                                    Șterge feature
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </div>
+                          </th>
                         );
                       })}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </CardContent>
-        </Card>
+                  </thead>
+                  <tbody>
+                    {filteredDealers.map((d, idx) => (
+                      <tr
+                        key={d.id}
+                        className={
+                          idx % 2 === 0 ? 'bg-background' : 'bg-muted/20 hover:bg-muted/30'
+                        }
+                      >
+                        <td className="sticky left-0 z-10 min-w-[220px] border-r border-b bg-inherit px-4 py-2">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <p className="truncate text-sm font-medium">{d.company_name}</p>
+                              <Badge variant="outline" className="shrink-0 text-[10px]">
+                                {d.current_plan_code
+                                  ? (PLAN_LABEL[d.current_plan_code] ?? d.current_plan_code)
+                                  : '—'}
+                              </Badge>
+                            </div>
+                            {d.email && (
+                              <p className="truncate text-xs text-muted-foreground">{d.email}</p>
+                            )}
+                          </div>
+                        </td>
+                        {features.map((f) => {
+                          const state = cellState(d.id, d.current_plan_code, f.code);
+                          const effectiveOn = state === 'plan' || state === 'override_on';
+                          const meta = CELL_META[state];
+                          const Icon = meta.icon;
+                          return (
+                            <td key={f.id} className="border-b px-3 py-2 align-middle">
+                              <button
+                                type="button"
+                                aria-label={`${f.name} pentru ${d.company_name}: ${meta.aria}`}
+                                title={meta.aria}
+                                onClick={() =>
+                                  toggleFeature.mutate({
+                                    dealershipId: d.id,
+                                    featureCode: f.code,
+                                    enabled: effectiveOn,
+                                    dealerName: d.company_name,
+                                  })
+                                }
+                                className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-opacity hover:opacity-80 ${meta.cls}`}
+                              >
+                                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>{meta.caption}</span>
+                              </button>
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       )}
 
       {/* New Feature Dialog (unchanged from previous AdminFeatures impl) */}
