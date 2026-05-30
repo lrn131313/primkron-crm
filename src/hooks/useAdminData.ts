@@ -247,15 +247,20 @@ export interface AdminDealerRow {
   email_status: string;
   created_at: string;
   current_plan_code: string | null;
+  /** Status of the dealer's most-recent active-like subscription (e.g. 'trial').
+   *  Used for client-side multi-select status filtering. */
+  subscription_status: string | null;
   users_count: number;
   cars_count: number;
 }
 
 export interface DealerFilters {
   q?: string;
-  plan?: string;
-  status?: string;
-  email_status?: string;
+  /** Multi-select arrays; a dealer matches if it satisfies ANY selected value
+   *  within a filter (plan/status filtered client-side, email server-side). */
+  plan?: string[];
+  status?: string[];
+  email_status?: string[];
   sortBy?: keyof AdminDealerRow;
   sortDir?: 'asc' | 'desc';
 }
@@ -274,17 +279,10 @@ export function useAdminDealersPaged(filters: DealerFilters, page = 0, pageSize 
   return useQuery({
     queryKey: ['admin-dealers-paged', filters, page, pageSize] as const,
     queryFn: async (): Promise<{ rows: AdminDealerRow[]; total: number }> => {
-      // Trial filter requires an inner join + WHERE on subscriptions.status,
-      // since "trial" lives on subscriptions, not on dealerships.is_active.
-      const subsRelation =
-        filters.status === 'trial'
-          ? 'subscriptions:subscriptions!inner(plan_id, status, subscription_plans(code))'
-          : 'subscriptions:subscriptions(plan_id, status, subscription_plans(code))';
-
       let query = supabase
         .from('dealerships')
         .select(
-          `id, company_name, cui, email, is_active, status, email_status, created_at, ${subsRelation}`,
+          `id, company_name, cui, email, is_active, status, email_status, created_at, subscriptions:subscriptions(plan_id, status, subscription_plans(code))`,
           { count: 'exact' }
         )
         .is('deleted_at', null)
@@ -294,13 +292,8 @@ export function useAdminDealersPaged(filters: DealerFilters, page = 0, pageSize 
         const term = filters.q.replace(/[%_]/g, '\\$&');
         query = query.or(`company_name.ilike.%${term}%,cui.ilike.%${term}%,email.ilike.%${term}%`);
       }
-      if (filters.status === 'active') query = query.eq('is_active', true);
-      if (filters.status === 'pending') query = query.eq('is_active', false);
-      if (filters.status === 'trial') {
-        // Filter on the embedded subscriptions table via PostgREST resource embedding.
-        query = query.eq('subscriptions.status', 'trial');
-      }
-      if (filters.email_status) query = query.eq('email_status', filters.email_status);
+      // Email status filters server-side (plain column → clean `.in()`).
+      if (filters.email_status?.length) query = query.in('email_status', filters.email_status);
 
       const sortCol = filters.sortBy ?? 'created_at';
       const ascending = filters.sortDir === 'asc';
@@ -335,19 +328,39 @@ export function useAdminDealersPaged(filters: DealerFilters, page = 0, pageSize 
           email_status: d.email_status,
           created_at: d.created_at ?? '',
           current_plan_code: planCode,
+          subscription_status: activeSub?.status ?? null,
           users_count: 0,
           cars_count: 0,
         };
       });
 
-      const filtered = filters.plan
-        ? rows.filter((r) => r.current_plan_code === filters.plan)
-        : rows;
+      // Plan + status filter client-side (multi-select, match-ANY). Status is
+      // heterogeneous — active/pending map to is_active, trial to the embedded
+      // subscription status — so a single PostgREST query can't express the OR.
+      const planSel = filters.plan;
+      const statusSel = filters.status;
+      const matchesStatus = (r: AdminDealerRow) =>
+        (statusSel ?? []).some((s) =>
+          s === 'active'
+            ? r.is_active
+            : s === 'pending'
+              ? !r.is_active
+              : s === 'trial'
+                ? r.subscription_status === 'trial'
+                : false
+        );
+      const filtered = rows.filter((r) => {
+        if (planSel?.length && !(r.current_plan_code && planSel.includes(r.current_plan_code)))
+          return false;
+        if (statusSel?.length && !matchesStatus(r)) return false;
+        return true;
+      });
 
-      // When plan filter is active, the DB `count` reflects pre-filter total —
-      // use filtered.length so the footer + pagination math match what the
-      // user actually sees (small-N trade-off accepted per spec).
-      const total = filters.plan ? filtered.length : (count ?? rows.length);
+      // When a client-side filter (plan/status) is active, the DB `count`
+      // reflects the pre-filter total — use filtered.length so the footer +
+      // pagination math match what the user sees (small-N trade-off accepted).
+      const clientFiltered = !!(planSel?.length || statusSel?.length);
+      const total = clientFiltered ? filtered.length : (count ?? rows.length);
 
       return { rows: filtered, total };
     },

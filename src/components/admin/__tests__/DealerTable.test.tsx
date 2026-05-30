@@ -15,6 +15,7 @@ const ROWS: AdminDealerRow[] = [
     email_status: 'valid',
     created_at: '2026-05-01T00:00:00Z',
     current_plan_code: 'basic',
+    subscription_status: 'active',
     users_count: 3,
     cars_count: 12,
   },

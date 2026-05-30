@@ -1,4 +1,4 @@
-import { AlertTriangle, Car, Loader2, Mail, Plus, Trash2, Users } from 'lucide-react';
+import { AlertTriangle, Car, Loader2, Mail, Plus, Trash2, Users, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -27,6 +27,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { MultiSelectPopover } from '@/components/ui/multi-select-popover';
 import {
   Select,
   SelectContent,
@@ -52,6 +53,39 @@ import { InviteDealershipDialog } from './InviteDealershipDialog';
 
 const PAGE_SIZE = 20;
 
+const PLAN_OPTIONS = [
+  { value: 'basic', label: 'Silver' },
+  { value: 'premium', label: 'Gold' },
+  { value: 'enterprise', label: 'Platinum' },
+];
+const STATUS_OPTIONS = [
+  { value: 'active', label: 'Activ' },
+  { value: 'trial', label: 'Trial' },
+  { value: 'pending', label: 'În așteptare' },
+];
+const EMAIL_OPTIONS = [
+  { value: 'valid', label: 'Valid' },
+  { value: 'bounced', label: 'Respins' },
+];
+
+/** Parse a comma-separated URL param into a string[] (for dashboard deep-links). */
+const splitParam = (sp: URLSearchParams, key: string): string[] | undefined => {
+  const v = sp.get(key);
+  return v ? v.split(',').filter(Boolean) : undefined;
+};
+
+/** Trigger label: all-label when empty, the single option's label, else "N <noun>". */
+const filterLabel = (
+  sel: string[] | undefined,
+  opts: { value: string; label: string }[],
+  allLabel: string,
+  plural: string
+): string => {
+  if (!sel?.length) return allLabel;
+  if (sel.length === 1) return opts.find((o) => o.value === sel[0])?.label ?? allLabel;
+  return `${sel.length} ${plural}`;
+};
+
 export default function AdminDealers() {
   const { role, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
@@ -62,12 +96,17 @@ export default function AdminDealers() {
   // overwrite local filter state — that's an explicit Slice 6 decision.
   const [filters, setFilters] = useState<DealerFilters>(() => ({
     q: searchParams.get('q') ?? undefined,
-    plan: searchParams.get('plan') ?? undefined,
-    status: searchParams.get('status') ?? undefined,
-    email_status: searchParams.get('email_status') ?? undefined,
+    plan: splitParam(searchParams, 'plan'),
+    status: splitParam(searchParams, 'status'),
+    email_status: splitParam(searchParams, 'email_status'),
   }));
   const [page, setPage] = useState(0);
   const [activeTab, setActiveTab] = useState(searchParams.get('tab') ?? 'dealers');
+
+  // Per-filter popover open state.
+  const [planOpen, setPlanOpen] = useState(false);
+  const [statusOpen, setStatusOpen] = useState(false);
+  const [emailOpen, setEmailOpen] = useState(false);
 
   // Open invite dialog when ?action=invite present
   const [showInviteDialog, setShowInviteDialog] = useState(searchParams.get('action') === 'invite');
@@ -127,6 +166,19 @@ export default function AdminDealers() {
     setFilters((f) => ({ ...f, ...patch }));
     setPage(0);
   };
+
+  // Toggle one value within a multi-select filter (match-ANY); empty → undefined.
+  const toggleFilter = (key: 'plan' | 'status' | 'email_status', value: string) => {
+    const cur = filters[key] ?? [];
+    const next = cur.includes(value) ? cur.filter((v) => v !== value) : [...cur, value];
+    updateFilters({ [key]: next.length ? next : undefined });
+  };
+
+  const hasActiveFilters = !!(
+    filters.plan?.length ||
+    filters.status?.length ||
+    filters.email_status?.length
+  );
 
   // Strip ?action=invite from URL once consumed (avoid reopening on refresh)
   useEffect(() => {
@@ -277,47 +329,49 @@ export default function AdminDealers() {
               value={filters.q ?? ''}
               onChange={(e) => updateFilters({ q: e.target.value || undefined })}
             />
-            <Select
-              value={filters.plan ?? 'all'}
-              onValueChange={(v) => updateFilters({ plan: v === 'all' ? undefined : v })}
-            >
-              <SelectTrigger className="h-8 w-40">
-                <SelectValue placeholder="Plan" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Toate planurile</SelectItem>
-                <SelectItem value="basic">Silver</SelectItem>
-                <SelectItem value="premium">Gold</SelectItem>
-                <SelectItem value="enterprise">Platinum</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select
-              value={filters.status ?? 'all'}
-              onValueChange={(v) => updateFilters({ status: v === 'all' ? undefined : v })}
-            >
-              <SelectTrigger className="h-8 w-40">
-                <SelectValue placeholder="Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Toate</SelectItem>
-                <SelectItem value="active">Activ</SelectItem>
-                <SelectItem value="trial">Trial</SelectItem>
-                <SelectItem value="pending">În așteptare</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select
-              value={filters.email_status ?? 'all'}
-              onValueChange={(v) => updateFilters({ email_status: v === 'all' ? undefined : v })}
-            >
-              <SelectTrigger className="h-8 w-40">
-                <SelectValue placeholder="Email" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Toate</SelectItem>
-                <SelectItem value="valid">Valid</SelectItem>
-                <SelectItem value="bounced">Respins</SelectItem>
-              </SelectContent>
-            </Select>
+            <MultiSelectPopover
+              open={planOpen}
+              onOpenChange={setPlanOpen}
+              label={filterLabel(filters.plan, PLAN_OPTIONS, 'Toate planurile', 'planuri')}
+              items={PLAN_OPTIONS}
+              selected={filters.plan ?? []}
+              onToggle={(v) => toggleFilter('plan', v)}
+              onReset={() => updateFilters({ plan: undefined })}
+              width="sm:w-40"
+            />
+            <MultiSelectPopover
+              open={statusOpen}
+              onOpenChange={setStatusOpen}
+              label={filterLabel(filters.status, STATUS_OPTIONS, 'Toate statusurile', 'statusuri')}
+              items={STATUS_OPTIONS}
+              selected={filters.status ?? []}
+              onToggle={(v) => toggleFilter('status', v)}
+              onReset={() => updateFilters({ status: undefined })}
+              width="sm:w-40"
+            />
+            <MultiSelectPopover
+              open={emailOpen}
+              onOpenChange={setEmailOpen}
+              label={filterLabel(filters.email_status, EMAIL_OPTIONS, 'Toate emailurile', 'filtre')}
+              items={EMAIL_OPTIONS}
+              selected={filters.email_status ?? []}
+              onToggle={(v) => toggleFilter('email_status', v)}
+              onReset={() => updateFilters({ email_status: undefined })}
+              width="sm:w-40"
+            />
+            {hasActiveFilters && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 text-sm"
+                onClick={() =>
+                  updateFilters({ plan: undefined, status: undefined, email_status: undefined })
+                }
+              >
+                <X className="h-3 w-3 mr-1" aria-hidden="true" />
+                Resetează
+              </Button>
+            )}
           </div>
 
           {isError ? (
