@@ -1,7 +1,4 @@
-import { format } from 'date-fns';
-import { ro } from 'date-fns/locale';
 import {
-  Activity as ActivityIcon,
   Boxes,
   Building2,
   Car,
@@ -33,23 +30,13 @@ import {
   type SidebarSection,
   useDetailPageTabs,
 } from '@/components/detail-pages';
-import { Card, CardContent } from '@/components/ui/card';
 import { useAdminDealerDetail } from '@/hooks/useAdminDealerDetail';
 import { safeFormatDate } from '@/lib/utils';
-
-const EMPTY = '—';
 
 /** Tab panels other than Overview carry no KPI strip, so they need their own
  *  top gap to sit 20px below the sticky header (matches the KPI region's pt-5
  *  on Overview). */
 const TAB_CLASS = 'px-4 pt-5 pb-4';
-
-const formatDate = (iso: string | null | undefined, fmt = 'dd MMM yyyy'): string => {
-  if (!iso) return EMPTY;
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return EMPTY;
-  return format(d, fmt, { locale: ro });
-};
 
 const VALID_TABS = [
   'overview',
@@ -61,7 +48,6 @@ const VALID_TABS = [
   'referral',
   'onboarding',
   'documents',
-  'activity',
 ];
 
 export default function AdminDealerDetail() {
@@ -85,7 +71,6 @@ export default function AdminDealerDetail() {
           Icon: Users,
           count: data?.team_members?.length || undefined,
         },
-        { id: 'activity', label: 'Activitate', Icon: ActivityIcon },
       ],
     },
     {
@@ -115,7 +100,7 @@ export default function AdminDealerDetail() {
   // narrowed and the work cheap.
   const content = data
     ? (() => {
-        const { dealership: d, owner_profile, subscription, counts, recent_activity } = data;
+        const { dealership: d, owner_profile, subscription, counts } = data;
         const onboarding = data.onboarding;
 
         const identity = (
@@ -344,31 +329,6 @@ export default function AdminDealerDetail() {
             className: TAB_CLASS,
             content: (
               <DocumentsTab dealershipId={d.id} planCode={subscription?.plan_code ?? null} />
-            ),
-          },
-          {
-            id: 'activity',
-            className: TAB_CLASS,
-            content: (
-              <Card>
-                <CardContent className="pt-5">
-                  {recent_activity.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">Nicio activitate înregistrată.</p>
-                  ) : (
-                    <ul className="space-y-2 text-sm">
-                      {recent_activity.map((a) => (
-                        <li key={a.id} className="rounded-md bg-muted/40 px-3 py-2 text-xs">
-                          <div className="font-medium">{a.description ?? a.action_type}</div>
-                          <div className="text-muted-foreground mt-0.5">
-                            {a.user_name ?? 'Sistem'} ·{' '}
-                            {formatDate(a.created_at, 'dd MMM yyyy HH:mm')}
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </CardContent>
-              </Card>
             ),
           },
         ];
