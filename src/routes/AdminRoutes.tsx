@@ -13,7 +13,6 @@ const AdminDealerDetail = lazy(() => import('@/pages/admin/AdminDealerDetail'));
 const AdminMemberDetail = lazy(() => import('@/pages/admin/AdminMemberDetail'));
 const AdminAuditLog = lazy(() => import('@/pages/admin/AdminAuditLog'));
 const AdminDocumentUploads = lazy(() => import('@/pages/admin/AdminDocumentUploads'));
-const AdminReports = lazy(() => import('@/pages/admin/AdminReports'));
 const AdminSettings = lazy(() => import('@/pages/admin/AdminSettings'));
 const InviteAcceptPage = lazy(() => import('@/pages/auth/InviteAcceptPage'));
 const SetPasswordPage = lazy(() => import('@/pages/auth/SetPasswordPage'));
@@ -54,7 +53,11 @@ export const AdminRoutes = () => (
             />
             <Route path="/administrare/jurnal-audit" element={<AdminAuditLog />} />
             <Route path="/administrare/documente" element={<AdminDocumentUploads />} />
-            <Route path="/administrare/rapoarte" element={<AdminReports />} />
+            {/* Rapoarte folded into the Dashboard as a tab; keep the old URL alive. */}
+            <Route
+              path="/administrare/rapoarte"
+              element={<Navigate to="/administrare?tab=reports" replace />}
+            />
             <Route path="/administrare/setari" element={<AdminSettings />} />
           </Route>
         </Route>

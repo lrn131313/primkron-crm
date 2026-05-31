@@ -1,13 +1,10 @@
-import { useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useMemo } from 'react';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
-import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { AdminStateBlock } from '@/components/admin/AdminStateBlock';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { useAdminReportData } from '@/hooks/useAdminData';
-import { useAuth } from '@/hooks/useAuth';
 
 const currencyFmt = new Intl.NumberFormat('ro-RO', {
   style: 'currency',
@@ -19,41 +16,24 @@ const chartConfig = {
   count: { label: 'Dealeri noi', color: '#3b82f6' },
 };
 
-export default function AdminReports() {
-  const { role, isLoading: authLoading } = useAuth();
-  const navigate = useNavigate();
+/**
+ * Analytics body for the admin Dashboard "Rapoarte" tab. Auth is handled by the
+ * parent route (ProtectedRoute → saas_admin); this component only renders content.
+ */
+export function AdminReportsPanel() {
   const { data, isLoading, error } = useAdminReportData();
-
-  useEffect(() => {
-    if (!authLoading && role !== 'saas_admin') {
-      navigate('/', { replace: true });
-    }
-  }, [role, authLoading, navigate]);
 
   const sortedDealers = useMemo(() => {
     if (!data?.dealerRows) return [];
     return [...data.dealerRows].sort((a, b) => b.revenue - a.revenue);
   }, [data?.dealerRows]);
 
-  if (authLoading) return null;
-  if (role !== 'saas_admin') return null;
-
   if (error) {
-    return (
-      <div className="space-y-5">
-        <AdminPageHeader title="Rapoarte" description="Statistici și exporturi pe perioade" />
-        <AdminStateBlock variant="error" message="Eroare la încărcarea rapoartelor." />
-      </div>
-    );
+    return <AdminStateBlock variant="error" message="Eroare la încărcarea rapoartelor." />;
   }
 
   if (isLoading) {
-    return (
-      <div className="space-y-5">
-        <AdminPageHeader title="Rapoarte" description="Statistici și exporturi pe perioade" />
-        <AdminStateBlock variant="loading" />
-      </div>
-    );
+    return <AdminStateBlock variant="loading" />;
   }
 
   const totals = data?.totals ?? {
@@ -78,8 +58,6 @@ export default function AdminReports() {
 
   return (
     <div className="space-y-5">
-      <AdminPageHeader title="Rapoarte" description="Statistici și exporturi pe perioade" />
-
       {/* KPI Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-7 gap-3">
         {kpis.map((kpi) => (
@@ -110,7 +88,7 @@ export default function AdminReports() {
         </CardContent>
       </Card>
 
-      {/* Pricing health + module adoption — Slice J */}
+      {/* Pricing health + module adoption */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Card className="shadow-sm">
           <CardHeader>

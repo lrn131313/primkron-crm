@@ -1,5 +1,4 @@
 import {
-  BarChart3,
   Building2,
   ChevronsUpDown,
   Cog,
@@ -51,7 +50,6 @@ const dealerItems: AdminNavItem[] = [
 ];
 const opsItems: AdminNavItem[] = [
   { title: 'Audit Log', url: '/administrare/jurnal-audit', icon: ScrollText },
-  { title: 'Rapoarte', url: '/administrare/rapoarte', icon: BarChart3 },
   { title: 'Setări', url: '/administrare/setari', icon: Cog },
 ];
 
