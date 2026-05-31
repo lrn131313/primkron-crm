@@ -29,6 +29,7 @@ const ITEMS_PER_PAGE = 20;
 export const AUDIT_ACTION_LABELS: Record<string, string> = {
   // Invitations
   invite_dealership: 'Invitație trimisă',
+  invite_dealership_resend: 'Invitație retrimisă',
   accept_invite: 'Invitație acceptată',
   delete_invite: 'Invitație ștearsă',
   // Subscriptions
@@ -54,6 +55,7 @@ export function auditActionLabel(action: string): string {
 // map). New emitted actions get a label above + an entry here to be filterable.
 const ACTION_OPTIONS = [
   'invite_dealership',
+  'invite_dealership_resend',
   'accept_invite',
   'delete_invite',
   'activate_subscription',
@@ -63,6 +65,8 @@ const ACTION_OPTIONS = [
   'enable_feature',
   'disable_feature',
   'delete_dealership',
+  'grant_saas_admin',
+  'revoke_saas_admin',
 ].map((value) => ({ value, label: AUDIT_ACTION_LABELS[value] }));
 
 const ENTITY_OPTIONS = [
@@ -70,6 +74,7 @@ const ENTITY_OPTIONS = [
   { value: 'subscription', label: 'Abonament' },
   { value: 'invite', label: 'Invitație' },
   { value: 'feature', label: 'Funcționalitate' },
+  { value: 'user', label: 'Utilizator' },
 ];
 
 const ENTITY_LABEL: Record<string, string> = {
@@ -78,6 +83,7 @@ const ENTITY_LABEL: Record<string, string> = {
   invite: 'Invitație',
   feature: 'Funcționalitate',
   setting: 'Setare',
+  user: 'Utilizator',
 };
 
 /** Trigger label: all-label when empty, the single option's label, else "N <noun>". */

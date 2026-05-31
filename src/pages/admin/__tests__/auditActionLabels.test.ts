@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { AUDIT_ACTION_LABELS, auditActionLabel } from '../AdminAuditLog';
 
-// Actions the system actually emits — verified against the prod admin_audit_log
-// (DISTINCT action) plus the client `logAdminAudit` call sites in useAdminData.ts.
-// Every one MUST resolve to a Romanian label, never the raw code. This guards
-// against an emit site shipping an action that renders as e.g. "enable_feature".
+// Every audit action the system emits, across ALL sources. Each MUST resolve to
+// a Romanian label, never the raw code. Verified against:
+//   • prod admin_audit_log (DISTINCT action)
+//   • client logAdminAudit call sites in useAdminData.ts (subscription/dealer/feature)
+//   • edge function invite-dealership-owner (incl. invite_dealership_resend)
+//   • saas-team RPCs in migration 20260528130000 (grant/revoke_saas_admin, entity 'user')
+// When adding a new emit site anywhere (esp. an edge function), add the action here.
 const EMITTED_ACTIONS = [
   'invite_dealership',
+  'invite_dealership_resend',
   'accept_invite',
   'delete_invite',
   'activate_subscription',
@@ -16,6 +20,8 @@ const EMITTED_ACTIONS = [
   'enable_feature',
   'disable_feature',
   'delete_dealership',
+  'grant_saas_admin',
+  'revoke_saas_admin',
 ] as const;
 
 describe('audit action labels', () => {

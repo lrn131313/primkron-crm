@@ -275,7 +275,11 @@ export interface DealerFilters {
  */
 export function useAllAdminDealers() {
   return useQuery({
-    queryKey: ['admin-dealers-all'] as const,
+    // Keyed UNDER the 'admin' namespace so the dealer mutations'
+    // invalidateQueries({ queryKey: queryKeys.admin }) prefix-match reaches it
+    // (a bare ['admin-dealers-all'] string would not, leaving the table stale
+    // for staleTime after activate/suspend/delete).
+    queryKey: [...queryKeys.adminDealers, 'all'] as const,
     queryFn: async (): Promise<AdminDealerRow[]> => {
       const { data, error } = await supabase
         .from('dealerships')
