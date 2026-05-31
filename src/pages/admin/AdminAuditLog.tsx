@@ -6,6 +6,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { ListPaginationFooter } from '@/components/ui/list-pagination-footer';
 import { MultiSelectPopover } from '@/components/ui/multi-select-popover';
 import {
   Table,
@@ -422,32 +423,16 @@ export default function AdminAuditLog() {
         </Table>
       </div>
 
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground pt-2">
-          <span>
-            {totalCount} înregistrări · pagina {page + 1} din {totalPages}
-          </span>
-          <div className="flex gap-1">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage((p) => Math.max(0, p - 1))}
-              disabled={page === 0}
-            >
-              Anterior
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-              disabled={page >= totalPages - 1}
-            >
-              Următor
-            </Button>
-          </div>
-        </div>
-      )}
+      {/* Pagination — shared Customers-style numbered footer (server-paged) */}
+      <ListPaginationFooter
+        page={page + 1}
+        totalPages={totalPages}
+        totalCount={totalCount}
+        startIndex={page * ITEMS_PER_PAGE}
+        pageSize={ITEMS_PER_PAGE}
+        itemLabel={{ singular: 'înregistrare', plural: 'înregistrări' }}
+        onPageChange={(p) => setPage(p - 1)}
+      />
     </div>
   );
 }
