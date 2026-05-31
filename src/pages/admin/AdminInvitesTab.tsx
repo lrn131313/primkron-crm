@@ -3,19 +3,27 @@ import { ro } from 'date-fns/locale';
 import {
   AlertTriangle,
   Ban,
+  Building2,
   CheckCircle2,
+  CircleDot,
   Clock,
   Copy,
+  ExternalLink,
   Eye,
   Loader2,
+  type LucideIcon,
   Mail,
   MoreVertical,
   RefreshCw,
+  Send,
+  Tag,
   Trash2,
+  User,
   X,
   XCircle,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -36,6 +44,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { ListPaginationFooter } from '@/components/ui/list-pagination-footer';
 import { MultiSelectPopover } from '@/components/ui/multi-select-popover';
+import { Separator } from '@/components/ui/separator';
 import {
   Table,
   TableBody,
@@ -206,11 +215,23 @@ function InvitesKpiStrip({ invites }: { invites: AdminInvite[] }) {
 
 // ─── Detail dialog (exact invite details) ────────────────────────────────────
 
-function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
+function MetadataRow({
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: LucideIcon;
+  label: string;
+  children: React.ReactNode;
+}) {
+  if (!children) return null;
   return (
-    <div className="grid grid-cols-[120px_1fr] gap-2 py-1.5 text-sm">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="min-w-0 break-words">{children}</span>
+    <div className="flex items-start gap-3 py-2">
+      <Icon className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" aria-hidden="true" />
+      <div className="grid grid-cols-[100px_1fr] gap-2 flex-1 min-w-0">
+        <span className="text-sm text-muted-foreground font-medium">{label}</span>
+        <span className="text-sm font-medium min-w-0 break-words">{children}</span>
+      </div>
     </div>
   );
 }
@@ -222,47 +243,84 @@ function InviteDetailDialog({
   invite: AdminInvite | null;
   onOpenChange: (open: boolean) => void;
 }) {
+  const navigate = useNavigate();
+
+  if (!invite) return null;
+
   return (
     <Dialog open={!!invite} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Mail className="h-5 w-5 text-primary" aria-hidden="true" />
-            Detalii invitație
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader className="pb-0">
+          <DialogTitle className="text-lg font-bold leading-snug">
+            {invite.dealership_id ? (
+              <button
+                type="button"
+                className="inline items-baseline text-primary hover:underline cursor-pointer"
+                onClick={() => {
+                  onOpenChange(false);
+                  navigate(`/administrare/dealeri/${invite.dealership_id}`);
+                }}
+              >
+                {invite.email}{' '}
+                <ExternalLink className="inline h-3.5 w-3.5 shrink-0 align-baseline" />
+              </button>
+            ) : (
+              <span>{invite.email}</span>
+            )}
           </DialogTitle>
-          <DialogDescription>{invite?.email}</DialogDescription>
+          <DialogDescription className="text-xs text-muted-foreground">
+            Invitație dealer
+          </DialogDescription>
         </DialogHeader>
-        {invite && (
-          <div className="divide-y">
-            <DetailRow label="Email">{invite.email}</DetailRow>
-            <DetailRow label="Status">
-              <StatusBadge status={effectiveStatus(invite)} />
-            </DetailRow>
-            <DetailRow label="Plan">
-              {invite.plan_code ? PLAN_LABEL[invite.plan_code] : '—'}
-            </DetailRow>
-            <DetailRow label="Trimisă">
-              {safeFormat(invite.created_at, 'd MMM yyyy, HH:mm')}
-            </DetailRow>
-            <DetailRow label="Acceptată">
-              {safeFormat(invite.accepted_at, 'd MMM yyyy, HH:mm')}
-            </DetailRow>
-            <DetailRow label="Expiră">
-              {safeFormat(invite.expires_at, 'd MMM yyyy, HH:mm')}
-            </DetailRow>
-            <DetailRow label="Note">{invite.notes || '—'}</DetailRow>
-            <DetailRow label="Dealership">
-              {invite.dealership_id ? (
-                <code className="text-xs">{invite.dealership_id}</code>
-              ) : (
-                <span className="text-muted-foreground">— (creat la acceptare)</span>
-              )}
-            </DetailRow>
-            <DetailRow label="User ID">
-              {invite.user_id ? <code className="text-xs">{invite.user_id}</code> : '—'}
-            </DetailRow>
+
+        {invite.notes && (
+          <div className="rounded-md bg-muted/50 border border-border/60 px-3 py-2.5">
+            <p className="text-sm whitespace-pre-wrap">{invite.notes}</p>
           </div>
         )}
+
+        <Separator />
+
+        <div className="space-y-0">
+          <MetadataRow icon={Mail} label="Email">
+            {invite.email}
+          </MetadataRow>
+          <MetadataRow icon={CircleDot} label="Status">
+            <StatusBadge status={effectiveStatus(invite)} />
+          </MetadataRow>
+          <MetadataRow icon={Tag} label="Plan">
+            {invite.plan_code ? PLAN_LABEL[invite.plan_code] : '—'}
+          </MetadataRow>
+          <MetadataRow icon={Send} label="Trimisă">
+            {safeFormat(invite.created_at, 'd MMMM yyyy, HH:mm')}
+          </MetadataRow>
+          {invite.accepted_at && (
+            <MetadataRow icon={CheckCircle2} label="Acceptată">
+              {safeFormat(invite.accepted_at, 'd MMMM yyyy, HH:mm')}
+            </MetadataRow>
+          )}
+          <MetadataRow icon={Clock} label="Expiră">
+            {safeFormat(invite.expires_at, 'd MMMM yyyy, HH:mm')}
+          </MetadataRow>
+          <MetadataRow icon={Building2} label="Dealership">
+            {invite.dealership_id ? (
+              <code className="text-xs break-all">{invite.dealership_id}</code>
+            ) : (
+              <span className="text-muted-foreground font-normal">— (creat la acceptare)</span>
+            )}
+          </MetadataRow>
+          {invite.user_id && (
+            <MetadataRow icon={User} label="User ID">
+              <code className="text-xs break-all">{invite.user_id}</code>
+            </MetadataRow>
+          )}
+        </div>
+
+        <Separator />
+
+        <div className="text-xs text-muted-foreground pt-2 text-right">
+          Trimisă · {safeFormat(invite.created_at, 'd MMMM yyyy, HH:mm')}
+        </div>
       </DialogContent>
     </Dialog>
   );
