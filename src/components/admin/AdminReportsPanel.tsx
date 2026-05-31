@@ -5,10 +5,17 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { useAdminReportData } from '@/hooks/useAdminData';
+import { useSubscriptionPlans } from '@/hooks/useSubscriptionPlans';
 
 const currencyFmt = new Intl.NumberFormat('ro-RO', {
   style: 'currency',
   currency: 'EUR',
+  minimumFractionDigits: 0,
+});
+
+const ronFmt = new Intl.NumberFormat('ro-RO', {
+  style: 'currency',
+  currency: 'RON',
   minimumFractionDigits: 0,
 });
 
@@ -22,11 +29,34 @@ const chartConfig = {
  */
 export function AdminReportsPanel() {
   const { data, isLoading, error } = useAdminReportData();
+  const { data: plans = [] } = useSubscriptionPlans();
 
   const sortedDealers = useMemo(() => {
     if (!data?.dealerRows) return [];
     return [...data.dealerRows].sort((a, b) => b.revenue - a.revenue);
   }, [data?.dealerRows]);
+
+  // MRR estimat = list price × billable subscriptions per plan (planDistribution
+  // already counts only trial/active/suspended/grace). Comped today (no Stripe).
+  const mrr = useMemo(() => {
+    const priceByCode = new Map(plans.map((p) => [p.code, p]));
+    const rows = (data?.planDistribution ?? []).map((pd) => {
+      const plan = priceByCode.get(pd.code);
+      return {
+        code: pd.code,
+        name: pd.name,
+        count: pd.count,
+        unitRon: plan?.priceRon ?? 0,
+        ron: (plan?.priceRon ?? 0) * pd.count,
+        eur: (plan?.priceEur ?? 0) * pd.count,
+      };
+    });
+    const totalRon = rows.reduce((s, r) => s + r.ron, 0);
+    const totalEur = rows.reduce((s, r) => s + r.eur, 0);
+    const totalCount = rows.reduce((s, r) => s + r.count, 0);
+    const maxRon = Math.max(1, ...rows.map((r) => r.ron));
+    return { rows, totalRon, totalEur, totalCount, maxRon };
+  }, [data?.planDistribution, plans]);
 
   if (error) {
     return <AdminStateBlock variant="error" message="Eroare la încărcarea rapoartelor." />;
@@ -69,6 +99,51 @@ export function AdminReportsPanel() {
           </Card>
         ))}
       </div>
+
+      {/* MRR estimat */}
+      <Card className="shadow-sm">
+        <CardHeader>
+          <CardTitle className="text-base">Venituri recurente (MRR estimat)</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="mb-4">
+            <p className="text-2xl font-bold tabular-nums leading-none">
+              {ronFmt.format(mrr.totalRon)}
+              <span className="text-sm font-normal text-muted-foreground"> / lună</span>
+            </p>
+            <p className="text-xs text-muted-foreground mt-1">
+              ≈ {currencyFmt.format(mrr.totalEur)} / lună · {mrr.totalCount} abonamente active
+            </p>
+          </div>
+          {mrr.rows.length ? (
+            <ul className="space-y-3">
+              {mrr.rows.map((r) => {
+                const pct = Math.round((r.ron / mrr.maxRon) * 100);
+                return (
+                  <li key={r.code} className="space-y-1">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="font-medium">{r.name}</span>
+                      <span className="text-muted-foreground tabular-nums">
+                        {r.count} × {ronFmt.format(r.unitRon)} ={' '}
+                        <strong className="text-foreground">{ronFmt.format(r.ron)}</strong>
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-muted overflow-hidden">
+                      <div className="h-full bg-violet-500" style={{ width: `${pct}%` }} />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">Niciun abonament activ.</p>
+          )}
+          <p className="text-[11px] text-muted-foreground mt-3">
+            Estimare la prețul de listă. Facturarea este comped (fără Stripe încă) — venitul efectiv
+            colectat este 0.
+          </p>
+        </CardContent>
+      </Card>
 
       {/* Growth Chart */}
       <Card className="shadow-sm">
