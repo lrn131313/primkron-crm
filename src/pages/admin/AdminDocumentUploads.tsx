@@ -31,6 +31,13 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { MultiSelectPopover } from '@/components/ui/multi-select-popover';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { getContractTypeInfo } from '@/hooks/useContracts';
@@ -152,13 +159,12 @@ function UploadsSection({
   dealershipFilter: string | null;
   onClearDealershipFilter: () => void;
 }) {
-  // Fetch ALL uploads for the (optional) dealer scope, then filter client-side
-  // (status + request type are multi-select). Unscoped, default to the Pending
-  // inbox; scoped to a dealer, show everything (the inbox concept doesn't apply).
-  const [statusSel, setStatusSel] = useState<string[]>(dealershipFilter ? [] : ['pending']);
+  // Fetch ALL uploads for the (optional) dealer scope, then filter client-side.
+  // Status is multi-select; Tip cerere is single-select (only 2 variants). No
+  // auto-applied default filter — so a Resetează stays cleared on tab-switch/refresh.
+  const [statusSel, setStatusSel] = useState<string[]>([]);
   const [tipSel, setTipSel] = useState<string[]>([]);
   const [statusOpen, setStatusOpen] = useState(false);
-  const [tipOpen, setTipOpen] = useState(false);
   const { data: allUploads = [], isLoading } = useAdminTemplateUploads('all', dealershipFilter);
 
   const uploads = useMemo(
@@ -229,16 +235,19 @@ function UploadsSection({
           onReset={() => setStatusSel([])}
           width="sm:w-44"
         />
-        <MultiSelectPopover
-          open={tipOpen}
-          onOpenChange={setTipOpen}
-          label={filterLabel(tipSel, TIP_OPTIONS, 'Toate tipurile', 'tipuri')}
-          items={TIP_OPTIONS}
-          selected={tipSel}
-          onToggle={(v) => toggleIn(setTipSel, v)}
-          onReset={() => setTipSel([])}
-          width="sm:w-44"
-        />
+        <Select value={tipSel[0] ?? 'all'} onValueChange={(v) => setTipSel(v === 'all' ? [] : [v])}>
+          <SelectTrigger className="h-8 w-44 text-sm">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Toate tipurile</SelectItem>
+            {TIP_OPTIONS.map((o) => (
+              <SelectItem key={o.value} value={o.value}>
+                {o.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         {hasFilters && (
           <Button
             variant="ghost"

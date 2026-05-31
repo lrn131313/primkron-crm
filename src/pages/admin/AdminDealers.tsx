@@ -107,7 +107,6 @@ export default function AdminDealers() {
   // Per-filter popover open state.
   const [planOpen, setPlanOpen] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
-  const [emailOpen, setEmailOpen] = useState(false);
 
   // Open invite dialog when ?action=invite present
   const [showInviteDialog, setShowInviteDialog] = useState(searchParams.get('action') === 'invite');
@@ -360,16 +359,22 @@ export default function AdminDealers() {
               onReset={() => updateFilters({ status: undefined })}
               width="sm:w-40"
             />
-            <MultiSelectPopover
-              open={emailOpen}
-              onOpenChange={setEmailOpen}
-              label={filterLabel(filters.email_status, EMAIL_OPTIONS, 'Toate emailurile', 'filtre')}
-              items={EMAIL_OPTIONS}
-              selected={filters.email_status ?? []}
-              onToggle={(v) => toggleFilter('email_status', v)}
-              onReset={() => updateFilters({ email_status: undefined })}
-              width="sm:w-40"
-            />
+            <Select
+              value={filters.email_status?.[0] ?? 'all'}
+              onValueChange={(v) => updateFilters({ email_status: v === 'all' ? undefined : [v] })}
+            >
+              <SelectTrigger className="h-8 w-40 text-sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Toate emailurile</SelectItem>
+                {EMAIL_OPTIONS.map((o) => (
+                  <SelectItem key={o.value} value={o.value}>
+                    {o.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             {hasActiveFilters && (
               <Button
                 variant="ghost"
