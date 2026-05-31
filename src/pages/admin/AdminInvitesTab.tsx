@@ -1,13 +1,13 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Copy, Loader2, Mail, RefreshCw, Trash2, XCircle } from 'lucide-react';
+import { Copy, Loader2, Mail, RefreshCw, Trash2, X, XCircle } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { MultiSelectPopover } from '@/components/ui/multi-select-popover';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   type AdminInvite,
   type InvitePlanCode,
@@ -23,23 +23,39 @@ const PLAN_LABEL: Record<InvitePlanCode, string> = {
   enterprise: 'Platinum',
 };
 
-type FilterKey = 'all' | 'pending' | 'accepted' | 'expired' | 'cancelled';
+type InviteStatus = 'pending' | 'accepted' | 'expired' | 'cancelled';
 
-const FILTER_OPTIONS: Array<{ key: FilterKey; label: string }> = [
-  { key: 'all', label: 'Toate' },
-  { key: 'pending', label: 'Pending' },
-  { key: 'accepted', label: 'Acceptate' },
-  { key: 'expired', label: 'Expirate' },
-  { key: 'cancelled', label: 'Anulate' },
+const STATUS_OPTIONS = [
+  { value: 'pending', label: 'Pending' },
+  { value: 'accepted', label: 'Acceptat' },
+  { value: 'expired', label: 'Expirat' },
+  { value: 'cancelled', label: 'Anulat' },
 ];
+const PLAN_OPTIONS = [
+  { value: 'basic', label: 'Silver' },
+  { value: 'premium', label: 'Gold' },
+  { value: 'enterprise', label: 'Platinum' },
+];
+
+/** Trigger label: all-label when empty, the single option's label, else "N <noun>". */
+function filterLabel(
+  sel: string[],
+  opts: { value: string; label: string }[],
+  allLabel: string,
+  plural: string
+): string {
+  if (!sel.length) return allLabel;
+  if (sel.length === 1) return opts.find((o) => o.value === sel[0])?.label ?? allLabel;
+  return `${sel.length} ${plural}`;
+}
 
 function isExpiredInvite(invite: AdminInvite): boolean {
   return invite.status === 'pending' && new Date(invite.expires_at) < new Date();
 }
 
-function effectiveStatus(invite: AdminInvite): FilterKey {
+function effectiveStatus(invite: AdminInvite): InviteStatus {
   if (isExpiredInvite(invite)) return 'expired';
-  return invite.status as FilterKey;
+  return invite.status as InviteStatus;
 }
 
 function InviteStatusBadge({ invite }: { invite: AdminInvite }) {
@@ -89,27 +105,24 @@ export function AdminInvitesTab() {
   const sendInvite = useSendInvite();
   const cancelInvite = useCancelInvite();
   const deleteInvite = useDeleteInvite();
-  const [filter, setFilter] = useState<FilterKey>('all');
+  const [statusSel, setStatusSel] = useState<string[]>([]);
+  const [planSel, setPlanSel] = useState<string[]>([]);
+  const [statusOpen, setStatusOpen] = useState(false);
+  const [planOpen, setPlanOpen] = useState(false);
 
-  const counts = useMemo(() => {
-    const c: Record<FilterKey, number> = {
-      all: invites.length,
-      pending: 0,
-      accepted: 0,
-      expired: 0,
-      cancelled: 0,
-    };
-    for (const i of invites) {
-      const s = effectiveStatus(i);
-      if (s in c) c[s as Exclude<FilterKey, 'all'>] += 1;
-    }
-    return c;
-  }, [invites]);
+  const visibleInvites = useMemo(
+    () =>
+      invites.filter((i) => {
+        if (statusSel.length && !statusSel.includes(effectiveStatus(i))) return false;
+        if (planSel.length && !(i.plan_code && planSel.includes(i.plan_code))) return false;
+        return true;
+      }),
+    [invites, statusSel, planSel]
+  );
 
-  const visibleInvites = useMemo(() => {
-    if (filter === 'all') return invites;
-    return invites.filter((i) => effectiveStatus(i) === filter);
-  }, [invites, filter]);
+  const hasFilters = statusSel.length > 0 || planSel.length > 0;
+  const toggleIn = (setter: typeof setStatusSel, value: string) =>
+    setter((cur) => (cur.includes(value) ? cur.filter((v) => v !== value) : [...cur, value]));
 
   const handleCopyEmail = (email: string) => {
     navigator.clipboard.writeText(email);
@@ -144,24 +157,48 @@ export function AdminInvitesTab() {
         <CardDescription>Invitații trimise către potențiali dealeri</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
-        <Tabs value={filter} onValueChange={(v) => setFilter(v as FilterKey)}>
-          <TabsList>
-            {FILTER_OPTIONS.map((opt) => (
-              <TabsTrigger key={opt.key} value={opt.key} className="gap-1.5">
-                {opt.label}
-                <Badge variant="outline" className="h-4 px-1 text-[10px] tabular-nums">
-                  {counts[opt.key]}
-                </Badge>
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+        <div className="flex flex-wrap gap-2 items-center">
+          <MultiSelectPopover
+            open={statusOpen}
+            onOpenChange={setStatusOpen}
+            label={filterLabel(statusSel, STATUS_OPTIONS, 'Toate statusurile', 'statusuri')}
+            items={STATUS_OPTIONS}
+            selected={statusSel}
+            onToggle={(v) => toggleIn(setStatusSel, v)}
+            onReset={() => setStatusSel([])}
+            width="sm:w-44"
+          />
+          <MultiSelectPopover
+            open={planOpen}
+            onOpenChange={setPlanOpen}
+            label={filterLabel(planSel, PLAN_OPTIONS, 'Toate planurile', 'planuri')}
+            items={PLAN_OPTIONS}
+            selected={planSel}
+            onToggle={(v) => toggleIn(setPlanSel, v)}
+            onReset={() => setPlanSel([])}
+            width="sm:w-40"
+          />
+          {hasFilters && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 text-sm"
+              onClick={() => {
+                setStatusSel([]);
+                setPlanSel([]);
+              }}
+            >
+              <X className="h-3 w-3 mr-1" aria-hidden="true" />
+              Resetează
+            </Button>
+          )}
+        </div>
 
         {visibleInvites.length === 0 ? (
           <p className="text-sm text-muted-foreground text-center py-8">
-            {filter === 'all'
+            {!hasFilters
               ? 'Nicio invitație trimisă. Folosește butonul „Invită Dealership" pentru a trimite prima invitație.'
-              : 'Nicio invitație în această stare.'}
+              : 'Nicio invitație pentru filtrele selectate.'}
           </p>
         ) : (
           <div className="space-y-2">
