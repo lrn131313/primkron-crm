@@ -30,6 +30,14 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import {
   type DocumentType,
@@ -418,68 +426,116 @@ interface SectionProps {
 
 function Section({ title, types, onEdit, onDelete }: SectionProps) {
   return (
-    <div className="rounded-xl border border-border bg-card p-5">
-      <div className="flex items-center justify-between mb-4 h-8">
-        <h3 className="text-sm font-semibold">
-          {title} <span className="text-muted-foreground font-normal">({types.length})</span>
-        </h3>
-      </div>
-      {types.length === 0 ? (
-        <p className="text-sm text-muted-foreground text-center py-4">Niciun tip definit.</p>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {types.map((t) => {
-            const Icon = getDocumentTypeIcon(t.icon);
-            return (
-              <li
-                key={t.id}
-                className="flex items-center gap-3 rounded-md border border-border bg-muted/30 p-3"
-              >
-                <div className="flex items-center justify-center rounded-md w-9 h-9 shrink-0 bg-primary/10 text-primary">
-                  <Icon className="h-4 w-4" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-medium">{t.label}</span>
-                    <code className="text-xs bg-muted px-1.5 py-0.5 rounded">{t.slug}</code>
-                    {!t.is_active && <Badge variant="outline">Inactiv</Badge>}
-                    {t.category && (
-                      <Badge variant="outline" className="text-xs">
-                        {t.category}
+    <div className="flex flex-col gap-2">
+      <h3 className="text-sm font-semibold">
+        {title} <span className="text-muted-foreground font-normal">({types.length})</span>
+      </h3>
+      <div className="rounded-md border overflow-auto bg-white dark:bg-background">
+        <Table className="table-fixed w-full">
+          <colgroup>
+            <col style={{ width: '30%' }} />
+            <col style={{ width: '16%' }} />
+            <col style={{ width: '13%' }} />
+            <col style={{ width: '17%' }} />
+            <col style={{ width: '8%' }} />
+            <col style={{ width: '8%' }} />
+            <col style={{ width: '8%' }} />
+          </colgroup>
+          <TableHeader className="sticky top-0 z-10">
+            <TableRow className="bg-muted/40 dark:bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
+              <TableHead className="text-xs uppercase tracking-wider">Tip</TableHead>
+              <TableHead className="text-xs uppercase tracking-wider">Slug</TableHead>
+              <TableHead className="text-xs uppercase tracking-wider">Categorie</TableHead>
+              <TableHead className="text-xs uppercase tracking-wider">Cerințe</TableHead>
+              <TableHead className="text-xs uppercase tracking-wider">Ordine</TableHead>
+              <TableHead className="text-xs uppercase tracking-wider">Status</TableHead>
+              <TableHead className="text-right text-xs uppercase tracking-wider whitespace-nowrap">
+                Acțiuni
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {types.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={7}>
+                  <p className="text-sm text-muted-foreground text-center py-6">
+                    Niciun tip definit.
+                  </p>
+                </TableCell>
+              </TableRow>
+            ) : (
+              types.map((t) => {
+                const Icon = getDocumentTypeIcon(t.icon);
+                const reqs = [
+                  t.requires_customer ? 'Client' : null,
+                  t.requires_car ? 'Mașină' : null,
+                ].filter(Boolean);
+                return (
+                  <TableRow
+                    key={t.id}
+                    className="h-[57px] bg-white dark:bg-background hover:bg-muted/50 [&>td]:py-2 even:bg-muted/30"
+                  >
+                    <TableCell className="font-medium">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div className="flex items-center justify-center rounded-md w-7 h-7 shrink-0 bg-primary/10 text-primary">
+                          <Icon className="h-3.5 w-3.5" />
+                        </div>
+                        <div className="min-w-0">
+                          <span className="block truncate text-sm">{t.label}</span>
+                          {t.description && (
+                            <span className="block truncate text-xs text-muted-foreground">
+                              {t.description}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="font-mono text-xs">{t.slug}</TableCell>
+                    <TableCell className="text-xs">
+                      {CATEGORY_OPTIONS.find((c) => c.value === t.category)?.label ??
+                        t.category ??
+                        '—'}
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground">
+                      {reqs.length ? reqs.join(', ') : '—'}
+                    </TableCell>
+                    <TableCell className="text-xs tabular-nums">{t.display_order}</TableCell>
+                    <TableCell>
+                      <Badge variant={t.is_active ? 'default' : 'outline'}>
+                        {t.is_active ? 'Activ' : 'Inactiv'}
                       </Badge>
-                    )}
-                  </div>
-                  {t.description && (
-                    <p className="text-xs text-muted-foreground mt-0.5">{t.description}</p>
-                  )}
-                </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={() => onEdit(t)}
-                    title="Editează"
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                    onClick={() => onDelete(t)}
-                    title="Șterge"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end gap-0.5">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7"
+                          onClick={() => onEdit(t)}
+                          title="Editează"
+                        >
+                          <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                          onClick={() => onDelete(t)}
+                          title="Șterge"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            )}
+          </TableBody>
+        </Table>
+      </div>
     </div>
   );
 }
