@@ -41,14 +41,20 @@ export function useSendInvite() {
       notes,
       resend,
       plan_code,
+      trial_days,
+      trial_plan_code,
+      target_plan_code,
     }: {
       email: string;
       notes?: string;
       resend?: boolean;
       plan_code?: InvitePlanCode;
+      trial_days?: number;
+      trial_plan_code?: InvitePlanCode;
+      target_plan_code?: InvitePlanCode;
     }) => {
       const res = await supabase.functions.invoke('invite-dealership-owner', {
-        body: { email, notes, resend, plan_code },
+        body: { email, notes, resend, plan_code, trial_days, trial_plan_code, target_plan_code },
       });
 
       if (res.error) throw new Error(res.error.message || 'Eroare la trimiterea invitației');

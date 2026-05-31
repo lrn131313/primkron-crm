@@ -46,15 +46,32 @@ interface InviteDealershipDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
+const NO_TARGET = 'none';
+
 export function InviteDealershipDialog({ open, onOpenChange }: InviteDealershipDialogProps) {
   const [email, setEmail] = useState('');
   const [notes, setNotes] = useState('');
   const [planCode, setPlanCode] = useState<InvitePlanCode>('basic');
+  const [trialDays, setTrialDays] = useState('');
+  const [targetPlan, setTargetPlan] = useState<InvitePlanCode | typeof NO_TARGET>(NO_TARGET);
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
   const sendInvite = useSendInvite();
 
-  const isDirty = email.trim() !== '' || notes.trim() !== '' || planCode !== 'basic';
+  const isDirty =
+    email.trim() !== '' ||
+    notes.trim() !== '' ||
+    planCode !== 'basic' ||
+    trialDays !== '' ||
+    targetPlan !== NO_TARGET;
   const planHint = PLAN_OPTIONS.find((p) => p.code === planCode)?.hint;
+
+  const resetForm = () => {
+    setEmail('');
+    setNotes('');
+    setPlanCode('basic');
+    setTrialDays('');
+    setTargetPlan(NO_TARGET);
+  };
 
   const handleClose = () => {
     if (isDirty) {
@@ -66,21 +83,20 @@ export function InviteDealershipDialog({ open, onOpenChange }: InviteDealershipD
 
   const confirmClose = () => {
     setShowCloseConfirm(false);
-    setEmail('');
-    setNotes('');
-    setPlanCode('basic');
+    resetForm();
     onOpenChange(false);
   };
 
   const handleSubmit = async () => {
+    const days = Number.parseInt(trialDays, 10);
     await sendInvite.mutateAsync({
       email: email.trim(),
       notes: notes.trim() || undefined,
       plan_code: planCode,
+      trial_days: Number.isInteger(days) && days >= 1 ? days : undefined,
+      target_plan_code: targetPlan === NO_TARGET ? undefined : targetPlan,
     });
-    setEmail('');
-    setNotes('');
-    setPlanCode('basic');
+    resetForm();
     onOpenChange(false);
   };
 
@@ -117,7 +133,7 @@ export function InviteDealershipDialog({ open, onOpenChange }: InviteDealershipD
               />
             </div>
             <div className="space-y-2">
-              <Label className="text-sm">Plan inițial</Label>
+              <Label className="text-sm">Plan inițial (în trial)</Label>
               <Select
                 value={planCode}
                 onValueChange={(value) => setPlanCode(value as InvitePlanCode)}
@@ -135,6 +151,51 @@ export function InviteDealershipDialog({ open, onOpenChange }: InviteDealershipD
               </Select>
               {planHint && <p className="text-xs text-muted-foreground">{planHint}</p>}
             </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label className="text-sm">Durată trial (zile)</Label>
+                <Input
+                  type="number"
+                  min={1}
+                  max={3650}
+                  className="h-8 text-sm"
+                  placeholder="14 (implicit)"
+                  value={trialDays}
+                  onChange={(e) => setTrialDays(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (['e', 'E', '+', '-'].includes(e.key)) e.preventDefault();
+                  }}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-sm">Plan după trial</Label>
+                <Select
+                  value={targetPlan}
+                  onValueChange={(value) =>
+                    setTargetPlan(value as InvitePlanCode | typeof NO_TARGET)
+                  }
+                >
+                  <SelectTrigger className="h-8 text-sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NO_TARGET}>Rămâne pe plan</SelectItem>
+                    {PLAN_OPTIONS.map((p) => (
+                      <SelectItem key={p.code} value={p.code}>
+                        {p.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {targetPlan === NO_TARGET
+                ? 'Dealerul rămâne pe planul inițial după trial.'
+                : `După trial, dealerul trece automat pe ${PLAN_OPTIONS.find((p) => p.code === targetPlan)?.label} (comped, fără plată).`}
+            </p>
+
             <div className="space-y-2">
               <Label className="text-sm">Notă internă</Label>
               <Textarea
