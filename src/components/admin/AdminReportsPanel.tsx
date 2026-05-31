@@ -6,6 +6,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { useAdminReportData } from '@/hooks/useAdminData';
 import { useSubscriptionPlans } from '@/hooks/useSubscriptionPlans';
+import { FEATURE_LABELS } from '@/lib/featurePlans';
+
+/** Friendly RO name for a module/feature code (e.g. module.invoices → Facturi). */
+function featureLabel(code: string): string {
+  return (FEATURE_LABELS as Record<string, { title: string }>)[code]?.title ?? code;
+}
 
 const currencyFmt = new Intl.NumberFormat('ro-RO', {
   style: 'currency',
@@ -206,7 +212,9 @@ export function AdminReportsPanel() {
                 {data.featureAdoption.slice(0, 12).map((f) => (
                   <li key={f.code} className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
-                      <code className="font-mono text-[11px] truncate max-w-[60%]">{f.code}</code>
+                      <span className="font-medium truncate max-w-[60%]">
+                        {featureLabel(f.code)}
+                      </span>
                       <span className="text-muted-foreground">
                         <strong className="text-foreground">{f.count}</strong> · {f.share}%
                       </span>
