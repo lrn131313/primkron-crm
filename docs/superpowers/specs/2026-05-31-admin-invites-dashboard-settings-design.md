@@ -120,14 +120,25 @@ No infra provisioning; purely reads existing signals.
 
 ## Sub-project E — Settings cleanup (NEEDS USER INPUT)
 
-Current `system_settings`: `platform_name`, `support_email`, `maintenance_mode`
-(General); `default_trial_days`, `max_users_per_dealership`, `max_cars_per_dealership`
-(Limits); + SaaS team.
+### Wired-vs-decorative audit (done this session — `grep` across `src/` + `supabase/`)
 
-Open questions for the user (not resolvable autonomously):
-- Which of these are **actually enforced** vs decorative? (e.g. is `maintenance_mode`
-  read anywhere? are `max_users/max_cars` enforced at create time? is `support_email`
-  surfaced to dealers?) Each must be either **wired** or **removed** — no decorative toggles.
-- `default_trial_days` should feed sub-project C's invite trial default once C ships.
+| Setting | Consumed by app code? | Verdict |
+|---|---|---|
+| `maintenance_mode` | **Yes** — `ProtectedRoute.tsx` reads it (fail-open) | **WIRED** — keep |
+| `platform_name` | No (migrations/seed only) | Decorative — wire (show in header/title) or remove |
+| `support_email` | No (migrations/seed only) | Decorative — wire (surface to dealers) or remove |
+| `default_trial_days` | No (invite edge fn hardcodes 30d) | Decorative now → **becomes wired when C ships** (feeds invite trial default) |
+| `max_users_per_dealership` | No (not enforced at user-create) | Decorative — enforce or remove |
+| `max_cars_per_dealership` | No (not enforced at car-create) | Decorative — enforce or remove |
 
-Deferred until the user lists the specific aspects they want changed.
+So **5 of 6 settings are decorative**; only `maintenance_mode` does anything.
+
+### Decision needed from the user (each is a real, non-autonomous change)
+
+- `max_users` / `max_cars`: **enforce** (wire into create flows — touches dealer-facing
+  paths, needs care) or **remove** the toggles? Per "no decorative toggles" rule, not both.
+- `platform_name` / `support_email`: surface them somewhere real, or drop them?
+- `default_trial_days`: keep — it becomes the source of the invite trial default under C.
+
+Deferred until the user lists the specific aspects they want changed. The audit above
+makes that conversation concrete.
