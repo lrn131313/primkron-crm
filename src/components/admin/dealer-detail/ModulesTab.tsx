@@ -3,6 +3,7 @@ import {
   Briefcase,
   Building2,
   Car,
+  Database,
   FileSignature,
   FileText,
   ListTodo,
@@ -124,7 +125,8 @@ export function ModulesTab({ dealershipId, dealerName, planCode, modules, counts
 
         {/* ── Înregistrări per modul ──────────────────────────────────── */}
         <div className="space-y-3">
-          <div className="flex items-center justify-between h-8">
+          <div className="flex items-center gap-2 h-8">
+            <Database className="h-4 w-4 text-primary" aria-hidden="true" />
             <h3 className="text-sm font-semibold">Înregistrări per modul</h3>
           </div>
           <p className="text-xs text-muted-foreground -mt-2">

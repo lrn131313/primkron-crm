@@ -47,31 +47,31 @@ export function OnboardingTab({ onboarding }: { onboarding: AdminDealerDetail['o
   return (
     <Card>
       <CardContent className="pt-5 space-y-4">
-        <div className="flex items-start justify-between gap-3">
-          <div>
+        <div>
+          <div className="flex items-center justify-between h-8">
             <h3 className="text-sm font-semibold flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
               Onboarding
             </h3>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Înregistrat acum {daysSince} {daysSince === 1 ? 'zi' : 'zile'} ·{' '}
-              {formatDate(onboarding.created_at)}
-            </p>
+            {onboarding.is_complete ? (
+              <Badge
+                variant="outline"
+                className="gap-1 border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
+              >
+                <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                Finalizat
+              </Badge>
+            ) : (
+              <Badge variant="outline" className="gap-1">
+                <Clock className="h-3 w-3" aria-hidden="true" />
+                În progres
+              </Badge>
+            )}
           </div>
-          {onboarding.is_complete ? (
-            <Badge
-              variant="outline"
-              className="gap-1 border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
-            >
-              <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-              Finalizat
-            </Badge>
-          ) : (
-            <Badge variant="outline" className="gap-1">
-              <Clock className="h-3 w-3" aria-hidden="true" />
-              În progres
-            </Badge>
-          )}
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Înregistrat acum {daysSince} {daysSince === 1 ? 'zi' : 'zile'} ·{' '}
+            {formatDate(onboarding.created_at)}
+          </p>
         </div>
 
         <div className="space-y-1">
