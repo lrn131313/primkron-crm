@@ -132,7 +132,7 @@ export function AdminSystemStatus() {
                 />
               </div>
               <p className="text-[11px] text-muted-foreground mt-3">
-                {checkedLabel} · reîmprospătare automată la 45s
+                {checkedLabel} · reîmprospătare automată la 20s
               </p>
             </>
           )}

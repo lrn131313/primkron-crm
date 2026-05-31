@@ -47,8 +47,8 @@ export function useSystemStatus() {
   return useQuery({
     queryKey: ['admin', 'system-status'],
     queryFn: probeSystem,
-    refetchInterval: 45_000,
+    refetchInterval: 20_000,
     refetchOnWindowFocus: true,
-    staleTime: 30_000,
+    staleTime: 10_000,
   });
 }
