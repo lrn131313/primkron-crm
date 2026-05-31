@@ -29,6 +29,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { useSystemSettings } from '@/hooks/useAdminData';
 import { type InvitePlanCode, useSendInvite } from '@/hooks/useAdminInvites';
 
 const PLAN_OPTIONS: Array<{ code: InvitePlanCode; label: string; hint: string }> = [
@@ -56,6 +57,15 @@ export function InviteDealershipDialog({ open, onOpenChange }: InviteDealershipD
   const [targetPlan, setTargetPlan] = useState<InvitePlanCode | typeof NO_TARGET>(NO_TARGET);
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
   const sendInvite = useSendInvite();
+  const { data: settings } = useSystemSettings();
+
+  // Global default trial length (Setări sistem → default_trial_days). When the admin
+  // leaves the trial-days field empty, the invite captures this value at send time.
+  // Falls back to 14 while settings load or if the row is missing.
+  const defaultTrialDays = (() => {
+    const v = settings?.find((s) => s.key === 'default_trial_days')?.value;
+    return typeof v === 'number' && Number.isInteger(v) && v >= 1 ? v : 14;
+  })();
 
   const isDirty =
     email.trim() !== '' ||
@@ -93,7 +103,7 @@ export function InviteDealershipDialog({ open, onOpenChange }: InviteDealershipD
       email: email.trim(),
       notes: notes.trim() || undefined,
       plan_code: planCode,
-      trial_days: Number.isInteger(days) && days >= 1 ? days : undefined,
+      trial_days: Number.isInteger(days) && days >= 1 ? days : defaultTrialDays,
       target_plan_code: targetPlan === NO_TARGET ? undefined : targetPlan,
     });
     resetForm();
@@ -160,7 +170,7 @@ export function InviteDealershipDialog({ open, onOpenChange }: InviteDealershipD
                   min={1}
                   max={3650}
                   className="h-8 text-sm"
-                  placeholder="14 (implicit)"
+                  placeholder={`${defaultTrialDays} (implicit)`}
                   value={trialDays}
                   onChange={(e) => setTrialDays(e.target.value)}
                   onKeyDown={(e) => {
