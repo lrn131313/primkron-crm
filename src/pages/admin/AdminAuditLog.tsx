@@ -3,6 +3,7 @@ import { ro } from 'date-fns/locale';
 import { ScrollText, Search, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { AdminActivityFeed } from '@/components/admin/AdminActivityFeed';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,6 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { type AuditLogEntry, type AuditLogFilters, useAuditLog } from '@/hooks/useAdminData';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -216,6 +218,22 @@ export default function AdminAuditLog() {
   const [actionOpen, setActionOpen] = useState(false);
   const [entityOpen, setEntityOpen] = useState(false);
   const [page, setPage] = useState(0);
+  const [activeView, setActiveView] = useState(
+    searchParams.get('view') === 'dealers' ? 'dealers' : 'admin'
+  );
+
+  const handleViewChange = (v: string) => {
+    setActiveView(v);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (v === 'dealers') next.set('view', 'dealers');
+        else next.delete('view');
+        return next;
+      },
+      { replace: true }
+    );
+  };
 
   // Debounce search + sync to URL (?q=...) so reload/back preserve filter.
   useEffect(() => {
@@ -290,149 +308,162 @@ export default function AdminAuditLog() {
 
   return (
     <div className="space-y-5">
-      <AdminPageHeader title="Jurnal Audit" description="Toate acțiunile din sistem, pe perioadă" />
+      <AdminPageHeader title="Jurnal Audit" description="Acțiuni admin și activitatea dealerilor" />
 
-      {/* Filters */}
-      <div className="flex flex-wrap gap-2 items-center">
-        <div className="relative flex-1 min-w-[200px] max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Caută în jurnal..."
-            className="h-8 pl-9"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
+      <Tabs value={activeView} onValueChange={handleViewChange}>
+        <TabsList>
+          <TabsTrigger value="admin">Acțiuni admin</TabsTrigger>
+          <TabsTrigger value="dealers">Activitate dealeri</TabsTrigger>
+        </TabsList>
 
-        <MultiSelectPopover
-          open={actionOpen}
-          onOpenChange={setActionOpen}
-          label={filterLabel(actionSel, ACTION_OPTIONS, 'Toate acțiunile', 'acțiuni')}
-          items={ACTION_OPTIONS}
-          selected={actionSel}
-          onToggle={(v) => toggleIn(setActionSel, v)}
-          onReset={() => {
-            setActionSel([]);
-            setPage(0);
-          }}
-          width="sm:w-48"
-        />
+        <TabsContent value="admin" className="mt-4 space-y-5">
+          {/* Filters */}
+          <div className="flex flex-wrap gap-2 items-center">
+            <div className="relative flex-1 min-w-[200px] max-w-sm">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Caută în jurnal..."
+                className="h-8 pl-9"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
 
-        <MultiSelectPopover
-          open={entityOpen}
-          onOpenChange={setEntityOpen}
-          label={filterLabel(entitySel, ENTITY_OPTIONS, 'Toate entitățile', 'entități')}
-          items={ENTITY_OPTIONS}
-          selected={entitySel}
-          onToggle={(v) => toggleIn(setEntitySel, v)}
-          onReset={() => {
-            setEntitySel([]);
-            setPage(0);
-          }}
-          width="sm:w-44"
-        />
+            <MultiSelectPopover
+              open={actionOpen}
+              onOpenChange={setActionOpen}
+              label={filterLabel(actionSel, ACTION_OPTIONS, 'Toate acțiunile', 'acțiuni')}
+              items={ACTION_OPTIONS}
+              selected={actionSel}
+              onToggle={(v) => toggleIn(setActionSel, v)}
+              onReset={() => {
+                setActionSel([]);
+                setPage(0);
+              }}
+              width="sm:w-48"
+            />
 
-        {hasFilters && (
-          <Button variant="ghost" size="sm" className="h-8 text-sm" onClick={handleReset}>
-            <X className="h-3 w-3 mr-1" aria-hidden="true" />
-            Resetează
-          </Button>
-        )}
-      </div>
+            <MultiSelectPopover
+              open={entityOpen}
+              onOpenChange={setEntityOpen}
+              label={filterLabel(entitySel, ENTITY_OPTIONS, 'Toate entitățile', 'entități')}
+              items={ENTITY_OPTIONS}
+              selected={entitySel}
+              onToggle={(v) => toggleIn(setEntitySel, v)}
+              onReset={() => {
+                setEntitySel([]);
+                setPage(0);
+              }}
+              width="sm:w-44"
+            />
 
-      {/* Table */}
-      <div className="rounded-md border overflow-auto bg-white dark:bg-background">
-        <Table className="table-fixed w-full min-w-[700px]">
-          <colgroup>
-            <col style={{ width: '16%' }} />
-            <col style={{ width: '24%' }} />
-            <col style={{ width: '16%' }} />
-            <col style={{ width: '44%' }} />
-          </colgroup>
-          <TableHeader className="sticky top-0 z-10">
-            <TableRow className="bg-muted/40 dark:bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
-              <TableHead className="text-xs uppercase tracking-wider">Data/Ora</TableHead>
-              <TableHead className="text-xs uppercase tracking-wider">Acțiune</TableHead>
-              <TableHead className="text-xs uppercase tracking-wider">Entitate</TableHead>
-              <TableHead className="text-xs uppercase tracking-wider">Detalii</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              SKELETON_ROWS.map((rowKey, idx) => (
-                <TableRow
-                  key={rowKey}
-                  className="h-[57px] [&>td]:py-2 even:bg-muted/30"
-                  {...(idx === 0
-                    ? { role: 'status' as const, 'aria-live': 'polite' as const }
-                    : {})}
-                >
-                  {['c1', 'c2', 'c3', 'c4'].map((colKey, colIdx) => (
-                    <TableCell key={`${rowKey}-${colKey}`}>
-                      {idx === 0 && colIdx === 0 && (
-                        <span className="sr-only">Se încarcă jurnalul</span>
-                      )}
-                      <div className="h-4 bg-muted/50 rounded animate-pulse" />
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))
-            ) : entries.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={4}>
-                  <div className="py-16 text-center">
-                    <ScrollText className="h-12 w-12 mx-auto text-muted-foreground/50 mb-3" />
-                    <p className="text-sm text-muted-foreground">
-                      {hasFilters
-                        ? 'Niciun rezultat pentru filtrele selectate'
-                        : 'Nicio înregistrare în jurnal'}
-                    </p>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ) : (
-              entries.map((entry) => (
-                <TableRow
-                  key={entry.id}
-                  className="h-[57px] bg-white dark:bg-background hover:bg-muted/50 [&>td]:py-2 even:bg-muted/30"
-                >
-                  <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
-                    {formatDate(entry.created_at)}
-                  </TableCell>
-                  <TableCell className="text-sm font-medium">
-                    {auditActionLabel(entry.action)}
-                  </TableCell>
-                  <TableCell>
-                    <span className="text-sm">
-                      {ENTITY_LABEL[entry.entity_type] ?? entry.entity_type}
-                    </span>
-                    {entry.entity_id && (
-                      <span
-                        className="block text-xs text-muted-foreground truncate font-mono"
-                        title={entry.entity_id}
-                      >
-                        {entry.entity_id.substring(0, 8)}…
-                      </span>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-sm truncate">{renderDetails(entry)}</TableCell>
-                </TableRow>
-              ))
+            {hasFilters && (
+              <Button variant="ghost" size="sm" className="h-8 text-sm" onClick={handleReset}>
+                <X className="h-3 w-3 mr-1" aria-hidden="true" />
+                Resetează
+              </Button>
             )}
-          </TableBody>
-        </Table>
-      </div>
+          </div>
 
-      {/* Pagination — shared Customers-style numbered footer (server-paged) */}
-      <ListPaginationFooter
-        page={page + 1}
-        totalPages={totalPages}
-        totalCount={totalCount}
-        startIndex={page * ITEMS_PER_PAGE}
-        pageSize={ITEMS_PER_PAGE}
-        itemLabel={{ singular: 'înregistrare', plural: 'înregistrări' }}
-        onPageChange={(p) => setPage(p - 1)}
-      />
+          {/* Table */}
+          <div className="rounded-md border overflow-auto bg-white dark:bg-background">
+            <Table className="table-fixed w-full min-w-[700px]">
+              <colgroup>
+                <col style={{ width: '16%' }} />
+                <col style={{ width: '24%' }} />
+                <col style={{ width: '16%' }} />
+                <col style={{ width: '44%' }} />
+              </colgroup>
+              <TableHeader className="sticky top-0 z-10">
+                <TableRow className="bg-muted/40 dark:bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
+                  <TableHead className="text-xs uppercase tracking-wider">Data/Ora</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">Acțiune</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">Entitate</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">Detalii</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {isLoading ? (
+                  SKELETON_ROWS.map((rowKey, idx) => (
+                    <TableRow
+                      key={rowKey}
+                      className="h-[57px] [&>td]:py-2 even:bg-muted/30"
+                      {...(idx === 0
+                        ? { role: 'status' as const, 'aria-live': 'polite' as const }
+                        : {})}
+                    >
+                      {['c1', 'c2', 'c3', 'c4'].map((colKey, colIdx) => (
+                        <TableCell key={`${rowKey}-${colKey}`}>
+                          {idx === 0 && colIdx === 0 && (
+                            <span className="sr-only">Se încarcă jurnalul</span>
+                          )}
+                          <div className="h-4 bg-muted/50 rounded animate-pulse" />
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))
+                ) : entries.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={4}>
+                      <div className="py-16 text-center">
+                        <ScrollText className="h-12 w-12 mx-auto text-muted-foreground/50 mb-3" />
+                        <p className="text-sm text-muted-foreground">
+                          {hasFilters
+                            ? 'Niciun rezultat pentru filtrele selectate'
+                            : 'Nicio înregistrare în jurnal'}
+                        </p>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  entries.map((entry) => (
+                    <TableRow
+                      key={entry.id}
+                      className="h-[57px] bg-white dark:bg-background hover:bg-muted/50 [&>td]:py-2 even:bg-muted/30"
+                    >
+                      <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
+                        {formatDate(entry.created_at)}
+                      </TableCell>
+                      <TableCell className="text-sm font-medium">
+                        {auditActionLabel(entry.action)}
+                      </TableCell>
+                      <TableCell>
+                        <span className="text-sm">
+                          {ENTITY_LABEL[entry.entity_type] ?? entry.entity_type}
+                        </span>
+                        {entry.entity_id && (
+                          <span
+                            className="block text-xs text-muted-foreground truncate font-mono"
+                            title={entry.entity_id}
+                          >
+                            {entry.entity_id.substring(0, 8)}…
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-sm truncate">{renderDetails(entry)}</TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
+
+          {/* Pagination — shared Customers-style numbered footer (server-paged) */}
+          <ListPaginationFooter
+            page={page + 1}
+            totalPages={totalPages}
+            totalCount={totalCount}
+            startIndex={page * ITEMS_PER_PAGE}
+            pageSize={ITEMS_PER_PAGE}
+            itemLabel={{ singular: 'înregistrare', plural: 'înregistrări' }}
+            onPageChange={(p) => setPage(p - 1)}
+          />
+        </TabsContent>
+
+        <TabsContent value="dealers" className="mt-4">
+          <AdminActivityFeed />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
