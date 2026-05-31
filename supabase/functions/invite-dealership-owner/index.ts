@@ -20,15 +20,31 @@ function getCorsHeaders(req?: Request) {
   };
 }
 
+type PlanCode = 'basic' | 'premium' | 'enterprise';
+
 interface InviteRequest {
   email: string;
   notes?: string;
   resend?: boolean;
-  plan_code?: 'basic' | 'premium' | 'enterprise';
+  plan_code?: PlanCode;
+  // Trial + plan combo: a trial on `trial_plan_code` for `trial_days`, then the
+  // dealer auto-moves to `target_plan_code` (comped). All optional — the RPC
+  // defaults trial_days=14 and trial_plan_code=plan_code when absent.
+  trial_days?: number;
+  trial_plan_code?: PlanCode;
+  target_plan_code?: PlanCode;
 }
 
-const ALLOWED_PLAN_CODES = new Set(['basic', 'premium', 'enterprise']);
-const DEFAULT_PLAN_CODE = 'basic';
+const ALLOWED_PLAN_CODES = new Set<PlanCode>(['basic', 'premium', 'enterprise']);
+const DEFAULT_PLAN_CODE: PlanCode = 'basic';
+
+function normPlan(v: unknown): PlanCode | null {
+  return typeof v === 'string' && ALLOWED_PLAN_CODES.has(v as PlanCode) ? (v as PlanCode) : null;
+}
+
+function normTrialDays(v: unknown): number | null {
+  return typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 3650 ? v : null;
+}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -79,8 +95,21 @@ Deno.serve(async (req) => {
 
     const origin = req.headers.get('Origin') || 'https://app.primkron.ro';
     const isResend = body.resend === true;
-    const planCode =
-      body.plan_code && ALLOWED_PLAN_CODES.has(body.plan_code) ? body.plan_code : DEFAULT_PLAN_CODE;
+    const planCode = normPlan(body.plan_code) ?? DEFAULT_PLAN_CODE;
+
+    // The invite row carries everything the create-on-accept RPC needs. NO
+    // dealership / profile / role / subscription is created here anymore — the
+    // tenant is created atomically when the user accepts (accept_dealership_invitation).
+    const inviteRow = {
+      email,
+      invited_by: callerId,
+      notes: body.notes || null,
+      status: 'pending',
+      plan_code: planCode,
+      trial_days: normTrialDays(body.trial_days),
+      trial_plan_code: normPlan(body.trial_plan_code),
+      target_plan_code: normPlan(body.target_plan_code),
+    };
 
     if (isResend) {
       // --- RESEND FLOW ---
@@ -89,7 +118,7 @@ Deno.serve(async (req) => {
 
       // Try generating a new invite link (user may already exist in auth.users)
       const { error: inviteErr } = await admin.auth.admin.inviteUserByEmail(email, {
-        redirectTo: `${origin}/invite-accept`,
+        redirectTo: `${origin}/acceptare-invitatie`,
         data: { invited: true },
       });
 
@@ -101,7 +130,7 @@ Deno.serve(async (req) => {
         const { error: linkErr } = await admin.auth.admin.generateLink({
           type: 'magiclink',
           email,
-          options: { redirectTo: `${origin}/invite-accept` },
+          options: { redirectTo: `${origin}/acceptare-invitatie` },
         });
         if (linkErr) {
           console.error('Generate link error:', linkErr);
@@ -121,13 +150,7 @@ Deno.serve(async (req) => {
       // Insert fresh invite row
       const { data: invite, error: insertErr } = await admin
         .from('admin_invites')
-        .insert({
-          email,
-          invited_by: callerId,
-          notes: body.notes || null,
-          status: 'pending',
-          plan_code: planCode,
-        })
+        .insert(inviteRow)
         .select('id')
         .single();
 
@@ -146,7 +169,13 @@ Deno.serve(async (req) => {
         entity_type: 'invite',
         entity_id: invite?.id,
         entity_name: email,
-        details: { notes: body.notes, plan_code: planCode },
+        details: {
+          notes: body.notes,
+          plan_code: planCode,
+          trial_days: inviteRow.trial_days,
+          trial_plan_code: inviteRow.trial_plan_code,
+          target_plan_code: inviteRow.target_plan_code,
+        },
       });
 
       return new Response(JSON.stringify({ success: true, invite_id: invite?.id, resent: true }), {
@@ -175,13 +204,7 @@ Deno.serve(async (req) => {
     // 5. Insert invite row FIRST (rollback if inviteUserByEmail fails)
     const { data: invite, error: insertErr } = await admin
       .from('admin_invites')
-      .insert({
-        email,
-        invited_by: callerId,
-        notes: body.notes || null,
-        status: 'pending',
-        plan_code: planCode,
-      })
+      .insert(inviteRow)
       .select('id')
       .single();
 
@@ -193,9 +216,9 @@ Deno.serve(async (req) => {
       });
     }
 
-    // 6. Send invite via Supabase Auth
+    // 6. Send invite via Supabase Auth (creates the empty auth user + emails the link)
     const { data: inviteData, error: inviteErr } = await admin.auth.admin.inviteUserByEmail(email, {
-      redirectTo: `${origin}/invite-accept`,
+      redirectTo: `${origin}/acceptare-invitatie`,
       data: { invited: true },
     });
 
@@ -219,105 +242,9 @@ Deno.serve(async (req) => {
       );
     }
 
-    // 7. Create dealership + profile + role + onboarding_progress
-    const invitedUserId = inviteData.user.id;
-
-    // 7a. Create dealership (pending status, placeholder data)
-    const tempCui = `TEMP_${Date.now()}`;
-    const { data: dealership, error: dealershipErr } = await admin
-      .from('dealerships')
-      .insert({
-        company_name: 'Companie nouă',
-        cui: tempCui,
-        email,
-        status: 'pending',
-        is_active: false,
-        subscription_status: 'trial',
-        subscription_plan: planCode,
-      })
-      .select('id')
-      .single();
-
-    if (dealershipErr) {
-      console.error('Dealership create error:', dealershipErr);
-      return new Response(
-        JSON.stringify({
-          success: true,
-          invite_id: invite.id,
-          warning:
-            'Invitație trimisă, dar dealership-ul nu a fost creat automat. Contactează suportul.',
-        }),
-        { headers }
-      );
-    }
-
-    const dealershipId = dealership.id;
-
-    // 7b. Create profile (minimal, linked to dealership)
-    const { error: profileErr } = await admin.from('profiles').insert({
-      id: invitedUserId,
-      email,
-      full_name: email.split('@')[0],
-      dealership_id: dealershipId,
-      is_active: true,
-    });
-
-    if (profileErr) {
-      console.error('Profile create error:', profileErr);
-      // Cleanup: remove dealership
-      await admin.from('dealerships').delete().eq('id', dealershipId);
-    }
-
-    // 7c. Create user_role (owner)
-    if (!profileErr) {
-      const { error: roleErr } = await admin.from('user_roles').insert({
-        user_id: invitedUserId,
-        role: 'owner',
-      });
-      if (roleErr) console.error('Role create error:', roleErr);
-    }
-
-    // 7d. Create onboarding_progress (all steps false)
-    if (!profileErr) {
-      const { error: onboardingErr } = await admin.from('onboarding_progress').insert({
-        dealership_id: dealershipId,
-      });
-      if (onboardingErr) console.error('Onboarding progress create error:', onboardingErr);
-    }
-
-    // 7e. Create subscription (trial, 30 days) on the chosen plan
-    if (!profileErr) {
-      const trialEnd = new Date();
-      trialEnd.setDate(trialEnd.getDate() + 30);
-      const { data: plan, error: planLookupErr } = await admin
-        .from('subscription_plans')
-        .select('id')
-        .eq('code', planCode)
-        .single();
-
-      if (planLookupErr || !plan) {
-        console.error('Plan lookup error:', planLookupErr);
-      } else {
-        const { error: subErr } = await admin.from('subscriptions').insert({
-          dealership_id: dealershipId,
-          plan_id: plan.id,
-          status: 'trial',
-          current_period_start: new Date().toISOString(),
-          current_period_end: trialEnd.toISOString(),
-          trial_ends_at: trialEnd.toISOString(),
-        });
-        if (subErr) console.error('Subscription create error:', subErr);
-      }
-    }
-
-    // 7f. Link invite to dealership (keep status 'pending' — accepted only when user sets password)
-    await admin
-      .from('admin_invites')
-      .update({
-        dealership_id: dealershipId,
-        user_id: invitedUserId,
-      })
-      .eq('id', invite.id);
+    // 7. Link the invited auth user to the invite (helps the accept RPC's lookup).
+    //    NO dealership is created — the tenant is born when the user accepts.
+    await admin.from('admin_invites').update({ user_id: inviteData.user.id }).eq('id', invite.id);
 
     // 8. Audit log
     await admin.from('admin_audit_log').insert({
@@ -329,19 +256,14 @@ Deno.serve(async (req) => {
       details: {
         notes: body.notes,
         plan_code: planCode,
-        dealership_id: dealershipId,
-        invited_user_id: invitedUserId,
+        trial_days: inviteRow.trial_days,
+        trial_plan_code: inviteRow.trial_plan_code,
+        target_plan_code: inviteRow.target_plan_code,
+        invited_user_id: inviteData.user.id,
       },
     });
 
-    return new Response(
-      JSON.stringify({
-        success: true,
-        invite_id: invite.id,
-        dealership_id: dealershipId,
-      }),
-      { headers }
-    );
+    return new Response(JSON.stringify({ success: true, invite_id: invite.id }), { headers });
   } catch (err) {
     console.error('Invite error:', err);
     return new Response(JSON.stringify({ error: 'Eroare internă' }), { status: 500, headers });
