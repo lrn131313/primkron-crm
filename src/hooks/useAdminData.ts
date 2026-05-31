@@ -724,13 +724,26 @@ export interface AuditLogEntry {
 }
 
 export interface AuditLogFilters {
-  action?: string;
-  entityType?: string;
+  /** Multi-select; a row matches if its action is ANY of these (server-side `.in()`). */
+  action?: string[];
+  /** Multi-select; a row matches if its entity_type is ANY of these (server-side `.in()`). */
+  entityType?: string[];
   search?: string;
   page?: number;
 }
 
 const AUDIT_PAGE_SIZE = 20;
+
+/**
+ * Make a free-text term safe inside a PostgREST `.or()` `ilike` value. `.or()`
+ * splits its argument on commas and treats parentheses specially, so a comma or
+ * paren in the search term used to break the filter (400). Wrapping the value in
+ * double quotes fixes that; we escape backslashes and embedded quotes so the
+ * quoting itself can't be broken.
+ */
+function pgOrIlikeTerm(raw: string): string {
+  return raw.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+}
 
 export const useAuditLog = (filters: AuditLogFilters = {}) =>
   useQuery({
@@ -742,14 +755,15 @@ export const useAuditLog = (filters: AuditLogFilters = {}) =>
         .select('*', { count: 'exact' })
         .order('created_at', { ascending: false });
 
-      if (filters.action) {
-        query = query.eq('action', filters.action);
+      if (filters.action?.length) {
+        query = query.in('action', filters.action);
       }
-      if (filters.entityType) {
-        query = query.eq('entity_type', filters.entityType);
+      if (filters.entityType?.length) {
+        query = query.in('entity_type', filters.entityType);
       }
       if (filters.search) {
-        query = query.or(`entity_name.ilike.%${filters.search}%,action.ilike.%${filters.search}%`);
+        const t = pgOrIlikeTerm(filters.search);
+        query = query.or(`entity_name.ilike."%${t}%",action.ilike."%${t}%"`);
       }
 
       const page = filters.page || 0;
