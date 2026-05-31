@@ -323,8 +323,6 @@ export default function AdminDealers() {
         }
       />
 
-      <AdminDealersKpiCards dealers={legacyDealers} />
-
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
           <TabsTrigger value="dealers">Dealerships</TabsTrigger>
@@ -332,6 +330,7 @@ export default function AdminDealers() {
         </TabsList>
 
         <TabsContent value="dealers" className="space-y-4 mt-4">
+          <AdminDealersKpiCards dealers={legacyDealers} />
           <div className="flex flex-wrap gap-2 items-center">
             <Input
               placeholder="Caută după nume / CUI / email..."
