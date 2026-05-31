@@ -265,48 +265,27 @@ export interface DealerFilters {
   sortDir?: 'asc' | 'desc';
 }
 
-const DEALER_DB_SORT_COLS = new Set<keyof AdminDealerRow>([
-  'company_name',
-  'cui',
-  'email',
-  'is_active',
-  'status',
-  'email_status',
-  'created_at',
-]);
-
-export function useAdminDealersPaged(filters: DealerFilters, page = 0, pageSize = 20) {
+/**
+ * Fetch the FULL non-deleted dealer set in one query. At admin scale (single-digit
+ * to low-hundreds) the page filters + sorts + paginates this list client-side
+ * (see src/components/admin/dealerListFilter.ts). This keeps the total count
+ * correct across pages (the previous server `.range()` + within-page client
+ * filter under-counted past page 1) and removes the PostgREST `.or()` search,
+ * which 400'd when the term contained a comma.
+ */
+export function useAllAdminDealers() {
   return useQuery({
-    queryKey: ['admin-dealers-paged', filters, page, pageSize] as const,
-    queryFn: async (): Promise<{ rows: AdminDealerRow[]; total: number }> => {
-      let query = supabase
+    queryKey: ['admin-dealers-all'] as const,
+    queryFn: async (): Promise<AdminDealerRow[]> => {
+      const { data, error } = await supabase
         .from('dealerships')
         .select(
-          `id, company_name, cui, email, is_active, status, email_status, created_at, subscriptions:subscriptions(plan_id, status, subscription_plans(code))`,
-          { count: 'exact' }
+          'id, company_name, cui, email, is_active, status, email_status, created_at, subscriptions:subscriptions(plan_id, status, subscription_plans(code))'
         )
-        .is('deleted_at', null)
-        .range(page * pageSize, (page + 1) * pageSize - 1);
-
-      if (filters.q) {
-        const term = filters.q.replace(/[%_]/g, '\\$&');
-        query = query.or(`company_name.ilike.%${term}%,cui.ilike.%${term}%,email.ilike.%${term}%`);
-      }
-      // Email status filters server-side (plain column → clean `.in()`).
-      if (filters.email_status?.length) query = query.in('email_status', filters.email_status);
-
-      const sortCol = filters.sortBy ?? 'created_at';
-      const ascending = filters.sortDir === 'asc';
-      if (DEALER_DB_SORT_COLS.has(sortCol)) {
-        query = query.order(sortCol, { ascending });
-      } else {
-        query = query.order('created_at', { ascending: false });
-      }
-
-      const { data, error, count } = await query;
+        .is('deleted_at', null);
       if (error) throw error;
 
-      const rows: AdminDealerRow[] = (data ?? []).map((d) => {
+      return (data ?? []).map((d) => {
         const subsRaw = (d as { subscriptions?: unknown }).subscriptions;
         const subs = Array.isArray(subsRaw)
           ? (subsRaw as Array<{
@@ -333,38 +312,7 @@ export function useAdminDealersPaged(filters: DealerFilters, page = 0, pageSize 
           cars_count: 0,
         };
       });
-
-      // Plan + status filter client-side (multi-select, match-ANY). Status is
-      // heterogeneous — active/pending map to is_active, trial to the embedded
-      // subscription status — so a single PostgREST query can't express the OR.
-      const planSel = filters.plan;
-      const statusSel = filters.status;
-      const matchesStatus = (r: AdminDealerRow) =>
-        (statusSel ?? []).some((s) =>
-          s === 'active'
-            ? r.is_active
-            : s === 'pending'
-              ? !r.is_active
-              : s === 'trial'
-                ? r.subscription_status === 'trial'
-                : false
-        );
-      const filtered = rows.filter((r) => {
-        if (planSel?.length && !(r.current_plan_code && planSel.includes(r.current_plan_code)))
-          return false;
-        if (statusSel?.length && !matchesStatus(r)) return false;
-        return true;
-      });
-
-      // When a client-side filter (plan/status) is active, the DB `count`
-      // reflects the pre-filter total — use filtered.length so the footer +
-      // pagination math match what the user sees (small-N trade-off accepted).
-      const clientFiltered = !!(planSel?.length || statusSel?.length);
-      const total = clientFiltered ? filtered.length : (count ?? rows.length);
-
-      return { rows: filtered, total };
     },
-    placeholderData: keepPreviousData,
     staleTime: 30_000,
   });
 }

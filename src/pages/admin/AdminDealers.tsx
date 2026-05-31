@@ -6,6 +6,7 @@ import { AdminDealersKpiCards } from '@/components/admin/AdminDealersKpiCards';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { AdminStateBlock } from '@/components/admin/AdminStateBlock';
 import { DealerTable } from '@/components/admin/DealerTable';
+import { filterDealers, pageSlice, sortDealers } from '@/components/admin/dealerListFilter';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -44,7 +45,7 @@ import {
   useAdminActivate,
   useAdminDeactivate,
   useAdminDealers,
-  useAdminDealersPaged,
+  useAllAdminDealers,
   useDeleteDealership,
 } from '@/hooks/useAdminData';
 import { useAuth } from '@/hooks/useAuth';
@@ -111,7 +112,17 @@ export default function AdminDealers() {
   // Open invite dialog when ?action=invite present
   const [showInviteDialog, setShowInviteDialog] = useState(searchParams.get('action') === 'invite');
 
-  const { data, isLoading, isError, refetch } = useAdminDealersPaged(filters, page, PAGE_SIZE);
+  const { data: allDealers = [], isLoading, isError, refetch } = useAllAdminDealers();
+
+  // Full list → filter + sort + paginate client-side (admin scale). `total` is
+  // the filtered length, so the footer + pagination are correct on every page.
+  const filtered = useMemo(() => filterDealers(allDealers, filters), [allDealers, filters]);
+  const sorted = useMemo(
+    () => sortDealers(filtered, filters.sortBy ?? 'created_at', filters.sortDir ?? 'desc'),
+    [filtered, filters.sortBy, filters.sortDir]
+  );
+  const total = sorted.length;
+  const rows = useMemo(() => pageSlice(sorted, page, PAGE_SIZE), [sorted, page]);
 
   // Legacy DealerWithAccess[] feed — needed so dialogs receive the rich
   // `subscription`/`owner_id`/`car_count` shape that the existing mutation
@@ -296,9 +307,9 @@ export default function AdminDealers() {
     setOverrideReason('');
   };
 
-  const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
-  const hasRows = !isLoading && (data?.rows.length ?? 0) > 0;
-  const hasNoRows = !isLoading && (data?.rows.length ?? 0) === 0;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const hasRows = !isLoading && rows.length > 0;
+  const hasNoRows = !isLoading && total === 0;
 
   return (
     <div className="space-y-5">
@@ -394,7 +405,7 @@ export default function AdminDealers() {
           ) : (
             <>
               <DealerTable
-                rows={data?.rows ?? []}
+                rows={rows}
                 loading={isLoading}
                 sortBy={filters.sortBy ?? 'created_at'}
                 sortDir={filters.sortDir ?? 'desc'}
@@ -403,10 +414,10 @@ export default function AdminDealers() {
                 onToggleActive={handleRowToggleActive}
               />
 
-              {hasRows && data && data.total > PAGE_SIZE && (
+              {hasRows && total > PAGE_SIZE && (
                 <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground pt-2">
                   <span>
-                    {data.total} dealeri total · pagina {page + 1} din {totalPages}
+                    {total} dealeri total · pagina {page + 1} din {totalPages}
                   </span>
                   <div className="flex gap-1">
                     <Button
@@ -420,7 +431,7 @@ export default function AdminDealers() {
                     <Button
                       variant="outline"
                       size="sm"
-                      disabled={(page + 1) * PAGE_SIZE >= data.total}
+                      disabled={(page + 1) * PAGE_SIZE >= total}
                       onClick={() => setPage(page + 1)}
                     >
                       Următor
