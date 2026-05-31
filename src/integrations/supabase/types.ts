@@ -7025,6 +7025,7 @@ export type Database = {
       }
     }
     Functions: {
+      accept_dealership_invitation: { Args: never; Returns: string }
       _assert_car_available: {
         Args: { p_car_id: string; p_dealership_id: string }
         Returns: undefined

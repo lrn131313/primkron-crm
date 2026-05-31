@@ -28,28 +28,13 @@ export default function SetPasswordPage() {
       });
       if (error) throw error;
 
-      // 2. Call accept-invite Edge Function (server-side activation)
-      // This activates dealership, marks invite as accepted — all with service role
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (session?.access_token) {
-        const supabaseUrl =
-          import.meta.env.VITE_SUPABASE_URL || 'https://rlimecnytanppzmgbtlp.supabase.co';
-        const res = await fetch(`${supabaseUrl}/functions/v1/accept-invite`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${session.access_token}`,
-          },
-          body: JSON.stringify({}),
-        });
-
-        if (!res.ok) {
-          const body = await res.json().catch(() => ({}));
-          console.error('Accept invite error:', body);
-          // Non-fatal: password was set, user can still proceed
-        }
+      // 2. Create/activate the dealership via the create-on-accept RPC. Runs as
+      // the invited user (auth.uid()); idempotent; handles both legacy invites
+      // (dealership pre-created at send) and new create-on-accept invites.
+      const { error: acceptErr } = await supabase.rpc('accept_dealership_invitation');
+      if (acceptErr) {
+        console.error('Accept invite error:', acceptErr);
+        // Non-fatal: password was set; the RPC is idempotent and retries on next login.
       }
 
       toast.success('Parolă setată cu succes!');
