@@ -8,6 +8,7 @@ import { AdminKPIStrip } from '@/components/admin/AdminKPIStrip';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { AdminReportsPanel } from '@/components/admin/AdminReportsPanel';
 import { AdminStateBlock } from '@/components/admin/AdminStateBlock';
+import { AdminSystemStatus } from '@/components/admin/AdminSystemStatus';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAdminStats } from '@/hooks/useAdminData';
 
@@ -20,7 +21,7 @@ const ALERT_FILTER_MAP: Record<string, string> = {
   templatesPending: 'tab=documents',
 };
 
-const VALID_TABS = ['overview', 'reports'] as const;
+const VALID_TABS = ['overview', 'reports', 'system'] as const;
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
@@ -52,6 +53,7 @@ export default function AdminDashboard() {
         <TabsList>
           <TabsTrigger value="overview">Prezentare</TabsTrigger>
           <TabsTrigger value="reports">Rapoarte</TabsTrigger>
+          <TabsTrigger value="system">Sistem</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="mt-4">
@@ -60,6 +62,10 @@ export default function AdminDashboard() {
 
         <TabsContent value="reports" className="mt-4">
           <AdminReportsPanel />
+        </TabsContent>
+
+        <TabsContent value="system" className="mt-4">
+          <AdminSystemStatus />
         </TabsContent>
       </Tabs>
     </div>
