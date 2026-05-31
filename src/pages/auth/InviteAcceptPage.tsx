@@ -41,7 +41,7 @@ export default function InviteAcceptPage() {
       }
 
       // Session is ready — navigate to set password
-      navigate('/set-password', { replace: true });
+      navigate('/setare-parola', { replace: true });
     };
 
     processInvite();

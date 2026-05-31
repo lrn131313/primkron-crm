@@ -53,7 +53,7 @@ const Index = () => {
     // Invited user who hasn't set password yet → send to set-password
     // user_metadata.invited is set by Supabase inviteUserByEmail
     if (user.user_metadata?.invited === true) {
-      navigate('/set-password', { replace: true });
+      navigate('/setare-parola', { replace: true });
       return;
     }
 
