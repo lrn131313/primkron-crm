@@ -10,6 +10,7 @@ import {
   MessageSquare,
   Pencil,
   Trash2,
+  X,
   XCircle,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -29,6 +30,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { MultiSelectPopover } from '@/components/ui/multi-select-popover';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { getContractTypeInfo } from '@/hooks/useContracts';
@@ -70,6 +72,27 @@ const STATUS_LABEL: Record<TemplateUploadStatus, string> = {
   processed: 'Prelucrate',
   rejected: 'Respinse',
 };
+
+const STATUS_OPTIONS = (Object.keys(STATUS_LABEL) as TemplateUploadStatus[]).map((value) => ({
+  value,
+  label: STATUS_LABEL[value],
+}));
+const TIP_OPTIONS = [
+  { value: 'upload', label: 'Încărcare' },
+  { value: 'modification', label: 'Cerere modificare' },
+];
+
+/** Trigger label: all-label when empty, the single option's label, else "N <noun>". */
+function filterLabel(
+  sel: string[],
+  opts: { value: string; label: string }[],
+  allLabel: string,
+  plural: string
+): string {
+  if (!sel.length) return allLabel;
+  if (sel.length === 1) return opts.find((o) => o.value === sel[0])?.label ?? allLabel;
+  return `${sel.length} ${plural}`;
+}
 
 const formatBytes = (bytes: number): string => {
   if (bytes < 1024) return `${bytes} B`;
@@ -129,18 +152,38 @@ function UploadsSection({
   dealershipFilter: string | null;
   onClearDealershipFilter: () => void;
 }) {
-  // Without a dealer scope, the default makes sense (Pending = inbox).
-  // Scoped to a single dealer, the page is more useful with all rows
-  // because the inbox concept doesn't apply per-dealer.
-  const initialFilter: TemplateUploadStatus | 'all' = dealershipFilter ? 'all' : 'pending';
-  const [filter, setFilter] = useState<TemplateUploadStatus | 'all'>(initialFilter);
-  const { data: uploads = [], isLoading } = useAdminTemplateUploads(filter, dealershipFilter);
+  // Fetch ALL uploads for the (optional) dealer scope, then filter client-side
+  // (status + request type are multi-select). Unscoped, default to the Pending
+  // inbox; scoped to a dealer, show everything (the inbox concept doesn't apply).
+  const [statusSel, setStatusSel] = useState<string[]>(dealershipFilter ? [] : ['pending']);
+  const [tipSel, setTipSel] = useState<string[]>([]);
+  const [statusOpen, setStatusOpen] = useState(false);
+  const [tipOpen, setTipOpen] = useState(false);
+  const { data: allUploads = [], isLoading } = useAdminTemplateUploads('all', dealershipFilter);
+
+  const uploads = useMemo(
+    () =>
+      allUploads.filter((u) => {
+        if (statusSel.length && !statusSel.includes(u.status)) return false;
+        if (
+          tipSel.length &&
+          !tipSel.includes(u.is_modification_request ? 'modification' : 'upload')
+        )
+          return false;
+        return true;
+      }),
+    [allUploads, statusSel, tipSel]
+  );
+
+  const hasFilters = statusSel.length > 0 || tipSel.length > 0;
+  const toggleIn = (setter: typeof setStatusSel, value: string) =>
+    setter((cur) => (cur.includes(value) ? cur.filter((v) => v !== value) : [...cur, value]));
 
   const dealershipName = useMemo(() => {
     if (!dealershipFilter) return null;
     // Pluck the name from the first row, if any — saves a separate fetch.
-    return uploads[0]?.dealership_name ?? null;
-  }, [dealershipFilter, uploads]);
+    return allUploads[0]?.dealership_name ?? null;
+  }, [dealershipFilter, allUploads]);
 
   return (
     <div className="flex flex-col gap-5">
@@ -175,15 +218,42 @@ function UploadsSection({
         </div>
       )}
 
-      <Tabs value={filter} onValueChange={(v) => setFilter(v as TemplateUploadStatus | 'all')}>
-        <TabsList>
-          <TabsTrigger value="pending">{STATUS_LABEL.pending}</TabsTrigger>
-          <TabsTrigger value="in_review">{STATUS_LABEL.in_review}</TabsTrigger>
-          <TabsTrigger value="processed">{STATUS_LABEL.processed}</TabsTrigger>
-          <TabsTrigger value="rejected">{STATUS_LABEL.rejected}</TabsTrigger>
-          <TabsTrigger value="all">Toate</TabsTrigger>
-        </TabsList>
-      </Tabs>
+      <div className="flex flex-wrap gap-2 items-center">
+        <MultiSelectPopover
+          open={statusOpen}
+          onOpenChange={setStatusOpen}
+          label={filterLabel(statusSel, STATUS_OPTIONS, 'Toate statusurile', 'statusuri')}
+          items={STATUS_OPTIONS}
+          selected={statusSel}
+          onToggle={(v) => toggleIn(setStatusSel, v)}
+          onReset={() => setStatusSel([])}
+          width="sm:w-44"
+        />
+        <MultiSelectPopover
+          open={tipOpen}
+          onOpenChange={setTipOpen}
+          label={filterLabel(tipSel, TIP_OPTIONS, 'Toate tipurile', 'tipuri')}
+          items={TIP_OPTIONS}
+          selected={tipSel}
+          onToggle={(v) => toggleIn(setTipSel, v)}
+          onReset={() => setTipSel([])}
+          width="sm:w-44"
+        />
+        {hasFilters && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-8 text-sm"
+            onClick={() => {
+              setStatusSel([]);
+              setTipSel([]);
+            }}
+          >
+            <X className="h-3 w-3 mr-1" aria-hidden="true" />
+            Resetează
+          </Button>
+        )}
+      </div>
 
       {isLoading ? (
         <AdminStateBlock variant="loading" />
@@ -192,7 +262,9 @@ function UploadsSection({
           variant="empty"
           icon={<FileText className="h-10 w-10" aria-hidden="true" />}
           title="Nicio solicitare"
-          description="Nu există încărcări în această categorie."
+          description={
+            hasFilters ? 'Nicio solicitare pentru filtrele selectate.' : 'Nu există încărcări încă.'
+          }
         />
       ) : (
         <ul className="flex flex-col gap-2">
