@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import type { AdminDealerDetail } from '@/hooks/useAdminDealerDetail';
+import { sumDealerRecords } from './dealerRecords';
 
 const KB = 1024;
 const MB = KB * 1024;
@@ -49,9 +50,18 @@ const BUCKET_META: Record<string, { label: string; icon: LucideIcon }> = {
   'primkron-assets': { label: 'Asset-uri Primkron', icon: ImageIcon },
 };
 
-export function StorageTab({ usage }: { usage: AdminDealerDetail['storage_usage'] }) {
+export function StorageTab({
+  usage,
+  modules,
+  counts,
+}: {
+  usage: AdminDealerDetail['storage_usage'];
+  modules: AdminDealerDetail['module_stats'];
+  counts: AdminDealerDetail['counts'];
+}) {
   const buckets = usage.buckets ?? [];
   const totalFiles = buckets.reduce((sum, b) => sum + b.count, 0);
+  const totalRecords = sumDealerRecords(modules, counts);
 
   // 1 GB soft hint — pure visual, no plan-based hard limit yet.
   const softLimit = GB;
@@ -67,7 +77,7 @@ export function StorageTab({ usage }: { usage: AdminDealerDetail['storage_usage'
           </h3>
           <p className="text-xs text-muted-foreground">
             <strong>{formatBytes(usage.bytes_used)}</strong> · {totalFiles.toLocaleString('ro-RO')}{' '}
-            fișiere
+            fișiere · {totalRecords.toLocaleString('ro-RO')} înregistrări
           </p>
         </div>
 

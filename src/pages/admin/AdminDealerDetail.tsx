@@ -290,7 +290,9 @@ export default function AdminDealerDetail() {
           {
             id: 'storage',
             className: TAB_CLASS,
-            content: <StorageTab usage={data.storage_usage} />,
+            content: (
+              <StorageTab usage={data.storage_usage} modules={data.module_stats} counts={counts} />
+            ),
           },
           {
             id: 'integrations',

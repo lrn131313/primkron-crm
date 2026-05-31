@@ -18,6 +18,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { useFeatureDefinitions, useToggleFeature } from '@/hooks/useAdminData';
 import type { AdminDealerDetail } from '@/hooks/useAdminDealerDetail';
+import { sumDealerRecords } from './dealerRecords';
 import { useDealerFeatureState } from './useDealerFeatureState';
 
 type Props = {
@@ -54,7 +55,7 @@ export function ModulesTab({ dealershipId, dealerName, planCode, modules, counts
     { key: 'service_orders', label: 'Service', value: modules.service_orders, icon: Wrench },
     { key: 'notifications', label: 'Notificări', value: modules.notifications, icon: Building2 },
   ];
-  const totalRecords = rows.reduce((sum, r) => sum + r.value, 0);
+  const totalRecords = sumDealerRecords(modules, counts);
 
   return (
     <Card>
@@ -99,9 +100,6 @@ export function ModulesTab({ dealershipId, dealerName, planCode, modules, counts
                           </Badge>
                         )}
                       </div>
-                      <code className="mt-0.5 block text-[11px] text-muted-foreground">
-                        {f.code}
-                      </code>
                     </div>
                     <Switch
                       checked={on}
