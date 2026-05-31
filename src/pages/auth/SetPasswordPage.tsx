@@ -31,10 +31,17 @@ export default function SetPasswordPage() {
       // 2. Create/activate the dealership via the create-on-accept RPC. Runs as
       // the invited user (auth.uid()); idempotent; handles both legacy invites
       // (dealership pre-created at send) and new create-on-accept invites.
+      // This is the step that actually provisions the tenant — if it fails, the
+      // user would land on a profile-less app stuck on an infinite loader. So
+      // surface the error and stay on this page (the RPC is idempotent, so the
+      // user can simply submit again to retry) instead of swallowing it.
       const { error: acceptErr } = await supabase.rpc('accept_dealership_invitation');
       if (acceptErr) {
         console.error('Accept invite error:', acceptErr);
-        // Non-fatal: password was set; the RPC is idempotent and retries on next login.
+        toast.error(
+          'Parola a fost setată, dar configurarea contului a eșuat. Te rugăm să reîncerci.'
+        );
+        return;
       }
 
       toast.success('Parolă setată cu succes!');
