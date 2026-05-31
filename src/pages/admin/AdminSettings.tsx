@@ -180,17 +180,9 @@ interface SettingConfig {
   type: 'text' | 'number' | 'switch';
 }
 
-const GENERAL_SETTINGS: SettingConfig[] = [
-  { key: 'platform_name', type: 'text' },
-  { key: 'support_email', type: 'text' },
-  { key: 'maintenance_mode', type: 'switch' },
-];
+const GENERAL_SETTINGS: SettingConfig[] = [{ key: 'maintenance_mode', type: 'switch' }];
 
-const LIMITS_SETTINGS: SettingConfig[] = [
-  { key: 'default_trial_days', type: 'number' },
-  { key: 'max_users_per_dealership', type: 'number' },
-  { key: 'max_cars_per_dealership', type: 'number' },
-];
+const DEFAULTS_SETTINGS: SettingConfig[] = [{ key: 'default_trial_days', type: 'number' }];
 
 // ─── Main Page ──────────────────────────────────────────────────────────────
 
@@ -251,7 +243,7 @@ export default function AdminSettings() {
     <div className="space-y-5">
       <AdminPageHeader
         title="Setări sistem"
-        description="Valori SaaS globale care se aplică tuturor dealerilor. Override per dealership se face din pagina detaliată a fiecărui dealer."
+        description="Valori SaaS globale care se aplică tuturor dealerilor."
       />
 
       <div
@@ -274,9 +266,7 @@ export default function AdminSettings() {
           <Card className="shadow-sm">
             <CardHeader>
               <CardTitle className="text-base">General</CardTitle>
-              <CardDescription className="text-xs">
-                Branding și mod operațional al platformei.
-              </CardDescription>
+              <CardDescription className="text-xs">Mod operațional al platformei.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">{GENERAL_SETTINGS.map(renderSetting)}</CardContent>
           </Card>
@@ -284,12 +274,12 @@ export default function AdminSettings() {
           {/* Limits Card */}
           <Card className="shadow-sm">
             <CardHeader>
-              <CardTitle className="text-base">Limite implicite</CardTitle>
+              <CardTitle className="text-base">Valori implicite</CardTitle>
               <CardDescription className="text-xs">
-                Valori aplicate dealerilor noi sau celor fără override individual.
+                Valoarea de start a abonamentului pentru dealerii noi.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-5">{LIMITS_SETTINGS.map(renderSetting)}</CardContent>
+            <CardContent className="space-y-5">{DEFAULTS_SETTINGS.map(renderSetting)}</CardContent>
           </Card>
 
           {/* Echipa SaaS — spans both columns on md+ so the member list has room. */}
