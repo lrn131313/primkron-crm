@@ -110,21 +110,6 @@ export const useAdminStats = () =>
     staleTime: 60_000,
   });
 
-export const useRecentDealers = () =>
-  useQuery({
-    queryKey: queryKeys.adminRecentDealers,
-    queryFn: async () => {
-      const { data } = await supabase
-        .from('dealerships')
-        .select('id, company_name, created_at')
-        .is('deleted_at', null)
-        .order('created_at', { ascending: false })
-        .limit(5);
-      return data || [];
-    },
-    staleTime: 30_000,
-  });
-
 export const useAdminDealers = () =>
   useQuery({
     queryKey: queryKeys.adminDealers,

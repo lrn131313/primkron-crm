@@ -149,7 +149,6 @@ export const queryKeys = {
   // Admin
   admin: ['admin'] as const,
   adminStats: ['admin', 'stats'] as const,
-  adminRecentDealers: ['admin', 'recent-dealers'] as const,
   adminDealers: ['admin', 'dealers'] as const,
   adminFeatures: ['admin', 'features'] as const,
   adminDealershipFeatures: ['admin', 'dealership-features'] as const,
