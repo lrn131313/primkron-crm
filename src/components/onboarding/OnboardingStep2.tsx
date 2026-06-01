@@ -71,6 +71,7 @@ export const OnboardingStep2 = ({
               placeholder="Ion"
               {...register('first_name')}
               disabled={isLoading}
+              className="h-8 text-sm"
             />
             {errors.first_name && (
               <p className="text-sm text-destructive">{errors.first_name.message}</p>
@@ -84,6 +85,7 @@ export const OnboardingStep2 = ({
               placeholder="Popescu"
               {...register('last_name')}
               disabled={isLoading}
+              className="h-8 text-sm"
             />
             {errors.last_name && (
               <p className="text-sm text-destructive">{errors.last_name.message}</p>
@@ -99,6 +101,7 @@ export const OnboardingStep2 = ({
               placeholder="Administrator"
               {...register('position')}
               disabled={isLoading}
+              className="h-8 text-sm"
             />
             {errors.position && (
               <p className="text-sm text-destructive">{errors.position.message}</p>
@@ -112,6 +115,7 @@ export const OnboardingStep2 = ({
               placeholder="0721 234 567"
               {...register('phone')}
               disabled={isLoading}
+              className="h-8 text-sm"
             />
             {errors.phone && <p className="text-sm text-destructive">{errors.phone.message}</p>}
           </div>
@@ -119,11 +123,17 @@ export const OnboardingStep2 = ({
       </div>
 
       <div className="flex gap-3">
-        <Button type="button" variant="outline" onClick={onBack} disabled={isLoading}>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onBack}
+          disabled={isLoading}
+          className="h-8"
+        >
           <ArrowLeft className="mr-2 h-4 w-4" />
           Înapoi
         </Button>
-        <Button type="submit" className="flex-1" disabled={isLoading}>
+        <Button type="submit" className="flex-1 h-8" disabled={isLoading}>
           {isLoading ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />

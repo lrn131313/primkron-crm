@@ -215,7 +215,7 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
               }
             }}
             disabled={isLookingUp}
-            className="text-center text-lg h-12"
+            className="text-center text-sm h-8"
             autoFocus={
               typeof window === 'undefined' ||
               !('ontouchstart' in window || navigator.maxTouchPoints > 0)
@@ -226,7 +226,7 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
 
         <Button
           onClick={handleCuiLookup}
-          className="w-full h-11"
+          className="w-full h-8"
           disabled={isLookingUp || !cuiInput.trim()}
         >
           {isLookingUp ? (
@@ -305,6 +305,7 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
             placeholder="SC Exemplu SRL"
             {...register('company_name')}
             disabled={isLoading}
+            className="h-8 text-sm"
           />
           {errors.company_name && (
             <p className="text-sm text-destructive">{errors.company_name.message}</p>
@@ -319,6 +320,7 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
               placeholder="RO12345678 sau 12345678"
               {...register('cui')}
               disabled={isLoading}
+              className="h-8 text-sm"
             />
             {errors.cui && <p className="text-sm text-destructive">{errors.cui.message}</p>}
           </div>
@@ -330,6 +332,7 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
               placeholder="J40/1234/2020"
               {...register('reg_commerce')}
               disabled={isLoading}
+              className="h-8 text-sm"
             />
           </div>
         </div>
@@ -367,6 +370,7 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
               placeholder="0721 234 567"
               {...register('phone')}
               disabled={isLoading}
+              className="h-8 text-sm"
             />
             {errors.phone && <p className="text-sm text-destructive">{errors.phone.message}</p>}
           </div>
@@ -379,6 +383,7 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
               placeholder="contact@companie.ro"
               {...register('email')}
               disabled={isLoading}
+              className="h-8 text-sm"
             />
             {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
           </div>
@@ -402,6 +407,7 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
             placeholder="Str. Exemplu nr. 123"
             {...register('address')}
             disabled={isLoading}
+            className="h-8 text-sm"
           />
           {errors.address && <p className="text-sm text-destructive">{errors.address.message}</p>}
         </div>
@@ -409,7 +415,13 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="space-y-2">
             <Label htmlFor="city">Oraș *</Label>
-            <Input id="city" placeholder="București" {...register('city')} disabled={isLoading} />
+            <Input
+              id="city"
+              placeholder="București"
+              {...register('city')}
+              disabled={isLoading}
+              className="h-8 text-sm"
+            />
             {errors.city && <p className="text-sm text-destructive">{errors.city.message}</p>}
           </div>
 
@@ -420,7 +432,7 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
               onValueChange={(value) => setValue('county', value, { shouldValidate: true })}
               disabled={isLoading}
             >
-              <SelectTrigger>
+              <SelectTrigger className="h-8 text-sm">
                 <SelectValue placeholder="Selectează județul" />
               </SelectTrigger>
               <SelectContent>
@@ -441,12 +453,13 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
               placeholder="010101"
               {...register('postal_code')}
               disabled={isLoading}
+              className="h-8 text-sm"
             />
           </div>
         </div>
       </div>
 
-      <Button type="submit" className="w-full" disabled={isLoading}>
+      <Button type="submit" className="w-full h-8" disabled={isLoading}>
         {isLoading ? (
           <>
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
