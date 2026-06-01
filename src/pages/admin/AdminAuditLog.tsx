@@ -1,6 +1,6 @@
 import { format, isValid } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { ScrollText, Search, X } from 'lucide-react';
+import { AlertTriangle, ScrollText, Search, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AdminActivityFeed } from '@/components/admin/AdminActivityFeed';
@@ -274,7 +274,7 @@ export default function AdminAuditLog() {
     [actionSel, entitySel, debouncedSearch, page]
   );
 
-  const { data, isLoading } = useAuditLog(filters);
+  const { data, isLoading, isError } = useAuditLog(filters);
 
   const entries = data?.entries ?? [];
   const totalCount = data?.totalCount ?? 0;
@@ -402,6 +402,17 @@ export default function AdminAuditLog() {
                       ))}
                     </TableRow>
                   ))
+                ) : isError ? (
+                  <TableRow>
+                    <TableCell colSpan={4}>
+                      <div className="py-16 text-center">
+                        <AlertTriangle className="h-12 w-12 mx-auto text-destructive/50 mb-3" />
+                        <p className="text-sm text-muted-foreground">
+                          Eroare la încărcarea jurnalului. Reîncarcă pagina sau încearcă din nou.
+                        </p>
+                      </div>
+                    </TableCell>
+                  </TableRow>
                 ) : entries.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={4}>
