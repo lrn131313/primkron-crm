@@ -26,11 +26,15 @@ export const ProtectedRoute = ({
   const { data: maintenanceMode, isError: maintenanceError } = useQuery({
     queryKey: ['system-settings', 'maintenance_mode'],
     queryFn: async () => {
+      // maybeSingle (not single): this runs for every authenticated user and even
+      // briefly as anon during the auth bootstrap, when the RLS read filters to 0
+      // rows. single() turns that 0-row case into a 406 console error on every load;
+      // maybeSingle returns null and the fail-open default (no maintenance) applies.
       const { data, error } = await supabase
         .from('system_settings')
         .select('value')
         .eq('key', 'maintenance_mode')
-        .single();
+        .maybeSingle();
       if (error) {
         console.warn('[ProtectedRoute] Failed to check maintenance_mode:', error.message);
         return false;
