@@ -71,41 +71,45 @@ That's it — three green checks and you'll get an email the moment any layer ha
 
 ---
 
-## Option B — Grafana Cloud Synthetic Monitoring (the "grafana")
+## Option B — Grafana Cloud + Supabase Metrics API (real DB/infra dashboards)
 
-Grafana Cloud's **free** tier includes **Synthetic Monitoring**: k6-powered probes from
-multiple regions that record uptime, latency, SSL-expiry and status-code history, and
-**auto-provision dashboards** — no Prometheus, exporter, or custom dashboard JSON needed.
-This is the richer version of the pinger (history + latency graphs + multi-region).
+This is the "metrici detaliate" surface — **not** uptime (UptimeRobot already covers that).
+Every Supabase project exposes a Prometheus-compatible Metrics API
+(`https://rlimecnytanppzmgbtlp.supabase.co/customer/v1/privileged/metrics`, ~200 series:
+CPU, IO, WAL, connections/pgbouncer, memory, disk, replication). Grafana Cloud scrapes it
+and renders the official 200+-chart dashboard. Verified live for our project (HTTP 200).
 
-1. Create a free stack at **grafana.com** (pick an EU region).
-2. Left nav → **Testing & synthetics → Synthetics** → **Add check** → type **HTTP**.
-3. Add the same three targets as the UptimeRobot table above. For each:
-   - **Probe locations**: pick 1–2 EU probes (Frankfurt/Amsterdam) — closest to RO.
-   - **Frequency**: 60s (free tier allows it for a handful of checks).
-   - **Valid status codes**: `200`. (For the health check you may also add `503` to the
-     *alerting* rule as "DB degraded" rather than "host down" — see step 5.)
-   - **TLS**: enable "Alert if the SSL certificate expires within 7 days".
-4. Save. Grafana provisions the **Synthetic Monitoring** dashboard automatically
-   (Dashboards → Synthetic Monitoring) — uptime %, latency p50/p95, reachability map.
-5. **Alerting**: Alerts & IRM → Alert rules → the synthetic checks expose
-   `probe_success` and `probe_http_status_code`. A starter rule:
-   `probe_success{instance="…/health"} == 0 for 2m` → notify your contact point
-   (email/Telegram). Add a separate warn rule on HTTP `503` to distinguish
-   "DB degraded" from "whole host unreachable".
+**Auth:** HTTP Basic — username `service_role`, password = a Supabase **secret API key**.
+Prefer a *dedicated metrics key* over the master `service_role` JWT: Supabase Dashboard →
+**Project Settings → API keys → create a secret key** (scope it for metrics automation).
+The key is stored in Grafana Cloud's encrypted credential store, never in our repo.
 
-### If you want a custom panel on the health JSON
-The Synthetic Monitoring dashboards already chart latency from the probe. If you also
-want to graph the **DB latency the endpoint itself reports** (`checks.database.latency_ms`),
-install the free **Infinity** data-source plugin, point it at the health URL, and parse
-`$.checks.database.latency_ms`. Note Infinity is a *live* query (no history) — for
-historical DB-latency trends, prefer the probe latency the Synthetic check already stores.
+1. Sign up at **grafana.com** → create a free **Grafana Cloud** stack (EU region) with
+   Prometheus enabled.
+2. **Connections → Add new connection → Supabase**. Provide:
+   - Project ref: `rlimecnytanppzmgbtlp`
+   - Metrics endpoint: `https://rlimecnytanppzmgbtlp.supabase.co/customer/v1/privileged/metrics`
+   - Basic Auth: `service_role` / `<secret key>`
+   - Scrape interval: **60s**. Test the connection.
+3. **Import the dashboard:** Dashboards → New → Import → paste the raw JSON from
+   `https://raw.githubusercontent.com/supabase/supabase-grafana/refs/heads/main/grafana/dashboard.json`
+   → pick the Prometheus datasource that receives the Supabase metrics.
+4. **Alerts (optional):** start from
+   `https://github.com/supabase/supabase-grafana/blob/main/docs/example-alerts.md`
+   (disk saturation, long-running queries, connection saturation, replication lag).
+
+**Security note:** the metrics key is an RLS-bypassing credential. Use a dedicated secret
+key (not the master `service_role` JWT), keep it only in Grafana's credential store, and
+rotate on a cadence. This is the same class of concern as the deferred
+`cleanup-dealership-storage` trigger token — see the infra README.
 
 ---
 
 ## Recommendation
 
-Start with **UptimeRobot** (5 minutes, covers the "is it down → email me" need). Add
-**Grafana Cloud Synthetic Monitoring** when you want latency history, SSL-expiry alerts,
-and multi-region reachability in one dashboard. Both hit the same three URLs, so there's
-no extra backend work — the `health` endpoint is already live.
+Two complementary layers, both free:
+- **UptimeRobot** — "is it reachable → email me" (uptime/down alerts). Already configured.
+- **Grafana Cloud + Supabase Metrics API** — "how healthy is the DB" (CPU, connections,
+  IO, query throughput history). Set up via Option B.
+
+UptimeRobot tells you *something broke*; Grafana tells you *why / when it's about to*.
