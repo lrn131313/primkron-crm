@@ -33,3 +33,8 @@ verify_jwt = false
 # Resend bounce webhook — verifies Svix signature internally, no JWT
 [functions.resend-webhook]
 verify_jwt = false
+
+# Public health probe for external uptime monitors (cannot present a JWT).
+# Returns only non-sensitive status; uses the anon key, never the service role.
+[functions.health]
+verify_jwt = false

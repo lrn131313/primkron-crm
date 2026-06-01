@@ -91,6 +91,18 @@ Records:
 
 ---
 
+## Monitoring & uptime
+
+Uptime/latency monitoring is documented in **[`monitoring.md`](./monitoring.md)**.
+TL;DR: a public Supabase Edge Function `health`
+(`https://rlimecnytanppzmgbtlp.supabase.co/functions/v1/health`) does a real DB
+round-trip and returns 200/503; external monitors (UptimeRobot and/or Grafana
+Cloud Synthetic Monitoring) ping it plus `app.primkron.ro` and
+`semneaza.primkron.ro/api/health`. Sentry already covers app errors; this covers
+"is it reachable at all".
+
+---
+
 ## What changes the cost
 
 If we hit any of these, costs go up:
