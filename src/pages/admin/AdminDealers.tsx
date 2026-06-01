@@ -185,10 +185,14 @@ export default function AdminDealers() {
   };
 
   const hasActiveFilters = !!(
+    filters.q ||
     filters.plan?.length ||
     filters.status?.length ||
     filters.email_status?.length
   );
+
+  const resetAllFilters = () =>
+    updateFilters({ q: undefined, plan: undefined, status: undefined, email_status: undefined });
 
   // Strip ?action=invite from URL once consumed (avoid reopening on refresh)
   useEffect(() => {
@@ -375,14 +379,7 @@ export default function AdminDealers() {
               </SelectContent>
             </Select>
             {hasActiveFilters && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-8 text-sm"
-                onClick={() =>
-                  updateFilters({ plan: undefined, status: undefined, email_status: undefined })
-                }
-              >
+              <Button variant="ghost" size="sm" className="h-8 text-sm" onClick={resetAllFilters}>
                 <X className="h-3 w-3 mr-1" aria-hidden="true" />
                 Resetează
               </Button>
@@ -396,16 +393,29 @@ export default function AdminDealers() {
               onRetry={() => refetch()}
             />
           ) : hasNoRows ? (
-            <AdminStateBlock
-              variant="empty"
-              title="Niciun dealer încă"
-              description="Trimite o invitație pentru a începe."
-              action={
-                <Button size="sm" onClick={() => setShowInviteDialog(true)}>
-                  Invită primul dealer
-                </Button>
-              }
-            />
+            hasActiveFilters ? (
+              <AdminStateBlock
+                variant="empty"
+                title="Niciun dealer pentru aceste filtre"
+                description="Niciun dealer nu corespunde căutării sau filtrelor selectate."
+                action={
+                  <Button size="sm" variant="outline" onClick={resetAllFilters}>
+                    Resetează filtrele
+                  </Button>
+                }
+              />
+            ) : (
+              <AdminStateBlock
+                variant="empty"
+                title="Niciun dealer încă"
+                description="Trimite o invitație pentru a începe."
+                action={
+                  <Button size="sm" onClick={() => setShowInviteDialog(true)}>
+                    Invită primul dealer
+                  </Button>
+                }
+              />
+            )
           ) : (
             <>
               <DealerTable
