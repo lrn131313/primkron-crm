@@ -153,8 +153,8 @@ export function AdminSystemStatus() {
           <ExternalRow
             icon={Gauge}
             title="Uptime extern"
-            note="Recomandat: pinger (UptimeRobot / Better Uptime) pe un endpoint health. Neconfigurat."
-            health="degraded"
+            note="Activ — UptimeRobot verifică app, API/DB (/health) și semnături la 5 min, cu alertă pe email."
+            health="ok"
           />
           <ExternalRow
             icon={Activity}
