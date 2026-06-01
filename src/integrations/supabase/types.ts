@@ -7275,10 +7275,6 @@ export type Database = {
         }
         Returns: Json
       }
-      create_owner_dealership: {
-        Args: { p_email: string; p_user_id: string }
-        Returns: string
-      }
       create_service_order_atomic: {
         Args: {
           p_created_by?: string
