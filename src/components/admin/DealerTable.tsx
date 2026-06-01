@@ -19,7 +19,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import type { AdminDealerRow } from '@/hooks/useAdminData';
-import { PLAN_LABEL } from '@/lib/planLabels';
+import { planLabel } from '@/lib/planLabels';
 
 interface DealerTableProps {
   rows: AdminDealerRow[];
@@ -138,7 +138,7 @@ export function DealerTable({
                   <TableCell>
                     {r.current_plan_code && (
                       <Badge className={PLAN_COLOR[r.current_plan_code] ?? ''}>
-                        {PLAN_LABEL[r.current_plan_code] ?? r.current_plan_code}
+                        {planLabel(r.current_plan_code)}
                       </Badge>
                     )}
                   </TableCell>
