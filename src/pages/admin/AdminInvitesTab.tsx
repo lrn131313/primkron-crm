@@ -55,19 +55,13 @@ import {
 } from '@/components/ui/table';
 import {
   type AdminInvite,
-  type InvitePlanCode,
   useAdminInvites,
   useCancelInvite,
   useDeleteInvite,
   useSendInvite,
 } from '@/hooks/useAdminInvites';
 import { useListPagination } from '@/hooks/useListPagination';
-
-const PLAN_LABEL: Record<InvitePlanCode, string> = {
-  basic: 'Silver',
-  premium: 'Gold',
-  enterprise: 'Platinum',
-};
+import { planLabel } from '@/lib/planLabels';
 
 type InviteStatus = 'pending' | 'accepted' | 'expired' | 'cancelled';
 
@@ -289,7 +283,7 @@ function InviteDetailDialog({
             <StatusBadge status={effectiveStatus(invite)} />
           </MetadataRow>
           <MetadataRow icon={Tag} label="Plan">
-            {invite.plan_code ? PLAN_LABEL[invite.plan_code] : '—'}
+            {planLabel(invite.plan_code)}
           </MetadataRow>
           <MetadataRow icon={Send} label="Trimisă">
             {safeFormat(invite.created_at, 'd MMMM yyyy, HH:mm')}
@@ -489,7 +483,7 @@ export function AdminInvitesTab() {
                     <TableCell>
                       {invite.plan_code && (
                         <Badge variant="outline" className="text-xs">
-                          {PLAN_LABEL[invite.plan_code]}
+                          {planLabel(invite.plan_code)}
                         </Badge>
                       )}
                     </TableCell>

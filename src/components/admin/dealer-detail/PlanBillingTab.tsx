@@ -39,6 +39,7 @@ import {
   useAdminExtend,
 } from '@/hooks/useAdminData';
 import type { AdminDealerDetail } from '@/hooks/useAdminDealerDetail';
+import { planLabel } from '@/lib/planLabels';
 import { deriveSubscriptionDisplay } from './deriveSubscriptionDisplay';
 
 const PLAN_OPTIONS: Array<{ code: 'basic' | 'premium' | 'enterprise'; label: string }> = [
@@ -46,12 +47,6 @@ const PLAN_OPTIONS: Array<{ code: 'basic' | 'premium' | 'enterprise'; label: str
   { code: 'premium', label: 'Gold' },
   { code: 'enterprise', label: 'Platinum' },
 ];
-
-const PLAN_LABEL: Record<string, string> = {
-  basic: 'Silver',
-  premium: 'Gold',
-  enterprise: 'Platinum',
-};
 
 const formatDate = (iso: string | null | undefined): string => {
   if (!iso) return '—';
@@ -91,9 +86,7 @@ export function PlanBillingTab({ dealership, ownerProfile, subscription }: Props
   const isActiveSub = !!subscription && subscription.status !== 'cancelled';
   const isCancelled = subscription?.status === 'cancelled';
 
-  const planName = subscription?.plan_code
-    ? (PLAN_LABEL[subscription.plan_code] ?? subscription.plan_code)
-    : 'Fără abonament';
+  const planName = subscription?.plan_code ? planLabel(subscription.plan_code) : 'Fără abonament';
 
   // Grace-aware expiry display (mirrors useSubscriptionStatus 7-day grace).
   const display = deriveSubscriptionDisplay(subscription, Date.now());
