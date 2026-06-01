@@ -117,7 +117,7 @@ export const useAdminDealers = () =>
       const { data: dealershipsData, error } = await supabase
         .from('dealerships')
         .select(`
-          id, company_name, email, created_at,
+          id, company_name, email, created_at, is_active,
           subscriptions ( id, status, current_period_end, subscription_plans ( name, code ) ),
           onboarding_progress ( is_complete )
         `)
@@ -180,9 +180,6 @@ export const useAdminDealers = () =>
           null;
 
         const plan = activeSub?.subscription_plans as { name: string; code: string } | null;
-        const hasActiveSub =
-          activeSub &&
-          ['trial', 'active', 'suspended', 'grace'].includes(activeSub.status as string);
 
         const onb = Array.isArray((dealer as Record<string, unknown>).onboarding_progress)
           ? (
@@ -199,7 +196,9 @@ export const useAdminDealers = () =>
           company_name: dealer.company_name,
           email: dealer.email,
           created_at: dealer.created_at,
-          is_active: !!hasActiveSub,
+          // Canonical reconciled flag (same source as admin_dashboard_stats /
+          // DealerTable), not the lapsed subscription-status guess.
+          is_active: dealer.is_active,
           subscription: activeSub
             ? {
                 id: activeSub.id as string,
@@ -810,12 +809,15 @@ export const useAdminReportData = () =>
   useQuery({
     queryKey: queryKeys.adminReports,
     queryFn: async () => {
-      // Fetch all dealerships with onboarding
+      // Fetch all dealerships with onboarding. `is_active` is the canonical,
+      // reconciled "has a live (non-expired) subscription" flag — the exact
+      // signal admin_dashboard_stats / reconcile_dealership_active_status use.
+      // We derive has_access from it (NOT from raw subscription status, which
+      // ignores current_period_end and over-counts lapsed dealers).
       const { data: dealerships } = await supabase
         .from('dealerships')
         .select(`
-          id, company_name, created_at,
-          subscriptions ( status ),
+          id, company_name, created_at, is_active,
           onboarding_progress ( is_complete )
         `)
         .is('deleted_at', null)
@@ -825,9 +827,13 @@ export const useAdminReportData = () =>
       const dealerIds = (dealerships || []).map((d) => d.id);
       const [profilesRes, carsRes, contractsRes, subsRes, featuresRes, plansRes] =
         await Promise.all([
+          // Only active user accounts count as "Utilizatori" — matches the
+          // is_active filter in admin_dashboard_stats so the strip total equals
+          // the sum of the per-dealer counts shown in the table below.
           supabase
             .from('profiles')
             .select('dealership_id')
+            .eq('is_active', true)
             .in('dealership_id', dealerIds.length > 0 ? dealerIds : ['__none__']),
           supabase
             .from('cars')
@@ -910,12 +916,6 @@ export const useAdminReportData = () =>
         const onb = Array.isArray(d.onboarding_progress)
           ? d.onboarding_progress[0]
           : d.onboarding_progress;
-        const subs = Array.isArray((d as Record<string, unknown>).subscriptions)
-          ? ((d as Record<string, unknown>).subscriptions as Array<{ status: string }>)
-          : [];
-        const hasActiveSub = subs.some((s) =>
-          ['trial', 'active', 'suspended', 'grace'].includes(s.status)
-        );
         return {
           id: d.id,
           company_name: d.company_name,
@@ -925,7 +925,8 @@ export const useAdminReportData = () =>
           sold_count: soldByDealer.get(d.id) || 0,
           revenue: revenueByDealer.get(d.id) || 0,
           contract_count: contractCountByDealer.get(d.id) || 0,
-          has_access: hasActiveSub,
+          // Canonical reconciled flag — agrees with admin_dashboard_stats.activeDealerships.
+          has_access: d.is_active,
           is_complete: !!onb?.is_complete,
         };
       });

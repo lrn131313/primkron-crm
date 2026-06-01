@@ -82,10 +82,10 @@ export function AdminReportsPanel() {
     contracts: 0,
   };
 
+  // Dealeri / Activi / Utilizatori live in the always-visible KPI strip above
+  // (single source of truth = admin_dashboard_stats). Rapoarte only carries the
+  // metrics the strip does NOT show, so the same number never appears twice.
   const kpis = [
-    { label: 'Total Dealership-uri', value: totals.dealerships },
-    { label: 'Dealeri Activi', value: totals.active },
-    { label: 'Total Utilizatori', value: totals.users },
     { label: 'Total Mașini', value: totals.cars },
     { label: 'Mașini Vândute', value: totals.sold },
     { label: 'Total Contracte', value: totals.contracts },
@@ -95,7 +95,7 @@ export function AdminReportsPanel() {
   return (
     <div className="space-y-5">
       {/* KPI Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-7 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {kpis.map((kpi) => (
           <Card key={kpi.label}>
             <CardContent className="p-4 text-center">
