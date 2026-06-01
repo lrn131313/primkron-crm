@@ -159,8 +159,8 @@ export function AdminSystemStatus() {
           <ExternalRow
             icon={Activity}
             title="Grafana — metrici detaliate"
-            note="Recomandat pentru dashboards pe metrici DB/infra (necesită sursă Prometheus / export loguri). Neconfigurat."
-            health="degraded"
+            note="Activ — Grafana Cloud scrapează Metrics API Supabase (CPU, conexiuni, IO, WAL) la 1 min."
+            health="ok"
           />
         </CardContent>
       </Card>
