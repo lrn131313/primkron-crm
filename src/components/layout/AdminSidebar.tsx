@@ -41,6 +41,11 @@ import { useAuth } from '@/hooks/useAuth';
 
 type AdminNavItem = { title: string; url: string; icon: typeof LayoutDashboard };
 
+// Platform-correct command-palette hint: ⌘K on macOS, Ctrl K elsewhere.
+// (AdminLayout's keyboard handler already accepts both metaKey and ctrlKey.)
+const SHORTCUT_HINT =
+  typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform) ? '⌘K' : 'Ctrl K';
+
 const workspaceItems: AdminNavItem[] = [
   { title: 'Dashboard', url: '/administrare', icon: LayoutDashboard },
 ];
@@ -143,11 +148,11 @@ export const AdminSidebar = ({ onOpenPalette }: { onOpenPalette: () => void }) =
       <SidebarFooter className="border-t p-2">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton onClick={onOpenPalette} tooltip="Caută (⌘K)">
+            <SidebarMenuButton onClick={onOpenPalette} tooltip={`Caută (${SHORTCUT_HINT})`}>
               <Search className="h-[22px] w-[22px]" />
               <span className="font-medium flex-1">Caută…</span>
               <kbd className="ml-auto inline-flex items-center gap-1 rounded border bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-                ⌘K
+                {SHORTCUT_HINT}
               </kbd>
             </SidebarMenuButton>
           </SidebarMenuItem>
