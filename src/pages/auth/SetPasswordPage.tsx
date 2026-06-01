@@ -1,4 +1,4 @@
-import { Loader2 } from 'lucide-react';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -13,6 +13,8 @@ export default function SetPasswordPage() {
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
 
   const isValid = password.length >= 8 && password === confirm;
 
@@ -65,25 +67,45 @@ export default function SetPasswordPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label className="text-sm">Parolă nouă</Label>
-            <Input
-              type="password"
-              className="h-9"
-              placeholder="Minim 8 caractere"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoFocus
-            />
+            <div className="relative">
+              <Input
+                type={showPassword ? 'text' : 'password'}
+                className="h-9 pr-10"
+                placeholder="Minim 8 caractere"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoFocus
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Ascunde parola' : 'Arată parola'}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
             <PasswordHint />
           </div>
           <div className="space-y-2">
             <Label className="text-sm">Confirmă parola</Label>
-            <Input
-              type="password"
-              className="h-9"
-              placeholder="Repetă parola"
-              value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
-            />
+            <div className="relative">
+              <Input
+                type={showConfirm ? 'text' : 'password'}
+                className="h-9 pr-10"
+                placeholder="Repetă parola"
+                value={confirm}
+                onChange={(e) => setConfirm(e.target.value)}
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirm((v) => !v)}
+                aria-label={showConfirm ? 'Ascunde parola' : 'Arată parola'}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              >
+                {showConfirm ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
             {confirm && password !== confirm && (
               <p className="text-xs text-destructive">Parolele nu coincid</p>
             )}
