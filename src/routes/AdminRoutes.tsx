@@ -14,6 +14,7 @@ const AdminMemberDetail = lazy(() => import('@/pages/admin/AdminMemberDetail'));
 const AdminAuditLog = lazy(() => import('@/pages/admin/AdminAuditLog'));
 const AdminSupport = lazy(() => import('@/pages/admin/AdminSupport'));
 const AdminSupportDetail = lazy(() => import('@/pages/admin/AdminSupportDetail'));
+const AdminMonitorizare = lazy(() => import('@/pages/admin/AdminMonitorizare'));
 const AdminDocumentUploads = lazy(() => import('@/pages/admin/AdminDocumentUploads'));
 const AdminSettings = lazy(() => import('@/pages/admin/AdminSettings'));
 const InviteAcceptPage = lazy(() => import('@/pages/auth/InviteAcceptPage'));
@@ -55,6 +56,7 @@ export const AdminRoutes = () => (
             />
             <Route path="/administrare/suport" element={<AdminSupport />} />
             <Route path="/administrare/suport/:id" element={<AdminSupportDetail />} />
+            <Route path="/administrare/monitorizare" element={<AdminMonitorizare />} />
             <Route path="/administrare/jurnal-audit" element={<AdminAuditLog />} />
             <Route path="/administrare/documente" element={<AdminDocumentUploads />} />
             {/* Rapoarte folded into the Dashboard as a tab; keep the old URL alive. */}

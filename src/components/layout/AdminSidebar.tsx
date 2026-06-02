@@ -1,4 +1,5 @@
 import {
+  Activity,
   Building2,
   ChevronsUpDown,
   Cog,
@@ -56,6 +57,7 @@ const dealerItems: AdminNavItem[] = [
 ];
 const opsItems: AdminNavItem[] = [
   { title: 'Suport', url: '/administrare/suport', icon: LifeBuoy },
+  { title: 'Monitorizare', url: '/administrare/monitorizare', icon: Activity },
   { title: 'Audit Log', url: '/administrare/jurnal-audit', icon: ScrollText },
   { title: 'Setări', url: '/administrare/setari', icon: Cog },
 ];
