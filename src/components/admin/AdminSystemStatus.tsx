@@ -152,15 +152,15 @@ export function AdminSystemStatus() {
           />
           <ExternalRow
             icon={Gauge}
-            title="Uptime extern"
-            note="Activ — UptimeRobot verifică app, API/DB (/health) și semnături la 5 min, cu alertă pe email."
+            title="Uptime extern — Better Stack"
+            note="Activ — Better Stack verifică app, API/DB (/health) și semnături la 3 min, cu alertă pe email."
             health="ok"
           />
           <ExternalRow
             icon={Activity}
             title="Grafana — metrici detaliate"
-            note="Activ — Grafana Cloud scrapează Metrics API Supabase (CPU, conexiuni, IO, WAL) la 1 min."
-            health="ok"
+            note="Opțional — Grafana Cloud pentru metrici DB (CPU, conexiuni, IO, WAL). Neconfigurat încă."
+            health="degraded"
           />
         </CardContent>
       </Card>
