@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { validateFileMagicBytes } from '@/lib/fileValidation';
 import { cn } from '@/lib/utils';
 
-const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'];
 const MAX_SIZE = 5 * 1024 * 1024;
 const MAX_FILES = 8;
 
@@ -44,7 +44,7 @@ export function SupportAttachmentDropzone({
       const valid: File[] = [];
       for (const f of Array.from(incoming)) {
         if (!ALLOWED_MIME.includes(f.type)) {
-          toast.error(`${f.name || 'fișier'}: doar imagini (JPG/PNG/WEBP/GIF).`);
+          toast.error(`${f.name || 'fișier'}: doar imagini (JPG/PNG/WEBP/GIF/AVIF).`);
           continue;
         }
         if (f.size > MAX_SIZE) {
@@ -134,7 +134,9 @@ export function SupportAttachmentDropzone({
           Trage imagini aici, lipește (Ctrl+V) sau{' '}
           <span className="font-medium text-foreground">click pentru a încărca</span>
         </span>
-        <span className="text-xs">JPG/PNG/WEBP/GIF · max 5MB · până la {MAX_FILES} imagini</span>
+        <span className="text-xs">
+          JPG/PNG/WEBP/GIF/AVIF · max 5MB · până la {MAX_FILES} imagini
+        </span>
       </button>
       <input
         ref={inputRef}

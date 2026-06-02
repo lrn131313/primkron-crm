@@ -25,7 +25,17 @@ export interface SupportTicketRow {
   resolved_at: string | null;
 }
 
-const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+// Extension is derived from the VALIDATED MIME, never from the user-supplied
+// filename — a crafted name like `x.png/../evil` would otherwise inject slashes
+// into the storage object key. ALLOWED_MIME is the key set so the two never drift.
+const EXT_BY_MIME: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+  'image/avif': 'avif',
+};
+const ALLOWED_MIME = Object.keys(EXT_BY_MIME);
 const MAX_SIZE = 5 * 1024 * 1024;
 
 /**
@@ -83,7 +93,7 @@ export function useSupportTickets() {
           const ok = await validateFileMagicBytes(file);
           if (!ok) throw new Error(`${file.name}: conținutul nu corespunde tipului declarat.`);
 
-          const ext = file.name.split('.').pop() ?? 'jpg';
+          const ext = EXT_BY_MIME[file.type] ?? 'bin';
           const path = `${profile.dealership_id}/${crypto.randomUUID()}.${ext}`;
           const { error: upErr } = await supabase.storage
             .from('support-attachments')

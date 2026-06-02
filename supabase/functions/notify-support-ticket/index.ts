@@ -6,9 +6,9 @@
 // team knows a dealer has opened a support ticket.
 //
 // Auth: Database Webhooks send an unauthenticated POST. We validate the
-// shared secret header `x-webhook-secret` against WEBHOOK_SECRET when it
-// is set (it is, on prod — the trigger reuses the same secret as
-// notify-template-upload). When unset, we allow (dev compat).
+// shared secret header `x-webhook-secret` against WEBHOOK_SECRET with a
+// constant-time compare (the trigger reuses the same secret as
+// notify-template-upload). Fails CLOSED if WEBHOOK_SECRET is unset (500).
 //
 // Env vars (Supabase function secrets):
 //   RESEND_API_KEY    — Resend API key.
@@ -16,7 +16,7 @@
 //   ADMIN_EMAIL       — recipient. Defaults to stanoiloren20@gmail.com.
 //   ADMIN_BASE_URL    — admin app origin for the deep link. Defaults to
 //                       "https://admin.primkron.ro".
-//   WEBHOOK_SECRET    — optional shared secret (validated when set).
+//   WEBHOOK_SECRET    — REQUIRED shared secret; fn returns 500 if unset.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
@@ -34,6 +34,17 @@ const CATEGORY_LABEL: Record<string, string> = {
   billing: 'Facturare',
   other: 'Altele',
 };
+
+/** Length-checked constant-time string compare (avoids early-exit timing leaks). */
+function constantTimeEqual(a: string, b: string): boolean {
+  const enc = new TextEncoder();
+  const ba = enc.encode(a);
+  const bb = enc.encode(b);
+  if (ba.length !== bb.length) return false;
+  let diff = 0;
+  for (let i = 0; i < ba.length; i++) diff |= ba[i] ^ bb[i];
+  return diff === 0;
+}
 
 function escapeHtml(s: string): string {
   return s
@@ -75,15 +86,21 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok');
 
   try {
+    // Fail CLOSED: a missing secret is a misconfiguration, not a reason to accept
+    // unauthenticated callers. Local dev sets WEBHOOK_SECRET to a fixed value.
     const expectedSecret = Deno.env.get('WEBHOOK_SECRET');
-    if (expectedSecret) {
-      const provided = req.headers.get('x-webhook-secret');
-      if (provided !== expectedSecret) {
-        return new Response(JSON.stringify({ error: 'Forbidden' }), {
-          status: 403,
-          headers: { 'Content-Type': 'application/json' },
-        });
-      }
+    if (!expectedSecret) {
+      console.error('[notify-support-ticket] WEBHOOK_SECRET not set — refusing (fail closed).');
+      return new Response(JSON.stringify({ error: 'Server misconfigured' }), {
+        status: 500,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    if (!constantTimeEqual(req.headers.get('x-webhook-secret') ?? '', expectedSecret)) {
+      return new Response(JSON.stringify({ error: 'Forbidden' }), {
+        status: 403,
+        headers: { 'Content-Type': 'application/json' },
+      });
     }
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;

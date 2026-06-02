@@ -44,13 +44,50 @@ describe('validateFileMagicBytes', () => {
     expect(await validateFileMagicBytes(file)).toBe(true);
   });
 
-  it('returns true for valid WebP (52 49 46 46)', async () => {
+  it('returns true for valid WebP (RIFF....WEBP)', async () => {
     const file = createMockFile(
-      [0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00],
+      [0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50],
       'image.webp',
       'image/webp'
     );
     expect(await validateFileMagicBytes(file)).toBe(true);
+  });
+
+  it('returns false for RIFF container that is NOT WebP (e.g. WAV/AVI relabeled)', async () => {
+    // RIFF prefix but "WAVE" fourcc — must be rejected now that we check bytes 8..11.
+    const file = createMockFile(
+      [0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00, 0x57, 0x41, 0x56, 0x45],
+      'fake.webp',
+      'image/webp'
+    );
+    expect(await validateFileMagicBytes(file)).toBe(false);
+  });
+
+  it('returns true for valid AVIF (ftyp + avif brand)', async () => {
+    const file = createMockFile(
+      [0x00, 0x00, 0x00, 0x20, 0x66, 0x74, 0x79, 0x70, 0x61, 0x76, 0x69, 0x66],
+      'image.avif',
+      'image/avif'
+    );
+    expect(await validateFileMagicBytes(file)).toBe(true);
+  });
+
+  it('returns true for valid AVIF image sequence (ftyp + avis brand)', async () => {
+    const file = createMockFile(
+      [0x00, 0x00, 0x00, 0x20, 0x66, 0x74, 0x79, 0x70, 0x61, 0x76, 0x69, 0x73],
+      'seq.avif',
+      'image/avif'
+    );
+    expect(await validateFileMagicBytes(file)).toBe(true);
+  });
+
+  it('returns false for fake AVIF (no ftyp box)', async () => {
+    const file = createMockFile(
+      [0x00, 0x00, 0x00, 0x20, 0x00, 0x00, 0x00, 0x00, 0x61, 0x76, 0x69, 0x66],
+      'fake.avif',
+      'image/avif'
+    );
+    expect(await validateFileMagicBytes(file)).toBe(false);
   });
 
   it('returns true for valid GIF (47 49 46 38 — GIF89a)', async () => {
