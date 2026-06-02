@@ -15,6 +15,7 @@ const STATS = {
     trialExpiringSoon: 1,
     pendingApproval: 2,
     templatesPending: 0,
+    supportNewTickets: 4,
   },
 };
 
@@ -29,9 +30,9 @@ describe('AdminKPIStrip', () => {
     expect(screen.getByText('—')).toBeInTheDocument();
   });
 
-  it('shows alert count card with total of all 4 alert types', () => {
+  it('shows alert count card with total of all 5 alert types', () => {
     render(<AdminKPIStrip stats={STATS} />);
-    // 3 + 1 + 2 + 0 = 6
-    expect(screen.getByText('6')).toBeInTheDocument();
+    // 3 + 1 + 2 + 0 + 4 = 10 (incl. supportNewTickets)
+    expect(screen.getByText('10')).toBeInTheDocument();
   });
 });

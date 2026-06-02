@@ -75,7 +75,7 @@ export default function AdminSupport() {
               setPage(0);
             }}
             placeholder="Caută după subiect, dealer, utilizator..."
-            className="h-9 pl-8"
+            className="h-8 pl-8 text-sm"
           />
         </div>
         <Select
@@ -85,7 +85,7 @@ export default function AdminSupport() {
             setPage(0);
           }}
         >
-          <SelectTrigger className="h-9 w-full sm:w-44">
+          <SelectTrigger className="h-8 w-full sm:w-44 text-sm">
             <SelectValue placeholder="Status" />
           </SelectTrigger>
           <SelectContent>
@@ -104,7 +104,7 @@ export default function AdminSupport() {
             setPage(0);
           }}
         >
-          <SelectTrigger className="h-9 w-full sm:w-44">
+          <SelectTrigger className="h-8 w-full sm:w-44 text-sm">
             <SelectValue placeholder="Categorie" />
           </SelectTrigger>
           <SelectContent>

@@ -47,6 +47,7 @@ export interface AdminStats {
     trialExpiringSoon: number;
     pendingApproval: number;
     templatesPending: number;
+    supportNewTickets: number;
   };
 }
 

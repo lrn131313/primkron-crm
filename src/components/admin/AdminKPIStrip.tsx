@@ -22,7 +22,8 @@ export function AdminKPIStrip({ stats, onAlertsClick }: AdminKPIStripProps) {
     stats.alertCounts.emailsBounced +
     stats.alertCounts.trialExpiringSoon +
     stats.alertCounts.pendingApproval +
-    stats.alertCounts.templatesPending;
+    stats.alertCounts.templatesPending +
+    stats.alertCounts.supportNewTickets;
 
   const cards = [
     {

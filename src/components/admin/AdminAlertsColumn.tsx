@@ -12,6 +12,11 @@ interface AlertCardData {
 interface AdminAlertsColumnProps {
   counts: Record<AlertCategory, number>;
   onCardClick?: (category: AlertCategory) => void;
+  /** New support tickets (status='new'). Rendered as a dedicated card —
+   *  NOT folded into the AlertCategory union (the Suport inbox is its own
+   *  destination, not a dealer-list filter). */
+  supportNewCount?: number;
+  onSupportClick?: () => void;
 }
 
 const SEVERITY_STYLES = {
@@ -21,7 +26,12 @@ const SEVERITY_STYLES = {
   info: 'bg-blue-50 border-blue-200 text-blue-900 dark:bg-blue-950/20 dark:border-blue-900/50 dark:text-blue-200',
 } as const;
 
-export function AdminAlertsColumn({ counts, onCardClick }: AdminAlertsColumnProps) {
+export function AdminAlertsColumn({
+  counts,
+  onCardClick,
+  supportNewCount = 0,
+  onSupportClick,
+}: AdminAlertsColumnProps) {
   const cards: AlertCardData[] = [
     {
       category: 'emailsBounced',
@@ -73,6 +83,20 @@ export function AdminAlertsColumn({ counts, onCardClick }: AdminAlertsColumnProp
             </button>
           ))}
 
+        {/* Support tickets — live dedicated card (its own destination). */}
+        {supportNewCount > 0 && (
+          <button
+            type="button"
+            onClick={() => onSupportClick?.()}
+            className={`text-left rounded-md border px-3 py-2 text-sm flex items-center gap-2 transition-opacity hover:opacity-80 ${SEVERITY_STYLES.info}`}
+          >
+            <MessageSquare aria-hidden="true" className="h-4 w-4" />
+            <span className="flex-1 font-medium">
+              {supportNewCount} {supportNewCount === 1 ? 'mesaj suport nou' : 'mesaje suport noi'}
+            </span>
+          </button>
+        )}
+
         {/* Reserved: Plăți eșuate (Stripe) */}
         <div className="rounded-md border border-dashed bg-muted/30 px-3 py-2 text-sm flex items-center justify-between opacity-60">
           <div className="flex items-center gap-2">
@@ -81,17 +105,6 @@ export function AdminAlertsColumn({ counts, onCardClick }: AdminAlertsColumnProp
           </div>
           <span className="text-[10px] uppercase tracking-wide bg-muted px-2 py-0.5 rounded">
             Soon
-          </span>
-        </div>
-
-        {/* Reserved: Mesaje suport */}
-        <div className="rounded-md border border-dashed bg-muted/30 px-3 py-2 text-sm flex items-center justify-between opacity-60">
-          <div className="flex items-center gap-2">
-            <MessageSquare aria-hidden="true" className="h-4 w-4" />
-            <span>Mesaje suport noi</span>
-          </div>
-          <span className="text-[10px] uppercase tracking-wide bg-muted px-2 py-0.5 rounded">
-            Phase 2
           </span>
         </div>
       </div>

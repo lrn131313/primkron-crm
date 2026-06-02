@@ -77,6 +77,8 @@ export default function AdminDashboard() {
               onCardClick={(category) => {
                 navigate(`/administrare/dealeri?${ALERT_FILTER_MAP[category]}`);
               }}
+              supportNewCount={stats.alertCounts.supportNewTickets}
+              onSupportClick={() => navigate('/administrare/suport')}
             />
           </div>
         </>
