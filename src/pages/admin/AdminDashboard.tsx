@@ -8,6 +8,7 @@ import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { AdminReportsPanel } from '@/components/admin/AdminReportsPanel';
 import { AdminStateBlock } from '@/components/admin/AdminStateBlock';
 import { AdminSystemStatus } from '@/components/admin/AdminSystemStatus';
+import { AdminSystemStatusCard } from '@/components/admin/AdminSystemStatusCard';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAdminStats } from '@/hooks/useAdminData';
 
@@ -83,6 +84,8 @@ export default function AdminDashboard() {
           </div>
         </>
       )}
+
+      <AdminSystemStatusCard />
 
       <Tabs value={activeTab} onValueChange={handleTabChange}>
         <TabsList>
