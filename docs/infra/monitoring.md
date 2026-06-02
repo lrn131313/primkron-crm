@@ -1,20 +1,39 @@
 # Monitoring & uptime
 
-How we know the platform is up, and what to do to wire the external monitors.
+How we know the platform is up, and how the monitors are wired.
 **Read before changing the health endpoint or the monitor targets.**
 
 ## What watches what
 
 | Layer | What proves it's alive | Watched by |
 |---|---|---|
-| Frontend (Vercel) | `GET https://app.primkron.ro` → 200 | UptimeRobot + Grafana SM |
-| Backend + DB (Supabase) | `GET …/functions/v1/health` → 200 (real Postgres round-trip) | UptimeRobot + Grafana SM |
-| E-signature (Documenso, DO droplet) | `GET https://semneaza.primkron.ro/api/health` → 200 | UptimeRobot + Grafana SM |
+| Frontend (Vercel) | `GET https://app.primkron.ro` → 200 | **Better Stack** |
+| Backend + DB (Supabase) | `GET …/functions/v1/health` → 200 (real Postgres round-trip) | **Better Stack** |
+| E-signature (Documenso, DO droplet) | `GET https://semneaza.primkron.ro/api/health` → 200 | **Better Stack** |
 | App errors / exceptions | Sentry (already live, free tier) | Sentry alerts |
 
-Sentry already covers *errors*. The gap this fills is **uptime/latency** — "is the
-thing reachable at all", which Sentry can't tell you (a hard-down service throws no
-client events).
+Sentry covers *errors*. Better Stack fills the **uptime/latency** gap — "is the thing
+reachable at all", which Sentry can't tell you (a hard-down service throws no client
+events). Both are surfaced together in the admin **Monitorizare** page.
+
+## The in-app Monitorizare page
+
+`admin.primkron.ro/administrare/monitorizare` (saas_admin only). A live green/red board:
+- KPI strip (servicii online X/Y · incidente active · sursă date) + per-service status grid
+  + active-incidents section + deep-links to every external dashboard.
+- A compact **"Stare sistem"** card on the main admin dashboard links into it.
+
+Data path (no iframes, token stays server-side):
+```
+Better Stack (free) ──REST──▶ Supabase edge fn `monitor-status` ──▶ useMonitorStatus ──▶ page
+   (runs the checks)          (holds BETTERSTACK_API_TOKEN,            (TanStack Query,
+                               normalizes, fail-soft)                   polls 60s)
+```
+- Edge fn: `supabase/functions/monitor-status/index.ts` (`verify_jwt: true`). Fetches
+  `GET /api/v2/monitors` + `GET /api/v3/incidents`, trims to non-sensitive fields. **Fail-soft:**
+  token unset → `configured:false`; upstream error → empty + `configured:true`; never a 5xx,
+  so the page (and its deep-links) always render.
+- Normalizer/registry/hook: `src/lib/monitorStatus.ts`, `src/lib/monitorLinks.ts`, `src/hooks/useMonitorStatus.ts`.
 
 ## The health endpoint
 
@@ -25,12 +44,11 @@ GET https://rlimecnytanppzmgbtlp.supabase.co/functions/v1/health
 ```
 
 - **Public, no auth** (`verify_jwt: false`) — monitors can't present a Supabase JWT.
-- Does a real, cheap Postgres round-trip (`select id from subscription_plans limit 1`
-  via PostgREST with the service key) so it proves the *DB path*, not just that the
-  function host is up.
+- Does a real, cheap Postgres round-trip (`select id from subscription_plans limit 1` via
+  PostgREST with the anon key) so it proves the *DB path*, not just that the function host is up.
 - Returns **only non-sensitive status** — never counts, IDs, or PII.
-- **HTTP 200** when healthy, **HTTP 503** when the DB check fails → a monitor can trip
-  on the status code alone.
+- **HTTP 200** when healthy, **HTTP 503** when the DB check fails → a monitor can trip on the
+  status code alone.
 
 Sample 200 body:
 
@@ -43,73 +61,69 @@ Sample 200 body:
 }
 ```
 
-Redeploy after edits: `mcp__supabase__deploy_edge_function` (name `health`,
-`verify_jwt: false`) — or `supabase functions deploy health --no-verify-jwt`.
+Redeploy after edits: `mcp__supabase__deploy_edge_function` (name `health`, `verify_jwt: false`).
 
 ---
 
-## Option A — UptimeRobot (the simple pinger)
+## Uptime — Better Stack (LIVE)
 
-Free tier: 50 monitors, 5-minute interval, email/Telegram/Slack alerts. ~5 min to set up.
+Free tier: 10 monitors @ 3-min interval, status page + custom domain, email/Slack/1 phone
+alert, no commercial-use restriction. **This replaced UptimeRobot** (whose free tier became
+non-commercial-only in Dec 2024 — a ToS problem for a revenue SaaS).
 
-1. Create an account at **uptimerobot.com**.
-2. **+ Add New Monitor** → type **HTTP(s)** → create one each:
+**Live monitors** (created via the API, 3-min interval, email alerts on):
 
-   | Friendly name | URL | Expected |
-   |---|---|---|
-   | Primkron App | `https://app.primkron.ro` | 200 |
-   | Primkron API/DB | `https://rlimecnytanppzmgbtlp.supabase.co/functions/v1/health` | 200 (503 = DB down) |
-   | Primkron Semnături | `https://semneaza.primkron.ro/api/health` | 200 |
+| Name | URL | Expected |
+|---|---|---|
+| App Primkron | `https://app.primkron.ro` | 200 |
+| Supabase API/DB | `https://rlimecnytanppzmgbtlp.supabase.co/functions/v1/health` | 200 (503 = DB down) |
+| Documenso | `https://semneaza.primkron.ro/api/health` | 200 |
 
-3. Interval **5 min** (free-tier minimum).
-4. **My Settings → Add Alert Contact**: your email (+ optional Telegram/Slack), then
-   tick it on each monitor.
-5. Do **not** monitor `admin.primkron.ro` — it sits behind Cloudflare Access, so a
-   ping hits the OTP page, not the app (false "up").
+- Do **not** monitor `admin.primkron.ro` — it sits behind Cloudflare Access, so a ping hits
+  the OTP/challenge page, not the app (false "up"/"down").
+- **Secret:** `BETTERSTACK_API_TOKEN` — in `.env.local` **and** as a Supabase function secret
+  (`POST /v1/projects/{ref}/secrets`, or Dashboard → Edge Functions → Secrets). Never in the repo.
+  Rotate in Better Stack → update both places if it's ever exposed.
+- Alerts (email/Slack/phone) are configured in the Better Stack UI, not in our code.
 
-That's it — three green checks and you'll get an email the moment any layer hard-downs.
+**Manage monitors via the API** (token from `.env.local`, never echo it):
+```bash
+source .env.local
+# list
+curl -s https://uptime.betterstack.com/api/v2/monitors -H "Authorization: Bearer $BETTERSTACK_API_TOKEN"
+# create
+curl -s -X POST https://uptime.betterstack.com/api/v2/monitors \
+  -H "Authorization: Bearer $BETTERSTACK_API_TOKEN" -H "Content-Type: application/json" \
+  -d '{"monitor_type":"status","url":"https://…","pronounceable_name":"…","check_frequency":180,"email":true}'
+```
+
+> **UptimeRobot is retired.** Its 3 monitors should be deleted/paused in the UptimeRobot
+> dashboard (manual — done outside this repo). It is no longer part of the stack.
 
 ---
 
-## Option B — Grafana Cloud + Supabase Metrics API (real DB/infra dashboards)
+## Deferred — Grafana Cloud + Supabase Metrics API (DB/infra forensics)
 
-This is the "metrici detaliate" surface — **not** uptime (UptimeRobot already covers that).
-Every Supabase project exposes a Prometheus-compatible Metrics API
-(`https://rlimecnytanppzmgbtlp.supabase.co/customer/v1/privileged/metrics`, ~200 series:
-CPU, IO, WAL, connections/pgbouncer, memory, disk, replication). Grafana Cloud scrapes it
-and renders the official 200+-chart dashboard. Verified live for our project (HTTP 200).
+**Not stood up.** This is the "metrici detaliate" surface — *why/when* the DB is about to break
+(CPU, IO, WAL, connections), **not** uptime (Better Stack covers that). Deliberately deferred:
+for a solo founder it's a forensics tool you visit when something's already wrong, and it carries
+the most ops weight (an RLS-bypassing metrics key to store + rotate, a scrape connection, dashboards
+to curate, and — 2026 — its OnCall/IRM alerting moved to paid Grafana Cloud).
 
-**Auth:** HTTP Basic — username `service_role`, password = a Supabase **secret API key**.
-Prefer a *dedicated metrics key* over the master `service_role` JWT: Supabase Dashboard →
-**Project Settings → API keys → create a secret key** (scope it for metrics automation).
-The key is stored in Grafana Cloud's encrypted credential store, never in our repo.
-
-1. Sign up at **grafana.com** → create a free **Grafana Cloud** stack (EU region) with
-   Prometheus enabled.
-2. **Connections → Add new connection → Supabase**. Provide:
-   - Project ref: `rlimecnytanppzmgbtlp`
-   - Metrics endpoint: `https://rlimecnytanppzmgbtlp.supabase.co/customer/v1/privileged/metrics`
-   - Basic Auth: `service_role` / `<secret key>`
-   - Scrape interval: **60s**. Test the connection.
-3. **Import the dashboard:** Dashboards → New → Import → paste the raw JSON from
-   `https://raw.githubusercontent.com/supabase/supabase-grafana/refs/heads/main/grafana/dashboard.json`
-   → pick the Prometheus datasource that receives the Supabase metrics.
-4. **Alerts (optional):** start from
-   `https://github.com/supabase/supabase-grafana/blob/main/docs/example-alerts.md`
-   (disk saturation, long-running queries, connection saturation, replication lag).
-
-**Security note:** the metrics key is an RLS-bypassing credential. Use a dedicated secret
-key (not the master `service_role` JWT), keep it only in Grafana's credential store, and
-rotate on a cadence. This is the same class of concern as the deferred
-`cleanup-dealership-storage` trigger token — see the infra README.
+If/when DB-capacity questions actually arise: every Supabase project exposes a Prometheus-compatible
+Metrics API (`https://rlimecnytanppzmgbtlp.supabase.co/customer/v1/privileged/metrics`, ~200 series).
+Grafana Cloud free (10k series, 50GB logs/traces, 14-day retention) scrapes it via agentless/Alloy
+with HTTP Basic (`service_role` / a dedicated `sb_secret_…` key, kept only in Grafana's credential
+store) at a 60s interval, and renders the official `supabase/supabase-grafana` dashboard. The admin
+Monitorizare page already deep-links to Grafana for when that day comes.
 
 ---
 
 ## Recommendation
 
-Two complementary layers, both free:
-- **UptimeRobot** — "is it reachable → email me" (uptime/down alerts). Already configured.
-- **Grafana Cloud + Supabase Metrics API** — "how healthy is the DB" (CPU, connections,
-  IO, query throughput history). Set up via Option B.
+- **Better Stack** — "is it reachable → email me" (uptime/down alerts). **Live.**
+- **Sentry** — errors/exceptions. **Live.**
+- **Grafana Cloud** — DB/infra trend forensics. **Deferred** until a real capacity question shows up.
 
-UptimeRobot tells you *something broke*; Grafana tells you *why / when it's about to*.
+Better Stack + Sentry tell you *something broke*; Grafana would tell you *why / when it's about to* —
+which is why it's optional, not the daily glance.
