@@ -1,10 +1,22 @@
-import { Eye, LifeBuoy, Paperclip, Search } from 'lucide-react';
+import { Eye, LifeBuoy, MoreVertical, Paperclip, RefreshCw, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { AdminStateBlock } from '@/components/admin/AdminStateBlock';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuPortal,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -13,13 +25,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useAdminSupportTickets } from '@/hooks/useAdminSupport';
+import {
+  type AdminSupportTicket,
+  useAdminSupportTickets,
+  useSetSupportStatus,
+} from '@/hooks/useAdminSupport';
 import {
   SUPPORT_CATEGORIES,
   SUPPORT_STATUS_BADGE,
   SUPPORT_STATUSES,
   supportCategoryLabel,
   supportStatusLabel,
+  supportStatusTriggerClass,
 } from '@/lib/supportLabels';
 import { cn, safeFormatDate } from '@/lib/utils';
 
@@ -33,6 +50,18 @@ export default function AdminSupport() {
   const [status, setStatus] = useState<string>('all');
   const [category, setCategory] = useState<string>('all');
   const [page, setPage] = useState(0);
+
+  const changeStatus = useSetSupportStatus();
+
+  const handleStatusChange = (ticket: AdminSupportTicket, next: string) => {
+    if (next === ticket.status) return;
+    // This list has no DetailPageHeader, so it owns the success toast here (the
+    // mutation stays success-toast-free per INV-50; it surfaces errors itself).
+    changeStatus
+      .mutateAsync({ ticketId: ticket.id, status: next })
+      .then(() => toast.success(`Status actualizat: ${supportStatusLabel(next)}`))
+      .catch(() => {});
+  };
 
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -169,30 +198,91 @@ export default function AdminSupport() {
                     </td>
                     <td className="truncate text-muted-foreground">{t.company_name ?? '—'}</td>
                     <td className="text-muted-foreground">{supportCategoryLabel(t.category)}</td>
-                    <td>
-                      <Badge
-                        variant="outline"
-                        className={cn('font-normal', SUPPORT_STATUS_BADGE[t.status])}
-                      >
-                        {supportStatusLabel(t.status)}
-                      </Badge>
+                    {/* Keep row-navigation from firing when interacting with the
+                        status select; keyboard users tab straight to the trigger. */}
+                    <td onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                      <Select value={t.status} onValueChange={(v) => handleStatusChange(t, v)}>
+                        <SelectTrigger
+                          className={cn(
+                            'h-7 w-[140px] text-xs md:text-xs font-medium',
+                            supportStatusTriggerClass(t.status)
+                          )}
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent className="[&_*]:!text-xs">
+                          {SUPPORT_STATUSES.map((s) => (
+                            <SelectItem key={s.code} value={s.code}>
+                              {s.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </td>
                     <td className="text-muted-foreground whitespace-nowrap">
                       {safeFormatDate(t.created_at, 'dd MMM yyyy, HH:mm')}
                     </td>
                     <td className="text-right">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(`/administrare/suport/${t.id}`);
-                        }}
-                        aria-label="Vezi detalii"
-                      >
-                        <Eye className="h-4 w-4" />
-                      </Button>
+                      <div className="flex items-center justify-end gap-0.5">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/administrare/suport/${t.id}`);
+                          }}
+                          aria-label="Vezi detalii"
+                        >
+                          <Eye className="h-3.5 w-3.5 text-muted-foreground" />
+                        </Button>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7"
+                              onClick={(e) => e.stopPropagation()}
+                              aria-label="Mai multe acțiuni"
+                            >
+                              <MoreVertical className="h-3.5 w-3.5 text-muted-foreground" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          {/* Portaled content's clicks bubble through the React tree to the
+                              row's onClick (navigate); stop them here so menu actions don't
+                              also open the detail page. */}
+                          <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                            <DropdownMenuItem
+                              onClick={() => navigate(`/administrare/suport/${t.id}`)}
+                            >
+                              <Eye className="h-4 w-4 mr-2" />
+                              Detalii
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuSub>
+                              <DropdownMenuSubTrigger onClick={(e) => e.stopPropagation()}>
+                                <RefreshCw className="h-4 w-4 mr-2" />
+                                Schimbă status
+                              </DropdownMenuSubTrigger>
+                              <DropdownMenuPortal>
+                                <DropdownMenuSubContent>
+                                  {SUPPORT_STATUSES.filter((s) => s.code !== t.status).map((s) => (
+                                    <DropdownMenuItem
+                                      key={s.code}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleStatusChange(t, s.code);
+                                      }}
+                                    >
+                                      {s.label}
+                                    </DropdownMenuItem>
+                                  ))}
+                                </DropdownMenuSubContent>
+                              </DropdownMenuPortal>
+                            </DropdownMenuSub>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
                     </td>
                   </tr>
                 ))}

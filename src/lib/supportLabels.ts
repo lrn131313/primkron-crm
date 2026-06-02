@@ -41,3 +41,8 @@ export const SUPPORT_STATUS_BADGE: Record<string, string> = {
 
 export const supportCategoryLabel = (code: string): string => SUPPORT_CATEGORY_LABEL[code] ?? code;
 export const supportStatusLabel = (code: string): string => SUPPORT_STATUS_LABEL[code] ?? code;
+
+/** Colored class for an inline status `<SelectTrigger>` in a list table (reuses
+ *  the badge palette). Matches the Test Drive / Customer index-table pattern. */
+export const supportStatusTriggerClass = (status: string): string =>
+  SUPPORT_STATUS_BADGE[status] ?? SUPPORT_STATUS_BADGE.new;
