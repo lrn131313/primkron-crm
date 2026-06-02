@@ -48,6 +48,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   // SaaS team (server-side RPC logging)
   grant_saas_admin: 'Rol saas_admin acordat',
   revoke_saas_admin: 'Rol saas_admin revocat',
+  // Support (emitted by useSetSupportStatus)
+  set_support_status: 'Status suport actualizat',
 };
 
 export function auditActionLabel(action: string): string {
@@ -70,6 +72,7 @@ const ACTION_OPTIONS = [
   'delete_dealership',
   'grant_saas_admin',
   'revoke_saas_admin',
+  'set_support_status',
 ].map((value) => ({ value, label: AUDIT_ACTION_LABELS[value] }));
 
 const ENTITY_OPTIONS = [
@@ -78,6 +81,7 @@ const ENTITY_OPTIONS = [
   { value: 'invite', label: 'Invitație' },
   { value: 'feature', label: 'Funcționalitate' },
   { value: 'user', label: 'Utilizator' },
+  { value: 'support_ticket', label: 'Ticket suport' },
 ];
 
 const ENTITY_LABEL: Record<string, string> = {
@@ -87,6 +91,7 @@ const ENTITY_LABEL: Record<string, string> = {
   feature: 'Funcționalitate',
   setting: 'Setare',
   user: 'Utilizator',
+  support_ticket: 'Ticket suport',
 };
 
 /** Trigger label: all-label when empty, the single option's label, else "N <noun>". */

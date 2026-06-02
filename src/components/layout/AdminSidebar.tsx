@@ -4,6 +4,7 @@ import {
   Cog,
   FileText,
   LayoutDashboard,
+  LifeBuoy,
   LogOut,
   Moon,
   ScrollText,
@@ -54,6 +55,7 @@ const dealerItems: AdminNavItem[] = [
   { title: 'Documente', url: '/administrare/documente', icon: FileText },
 ];
 const opsItems: AdminNavItem[] = [
+  { title: 'Suport', url: '/administrare/suport', icon: LifeBuoy },
   { title: 'Audit Log', url: '/administrare/jurnal-audit', icon: ScrollText },
   { title: 'Setări', url: '/administrare/setari', icon: Cog },
 ];

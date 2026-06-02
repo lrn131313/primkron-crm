@@ -7,6 +7,7 @@ import { AUDIT_ACTION_LABELS, auditActionLabel } from '../AdminAuditLog';
 //   • client logAdminAudit call sites in useAdminData.ts (subscription/dealer/feature)
 //   • edge function invite-dealership-owner (incl. invite_dealership_resend)
 //   • saas-team RPCs in migration 20260528130000 (grant/revoke_saas_admin, entity 'user')
+//   • useSetSupportStatus in useAdminSupport.ts (set_support_status, entity 'support_ticket')
 // When adding a new emit site anywhere (esp. an edge function), add the action here.
 const EMITTED_ACTIONS = [
   'invite_dealership',
@@ -22,6 +23,7 @@ const EMITTED_ACTIONS = [
   'delete_dealership',
   'grant_saas_admin',
   'revoke_saas_admin',
+  'set_support_status',
 ] as const;
 
 describe('audit action labels', () => {

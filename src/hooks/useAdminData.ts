@@ -7,7 +7,7 @@ import { queryKeys } from '@/lib/queryKeys';
 
 // ─── Audit helper ────────────────────────────────────────────────────────────
 
-async function logAdminAudit(entry: {
+export async function logAdminAudit(entry: {
   action: string;
   entity_type: string;
   entity_id?: string;
