@@ -44,7 +44,6 @@ describe('useMonitorStatus', () => {
             id: '9',
             name: 'API down',
             cause: 'Status 503',
-            status: 'Started',
             startedAt: '2026-06-02T09:00:00Z',
             resolvedAt: null,
             url: 'https://x',
@@ -53,7 +52,6 @@ describe('useMonitorStatus', () => {
             id: '8',
             name: 'Old',
             cause: null,
-            status: 'Resolved',
             startedAt: '2026-06-01T00:00:00Z',
             resolvedAt: '2026-06-01T01:00:00Z',
             url: null,
@@ -85,5 +83,11 @@ describe('useMonitorStatus', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data!.configured).toBe(false);
     expect(result.current.data!.online).toEqual({ up: 0, total: 3 });
+  });
+
+  it('surfaces invoke errors as query errors', async () => {
+    mockInvoke.mockResolvedValue({ data: null, error: new Error('network_error') });
+    const { result } = renderHook(() => useMonitorStatus(), { wrapper: wrap() });
+    await waitFor(() => expect(result.current.isError).toBe(true));
   });
 });

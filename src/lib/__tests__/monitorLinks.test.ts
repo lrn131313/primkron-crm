@@ -23,4 +23,9 @@ describe('monitorLinks registry', () => {
       expect(s.dashboardUrl).toMatch(/^https:\/\//);
     }
   });
+
+  it('every monitored service has a unique key', () => {
+    const keys = MONITORED_SERVICES.map((s) => s.key);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
 });

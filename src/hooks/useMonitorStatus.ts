@@ -14,14 +14,14 @@ export interface MonitorStatusView {
   incidents: IncidentSummary[];
   online: { up: number; total: number };
   configured: boolean;
-  fetchedAt: string;
+  fetchedAt: string | null;
 }
 
 const EMPTY: MonitorStatusPayload = {
   monitors: [],
   incidents: [],
   configured: false,
-  fetchedAt: '',
+  fetchedAt: null,
 };
 
 async function fetchMonitorStatus(): Promise<MonitorStatusView> {

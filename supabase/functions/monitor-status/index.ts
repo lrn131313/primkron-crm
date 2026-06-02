@@ -40,7 +40,6 @@ interface BsIncident {
   attributes?: {
     name?: string;
     cause?: string | null;
-    status?: string;
     started_at?: string | null;
     resolved_at?: string | null;
     url?: string | null;
@@ -51,7 +50,10 @@ async function bsGet(path: string, token: string): Promise<{ data?: unknown[] }>
   const res = await fetch(`${BS_BASE}${path}`, {
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
   });
-  if (!res.ok) throw new Error(`betterstack_${res.status}`);
+  if (!res.ok) {
+    await res.text().catch(() => {});
+    throw new Error(`betterstack_${res.status}`);
+  }
   return res.json();
 }
 
@@ -89,7 +91,6 @@ serve(async (req) => {
       id: String(i.id),
       name: i.attributes?.name ?? '',
       cause: i.attributes?.cause ?? null,
-      status: i.attributes?.status ?? '',
       startedAt: i.attributes?.started_at ?? null,
       resolvedAt: i.attributes?.resolved_at ?? null,
       url: i.attributes?.url ?? null,

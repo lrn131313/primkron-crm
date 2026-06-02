@@ -12,7 +12,6 @@ export interface RawIncident {
   id: string;
   name: string;
   cause: string | null;
-  status: string;
   startedAt: string | null;
   resolvedAt: string | null;
   url: string | null;
@@ -21,7 +20,7 @@ export interface MonitorStatusPayload {
   monitors: RawMonitor[];
   incidents: RawIncident[];
   configured: boolean;
-  fetchedAt: string;
+  fetchedAt: string | null;
 }
 
 export type ServiceHealth = 'up' | 'down' | 'paused' | 'unknown';
