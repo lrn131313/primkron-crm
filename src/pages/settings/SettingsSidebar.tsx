@@ -1,5 +1,15 @@
 import type { LucideIcon } from 'lucide-react';
-import { Building2, CreditCard, FileText, Gift, Key, Plug, User, Users } from 'lucide-react';
+import {
+  Building2,
+  CreditCard,
+  FileText,
+  Gift,
+  HelpCircle,
+  Key,
+  Plug,
+  User,
+  Users,
+} from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Select,
@@ -26,6 +36,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Integrări', path: '/setari/integrari', icon: Plug, ownerOnly: true },
   { label: 'Plan & Facturare', path: '/setari/plan', icon: CreditCard, ownerOnly: true },
   { label: 'Recomandă', path: '/setari/recomanda', icon: Gift, ownerOnly: true },
+  { label: 'Ajutor', path: '/setari/ajutor', icon: HelpCircle },
 ];
 
 function getVisibleItems(isOwner: boolean): NavItem[] {

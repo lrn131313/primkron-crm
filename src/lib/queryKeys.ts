@@ -157,6 +157,11 @@ export const queryKeys = {
   adminReports: ['admin', 'reports'] as const,
   adminSystemSettings: ['admin', 'system-settings'] as const,
   adminSaasTeam: ['admin', 'saas-team'] as const,
+  // Support — dealer key is its own namespace; admin keys ride the 'admin' prefix
+  // so the admin mutations' invalidateQueries({ queryKey: queryKeys.admin }) reaches them.
+  supportMyTickets: ['support', 'my-tickets'] as const,
+  adminSupportTickets: ['admin', 'support-tickets'] as const,
+  adminSupportTicket: (ticketId?: string) => ['admin', 'support-ticket', ticketId] as const,
   featureDefinitions: ['feature-definitions'] as const,
   dealershipFeature: (dealershipId?: string, featureCode?: string) =>
     ['dealership-feature', dealershipId, featureCode] as const,

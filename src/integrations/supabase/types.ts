@@ -171,6 +171,9 @@ export type Database = {
           notes: string | null
           plan_code: string | null
           status: string
+          target_plan_code: string | null
+          trial_days: number | null
+          trial_plan_code: string | null
           user_id: string | null
         }
         Insert: {
@@ -184,6 +187,9 @@ export type Database = {
           notes?: string | null
           plan_code?: string | null
           status?: string
+          target_plan_code?: string | null
+          trial_days?: number | null
+          trial_plan_code?: string | null
           user_id?: string | null
         }
         Update: {
@@ -197,6 +203,9 @@ export type Database = {
           notes?: string | null
           plan_code?: string | null
           status?: string
+          target_plan_code?: string | null
+          trial_days?: number | null
+          trial_plan_code?: string | null
           user_id?: string | null
         }
         Relationships: [
@@ -5605,6 +5614,7 @@ export type Database = {
           status: string
           stripe_customer_id: string | null
           stripe_subscription_id: string | null
+          target_plan_code: string | null
           trial_ends_at: string | null
           updated_at: string | null
         }
@@ -5621,6 +5631,7 @@ export type Database = {
           status?: string
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
+          target_plan_code?: string | null
           trial_ends_at?: string | null
           updated_at?: string | null
         }
@@ -5637,6 +5648,7 @@ export type Database = {
           status?: string
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
+          target_plan_code?: string | null
           trial_ends_at?: string | null
           updated_at?: string | null
         }
@@ -5667,6 +5679,76 @@ export type Database = {
             columns: ["plan_id"]
             isOneToOne: false
             referencedRelation: "subscription_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      support_tickets: {
+        Row: {
+          attachments: Json
+          category: string
+          created_at: string
+          created_by: string | null
+          created_by_email: string
+          created_by_name: string | null
+          dealership_id: string
+          id: string
+          message: string
+          resolved_at: string | null
+          status: string
+          subject: string
+          updated_at: string
+        }
+        Insert: {
+          attachments?: Json
+          category: string
+          created_at?: string
+          created_by?: string | null
+          created_by_email: string
+          created_by_name?: string | null
+          dealership_id: string
+          id?: string
+          message: string
+          resolved_at?: string | null
+          status?: string
+          subject: string
+          updated_at?: string
+        }
+        Update: {
+          attachments?: Json
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          created_by_email?: string
+          created_by_name?: string | null
+          dealership_id?: string
+          id?: string
+          message?: string
+          resolved_at?: string | null
+          status?: string
+          subject?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_tickets_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "support_tickets_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "support_tickets_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
             referencedColumns: ["id"]
           },
         ]
@@ -7025,7 +7107,6 @@ export type Database = {
       }
     }
     Functions: {
-      accept_dealership_invitation: { Args: never; Returns: string }
       _assert_car_available: {
         Args: { p_car_id: string; p_dealership_id: string }
         Returns: undefined
@@ -7073,6 +7154,7 @@ export type Database = {
         Args: { p_current_status: string; p_new_status: string }
         Returns: undefined
       }
+      accept_dealership_invitation: { Args: never; Returns: string }
       add_test_drive_note: {
         Args: {
           p_content: string
@@ -7100,16 +7182,20 @@ export type Database = {
         Returns: Json
       }
       admin_dealer_detail: { Args: { p_dealer_id: string }; Returns: Json }
-      admin_member_detail: { Args: { p_user_id: string }; Returns: Json }
       admin_extend_subscription: {
         Args: { p_days?: number; p_dealership_id: string; p_end_date?: string }
         Returns: Json
       }
+      admin_member_detail: { Args: { p_user_id: string }; Returns: Json }
       admin_recent_activity: {
         Args: { p_filter?: string; p_limit?: number }
         Returns: Json
       }
       admin_search: { Args: { p_query: string }; Returns: Json }
+      admin_set_support_status: {
+        Args: { p_status: string; p_ticket_id: string }
+        Returns: undefined
+      }
       apply_contract_sync: {
         Args: {
           p_contract_ids: string[]
@@ -7359,6 +7445,7 @@ export type Database = {
         Returns: undefined
       }
       expire_car_reservations: { Args: never; Returns: number }
+      expire_trials_to_target_plan: { Args: never; Returns: undefined }
       find_duplicate_customers: {
         Args: {
           p_cnp?: string
@@ -7950,6 +8037,15 @@ export type Database = {
       }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
+      submit_support_ticket: {
+        Args: {
+          p_attachments?: Json
+          p_category: string
+          p_message: string
+          p_subject: string
+        }
+        Returns: string
+      }
       unaccent: { Args: { "": string }; Returns: string }
       unfreeze_contract_chips: { Args: { body: Json }; Returns: Json }
       unreserve_car: {

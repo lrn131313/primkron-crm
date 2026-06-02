@@ -42,6 +42,7 @@ const DocumentTemplateEditPage = lazy(() => import('@/pages/settings/DocumentTem
 const IntegrationsSection = lazy(() => import('@/pages/settings/sections/IntegrationsSection'));
 const PlanSection = lazy(() => import('@/pages/settings/sections/PlanSection'));
 const ReferralSection = lazy(() => import('@/pages/settings/sections/ReferralSection'));
+const AjutorSection = lazy(() => import('@/pages/settings/sections/AjutorSection'));
 const PricingPage = lazy(() => import('@/pages/pricing/PricingPage'));
 const TaskDetailPage = lazy(() => import('@/pages/tasks/TaskDetailPage'));
 const TaskFormPage = lazy(() => import('@/pages/tasks/TaskFormPage'));
@@ -384,6 +385,7 @@ export const DealerRoutes = () => (
             <Route path="automatizari" element={<Navigate to="/setari/integrari" replace />} />
             <Route path="plan" element={<PlanSection />} />
             <Route path="recomanda" element={<ReferralSection />} />
+            <Route path="ajutor" element={<AjutorSection />} />
 
             {/* Redirects from the old 16-tab structure */}
             <Route path="notificari" element={<Navigate to="/setari/profil" replace />} />
