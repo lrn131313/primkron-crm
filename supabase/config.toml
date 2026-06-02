@@ -42,3 +42,8 @@ verify_jwt = false
 # Returns only non-sensitive status; uses the anon key, never the service role.
 [functions.health]
 verify_jwt = false
+
+# Admin Better Stack aggregator. verify_jwt = true: only logged-in sessions hit
+# it; the payload is aggregate infra status (non-sensitive), page is saas_admin-gated.
+[functions.monitor-status]
+verify_jwt = true
