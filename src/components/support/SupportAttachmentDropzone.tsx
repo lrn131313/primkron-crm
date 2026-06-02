@@ -59,10 +59,15 @@ export function SupportAttachmentDropzone({
         valid.push(f);
       }
       if (valid.length === 0) return;
-      if (files.length + valid.length > MAX_FILES) {
-        toast.error(`Maxim ${MAX_FILES} imagini.`);
+      const room = MAX_FILES - files.length;
+      if (valid.length > room) {
+        toast.error(
+          room <= 0
+            ? `Ai atins limita de ${MAX_FILES} imagini.`
+            : `Au fost adăugate doar primele ${room} din ${valid.length} imagini (limită ${MAX_FILES}).`
+        );
       }
-      onChange([...files, ...valid].slice(0, MAX_FILES));
+      if (room > 0) onChange([...files, ...valid.slice(0, room)]);
     },
     [files, onChange, disabled]
   );
@@ -146,11 +151,17 @@ export function SupportAttachmentDropzone({
         <ul className="flex flex-wrap gap-2">
           {files.map((f, i) => (
             <li key={`${f.name}-${f.size}-${f.lastModified}`} className="relative">
-              <img
-                src={previews[i]}
-                alt={f.name}
-                className="h-16 w-16 rounded-md border object-cover"
-              />
+              {previews[i] ? (
+                <img
+                  src={previews[i]}
+                  alt={f.name}
+                  className="h-16 w-16 rounded-md border object-cover"
+                />
+              ) : (
+                // Object URL not ready for this frame (effect runs post-render) —
+                // show a neutral box instead of an empty-src <img>.
+                <div className="h-16 w-16 rounded-md border bg-muted" />
+              )}
               <button
                 type="button"
                 onClick={() => onChange(files.filter((_, idx) => idx !== i))}

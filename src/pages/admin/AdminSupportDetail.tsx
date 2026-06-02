@@ -62,6 +62,38 @@ function MetaRow({
   );
 }
 
+function AttachmentThumb({ attachment }: { attachment: SignedAttachment }) {
+  const [failed, setFailed] = useState(false);
+  // null URL (signing failed) OR a signed URL that 404s at render (object gone /
+  // TTL edge / RLS) both collapse to the same "Indisponibil" placeholder.
+  if (!attachment.url || failed) {
+    return (
+      <div
+        className="flex h-24 w-24 items-center justify-center rounded-md border bg-muted text-xs text-muted-foreground"
+        title={attachment.name}
+      >
+        Indisponibil
+      </div>
+    );
+  }
+  return (
+    <a
+      href={attachment.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="group relative block"
+      title={attachment.name}
+    >
+      <img
+        src={attachment.url}
+        alt={attachment.name}
+        onError={() => setFailed(true)}
+        className="h-24 w-24 rounded-md border object-cover transition-opacity group-hover:opacity-80"
+      />
+    </a>
+  );
+}
+
 function MessageTab({
   ticket,
   attachments,
@@ -95,32 +127,9 @@ function MessageTab({
           <p className="text-sm text-muted-foreground">Niciun atașament.</p>
         ) : (
           <div className="flex flex-wrap gap-3">
-            {attachments.map((a) =>
-              a.url ? (
-                <a
-                  key={a.path}
-                  href={a.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group relative block"
-                  title={a.name}
-                >
-                  <img
-                    src={a.url}
-                    alt={a.name}
-                    className="h-24 w-24 rounded-md border object-cover transition-opacity group-hover:opacity-80"
-                  />
-                </a>
-              ) : (
-                <div
-                  key={a.path}
-                  className="flex h-24 w-24 items-center justify-center rounded-md border bg-muted text-xs text-muted-foreground"
-                  title={a.name}
-                >
-                  Indisponibil
-                </div>
-              )
-            )}
+            {attachments.map((a) => (
+              <AttachmentThumb key={a.path} attachment={a} />
+            ))}
           </div>
         )}
       </div>

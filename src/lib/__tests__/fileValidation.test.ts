@@ -53,6 +53,24 @@ describe('validateFileMagicBytes', () => {
     expect(await validateFileMagicBytes(file)).toBe(true);
   });
 
+  it('returns true for valid GIF (47 49 46 38 — GIF89a)', async () => {
+    const file = createMockFile(
+      [0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0x00, 0x00],
+      'anim.gif',
+      'image/gif'
+    );
+    expect(await validateFileMagicBytes(file)).toBe(true);
+  });
+
+  it('returns false for fake GIF (wrong magic bytes) — regression guard', async () => {
+    const file = createMockFile(
+      [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00],
+      'fake.gif',
+      'image/gif'
+    );
+    expect(await validateFileMagicBytes(file)).toBe(false);
+  });
+
   it('returns false for invalid JPEG (wrong magic bytes)', async () => {
     const file = createMockFile(
       [0x89, 0x50, 0x4e, 0x47, 0x00, 0x00, 0x00, 0x00],

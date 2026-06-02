@@ -2,6 +2,9 @@ const MAGIC_BYTES: Record<string, number[][]> = {
   'image/jpeg': [[0xff, 0xd8, 0xff]],
   'image/png': [[0x89, 0x50, 0x4e, 0x47]],
   'image/webp': [[0x52, 0x49, 0x46, 0x46]],
+  // "GIF8" — shared prefix of GIF87a/GIF89a. Without this, image/gif fell through
+  // the early-return below and skipped byte validation entirely.
+  'image/gif': [[0x47, 0x49, 0x46, 0x38]],
   'application/pdf': [[0x25, 0x50, 0x44, 0x46]],
 };
 
