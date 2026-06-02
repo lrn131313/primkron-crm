@@ -38,7 +38,7 @@ export const MONITORED_SERVICES: MonitoredService[] = [
     key: 'app',
     label: 'Aplicație (app.primkron.ro)',
     matchUrl: 'app.primkron.ro',
-    dashboardUrl: 'https://vercel.com/dashboard',
+    dashboardUrl: 'https://vercel.com/primkrons-projects/primkron-crm',
     icon: Globe,
   },
   {
@@ -83,7 +83,7 @@ export const DEEP_LINKS: DeepLink[] = [
   {
     key: 'vercel',
     label: 'Vercel',
-    url: 'https://vercel.com/dashboard',
+    url: 'https://vercel.com/primkrons-projects/primkron-crm',
     icon: Triangle,
     group: 'operational',
   },

@@ -6,9 +6,11 @@ import { AdminStateBlock } from '@/components/admin/AdminStateBlock';
 import { AdminSystemStatus } from '@/components/admin/AdminSystemStatus';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useAuth } from '@/hooks/useAuth';
 import { useMonitorStatus } from '@/hooks/useMonitorStatus';
 import { DEEP_LINKS, type MonitorGroup } from '@/lib/monitorLinks';
 import type { ServiceHealth } from '@/lib/monitorStatus';
+import { isPlatformOwner } from '@/lib/platformOwner';
 import { cn } from '@/lib/utils';
 
 const HEALTH_DOT: Record<ServiceHealth, string> = {
@@ -71,6 +73,10 @@ function GroupLinks({ group, title }: { group: MonitorGroup; title: string }) {
 
 export default function AdminMonitorizare() {
   const { data, isLoading, isError, isFetching, refetch } = useMonitorStatus();
+  const { user } = useAuth();
+  // Only the platform owner sees links into PrimKron's own infra consoles —
+  // other saas_admins get the live status board, not the console deep-links.
+  const isOwner = isPlatformOwner(user?.email);
   const online = data?.online ?? { up: 0, total: 0 };
   const incidents = data?.incidents ?? [];
 
@@ -146,12 +152,14 @@ export default function AdminMonitorizare() {
                     <span className="text-xs font-medium text-muted-foreground">
                       {HEALTH_LABEL[s.health]}
                     </span>
-                    <Button variant="ghost" size="sm" className="h-8" asChild>
-                      <a href={s.dashboardUrl} target="_blank" rel="noopener noreferrer">
-                        Deschide
-                        <ExternalLink className="h-3 w-3 ml-1.5 opacity-50" />
-                      </a>
-                    </Button>
+                    {isOwner && (
+                      <Button variant="ghost" size="sm" className="h-8" asChild>
+                        <a href={s.dashboardUrl} target="_blank" rel="noopener noreferrer">
+                          Deschide
+                          <ExternalLink className="h-3 w-3 ml-1.5 opacity-50" />
+                        </a>
+                      </Button>
+                    )}
                   </div>
                 </div>
               ))}
@@ -190,15 +198,17 @@ export default function AdminMonitorizare() {
         </Card>
       )}
 
-      <Card className="shadow-sm">
-        <CardHeader>
-          <CardTitle className="text-base">Dashboard-uri externe</CardTitle>
-        </CardHeader>
-        <CardContent className="pt-0 space-y-4">
-          <GroupLinks group="operational" title="Operațional" />
-          <GroupLinks group="servicii" title="Servicii" />
-        </CardContent>
-      </Card>
+      {isOwner && (
+        <Card className="shadow-sm">
+          <CardHeader>
+            <CardTitle className="text-base">Dashboard-uri externe</CardTitle>
+          </CardHeader>
+          <CardContent className="pt-0 space-y-4">
+            <GroupLinks group="operational" title="Operațional" />
+            <GroupLinks group="servicii" title="Servicii" />
+          </CardContent>
+        </Card>
+      )}
 
       <AdminSystemStatus />
     </div>
