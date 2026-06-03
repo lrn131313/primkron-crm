@@ -12,7 +12,9 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useAuth } from '@/hooks/useAuth';
 import { useSystemStatus } from '@/hooks/useSystemStatus';
+import { isPlatformOwner } from '@/lib/platformOwner';
 import { cn } from '@/lib/utils';
 
 type Health = 'ok' | 'degraded' | 'down';
@@ -60,6 +62,10 @@ function StatusRow({
 
 export function AdminSystemStatus() {
   const { data, isLoading, isFetching, refetch } = useSystemStatus();
+  const { user } = useAuth();
+  // External-tooling card reveals which infra services PrimKron runs — owner-only,
+  // hidden from other saas_admins (consistent with the Monitorizare deep-links).
+  const isOwner = isPlatformOwner(user?.email);
 
   const apiHealth: Health = !data?.apiOk ? 'down' : data.apiLatencyMs > 600 ? 'degraded' : 'ok';
 
@@ -139,31 +145,33 @@ export function AdminSystemStatus() {
         </CardContent>
       </Card>
 
-      <Card className="shadow-sm">
-        <CardHeader>
-          <CardTitle className="text-base">Monitorizare externă</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <ExternalRow
-            icon={ShieldAlert}
-            title="Sentry — erori & performanță"
-            note="Activ. Capturează excepții frontend/edge și traces."
-            health="ok"
-          />
-          <ExternalRow
-            icon={Gauge}
-            title="Uptime extern — Better Stack"
-            note="Activ — Better Stack verifică app, API/DB (/health) și semnături la 3 min, cu alertă pe email."
-            health="ok"
-          />
-          <ExternalRow
-            icon={Activity}
-            title="Grafana — metrici detaliate"
-            note="Opțional — Grafana Cloud pentru metrici DB (CPU, conexiuni, IO, WAL). Neconfigurat încă."
-            health="degraded"
-          />
-        </CardContent>
-      </Card>
+      {isOwner && (
+        <Card className="shadow-sm">
+          <CardHeader>
+            <CardTitle className="text-base">Monitorizare externă</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <ExternalRow
+              icon={ShieldAlert}
+              title="Sentry — erori & performanță"
+              note="Activ. Capturează excepții frontend/edge și traces."
+              health="ok"
+            />
+            <ExternalRow
+              icon={Gauge}
+              title="Uptime extern — Better Stack"
+              note="Activ — Better Stack verifică app, API/DB (/health) și semnături la 3 min, cu alertă pe email."
+              health="ok"
+            />
+            <ExternalRow
+              icon={Activity}
+              title="Grafana — metrici detaliate"
+              note="Opțional — Grafana Cloud pentru metrici DB (CPU, conexiuni, IO, WAL). Neconfigurat încă."
+              health="degraded"
+            />
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }
