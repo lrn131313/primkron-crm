@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
+import type { ContractType } from '@/hooks/useContracts';
+import { SALES_CONTRACT_TYPES } from '@/lib/documentTypeGroups';
 import { queryKeys } from '@/lib/queryKeys';
 
 // =============================================================================
@@ -487,27 +489,26 @@ describe('Activity log invalidation — query key patterns (3.5)', () => {
 // 7. Document status propagation fix (4.1)
 // =============================================================================
 describe('Document status propagation fix (4.1)', () => {
-  // Only sales contracts should cascade: car→sold, pipeline→won, customer→client
-  const SALES_CONTRACT_TYPES = ['cvcs', 'cvc_cadru'];
-
-  const ALL_CONTRACT_TYPES = [
-    'cvcs',
-    'cvc_cadru',
-    'test_drive',
+  // Only sales contracts should cascade: car→sold, pipeline→won, customer→client.
+  // SALES_CONTRACT_TYPES is the real production constant (documentTypeGroups);
+  // ALL_CONTRACT_TYPES mirrors the 7-member ContractType union (types can't
+  // be enumerated at runtime).
+  const ALL_CONTRACT_TYPES: ContractType[] = [
     'oferta',
+    'cvc_cadru',
     'anexa_spec',
-    'ditl_inreg',
-    'ditl_scot',
-    'atestare',
+    'gdpr',
     'pvr',
+    'cvc_national',
+    'test_drive',
   ];
 
-  it('cvcs (Contract Vânzare-Cumpărare) IS a sales contract', () => {
-    expect(SALES_CONTRACT_TYPES).toContain('cvcs');
+  it('cvc_cadru (Contract Vânzare-Cumpărare cadru) IS a sales contract', () => {
+    expect(SALES_CONTRACT_TYPES).toContain('cvc_cadru');
   });
 
-  it('cvc_cadru (Contract Cadru PJ) IS a sales contract', () => {
-    expect(SALES_CONTRACT_TYPES).toContain('cvc_cadru');
+  it('cvc_national (Contract Înstrăinare-Dobândire) IS a sales contract', () => {
+    expect(SALES_CONTRACT_TYPES).toContain('cvc_national');
   });
 
   it('test_drive is NOT a sales contract', () => {
@@ -522,32 +523,24 @@ describe('Document status propagation fix (4.1)', () => {
     expect(SALES_CONTRACT_TYPES).not.toContain('pvr');
   });
 
-  it('ditl_inreg is NOT a sales contract', () => {
-    expect(SALES_CONTRACT_TYPES).not.toContain('ditl_inreg');
-  });
-
-  it('ditl_scot is NOT a sales contract', () => {
-    expect(SALES_CONTRACT_TYPES).not.toContain('ditl_scot');
-  });
-
-  it('atestare is NOT a sales contract', () => {
-    expect(SALES_CONTRACT_TYPES).not.toContain('atestare');
+  it('gdpr is NOT a sales contract', () => {
+    expect(SALES_CONTRACT_TYPES).not.toContain('gdpr');
   });
 
   it('anexa_spec is NOT a sales contract', () => {
     expect(SALES_CONTRACT_TYPES).not.toContain('anexa_spec');
   });
 
-  it('only 2 out of 9 contract types should cascade on signing', () => {
+  it('only 2 out of 7 contract types should cascade on signing', () => {
     const cascading = ALL_CONTRACT_TYPES.filter((t) => SALES_CONTRACT_TYPES.includes(t));
     expect(cascading).toHaveLength(2);
-    expect(cascading).toEqual(['cvcs', 'cvc_cadru']);
+    expect(cascading).toEqual(['cvc_cadru', 'cvc_national']);
   });
 
   it('isSalesContract check returns correct values for all types', () => {
     for (const type of ALL_CONTRACT_TYPES) {
       const isSales = SALES_CONTRACT_TYPES.includes(type);
-      if (type === 'cvcs' || type === 'cvc_cadru') {
+      if (type === 'cvc_cadru' || type === 'cvc_national') {
         expect(isSales).toBe(true);
       } else {
         expect(isSales).toBe(false);
@@ -560,7 +553,7 @@ describe('Document status propagation fix (4.1)', () => {
     it('triggers reverse when signed sales contract changes to cancelled', () => {
       const prevStatus: string = 'signed';
       const newStatus: string = 'cancelled';
-      const docType = 'cvcs';
+      const docType: ContractType = 'cvc_cadru';
       const wasSignedSales = prevStatus === 'signed' && SALES_CONTRACT_TYPES.includes(docType);
       const isNoLongerSigned = newStatus !== 'signed';
       expect(wasSignedSales && isNoLongerSigned).toBe(true);
@@ -569,7 +562,7 @@ describe('Document status propagation fix (4.1)', () => {
     it('does NOT trigger reverse when non-sales contract changes from signed', () => {
       const prevStatus = 'signed';
       const newStatus = 'cancelled';
-      const docType = 'oferta';
+      const docType: ContractType = 'oferta';
       const wasSignedSales = prevStatus === 'signed' && SALES_CONTRACT_TYPES.includes(docType);
       expect(wasSignedSales).toBe(false);
     });
@@ -583,7 +576,7 @@ describe('Document status propagation fix (4.1)', () => {
 
     it('does NOT trigger reverse when going from draft to cancelled', () => {
       const prevStatus: string = 'draft';
-      const docType = 'cvcs';
+      const docType: ContractType = 'cvc_cadru';
       const wasSignedSales = prevStatus === 'signed' && SALES_CONTRACT_TYPES.includes(docType);
       expect(wasSignedSales).toBe(false);
     });
@@ -852,7 +845,7 @@ describe('Chapter 5 — Sales & Documents', () => {
   describe('5.1 — Document count on sales list', () => {
     it('counts documents by customer_id + car_id match', () => {
       const contracts = [
-        { customer_id: 'c1', car_id: 'car1', document_type: 'cvcs' },
+        { customer_id: 'c1', car_id: 'car1', document_type: 'cvc_cadru' },
         { customer_id: 'c1', car_id: 'car1', document_type: 'pvr' },
         { customer_id: 'c2', car_id: 'car2', document_type: 'oferta' },
       ];
@@ -864,7 +857,7 @@ describe('Chapter 5 — Sales & Documents', () => {
     });
 
     it('returns 0 when no matching documents', () => {
-      const contracts = [{ customer_id: 'c2', car_id: 'car2', document_type: 'cvcs' }];
+      const contracts = [{ customer_id: 'c2', car_id: 'car2', document_type: 'cvc_cadru' }];
       const sale = { customer_id: 'c1', car_id: 'car1' };
       const count = contracts.filter(
         (c) => c.customer_id === sale.customer_id && c.car_id === sale.car_id

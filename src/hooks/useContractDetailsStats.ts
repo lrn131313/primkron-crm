@@ -2,13 +2,16 @@ import { useMemo } from 'react';
 import { type Contract, type ContractType, getContractTypeInfo } from '@/hooks/useContracts';
 import { FINANCIAL_DOC_TYPES } from '@/lib/documentTypeGroups';
 
+// Happy-path "next document" suggestion per the 7-type world:
+// test_drive → oferta → cvc_cadru → pvr (handover PV closes the chain).
+// cvc_national is the standalone official form (terminal); anexa_spec and
+// gdpr are annexes generated alongside their cvc_cadru parent — no "next".
+// Retired fiscal forms (ditl_inreg/ditl_scot/atestare) dropped with their
+// slugs.
 const NEXT_DOCUMENT_MAP: Partial<Record<ContractType, { type: ContractType; label: string }>> = {
-  oferta: { type: 'cvc_cadru', label: 'Contract Vânzare-Cumpărare' },
-  cvcs: { type: 'pvr', label: 'Proces Verbal Predare-Primire' },
+  test_drive: { type: 'oferta', label: 'Ofertă Autorulat' },
+  oferta: { type: 'cvc_cadru', label: 'Contract Vânzare-Cumpărare cadru' },
   cvc_cadru: { type: 'pvr', label: 'Proces Verbal Predare-Primire' },
-  pvr: { type: 'ditl_inreg', label: 'Luare în Evidență DITL' },
-  ditl_inreg: { type: 'ditl_scot', label: 'Scoatere din Evidență Fiscală' },
-  test_drive: { type: 'oferta', label: 'Ofertă Auto Rulat' },
 };
 
 export interface ContractDetailsStats {

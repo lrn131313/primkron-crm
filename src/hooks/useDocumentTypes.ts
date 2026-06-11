@@ -8,7 +8,9 @@ import {
   FileSpreadsheet,
   FileText,
   FileX,
+  Landmark,
   type LucideIcon,
+  ShieldCheck,
   Tag,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -55,6 +57,9 @@ const QK_ALL = ['document-types'] as const;
 const QK_BY_DEALER = (dealershipId?: string | null) =>
   ['document-types', 'by-dealer', dealershipId ?? 'global'] as const;
 
+// Legacy icon names (Building2, FileCheck, FileX, FileQuestion) stay in
+// the map so registry rows created before the 2026-06 type reseed keep
+// rendering their stored icon instead of falling back to FileText.
 const ICON_MAP: Record<string, LucideIcon> = {
   FileText,
   Car,
@@ -65,6 +70,8 @@ const ICON_MAP: Record<string, LucideIcon> = {
   FileX,
   FileQuestion,
   FileCheck2,
+  ShieldCheck,
+  Landmark,
 };
 
 export const getDocumentTypeIcon = (iconName: string | null | undefined): LucideIcon => {

@@ -64,14 +64,15 @@ export const CONTRACT_STATUS_LABELS: Record<string, string> = {
   cancelled: 'Anulat',
 };
 
+// Short labels for the 7 registry types (search-result rows). Unknown
+// slugs (legacy rows pre-wipe, per-dealer customs) fall back to the raw
+// slug at the call site.
 export const DOCUMENT_TYPE_LABELS: Record<string, string> = {
-  cvcs: 'CVC Standard',
-  cvc_cadru: 'Contract Cadru',
-  test_drive: 'Test Drive',
   oferta: 'Ofertă',
-  pvr: 'PVR',
-  anexa_spec: 'Anexă Spec.',
-  ditl_inreg: 'DITL Înreg.',
-  ditl_scot: 'DITL Scot.',
-  atestare: 'Atestare',
+  cvc_cadru: 'Contract V-C cadru',
+  anexa_spec: 'Anexa 1 — Specificație',
+  gdpr: 'Anexa 2 — GDPR',
+  pvr: 'Anexa 3 — PV',
+  cvc_national: 'Contract Î-D național',
+  test_drive: 'Test Drive',
 };

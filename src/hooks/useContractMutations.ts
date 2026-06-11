@@ -10,7 +10,7 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
 import { logActivity } from '@/lib/activityLogger';
-import { SALES_CONTRACT_TYPES } from '@/lib/documentTypeGroups';
+import { isSalesContractType } from '@/lib/documentTypeGroups';
 import { queryKeys } from '@/lib/queryKeys';
 import { translateDbError } from '@/lib/translateDbError';
 
@@ -250,8 +250,8 @@ export const useUpdateContract = () => {
       //
       // Snapshot insert moved to AFTER the forward cascade succeeds so a
       // failed cascade can't leave behind an orphan snapshot row (D-M4).
-      const isSalesType = SALES_CONTRACT_TYPES.includes(data.document_type);
-      const wasSalesType = SALES_CONTRACT_TYPES.includes(prevContract.document_type);
+      const isSalesType = isSalesContractType(data.document_type);
+      const wasSalesType = isSalesContractType(prevContract.document_type);
 
       const prevStatus = prevContract.status;
       const newStatus = input.status;

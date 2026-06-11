@@ -16,15 +16,13 @@ export const STEPS: { value: TabValue; label: string }[] = [
 export const documentFormSchema = z
   .object({
     document_type: z.enum([
-      'cvcs',
-      'test_drive',
-      'cvc_cadru',
       'oferta',
+      'cvc_cadru',
       'anexa_spec',
-      'ditl_inreg',
-      'ditl_scot',
-      'atestare',
+      'gdpr',
       'pvr',
+      'cvc_national',
+      'test_drive',
     ] as [ContractType, ...ContractType[]]),
 
     // Părți

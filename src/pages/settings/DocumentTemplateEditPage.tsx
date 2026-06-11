@@ -432,7 +432,7 @@ function Divider() {
 const EMPTY_CONTRACT = {
   id: '',
   contract_number: '',
-  document_type: 'cvcs',
+  document_type: 'oferta',
   status: 'draft',
   customer_id: null,
   car_id: null,

@@ -43,7 +43,7 @@ import { useServerPdfGenerate } from '@/hooks/useServerPdf';
 import { useTasks } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
-import { SALES_CONTRACT_TYPES } from '@/lib/documentTypeGroups';
+import { isSalesContractType } from '@/lib/documentTypeGroups';
 import { safeFormatDate } from '@/lib/utils';
 import { useSaleDetailPageHeader } from './useSaleDetailPageHeader';
 
@@ -233,7 +233,7 @@ export default function SaleDetailPage() {
     if (!sale) return;
     void statusFlow.requestStatusChange(sale, newStatus, {
       signedContractsCount: relatedContracts.filter(
-        (c) => c.status === 'signed' && SALES_CONTRACT_TYPES.includes(c.document_type)
+        (c) => c.status === 'signed' && isSalesContractType(c.document_type)
       ).length,
       onSuccess: handleLivratFollowup,
     });
@@ -313,9 +313,10 @@ export default function SaleDetailPage() {
   const canGeneratePV = sale?.status === 'livrat' || sale?.status === 'pregatire_livrare';
   const incompleteChecklist = CHECKLIST_ITEMS.length - checkedCount;
   // FSM gate input — promotes "reverse from won-group / cancel post-contract"
-  // from agent-allowed to owner/admin-only when a CVCS/CVC-cadru is signed.
+  // from agent-allowed to owner/admin-only when a sale contract
+  // (cvc_cadru/cvc_national) is signed.
   const hasSignedContract = relatedContracts.some(
-    (c) => c.status === 'signed' && SALES_CONTRACT_TYPES.includes(c.document_type)
+    (c) => c.status === 'signed' && isSalesContractType(c.document_type)
   );
 
   const {
@@ -490,9 +491,7 @@ export default function SaleDetailPage() {
                           void statusFlow.requestStatusChange(sale, 'livrat', {
                             requireDeliveryConfirm: true,
                             signedContractsCount: relatedContracts.filter(
-                              (c) =>
-                                c.status === 'signed' &&
-                                SALES_CONTRACT_TYPES.includes(c.document_type)
+                              (c) => c.status === 'signed' && isSalesContractType(c.document_type)
                             ).length,
                             onSuccess: handleLivratFollowup,
                           });

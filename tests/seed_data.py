@@ -69,8 +69,8 @@ for td in tds:
 # === SIGNED SALES ===
 print("\n=== Creating signed contracts ===")
 sales = [
-    {"dealership_id": DID, "customer_id": C3, "car_id": CAR6, "contract_number": "CVC-001", "document_type": "cvcs", "sale_price": 27500, "status": "signed", "signed_date": "2026-03-01", "payment_method": "bank_transfer"},
-    {"dealership_id": DID, "customer_id": C1, "car_id": CAR3, "contract_number": "CVC-002", "document_type": "cvcs", "sale_price": 41000, "status": "signed", "signed_date": "2026-03-04", "payment_method": "financing"},
+    {"dealership_id": DID, "customer_id": C3, "car_id": CAR6, "contract_number": "CVC-001", "document_type": "cvc_cadru", "sale_price": 27500, "status": "signed", "signed_date": "2026-03-01", "payment_method": "bank_transfer"},
+    {"dealership_id": DID, "customer_id": C1, "car_id": CAR3, "contract_number": "CVC-002", "document_type": "cvc_cadru", "sale_price": 41000, "status": "signed", "signed_date": "2026-03-04", "payment_method": "financing"},
     {"dealership_id": DID, "customer_id": C5, "car_id": CAR7, "contract_number": "CVC-003", "document_type": "cvc_cadru", "sale_price": 21500, "status": "signed", "signed_date": "2026-03-08", "payment_method": "cash"},
 ]
 for s in sales:

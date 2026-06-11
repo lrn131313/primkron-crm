@@ -1,14 +1,12 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
-  Building2,
   Car,
-  FileCheck,
   FileCheck2,
-  FileQuestion,
   FileSpreadsheet,
   FileText,
-  FileX,
+  Landmark,
   type LucideIcon,
+  ShieldCheck,
   Tag,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
@@ -155,91 +153,80 @@ export interface ContractTypeInfo {
   requiresCustomer: boolean;
 }
 
+/**
+ * Compile-time fallback for the `document_types` registry. MUST mirror the
+ * seed in migration `20260611120100_document_module_foundations.sql`
+ * (same slugs, labels, descriptions, requires-flags, display order).
+ * Registry-driven surfaces (DocumentTypeSelector) use this only while the
+ * registry query loads.
+ */
 export const CONTRACT_TYPES: ContractTypeInfo[] = [
   {
-    value: 'cvcs',
-    label: 'Contract Vânzare-Cumpărare Standard',
-    description: 'Contract standard pentru vânzare națională PF/PJ',
-    icon: FileText,
-    requiresCar: true,
-    requiresCustomer: true,
-  },
-  {
-    value: 'test_drive',
-    label: 'Formular Test-Drive',
-    description: 'Autorizare pentru test-drive',
-    icon: Car,
-    requiresCar: true,
-    requiresCustomer: true,
-  },
-  {
-    value: 'cvc_cadru',
-    label: 'Contract Cadru (PJ)',
-    description: 'Contract cadru PJ-PF sau PJ-PJ',
-    icon: Building2,
-    requiresCar: true,
-    requiresCustomer: true,
-  },
-  {
     value: 'oferta',
-    label: 'Ofertă Auto Rulat',
-    description: 'Ofertă de preț pentru vehicul',
+    label: 'Ofertă Autorulat',
+    description: 'Ofertă de preț autoturism rulat (specificații + beneficii + preț)',
     icon: Tag,
     requiresCar: true,
     requiresCustomer: true,
   },
   {
+    value: 'cvc_cadru',
+    label: 'Contract Vânzare-Cumpărare cadru',
+    description: 'Contract V-C cadru pentru autovehicul rulat (clauze extinse)',
+    icon: FileText,
+    requiresCar: true,
+    requiresCustomer: true,
+  },
+  {
     value: 'anexa_spec',
-    label: 'ANEXA 1 - Specificație Tehnică',
-    description: 'Specificații tehnice și dotări',
+    label: 'Anexa 1 — Specificație autoturism',
+    description: 'Specificație tehnică + dotări, anexă la contractul cadru',
     icon: FileSpreadsheet,
     requiresCar: true,
     requiresCustomer: true,
   },
   {
-    value: 'ditl_inreg',
-    label: 'Luare în Evidență DITL',
-    description: 'Formular înregistrare fiscală',
-    icon: FileCheck,
-    requiresCar: true,
-    requiresCustomer: true,
-  },
-  {
-    value: 'ditl_scot',
-    label: 'Scoatere din Evidență Fiscală',
-    description: 'Formular radiere fiscală',
-    icon: FileX,
-    requiresCar: true,
-    requiresCustomer: true,
-  },
-  {
-    value: 'atestare',
-    label: 'Cerere Atestare Fiscală',
-    description: 'Cerere certificat fiscal',
-    icon: FileQuestion,
+    value: 'gdpr',
+    label: 'Anexa 2 — Acord prelucrare date (GDPR)',
+    description: 'Notă de informare + consimțământ GDPR, anexă la contractul cadru',
+    icon: ShieldCheck,
     requiresCar: false,
     requiresCustomer: true,
   },
   {
     value: 'pvr',
-    label: 'Proces Verbal Predare-Primire',
-    description: 'PVR predare-primire vehicul',
+    label: 'Anexa 3 — Proces Verbal Predare-Primire',
+    description: 'PV predare-primire autoturism (PF/PJ), anexă la contractul cadru',
     icon: FileCheck2,
+    requiresCar: true,
+    requiresCustomer: true,
+  },
+  {
+    value: 'cvc_national',
+    label: 'Contract Înstrăinare-Dobândire (național)',
+    description: 'Formular oficial de înstrăinare-dobândire mijloc de transport',
+    icon: Landmark,
+    requiresCar: true,
+    requiresCustomer: true,
+  },
+  {
+    value: 'test_drive',
+    label: 'Formular Test Drive',
+    description: 'Acord și declarație pentru test drive',
+    icon: Car,
     requiresCar: true,
     requiresCustomer: true,
   },
 ] as const;
 
 export type ContractType =
-  | 'cvcs'
-  | 'test_drive'
-  | 'cvc_cadru'
   | 'oferta'
+  | 'cvc_cadru'
   | 'anexa_spec'
-  | 'ditl_inreg'
-  | 'ditl_scot'
-  | 'atestare'
-  | 'pvr';
+  | 'gdpr'
+  | 'pvr'
+  | 'cvc_national'
+  | 'test_drive';
 
 export const CONTRACT_STATUSES = [
   { value: 'draft', label: 'Ciornă', color: 'gray' },

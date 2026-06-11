@@ -3,7 +3,10 @@ import { z } from 'zod';
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const ENTITY_DOCUMENT_MAP: Record<string, string[]> = {
-  contract: ['cvcs', 'cvc_cadru', 'oferta', 'pvr'],
+  // The 7 registry default types (migration 20260611120100). Contracts
+  // render from `body_html` (Tiptap) when present; remaining Handlebars
+  // fallbacks are removed in the follow-up e-sign/PDF cleanup task.
+  contract: ['oferta', 'cvc_cadru', 'anexa_spec', 'gdpr', 'pvr', 'cvc_national', 'test_drive'],
   sale: ['proces_verbal'],
   car_share: ['car_share'],
 };

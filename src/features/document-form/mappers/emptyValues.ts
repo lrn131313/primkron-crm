@@ -8,7 +8,7 @@ export function emptyValues(defaults?: {
   sale_price?: number;
 }): DocumentFormData {
   return {
-    document_type: defaults?.document_type ?? 'cvcs',
+    document_type: defaults?.document_type ?? 'oferta',
     customer_id: defaults?.customer_id ?? '',
     car_id: defaults?.car_id ?? '',
     assigned_agent_id: '',

@@ -59,14 +59,21 @@ const inputSchema = z.object({
 });
 
 /**
- * Document types that ship with a Handlebars template under
- * `api/_pdf/templates/contract/`. Submitting a contract whose
- * `document_type` is not in this set fails fast with a clear error
- * before any Documenso side-effects fire.
- *
- * Extend when a new template is added (`<type>.html`).
+ * Document types eligible for e-signature — the 7 registry default types
+ * (migration 20260611120100). All of them render via `body_html` (Tiptap
+ * global/dealer templates). Submitting a contract whose `document_type`
+ * is not in this set fails fast with a clear error before any Documenso
+ * side-effects fire.
  */
-const E_SIG_SUPPORTED_DOCUMENT_TYPES = new Set(['cvcs', 'oferta', 'pvr']);
+const E_SIG_SUPPORTED_DOCUMENT_TYPES = new Set([
+  'oferta',
+  'cvc_cadru',
+  'anexa_spec',
+  'gdpr',
+  'pvr',
+  'cvc_national',
+  'test_drive',
+]);
 
 const DOCUMENSO_BASE_URL = process.env.DOCUMENSO_BASE_URL || 'https://semneaza.primkron.ro';
 const DOCUMENSO_API_KEY = process.env.DOCUMENSO_API_KEY || '';
