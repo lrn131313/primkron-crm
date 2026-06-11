@@ -4,12 +4,14 @@ import { AlertTriangle, CheckCircle2, ExternalLink, RefreshCw, XCircle } from 'l
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { AdminStateBlock } from '@/components/admin/AdminStateBlock';
 import { AdminSystemStatus } from '@/components/admin/AdminSystemStatus';
+import { MonitorWidgets } from '@/components/admin/MonitorWidgets';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/hooks/useAuth';
 import { useMonitorStatus } from '@/hooks/useMonitorStatus';
-import { DEEP_LINKS, type MonitorGroup } from '@/lib/monitorLinks';
+import { useMonitorWidgets } from '@/hooks/useMonitorWidgets';
 import type { ServiceHealth } from '@/lib/monitorStatus';
+import { bindUptime, EMPTY_WIDGETS } from '@/lib/monitorWidgets';
 import { isPlatformOwner } from '@/lib/platformOwner';
 import { cn } from '@/lib/utils';
 
@@ -52,31 +54,14 @@ function KpiCard({ label, value, tone }: { label: string; value: string | number
   );
 }
 
-function GroupLinks({ group, title }: { group: MonitorGroup; title: string }) {
-  return (
-    <div>
-      <p className="text-xs font-medium text-muted-foreground mb-2">{title}</p>
-      <div className="flex flex-wrap gap-2">
-        {DEEP_LINKS.filter((l) => l.group === group).map((l) => (
-          <Button key={l.key} variant="outline" size="sm" className="h-8" asChild>
-            <a href={l.url} target="_blank" rel="noopener noreferrer">
-              <l.icon className="h-4 w-4 mr-2" />
-              {l.label}
-              <ExternalLink className="h-3 w-3 ml-1.5 opacity-50" />
-            </a>
-          </Button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 export default function AdminMonitorizare() {
   const { data, isLoading, isError, isFetching, refetch } = useMonitorStatus();
   const { user } = useAuth();
   // Only the platform owner sees links into PrimKron's own infra consoles —
   // other saas_admins get the live status board, not the console deep-links.
   const isOwner = isPlatformOwner(user?.email);
+  const widgetsQuery = useMonitorWidgets(isOwner);
+  const uptimeByKey = bindUptime(widgetsQuery.data?.uptime ?? []);
   const online = data?.online ?? { up: 0, total: 0 };
   const incidents = data?.incidents ?? [];
 
@@ -145,6 +130,10 @@ export default function AdminMonitorizare() {
                         {s.lastCheckedAt
                           ? `Verificat ${formatDistanceToNow(new Date(s.lastCheckedAt), { locale: ro, addSuffix: true })}`
                           : 'Fără date de verificare'}
+                        {uptimeByKey[s.key]?.availability != null &&
+                          ` · Uptime 30z: ${uptimeByKey[s.key].availability?.toFixed(2)}%`}
+                        {uptimeByKey[s.key]?.lastResponseMs != null &&
+                          ` · ~${uptimeByKey[s.key].lastResponseMs}ms`}
                       </p>
                     </div>
                   </div>
@@ -198,17 +187,7 @@ export default function AdminMonitorizare() {
         </Card>
       )}
 
-      {isOwner && (
-        <Card className="shadow-sm">
-          <CardHeader>
-            <CardTitle className="text-base">Dashboard-uri externe</CardTitle>
-          </CardHeader>
-          <CardContent className="pt-0 space-y-4">
-            <GroupLinks group="operational" title="Operațional" />
-            <GroupLinks group="servicii" title="Servicii" />
-          </CardContent>
-        </Card>
-      )}
+      {isOwner && <MonitorWidgets data={widgetsQuery.data ?? EMPTY_WIDGETS} />}
 
       <AdminSystemStatus />
     </div>
