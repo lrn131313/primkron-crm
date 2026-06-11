@@ -1,4 +1,5 @@
 import {
+  Activity,
   Cloud,
   CreditCard,
   Database,
@@ -85,6 +86,13 @@ export const DEEP_LINKS: DeepLink[] = [
     label: 'Vercel',
     url: 'https://vercel.com/primkrons-projects/primkron-crm',
     icon: Triangle,
+    group: 'operational',
+  },
+  {
+    key: 'grafana',
+    label: 'Grafana',
+    url: 'https://primkron.grafana.net',
+    icon: Activity,
     group: 'operational',
   },
   {

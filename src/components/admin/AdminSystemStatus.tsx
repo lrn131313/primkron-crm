@@ -166,8 +166,8 @@ export function AdminSystemStatus() {
             <ExternalRow
               icon={Activity}
               title="Grafana — metrici detaliate"
-              note="Opțional — Grafana Cloud pentru metrici DB (CPU, conexiuni, IO, WAL). Neconfigurat încă."
-              health="degraded"
+              note="Activ — Grafana Cloud (integrarea Supabase) scrapează Metrics API la 1 min: CPU, conexiuni, IO, WAL."
+              health="ok"
             />
           </CardContent>
         </Card>

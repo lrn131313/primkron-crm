@@ -102,20 +102,28 @@ curl -s -X POST https://uptime.betterstack.com/api/v2/monitors \
 
 ---
 
-## Deferred — Grafana Cloud + Supabase Metrics API (DB/infra forensics)
+## Grafana Cloud + Supabase Metrics API (DB/infra forensics) — LIVE (2026-06-11)
 
-**Not stood up.** This is the "metrici detaliate" surface — *why/when* the DB is about to break
-(CPU, IO, WAL, connections), **not** uptime (Better Stack covers that). Deliberately deferred:
-for a solo founder it's a forensics tool you visit when something's already wrong, and it carries
-the most ops weight (an RLS-bypassing metrics key to store + rotate, a scrape connection, dashboards
-to curate, and — 2026 — its OnCall/IRM alerting moved to paid Grafana Cloud).
+This is the "metrici detaliate" surface — *why/when* the DB is about to break (CPU, IO, WAL,
+connections), **not** uptime (Better Stack covers that). Stood up 2026-06-11.
 
-If/when DB-capacity questions actually arise: every Supabase project exposes a Prometheus-compatible
-Metrics API (`https://rlimecnytanppzmgbtlp.supabase.co/customer/v1/privileged/metrics`, ~200 series).
-Grafana Cloud free (10k series, 50GB logs/traces, 14-day retention) scrapes it via agentless/Alloy
-with HTTP Basic (`service_role` / a dedicated `sb_secret_…` key, kept only in Grafana's credential
-store) at a 60s interval, and renders the official `supabase/supabase-grafana` dashboard. The admin
-Monitorizare page already deep-links to Grafana for when that day comes.
+- **Stack:** `https://primkron.grafana.net` (Grafana Cloud free, **EU Germany** / prod-eu-west,
+  instance ID 1675402). Free-tier budget: ~2.4k of 10k active series, 14-day retention.
+- **Ingest:** the official **Supabase integration** (by Grafana Labs) runs an agentless scrape job
+  `primkron-supabase` every **1 min** against the Metrics API
+  (`https://rlimecnytanppzmgbtlp.supabase.co/customer/v1/privileged/metrics`, ~2.4k series —
+  Postgres, pgbouncer, host CPU/mem/disk). No agents on any droplet.
+- **Credential:** HTTP Basic `service_role` / **dedicated secret key** `grafana_metrics`
+  (`sb_secret_…`, api-key id `c57010a0-…`, created via Management API
+  `POST /v1/projects/{ref}/api-keys`). Stored in `.env.local` as `SUPABASE_GRAFANA_METRICS_KEY`
+  + Grafana's credential store only. Rotatable/revocable independently of the master service_role
+  key (Supabase Dashboard → API keys, or the Management API).
+- **Dashboards:** bundled with the integration (CPU/mem/disk gauges, Postgres connections, query
+  stats, pgbouncer). Reading note: the red "RAM + Cache" gauge is NORMAL (Linux page cache);
+  watch "RAM Used" and **Root FS Used** instead.
+- **Alerting: deliberately NOT in Grafana.** Better Stack remains the only alarm (avoids the
+  paid Grafana IRM dependency). Grafana is the forensics tool you open on demand — linked
+  owner-only from the admin Monitorizare page ("Alte console" → Grafana).
 
 ---
 
@@ -123,7 +131,6 @@ Monitorizare page already deep-links to Grafana for when that day comes.
 
 - **Better Stack** — "is it reachable → email me" (uptime/down alerts). **Live.**
 - **Sentry** — errors/exceptions. **Live.**
-- **Grafana Cloud** — DB/infra trend forensics. **Deferred** until a real capacity question shows up.
+- **Grafana Cloud** — DB/infra trend forensics. **Live** (dashboards only, no alerting).
 
-Better Stack + Sentry tell you *something broke*; Grafana would tell you *why / when it's about to* —
-which is why it's optional, not the daily glance.
+Better Stack + Sentry tell you *something broke*; Grafana tells you *why / when it's about to*.

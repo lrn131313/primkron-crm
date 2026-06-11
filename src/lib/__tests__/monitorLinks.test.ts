@@ -11,9 +11,15 @@ describe('monitorLinks registry', () => {
     }
   });
 
-  it('has the 4 operational + 5 servicii deep-links', () => {
-    expect(DEEP_LINKS.filter((l) => l.group === 'operational')).toHaveLength(4);
+  it('has the 5 operational + 5 servicii deep-links', () => {
+    expect(DEEP_LINKS.filter((l) => l.group === 'operational')).toHaveLength(5);
     expect(DEEP_LINKS.filter((l) => l.group === 'servicii')).toHaveLength(5);
+  });
+
+  it('includes the live Grafana stack link', () => {
+    const grafana = DEEP_LINKS.find((l) => l.key === 'grafana');
+    expect(grafana?.url).toBe('https://primkron.grafana.net');
+    expect(grafana?.group).toBe('operational');
   });
 
   it('every monitored service has a matchUrl and a dashboard URL', () => {
