@@ -47,3 +47,8 @@ verify_jwt = false
 # it; the payload is aggregate infra status (non-sensitive), page is saas_admin-gated.
 [functions.monitor-status]
 verify_jwt = true
+
+# Owner widgets aggregator (Vercel deploy, Sentry errors, Resend, Better Stack SLA).
+# verify_jwt = true; the SPA section is owner-gated; per-provider fail-soft.
+[functions.monitor-widgets]
+verify_jwt = true
