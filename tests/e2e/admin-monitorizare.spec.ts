@@ -31,9 +31,11 @@ test.describe('Admin Monitorizare', () => {
 
     await expect(page.getByRole('heading', { name: 'Monitorizare' })).toBeVisible();
     await expect(page.getByText('Servicii monitorizate')).toBeVisible();
-    await expect(page.getByText('Dashboard-uri externe')).toBeVisible();
-    await expect(page.getByRole('link', { name: /Sentry/ })).toBeVisible();
-    await expect(page.getByRole('link', { name: /Better Stack/ })).toBeVisible();
+    // Non-owner saas_admin: external consoles + widgets are owner-only and must NOT render.
+    await expect(page.getByText('Alte console')).not.toBeVisible();
+    await expect(page.getByText('Vercel — ultimul deploy')).not.toBeVisible();
+    await expect(page.getByRole('link', { name: /Sentry/ })).not.toBeVisible();
+    await expect(page.getByRole('link', { name: /Deschide/ })).not.toBeVisible();
 
     assertNoFatalErrors(errors);
   });
