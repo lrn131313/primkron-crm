@@ -29,18 +29,14 @@ export default function DocumentFormPage() {
     async (data) => {
       try {
         const created = await createContract.mutateAsync(data);
-        // Trigger server-side PDF generation in background
-        const canGeneratePdf = ['cvcs', 'cvc_cadru', 'oferta', 'pvr'].includes(
-          created.document_type
-        );
-        if (canGeneratePdf) {
-          pdfGenerator.mutate({
-            entityType: 'contract',
-            entityId: created.id,
-            documentType: created.document_type,
-            silent: true,
-          });
-        }
+        // Trigger server-side PDF generation in background — all active types
+        // support PDF in the new world (no allowlist gating).
+        pdfGenerator.mutate({
+          entityType: 'contract',
+          entityId: created.id,
+          documentType: created.document_type,
+          silent: true,
+        });
         navigate(`/documente/${created.id}`);
       } catch (error) {
         toast.error(error instanceof Error ? error.message : 'Eroare la salvare');

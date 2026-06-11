@@ -6,8 +6,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { type Contract, useContracts } from '@/hooks/useContracts';
 import { useServerPdfGenerate, useServerPdfPreview } from '@/hooks/useServerPdf';
 
-const PDF_SUPPORTED_TYPES = ['cvcs', 'cvc_cadru', 'oferta', 'pvr'];
-
 interface CustomerContractsSectionProps {
   customerId: string;
   onViewContract?: (contract: Contract) => void;
@@ -43,7 +41,6 @@ export const CustomerContractsSection = ({
   return (
     <div className="space-y-1.5">
       {contracts.map((contract) => {
-        const canPdf = PDF_SUPPORTED_TYPES.includes(contract.document_type);
         const hasPdf = !!contract.pdf_url;
 
         return (
@@ -107,7 +104,7 @@ export const CustomerContractsSection = ({
                     <FileOutput className="h-4 w-4" />
                   </a>
                 </Button>
-              ) : canPdf ? (
+              ) : (
                 <Button
                   variant="ghost"
                   size="icon"
@@ -129,7 +126,7 @@ export const CustomerContractsSection = ({
                     <FileOutput className="h-4 w-4" />
                   )}
                 </Button>
-              ) : null}
+              )}
             </div>
           </div>
         );

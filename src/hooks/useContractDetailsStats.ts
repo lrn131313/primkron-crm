@@ -1,11 +1,9 @@
 import { useMemo } from 'react';
 import { type Contract, type ContractType, getContractTypeInfo } from '@/hooks/useContracts';
-
-const SALES_DOC_TYPES: ContractType[] = ['cvcs', 'cvc_cadru', 'oferta'];
-const PDF_DOC_TYPES: ContractType[] = ['cvcs', 'cvc_cadru', 'oferta', 'pvr'];
+import { SALES_CONTRACT_TYPES } from '@/lib/documentTypeGroups';
 
 const NEXT_DOCUMENT_MAP: Partial<Record<ContractType, { type: ContractType; label: string }>> = {
-  oferta: { type: 'cvcs', label: 'Contract Vânzare-Cumpărare' },
+  oferta: { type: 'cvc_cadru', label: 'Contract Vânzare-Cumpărare' },
   cvcs: { type: 'pvr', label: 'Proces Verbal Predare-Primire' },
   cvc_cadru: { type: 'pvr', label: 'Proces Verbal Predare-Primire' },
   pvr: { type: 'ditl_inreg', label: 'Luare în Evidență DITL' },
@@ -42,8 +40,8 @@ export function useContractDetailsStats(
     }
 
     const typeInfo = getContractTypeInfo(contract.document_type);
-    const showFinancial = SALES_DOC_TYPES.includes(contract.document_type);
-    const canGeneratePdf = PDF_DOC_TYPES.includes(contract.document_type);
+    const showFinancial = SALES_CONTRACT_TYPES.includes(contract.document_type);
+    const canGeneratePdf = true;
     const hasPdf = !!contract.pdf_url;
     const nextDoc = NEXT_DOCUMENT_MAP[contract.document_type];
     const daysSinceCreation = contract.created_at

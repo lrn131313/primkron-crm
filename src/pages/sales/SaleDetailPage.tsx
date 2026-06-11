@@ -43,6 +43,7 @@ import { useServerPdfGenerate } from '@/hooks/useServerPdf';
 import { useTasks } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
+import { SALES_CONTRACT_TYPES } from '@/lib/documentTypeGroups';
 import { safeFormatDate } from '@/lib/utils';
 import { useSaleDetailPageHeader } from './useSaleDetailPageHeader';
 
@@ -232,8 +233,7 @@ export default function SaleDetailPage() {
     if (!sale) return;
     void statusFlow.requestStatusChange(sale, newStatus, {
       signedContractsCount: relatedContracts.filter(
-        (c) =>
-          c.status === 'signed' && (c.document_type === 'cvcs' || c.document_type === 'cvc_cadru')
+        (c) => c.status === 'signed' && SALES_CONTRACT_TYPES.includes(c.document_type)
       ).length,
       onSuccess: handleLivratFollowup,
     });
@@ -315,7 +315,7 @@ export default function SaleDetailPage() {
   // FSM gate input — promotes "reverse from won-group / cancel post-contract"
   // from agent-allowed to owner/admin-only when a CVCS/CVC-cadru is signed.
   const hasSignedContract = relatedContracts.some(
-    (c) => c.status === 'signed' && (c.document_type === 'cvcs' || c.document_type === 'cvc_cadru')
+    (c) => c.status === 'signed' && SALES_CONTRACT_TYPES.includes(c.document_type)
   );
 
   const {
@@ -492,7 +492,7 @@ export default function SaleDetailPage() {
                             signedContractsCount: relatedContracts.filter(
                               (c) =>
                                 c.status === 'signed' &&
-                                (c.document_type === 'cvcs' || c.document_type === 'cvc_cadru')
+                                SALES_CONTRACT_TYPES.includes(c.document_type)
                             ).length,
                             onSuccess: handleLivratFollowup,
                           });

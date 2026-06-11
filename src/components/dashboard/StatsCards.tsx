@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import { SALES_CONTRACT_TYPES } from '@/lib/documentTypeGroups';
 
 const ACTIVE_LEAD_STATUSES = ['nou', 'activ', 'de_recontactat'];
 const CLOSED_TASK_STATUSES = ['completed', 'cancelled'] as const;
@@ -110,7 +111,7 @@ export const StatsCards = () => {
           .select('sale_price')
           .eq('dealership_id', dealershipId)
           .eq('status', 'signed')
-          .in('document_type', ['cvcs', 'cvc_cadru'])
+          .in('document_type', SALES_CONTRACT_TYPES)
           .gte('signed_date', monthStartDate)
           .lte('signed_date', monthEndDate),
         supabase

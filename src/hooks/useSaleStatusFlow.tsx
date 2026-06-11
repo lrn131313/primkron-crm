@@ -59,6 +59,7 @@ import {
   UNDO_DELIVERY_REASONS,
 } from '@/hooks/useSales';
 import { supabase } from '@/integrations/supabase/client';
+import { SALES_CONTRACT_TYPES } from '@/lib/documentTypeGroups';
 
 // ────────────────────────────────────────────────────────────────────
 // Translation helpers — raw DB tokens → user-facing Romanian
@@ -364,7 +365,7 @@ export function useSaleStatusFlow() {
       .eq('customer_id', sale.customer.id)
       .eq('car_id', sale.car.id)
       .eq('status', 'signed')
-      .in('document_type', ['cvcs', 'cvc_cadru']);
+      .in('document_type', SALES_CONTRACT_TYPES);
     if (error) {
       // Don't block the dialog on a count error; default to 0 and let the
       // server's matrix gate the actual mutation.

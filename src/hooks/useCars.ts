@@ -10,6 +10,7 @@ import {
 } from '@/hooks/useServerPaginatedQuery';
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
+import { SALES_CONTRACT_TYPES } from '@/lib/documentTypeGroups';
 import { queryKeys } from '@/lib/queryKeys';
 import { normalize } from '@/lib/utils';
 
@@ -40,7 +41,7 @@ export async function checkSoldContracts(carId: string, dealershipId: string): P
     .eq('car_id', carId)
     .eq('dealership_id', dealershipId)
     .eq('status', 'signed')
-    .in('document_type', ['cvcs', 'cvc_cadru']);
+    .in('document_type', SALES_CONTRACT_TYPES);
   return count ?? 0;
 }
 

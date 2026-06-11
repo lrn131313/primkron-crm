@@ -56,8 +56,6 @@ import { cn, safeFormatDate } from '@/lib/utils';
 import { ContractStatusBadge } from './ContractStatusBadge';
 import { ContractTypeBadge } from './ContractTypeBadge';
 
-const PDF_SUPPORTED_TYPES = ['cvcs', 'cvc_cadru', 'oferta', 'pvr'];
-
 const isSafeUrl = (url: string): boolean => {
   try {
     const parsed = new URL(url);
@@ -330,19 +328,17 @@ export const ContractsList = ({
                       </a>
                     </DropdownMenuItem>
                   )}
-                  {PDF_SUPPORTED_TYPES.includes(contract.document_type) && (
-                    <DropdownMenuItem
-                      disabled={isGenerating(contract.id)}
-                      onClick={(e) => handleGeneratePdf(e, contract)}
-                    >
-                      {isGenerating(contract.id) ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      ) : (
-                        <FileOutput className="mr-2 h-4 w-4" />
-                      )}
-                      {contract.pdf_url ? 'Regenerează PDF' : 'Generează PDF'}
-                    </DropdownMenuItem>
-                  )}
+                  <DropdownMenuItem
+                    disabled={isGenerating(contract.id)}
+                    onClick={(e) => handleGeneratePdf(e, contract)}
+                  >
+                    {isGenerating(contract.id) ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <FileOutput className="mr-2 h-4 w-4" />
+                    )}
+                    {contract.pdf_url ? 'Regenerează PDF' : 'Generează PDF'}
+                  </DropdownMenuItem>
                   {contract.pdf_url && isSafeUrl(contract.pdf_url) && (
                     <DropdownMenuItem asChild>
                       <a
@@ -645,19 +641,17 @@ export const ContractsList = ({
                             </a>
                           </DropdownMenuItem>
                         )}
-                        {PDF_SUPPORTED_TYPES.includes(contract.document_type) && (
-                          <DropdownMenuItem
-                            disabled={isGenerating(contract.id)}
-                            onClick={(e) => handleGeneratePdf(e, contract)}
-                          >
-                            {isGenerating(contract.id) ? (
-                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            ) : (
-                              <FileOutput className="mr-2 h-4 w-4" />
-                            )}
-                            {contract.pdf_url ? 'Regenerează PDF' : 'Generează PDF'}
-                          </DropdownMenuItem>
-                        )}
+                        <DropdownMenuItem
+                          disabled={isGenerating(contract.id)}
+                          onClick={(e) => handleGeneratePdf(e, contract)}
+                        >
+                          {isGenerating(contract.id) ? (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          ) : (
+                            <FileOutput className="mr-2 h-4 w-4" />
+                          )}
+                          {contract.pdf_url ? 'Regenerează PDF' : 'Generează PDF'}
+                        </DropdownMenuItem>
                         {contract.pdf_url && isSafeUrl(contract.pdf_url) && (
                           <DropdownMenuItem asChild>
                             <a
