@@ -28,6 +28,8 @@ export interface Contract {
   dealership_id: string;
   customer_id: string;
   car_id: string | null;
+  /** Annex → parent contract link (cvc_cadru parent); NULL for standalone docs. */
+  parent_contract_id: string | null;
   contract_number: string;
   document_type: ContractType;
   document_number: string | null;
@@ -76,6 +78,37 @@ export interface Contract {
     customer_type: string;
     email: string;
     phone: string;
+    // Extended identity fields — selected ONLY by the single-contract
+    // query (`useContract`); the LIST query stays slim, hence `?:`.
+    // Both queries cast into this one type honestly: list rows simply
+    // don't carry the optional keys.
+    cnp?: string | null;
+    cui?: string | null;
+    reg_commerce?: string | null;
+    legal_form?: string | null;
+    id_series?: string | null;
+    id_number?: string | null;
+    id_issued_by?: string | null;
+    street?: string | null;
+    street_number?: string | null;
+    building?: string | null;
+    staircase?: string | null;
+    floor?: string | null;
+    apartment?: string | null;
+    city?: string;
+    county?: string | null;
+    postal_code?: string | null;
+    country?: string | null;
+    iban?: string | null;
+    bank?: string | null;
+    driving_license_number?: string | null;
+    birth_date?: string | null;
+    representative_first_name?: string | null;
+    representative_last_name?: string | null;
+    representative_position?: string | null;
+    representative_cnp?: string | null;
+    representative_id_series?: string | null;
+    representative_id_number?: string | null;
   };
   car?: {
     id: string;
@@ -84,6 +117,27 @@ export interface Contract {
     year: number;
     vin: string;
     stock_number: string;
+    // Extended spec fields — single-contract query only (optional, see
+    // the customer note above).
+    fabrication_date?: string | null;
+    first_registration_date?: string | null;
+    color_exterior?: string | null;
+    engine?: string | null;
+    engine_serial?: string | null;
+    mileage?: number | null;
+    engine_capacity_cc?: number | null;
+    fuel_type?: string | null;
+    horsepower?: number | null;
+    transmission?: string | null;
+    body_type?: string | null;
+    drivetrain?: string | null;
+    co2_emissions?: number | null;
+    emission_standard?: string | null;
+    itp_expiry_date?: string | null;
+    civ_series?: string | null;
+    registration_number?: string | null;
+    features?: string[] | null;
+    list_price?: number | null;
   };
   creator?: {
     full_name: string;
@@ -362,15 +416,16 @@ export const useContract = (id: string) => {
           customer:customers!contracts_customer_id_fkey(
             id, first_name, last_name, company_name, customer_type, email, phone,
             city, county, street, street_number, building, staircase, floor, apartment,
-            postal_code, cnp, cui, representative_cnp, representative_id_series, representative_id_number, id_series, id_number, reg_commerce, representative_first_name, representative_last_name,
-            iban, bank
+            postal_code, country, cnp, cui, representative_cnp, representative_id_series, representative_id_number, id_series, id_number, id_issued_by, reg_commerce, legal_form, representative_first_name, representative_last_name, representative_position,
+            iban, bank, driving_license_number, birth_date
           ),
           car:cars!contracts_car_id_fkey(
             id, make, model, year, vin, stock_number, color_exterior, color_type, engine,
             transmission, mileage, list_price, horsepower, drivetrain, fuel_type, body_type,
             engine_serial, engine_capacity_cc, emission_standard, co2_emissions,
             civ_series, features, num_keys, trim, doors, generation,
-            fabrication_date, vat_deductible, registered_in_romania,
+            fabrication_date, first_registration_date, itp_expiry_date, registration_number,
+            vat_deductible, registered_in_romania,
             certificat_autenticitate_seria, certificat_autenticitate_numar
           )
         `)

@@ -34,6 +34,9 @@ export interface DealershipChipData {
   bank_name: string | null;
   bank_branch: string | null;
   vat_payer: boolean | null;
+  representative_name: string | null;
+  representative_title: string | null;
+  website: string | null;
   logo_url: string | null;
   signature_url: string | null;
 }
@@ -44,26 +47,35 @@ export interface AgentChipData {
   phone: string | null;
 }
 
+/** Parent (cvc_cadru) contract referenced by annex documents. */
+export interface ParentContractChipData {
+  contract_number: string;
+  created_at: string | null;
+  signed_date: string | null;
+}
+
 export interface DocumentVariablesSideData {
   dealership: DealershipChipData | null;
   agent: AgentChipData | null;
+  parentContract: ParentContractChipData | null;
 }
 
 export const useDocumentVariablesData = (contract: Contract | null | undefined) => {
   const dealershipId = contract?.dealership_id ?? null;
   const agentId = contract?.assigned_agent_id ?? null;
+  const parentContractId = contract?.parent_contract_id ?? null;
   return useQuery({
-    queryKey: ['document-variables-data', dealershipId, agentId],
+    queryKey: ['document-variables-data', dealershipId, agentId, parentContractId],
     enabled: !!dealershipId,
     staleTime: 5 * 60 * 1000,
     queryFn: async (): Promise<DocumentVariablesSideData> => {
-      if (!dealershipId) return { dealership: null, agent: null };
+      if (!dealershipId) return { dealership: null, agent: null, parentContract: null };
 
-      const [dealershipQ, settingsQ, agentQ] = await Promise.all([
+      const [dealershipQ, settingsQ, agentQ, parentQ] = await Promise.all([
         supabase
           .from('dealerships')
           .select(
-            'company_name, cui, reg_commerce, address, city, county, postal_code, country, phone, email, iban, bank_name, bank_branch, vat_payer'
+            'company_name, cui, reg_commerce, address, city, county, postal_code, country, phone, email, iban, bank_name, bank_branch, vat_payer, representative_name, representative_title, website'
           )
           .eq('id', dealershipId)
           .maybeSingle(),
@@ -79,13 +91,21 @@ export const useDocumentVariablesData = (contract: Contract | null | undefined) 
               .eq('id', agentId)
               .maybeSingle()
           : Promise.resolve({ data: null, error: null } as const),
+        parentContractId
+          ? supabase
+              .from('contracts')
+              .select('contract_number, created_at, signed_date')
+              .eq('id', parentContractId)
+              .maybeSingle()
+          : Promise.resolve({ data: null, error: null } as const),
       ]);
 
       if (dealershipQ.error) throw dealershipQ.error;
-      // settings + agent are optional — log but don't fail if missing
+      // settings + agent + parent are optional — don't fail if missing
       const dealershipRow = dealershipQ.data;
       const settingsRow = settingsQ.data ?? null;
       const agentRow = agentQ.data ?? null;
+      const parentRow = parentQ.data ?? null;
 
       const dealership: DealershipChipData | null = dealershipRow
         ? {
@@ -103,6 +123,9 @@ export const useDocumentVariablesData = (contract: Contract | null | undefined) 
             bank_name: dealershipRow.bank_name,
             bank_branch: dealershipRow.bank_branch,
             vat_payer: dealershipRow.vat_payer,
+            representative_name: dealershipRow.representative_name,
+            representative_title: dealershipRow.representative_title,
+            website: dealershipRow.website,
             logo_url: settingsRow?.logo_url ?? null,
             signature_url: settingsRow?.signature_url ?? null,
           }
@@ -116,7 +139,15 @@ export const useDocumentVariablesData = (contract: Contract | null | undefined) 
           }
         : null;
 
-      return { dealership, agent };
+      const parentContract: ParentContractChipData | null = parentRow
+        ? {
+            contract_number: parentRow.contract_number,
+            created_at: parentRow.created_at,
+            signed_date: parentRow.signed_date,
+          }
+        : null;
+
+      return { dealership, agent, parentContract };
     },
   });
 };
