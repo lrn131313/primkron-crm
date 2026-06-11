@@ -25,6 +25,7 @@ import type { DefaultTemplate } from './types';
  *     DATELOR) and the footer „HARDTECH MOTORS SRL" block →
  *     `dealership.company_name`
  *   - footer „Data: ___ / ___ / ______" blanks → `contract.today`
+ *     chip and „Nume și Prenume: _______" blank → `customer.full_name`
  *     chip (plan 14d); the two „Semnătură: ____" lines and
  *     „Reprezentant autorizat: ____" stay literal underscores (filled
  *     by hand / e-sign anchors below)
@@ -59,7 +60,7 @@ export const gdprTemplate: DefaultTemplate = {
         text(', având CUI '),
         chip('dealership', 'cui', 'CUI'),
         text(
-          ', denumită în continuare „Operatorul", prelucrează datele cu caracter personal în conformitate cu prevederile Regulamentului (UE) 2016/679 („GDPR"), ale Legii nr. 190/2018 și ale legislației aplicabile.'
+          ', denumită în continuare „Operatorul”, prelucrează datele cu caracter personal în conformitate cu prevederile Regulamentului (UE) 2016/679 („GDPR”), ale Legii nr. 190/2018 și ale legislației aplicabile.'
         )
       ),
       p(text('Date de contact:')),

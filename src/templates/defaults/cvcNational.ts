@@ -26,8 +26,8 @@ import type { DefaultTemplate } from './types';
  *     → „pe numele său"; „incheierii" → „încheierii"; footnote
  *     diacritics restored)
  *   - typo/artifact fixes: „asoci...........at" → „asociat" (dots
- *     interleaved inside the word are an extraction artifact, both
- *     sections); „vehuculelor" → „vehiculelor" and
+ *     interleaved inside the word are an extraction artifact, section
+ *     (1) only); „vehuculelor" → „vehiculelor" and
  *     „transmiteriidreptului" → „transmiterii dreptului" (footnote);
  *     stray «,»«.» artifact after „seria șasiu" collapsed to „, ";
  *     double spaces normalized; the stray „- " line before the

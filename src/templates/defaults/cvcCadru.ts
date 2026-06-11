@@ -79,14 +79,14 @@ export const cvcCadruTemplate: DefaultTemplate = {
         chip('dealership', 'representative_name', 'Reprezentant legal'),
         text(' în calitate de '),
         chip('dealership', 'representative_title', 'Funcție reprezentant'),
-        text(', numită în cele ce urmează „Vânzătorul", pe de o parte')
+        text(', numită în cele ce urmează „Vânzătorul”, pe de o parte')
       ),
       p(text('și', bold)),
       p(chip('customer', 'party_identity', 'Identificare parte (PF/PJ)')),
       p(text('Cont IBAN: '), chip('customer', 'iban', 'IBAN client')),
       p(
         text(
-          'În ziua, luna și anul menționate în prezentul înscris, părțile au încheiat următorul Contract de Vânzare-Cumpărare (numit în cele ce urmează „Contractul"), ce conține clauze suplimentare, față de Contractul Standard Obligatoriu de Vânzare-Cumpărare cerut de Poliția Română pentru înregistrarea transferului de proprietate a unui autovehicul în evidențele sale, precum și la autoritățile fiscale (numit în cele ce urmează „Contractul Standard"):'
+          'În ziua, luna și anul menționate în prezentul înscris, părțile au încheiat următorul Contract de Vânzare-Cumpărare (numit în cele ce urmează „Contractul”), ce conține clauze suplimentare, față de Contractul Standard Obligatoriu de Vânzare-Cumpărare cerut de Poliția Română pentru înregistrarea transferului de proprietate a unui autovehicul în evidențele sale, precum și la autoritățile fiscale (numit în cele ce urmează „Contractul Standard”):'
         )
       ),
       h(2, text('Cap. I.')),
@@ -115,7 +115,7 @@ export const cvcCadruTemplate: DefaultTemplate = {
       p(text('e) Număr motor: '), chip('car', 'engine_serial', 'Serie motor')),
       p(text('f) Serie Șasiu: '), chip('car', 'vin', 'VIN')),
       p(text('g) Kilometraj Certificat: '), chip('car', 'mileage', 'Rulaj')),
-      p(text('(numit în cele ce urmează „Vehiculul").')),
+      p(text('(numit în cele ce urmează „Vehiculul”).')),
       h(2, text('Cap. II.')),
       p(text('Obiectul Contractului:', bold)),
       p(
