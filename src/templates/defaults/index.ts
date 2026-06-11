@@ -4,6 +4,7 @@ import { cvcNationalTemplate } from './cvcNational';
 import { gdprTemplate } from './gdpr';
 import { ofertaTemplate } from './oferta';
 import { pvrTemplate } from './pvr';
+import { testDriveTemplate } from './testDrive';
 import type { DefaultTemplate } from './types';
 
 export type { DefaultTemplate } from './types';
@@ -24,4 +25,5 @@ export const DEFAULT_TEMPLATES: DefaultTemplate[] = [
   gdprTemplate,
   pvrTemplate,
   cvcNationalTemplate,
+  testDriveTemplate,
 ];
