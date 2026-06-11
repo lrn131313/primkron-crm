@@ -62,7 +62,7 @@ CRM-ul generează **doar** setul de documente de mai jos (default global, editab
 - **`car.*` (+~18)**: make, model, year, fabrication_date + first_registration_date (chip combinat „an (prima înmatriculare la …)"), color_exterior, engine_serial, vin, mileage, engine_capacity_cc, fuel_type, horsepower, transmission, body_type, drivetrain, co2_emissions, emission_standard, itp_expiry_date, civ_series, registration_number, features, list_price. Toate coloanele există.
 - **`customer.*` (+~12)**: adresă completă compusă (street, street_number, building, staircase, floor, apartment, city, county), id_series + id_number (+ id_issued_by), iban, bank, driving_license_number, birth_date; PJ: company_name, cui, reg_commerce, legal_form, representative (nume complet + funcție).
 - **Chips adaptive PF/PJ**: ex. `customer.party_identity` — rezolvă blocul complet de identificare după `customer_type`; folosit în `cvc_cadru`, `pvr`, `cvc_national`. Mecanism: resolver-ul primește customer_type și compune textul.
-- **Chips GDPR**: bifele de marketing (☑/□) rezolvate din `customers.marketing_consent_channels` existent.
+- **Bifele GDPR**: cele 4 consimțăminte de marketing din Anexa 2 rămân glife statice □ în șablon (se bifează la semnare) — CRM-ul nu stochează aceste 4 consimțăminte distincte (`marketing_consent_channels` ține canale, nu scopuri). Granularitate v2 dacă apare nevoia.
 - **`dealership.*` (+3)**: representative_name, representative_title, website.
 - **`sale.*` (+~5)**: discount_amount, payment_method, price_lei (sale_price × curs BNR), price_lei_words (număr→litere RO), bnr_rate.
 - **`contract.*` (+2)**: parent_number, parent_date (antetul anexelor: „ANEXA 1 – Contract: nr/data").
@@ -81,7 +81,7 @@ Transcriere fidelă a textului legal din docx → JSON Tiptap, cu regulile:
 - liniile punctate (documente predate la livrare, observații) → text editabil per document;
 - „Pachet Beneficii incluse în preț" → seed cu liniile standard ale partenerului, editabil per document;
 - ancore de semnătură (`dealer` + `customer`) plasate la secțiunile de semnături;
-- checkbox-urile GDPR → chips adaptive ☑/□ din consimțămintele clientului.
+- checkbox-urile GDPR → glife statice □ (se bifează la semnare).
 
 Formularul Test Drive: conceput intern pe câmpurile existente (`test_drive_date/route/duration/km_start`, CI + permis client din `customers`, identificare mașină, declarație de răspundere + semnături).
 
