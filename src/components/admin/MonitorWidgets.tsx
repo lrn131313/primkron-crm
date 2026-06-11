@@ -107,13 +107,16 @@ export function MonitorWidgets({ data }: { data: MonitorWidgetsPayload }) {
               {data.sentry.topIssues.length > 0 ? (
                 <ul className="space-y-0.5">
                   {data.sentry.topIssues.map((i) => (
-                    <li key={i.title} className="text-xs text-muted-foreground truncate">
+                    <li
+                      key={i.permalink ?? i.title}
+                      className="text-xs text-muted-foreground truncate"
+                    >
                       {i.title} · {i.count}
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="text-xs text-muted-foreground">Nicio eroare nerezolvată. 🎉</p>
+                <p className="text-xs text-muted-foreground">Nicio eroare nerezolvată.</p>
               )}
             </div>
           ) : (
