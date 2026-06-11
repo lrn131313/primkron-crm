@@ -55,6 +55,36 @@ const formatDateRo = (iso: string | null | undefined): string | null =>
 const formatNumberRo = (n: number | null | undefined): string | null =>
   n == null ? null : new Intl.NumberFormat('ro-RO').format(n);
 
+/** Joined customer of the single-contract query (extended fields optional). */
+type JoinedCustomer = NonNullable<Contract['customer']>;
+
+/**
+ * Romanian postal address composer: „str. X, nr. Y, bl. Z, sc. A, et. B,
+ * ap. C, Oraș, jud. Județ, cod poștal 000000" — every segment optional.
+ */
+function composeCustomerAddress(c: JoinedCustomer): string | null {
+  const street = [c.street && `str. ${c.street}`, c.street_number && `nr. ${c.street_number}`]
+    .filter(Boolean)
+    .join(', ');
+  const detail = [
+    c.building && `bl. ${c.building}`,
+    c.staircase && `sc. ${c.staircase}`,
+    c.floor && `et. ${c.floor}`,
+    c.apartment && `ap. ${c.apartment}`,
+  ]
+    .filter(Boolean)
+    .join(', ');
+  const locality = [
+    c.city,
+    c.county && `jud. ${c.county}`,
+    c.postal_code && `cod poștal ${c.postal_code}`,
+  ]
+    .filter(Boolean)
+    .join(', ');
+  const parts = [street, detail, locality].filter((s) => s && String(s).length > 0);
+  return parts.length > 0 ? parts.join(', ') : null;
+}
+
 function buildResolver(
   contract: Contract,
   side: DocumentVariablesSideData | null
@@ -76,13 +106,80 @@ function buildResolver(
       }
       case 'customer.cnp':
         // `cnp` is on the joined customer in the SINGLE-contract query
-        // (`useContract`), but not in the LIST query — guard the access
-        // so this resolver is safe in both contexts.
-        return (contract.customer as { cnp?: string | null } | undefined)?.cnp ?? null;
+        // (`useContract`) but not in the LIST query — optional on the
+        // interface, so the access is safe in both contexts.
+        return contract.customer?.cnp ?? null;
       case 'customer.email':
         return contract.customer?.email ?? null;
       case 'customer.phone':
         return contract.customer?.phone ?? null;
+      case 'customer.address':
+        return contract.customer ? composeCustomerAddress(contract.customer) : null;
+      case 'customer.id_full': {
+        const c = contract.customer;
+        if (!c || (!c.id_series && !c.id_number)) return null;
+        return `seria ${c.id_series ?? '—'} nr. ${c.id_number ?? '—'}`;
+      }
+      case 'customer.id_issued_by':
+        return contract.customer?.id_issued_by ?? null;
+      case 'customer.iban': {
+        const v = contract.customer?.iban;
+        return v ? formatIban(v) : null;
+      }
+      case 'customer.bank':
+        return contract.customer?.bank ?? null;
+      case 'customer.driving_license':
+        return contract.customer?.driving_license_number ?? null;
+      case 'customer.birth_date':
+        return formatDateRo(contract.customer?.birth_date);
+      case 'customer.cui': {
+        const v = contract.customer?.cui;
+        return v ? formatCui(v) : null;
+      }
+      case 'customer.reg_commerce':
+        return contract.customer?.reg_commerce ?? null;
+      case 'customer.representative': {
+        const c = contract.customer;
+        const name = [c?.representative_first_name, c?.representative_last_name]
+          .filter(Boolean)
+          .join(' ')
+          .trim();
+        if (!name) return null;
+        const pos = c?.representative_position;
+        return pos ? `${name}, în calitate de ${pos}` : name;
+      }
+      // ── Adaptive PF/PJ party block — the load-bearing chip for
+      // cvc_cadru / pvr / cvc_national.
+      case 'customer.party_identity': {
+        const c = contract.customer;
+        if (!c) return null;
+        const address = composeCustomerAddress(c);
+        if (c.customer_type === 'business') {
+          const segs = [
+            c.company_name && `${c.company_name}`,
+            c.cui && `CUI: ${formatCui(c.cui)}`,
+            c.reg_commerce && `Nr. Reg. Com.: ${c.reg_commerce}`,
+            address && `sediul: ${address}`,
+            (c.representative_first_name || c.representative_last_name) &&
+              `reprezentată prin ${[c.representative_first_name, c.representative_last_name]
+                .filter(Boolean)
+                .join(' ')}${
+                c.representative_position ? `, în calitate de ${c.representative_position}` : ''
+              }`,
+            c.phone && `telefon: ${c.phone}`,
+          ];
+          return segs.filter(Boolean).join(', ') || null;
+        }
+        const segs = [
+          [c.first_name, c.last_name].filter(Boolean).join(' '),
+          c.cnp && `CNP: ${c.cnp}`,
+          (c.id_series || c.id_number) &&
+            `C.I. seria ${c.id_series ?? '—'} nr. ${c.id_number ?? '—'}`,
+          address && `domiciliul: ${address}`,
+          c.phone && `telefon: ${c.phone}`,
+        ];
+        return segs.filter(Boolean).join(', ') || null;
+      }
 
       // ── car.* ─────────────────────────────────────────────────
       case 'car.make_model_year': {
@@ -242,6 +339,47 @@ const CHIP_CATALOG: ChipCatalogEntry[] = [
   { group: 'Client', sourceTable: 'customer', sourceField: 'cnp', label: 'CNP' },
   { group: 'Client', sourceTable: 'customer', sourceField: 'email', label: 'Email client' },
   { group: 'Client', sourceTable: 'customer', sourceField: 'phone', label: 'Telefon client' },
+  { group: 'Client', sourceTable: 'customer', sourceField: 'address', label: 'Adresă completă' },
+  {
+    group: 'Client',
+    sourceTable: 'customer',
+    sourceField: 'id_full',
+    label: 'C.I. (serie + număr)',
+  },
+  {
+    group: 'Client',
+    sourceTable: 'customer',
+    sourceField: 'id_issued_by',
+    label: 'C.I. eliberat de',
+  },
+  { group: 'Client', sourceTable: 'customer', sourceField: 'iban', label: 'IBAN client' },
+  { group: 'Client', sourceTable: 'customer', sourceField: 'bank', label: 'Banca client' },
+  {
+    group: 'Client',
+    sourceTable: 'customer',
+    sourceField: 'driving_license',
+    label: 'Permis conducere',
+  },
+  { group: 'Client', sourceTable: 'customer', sourceField: 'birth_date', label: 'Data nașterii' },
+  { group: 'Client', sourceTable: 'customer', sourceField: 'cui', label: 'CUI client' },
+  {
+    group: 'Client',
+    sourceTable: 'customer',
+    sourceField: 'reg_commerce',
+    label: 'Reg. Com. client',
+  },
+  {
+    group: 'Client',
+    sourceTable: 'customer',
+    sourceField: 'representative',
+    label: 'Reprezentant client',
+  },
+  {
+    group: 'Client',
+    sourceTable: 'customer',
+    sourceField: 'party_identity',
+    label: 'Identificare parte (PF/PJ)',
+  },
 
   { group: 'Mașină', sourceTable: 'car', sourceField: 'make_model_year', label: 'Mașină' },
   { group: 'Mașină', sourceTable: 'car', sourceField: 'vin', label: 'VIN' },

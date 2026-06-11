@@ -26,8 +26,10 @@ const fullCustomer: NonNullable<Contract['customer']> = {
   email: 'ion@example.com',
   phone: '0722000000',
   cnp: '1900101123456',
-  cui: null,
-  reg_commerce: null,
+  // populated even on the PF fixture so the catalog-alignment test can
+  // assert non-null for every chip; PF/PJ branching is covered separately
+  cui: 'RO5555555',
+  reg_commerce: 'J40/555/2018',
   legal_form: null,
   id_series: 'RX',
   id_number: '123456',
@@ -46,12 +48,20 @@ const fullCustomer: NonNullable<Contract['customer']> = {
   bank: 'Banca Transilvania',
   driving_license_number: 'B00123456',
   birth_date: '1990-01-01',
-  representative_first_name: null,
-  representative_last_name: null,
-  representative_position: null,
+  representative_first_name: 'Ana',
+  representative_last_name: 'Ionescu',
+  representative_position: 'Director',
   representative_cnp: null,
   representative_id_series: null,
   representative_id_number: null,
+};
+
+const pjCustomer: NonNullable<Contract['customer']> = {
+  ...fullCustomer,
+  customer_type: 'business',
+  company_name: 'Eco Mobility SRL',
+  cui: 'ro9876543',
+  reg_commerce: 'J12/345/2015',
 };
 
 const fullCar: NonNullable<Contract['car']> = {
@@ -280,6 +290,157 @@ describe('documentVariablesContext resolver — contract chips', () => {
   it('resolves today as the current date in dd.MM.yyyy', () => {
     const resolve = resolveWith(baseContract);
     expect(resolve('contract', 'today')).toBe(format(new Date(), 'dd.MM.yyyy'));
+  });
+});
+
+describe('documentVariablesContext resolver — customer chips', () => {
+  it('composes the full PF address', () => {
+    const resolve = resolveWith(baseContract);
+    expect(resolve('customer', 'address')).toBe(
+      'str. Aviatorilor, nr. 10, bl. A2, sc. B, et. 3, ap. 12, București, jud. Ilfov, cod poștal 010101'
+    );
+  });
+
+  it('address composer skips missing segments gracefully', () => {
+    const streetOnly = resolveWith({
+      ...baseContract,
+      customer: {
+        ...fullCustomer,
+        building: null,
+        staircase: null,
+        floor: null,
+        apartment: null,
+        city: undefined,
+        county: null,
+        postal_code: null,
+      },
+    });
+    expect(streetOnly('customer', 'address')).toBe('str. Aviatorilor, nr. 10');
+
+    const cityOnly = resolveWith({
+      ...baseContract,
+      customer: {
+        ...fullCustomer,
+        street: null,
+        street_number: null,
+        building: null,
+        staircase: null,
+        floor: null,
+        apartment: null,
+        county: null,
+        postal_code: null,
+      },
+    });
+    expect(cityOnly('customer', 'address')).toBe('București');
+
+    const nothing = resolveWith({
+      ...baseContract,
+      customer: {
+        ...fullCustomer,
+        street: null,
+        street_number: null,
+        building: null,
+        staircase: null,
+        floor: null,
+        apartment: null,
+        city: undefined,
+        county: null,
+        postal_code: null,
+      },
+    });
+    expect(nothing('customer', 'address')).toBeNull();
+  });
+
+  it('resolves identity document fields', () => {
+    const resolve = resolveWith(baseContract);
+    expect(resolve('customer', 'id_full')).toBe('seria RX nr. 123456');
+    expect(resolve('customer', 'id_issued_by')).toBe('SPCEP Sector 1');
+    const noSeries = resolveWith({
+      ...baseContract,
+      customer: { ...fullCustomer, id_series: null },
+    });
+    expect(noSeries('customer', 'id_full')).toBe('seria — nr. 123456');
+    const noId = resolveWith({
+      ...baseContract,
+      customer: { ...fullCustomer, id_series: null, id_number: null },
+    });
+    expect(noId('customer', 'id_full')).toBeNull();
+  });
+
+  it('resolves banking, license, birth date, fiscal fields', () => {
+    const resolve = resolveWith(baseContract);
+    expect(resolve('customer', 'iban')).toBe('RO49 AAAA 1B31 0075 9384 0000');
+    expect(resolve('customer', 'bank')).toBe('Banca Transilvania');
+    expect(resolve('customer', 'driving_license')).toBe('B00123456');
+    expect(resolve('customer', 'birth_date')).toBe('01.01.1990');
+    expect(resolve('customer', 'cui')).toBe('RO5555555');
+    expect(resolve('customer', 'reg_commerce')).toBe('J40/555/2018');
+  });
+
+  it('resolves the company representative with optional position', () => {
+    const resolve = resolveWith(baseContract);
+    expect(resolve('customer', 'representative')).toBe('Ana Ionescu, în calitate de Director');
+    const noPos = resolveWith({
+      ...baseContract,
+      customer: { ...fullCustomer, representative_position: null },
+    });
+    expect(noPos('customer', 'representative')).toBe('Ana Ionescu');
+    const noRep = resolveWith({
+      ...baseContract,
+      customer: {
+        ...fullCustomer,
+        representative_first_name: null,
+        representative_last_name: null,
+      },
+    });
+    expect(noRep('customer', 'representative')).toBeNull();
+  });
+
+  it('party_identity — PF composes name, CNP, CI, domiciliu, telefon', () => {
+    const resolve = resolveWith(baseContract);
+    expect(resolve('customer', 'party_identity')).toBe(
+      'Ion Popescu, CNP: 1900101123456, C.I. seria RX nr. 123456, ' +
+        'domiciliul: str. Aviatorilor, nr. 10, bl. A2, sc. B, et. 3, ap. 12, ' +
+        'București, jud. Ilfov, cod poștal 010101, telefon: 0722000000'
+    );
+  });
+
+  it('party_identity — PF skips empty fields gracefully', () => {
+    const resolve = resolveWith({
+      ...baseContract,
+      customer: {
+        ...fullCustomer,
+        cnp: null,
+        id_series: null,
+        id_number: null,
+        street: null,
+        street_number: null,
+        building: null,
+        staircase: null,
+        floor: null,
+        apartment: null,
+        city: undefined,
+        county: null,
+        postal_code: null,
+      },
+    });
+    expect(resolve('customer', 'party_identity')).toBe('Ion Popescu, telefon: 0722000000');
+  });
+
+  it('party_identity — PJ composes company, CUI, Reg. Com., sediu, reprezentant, telefon', () => {
+    const resolve = resolveWith({ ...baseContract, customer: pjCustomer });
+    expect(resolve('customer', 'party_identity')).toBe(
+      'Eco Mobility SRL, CUI: RO9876543, Nr. Reg. Com.: J12/345/2015, ' +
+        'sediul: str. Aviatorilor, nr. 10, bl. A2, sc. B, et. 3, ap. 12, ' +
+        'București, jud. Ilfov, cod poștal 010101, ' +
+        'reprezentată prin Ana Ionescu, în calitate de Director, telefon: 0722000000'
+    );
+  });
+
+  it('party_identity — null without a customer', () => {
+    const resolve = resolveWith({ ...baseContract, customer: undefined });
+    expect(resolve('customer', 'party_identity')).toBeNull();
+    expect(resolve('customer', 'address')).toBeNull();
   });
 });
 
