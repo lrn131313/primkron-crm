@@ -760,6 +760,8 @@ export const pvrTemplate: DefaultTemplate = {
 
 **Conventions locked here (apply to ALL templates):** static legal text verbatim from the source txt (typos in source fixed: „sediu societatii"→„sediul societății", diacritics normalized); every «highlighted» source field → the matching chip; dealer-hardcoded HardTech data → `dealership.*` chips; dotted free-text lines stay literal dots; signature anchors at the end (dealer + customer); headings `level 1` for title, `level 2` for chapter headers; no emojis.
 
+**⚠️ Fidelity rule HARDENED (post-Chunk-E review):** verbatim means VERBATIM — no added words (the plan's own first draft of this task invented „, în calitate de vânzător," — removed in review), no dropped words („noastre", „al societății" were dropped — restored). Allowed deviations ONLY: diacritics, unambiguous typo fixes, dropping a literal unit the chip resolver already renders (e.g. „Km." after `car.mileage`). EVERY deviation goes in the template file's header log. PDF whitespace: `renderBodyHtmlDocument` now has `white-space: pre-wrap` on paragraphs — literal-space column layouts (signature rows) survive the PDF; do NOT use bordered tables for signatures.
+
 - [ ] **Step 2:** Add to `DEFAULT_TEMPLATES` in `index.ts`; run `npx vitest run src/templates/defaults` → chip-validity test PASS.
 - [ ] **Step 3:** Commit `feat(documente): pvr default template (Anexa 3 PV predare-primire)`.
 
