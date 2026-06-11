@@ -16,7 +16,8 @@
 - `mcp__gitnexus__detect_changes` before EVERY commit; `mcp__gitnexus__impact` before semantic changes (useCreateContract, resolver, generate-pdf, submit-to-docuseal).
 - Typecheck = `npm run typecheck` (NEVER bare `npx tsc --noEmit`). Tests = `npx vitest run`.
 - UI text Romanian, no emojis. Biome only.
-- **Migrations in Tasks 1–2 are written to `supabase/migrations/` during dev but APPLIED TO PROD ONLY at ship time (Task 20), together with the wipe** — applying the registry reseed early would orphan HardTech's existing drafts mid-rollout.
+- **Migrations in Tasks 1–2bis are written to `supabase/migrations/` during dev but APPLIED TO PROD ONLY at ship time (Task 20), together with the wipe** — applying the registry reseed early would orphan HardTech's existing drafts mid-rollout.
+- **ALL work happens on feature branch `feat/documente-default-templates`; merge + push to main ONLY at Task 20 ship time.** Main auto-deploys to Vercel — pushing Tasks 4–19 early would run new code against the old registry/data (empty editors, cvcs contracts dropped from stats, PostgREST column-not-found on parent_contract_id).
 - Secrets stay in `.env.local`. Supabase ref `rlimecnytanppzmgbtlp`.
 
 ---
@@ -125,6 +126,18 @@ git add supabase/migrations/20260611120100_document_module_foundations.sql
 git -c user.email=stanoiloren20@gmail.com commit -m "feat(documente): migration — parent_contract_id, duplicate guard, dealership representative, registry reseed (7 types)"
 ```
 
+### Task 2bis: Migration — DB functions that hardcode retired type slugs (CRITICAL — review C2)
+
+**Files:**
+- Create: `supabase/migrations/20260611120200_db_functions_new_type_slugs.sql`
+
+The `src api` grep in Task 15 cannot see the DB layer. These functions hardcode `'cvcs'` / `IN ('cvcs','cvc_cadru')` and MUST be updated in one migration (copy each function's LATEST body from the listed migration, patch only the type lists):
+
+- [ ] **Step 1:** `auto_generate_deal_drafts()` (latest body `20260501170000:64-78`, trigger on sales status) — inserts `document_type = 'cvcs'` → change to `'cvc_cadru'`. Otherwise every sale status change keeps creating retired-type contracts.
+- [ ] **Step 2:** Replace `document_type IN ('cvcs','cvc_cadru')` with `IN ('cvc_cadru','cvc_national')` in: `change_sale_status` (`20260512150000:265-271`, `20260512160000:227`), `get_signed_contract_revert_impact` + `cancel_signed_contract` (`20260505170000:160,373`), pipeline validator (`20260505180000:78`), report RPCs (`20260301100000:28`, `20260301100001:22`, `20260302100000:37`), plan-gating guards (`20260520130000:202,322,1205`).
+- [ ] **Step 3:** Extend `generate_contract_number` CASE (`20260310100000:30`) with prefixes for the new slugs: `gdpr → 'GDPR'`, `cvc_national → 'CVCN'` (others keep existing prefixes; ELSE stays 'DOC').
+- [ ] **Step 4:** Verify completeness: `rg "'cvcs'|'ditl_inreg'|'ditl_scot'|'atestare'" supabase/migrations` and confirm every hit is either history (superseded body) or covered by this migration. Commit `feat(documente): migration — DB functions/trigger updated to new type slugs`.
+
 ### Task 3: Regenerate Supabase types (local-only until ship)
 
 - [ ] **Step 1:** After Task 20 applies migrations to prod, run:
@@ -151,18 +164,22 @@ source .env.local && npx supabase gen types typescript --project-id rlimecnytanp
 - [ ] **Step 1: Write the module**
 
 ```ts
-import type { ContractType } from '@/hooks/useContracts';
+/**
+ * Typed as string[] (NOT ContractType[]) until Task 15 rewrites the union —
+ * 'gdpr'/'cvc_national' don't exist in ContractType yet (review C3 ordering fix).
+ * Task 15 tightens these to ContractType[].
+ */
 
 /** Types that legally represent a sale contract (signed ⇒ car sold). */
-export const SALES_CONTRACT_TYPES: ContractType[] = ['cvc_cadru', 'cvc_national'];
+export const SALES_CONTRACT_TYPES: string[] = ['cvc_cadru', 'cvc_national'];
 
 /** Annex types — children of a cvc_cadru parent contract. */
-export const ANNEX_TYPES: ContractType[] = ['anexa_spec', 'gdpr', 'pvr'];
+export const ANNEX_TYPES: string[] = ['anexa_spec', 'gdpr', 'pvr'];
 
 /** The only type that can be a parent of annexes. */
-export const PARENT_CONTRACT_TYPE: ContractType = 'cvc_cadru';
+export const PARENT_CONTRACT_TYPE = 'cvc_cadru';
 
-export const isAnnexType = (t: string): boolean => (ANNEX_TYPES as string[]).includes(t);
+export const isAnnexType = (t: string): boolean => ANNEX_TYPES.includes(t);
 
 /** All active types support PDF + e-sign in the new world — no scattered allowlists. */
 ```
@@ -286,51 +303,16 @@ export function numberToWordsRo(value: number): string {
 - [ ] **Step 4:** Run tests → ALL PASS. Adjust nothing in tests if a Romanian form is wrong in implementation — fix implementation.
 - [ ] **Step 5:** Commit `feat(documente): Romanian number-to-words for legal amounts`.
 
-### Task 6: BNR rate — edge function + hook
+### Task 6: BNR rate hook — REUSE existing `fetch-bnr-rate` edge fn (review I2)
 
 **Files:**
-- Create: `supabase/functions/bnr-rate/index.ts`
-- Modify: `supabase/config.toml` (append `[functions.bnr-rate]` / `verify_jwt = true`)
 - Create: `src/hooks/useBnrRate.ts`
 - Test: `src/hooks/__tests__/useBnrRate.test.tsx`
+- Read first: `supabase/functions/fetch-bnr-rate/index.ts` (ALREADY DEPLOYED — consumed by `src/contexts/CurrencyContext.tsx:67`)
 
-- [ ] **Step 1: Edge function** (fail-soft like monitor-status: always HTTP 200; `{ rate: number|null, date: string|null }`)
+**⚠️ Do NOT build a new edge function.** `fetch-bnr-rate` exists; BUT it returns `FALLBACK_RATE = 4.97` with `source: 'fallback'` when BNR is down. A hardcoded stale rate must NEVER land in a legal amount → the hook treats anything but `source === 'bnr'` as unavailable.
 
-```ts
-// Fetches the official BNR daily EUR rate from the public XML feed.
-// No API key. Fail-soft: any upstream problem → { rate: null, date: null }.
-import { corsHeaders } from '../_shared/cors.ts';
-
-Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
-  let rate: number | null = null;
-  let date: string | null = null;
-  try {
-    const res = await fetch('https://www.bnr.ro/nbrfxrates.xml');
-    if (res.ok) {
-      const xml = await res.text();
-      const dateMatch = xml.match(/<Cube date="(\d{4}-\d{2}-\d{2})"/);
-      const eurMatch = xml.match(/<Rate currency="EUR"[^>]*>([\d.]+)<\/Rate>/);
-      if (dateMatch && eurMatch) {
-        date = dateMatch[1];
-        rate = Number.parseFloat(eurMatch[1]);
-        if (!Number.isFinite(rate)) rate = null;
-      }
-    } else {
-      await res.text(); // drain
-    }
-  } catch (_e) {
-    // fail-soft
-  }
-  return new Response(JSON.stringify({ rate, date }), {
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  });
-});
-```
-
-NOTE: check `supabase/functions/_shared/cors.ts` exists (used by other fns); if the project pattern differs (inline headers per fn), copy the pattern from `supabase/functions/monitor-status/index.ts`.
-
-- [ ] **Step 2: Hook**
+- [ ] **Step 1: Hook**
 
 ```ts
 import { useQuery } from '@tanstack/react-query';
@@ -341,22 +323,30 @@ export interface BnrRate {
   date: string | null;
 }
 
-/** Official BNR EUR→RON daily rate. Cached half a day — changes once per banking day. */
+/**
+ * Official BNR EUR→RON daily rate for legal documents. Reuses the deployed
+ * `fetch-bnr-rate` fn but REJECTS its fallback rate — a legal amount must
+ * come from the real BNR feed or stay unresolved (manual edit in editor).
+ */
 export const useBnrRate = (enabled = true) =>
   useQuery({
-    queryKey: ['bnr-rate'],
+    queryKey: ['bnr-rate-legal'],
     enabled,
     staleTime: 12 * 60 * 60 * 1000,
     queryFn: async (): Promise<BnrRate> => {
-      const { data, error } = await supabase.functions.invoke('bnr-rate');
-      if (error) return { rate: null, date: null };
-      return { rate: data?.rate ?? null, date: data?.date ?? null };
+      const { data, error } = await supabase.functions.invoke('fetch-bnr-rate');
+      if (error || data?.source !== 'bnr' || !Number.isFinite(data?.rate)) {
+        return { rate: null, date: null };
+      }
+      return { rate: data.rate, date: data.date ?? null };
     },
   });
 ```
 
-- [ ] **Step 3: Hook test** — mock `supabase.functions.invoke` (pattern: `src/hooks/__tests__/useMonitorWidgets.test.tsx`), assert payload mapping + error → nulls. Run → PASS.
-- [ ] **Step 4:** Deploy fn at ship time (Task 20) via MCP `deploy_edge_function` or Management API multipart fallback. Commit `feat(documente): BNR daily rate edge fn + hook`.
+(Match the fn's actual response field names — read its index.ts first and adjust `source/rate/date` keys to reality.)
+
+- [ ] **Step 2: Hook test** — mock `supabase.functions.invoke` (pattern: `src/hooks/__tests__/useMonitorWidgets.test.tsx`): source 'bnr' → rate passes; source 'fallback' → `{ rate: null }`; invoke error → nulls. Run → PASS.
+- [ ] **Step 3:** Commit `feat(documente): BNR legal-rate hook (rejects fallback rate)`.
 
 ---
 
@@ -440,7 +430,7 @@ case 'car.emission_standard': return contract.car?.emission_standard ?? null;
 case 'car.itp_expiry_date': return formatDateRo(contract.car?.itp_expiry_date);
 case 'car.civ_series': return contract.car?.civ_series ?? null;
 case 'car.registration_number': return contract.car?.registration_number ?? null;
-case 'car.features': return contract.car?.features ?? null;
+case 'car.features': return contract.car?.features?.length ? contract.car.features.join(', ') : null; // string[] in types.ts:1039
 case 'car.list_price': return formatContractPriceEUR(contract.car?.list_price ?? null);
 
 case 'dealership.representative_name': return side?.dealership?.representative_name ?? null;
@@ -456,7 +446,7 @@ case 'contract.parent_date': {
 case 'contract.today': return safeFormatDate(new Date().toISOString(), 'dd.MM.yyyy');
 ```
 
-(If `cars.features` is `string[]` in generated types, join with `', '` — check types.ts and match.)
+(`cars.features` is `string[] | null` — verified `types.ts:1039`; the join above is definitive.)
 
 - [ ] **Step 2:** Add matching `CHIP_CATALOG` entries, groups: `'Mașină'` (18 new), `'Dealer'` (3 new: `Reprezentant legal`, `Funcție reprezentant`, `Website`), `'Contract'` (3 new: `Nr. contract părinte`, `Data contract părinte`, `Data curentă`).
 - [ ] **Step 3: Tests** — resolver unit tests: build a fake contract + side data, assert each new key returns expected formatted string and `null` safety without car. Run → PASS.
@@ -554,7 +544,7 @@ NOTE: typing — extend the joined-customer type in `useContracts.ts` (Task 7 al
 - [ ] **Step 1:** `DocumentVariablesProvider` gains optional prop `bnr?: BnrRate | null`; `buildResolver(contract, side, bnr)`. New cases:
 
 ```ts
-case 'sale.discount': return formatContractPriceEUR((contract as { discount_amount?: number | null }).discount_amount ?? null);
+case 'sale.discount': return formatContractPriceEUR(contract.discount ?? null); // column is `discount` (types.ts:1878), NOT discount_amount — add to Contract interface
 case 'sale.payment_method': return contract.payment_method ?? null;
 case 'sale.bnr_rate': return bnr?.rate != null ? `${bnr.rate.toFixed(4)} lei/€ (BNR ${formatDateRo(bnr.date) ?? ''})`.trim() : null;
 case 'sale.price_lei': {
@@ -567,7 +557,6 @@ case 'sale.price_lei_words': {
 }
 ```
 
-(Check the contracts Row for the discount column name — `useContracts.ts` Contract type; if contracts has no discount column, source it from the linked sale via side data and adjust; do NOT invent a fallback.)
 
 - [ ] **Step 2:** Mount: in `DocumentDetailPage`/`DocumentEditor` chain where `DocumentVariablesProvider` is rendered, call `const bnrQuery = useBnrRate();` and pass `bnr={bnrQuery.data ?? null}`. Unresolved (BNR down) chips show `[label]` placeholder — existing fallback behavior, amount then edited manually (spec risk note).
 - [ ] **Step 3:** Catalog group `'Vânzare'`: Reducere, Metodă plată, Curs BNR, Preț în lei, Preț în litere (lei).
@@ -690,7 +679,7 @@ for (const t of DEFAULT_TEMPLATES) {
 
 (If `generateHTML` chokes on a custom node's React renderer, the node's `renderHTML` is what's used — all three custom nodes define `renderHTML`, verified. If StarterKit's configure block references browser-only options, split config accordingly.)
 
-- [ ] **Step 3: Test** — `defaults.test.ts`: every template in `DEFAULT_TEMPLATES` has a unique `documentType` from the 7 slugs; every `contractVariable` node in every body has `(sourceTable, sourceField)` present in `CHIP_CATALOG` (walk the JSON tree — this catches typo'd chips at CI time, the most likely transcription bug); every body has ≥1 `signatureAnchor`.
+- [ ] **Step 3: Test** — `defaults.test.ts`: every template in `DEFAULT_TEMPLATES` has a unique `documentType` from the 7 slugs; every `contractVariable` node in every body has `(sourceTable, sourceField)` present in `CHIP_CATALOG` (walk the JSON tree — this catches typo'd chips at CI time, the most likely transcription bug); every body has ≥1 `signatureAnchor`. NOTE: `CHIP_CATALOG` is module-private today (`documentVariablesContext.tsx:166`) — add `export` to it as part of this task.
 - [ ] **Step 4:** Commit `feat(documente): default-template registry + seed script`.
 
 ### Task 13: Template — pvr (Anexa 3, worked example)
@@ -800,11 +789,14 @@ One sub-task per file, identical workflow as Task 13 (transcribe source txt → 
 - Modify: `src/features/document-form/schema.ts:17-27` (enum)
 - Modify: `src/features/document-form/mappers/emptyValues.ts:11` (default `'cvcs'` → `'oferta'`)
 - Modify: `src/pages/settings/DocumentTemplateEditPage.tsx:435` (default `'cvcs'` → `'oferta'`)
-- Modify: `src/hooks/useDocumentTypes.ts` (fallback list = new 7)
+- Modify: `src/hooks/useDocumentTypes.ts:59-69` (`ICON_MAP` — add `ShieldCheck`, `Landmark`; without them gdpr/cvc_national registry icons silently fall back to FileText)
+- Modify: `src/components/contracts/DocumentTypeSelector.tsx:66-69` (registry-driven)
+- Modify: `src/lib/documentTypeGroups.ts` (tighten `string[]` → `ContractType[]` — closes the Task 4 ordering workaround)
 
 - [ ] **Step 1:** `ContractType` union → `'oferta' | 'cvc_cadru' | 'anexa_spec' | 'gdpr' | 'pvr' | 'cvc_national' | 'test_drive'`. `CONTRACT_TYPES` → exactly the 7 entries of the Task 2 seed (same labels/descriptions/flags; icons: Tag, FileText, FileSpreadsheet, ShieldCheck, FileCheck2, Landmark, Car — import from lucide). Grep for now-dead type references: `rg "'ditl_inreg'|'ditl_scot'|'atestare'|'cvcs'" src api` must end at 0 outside types.ts regen.
-- [ ] **Step 2:** Fix every consumer the union breaks (typecheck drives the list; expected: document-form schema enum, mappers, `useContractDetailsStats`, filters, tests fixtures).
-- [ ] **Step 3:** `npm run typecheck` → 0; `npx vitest run` → green (update fixtures using cvcs). GitNexus impact on `ContractType`. Commit `feat(documente)!: ContractType union → the 7 default types`.
+- [ ] **Step 2: Registry-driven selector (spec requirement — review I4).** `DocumentTypeSelector.tsx` today renders static `CONTRACT_TYPES` only. Rewrite: `const { data: registryTypes } = useDocumentTypes();` → render active registry rows (global + per-dealer custom), icon via `getDocumentTypeIcon`/ICON_MAP, requires-flags from the row; fall back to `CONTRACT_TYPES` while loading. This is what makes per-dealer custom types (extensibility decision #10) selectable without code.
+- [ ] **Step 3:** Fix every consumer the union breaks (typecheck drives the list; expected: document-form schema enum, mappers, `useContractDetailsStats`, filters, tests fixtures). Tighten `documentTypeGroups.ts` to `ContractType[]`.
+- [ ] **Step 4:** `npm run typecheck` → 0; `npx vitest run` → green (update fixtures using cvcs; also `tests/seed_data.py:72-73` seeds signed 'cvcs' — update to 'cvc_cadru'). GitNexus impact on `ContractType`. Commit `feat(documente)!: ContractType union → the 7 default types; registry-driven selector`.
 
 ### Task 16: Template resolution (global fallback) + restore-to-default
 
@@ -834,6 +826,16 @@ const templateRow =
 - [ ] **Step 3: Restore-to-default** — in `DocumentTemplatesTab` (admin act-as context only: existing `isSaasAdmin`-style gate used for edit buttons): when a dealer-specific override row exists for a type, show `Button variant="outline"` „Restaurează la default" → `AlertDialog` („Șablonul personalizat al dealerului va fi șters; documentele noi vor folosi șablonul standard Primkron. Continui?") → existing `useDeleteDocumentTemplate` on the override row → invalidate. NOT visible to dealers.
 - [ ] **Step 4:** Tests: lookup prefers dealer row over global (mock both rows); restore button hidden for non-admin. typecheck + vitest + GitNexus impact on `useCreateContract`. Commit `feat(documente): global template fallback + admin restore-to-default`.
 
+### Task 16bis: Dealership representative + website in Setări (review I5)
+
+**Files:**
+- Modify: `src/pages/settings/CompanyEditPage.tsx` + `src/components/settings/CompanyInfoTab.tsx` (+ their zod schema/mappers, wherever company fields are defined)
+- Test: extend the existing company-form tests
+
+- [ ] **Step 1:** Add 3 fields to the company profile form, following the existing field pattern (INV-59 `h-8 text-sm`): „Reprezentant legal" (`representative_name`), „Funcția reprezentantului" (`representative_title`, placeholder „Administrator"), „Website" (`website`). They ride the existing `pending_settings_change`/approval flow exactly like address/iban edits — no new mechanism.
+- [ ] **Step 2:** Display in `CompanyInfoTab` read view. Without this task the chips `dealership.representative_*`/`website` resolve null for every dealership forever.
+- [ ] **Step 3:** typecheck + vitest + commit `feat(setari): dealership legal representative + website fields`.
+
 ### Task 17: Annex linking + package generation
 
 **Files:**
@@ -842,7 +844,7 @@ const templateRow =
 - Modify: `src/pages/contracts/DocumentFormPage.tsx` + `src/features/document-form/schema.ts` (annex checkboxes on cvc_cadru; parent resolution on annex)
 - Test: `src/components/contracts/__tests__/DocumentPackageDialog.test.tsx`, mutation tests
 
-- [ ] **Step 1:** `CreateContractInput` gains `parent_contract_id?: string | null`; insert passes it through. In `translateDbError` (find it via `rg "translateDbError" src/lib`), map the unique violation: message containing `contracts_parent_annex_uniq` → `'Există deja o anexă de acest tip pentru contractul selectat.'`.
+- [ ] **Step 1:** `CreateContractInput` gains `parent_contract_id?: string | null`; insert passes it through. In `src/lib/translateDbError.ts`, map the unique violation: message containing `contracts_parent_annex_uniq` → `'Există deja o anexă de acest tip pentru contractul selectat.'`. ⚠️ ERROR_MAP is insertion-order sensitive (file comment :9-10) — the new entry MUST precede the generic duplicate-key entry.
 - [ ] **Step 2:** Package creation helper in `useContractMutations.ts`:
 
 ```ts
@@ -854,19 +856,20 @@ export const useCreateContractPackage = () => { /* wraps useCreateContract.mutat
 - [ ] **Step 3: DocumentFormPage wiring** — (a) `document_type === 'cvc_cadru'` → render 3 `Checkbox` rows (INV-43 label-wrapped pattern, see `CustomerVehicleInterestSection`) „Generează și: Anexa 1 — Specificație / Anexa 2 — GDPR / Anexa 3 — PV"; submit → `useCreateContractPackage`. (b) `isAnnexType(document_type)` → on submit, query existing parents: `contracts` where `document_type='cvc_cadru'`, same `customer_id` (+ same `car_id` when the annex requires a car), `status NOT IN ('cancelled')`, order `created_at desc`. One+ found → link to most recent (info toast „Anexa a fost legată de contractul {nr}"). None → open `DocumentPackageDialog`.
 - [ ] **Step 4: DocumentPackageDialog** — AlertDialog-style: „Nu există un contract cadru pentru acest client și această mașină. Generezi pachetul complet?" + checkboxes (Contract cadru — checked, disabled; the 3 annexes pre-checked with the triggering one locked) → confirm calls `useCreateContractPackage`, cancel returns to form. Dialog inputs h-8 (INV-52).
 - [ ] **Step 5:** Detail page: annex contracts show a linked-parent line in `DocumentIdentityCard` („Anexă la contractul {parent_number}" as Link); parent contracts list their annexes (small section, each a Link). Data comes from `parent_contract_id` + a small `useContractAnnexes(contractId)` query.
+- [ ] **Step 5bis: Delete-impact (spec §2, review I11).** Deleting a contract that has annexes must list them in the existing delete-impact dialog („Anexe legate care devin independente: Anexa 1 {nr}, …" — amber notice, convention from DeleteBlockersList). Extend the contract delete-impact hook/RPC that feeds `DeleteContractDialog` with an annex count+list (`SELECT id, document_type, contract_number FROM contracts WHERE parent_contract_id = $1`). FK is ON DELETE SET NULL — annexes survive standalone; the dialog must SAY so.
 - [ ] **Step 6:** Tests: package creates parent+selected annexes with inherited ids; duplicate annex → translated error; gdpr annex created without car. typecheck + vitest + GitNexus impact (`useCreateContract` signature) + commit `feat(documente): annex↔contract linking + package generation dialog`.
 
 ### Task 18: Sale PV redirect + legacy cleanup + e-sign allowlist
 
 **Files:**
-- Modify: `src/pages/sales/SaleDetailPage.tsx:215-235, 345-360` (both `generateProcesVerbal.mutate` call sites)
+- Modify: `src/pages/sales/SaleDetailPage.tsx` — **THREE** `generateProcesVerbal.mutate` call sites (review I9): :216-224 (toast action), :349-352 (handler), :469-472 (inline JSX button ~466-481)
 - Modify: `api/submit-to-docuseal.ts:69`, `api/_pdf/utils/validation.ts:6`, `api/_pdf/utils/template-engine.ts:148-156`, `api/generate-pdf.ts` (drop contract Handlebars branch)
 - Delete: `api/_pdf/templates/contract/cvcs.html`, `api/_pdf/templates/contract/oferta.html`, `api/_pdf/templates/contract/pvr.html`, `api/_pdf/templates/sale/proces-verbal.html`, `api/_pdf/data/fetchSaleData.*` (only if proces_verbal was its sole consumer — verify with rg before deleting)
 - Test: api unit tests under `api/**/__tests__/` that reference deleted templates
 
-- [ ] **Step 1: Sale PV redirect.** Replace both `generateProcesVerbal.mutate({ entityType: 'sale', … documentType: 'proces_verbal' })` call sites with navigation into the documents flow: `navigate('/documente/nou?customerId=${sale.customer.id}&carId=${sale.car.id}&type=pvr')` (DocumentFormPage already accepts customerId/carId params — add `type` param handling to preselect document_type). The „Vânzare livrată! Generează Procesul Verbal?" toast action navigates the same way. Remove the now-unused `generateProcesVerbal` mutation + `entityType: 'sale'` PDF wiring from this page.
+- [ ] **Step 1: Sale PV redirect.** Replace all THREE `generateProcesVerbal.mutate({ entityType: 'sale', … documentType: 'proces_verbal' })` call sites with navigation into the documents flow: `navigate('/documente/nou?customerId=${sale.customer.id}&carId=${sale.car.id}&type=pvr')`. DocumentFormPage ALREADY parses the `type` query param (line 19) — no new param handling needed. The „Vânzare livrată! Generează Procesul Verbal?" toast action navigates the same way. Remove the now-unused `generateProcesVerbal` mutation + `entityType: 'sale'` PDF wiring from this page.
 - [ ] **Step 2:** `E_SIG_SUPPORTED_DOCUMENT_TYPES` → `new Set(['oferta', 'cvc_cadru', 'anexa_spec', 'gdpr', 'pvr', 'cvc_national', 'test_drive'])`. `api/_pdf/utils/validation.ts` contract allowlist → same 7; remove `sale` entry's `proces_verbal` (keep other sale documentTypes if any — check the file). `template-engine.ts`: delete contract:* and sale:proces_verbal mappings; `renderTemplate` for entityType contract becomes unreachable → generate-pdf returns 422 `'Documentul nu are conținut — deschide editorul și salvează șablonul.'` when `body_html` empty for contracts.
-- [ ] **Step 3:** `rg "proces_verbal|fetchSaleData" api src` → remove dead code paths; `useDocumentSeries.ts:23` drop the `proces_verbal` label entry.
+- [ ] **Step 3:** `rg "proces_verbal|fetchSaleData" api src` → remove dead code paths. ⚠️ KEEP the `proces_verbal` label in `useDocumentSeries.ts` `DOCUMENT_TYPE_LABELS` (:18-25) — `document_series` holds SERIES types and `create_default_document_series` still seeds a `proces_verbal` row for new dealerships; dropping the label would render an unlabeled row in Settings (review M6). Also update `src/test/backlog-fixes.test.ts:912,924` (references `proces_verbal` document generation).
 - [ ] **Step 4:** typecheck + vitest (api tests updated) + GitNexus impact on generate-pdf/submit-to-docuseal. Commit `feat(documente)!: sale PV → pvr document; e-sign all 7 types; drop legacy Handlebars contract templates`.
 
 ### Task 19: cars.price_ron required
@@ -897,12 +900,16 @@ price_ron: z.coerce
 
 **STOP: present the wipe report to the user and get an explicit „da" before running deletes.**
 
-- [ ] **Step 1:** Report current counts (query via MCP/Management API): contracts per dealership/status, contract_clauses, storage objects under `*/documents/contract/`.
-- [ ] **Step 2:** Apply Task 1+2 migrations via `mcp__supabase__apply_migration` (fallback: Management API `POST /v1/projects/{ref}/database/query`).
-- [ ] **Step 3: Wipe** (SQL): `DELETE FROM contract_clauses; DELETE FROM contracts; DELETE FROM document_series WHERE document_type NOT IN ('oferta','cvc_cadru','anexa_spec','gdpr','pvr','cvc_national','test_drive');`
-- [ ] **Step 4: Storage cleanup** — Node script or curl loop using service key + Storage REST (`POST /storage/v1/object/list/dealership_assets` per prefix, then `DELETE /storage/v1/object/dealership_assets/{path}`) for every `*/documents/contract/*` object. SQL DELETE on storage.objects is FORBIDDEN (protect_objects_delete trigger).
+- [ ] **Step 1:** Report current counts (query via MCP/Management API): contracts per dealership/status, contract_clauses, **sales with `contract_id IS NOT NULL` (links get nulled — ON DELETE SET NULL, `20260316000000:14`)**, **test_drive contracts (the wipe deletes ALL test-drive history too — state this explicitly in the report)**, storage objects under both buckets (see Step 4).
+- [ ] **Step 2:** Apply Task 1+2+2bis migrations via `mcp__supabase__apply_migration` (fallback: Management API `POST /v1/projects/{ref}/database/query`).
+- [ ] **Step 3: Wipe** (SQL): `DELETE FROM contract_clauses; DELETE FROM contracts;` — **and NOTHING else. Do NOT touch `document_series`** — its `document_type` holds SERIES types (`antecontract/contract/factura/chitanta/proces_verbal/stock_number`, CHECK in `20260302100003:9`); the originally planned NOT-IN delete would have wiped invoice/receipt/stock numbering for every dealership (review C1). Contract numbering doesn't use document_series at all (`generate_contract_number` scans contracts MAX).
+- [ ] **Step 4: Storage cleanup** — Node script or curl loop using service key + Storage REST, for **BOTH buckets** (review I6): `dealership_assets` → every `*/documents/contract/*` object (generate-pdf.ts:129-132) AND `contract-files` → `*/contracts/original/*` + `*/contracts/signed/*` (submit-to-docuseal.ts:281-284, docuseal-webhook.ts:143). SQL DELETE on storage.objects is FORBIDDEN (protect_objects_delete trigger).
 - [ ] **Step 5:** `source .env.local && npx tsx scripts/seed-default-templates.ts` → 7 global rows. Verify: `SELECT document_type, dealership_id, is_active, length(body_html) FROM dealership_document_templates;` → 7 rows, all NULL dealership, html non-trivial.
-- [ ] **Step 6:** Deploy `bnr-rate` edge fn; regen types (Task 3 Step 1); `npm run typecheck` still green; commit regenerated types.
+- [ ] **Step 6:** Regen types (Task 3 Step 1); `npm run typecheck` still green; commit regenerated types. (No new edge fn to deploy — `fetch-bnr-rate` already live.) Merge `feat/documente-default-templates` → main + push (explicit user request already given for this ship step counts only if reconfirmed at the wipe gate).
+
+## Review fixes applied (2026-06-11 subagent review)
+
+C1 document_series wipe → removed; C2 DB-functions migration → Task 2bis; C3 ordering → string[] until Task 15; C4 → feature-branch rule; I1 discount; I2/I3 reuse fetch-bnr-rate + reject fallback; I4/I8 registry-driven selector + ICON_MAP; I5 → Task 16bis; I6 contract-files bucket; I7 features join; I9/M1 three call sites, type param exists; I10 wipe report counts; I11 delete-impact annexes; I12 CHIP_CATALOG export; M2 number prefixes in 2bis; M3 fixtures; M6 keep proces_verbal label; M7 ERROR_MAP order.
 
 ### Task 21: E2E + full verification
 
