@@ -95,8 +95,14 @@ export function renderBodyHtmlDocument(bodyHtml: string): string {
     body > div > h1, body > div > h2, body > div > h3 {
       text-align: inherit;
     }
+    /* ProseMirror renders paragraphs with white-space: pre-wrap in the
+       editor; the PDF must match (WYSIWYG) — default-template signature
+       columns („Furnizor: … Cumpărător:") and dotted fill-in lines rely
+       on literal run-of-space alignment that HTML would otherwise
+       collapse. */
     body p {
       margin: 0.4em 0;
+      white-space: pre-wrap;
     }
     body ul, body ol {
       margin: 0.4em 0 0.4em 1.4em;

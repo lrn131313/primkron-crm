@@ -8,12 +8,19 @@ import type { DefaultTemplate } from './types';
  *   Draft_-_Anexa_3_-_Proces_Verbal_Predare_Primire_auto_rulat_P.F.txt
  *
  * Transcription conventions (locked by the plan, Task 13 — apply to ALL
- * default templates): static legal text verbatim from the source txt
- * (diacritics normalized, typos fixed: „sediu societatii" → „sediul
- * societății"); every «highlighted» source field → the matching chip;
- * dealer-hardcoded HardTech data → `dealership.*` chips; dotted free-text
- * lines stay literal dots (filled per delivery); signature anchors at the
+ * default templates): static legal text VERBATIM from the source txt;
+ * every «highlighted» source field → the matching chip (a chip that
+ * carries its own unit absorbs the literal one — `car.mileage` renders
+ * „X km", so the source's trailing „Km" is not duplicated); dealer
+ * hardcoded HardTech data (name, address, CUI, representative, date) →
+ * `dealership.*` / `contract.today` chips; dotted free-text lines stay
+ * literal dots (filled per delivery); signature anchors appended at the
  * end (dealer + customer).
+ *
+ * COMPLETE deviation log vs the source text — nothing else differs:
+ *   - diacritics normalized (sursa e fără diacritice)
+ *   - typo fixes: „sediu societatii" → „sediul societății"; „km." → „km"
+ *   - the 6 dotted document lines are presented as a bulletList
  */
 export const pvrTemplate: DefaultTemplate = {
   documentType: 'pvr',
@@ -28,7 +35,7 @@ export const pvrTemplate: DefaultTemplate = {
       p(
         text('Încheiat azi '),
         chip('contract', 'today', 'Data curentă'),
-        text(' la sediul societății '),
+        text(' la sediul societății noastre '),
         chip('dealership', 'company_name', 'Firma'),
         text(', cu sediul în '),
         chip('dealership', 'full_address', 'Adresă completă'),
@@ -45,7 +52,7 @@ export const pvrTemplate: DefaultTemplate = {
         chip('dealership', 'representative_name', 'Reprezentant legal'),
         text(' în calitate de '),
         chip('dealership', 'representative_title', 'Funcție reprezentant'),
-        text(', în calitate de vânzător,')
+        text(' al societății')
       ),
       p(text('și', bold)),
       p(
