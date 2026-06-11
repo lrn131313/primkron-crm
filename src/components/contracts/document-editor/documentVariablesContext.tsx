@@ -354,8 +354,11 @@ function buildResolver(
  * Stable catalog of all chips the picker offers. Mirrors the resolver
  * cases above — keep aligned. Image chips (`dealership.logo`,
  * `agent.signature`) intentionally NOT here in v1.
+ *
+ * Exported (plan review I12) so the default-template validity test can
+ * assert every authored chip binding exists here.
  */
-const CHIP_CATALOG: ChipCatalogEntry[] = [
+export const CHIP_CATALOG: ChipCatalogEntry[] = [
   { group: 'Client', sourceTable: 'customer', sourceField: 'full_name', label: 'Nume client' },
   { group: 'Client', sourceTable: 'customer', sourceField: 'first_name', label: 'Prenume' },
   { group: 'Client', sourceTable: 'customer', sourceField: 'last_name', label: 'Nume' },

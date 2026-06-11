@@ -1,0 +1,76 @@
+import type { JSONContent } from '@tiptap/core';
+import { generateHTML } from '@tiptap/html';
+import { describe, expect, it } from 'vitest';
+import { CHIP_CATALOG } from '@/components/contracts/document-editor/documentVariablesContext';
+import { buildEditorExtensions } from '@/components/contracts/document-editor/editorExtensions';
+import { DEFAULT_TEMPLATES } from '../index';
+
+/**
+ * Task 12 — validity gates for the built-in default templates.
+ *
+ * The templates are hand-transcribed from the partner's legal documents,
+ * so the most likely bug is a typo'd chip binding. Every `contractVariable`
+ * node must resolve against CHIP_CATALOG (the picker/resolver source of
+ * truth) and every body must serialise through the SAME `generateHTML`
+ * pipeline the seed script uses.
+ */
+
+/** The 7 registry slugs — document_types reseed, migration 20260611120100. */
+const REGISTRY_SLUGS = [
+  'oferta',
+  'cvc_cadru',
+  'anexa_spec',
+  'gdpr',
+  'pvr',
+  'cvc_national',
+  'test_drive',
+];
+
+/** Depth-first collect of every node of a given type in a Tiptap JSON tree. */
+function collectNodes(node: JSONContent, type: string): JSONContent[] {
+  const hits: JSONContent[] = node.type === type ? [node] : [];
+  for (const child of node.content ?? []) {
+    hits.push(...collectNodes(child, type));
+  }
+  return hits;
+}
+
+const VALID_CHIP_KEYS = new Set(
+  CHIP_CATALOG.map((entry) => `${entry.sourceTable}.${entry.sourceField}`)
+);
+
+describe('DEFAULT_TEMPLATES', () => {
+  it('documentType values are unique and belong to the 7 registry slugs', () => {
+    const types = DEFAULT_TEMPLATES.map((t) => t.documentType);
+    expect(new Set(types).size).toBe(types.length);
+    for (const t of types) {
+      expect(REGISTRY_SLUGS).toContain(t);
+    }
+  });
+
+  for (const template of DEFAULT_TEMPLATES) {
+    describe(template.documentType, () => {
+      it('binds every contractVariable chip to a CHIP_CATALOG entry', () => {
+        const chips = collectNodes(template.body, 'contractVariable');
+        expect(chips.length).toBeGreaterThan(0);
+        for (const chip of chips) {
+          const key = `${chip.attrs?.sourceTable}.${chip.attrs?.sourceField}`;
+          expect(VALID_CHIP_KEYS.has(key), `unknown chip binding: ${key}`).toBe(true);
+        }
+      });
+
+      it('contains at least one signature anchor', () => {
+        const anchors = collectNodes(template.body, 'signatureAnchor');
+        expect(anchors.length).toBeGreaterThanOrEqual(1);
+        for (const anchor of anchors) {
+          expect(['dealer', 'customer']).toContain(anchor.attrs?.signer);
+        }
+      });
+
+      it('renders through generateHTML without throwing', () => {
+        const html = generateHTML(template.body, buildEditorExtensions());
+        expect(html.length).toBeGreaterThan(0);
+      });
+    });
+  }
+});
