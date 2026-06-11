@@ -1,5 +1,4 @@
 import { EditorContent, type JSONContent, useEditor } from '@tiptap/react';
-import StarterKit from '@tiptap/starter-kit';
 import {
   AlertCircle,
   Bold,
@@ -38,11 +37,10 @@ import { cn } from '@/lib/utils';
 import { ChipPicker } from './document-editor/ChipPicker';
 import { DocumentActions } from './document-editor/DocumentActions';
 import { DocumentVariablesProvider } from './document-editor/documentVariablesContext';
-import { PageBreak } from './document-editor/pageBreakNode';
+import { buildEditorExtensions } from './document-editor/editorExtensions';
 import { PLACEHOLDER_TEMPLATE } from './document-editor/placeholderTemplate';
 import { SignaturePicker } from './document-editor/SignaturePicker';
-import { SignatureAnchor } from './document-editor/signatureAnchorNode';
-import { ContractVariable } from './document-editor/variableNode';
+import { TableMenu } from './document-editor/TableMenu';
 
 /**
  * D-U6 Slice 4b/4c/4d — Tiptap editor with chip variables + lifecycle
@@ -178,16 +176,7 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
 
   const editor = useEditor(
     {
-      extensions: [
-        StarterKit.configure({
-          // Heading sizes are restricted to h1/h2/h3 — anything deeper
-          // makes the doc look noisy.
-          heading: { levels: [1, 2, 3] },
-        }),
-        ContractVariable,
-        PageBreak,
-        SignatureAnchor,
-      ],
+      extensions: buildEditorExtensions(),
       content: initialContent,
       editable: !readOnly,
       editorProps: {
@@ -205,7 +194,13 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
             '[&_p]:my-2',
             '[&_ul]:list-disc [&_ul]:pl-6 [&_ul]:my-2',
             '[&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:my-2',
-            '[&_strong]:font-semibold'
+            '[&_strong]:font-semibold',
+            // Task 11 — table editing: visible cell borders + compact cells.
+            '[&_table]:w-full [&_table]:table-fixed [&_table]:border-collapse [&_table]:my-3',
+            '[&_td]:border [&_td]:border-gray-300 [&_td]:px-2 [&_td]:py-1 [&_td]:align-top',
+            '[&_th]:border [&_th]:border-gray-300 [&_th]:px-2 [&_th]:py-1 [&_th]:align-top [&_th]:bg-muted/50 [&_th]:font-semibold [&_th]:text-left',
+            '[&_td_p]:my-0 [&_th_p]:my-0',
+            '[&_.selectedCell]:bg-primary/10'
           ),
         },
       },
@@ -467,6 +462,7 @@ function DocumentEditorChrome({
             disabled={toolbarDisabled}
             onClick={() => editor?.chain().focus().insertPageBreak().run()}
           />
+          <TableMenu editor={editor} disabled={toolbarDisabled} />
           <ChipPicker editor={editor} disabled={toolbarDisabled} />
           <SignaturePicker editor={editor} disabled={toolbarDisabled} />
           <Divider />

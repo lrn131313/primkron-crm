@@ -1,0 +1,35 @@
+import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table';
+import StarterKit from '@tiptap/starter-kit';
+import { PageBreak } from './pageBreakNode';
+import { SignatureAnchor } from './signatureAnchorNode';
+import { ContractVariable } from './variableNode';
+
+/**
+ * Single source of truth for the document-editor extension set.
+ *
+ * Consumed by:
+ *   * `DocumentEditor` (contract editing)
+ *   * `DocumentTemplateEditPage` (per-dealership template editing)
+ *   * the default-template seed script + any server-side
+ *     `generateHTML` from `@tiptap/html` (body_html generation)
+ *
+ * All call sites MUST agree — a node type present in stored `body_json`
+ * but missing from this list makes Tiptap throw on load.
+ */
+export const buildEditorExtensions = () => [
+  StarterKit.configure({
+    // Heading sizes are restricted to h1/h2/h3 — anything deeper
+    // makes the doc look noisy.
+    heading: { levels: [1, 2, 3] },
+  }),
+  ContractVariable,
+  PageBreak,
+  SignatureAnchor,
+  // Tables for legal templates (e.g. 4-column car spec table). Resizing
+  // is intentionally off — column drag handles fight the fixed A4 paper
+  // width and the PDF render ignores manual widths anyway.
+  Table.configure({ resizable: false }),
+  TableRow,
+  TableHeader,
+  TableCell,
+];

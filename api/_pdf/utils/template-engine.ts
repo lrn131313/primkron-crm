@@ -117,11 +117,14 @@ export function renderBodyHtmlDocument(bodyHtml: string): string {
     body strong { font-weight: 700; }
     body em { font-style: italic; }
     body s { text-decoration: line-through; }
-    /* Tables authored in Tiptap (StarterKit ships table extension via
-       opt-in; safe to style now so future enabling Just Works). */
-    body table { width: 100%; border-collapse: collapse; margin: 6pt 0; }
-    body th, body td { padding: 4pt 6pt; border: 0.5pt solid #d1d5db; vertical-align: top; }
+    /* Task 11 — tables authored in Tiptap (@tiptap/extension-table is
+       now enabled in the editor; legal templates use e.g. a 4-column
+       car spec table). Tiptap wraps the table in a div and emits a
+       colgroup — plain table/td/th selectors cover that structure. */
+    body table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 10pt; }
+    body td, body th { border: 1px solid #444; padding: 4px 8px; vertical-align: top; }
     body th { background: #f3f4f6; font-weight: 700; text-align: left; }
+    body td > p, body th > p { margin: 0; }
   </style>
 </head>
 <body>

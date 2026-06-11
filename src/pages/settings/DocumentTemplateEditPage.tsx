@@ -1,5 +1,4 @@
 import { EditorContent, type JSONContent, useEditor } from '@tiptap/react';
-import StarterKit from '@tiptap/starter-kit';
 import {
   ArrowLeft,
   Bold,
@@ -23,11 +22,10 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ChipPicker } from '@/components/contracts/document-editor/ChipPicker';
 import { DocumentVariablesProvider } from '@/components/contracts/document-editor/documentVariablesContext';
-import { PageBreak } from '@/components/contracts/document-editor/pageBreakNode';
+import { buildEditorExtensions } from '@/components/contracts/document-editor/editorExtensions';
 import { PLACEHOLDER_TEMPLATE } from '@/components/contracts/document-editor/placeholderTemplate';
 import { SignaturePicker } from '@/components/contracts/document-editor/SignaturePicker';
-import { SignatureAnchor } from '@/components/contracts/document-editor/signatureAnchorNode';
-import { ContractVariable } from '@/components/contracts/document-editor/variableNode';
+import { TableMenu } from '@/components/contracts/document-editor/TableMenu';
 import { Button } from '@/components/ui/button';
 import { ErrorCard } from '@/components/ui/error-card';
 import { useAuth } from '@/hooks/useAuth';
@@ -115,12 +113,7 @@ export default function DocumentTemplateEditPage() {
 
   const editor = useEditor(
     {
-      extensions: [
-        StarterKit.configure({ heading: { levels: [1, 2, 3] } }),
-        ContractVariable,
-        PageBreak,
-        SignatureAnchor,
-      ],
+      extensions: buildEditorExtensions(),
       content: initialContent,
       editable: !isReadonly,
       onUpdate: () => setHasChanges(true),
@@ -134,7 +127,13 @@ export default function DocumentTemplateEditPage() {
             '[&_p]:my-2',
             '[&_ul]:list-disc [&_ul]:pl-6 [&_ul]:my-2',
             '[&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:my-2',
-            '[&_strong]:font-semibold'
+            '[&_strong]:font-semibold',
+            // Task 11 — table editing: visible cell borders + compact cells.
+            '[&_table]:w-full [&_table]:table-fixed [&_table]:border-collapse [&_table]:my-3',
+            '[&_td]:border [&_td]:border-gray-300 [&_td]:px-2 [&_td]:py-1 [&_td]:align-top',
+            '[&_th]:border [&_th]:border-gray-300 [&_th]:px-2 [&_th]:py-1 [&_th]:align-top [&_th]:bg-muted/50 [&_th]:font-semibold [&_th]:text-left',
+            '[&_td_p]:my-0 [&_th_p]:my-0',
+            '[&_.selectedCell]:bg-primary/10'
           ),
         },
       },
@@ -357,6 +356,7 @@ export default function DocumentTemplateEditPage() {
                 disabled={toolbarDisabled}
                 onClick={() => editor?.chain().focus().insertPageBreak().run()}
               />
+              <TableMenu editor={editor} disabled={toolbarDisabled} />
               <ChipPicker editor={editor} disabled={toolbarDisabled} />
               <SignaturePicker editor={editor} disabled={toolbarDisabled} />
               <Divider />
