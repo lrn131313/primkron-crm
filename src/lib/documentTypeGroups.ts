@@ -29,4 +29,7 @@ export const isAnnexType = (t: string): boolean => ANNEX_TYPES.some((annex) => a
 export const isSalesContractType = (t: string): boolean =>
   SALES_CONTRACT_TYPES.some((sales) => sales === t);
 
+export const isFinancialDocType = (t: string): boolean =>
+  FINANCIAL_DOC_TYPES.some((fin) => fin === t);
+
 /** All active types support PDF + e-sign in the new world — no scattered allowlists. */

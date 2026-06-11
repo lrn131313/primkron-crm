@@ -86,17 +86,30 @@ export const DocumentTypeSelector = ({ selectedType, onSelect }: DocumentTypeSel
   // flags), so slugs unknown to the compile-time union — legacy rows
   // pre-wipe, per-dealer custom types — display correctly; unknown icon
   // names fall back to FileText via getDocumentTypeIcon.
-  const options: DocumentTypeOption[] =
-    registryTypes && registryTypes.length > 0
-      ? registryTypes.map((row) => ({
-          value: row.slug,
-          label: row.label,
-          description: row.description ?? '',
-          icon: getDocumentTypeIcon(row.icon),
-          requiresCar: row.requires_car,
-          requiresCustomer: row.requires_customer,
-        }))
-      : CONTRACT_TYPES;
+  //
+  // De-dupe by slug, dealer row over global: a dealer-scoped row with the
+  // same slug OVERRIDES the global entry (mirrors template resolution)
+  // instead of rendering twice — which also keeps `slug` safe as the
+  // React key. Map.set on an existing key preserves the original
+  // display_order position.
+  let options: DocumentTypeOption[];
+  if (registryTypes && registryTypes.length > 0) {
+    const bySlug = new Map<string, DocumentTypeOption>();
+    for (const row of registryTypes) {
+      if (bySlug.has(row.slug) && row.dealership_id === null) continue;
+      bySlug.set(row.slug, {
+        value: row.slug,
+        label: row.label,
+        description: row.description ?? '',
+        icon: getDocumentTypeIcon(row.icon),
+        requiresCar: row.requires_car,
+        requiresCustomer: row.requires_customer,
+      });
+    }
+    options = [...bySlug.values()];
+  } else {
+    options = CONTRACT_TYPES;
+  }
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

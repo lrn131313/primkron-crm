@@ -4,7 +4,6 @@ import { useAuth } from '@/hooks/useAuth';
 import {
   type CreateContractInput,
   getContractStatusInfo,
-  getContractTypeInfo,
   type UpdateContractInput,
 } from '@/hooks/useContracts';
 import { supabase } from '@/integrations/supabase/client';
@@ -24,16 +23,31 @@ export const useCreateContract = () => {
     mutationFn: async (input: CreateContractInput) => {
       if (!profile?.dealership_id) throw new Error('Nu ești autentificat');
 
-      const typeInfo = getContractTypeInfo(input.document_type);
+      // Registry-validated type (replaces the static CONTRACT_TYPES
+      // lookup): per-dealer custom types are creatable, unknown/inactive
+      // slugs are rejected — no fallback to a built-in type's flags.
+      // Dealer-scoped row wins over a global row with the same slug.
+      const { data: typeRows, error: typeError } = await supabase
+        .from('document_types')
+        .select('requires_customer, requires_car, dealership_id')
+        .eq('slug', input.document_type)
+        .eq('is_active', true)
+        .or(`dealership_id.eq.${profile.dealership_id},dealership_id.is.null`);
+      if (typeError) throw typeError;
+      const typeRow =
+        typeRows?.find((t) => t.dealership_id === profile.dealership_id) ??
+        typeRows?.find((t) => t.dealership_id === null) ??
+        null;
+      if (!typeRow) throw new Error('Tip de document necunoscut sau inactiv');
 
-      // D-M12: rely on `typeInfo.requiresCustomer` only; the previous
+      // D-M12: rely on the registry requires-flags only; the previous
       // unconditional `if (!input.customer_id)` after this branch made
-      // the typeInfo check dead code and prevented future internal-only
-      // document types (requiresCustomer: false) from being created.
-      if (typeInfo.requiresCustomer && !input.customer_id) {
+      // the flag check dead code and prevented internal-only document
+      // types (requires_customer = false) from being created.
+      if (typeRow.requires_customer && !input.customer_id) {
         throw new Error('Clientul este obligatoriu pentru acest tip de document');
       }
-      if (typeInfo.requiresCar && !input.car_id) {
+      if (typeRow.requires_car && !input.car_id) {
         throw new Error('Mașina este obligatorie pentru acest tip de document');
       }
 

@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { CONTRACT_TYPES, type ContractType } from '@/hooks/useContracts';
-import { FINANCIAL_DOC_TYPES } from '@/lib/documentTypeGroups';
+import { CONTRACT_TYPES } from '@/hooks/useContracts';
+import { isFinancialDocType } from '@/lib/documentTypeGroups';
 
 // "Note" tab removed — notes are added separately from the document
 // detail page (Note tab on the sidebar). Keeping it on the create/edit
@@ -15,15 +15,11 @@ export const STEPS: { value: TabValue; label: string }[] = [
 
 export const documentFormSchema = z
   .object({
-    document_type: z.enum([
-      'oferta',
-      'cvc_cadru',
-      'anexa_spec',
-      'gdpr',
-      'pvr',
-      'cvc_national',
-      'test_drive',
-    ] as [ContractType, ...ContractType[]]),
+    // Free string, NOT an enum of the 7 defaults: the document_types
+    // registry can serve per-dealer custom slugs and those must pass
+    // form validation end-to-end. Unknown/inactive slugs are rejected
+    // server-side by useCreateContract's registry lookup.
+    document_type: z.string().min(1, 'Tipul documentului este obligatoriu'),
 
     // Părți
     customer_id: z.string().optional(),
@@ -45,6 +41,9 @@ export const documentFormSchema = z
     test_drive_km_end: z.coerce.number().min(0).optional(),
   })
   .superRefine((data, ctx) => {
+    // Skip-on-unknown: requires-flags for custom/legacy slugs aren't in
+    // the static map — those are enforced by the registry lookup in
+    // useCreateContract instead.
     const typeInfo = CONTRACT_TYPES.find((t) => t.value === data.document_type);
     if (!typeInfo) return;
 
@@ -78,11 +77,11 @@ export const documentFormSchema = z
 export type DocumentFormData = z.infer<typeof documentFormSchema>;
 
 /** Financial-section visibility (price entry) — NOT "counts as a sale contract". */
-export function isFinancialDocument(type: ContractType | undefined): boolean {
-  return !!type && FINANCIAL_DOC_TYPES.includes(type);
+export function isFinancialDocument(type: string | undefined): boolean {
+  return !!type && isFinancialDocType(type);
 }
 
-export function isTestDriveDocument(type: ContractType | undefined): boolean {
+export function isTestDriveDocument(type: string | undefined): boolean {
   return type === 'test_drive';
 }
 

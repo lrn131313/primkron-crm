@@ -251,7 +251,12 @@ export interface ContractFilters {
 }
 
 export interface CreateContractInput {
-  document_type: ContractType;
+  /**
+   * Registry slug, NOT the narrow `ContractType` union: per-dealer custom
+   * types must be creatable. useCreateContract validates the slug against
+   * the active `document_types` registry and rejects unknown/inactive ones.
+   */
+  document_type: string;
   customer_id?: string;
   car_id?: string;
   signed_date?: string;
@@ -314,8 +319,32 @@ export function isValidStatusTransition(from: ContractStatus, to: ContractStatus
 }
 
 // Helper functions
-export const getContractTypeInfo = (type: ContractType): ContractTypeInfo => {
-  return CONTRACT_TYPES.find((t) => t.value === type) || CONTRACT_TYPES[0];
+
+/** `getContractTypeInfo` result — `value` widens to `string` because the
+ * input slug may be a per-dealer custom type or a pre-wipe legacy row. */
+export interface ResolvedContractTypeInfo extends Omit<ContractTypeInfo, 'value'> {
+  value: string;
+}
+
+/**
+ * Resolves a slug to its static metadata. Unknown slugs (per-dealer custom
+ * types, pre-wipe legacy rows) get a SYNTHESIZED fallback — raw slug as
+ * label beats showing the wrong built-in label (the old `CONTRACT_TYPES[0]`
+ * fallback rendered every custom type as „Ofertă Autorulat").
+ * Better future path: resolve labels from the `document_types` registry
+ * (useDocumentTypes/findDocumentType) wherever a query context exists.
+ */
+export const getContractTypeInfo = (type: string): ResolvedContractTypeInfo => {
+  return (
+    CONTRACT_TYPES.find((t) => t.value === type) ?? {
+      value: type,
+      label: type,
+      description: '',
+      icon: FileText,
+      requiresCar: false,
+      requiresCustomer: false,
+    }
+  );
 };
 
 export const getContractStatusInfo = (status: ContractStatus) => {

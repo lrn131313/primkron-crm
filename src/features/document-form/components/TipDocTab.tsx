@@ -1,12 +1,14 @@
 import { DocumentTypeSelector } from '@/components/contracts/DocumentTypeSelector';
 import { FormField, FormItem, FormMessage } from '@/components/ui/form';
 import { useDocumentFormInstance } from '@/features/document-form/context/DocumentFormContext';
-import { type ContractType, getContractTypeInfo } from '@/hooks/useContracts';
+import { getContractTypeInfo } from '@/hooks/useContracts';
 
 export function TipDocTab() {
   const { form, contract } = useDocumentFormInstance();
   const isEdit = !!contract;
-  const documentType = form.watch('document_type') as ContractType | undefined;
+  // Cast acknowledges the pre-default undefined; the value itself is a
+  // registry slug (string), possibly a per-dealer custom type.
+  const documentType = form.watch('document_type') as string | undefined;
 
   // DOC Slice 3: in edit mode the document_type is immutable (TS, mutation
   // strip, DB trigger). Render a read-only summary card instead of the
@@ -48,7 +50,7 @@ export function TipDocTab() {
         render={({ field }) => (
           <FormItem>
             <DocumentTypeSelector
-              selectedType={field.value as ContractType | undefined}
+              selectedType={field.value}
               onSelect={(type) => field.onChange(type)}
             />
             <FormMessage />
