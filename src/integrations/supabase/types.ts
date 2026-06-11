@@ -1890,6 +1890,7 @@ export type Database = {
           notes: string | null
           offer_benefits: string[] | null
           original_pdf_path: string | null
+          parent_contract_id: string | null
           payment_method: string | null
           pdf_url: string | null
           sale_price: number
@@ -1941,6 +1942,7 @@ export type Database = {
           notes?: string | null
           offer_benefits?: string[] | null
           original_pdf_path?: string | null
+          parent_contract_id?: string | null
           payment_method?: string | null
           pdf_url?: string | null
           sale_price: number
@@ -1992,6 +1994,7 @@ export type Database = {
           notes?: string | null
           offer_benefits?: string[] | null
           original_pdf_path?: string | null
+          parent_contract_id?: string | null
           payment_method?: string | null
           pdf_url?: string | null
           sale_price?: number
@@ -2637,7 +2640,7 @@ export type Database = {
           body_json: Json | null
           created_at: string
           created_by: string | null
-          dealership_id: string
+          dealership_id: string | null
           document_type: string
           id: string
           is_active: boolean
@@ -2650,7 +2653,7 @@ export type Database = {
           body_json?: Json | null
           created_at?: string
           created_by?: string | null
-          dealership_id: string
+          dealership_id?: string | null
           document_type: string
           id?: string
           is_active?: boolean
@@ -2663,7 +2666,7 @@ export type Database = {
           body_json?: Json | null
           created_at?: string
           created_by?: string | null
-          dealership_id?: string
+          dealership_id?: string | null
           document_type?: string
           id?: string
           is_active?: boolean
@@ -3028,6 +3031,8 @@ export type Database = {
           pipeline_stagnation_thresholds: Json | null
           postal_code: string | null
           reg_commerce: string | null
+          representative_name: string | null
+          representative_title: string | null
           settings_approval_status:
             | Database["public"]["Enums"]["approval_status"]
             | null
@@ -3039,6 +3044,7 @@ export type Database = {
           subscription_status: string | null
           updated_at: string | null
           vat_payer: boolean | null
+          website: string | null
         }
         Insert: {
           address?: string | null
@@ -3065,6 +3071,8 @@ export type Database = {
           pipeline_stagnation_thresholds?: Json | null
           postal_code?: string | null
           reg_commerce?: string | null
+          representative_name?: string | null
+          representative_title?: string | null
           settings_approval_status?:
             | Database["public"]["Enums"]["approval_status"]
             | null
@@ -3076,6 +3084,7 @@ export type Database = {
           subscription_status?: string | null
           updated_at?: string | null
           vat_payer?: boolean | null
+          website?: string | null
         }
         Update: {
           address?: string | null
@@ -3102,6 +3111,8 @@ export type Database = {
           pipeline_stagnation_thresholds?: Json | null
           postal_code?: string | null
           reg_commerce?: string | null
+          representative_name?: string | null
+          representative_title?: string | null
           settings_approval_status?:
             | Database["public"]["Enums"]["approval_status"]
             | null
@@ -3113,6 +3124,7 @@ export type Database = {
           subscription_status?: string | null
           updated_at?: string | null
           vat_payer?: boolean | null
+          website?: string | null
         }
         Relationships: []
       }
