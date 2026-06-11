@@ -10,6 +10,14 @@ export const SALES_CONTRACT_TYPES: string[] = ['cvc_cadru', 'cvc_national'];
 /** Annex types — children of a cvc_cadru parent contract. */
 export const ANNEX_TYPES: string[] = ['anexa_spec', 'gdpr', 'pvr'];
 
+/**
+ * Types whose create/edit form shows the financial section (price entry).
+ * Distinct from SALES_CONTRACT_TYPES: an ofertă carries a price but is not
+ * a sale contract; gdpr/pvr/test_drive carry no price at all.
+ * string[] until Task 15 tightens the union.
+ */
+export const FINANCIAL_DOC_TYPES: string[] = ['oferta', 'cvc_cadru', 'cvc_national', 'anexa_spec'];
+
 /** The only type that can be a parent of annexes. */
 export const PARENT_CONTRACT_TYPE = 'cvc_cadru';
 

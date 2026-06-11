@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { type Contract, type ContractType, getContractTypeInfo } from '@/hooks/useContracts';
-import { SALES_CONTRACT_TYPES } from '@/lib/documentTypeGroups';
+import { FINANCIAL_DOC_TYPES } from '@/lib/documentTypeGroups';
 
 const NEXT_DOCUMENT_MAP: Partial<Record<ContractType, { type: ContractType; label: string }>> = {
   oferta: { type: 'cvc_cadru', label: 'Contract Vânzare-Cumpărare' },
@@ -40,7 +40,7 @@ export function useContractDetailsStats(
     }
 
     const typeInfo = getContractTypeInfo(contract.document_type);
-    const showFinancial = SALES_CONTRACT_TYPES.includes(contract.document_type);
+    const showFinancial = FINANCIAL_DOC_TYPES.includes(contract.document_type);
     const canGeneratePdf = true;
     const hasPdf = !!contract.pdf_url;
     const nextDoc = NEXT_DOCUMENT_MAP[contract.document_type];

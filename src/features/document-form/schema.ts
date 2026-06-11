@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { CONTRACT_TYPES, type ContractType } from '@/hooks/useContracts';
-import { SALES_CONTRACT_TYPES } from '@/lib/documentTypeGroups';
+import { FINANCIAL_DOC_TYPES } from '@/lib/documentTypeGroups';
 
 // "Note" tab removed — notes are added separately from the document
 // detail page (Note tab on the sidebar). Keeping it on the create/edit
@@ -79,8 +79,9 @@ export const documentFormSchema = z
 
 export type DocumentFormData = z.infer<typeof documentFormSchema>;
 
-export function isSalesDocument(type: ContractType | undefined): boolean {
-  return !!type && SALES_CONTRACT_TYPES.includes(type);
+/** Financial-section visibility (price entry) — NOT "counts as a sale contract". */
+export function isFinancialDocument(type: ContractType | undefined): boolean {
+  return !!type && FINANCIAL_DOC_TYPES.includes(type);
 }
 
 export function isTestDriveDocument(type: ContractType | undefined): boolean {

@@ -37,4 +37,7 @@ describe('numberToWordsRo', () => {
     expect(() => numberToWordsRo(-1)).toThrow();
     expect(() => numberToWordsRo(Number.NaN)).toThrow();
   });
+  it('throws above the supported range (999.999.999)', () => {
+    expect(() => numberToWordsRo(1_000_000_000)).toThrow();
+  });
 });

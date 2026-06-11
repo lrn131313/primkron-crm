@@ -13,7 +13,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useDocumentFormInstance } from '@/features/document-form/context/DocumentFormContext';
-import { isSalesDocument, isTestDriveDocument } from '@/features/document-form/schema';
+import { isFinancialDocument, isTestDriveDocument } from '@/features/document-form/schema';
 import { useCarById } from '@/hooks/useCars';
 
 export function DateTab() {
@@ -21,7 +21,7 @@ export function DateTab() {
   const documentType = useWatch({ control: form.control, name: 'document_type' });
   const carId = useWatch({ control: form.control, name: 'car_id' });
 
-  const showFinancial = isSalesDocument(documentType);
+  const showFinancial = isFinancialDocument(documentType);
   const showTestDrive = isTestDriveDocument(documentType);
 
   // INV-24: Km sync button on the test-drive Km Plecare field copies
