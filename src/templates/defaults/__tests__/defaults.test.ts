@@ -40,6 +40,10 @@ const VALID_CHIP_KEYS = new Set(
 );
 
 describe('DEFAULT_TEMPLATES', () => {
+  it('registers all 7 default templates (Tasks 13–14 complete)', () => {
+    expect(DEFAULT_TEMPLATES).toHaveLength(7);
+  });
+
   it('documentType values are unique and belong to the 7 registry slugs', () => {
     const types = DEFAULT_TEMPLATES.map((t) => t.documentType);
     expect(new Set(types).size).toBe(types.length);
