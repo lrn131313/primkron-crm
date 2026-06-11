@@ -31,3 +31,40 @@ export const text = (t: string, marks?: Marks): JSONContent => ({
 
 /** Mark set for bold text: `text('Între:', bold)`. */
 export const bold: Marks = [{ type: 'bold' }];
+
+/** A heading node — editor restricts levels to 1–3 (`editorExtensions`). */
+export const h = (level: 1 | 2 | 3, ...content: JSONContent[]): JSONContent => ({
+  type: 'heading',
+  attrs: { level },
+  content,
+});
+
+/** A listItem wrapping its inline content in a single paragraph. */
+export const li = (...inline: JSONContent[]): JSONContent => ({
+  type: 'listItem',
+  content: [p(...inline)],
+});
+
+/** A bulletList of `li(...)` items. */
+export const ul = (...items: JSONContent[]): JSONContent => ({
+  type: 'bulletList',
+  content: items,
+});
+
+/** A tableCell wrapping its inline content in a single paragraph. */
+export const td = (...inline: JSONContent[]): JSONContent => ({
+  type: 'tableCell',
+  content: [p(...inline)],
+});
+
+/** A tableRow of `td(...)` cells. */
+export const tr = (...cells: JSONContent[]): JSONContent => ({
+  type: 'tableRow',
+  content: cells,
+});
+
+/** A table of `tr(...)` rows (resizable off — see `editorExtensions`). */
+export const table = (...rows: JSONContent[]): JSONContent => ({
+  type: 'table',
+  content: rows,
+});
