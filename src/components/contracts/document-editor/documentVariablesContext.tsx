@@ -50,6 +50,10 @@ const formatCui = (raw: string | null | undefined): string => {
   if (/^RO/i.test(trimmed)) return trimmed.toUpperCase();
   return trimmed;
 };
+const formatDateRo = (iso: string | null | undefined): string | null =>
+  iso ? safeFormatDate(iso, 'dd.MM.yyyy') : null;
+const formatNumberRo = (n: number | null | undefined): string | null =>
+  n == null ? null : new Intl.NumberFormat('ro-RO').format(n);
 
 function buildResolver(
   contract: Contract,
@@ -90,6 +94,59 @@ function buildResolver(
         return contract.car?.vin ?? null;
       case 'car.stock_number':
         return contract.car?.stock_number ?? null;
+      case 'car.make':
+        return contract.car?.make ?? null;
+      case 'car.model':
+        return contract.car?.model ?? null;
+      case 'car.year':
+        return contract.car?.year != null ? String(contract.car.year) : null;
+      case 'car.year_with_first_registration': {
+        const car = contract.car;
+        if (!car?.year) return null;
+        const fr = formatDateRo(car.first_registration_date);
+        return fr ? `${car.year} (prima înmatriculare la ${fr})` : String(car.year);
+      }
+      case 'car.color':
+        return contract.car?.color_exterior ?? null;
+      case 'car.engine_serial':
+        return contract.car?.engine_serial ?? null;
+      case 'car.mileage': {
+        const m = contract.car?.mileage;
+        return m != null ? `${formatNumberRo(m)} km` : null;
+      }
+      case 'car.engine_capacity': {
+        const cc = contract.car?.engine_capacity_cc;
+        return cc != null ? `${formatNumberRo(cc)} cmc` : null;
+      }
+      case 'car.fuel_type':
+        return contract.car?.fuel_type ?? null;
+      case 'car.horsepower': {
+        const hp = contract.car?.horsepower;
+        return hp != null ? `${hp} CP` : null;
+      }
+      case 'car.transmission':
+        return contract.car?.transmission ?? null;
+      case 'car.body_type':
+        return contract.car?.body_type ?? null;
+      case 'car.drivetrain':
+        return contract.car?.drivetrain ?? null;
+      case 'car.co2_emissions': {
+        const v = contract.car?.co2_emissions;
+        return v != null ? `${v} g/km` : null;
+      }
+      case 'car.emission_standard':
+        return contract.car?.emission_standard ?? null;
+      case 'car.itp_expiry_date':
+        return formatDateRo(contract.car?.itp_expiry_date);
+      case 'car.civ_series':
+        return contract.car?.civ_series ?? null;
+      case 'car.registration_number':
+        return contract.car?.registration_number ?? null;
+      case 'car.features':
+        // `cars.features` is string[] | null in types.ts — join is definitive.
+        return contract.car?.features?.length ? contract.car.features.join(', ') : null;
+      case 'car.list_price':
+        return formatContractPriceEUR(contract.car?.list_price ?? null);
 
       // ── sale.* (sale fields live directly on the contract row) ────
       case 'sale.sale_price':
@@ -102,6 +159,15 @@ function buildResolver(
         return contract.signed_date ? safeFormatDate(contract.signed_date, 'dd MMMM yyyy') : null;
       case 'contract.created_at':
         return contract.created_at ? safeFormatDate(contract.created_at, 'dd MMMM yyyy') : null;
+      case 'contract.parent_number':
+        return side?.parentContract?.contract_number ?? null;
+      case 'contract.parent_date': {
+        const p = side?.parentContract;
+        if (!p) return null;
+        return formatDateRo(p.signed_date ?? p.created_at);
+      }
+      case 'contract.today':
+        return safeFormatDate(new Date().toISOString(), 'dd.MM.yyyy');
 
       // ── dealership.* (T1.4) ───────────────────────────────────
       case 'dealership.company_name':
@@ -138,6 +204,12 @@ function buildResolver(
         return side?.dealership?.bank_branch ?? null;
       case 'dealership.vat_payer':
         return side?.dealership ? formatBool(side.dealership.vat_payer) : null;
+      case 'dealership.representative_name':
+        return side?.dealership?.representative_name ?? null;
+      case 'dealership.representative_title':
+        return side?.dealership?.representative_title ?? null;
+      case 'dealership.website':
+        return side?.dealership?.website ?? null;
 
       // ── agent.* (T1.4) ─────────────────────────────────────────
       // Per plan v2: per-agent signature uploads deferred — `agent.signature`
@@ -174,6 +246,46 @@ const CHIP_CATALOG: ChipCatalogEntry[] = [
   { group: 'Mașină', sourceTable: 'car', sourceField: 'make_model_year', label: 'Mașină' },
   { group: 'Mașină', sourceTable: 'car', sourceField: 'vin', label: 'VIN' },
   { group: 'Mașină', sourceTable: 'car', sourceField: 'stock_number', label: 'Nr. stoc' },
+  { group: 'Mașină', sourceTable: 'car', sourceField: 'make', label: 'Marca' },
+  { group: 'Mașină', sourceTable: 'car', sourceField: 'model', label: 'Model' },
+  { group: 'Mașină', sourceTable: 'car', sourceField: 'year', label: 'An fabricație' },
+  {
+    group: 'Mașină',
+    sourceTable: 'car',
+    sourceField: 'year_with_first_registration',
+    label: 'An (prima înmatriculare)',
+  },
+  { group: 'Mașină', sourceTable: 'car', sourceField: 'color', label: 'Culoare' },
+  { group: 'Mașină', sourceTable: 'car', sourceField: 'engine_serial', label: 'Serie motor' },
+  { group: 'Mașină', sourceTable: 'car', sourceField: 'mileage', label: 'Rulaj' },
+  {
+    group: 'Mașină',
+    sourceTable: 'car',
+    sourceField: 'engine_capacity',
+    label: 'Capacitate cilindrică',
+  },
+  { group: 'Mașină', sourceTable: 'car', sourceField: 'fuel_type', label: 'Combustibil' },
+  { group: 'Mașină', sourceTable: 'car', sourceField: 'horsepower', label: 'Putere' },
+  { group: 'Mașină', sourceTable: 'car', sourceField: 'transmission', label: 'Transmisie' },
+  { group: 'Mașină', sourceTable: 'car', sourceField: 'body_type', label: 'Caroserie' },
+  { group: 'Mașină', sourceTable: 'car', sourceField: 'drivetrain', label: 'Tracțiune' },
+  { group: 'Mașină', sourceTable: 'car', sourceField: 'co2_emissions', label: 'Emisii CO2' },
+  {
+    group: 'Mașină',
+    sourceTable: 'car',
+    sourceField: 'emission_standard',
+    label: 'Normă de poluare',
+  },
+  { group: 'Mașină', sourceTable: 'car', sourceField: 'itp_expiry_date', label: 'Expirare ITP' },
+  { group: 'Mașină', sourceTable: 'car', sourceField: 'civ_series', label: 'Serie CIV' },
+  {
+    group: 'Mașină',
+    sourceTable: 'car',
+    sourceField: 'registration_number',
+    label: 'Nr. înmatriculare',
+  },
+  { group: 'Mașină', sourceTable: 'car', sourceField: 'features', label: 'Dotări' },
+  { group: 'Mașină', sourceTable: 'car', sourceField: 'list_price', label: 'Preț de listă' },
 
   { group: 'Vânzare', sourceTable: 'sale', sourceField: 'sale_price', label: 'Preț' },
 
@@ -190,6 +302,19 @@ const CHIP_CATALOG: ChipCatalogEntry[] = [
     label: 'Data semnării',
   },
   { group: 'Contract', sourceTable: 'contract', sourceField: 'created_at', label: 'Data emiterii' },
+  {
+    group: 'Contract',
+    sourceTable: 'contract',
+    sourceField: 'parent_number',
+    label: 'Nr. contract părinte',
+  },
+  {
+    group: 'Contract',
+    sourceTable: 'contract',
+    sourceField: 'parent_date',
+    label: 'Data contract părinte',
+  },
+  { group: 'Contract', sourceTable: 'contract', sourceField: 'today', label: 'Data curentă' },
 
   { group: 'Dealer', sourceTable: 'dealership', sourceField: 'company_name', label: 'Firma' },
   { group: 'Dealer', sourceTable: 'dealership', sourceField: 'cui', label: 'CUI' },
@@ -210,6 +335,19 @@ const CHIP_CATALOG: ChipCatalogEntry[] = [
   { group: 'Dealer', sourceTable: 'dealership', sourceField: 'bank_name', label: 'Banca' },
   { group: 'Dealer', sourceTable: 'dealership', sourceField: 'bank_branch', label: 'Sucursală' },
   { group: 'Dealer', sourceTable: 'dealership', sourceField: 'vat_payer', label: 'Plătitor TVA' },
+  {
+    group: 'Dealer',
+    sourceTable: 'dealership',
+    sourceField: 'representative_name',
+    label: 'Reprezentant legal',
+  },
+  {
+    group: 'Dealer',
+    sourceTable: 'dealership',
+    sourceField: 'representative_title',
+    label: 'Funcție reprezentant',
+  },
+  { group: 'Dealer', sourceTable: 'dealership', sourceField: 'website', label: 'Website' },
 
   { group: 'Agent', sourceTable: 'agent', sourceField: 'full_name', label: 'Nume agent' },
   { group: 'Agent', sourceTable: 'agent', sourceField: 'email', label: 'Email agent' },

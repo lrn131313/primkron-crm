@@ -1,0 +1,316 @@
+import { renderHook } from '@testing-library/react';
+import { format } from 'date-fns';
+import type { ReactNode } from 'react';
+import { describe, expect, it } from 'vitest';
+import {
+  DocumentVariablesProvider,
+  useDocumentVariables,
+} from '@/components/contracts/document-editor/documentVariablesContext';
+import type { Contract } from '@/hooks/useContracts';
+import type { DocumentVariablesSideData } from '@/hooks/useDocumentVariablesData';
+import { formatContractPriceEUR } from '@/lib/contractFieldFormat';
+
+/**
+ * Resolver unit tests for the chip catalog (Tasks 8–10 of the default
+ * document templates plan). Exercised through the public provider API —
+ * `useDocumentVariables().resolve(table, field)` — with a fully-typed
+ * fixture contract, NOT casts.
+ */
+
+const fullCustomer: NonNullable<Contract['customer']> = {
+  id: 'cust-1',
+  first_name: 'Ion',
+  last_name: 'Popescu',
+  company_name: null,
+  customer_type: 'individual',
+  email: 'ion@example.com',
+  phone: '0722000000',
+  cnp: '1900101123456',
+  cui: null,
+  reg_commerce: null,
+  legal_form: null,
+  id_series: 'RX',
+  id_number: '123456',
+  id_issued_by: 'SPCEP Sector 1',
+  street: 'Aviatorilor',
+  street_number: '10',
+  building: 'A2',
+  staircase: 'B',
+  floor: '3',
+  apartment: '12',
+  city: 'București',
+  county: 'Ilfov',
+  postal_code: '010101',
+  country: 'România',
+  iban: 'RO49AAAA1B31007593840000',
+  bank: 'Banca Transilvania',
+  driving_license_number: 'B00123456',
+  birth_date: '1990-01-01',
+  representative_first_name: null,
+  representative_last_name: null,
+  representative_position: null,
+  representative_cnp: null,
+  representative_id_series: null,
+  representative_id_number: null,
+};
+
+const fullCar: NonNullable<Contract['car']> = {
+  id: 'car-1',
+  make: 'Dacia',
+  model: 'Duster',
+  year: 2020,
+  vin: 'UU1HSDCVG12345678',
+  stock_number: 'STK-01',
+  fabrication_date: '2020-01-10',
+  first_registration_date: '2021-03-15',
+  color_exterior: 'Albastru',
+  engine: '1.5 dCi',
+  engine_serial: 'K9K-123456',
+  mileage: 125000,
+  engine_capacity_cc: 1998,
+  fuel_type: 'Diesel',
+  horsepower: 150,
+  transmission: 'Manuală',
+  body_type: 'SUV',
+  drivetrain: '4x4',
+  co2_emissions: 120,
+  emission_standard: 'Euro 6',
+  itp_expiry_date: '2027-04-30',
+  civ_series: 'K123456',
+  registration_number: 'B-123-XYZ',
+  features: ['Climatronic', 'Scaune încălzite'],
+  list_price: 16500,
+};
+
+const baseContract: Contract = {
+  id: 'c-1',
+  dealership_id: 'd-1',
+  customer_id: 'cust-1',
+  car_id: 'car-1',
+  parent_contract_id: null,
+  contract_number: 'CVCC-2026-0001',
+  document_type: 'cvc_cadru',
+  document_number: null,
+  sale_price: 15000,
+  down_payment: null,
+  payment_method: 'transfer bancar',
+  status: 'draft',
+  signed_date: '2026-06-05T00:00:00.000Z',
+  pdf_url: null,
+  notes: null,
+  cost_at_signing: null,
+  list_price_at_signing: null,
+  test_drive_date: null,
+  test_drive_route: null,
+  test_drive_duration: null,
+  test_drive_km_start: null,
+  test_drive_interested: null,
+  assigned_agent_id: 'agent-1',
+  contract_data: null,
+  body_json: null,
+  body_html: null,
+  version: 1,
+  docuseal_template_id: null,
+  docuseal_submission_id: null,
+  docuseal_status: null,
+  docuseal_sent_at: null,
+  docuseal_completed_at: null,
+  original_pdf_path: null,
+  signed_pdf_path: null,
+  created_at: '2026-06-01T10:00:00.000Z',
+  updated_at: '2026-06-01T10:00:00.000Z',
+  created_by: null,
+  customer: fullCustomer,
+  car: fullCar,
+};
+
+const fullSideData: DocumentVariablesSideData = {
+  dealership: {
+    company_name: 'HardTech SRL',
+    cui: 'RO12345678',
+    reg_commerce: 'J40/123/2010',
+    address: 'Str. Exemplu nr. 1',
+    city: 'București',
+    county: 'Sector 1',
+    postal_code: '010101',
+    country: 'România',
+    phone: '0212220000',
+    email: 'office@hardtech.ro',
+    iban: 'RO49BBBB1B31007593840000',
+    bank_name: 'BCR',
+    bank_branch: 'Sucursala Unirii',
+    vat_payer: true,
+    representative_name: 'Vasile Georgescu',
+    representative_title: 'Administrator',
+    website: 'https://hardtech.ro',
+    logo_url: null,
+    signature_url: null,
+  },
+  agent: { full_name: 'Agent Unu', email: 'agent@hardtech.ro', phone: '0733000000' },
+  parentContract: {
+    contract_number: 'CVCC-2026-0009',
+    created_at: '2026-05-01T00:00:00.000Z',
+    signed_date: '2026-05-03T00:00:00.000Z',
+  },
+};
+
+function resolveWith(
+  contract: Contract,
+  side: DocumentVariablesSideData | null = fullSideData
+): (table: string, field: string) => string | null {
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <DocumentVariablesProvider contract={contract} sideData={side}>
+      {children}
+    </DocumentVariablesProvider>
+  );
+  const { result } = renderHook(() => useDocumentVariables(), { wrapper });
+  return result.current.resolve;
+}
+
+const nf = (n: number) => new Intl.NumberFormat('ro-RO').format(n);
+
+describe('documentVariablesContext resolver — car chips', () => {
+  it('resolves plain car identity fields', () => {
+    const resolve = resolveWith(baseContract);
+    expect(resolve('car', 'make')).toBe('Dacia');
+    expect(resolve('car', 'model')).toBe('Duster');
+    expect(resolve('car', 'year')).toBe('2020');
+    expect(resolve('car', 'color')).toBe('Albastru');
+    expect(resolve('car', 'engine_serial')).toBe('K9K-123456');
+    expect(resolve('car', 'fuel_type')).toBe('Diesel');
+    expect(resolve('car', 'transmission')).toBe('Manuală');
+    expect(resolve('car', 'body_type')).toBe('SUV');
+    expect(resolve('car', 'drivetrain')).toBe('4x4');
+    expect(resolve('car', 'emission_standard')).toBe('Euro 6');
+    expect(resolve('car', 'civ_series')).toBe('K123456');
+    expect(resolve('car', 'registration_number')).toBe('B-123-XYZ');
+  });
+
+  it('formats numeric specs with Romanian separators and units', () => {
+    const resolve = resolveWith(baseContract);
+    expect(resolve('car', 'mileage')).toBe(`${nf(125000)} km`);
+    expect(resolve('car', 'engine_capacity')).toBe(`${nf(1998)} cmc`);
+    expect(resolve('car', 'horsepower')).toBe('150 CP');
+    expect(resolve('car', 'co2_emissions')).toBe('120 g/km');
+  });
+
+  it('formats year_with_first_registration with and without the date', () => {
+    const resolve = resolveWith(baseContract);
+    expect(resolve('car', 'year_with_first_registration')).toBe(
+      '2020 (prima înmatriculare la 15.03.2021)'
+    );
+    const noFr = resolveWith({
+      ...baseContract,
+      car: { ...fullCar, first_registration_date: null },
+    });
+    expect(noFr('car', 'year_with_first_registration')).toBe('2020');
+  });
+
+  it('formats itp_expiry_date as dd.MM.yyyy', () => {
+    const resolve = resolveWith(baseContract);
+    expect(resolve('car', 'itp_expiry_date')).toBe('30.04.2027');
+  });
+
+  it('joins features and nulls empty feature lists', () => {
+    const resolve = resolveWith(baseContract);
+    expect(resolve('car', 'features')).toBe('Climatronic, Scaune încălzite');
+    const empty = resolveWith({ ...baseContract, car: { ...fullCar, features: [] } });
+    expect(empty('car', 'features')).toBeNull();
+  });
+
+  it('formats list_price as EUR', () => {
+    const resolve = resolveWith(baseContract);
+    expect(resolve('car', 'list_price')).toBe(formatContractPriceEUR(16500));
+  });
+
+  it('is null-safe without a car (list_price degrades to the shared dash)', () => {
+    const resolve = resolveWith({ ...baseContract, car: undefined, car_id: null });
+    expect(resolve('car', 'make')).toBeNull();
+    expect(resolve('car', 'year')).toBeNull();
+    expect(resolve('car', 'year_with_first_registration')).toBeNull();
+    expect(resolve('car', 'mileage')).toBeNull();
+    expect(resolve('car', 'features')).toBeNull();
+    expect(resolve('car', 'itp_expiry_date')).toBeNull();
+    // plan-mandated: list_price goes through formatContractPriceEUR(null) → '—'
+    expect(resolve('car', 'list_price')).toBe(formatContractPriceEUR(null));
+  });
+});
+
+describe('documentVariablesContext resolver — dealership representative chips', () => {
+  it('resolves representative and website from side data', () => {
+    const resolve = resolveWith(baseContract);
+    expect(resolve('dealership', 'representative_name')).toBe('Vasile Georgescu');
+    expect(resolve('dealership', 'representative_title')).toBe('Administrator');
+    expect(resolve('dealership', 'website')).toBe('https://hardtech.ro');
+  });
+
+  it('is null-safe without side data', () => {
+    const resolve = resolveWith(baseContract, null);
+    expect(resolve('dealership', 'representative_name')).toBeNull();
+    expect(resolve('dealership', 'representative_title')).toBeNull();
+    expect(resolve('dealership', 'website')).toBeNull();
+  });
+});
+
+describe('documentVariablesContext resolver — contract chips', () => {
+  it('resolves parent contract number and date (prefers signed_date)', () => {
+    const resolve = resolveWith(baseContract);
+    expect(resolve('contract', 'parent_number')).toBe('CVCC-2026-0009');
+    expect(resolve('contract', 'parent_date')).toBe('03.05.2026');
+  });
+
+  it('falls back to created_at when the parent is unsigned', () => {
+    const resolve = resolveWith(baseContract, {
+      ...fullSideData,
+      parentContract: {
+        contract_number: 'CVCC-2026-0009',
+        created_at: '2026-05-01T00:00:00.000Z',
+        signed_date: null,
+      },
+    });
+    expect(resolve('contract', 'parent_date')).toBe('01.05.2026');
+  });
+
+  it('returns null parent chips for standalone documents', () => {
+    const resolve = resolveWith(baseContract, { ...fullSideData, parentContract: null });
+    expect(resolve('contract', 'parent_number')).toBeNull();
+    expect(resolve('contract', 'parent_date')).toBeNull();
+  });
+
+  it('resolves today as the current date in dd.MM.yyyy', () => {
+    const resolve = resolveWith(baseContract);
+    expect(resolve('contract', 'today')).toBe(format(new Date(), 'dd.MM.yyyy'));
+  });
+});
+
+describe('CHIP_CATALOG ↔ resolver alignment', () => {
+  it('every catalog entry resolves to a value on a fully-populated contract', () => {
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <DocumentVariablesProvider contract={baseContract} sideData={fullSideData}>
+        {children}
+      </DocumentVariablesProvider>
+    );
+    const { result } = renderHook(() => useDocumentVariables(), { wrapper });
+    const { catalog, resolve } = result.current;
+    expect(catalog.length).toBeGreaterThan(0);
+    for (const entry of catalog) {
+      expect
+        .soft(
+          resolve(entry.sourceTable, entry.sourceField),
+          `${entry.sourceTable}.${entry.sourceField} (${entry.label}) must resolve`
+        )
+        .not.toBeNull();
+    }
+  });
+
+  it('catalog has no duplicate (sourceTable, sourceField) pairs', () => {
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <DocumentVariablesProvider contract={baseContract} sideData={fullSideData}>
+        {children}
+      </DocumentVariablesProvider>
+    );
+    const { result } = renderHook(() => useDocumentVariables(), { wrapper });
+    const keys = result.current.catalog.map((e) => `${e.sourceTable}.${e.sourceField}`);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+});
