@@ -1,3 +1,4 @@
+import { anexaSpecTemplate } from './anexaSpec';
 import { ofertaTemplate } from './oferta';
 import { pvrTemplate } from './pvr';
 import type { DefaultTemplate } from './types';
@@ -13,4 +14,8 @@ export type { DefaultTemplate } from './types';
  * registry slugs, chips present in CHIP_CATALOG, ≥1 signature anchor,
  * `generateHTML` round trip.
  */
-export const DEFAULT_TEMPLATES: DefaultTemplate[] = [ofertaTemplate, pvrTemplate];
+export const DEFAULT_TEMPLATES: DefaultTemplate[] = [
+  ofertaTemplate,
+  anexaSpecTemplate,
+  pvrTemplate,
+];
