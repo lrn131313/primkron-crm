@@ -1,4 +1,5 @@
 import { anexaSpecTemplate } from './anexaSpec';
+import { cvcCadruTemplate } from './cvcCadru';
 import { ofertaTemplate } from './oferta';
 import { pvrTemplate } from './pvr';
 import type { DefaultTemplate } from './types';
@@ -16,6 +17,7 @@ export type { DefaultTemplate } from './types';
  */
 export const DEFAULT_TEMPLATES: DefaultTemplate[] = [
   ofertaTemplate,
+  cvcCadruTemplate,
   anexaSpecTemplate,
   pvrTemplate,
 ];
