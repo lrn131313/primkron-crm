@@ -1,7 +1,9 @@
 import { createContext, type ReactNode, useContext, useMemo } from 'react';
+import type { BnrRate } from '@/hooks/useBnrRate';
 import type { Contract } from '@/hooks/useContracts';
 import type { DocumentVariablesSideData } from '@/hooks/useDocumentVariablesData';
 import { formatContractPriceEUR } from '@/lib/contractFieldFormat';
+import { numberToWordsRo } from '@/lib/numberToWordsRo';
 import { safeFormatDate } from '@/lib/utils';
 
 /**
@@ -87,7 +89,8 @@ function composeCustomerAddress(c: JoinedCustomer): string | null {
 
 function buildResolver(
   contract: Contract,
-  side: DocumentVariablesSideData | null
+  side: DocumentVariablesSideData | null,
+  bnr: BnrRate | null
 ): (table: string, field: string) => string | null {
   return (table, field) => {
     const key = `${table}.${field}`;
@@ -248,6 +251,26 @@ function buildResolver(
       // ── sale.* (sale fields live directly on the contract row) ────
       case 'sale.sale_price':
         return formatContractPriceEUR(contract.sale_price);
+      case 'sale.discount':
+        // column is `discount` (NOT discount_amount)
+        return formatContractPriceEUR(contract.discount ?? null);
+      case 'sale.payment_method':
+        return contract.payment_method ?? null;
+      // ── BNR-dependent lei chips: a legal amount must come from the
+      // real BNR feed (useBnrRate rejects the edge fn's fallback rate) —
+      // without it the chips stay unresolved for manual editing.
+      case 'sale.bnr_rate':
+        return bnr?.rate != null
+          ? `${bnr.rate.toFixed(4)} lei/€ (BNR ${formatDateRo(bnr.date) ?? ''})`.trim()
+          : null;
+      case 'sale.price_lei': {
+        if (bnr?.rate == null || contract.sale_price == null) return null;
+        return `${new Intl.NumberFormat('ro-RO').format(Math.round(contract.sale_price * bnr.rate))} lei`;
+      }
+      case 'sale.price_lei_words': {
+        if (bnr?.rate == null || contract.sale_price == null) return null;
+        return `${numberToWordsRo(contract.sale_price * bnr.rate)} lei`;
+      }
 
       // ── contract.* ────────────────────────────────────────────
       case 'contract.contract_number':
@@ -426,6 +449,16 @@ const CHIP_CATALOG: ChipCatalogEntry[] = [
   { group: 'Mașină', sourceTable: 'car', sourceField: 'list_price', label: 'Preț de listă' },
 
   { group: 'Vânzare', sourceTable: 'sale', sourceField: 'sale_price', label: 'Preț' },
+  { group: 'Vânzare', sourceTable: 'sale', sourceField: 'discount', label: 'Reducere' },
+  { group: 'Vânzare', sourceTable: 'sale', sourceField: 'payment_method', label: 'Metodă plată' },
+  { group: 'Vânzare', sourceTable: 'sale', sourceField: 'bnr_rate', label: 'Curs BNR' },
+  { group: 'Vânzare', sourceTable: 'sale', sourceField: 'price_lei', label: 'Preț în lei' },
+  {
+    group: 'Vânzare',
+    sourceTable: 'sale',
+    sourceField: 'price_lei_words',
+    label: 'Preț în litere (lei)',
+  },
 
   {
     group: 'Contract',
@@ -495,17 +528,20 @@ const CHIP_CATALOG: ChipCatalogEntry[] = [
 export function DocumentVariablesProvider({
   contract,
   sideData,
+  bnr,
   children,
 }: {
   contract: Contract;
-  /** T1.4 — optional side data (dealership + agent). null during loading. */
+  /** T1.4 — optional side data (dealership + agent + parent contract). null during loading. */
   sideData?: DocumentVariablesSideData | null;
+  /** Official BNR legal rate (`useBnrRate`). null/absent ⇒ lei chips stay unresolved. */
+  bnr?: BnrRate | null;
   children: ReactNode;
 }) {
   const value = useMemo<DocumentVariablesAPI>(() => {
-    const resolver = buildResolver(contract, sideData ?? null);
+    const resolver = buildResolver(contract, sideData ?? null, bnr ?? null);
     return { resolve: resolver, catalog: CHIP_CATALOG };
-  }, [contract, sideData]);
+  }, [contract, sideData, bnr]);
   return (
     <DocumentVariablesContext.Provider value={value}>{children}</DocumentVariablesContext.Provider>
   );

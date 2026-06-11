@@ -30,6 +30,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { useBnrRate } from '@/hooks/useBnrRate';
 import { useUpdateContractBody } from '@/hooks/useContractMutations';
 import type { Contract, ContractStatus } from '@/hooks/useContracts';
 import { useDocumentVariablesData } from '@/hooks/useDocumentVariablesData';
@@ -158,6 +159,9 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
   // null until the query resolves; resolver returns null for those chips
   // in the meantime (chip placeholder shows the label).
   const { data: sideData } = useDocumentVariablesData(contract);
+  // Official BNR legal rate for the lei chips — null while loading or
+  // when only the edge fn's hardcoded fallback is available (rejected).
+  const bnrQuery = useBnrRate();
 
   // D-U6 Slice 4c — when a contract has no saved body yet, fall back to
   // the single placeholder template (PLACEHOLDER_TEMPLATE). The template
@@ -329,7 +333,7 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
   const toolbarDisabled = !editor || readOnly;
 
   return (
-    <DocumentVariablesProvider contract={contract} sideData={sideData}>
+    <DocumentVariablesProvider contract={contract} sideData={sideData} bnr={bnrQuery.data ?? null}>
       <DocumentEditorChrome
         contract={contract}
         editor={editor}

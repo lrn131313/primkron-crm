@@ -6,6 +6,7 @@ import {
   DocumentVariablesProvider,
   useDocumentVariables,
 } from '@/components/contracts/document-editor/documentVariablesContext';
+import type { BnrRate } from '@/hooks/useBnrRate';
 import type { Contract } from '@/hooks/useContracts';
 import type { DocumentVariablesSideData } from '@/hooks/useDocumentVariablesData';
 import { formatContractPriceEUR } from '@/lib/contractFieldFormat';
@@ -103,6 +104,7 @@ const baseContract: Contract = {
   document_number: null,
   sale_price: 15000,
   down_payment: null,
+  discount: 1200,
   payment_method: 'transfer bancar',
   status: 'draft',
   signed_date: '2026-06-05T00:00:00.000Z',
@@ -164,12 +166,15 @@ const fullSideData: DocumentVariablesSideData = {
   },
 };
 
+const fullBnr: BnrRate = { rate: 4.9752, date: '2026-06-10' };
+
 function resolveWith(
   contract: Contract,
-  side: DocumentVariablesSideData | null = fullSideData
+  side: DocumentVariablesSideData | null = fullSideData,
+  bnr: BnrRate | null = null
 ): (table: string, field: string) => string | null {
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <DocumentVariablesProvider contract={contract} sideData={side}>
+    <DocumentVariablesProvider contract={contract} sideData={side} bnr={bnr}>
       {children}
     </DocumentVariablesProvider>
   );
@@ -444,10 +449,54 @@ describe('documentVariablesContext resolver — customer chips', () => {
   });
 });
 
+describe('documentVariablesContext resolver — sale lei chips (BNR)', () => {
+  it('resolves discount and payment_method without a rate', () => {
+    const resolve = resolveWith(baseContract);
+    expect(resolve('sale', 'discount')).toBe(formatContractPriceEUR(1200));
+    expect(resolve('sale', 'payment_method')).toBe('transfer bancar');
+    const noPm = resolveWith({ ...baseContract, payment_method: null });
+    expect(noPm('sale', 'payment_method')).toBeNull();
+  });
+
+  it('null discount degrades to the shared dash (plan semantics)', () => {
+    const resolve = resolveWith({ ...baseContract, discount: null });
+    expect(resolve('sale', 'discount')).toBe(formatContractPriceEUR(null));
+  });
+
+  it('resolves the BNR rate chip with rate and date', () => {
+    const resolve = resolveWith(baseContract, fullSideData, fullBnr);
+    expect(resolve('sale', 'bnr_rate')).toBe('4.9752 lei/€ (BNR 10.06.2026)');
+  });
+
+  it('converts the sale price to lei (rounded, ro-RO formatted)', () => {
+    const resolve = resolveWith(baseContract, fullSideData, fullBnr);
+    // 15000 * 4.9752 = 74628
+    expect(resolve('sale', 'price_lei')).toBe(`${nf(74628)} lei`);
+  });
+
+  it('spells the lei amount in Romanian words', () => {
+    const resolve = resolveWith(baseContract, fullSideData, fullBnr);
+    expect(resolve('sale', 'price_lei_words')).toBe(
+      'șaptezeci și patru de mii șase sute douăzeci și opt lei'
+    );
+  });
+
+  it('all BNR-dependent chips stay unresolved without a legal rate', () => {
+    const resolve = resolveWith(baseContract, fullSideData, null);
+    expect(resolve('sale', 'bnr_rate')).toBeNull();
+    expect(resolve('sale', 'price_lei')).toBeNull();
+    expect(resolve('sale', 'price_lei_words')).toBeNull();
+    const nullRate = resolveWith(baseContract, fullSideData, { rate: null, date: null });
+    expect(nullRate('sale', 'bnr_rate')).toBeNull();
+    expect(nullRate('sale', 'price_lei')).toBeNull();
+    expect(nullRate('sale', 'price_lei_words')).toBeNull();
+  });
+});
+
 describe('CHIP_CATALOG ↔ resolver alignment', () => {
   it('every catalog entry resolves to a value on a fully-populated contract', () => {
     const wrapper = ({ children }: { children: ReactNode }) => (
-      <DocumentVariablesProvider contract={baseContract} sideData={fullSideData}>
+      <DocumentVariablesProvider contract={baseContract} sideData={fullSideData} bnr={fullBnr}>
         {children}
       </DocumentVariablesProvider>
     );

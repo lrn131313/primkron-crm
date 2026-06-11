@@ -35,6 +35,8 @@ export interface Contract {
   document_number: string | null;
   sale_price: number;
   down_payment: number | null;
+  /** Negotiated discount — contracts column `discount` (NOT discount_amount). */
+  discount: number | null;
   payment_method: string | null;
   status: ContractStatus;
   signed_date: string | null;
