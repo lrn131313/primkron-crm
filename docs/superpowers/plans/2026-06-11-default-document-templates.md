@@ -914,6 +914,13 @@ price_ron: z.coerce
 - **FINANCIAL_DOC_TYPES (post-Chunk-B review):** `SALES_CONTRACT_TYPES` excluding `oferta` killed the form's financial section for ofertă, but the oferta/anexa_spec templates use `sale.sale_price`/`sale.discount` chips. New predicate in `documentTypeGroups.ts`: `FINANCIAL_DOC_TYPES = ['oferta','cvc_cadru','cvc_national','anexa_spec']` drives price-entry UI (`isSalesDocument`/`showFinancial` consumers); `SALES_CONTRACT_TYPES` keeps only the legal-sale semantics (FSM, sold checks, revenue). Task 15 adds both to the tightening step.
 - **GitNexus impact unavailable this branch** (graph DB v41 vs installed build v40 mismatch) — per gitnexus-rules, downgraded to typecheck + full vitest + manual consumer grep; noted in commit messages. detect_changes still works.
 
+## Deferred debt (deliberate, non-blocking — revisit post-ship)
+
+- Batch-delete dialog (DocumentsIndex multi-select) lacks the aggregate annex notice („N anexe vor deveni independente") — single-delete dialogs have it (Task 17 review rec. c).
+- `sale.bnr_rate` chip renders dangling `(BNR )` when the edge fn returns a rate without a date (Chunk C review Minor #1) — one-line conditional.
+- Multi-parent annex case auto-links to most recent — a parent-picker would be better UX (Task 17 review).
+- `template-engine.ts:24` pre-existing noNonNullAssertion biome warning (flagged Chunk E).
+
 ## Review fixes applied (2026-06-11 subagent review)
 
 C1 document_series wipe → removed; C2 DB-functions migration → Task 2bis; C3 ordering → string[] until Task 15; C4 → feature-branch rule; I1 discount; I2/I3 reuse fetch-bnr-rate + reject fallback; I4/I8 registry-driven selector + ICON_MAP; I5 → Task 16bis; I6 contract-files bucket; I7 features join; I9/M1 three call sites, type param exists; I10 wipe report counts; I11 delete-impact annexes; I12 CHIP_CATALOG export; M2 number prefixes in 2bis; M3 fixtures; M6 keep proces_verbal label; M7 ERROR_MAP order.
