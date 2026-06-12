@@ -20,6 +20,11 @@ export interface DealershipInfo {
   iban: string | null;
   bank_name: string | null;
   bank_branch: string | null;
+  // Task 16bis — legal representative + website; feed the contract chips
+  // `dealership.representative_*` / `dealership.website`.
+  representative_name: string | null;
+  representative_title: string | null;
+  website: string | null;
 }
 
 export interface DealershipSettings {
@@ -50,7 +55,7 @@ export const useDealershipInfo = () => {
       const { data, error } = await supabase
         .from('dealerships')
         .select(
-          'id, company_name, cui, reg_commerce, address, city, county, country, phone, email, postal_code, iban, bank_name, bank_branch'
+          'id, company_name, cui, reg_commerce, address, city, county, country, phone, email, postal_code, iban, bank_name, bank_branch, representative_name, representative_title, website'
         )
         .eq('id', profile.dealership_id)
         .single();
@@ -99,7 +104,7 @@ export const useFullDealershipData = () => {
         supabase
           .from('dealerships')
           .select(
-            'id, company_name, cui, reg_commerce, address, city, county, country, phone, email, postal_code, iban, bank_name, bank_branch'
+            'id, company_name, cui, reg_commerce, address, city, county, country, phone, email, postal_code, iban, bank_name, bank_branch, representative_name, representative_title, website'
           )
           .eq('id', profile.dealership_id)
           .single(),

@@ -98,6 +98,8 @@ export function CompanyInfoTab() {
           { label: 'Denumire Firmă', value: dealership.company_name },
           { label: 'CUI', value: dealership.cui },
           { label: 'Nr. Reg. Comerț', value: dealership.reg_commerce },
+          { label: 'Reprezentant legal', value: dealership.representative_name },
+          { label: 'Funcția reprezentantului', value: dealership.representative_title },
         ]}
       />
 
@@ -107,6 +109,7 @@ export function CompanyInfoTab() {
         fields={[
           { label: 'Email', value: dealership.email },
           { label: 'Telefon', value: dealership.phone },
+          { label: 'Website', value: dealership.website },
         ]}
       />
 

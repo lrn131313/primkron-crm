@@ -84,8 +84,11 @@ const companyFormSchema = z.object({
     .min(2, 'CUI-ul este obligatoriu')
     .max(10, 'CUI-ul nu poate avea mai mult de 10 caractere'),
   reg_commerce: z.string().nullable().optional(),
+  representative_name: z.string().nullable().optional(),
+  representative_title: z.string().nullable().optional(),
   email: z.string().email('Email invalid').or(z.literal('')).optional(),
   phone: z.string().nullable().optional(),
+  website: z.string().nullable().optional(),
   address: z.string().nullable().optional(),
   city: z.string().nullable().optional(),
   county: z.string().nullable().optional(),
@@ -110,8 +113,11 @@ const CompanyEditPage = () => {
       company_name: '',
       cui: '',
       reg_commerce: '',
+      representative_name: '',
+      representative_title: '',
       email: '',
       phone: '',
+      website: '',
       address: '',
       city: '',
       county: '',
@@ -129,8 +135,11 @@ const CompanyEditPage = () => {
       company_name: dealership.company_name || '',
       cui: dealership.cui || '',
       reg_commerce: dealership.reg_commerce || '',
+      representative_name: dealership.representative_name || '',
+      representative_title: dealership.representative_title || '',
       email: dealership.email || '',
       phone: dealership.phone || '',
+      website: dealership.website || '',
       address: dealership.address || '',
       city: dealership.city || '',
       county: dealership.county || '',
@@ -257,6 +266,44 @@ const CompanyEditPage = () => {
                       )}
                     />
                   </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="representative_name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Reprezentant legal</FormLabel>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              value={field.value ?? ''}
+                              className="h-8 text-sm"
+                              placeholder="Ion Popescu"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="representative_title"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Funcția reprezentantului</FormLabel>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              value={field.value ?? ''}
+                              className="h-8 text-sm"
+                              placeholder="Administrator"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
                 </div>
               )}
 
@@ -299,6 +346,26 @@ const CompanyEditPage = () => {
                               value={field.value ?? ''}
                               className="h-8 text-sm"
                               placeholder="0712 345 678"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="website"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Website</FormLabel>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              value={field.value ?? ''}
+                              className="h-8 text-sm"
+                              placeholder="https://www.firma.ro"
                             />
                           </FormControl>
                           <FormMessage />

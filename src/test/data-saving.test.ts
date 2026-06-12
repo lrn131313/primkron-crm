@@ -62,6 +62,15 @@ const bankingSchema = z.object({
   bank_branch: z.string().optional().nullable(),
 });
 
+// Dealership representative + website schema (Task 16bis — matches
+// CompanyEditPage.tsx; these feed the dealership.representative_* /
+// dealership.website contract chips)
+const representativeSchema = z.object({
+  representative_name: z.string().nullable().optional(),
+  representative_title: z.string().nullable().optional(),
+  website: z.string().nullable().optional(),
+});
+
 // ─── Tests ──────────────────────────────────────────────────────────────────
 
 describe('Car new fields - type compatibility', () => {
@@ -353,6 +362,59 @@ describe('Banking schema validation', () => {
 
   it('accepts empty object (all fields optional)', () => {
     const result = bankingSchema.safeParse({});
+    expect(result.success).toBe(true);
+  });
+});
+
+describe('Dealership representative + website fields - type compatibility (Task 16bis)', () => {
+  it('DealershipRow includes the 3 new fields', () => {
+    const checkRow = (row: DealershipRow) => {
+      const _representative_name: string | null = row.representative_name;
+      const _representative_title: string | null = row.representative_title;
+      const _website: string | null = row.website;
+      return [_representative_name, _representative_title, _website];
+    };
+    expect(checkRow).toBeDefined();
+  });
+
+  it('DealershipUpdate allows the 3 new fields', () => {
+    const update: DealershipUpdate = {
+      representative_name: 'Ion Popescu',
+      representative_title: 'Administrator',
+      website: 'https://www.firma.ro',
+    };
+    expect(update.representative_name).toBe('Ion Popescu');
+    expect(update.representative_title).toBe('Administrator');
+    expect(update.website).toBe('https://www.firma.ro');
+  });
+});
+
+describe('Representative schema validation (Task 16bis)', () => {
+  it('accepts all 3 fields', () => {
+    const result = representativeSchema.safeParse({
+      representative_name: 'Ion Popescu',
+      representative_title: 'Administrator',
+      website: 'https://www.firma.ro',
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.representative_name).toBe('Ion Popescu');
+      expect(result.data.representative_title).toBe('Administrator');
+      expect(result.data.website).toBe('https://www.firma.ro');
+    }
+  });
+
+  it('accepts null values for all fields', () => {
+    const result = representativeSchema.safeParse({
+      representative_name: null,
+      representative_title: null,
+      website: null,
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it('accepts empty object (all fields optional — backward compat)', () => {
+    const result = representativeSchema.safeParse({});
     expect(result.success).toBe(true);
   });
 });
