@@ -38,6 +38,8 @@ import { ChipPicker } from './document-editor/ChipPicker';
 import { DocumentActions } from './document-editor/DocumentActions';
 import { DocumentVariablesProvider } from './document-editor/documentVariablesContext';
 import { buildEditorExtensions, EMPTY_DOC } from './document-editor/editorExtensions';
+import { PageCountBadge } from './document-editor/PageCountBadge';
+import { PaginationGuide } from './document-editor/paginationGuide';
 import { SignaturePicker } from './document-editor/SignaturePicker';
 import { TableMenu } from './document-editor/TableMenu';
 
@@ -173,7 +175,11 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
 
   const editor = useEditor(
     {
-      extensions: buildEditorExtensions(),
+      // PaginationGuide is view-only (page-gap decorations) and is appended
+      // HERE, not in buildEditorExtensions — that list is shared with the
+      // seed script and server-side generateHTML, which must stay
+      // pagination-free.
+      extensions: [...buildEditorExtensions(), PaginationGuide],
       content: initialContent,
       editable: !readOnly,
       editorProps: {
@@ -184,7 +190,12 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
           // toggling a global plugin (and risking spillover styling on
           // other long-form content).
           class: cn(
-            'focus:outline-none min-h-[260mm] font-serif text-[14px] leading-relaxed',
+            // min-h matches PAGE_CONTENT_HEIGHT_MM (245mm) so an empty doc
+            // corresponds to exactly one guide page.
+            'focus:outline-none min-h-[245mm] font-serif text-[14px] leading-relaxed',
+            // Hide the manual page-break pill when a pagination gap widget
+            // directly follows it — one boundary metaphor at a time.
+            '[&_[data-page-break]:has(+[data-pagination-guide])_.page-break-pill]:hidden',
             '[&_h1]:text-2xl [&_h1]:font-bold [&_h1]:mt-6 [&_h1]:mb-3 [&_h1]:first:mt-0',
             '[&_h2]:text-lg [&_h2]:font-semibold [&_h2]:mt-5 [&_h2]:mb-2',
             '[&_h3]:text-base [&_h3]:font-semibold [&_h3]:mt-4 [&_h3]:mb-2',
@@ -482,9 +493,13 @@ function DocumentEditorChrome({
         <div
           className={cn(
             'relative mx-auto bg-white text-foreground shadow-sm rounded-sm',
-            'min-h-[297mm] w-full max-w-[210mm] p-[20mm]'
+            // px matches the PDF's 15mm side margins (renderer.ts) so line
+            // wrapping — and therefore the pagination guide — tracks print
+            // geometry. The gap widgets bleed across this padding (-mx-[15mm]).
+            'min-h-[297mm] w-full max-w-[210mm] px-[15mm] py-[20mm]'
           )}
         >
+          <PageCountBadge editor={editor} />
           {readOnly && <ReadOnlyWatermark status={contract.status} />}
           <EditorContent editor={editor} />
         </div>
@@ -568,9 +583,12 @@ function SaveStateIndicator({
 
 function ReadOnlyWatermark({ status }: { status: ContractStatus }) {
   const label = STATUS_LABEL[status] ?? status.toUpperCase();
+  // Sticky, not centered: a single centered badge on a 5-page document
+  // floats uselessly around page 3 — sticky keeps the read-only cue in
+  // view on every page while scrolling.
   return (
-    <div className="pointer-events-none absolute inset-0 flex items-center justify-center select-none">
-      <div className="flex items-center gap-2 px-6 py-2 rounded-full border border-foreground/15 bg-background/40 -rotate-12">
+    <div className="pointer-events-none absolute inset-0 select-none">
+      <div className="sticky top-[40vh] mx-auto w-fit flex items-center gap-2 px-6 py-2 rounded-full border border-foreground/15 bg-background/40 -rotate-12">
         <Lock className="h-4 w-4 text-muted-foreground" />
         <span className="text-2xl font-semibold tracking-widest text-muted-foreground/70 uppercase">
           {label}

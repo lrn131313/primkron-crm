@@ -55,8 +55,11 @@ export const PageBreak = Node.create({
       const lineLeft = document.createElement('span');
       lineLeft.className = 'flex-1 border-t border-dashed border-border';
       const label = document.createElement('span');
+      // `page-break-pill`: hidden via a :has() rule when a pagination-guide
+      // gap widget directly follows — two stacked boundary metaphors would
+      // be confusing. The dashed line stays visible/selectable.
       label.className =
-        'shrink-0 px-2 py-0.5 rounded-full border border-dashed border-border bg-muted/40';
+        'page-break-pill shrink-0 px-2 py-0.5 rounded-full border border-dashed border-border bg-muted/40';
       label.textContent = 'Pagina nouă';
       const lineRight = document.createElement('span');
       lineRight.className = 'flex-1 border-t border-dashed border-border';
