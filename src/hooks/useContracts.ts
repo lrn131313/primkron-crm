@@ -554,11 +554,12 @@ export interface AnnexParentRef {
 /**
  * Most recent ACTIVE cvc_cadru parent for an annex (Task 17 auto-link).
  * Matches the same customer (+ same car when the annex requires one),
- * excludes cancelled + soft-deleted rows, picks the newest by created_at —
- * mirrors the partial unique index `contracts_parent_annex_uniq`
- * (WHERE status <> 'cancelled'). When several parents exist the most
- * recent wins (plan judgment call — the link is visible on both detail
- * pages, so a misstep is easy to spot and re-link).
+ * excludes cancelled/reziliat + soft-deleted rows, picks the newest by
+ * created_at. A terminated or cancelled framework contract must not
+ * silently accrue new annexes — when no live parent exists, the dialog
+ * fallback offers a fresh contract instead. When several live parents
+ * exist the most recent wins (plan judgment call — the link is visible
+ * on both detail pages, so a misstep is easy to spot and re-link).
  */
 export async function findMostRecentAnnexParent(params: {
   dealershipId: string;
@@ -573,7 +574,7 @@ export async function findMostRecentAnnexParent(params: {
     .eq('dealership_id', params.dealershipId)
     .eq('document_type', PARENT_CONTRACT_TYPE)
     .eq('customer_id', params.customerId)
-    .neq('status', 'cancelled')
+    .not('status', 'in', '(cancelled,reziliat)')
     .is('deleted_at', null);
 
   if (params.requiresCar && params.carId) {

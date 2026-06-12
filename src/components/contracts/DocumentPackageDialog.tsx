@@ -18,6 +18,13 @@ interface DocumentPackageDialogProps {
   open: boolean;
   /** The annex the user tried to create — locked checked in the selection. */
   triggeringAnnex: AnnexType;
+  /**
+   * Whether the form payload carries a car. The cvc_cadru parent REQUIRES
+   * one — without it the confirm is disabled with an inline hint (cleaner
+   * than letting the package fail with the cvc_cadru registry error toast).
+   * Only reachable via the gdpr annex, the one type that needs no car.
+   */
+  hasCar: boolean;
   isPending: boolean;
   onConfirm: (selection: PackageSelection) => void;
   onCancel: () => void;
@@ -35,6 +42,7 @@ const FULL_SELECTION: PackageSelection = { anexa_spec: true, gdpr: true, pvr: tr
 export function DocumentPackageDialog({
   open,
   triggeringAnnex,
+  hasCar,
   isPending,
   onConfirm,
   onCancel,
@@ -64,8 +72,9 @@ export function DocumentPackageDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>Contract cadru inexistent</AlertDialogTitle>
           <AlertDialogDescription>
-            Nu există un contract cadru pentru acest client și această mașină. Generezi pachetul
-            complet?
+            {hasCar
+              ? 'Nu există un contract cadru pentru acest client și această mașină. Generezi pachetul complet?'
+              : 'Nu există un contract cadru pentru acest client. Generezi pachetul complet?'}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
@@ -95,6 +104,11 @@ export function DocumentPackageDialog({
               </label>
             );
           })}
+          {!hasCar && (
+            <p className="text-xs text-muted-foreground">
+              Selectează o mașină în formular — contractul cadru o cere.
+            </p>
+          )}
         </div>
 
         <AlertDialogFooter>
@@ -103,7 +117,7 @@ export function DocumentPackageDialog({
           </AlertDialogCancel>
           <AlertDialogAction
             className="h-8"
-            disabled={isPending}
+            disabled={isPending || !hasCar}
             onClick={(e) => {
               e.preventDefault();
               // Triggering annex is locked checked regardless of local state.

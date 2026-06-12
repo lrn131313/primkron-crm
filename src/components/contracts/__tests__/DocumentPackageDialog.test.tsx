@@ -16,6 +16,7 @@ function renderDialog(overrides: Partial<Parameters<typeof DocumentPackageDialog
     <DocumentPackageDialog
       open
       triggeringAnnex="pvr"
+      hasCar
       isPending={false}
       onConfirm={onConfirm}
       onCancel={onCancel}
@@ -80,5 +81,30 @@ describe('DocumentPackageDialog', () => {
 
     expect(screen.getByRole('button', { name: /Generează pachetul/ })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Înapoi la formular' })).toBeDisabled();
+  });
+
+  it('without a car (gdpr trigger): generic copy, inline hint, confirm disabled', () => {
+    // Review fix: the cvc_cadru parent REQUIRES a car — instead of letting
+    // the package fail with a confusing error toast, the confirm is blocked
+    // until the user picks a car in the form.
+    const { onConfirm } = renderDialog({ triggeringAnnex: 'gdpr', hasCar: false });
+
+    // Copy drops „și această mașină" when no car is selected.
+    expect(
+      screen.getByText(
+        'Nu există un contract cadru pentru acest client. Generezi pachetul complet?'
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Selectează o mașină în formular — contractul cadru o cere.')
+    ).toBeInTheDocument();
+
+    const confirmButton = screen.getByRole('button', { name: 'Generează pachetul' });
+    expect(confirmButton).toBeDisabled();
+    fireEvent.click(confirmButton);
+    expect(onConfirm).not.toHaveBeenCalled();
+
+    // The way back stays open.
+    expect(screen.getByRole('button', { name: 'Înapoi la formular' })).not.toBeDisabled();
   });
 });

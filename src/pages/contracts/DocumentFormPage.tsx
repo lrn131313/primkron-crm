@@ -222,6 +222,7 @@ export default function DocumentFormPage() {
         <DocumentPackageDialog
           open
           triggeringAnnex={packageDialog.triggeringAnnex}
+          hasCar={!!packageDialog.payload.car_id}
           isPending={createPackage.isPending}
           onConfirm={handlePackageConfirm}
           onCancel={() => setPackageDialog(null)}

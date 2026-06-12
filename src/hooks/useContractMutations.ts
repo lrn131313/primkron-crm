@@ -237,9 +237,13 @@ export class ContractPackageError extends Error {
     createdAnnexes: PackageContractRef[];
     failures: PackageAnnexFailure[];
   }) {
-    const detail = args.failures.map((f) => `${f.label}: ${f.message}`).join('; ');
+    // Strip each reason's trailing period so the '; '-joined list reads as
+    // ONE sentence, closed with a single '. ' before the final sentence.
+    const detail = args.failures
+      .map((f) => `${f.label}: ${f.message.replace(/\.$/, '')}`)
+      .join('; ');
     super(
-      `Pachetul a fost generat parțial. Anexe eșuate — ${detail} Documentele deja create au fost păstrate.`
+      `Pachetul a fost generat parțial. Anexe eșuate — ${detail}. Documentele deja create au fost păstrate.`
     );
     this.name = 'ContractPackageError';
     this.parent = args.parent;
@@ -295,6 +299,9 @@ export const useCreateContractPackage = () => {
           .select('id, document_type, contract_number, customer_id, car_id, sale_price')
           .eq('id', input.parentId)
           .eq('dealership_id', ctx.dealershipId)
+          // Review fix: only a cvc_cadru may parent annexes — an arbitrary
+          // row id (even another annex) must not be accepted here.
+          .eq('document_type', PARENT_CONTRACT_TYPE)
           .is('deleted_at', null)
           .maybeSingle();
         if (error) throw error;

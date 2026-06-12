@@ -78,6 +78,7 @@ vi.mock('@/integrations/supabase/client', () => {
     });
     chain.eq = vi.fn(track('eq'));
     chain.neq = vi.fn(track('neq'));
+    chain.not = vi.fn(track('not'));
     chain.is = vi.fn(track('is'));
     chain.order = vi.fn(track('order'));
     chain.limit = vi.fn(track('limit'));
@@ -310,6 +311,9 @@ describe('useCreateContractPackage — parent + annexes with inheritance', () =>
     // Inherited from the FETCHED parent row.
     expect(inserts[0].customer_id).toBe('cust-1');
     expect(inserts[0].sale_price).toBe(5000);
+    // Review fix: the fetch must assert the row IS a cvc_cadru — an
+    // arbitrary contract id (even another annex) must not become a parent.
+    expect(ensure('contracts').filters).toContainEqual(['eq', 'document_type', 'cvc_cadru']);
   });
 });
 
@@ -361,7 +365,11 @@ describe('useCreateContractPackage — partial failure (duplicate annex)', () =>
     // The user-facing toast carries the per-annex detail.
     expect(toast.error).toHaveBeenCalledWith(packageError.message);
     expect(packageError.message).toContain('Anexa 1 — Specificație');
-    expect(packageError.message).toContain('au fost păstrate');
+    // Review fix (punctuation): the reason's trailing period is stripped so
+    // the sentence boundary is exactly one '. ' — no run-on, no '..'.
+    expect(packageError.message).toContain(
+      'pentru contractul selectat. Documentele deja create au fost păstrate.'
+    );
   });
 });
 
@@ -384,10 +392,33 @@ describe('findMostRecentAnnexParent — auto-link resolution', () => {
     expect(filters).toContainEqual(['eq', 'document_type', 'cvc_cadru']);
     expect(filters).toContainEqual(['eq', 'customer_id', 'cust-1']);
     expect(filters).toContainEqual(['eq', 'car_id', 'car-1']);
-    expect(filters).toContainEqual(['neq', 'status', 'cancelled']);
+    expect(filters).toContainEqual(['not', 'status', 'in', '(cancelled,reziliat)']);
     expect(filters).toContainEqual(['is', 'deleted_at', null]);
     expect(filters).toContainEqual(['order', 'created_at', { ascending: false }]);
     expect(filters).toContainEqual(['limit', 1]);
+  });
+
+  it('excludes terminated parents — a reziliat-only cvc_cadru is no match', async () => {
+    // Review fix: cancelled AND reziliat are filtered DB-side — a customer
+    // whose only framework contract is terminated gets NO auto-link (the
+    // dialog fallback offers a fresh contract instead of silently attaching
+    // annexes to a dead one).
+    queueResult('contracts', { data: null, error: null });
+
+    const parent = await findMostRecentAnnexParent({
+      dealershipId: DEALERSHIP_ID,
+      customerId: 'cust-1',
+      carId: 'car-1',
+      requiresCar: true,
+    });
+
+    expect(parent).toBeNull();
+    expect(ensure('contracts').filters).toContainEqual([
+      'not',
+      'status',
+      'in',
+      '(cancelled,reziliat)',
+    ]);
   });
 
   it('gdpr (requiresCar=false) matches by customer only — no car filter', async () => {
