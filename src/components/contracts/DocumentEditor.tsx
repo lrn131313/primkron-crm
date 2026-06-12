@@ -221,7 +221,10 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
   useEffect(() => {
     if (!editor) return;
     if (editor.isEditable === !readOnly) return;
-    editor.setEditable(!readOnly);
+    // emitUpdate=false: the flag sync must not fire the 'update' event —
+    // today no spurious autosave happens only because React detaches the
+    // handler first (effect ordering). Make the safety explicit.
+    editor.setEditable(!readOnly, false);
   }, [editor, readOnly]);
 
   // ── Debounced save (800ms after last keystroke) + Slice 8 shadow ─────
