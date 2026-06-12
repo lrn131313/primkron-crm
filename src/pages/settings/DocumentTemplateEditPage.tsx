@@ -11,6 +11,7 @@ import {
   ListOrdered,
   Loader2,
   Redo,
+  RotateCcw,
   Save,
   SeparatorHorizontal,
   Sparkles,
@@ -22,9 +23,22 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ChipPicker } from '@/components/contracts/document-editor/ChipPicker';
 import { DocumentVariablesProvider } from '@/components/contracts/document-editor/documentVariablesContext';
-import { buildEditorExtensions } from '@/components/contracts/document-editor/editorExtensions';
+import {
+  buildEditorExtensions,
+  EMPTY_DOC,
+} from '@/components/contracts/document-editor/editorExtensions';
 import { SignaturePicker } from '@/components/contracts/document-editor/SignaturePicker';
 import { TableMenu } from '@/components/contracts/document-editor/TableMenu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { ErrorCard } from '@/components/ui/error-card';
 import { useAuth } from '@/hooks/useAuth';
@@ -34,7 +48,11 @@ import {
   type ContractType,
   getContractTypeInfo,
 } from '@/hooks/useContracts';
-import { useDocumentTemplate, useUpsertDocumentTemplate } from '@/hooks/useDocumentTemplates';
+import {
+  useDeleteDocumentTemplate,
+  useDocumentTemplate,
+  useUpsertDocumentTemplate,
+} from '@/hooks/useDocumentTemplates';
 import { getDocumentTypeIcon, useDocumentTypes } from '@/hooks/useDocumentTypes';
 import { useMarkTemplateUploadProcessed } from '@/hooks/useTemplateUploads';
 import { cn } from '@/lib/utils';
@@ -62,9 +80,6 @@ import { cn } from '@/lib/utils';
 // During registry load, we treat the slug as VALID if it's in the static
 // map; the registry overlay refines after fetch completes.
 const STATIC_VALID_TYPES = new Set(CONTRACT_TYPES.map((t) => t.value));
-
-// Minimal valid Tiptap document — mounted when no template row resolves.
-const EMPTY_DOC: JSONContent = { type: 'doc', content: [{ type: 'paragraph' }] };
 
 export default function DocumentTemplateEditPage() {
   const { type } = useParams<{ type: string }>();
@@ -99,8 +114,12 @@ export default function DocumentTemplateEditPage() {
     error,
   } = useDocumentTemplate(documentType, overrideDealershipId);
   const upsert = useUpsertDocumentTemplate(overrideDealershipId);
+  // Review F1 — restore-to-default while acting as the dealer: the delete
+  // must target the ACT-AS dealership's override row, not the admin's own.
+  const deleteTemplate = useDeleteDocumentTemplate(overrideDealershipId);
   const markProcessed = useMarkTemplateUploadProcessed();
   const [hasChanges, setHasChanges] = useState(false);
+  const [showRestoreDialog, setShowRestoreDialog] = useState(false);
 
   // When acting-as via the admin intray, the URL also carries `?upload=:id`
   // so the first save auto-links the resulting template to the upload row
@@ -174,6 +193,20 @@ export default function DocumentTemplateEditPage() {
           // toasted by mutation
         }
       }
+    } catch {
+      // mutation toasts on its own
+    }
+  };
+
+  // ── Restore-to-default handler (review F1, act-as only) ──────────────
+  // Deletes the dealer's override row; the hook's invalidation refetches
+  // ['document-template'] so this page re-resolves to the global default.
+  const handleRestoreConfirm = async () => {
+    if (!template || template.dealership_id === null) return;
+    try {
+      await deleteTemplate.mutateAsync(template.id);
+      setShowRestoreDialog(false);
+      setHasChanges(false);
     } catch {
       // mutation toasts on its own
     }
@@ -273,22 +306,40 @@ export default function DocumentTemplateEditPage() {
               )}
             </div>
           </div>
-          {!isReadonly && (
-            <Button
-              type="button"
-              size="sm"
-              className="h-8"
-              onClick={handleSave}
-              disabled={!editor || upsert.isPending || !hasChanges}
-            >
-              {upsert.isPending ? (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              ) : (
-                <Save className="h-4 w-4 mr-2" />
-              )}
-              Salvează
-            </Button>
-          )}
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Review F1 — restore-to-default lives here for act-as: dealer
+                overrides are admin-authored, so the admin restores them from
+                the same surface where they edit them. */}
+            {isActingAsDealer && isDealerOverride && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-8"
+                onClick={() => setShowRestoreDialog(true)}
+                disabled={deleteTemplate.isPending}
+              >
+                <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
+                Restaurează la default
+              </Button>
+            )}
+            {!isReadonly && (
+              <Button
+                type="button"
+                size="sm"
+                className="h-8"
+                onClick={handleSave}
+                disabled={!editor || upsert.isPending || !hasChanges}
+              >
+                {upsert.isPending ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <Save className="h-4 w-4 mr-2" />
+                )}
+                Salvează
+              </Button>
+            )}
+          </div>
         </div>
 
         <div className="rounded-xl border border-border bg-card p-5">
@@ -404,6 +455,32 @@ export default function DocumentTemplateEditPage() {
           </div>
         </div>
       </div>
+
+      {/* Restore-to-default confirmation (review F1, act-as only) */}
+      <AlertDialog open={showRestoreDialog} onOpenChange={setShowRestoreDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Restaurează la default — {typeInfo.label}</AlertDialogTitle>
+            <AlertDialogDescription>
+              Șablonul personalizat al dealerului va fi șters; documentele noi vor folosi șablonul
+              standard Primkron. Continui?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="h-8" disabled={deleteTemplate.isPending}>
+              Anulează
+            </AlertDialogCancel>
+            <AlertDialogAction
+              className="h-8 bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={handleRestoreConfirm}
+              disabled={deleteTemplate.isPending}
+            >
+              {deleteTemplate.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
+              Restaurează
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </DocumentVariablesProvider>
   );
 }

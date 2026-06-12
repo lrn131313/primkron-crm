@@ -1,8 +1,17 @@
+import type { JSONContent } from '@tiptap/core';
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table';
 import StarterKit from '@tiptap/starter-kit';
 import { PageBreak } from './pageBreakNode';
 import { SignatureAnchor } from './signatureAnchorNode';
 import { ContractVariable } from './variableNode';
+
+/**
+ * Minimal valid Tiptap document — the shared mount fallback when no
+ * body_json / template row resolves (Task 16: replaces the deleted
+ * PLACEHOLDER_TEMPLATE). Consumed by `DocumentEditor` and
+ * `DocumentTemplateEditPage`.
+ */
+export const EMPTY_DOC: JSONContent = { type: 'doc', content: [{ type: 'paragraph' }] };
 
 /**
  * Single source of truth for the document-editor extension set.

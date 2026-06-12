@@ -189,24 +189,43 @@ export const useUpsertDocumentTemplate = (
   });
 };
 
-export const useDeleteDocumentTemplate = () => {
+export const useDeleteDocumentTemplate = (
+  /**
+   * Review F1 — saas_admin act-as override (same pattern as
+   * `useUpsertDocumentTemplate`). Dealer overrides are created via the
+   * admin act-as flow, so restore-to-default must be able to target the
+   * act-as dealership's row, not the admin's own. Ignored when the
+   * caller is not saas_admin.
+   */
+  overrideDealershipId?: string | null
+) => {
   const queryClient = useQueryClient();
-  const { profile } = useAuth();
+  const { profile, role } = useAuth();
+  const effectiveDealershipId =
+    overrideDealershipId && role === 'saas_admin'
+      ? overrideDealershipId
+      : (profile?.dealership_id ?? undefined);
 
   return useMutation({
     mutationFn: async (templateId: string) => {
-      if (!profile?.dealership_id) throw new Error('Nu ești autentificat');
-      const { error } = await supabase
+      if (!effectiveDealershipId) throw new Error('Nu ești autentificat');
+      const { data, error } = await supabase
         .from('dealership_document_templates')
         .delete()
         .eq('id', templateId)
-        .eq('dealership_id', profile.dealership_id);
+        .eq('dealership_id', effectiveDealershipId)
+        .select('id');
       if (error) throw error;
+      // Review F1 hardening: a 0-row delete (row gone, wrong tenant, or
+      // RLS block) must surface as an error, not a false success toast.
+      if (!data || data.length === 0) {
+        throw new Error('Șablonul nu a putut fi șters (nu există sau nu ai acces).');
+      }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: TEMPLATES_QK(profile?.dealership_id) });
+      queryClient.invalidateQueries({ queryKey: TEMPLATES_QK(effectiveDealershipId) });
       queryClient.invalidateQueries({ queryKey: ['document-template'] });
-      toast.success('Șablon resetat la cel implicit');
+      toast.success('Șablonul personalizat a fost șters — se folosește standardul Primkron');
     },
     onError: (error: Error) => {
       toast.error(error.message || 'Eroare la resetarea șablonului');

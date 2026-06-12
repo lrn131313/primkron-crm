@@ -1,7 +1,7 @@
 import type { JSONContent } from '@tiptap/core';
 import { generateHTML } from '@tiptap/html';
 import { describe, expect, it } from 'vitest';
-import { buildEditorExtensions } from '../editorExtensions';
+import { buildEditorExtensions, EMPTY_DOC } from '../editorExtensions';
 
 /**
  * Task 11 — the extension list is shared between the live editor, the
@@ -69,5 +69,18 @@ describe('buildEditorExtensions', () => {
     expect(html).toContain('data-contract-variable');
     expect(html).toContain('Marcă');
     expect(html).toContain('data-signature-anchor="customer"');
+  });
+});
+
+describe('EMPTY_DOC (Task 16 review nit)', () => {
+  it('is the shared minimal Tiptap doc consumed by both editors', () => {
+    // DocumentEditor + DocumentTemplateEditPage import THIS constant —
+    // duplicated local copies drifted once already (review F1 ride-along).
+    expect(EMPTY_DOC).toEqual({ type: 'doc', content: [{ type: 'paragraph' }] });
+  });
+
+  it('serialises without throwing under the shared extension set', () => {
+    const html = generateHTML(EMPTY_DOC, buildEditorExtensions());
+    expect(html).toContain('<p');
   });
 });

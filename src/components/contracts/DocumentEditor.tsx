@@ -37,7 +37,7 @@ import { cn } from '@/lib/utils';
 import { ChipPicker } from './document-editor/ChipPicker';
 import { DocumentActions } from './document-editor/DocumentActions';
 import { DocumentVariablesProvider } from './document-editor/documentVariablesContext';
-import { buildEditorExtensions } from './document-editor/editorExtensions';
+import { buildEditorExtensions, EMPTY_DOC } from './document-editor/editorExtensions';
 import { SignaturePicker } from './document-editor/SignaturePicker';
 import { TableMenu } from './document-editor/TableMenu';
 
@@ -90,9 +90,6 @@ const STATUS_LABEL: Record<string, string> = {
   cancelled: 'Anulat',
   reziliat: 'Reziliat',
 };
-
-// Minimal valid Tiptap document — mounted when body_json is NULL.
-const EMPTY_DOC: JSONContent = { type: 'doc', content: [{ type: 'paragraph' }] };
 
 // ── Slice 8: localStorage shadow (offline / crash recovery) ────────────
 //
