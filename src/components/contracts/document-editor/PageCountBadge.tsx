@@ -1,6 +1,5 @@
 import type { Editor } from '@tiptap/core';
 import { useEffect, useState } from 'react';
-import { paginationPluginKey } from './paginationGuide';
 
 /**
  * „Pagina 1 din N · orientativ" — absolutely positioned in the top margin
@@ -8,16 +7,17 @@ import { paginationPluginKey } from './paginationGuide';
  * would break `[&_h1]:first:mt-0` and shift the layout (and the
  * measurement inputs) exactly at the 1→2 page transition.
  *
- * Reads the total from the pagination plugin state on every Tiptap
- * `transaction` (meta-only decoration dispatches fire it too).
+ * Reads the total from editor.storage (instance-bound — see the storage
+ * rationale in paginationGuide.ts) on every Tiptap `transaction`
+ * (meta-only decoration dispatches fire it too).
  */
-export function PageCountBadge({ editor }: { editor: Editor | null }) {
+export function usePaginationTotal(editor: Editor | null): number {
   const [total, setTotal] = useState(1);
 
   useEffect(() => {
     if (!editor) return;
     const sync = () => {
-      const t = paginationPluginKey.getState(editor.state)?.total ?? 1;
+      const t = editor.storage.paginationGuide?.total ?? 1;
       setTotal((prev) => (prev === t ? prev : t));
     };
     sync();
@@ -26,6 +26,12 @@ export function PageCountBadge({ editor }: { editor: Editor | null }) {
       editor.off('transaction', sync);
     };
   }, [editor]);
+
+  return total;
+}
+
+export function PageCountBadge({ editor }: { editor: Editor | null }) {
+  const total = usePaginationTotal(editor);
 
   return (
     <span

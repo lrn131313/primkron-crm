@@ -38,7 +38,7 @@ import { ChipPicker } from './document-editor/ChipPicker';
 import { DocumentActions } from './document-editor/DocumentActions';
 import { DocumentVariablesProvider } from './document-editor/documentVariablesContext';
 import { buildEditorExtensions, EMPTY_DOC } from './document-editor/editorExtensions';
-import { PageCountBadge } from './document-editor/PageCountBadge';
+import { PageCountBadge, usePaginationTotal } from './document-editor/PageCountBadge';
 import { PaginationGuide } from './document-editor/paginationGuide';
 import { SignaturePicker } from './document-editor/SignaturePicker';
 import { TableMenu } from './document-editor/TableMenu';
@@ -503,7 +503,7 @@ function DocumentEditorChrome({
           )}
         >
           <PageCountBadge editor={editor} />
-          {readOnly && <ReadOnlyWatermark status={contract.status} />}
+          {readOnly && <ReadOnlyWatermark status={contract.status} editor={editor} />}
           <EditorContent editor={editor} />
         </div>
       </div>
@@ -584,19 +584,35 @@ function SaveStateIndicator({
 
 // ── Read-only watermark ───────────────────────────────────────────────────
 
-function ReadOnlyWatermark({ status }: { status: ContractStatus }) {
+function ReadOnlyWatermark({
+  status,
+  editor,
+}: {
+  status: ContractStatus;
+  editor: ReturnType<typeof useEditor>;
+}) {
   const label = STATUS_LABEL[status] ?? status.toUpperCase();
-  // Sticky, not centered: a single centered badge on a 5-page document
-  // floats uselessly around page 3 — sticky keeps the read-only cue in
-  // view on every page while scrolling.
+  const total = usePaginationTotal(editor);
+  // One badge per guide page, not a single centered one: on a 5-page
+  // signed contract a single badge floats uselessly around page 3.
+  // (`sticky` is not an option here — DetailPageLayout has a non-scrolling
+  // overflow-y-auto ancestor that kills sticking.) ~263mm per visual page
+  // (245mm content + widget gap) — watermark placement is approximate by
+  // design, it only needs to appear once per page.
   return (
-    <div className="pointer-events-none absolute inset-0 select-none">
-      <div className="sticky top-[40vh] mx-auto w-fit flex items-center gap-2 px-6 py-2 rounded-full border border-foreground/15 bg-background/40 -rotate-12">
-        <Lock className="h-4 w-4 text-muted-foreground" />
-        <span className="text-2xl font-semibold tracking-widest text-muted-foreground/70 uppercase">
-          {label}
-        </span>
-      </div>
+    <div className="pointer-events-none absolute inset-0 select-none overflow-hidden">
+      {Array.from({ length: total }, (_, i) => i + 1).map((page) => (
+        <div
+          key={page}
+          className="absolute left-1/2 -translate-x-1/2 -rotate-12 flex items-center gap-2 px-6 py-2 rounded-full border border-foreground/15 bg-background/40"
+          style={{ top: `calc(${page - 1} * 263mm + 110mm)` }}
+        >
+          <Lock className="h-4 w-4 text-muted-foreground" />
+          <span className="text-2xl font-semibold tracking-widest text-muted-foreground/70 uppercase">
+            {label}
+          </span>
+        </div>
+      ))}
     </div>
   );
 }

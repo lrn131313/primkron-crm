@@ -27,6 +27,17 @@ import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
  * recompute would miss right after the legally-sensitive freeze.
  */
 
+export interface PaginationGuideStorage {
+  /** Current guide page count — published by the recompute, read by PageCountBadge. */
+  total: number;
+}
+
+declare module '@tiptap/core' {
+  interface Storage {
+    paginationGuide: PaginationGuideStorage;
+  }
+}
+
 /** A4 usable height between the PDF chrome margins: 297 − 28 top − 24 bottom. */
 export const PAGE_CONTENT_HEIGHT_MM = 245;
 const MM_TO_PX = 96 / 25.4;
@@ -210,7 +221,18 @@ function measureBlocks(view: EditorView): PageBlock[] {
 export const PaginationGuide = Extension.create({
   name: 'paginationGuide',
 
+  // Consumers (PageCountBadge) read the total from editor.storage, NOT via
+  // paginationPluginKey.getState: a PluginKey lookup is identity-bound to
+  // the module instance, and Vite HMR can leave the editor built with one
+  // copy of this module while a consumer imports another (key becomes
+  // 'paginationGuide$1' → getState silently undefined). Storage hangs off
+  // the editor INSTANCE and is immune to that.
+  addStorage() {
+    return { total: 1 };
+  },
+
   addProseMirrorPlugins() {
+    const extensionStorage = this.storage;
     return [
       new Plugin<GuideState>({
         key: paginationPluginKey,
@@ -256,6 +278,9 @@ export const PaginationGuide = Extension.create({
             const result = computePageBreaks(blocks, PAGE_CONTENT_HEIGHT_PX);
             const current = paginationPluginKey.getState(view.state);
             if (current && sameBreaks(current, result)) return;
+            // Publish BEFORE dispatch — the 'transaction' event the dispatch
+            // fires is what re-renders the badge.
+            extensionStorage.total = result.total;
             view.dispatch(
               view.state.tr
                 .setMeta(paginationPluginKey, result)
