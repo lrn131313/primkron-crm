@@ -13,7 +13,6 @@ import type { DocumentFormData } from '@/features/document-form/schema';
 import { useAuth } from '@/hooks/useAuth';
 import {
   ContractPackageError,
-  type PackageContractRef,
   type PackageSelection,
   useCreateContractPackage,
 } from '@/hooks/useContractMutations';
@@ -25,7 +24,6 @@ import {
   useCreateContract,
 } from '@/hooks/useContracts';
 import { useDocumentForm } from '@/hooks/useDocumentForm';
-import { useServerPdfGenerate } from '@/hooks/useServerPdf';
 import { type AnnexType, isAnnexType, PARENT_CONTRACT_TYPE } from '@/lib/documentTypeGroups';
 
 export default function DocumentFormPage() {
@@ -41,7 +39,6 @@ export default function DocumentFormPage() {
 
   const createContract = useCreateContract();
   const createPackage = useCreateContractPackage();
-  const pdfGenerator = useServerPdfGenerate();
 
   // Task 17 — annex submitted with NO active cvc_cadru parent: the payload
   // is parked here while DocumentPackageDialog asks about the full package.
@@ -50,21 +47,10 @@ export default function DocumentFormPage() {
     payload: CreateContractInput;
   } | null>(null);
 
-  // Trigger server-side PDF generation in background — all active types
-  // support PDF in the new world (no allowlist gating).
-  const generatePdfSilent = useCallback(
-    (docs: Array<Pick<PackageContractRef, 'id' | 'document_type'>>) => {
-      for (const doc of docs) {
-        pdfGenerator.mutate({
-          entityType: 'contract',
-          entityId: doc.id,
-          documentType: doc.document_type,
-          silent: true,
-        });
-      }
-    },
-    [pdfGenerator]
-  );
+  // NOTE: no PDF generation at creation time. A draft's body_html still has
+  // unresolved chips (values freeze at „Marchează generat"), so a draft PDF
+  // would print bare chip labels — the meaningful PDF is rendered on demand
+  // from the detail page after the freeze.
 
   /** Creates cvc_cadru + selected annexes, then lands on the PARENT page. */
   const runPackage = useCallback(
@@ -80,10 +66,9 @@ export default function DocumentFormPage() {
         contract_data: payload.contract_data,
         selection,
       });
-      generatePdfSilent([result.parent, ...result.annexes]);
       navigate(`/documente/${result.parent.id}`);
     },
-    [createPackage, generatePdfSilent, navigate]
+    [createPackage, navigate]
   );
 
   /**
@@ -93,10 +78,9 @@ export default function DocumentFormPage() {
    */
   const handlePartialPackage = useCallback(
     (error: ContractPackageError) => {
-      generatePdfSilent([error.parent, ...error.createdAnnexes]);
       navigate(`/documente/${error.parent.id}`);
     },
-    [generatePdfSilent, navigate]
+    [navigate]
   );
 
   const handleSubmit = useCallback(
@@ -133,13 +117,11 @@ export default function DocumentFormPage() {
             parent_contract_id: parent.id,
           });
           toast.info(`Anexa a fost legată de contractul ${parent.contract_number}`);
-          generatePdfSilent([created]);
           navigate(`/documente/${created.id}`);
           return;
         }
 
         const created = await createContract.mutateAsync(data);
-        generatePdfSilent([created]);
         navigate(`/documente/${created.id}`);
       } catch (error) {
         if (error instanceof ContractPackageError) {
@@ -150,14 +132,7 @@ export default function DocumentFormPage() {
         throw error;
       }
     },
-    [
-      createContract,
-      generatePdfSilent,
-      handlePartialPackage,
-      navigate,
-      profile?.dealership_id,
-      runPackage,
-    ]
+    [createContract, handlePartialPackage, navigate, profile?.dealership_id, runPackage]
   );
 
   const handlePackageConfirm = useCallback(
