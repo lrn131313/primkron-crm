@@ -920,6 +920,9 @@ price_ron: z.coerce
 - `sale.bnr_rate` chip renders dangling `(BNR )` when the edge fn returns a rate without a date (Chunk C review Minor #1) — one-line conditional.
 - Multi-parent annex case auto-links to most recent — a parent-picker would be better UX (Task 17 review).
 - `template-engine.ts:24` pre-existing noNonNullAssertion biome warning (flagged Chunk E).
+- ~10 dead Handlebars helpers in `api/_pdf/utils/handlebars-helpers.ts` (car-share uses only 5) + stale doc comment `submit-to-docuseal.ts:26` („Handlebars template") + `fetchContractData` assembles unused template data post-Handlebars (Chunk J review).
+- `goToPvrDocument`/`onCreateContractClick` emit literal `undefined` in URL if sale relations null (gated, pre-existing pattern) — harden when touched.
+- Local schema replicas in `data-saving.test.ts`/`cars-integration.test.tsx` diverge from production car-form schema (no price_ron) — candidate for audit register.
 
 ## Review fixes applied (2026-06-11 subagent review)
 
