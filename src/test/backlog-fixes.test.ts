@@ -866,24 +866,28 @@ describe('Chapter 5 — Sales & Documents', () => {
     });
   });
 
-  describe('5.2 — Contextual PVR button', () => {
-    it('PVR button shows on ready status when no PVR exists', () => {
-      const saleStatus = 'ready';
-      const existingPvr = null;
-      const showGenerateBtn = saleStatus === 'ready' && !existingPvr;
-      expect(showGenerateBtn).toBe(true);
+  describe('5.2 — Contextual PVR button (redirects to /documente/nou)', () => {
+    // New world: the sale PV is a `pvr` document in the Documents module.
+    // Every "Generează Proces Verbal" affordance on SaleDetailPage
+    // navigates to the prefilled creation form — no server-side sale PDF.
+    it('PVR button shows on pregatire_livrare and livrat (canGeneratePV gate)', () => {
+      const canGeneratePV = (status: string) =>
+        status === 'livrat' || status === 'pregatire_livrare';
+      expect(canGeneratePV('pregatire_livrare')).toBe(true);
+      expect(canGeneratePV('livrat')).toBe(true);
+      expect(canGeneratePV('negociere')).toBe(false);
     });
 
-    it('shows "Vezi PVR" when PVR already exists', () => {
-      const existingPvr = { id: 'pvr-1', document_type: 'pvr' };
-      const showViewBtn = !!existingPvr;
-      expect(showViewBtn).toBe(true);
+    it('PVR action builds the prefilled document-form URL with type=pvr', () => {
+      const sale = { customer: { id: 'c1' }, car: { id: 'car1' } };
+      const url = `/documente/nou?customerId=${sale.customer?.id}&carId=${sale.car?.id}&type=pvr`;
+      expect(url).toBe('/documente/nou?customerId=c1&carId=car1&type=pvr');
     });
 
-    it('PVR prompt triggers on status change to delivered', () => {
-      const newStatus = 'delivered';
-      const shouldPrompt = newStatus === 'delivered';
-      expect(shouldPrompt).toBe(true);
+    it('PVR prompt (toast) triggers only on livrat transition', () => {
+      const shouldPrompt = (targetStatus: string) => targetStatus === 'livrat';
+      expect(shouldPrompt('livrat')).toBe(true);
+      expect(shouldPrompt('pregatire_livrare')).toBe(false);
     });
   });
 

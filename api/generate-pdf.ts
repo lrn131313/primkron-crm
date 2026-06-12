@@ -1,7 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { fetchCarShareData } from './_pdf/data/fetchCarShareData.js';
 import { fetchContractData } from './_pdf/data/fetchContractData.js';
-import { fetchSaleData } from './_pdf/data/fetchSaleData.js';
 import { type PdfRenderChrome, renderHtmlToPdf } from './_pdf/renderer.js';
 import { AuthError, authenticateRequest, getServiceClient } from './_pdf/utils/auth.js';
 import { renderBodyHtmlDocument, renderTemplate } from './_pdf/utils/template-engine.js';
@@ -53,12 +52,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         documentNumber = data.contract.contract_number;
         break;
       }
-      case 'sale': {
-        const data = await fetchSaleData(userClient, entityId, user.dealership_id, user.full_name);
-        templateData = data as unknown as Record<string, unknown>;
-        documentNumber = `PV-${entityId.slice(0, 8).toUpperCase()}`;
-        break;
-      }
       case 'car_share': {
         const data = await fetchCarShareData(userClient, entityId, user.dealership_id);
         templateData = data as unknown as Record<string, unknown>;
@@ -69,24 +62,32 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.status(400).json({ error: 'Tip entitate invalid.', code: 'VALIDATION_ERROR' });
     }
 
-    // 4. Render HTML template — Slice 7b: contracts with body_html (post
-    // editor freeze) bypass the Handlebars template and render the
-    // editor's serialised HTML directly. Other entity types and legacy
-    // contracts (no body_html) keep the Handlebars path.
+    // 4. Render HTML — contracts render exclusively from `body_html`
+    // (Tiptap editor content; the legacy Handlebars contract templates
+    // were removed). An empty body means the editor was never saved for
+    // this document → clean 422 instead of an unreachable-template 500.
+    // car_share keeps its Handlebars template.
     let html: string;
     let chrome: PdfRenderChrome | undefined;
-    const contractBodyHtml =
-      entityType === 'contract' &&
-      typeof (templateData as { bodyHtml?: string | null }).bodyHtml === 'string'
-        ? (templateData as { bodyHtml: string }).bodyHtml
-        : null;
 
-    if (contractBodyHtml && contractBodyHtml.trim().length > 0) {
+    if (entityType === 'contract') {
+      const contractBodyHtml =
+        typeof (templateData as { bodyHtml?: string | null }).bodyHtml === 'string'
+          ? (templateData as { bodyHtml: string }).bodyHtml
+          : null;
+
+      if (!contractBodyHtml || contractBodyHtml.trim().length === 0) {
+        return res.status(422).json({
+          error: 'Documentul nu are conținut — deschide editorul și salvează șablonul.',
+          code: 'EMPTY_BODY_HTML',
+        });
+      }
+
       html = renderBodyHtmlDocument(contractBodyHtml);
-      // Slice 7b.2: only the body_html branch gets the Puppeteer chrome
-      // (logo + page numbers in the page margins). Handlebars templates
-      // already paint their own letterhead inline, so chrome would
-      // double up.
+      // Slice 7b.2: the body_html branch gets the Puppeteer chrome
+      // (logo + page numbers in the page margins). The car_share
+      // Handlebars template paints its own letterhead inline, so chrome
+      // would double up there.
       const dealership = (
         templateData as { dealership?: { logo_base64: string | null; company_name: string } }
       ).dealership;

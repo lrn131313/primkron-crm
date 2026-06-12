@@ -55,8 +55,10 @@ interface UseSaleDetailPageHeaderInput {
   onPaymentsClick: () => void;
   onGenerateInvoiceClick: () => void;
   onCreateContractClick: () => void;
+  /** Navigates to the prefilled `pvr` document creation form — the sale
+   * PV is a Documents-module document now, not a server-rendered sale
+   * PDF. */
   onGenerateProcesVerbalClick: () => void;
-  isGeneratingProcesVerbal: boolean;
   onAddTaskClick: () => void;
   onLogCommunicationClick: () => void;
   onDeleteClick: () => void;
@@ -99,7 +101,6 @@ export function useSaleDetailPageHeader({
   onGenerateInvoiceClick,
   onCreateContractClick,
   onGenerateProcesVerbalClick,
-  isGeneratingProcesVerbal,
   onAddTaskClick,
   onLogCommunicationClick,
   onDeleteClick,
@@ -184,8 +185,10 @@ export function useSaleDetailPageHeader({
       label: 'Generează Proces Verbal',
       icon: Printer,
       onClick: onGenerateProcesVerbalClick,
-      disabled: isGeneratingProcesVerbal,
-      visibleStatuses: ['delivered', 'ready'],
+      // Mirrors the checklist-tab `canGeneratePV` gate. The previous
+      // values ('delivered'/'ready') were stale English names that never
+      // matched SALE_STATUSES, so the action was invisible.
+      visibleStatuses: ['pregatire_livrare', 'livrat'],
     },
     {
       label: 'Adaugă Task',

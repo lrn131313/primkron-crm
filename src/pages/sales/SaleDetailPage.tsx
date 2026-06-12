@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, Circle, Loader2, Package, Pencil, Printer, Truck } from 'lucide-react';
+import { CheckCircle2, Circle, Package, Pencil, Printer, Truck } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -39,7 +39,6 @@ import {
   useSaleById,
   useUpdateSaleMutation,
 } from '@/hooks/useSales';
-import { useServerPdfGenerate } from '@/hooks/useServerPdf';
 import { useTasks } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
@@ -111,7 +110,6 @@ export default function SaleDetailPage() {
   const { data: sale, isLoading } = useSaleById(id);
 
   const { payments, addPayment, updatePayment, deletePayment } = useSalePayments(id);
-  const generateProcesVerbal = useServerPdfGenerate();
   const updateSaleMutation = useUpdateSaleMutation();
   const deleteSaleMutation = useDeleteSaleMutation();
   // V-FSM — all status changes route through `change_sale_status` RPC
@@ -208,23 +206,25 @@ export default function SaleDetailPage() {
     }
   };
 
+  /** Sale PV lives in the Documents module now (`pvr` document type) —
+   *  every "Generează Proces Verbal" affordance navigates to the
+   *  prefilled creation form instead of rendering a server-side sale
+   *  PDF. When a cvc_cadru exists for this customer + car, the annex
+   *  auto-link attaches the new pvr to it on save. */
+  const goToPvrDocument = () =>
+    navigate(`/documente/nou?customerId=${sale?.customer?.id}&carId=${sale?.car?.id}&type=pvr`);
+
   /** Helper — fires the follow-up "Generează Proces Verbal" toast after a
    *  successful livrat transition. Passed as `onSuccess` to the shared
    *  flow so both detail-page entry points (dropdown + green button)
    *  benefit. */
   const handleLivratFollowup = ({ targetStatus }: { targetStatus: string }) => {
-    if (targetStatus !== 'livrat' || !id) return;
+    if (targetStatus !== 'livrat') return;
     toast.success('Vânzare livrată! Generează Procesul Verbal?', {
       duration: 10000,
       action: {
         label: 'Generează',
-        onClick: () => {
-          generateProcesVerbal.mutate({
-            entityType: 'sale',
-            entityId: id,
-            documentType: 'proces_verbal',
-          });
-        },
+        onClick: goToPvrDocument,
       },
     });
   };
@@ -345,16 +345,7 @@ export default function SaleDetailPage() {
     onGenerateInvoiceClick: () => navigate(`/facturi/nou?saleId=${id}`),
     onCreateContractClick: () =>
       navigate(`/documente/nou?customerId=${sale?.customer?.id}&carId=${sale?.car?.id}`),
-    onGenerateProcesVerbalClick: () => {
-      if (id) {
-        generateProcesVerbal.mutate({
-          entityType: 'sale',
-          entityId: id,
-          documentType: 'proces_verbal',
-        });
-      }
-    },
-    isGeneratingProcesVerbal: generateProcesVerbal.isPending,
+    onGenerateProcesVerbalClick: goToPvrDocument,
     onAddTaskClick: () => setIsTaskFormOpen(true),
     onLogCommunicationClick: () => setIsCommDialogOpen(true),
     onDeleteClick: () => setShowDeleteDialog(true),
@@ -461,24 +452,8 @@ export default function SaleDetailPage() {
                   </h3>
                   <div className="flex items-center gap-2">
                     {canGeneratePV && (
-                      <Button
-                        size="sm"
-                        className="h-8 gap-1.5"
-                        disabled={generateProcesVerbal.isPending}
-                        onClick={() => {
-                          if (id)
-                            generateProcesVerbal.mutate({
-                              entityType: 'sale',
-                              entityId: id,
-                              documentType: 'proces_verbal',
-                            });
-                        }}
-                      >
-                        {generateProcesVerbal.isPending ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
-                          <Printer className="h-4 w-4" />
-                        )}
+                      <Button size="sm" className="h-8 gap-1.5" onClick={goToPvrDocument}>
+                        <Printer className="h-4 w-4" />
                         Generează Proces Verbal
                       </Button>
                     )}

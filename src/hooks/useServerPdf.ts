@@ -3,7 +3,9 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 
 interface ServerPdfInput {
-  entityType: 'contract' | 'sale' | 'car_share';
+  // 'sale' was removed alongside the legacy sale proces_verbal PDF — the
+  // sale PV is now a `pvr` contract document created via /documente/nou.
+  entityType: 'contract' | 'car_share';
   entityId: string;
   documentType: string;
   preview?: boolean;

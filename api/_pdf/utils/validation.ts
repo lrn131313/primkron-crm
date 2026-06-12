@@ -4,16 +4,17 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 
 const ENTITY_DOCUMENT_MAP: Record<string, string[]> = {
   // The 7 registry default types (migration 20260611120100). Contracts
-  // render from `body_html` (Tiptap) when present; remaining Handlebars
-  // fallbacks are removed in the follow-up e-sign/PDF cleanup task.
+  // render exclusively from `body_html` (Tiptap) — the legacy Handlebars
+  // contract templates are gone. The former `sale: ['proces_verbal']`
+  // entry was removed with them: the sale PV is now a `pvr` contract
+  // document created via /documente/nou.
   contract: ['oferta', 'cvc_cadru', 'anexa_spec', 'gdpr', 'pvr', 'cvc_national', 'test_drive'],
-  sale: ['proces_verbal'],
   car_share: ['car_share'],
 };
 
 export const generatePdfSchema = z
   .object({
-    entityType: z.enum(['contract', 'sale', 'car_share']),
+    entityType: z.enum(['contract', 'car_share']),
     entityId: z.string().regex(UUID_REGEX, 'entityId must be a valid UUID'),
     documentType: z.string(),
     preview: z.boolean().optional().default(false),

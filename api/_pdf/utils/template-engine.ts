@@ -42,10 +42,10 @@ function loadFontAsBase64(fontPath: string): string {
 
 /**
  * Slice 7b — Wraps post-freeze body_html (from Tiptap editor) in the
- * shared HTML scaffold (DOCTYPE + fonts + shared CSS). Use this branch
- * when the contract has been generated at least once and `body_html`
- * is non-empty on the contracts row. Legacy contracts without body_html
- * fall through to the Handlebars `renderTemplate` below.
+ * shared HTML scaffold (DOCTYPE + fonts + shared CSS). This is the ONLY
+ * render path for contracts — the legacy Handlebars contract templates
+ * were removed; contracts with an empty `body_html` get a 422 from the
+ * API instead of a template fallback.
  */
 export function renderBodyHtmlDocument(bodyHtml: string): string {
   const styles = loadFile('shared/_styles.css');
@@ -153,13 +153,11 @@ export function renderTemplate(
   const regularFontB64 = loadFontAsBase64('shared/fonts/NotoSans-Regular.woff2');
   const boldFontB64 = loadFontAsBase64('shared/fonts/NotoSans-Bold.woff2');
 
-  // Resolve template path
+  // Resolve template path. Contracts no longer have Handlebars templates
+  // — every contract renders via `renderBodyHtmlDocument` (Tiptap
+  // body_html); callers return 422 on empty body instead of falling
+  // through here.
   const templateMap: Record<string, string> = {
-    'contract:cvcs': 'contract/cvcs.html',
-    'contract:cvc_cadru': 'contract/cvcs.html',
-    'contract:oferta': 'contract/oferta.html',
-    'contract:pvr': 'contract/pvr.html',
-    'sale:proces_verbal': 'sale/proces-verbal.html',
     'car_share:car_share': 'car/car-share.html',
   };
 

@@ -9,7 +9,7 @@ import {
 import { fetchContractData } from './_pdf/data/fetchContractData.js';
 import { type PdfRenderChrome, renderHtmlToPdf } from './_pdf/renderer.js';
 import { AuthError, authenticateRequest, getServiceClient } from './_pdf/utils/auth.js';
-import { renderBodyHtmlDocument, renderTemplate } from './_pdf/utils/template-engine.js';
+import { renderBodyHtmlDocument } from './_pdf/utils/template-engine.js';
 
 /**
  * D-U6 Slice 8b.2 — Send a contract to Documenso for signing.
@@ -248,31 +248,32 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           ? (data as { bodyHtml: string }).bodyHtml
           : null;
 
-      let html: string;
+      // Contracts render exclusively from `body_html` — the legacy
+      // Handlebars contract templates were removed. Empty body → clean
+      // 422; the finally block below releases the 'submitting' claim.
+      if (!contractBodyHtml || contractBodyHtml.trim().length === 0) {
+        return res.status(422).json({
+          error: 'Documentul nu are conținut — deschide editorul și salvează șablonul.',
+          code: 'EMPTY_BODY_HTML',
+        });
+      }
+
+      const html = renderBodyHtmlDocument(contractBodyHtml);
       let chrome: PdfRenderChrome | undefined;
-      if (contractBodyHtml && contractBodyHtml.trim().length > 0) {
-        html = renderBodyHtmlDocument(contractBodyHtml);
-        const dealership = (
-          data as { dealership?: { logo_base64: string | null; company_name: string } }
-        ).dealership;
-        if (dealership) {
-          const logo = dealership.logo_base64;
-          chrome = {
-            logoBase64: logo
-              ? logo.startsWith('data:')
-                ? logo
-                : `data:image/png;base64,${logo}`
-              : null,
-            companyName: dealership.company_name,
-            showPageNumbers: true,
-          };
-        }
-      } else {
-        html = renderTemplate(
-          'contract',
-          contractRow.document_type,
-          data as unknown as Record<string, unknown>
-        );
+      const dealership = (
+        data as { dealership?: { logo_base64: string | null; company_name: string } }
+      ).dealership;
+      if (dealership) {
+        const logo = dealership.logo_base64;
+        chrome = {
+          logoBase64: logo
+            ? logo.startsWith('data:')
+              ? logo
+              : `data:image/png;base64,${logo}`
+            : null,
+          companyName: dealership.company_name,
+          showPageNumbers: true,
+        };
       }
       const pdfBuffer = await renderHtmlToPdf(html, chrome);
 
