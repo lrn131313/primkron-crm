@@ -30,7 +30,8 @@ type ContractInsert = Database['public']['Tables']['contracts']['Insert'];
 // Supabase mock — per-table FIFO result queues. useCreateContract touches:
 //   - document_types  READ  (.select().eq().eq().or() — awaited directly;
 //     the mock's `.or()` returns the staged result Promise, see below)
-//   - dealership_document_templates READ (.maybeSingle())
+//   - dealership_document_templates READ (.select().eq().eq().or() —
+//     Task 16 two-row resolution: dealer override OR global default)
 //   - contracts INSERT (.insert().select().single())
 // ---------------------------------------------------------------------------
 type ChainResult = { data: unknown; error: Error | null };
@@ -60,8 +61,7 @@ function resetSupabaseMock() {
 
 vi.mock('@/integrations/supabase/client', () => {
   // Fail LOUD when a query fires without a staged result — a silent
-  // `{ data: null }` would let the template lookup (which ignores .error)
-  // mask a test setup mistake.
+  // `{ data: null }` would mask a test setup mistake.
   const takeResult = (table: string): Promise<ChainResult> => {
     const next = ensure(table).queue.shift();
     if (!next) {
@@ -174,9 +174,9 @@ const contractRow = (overrides: Partial<ContractRow> = {}): ContractRow =>
     ...overrides,
   }) as ContractRow;
 
-/** Stages the post-validation happy path: no custom template + INSERT result. */
+/** Stages the post-validation happy path: no template rows + INSERT result. */
 function queueTemplateAndInsert(row: ContractRow) {
-  queueResult('dealership_document_templates', { data: null, error: null });
+  queueResult('dealership_document_templates', { data: [], error: null });
   queueResult('contracts', { data: row, error: null });
 }
 
@@ -297,5 +297,116 @@ describe('useCreateContract — registry-validated document_type', () => {
     expect(created.document_type).toBe('oferta');
     const inserted = ensure('contracts').lastInsert as ContractInsert;
     expect(inserted.car_id).toBe('car-1');
+  });
+});
+
+// =============================================================================
+// Task 16 — template resolution with global fallback. Rows with
+// dealership_id NULL are the GLOBAL Primkron defaults; a dealer-specific
+// override row wins. Neither → body_json/body_html stay NULL.
+// =============================================================================
+
+type TemplateLookupRow = Pick<
+  Database['public']['Tables']['dealership_document_templates']['Row'],
+  'body_json' | 'body_html' | 'dealership_id'
+>;
+
+const DEALER_TEMPLATE: TemplateLookupRow = {
+  body_json: { type: 'doc', content: [{ type: 'paragraph' }] },
+  body_html: '<p>dealer override</p>',
+  dealership_id: DEALERSHIP_ID,
+};
+
+const GLOBAL_TEMPLATE: TemplateLookupRow = {
+  body_json: { type: 'doc', content: [] },
+  body_html: '<p>global default</p>',
+  dealership_id: null,
+};
+
+/** Stages a passing registry validation for an oferta-like type. */
+function queueValidRegistry() {
+  queueResult('document_types', {
+    data: [registryRow({ requires_customer: true, requires_car: true })],
+    error: null,
+  });
+}
+
+describe('useCreateContract — template resolution (dealer → global → null)', () => {
+  it('prefers the dealer override over the global default (global listed first)', async () => {
+    queueValidRegistry();
+    // Global FIRST on purpose — a naive rows[0] pick would fail this test.
+    queueResult('dealership_document_templates', {
+      data: [GLOBAL_TEMPLATE, DEALER_TEMPLATE],
+      error: null,
+    });
+    queueResult('contracts', { data: contractRow({ document_type: 'oferta' }), error: null });
+
+    const { result } = renderCreateContract();
+    await result.current.mutateAsync({
+      document_type: 'oferta',
+      customer_id: 'cust-1',
+      car_id: 'car-1',
+    });
+
+    const inserted = ensure('contracts').lastInsert as ContractInsert;
+    expect(inserted.body_html).toBe('<p>dealer override</p>');
+    expect(inserted.body_json).toEqual(DEALER_TEMPLATE.body_json);
+    // Tenant scoping on the template lookup itself: own dealership OR global.
+    expect(ensure('dealership_document_templates').orFilters).toEqual([
+      `dealership_id.eq.${DEALERSHIP_ID},dealership_id.is.null`,
+    ]);
+  });
+
+  it('uses the global default when no dealer override exists', async () => {
+    queueValidRegistry();
+    queueResult('dealership_document_templates', { data: [GLOBAL_TEMPLATE], error: null });
+    queueResult('contracts', { data: contractRow({ document_type: 'oferta' }), error: null });
+
+    const { result } = renderCreateContract();
+    await result.current.mutateAsync({
+      document_type: 'oferta',
+      customer_id: 'cust-1',
+      car_id: 'car-1',
+    });
+
+    const inserted = ensure('contracts').lastInsert as ContractInsert;
+    expect(inserted.body_html).toBe('<p>global default</p>');
+    expect(inserted.body_json).toEqual(GLOBAL_TEMPLATE.body_json);
+  });
+
+  it('inserts NULL body when neither override nor global exists', async () => {
+    queueValidRegistry();
+    queueResult('dealership_document_templates', { data: [], error: null });
+    queueResult('contracts', { data: contractRow({ document_type: 'oferta' }), error: null });
+
+    const { result } = renderCreateContract();
+    await result.current.mutateAsync({
+      document_type: 'oferta',
+      customer_id: 'cust-1',
+      car_id: 'car-1',
+    });
+
+    const inserted = ensure('contracts').lastInsert as ContractInsert;
+    expect(inserted.body_json).toBeNull();
+    expect(inserted.body_html).toBeNull();
+  });
+
+  it('surfaces a template lookup error instead of silently inserting NULL body', async () => {
+    queueValidRegistry();
+    queueResult('dealership_document_templates', {
+      data: null,
+      error: new Error('lookup failed'),
+    });
+
+    const { result } = renderCreateContract();
+    await expect(
+      result.current.mutateAsync({
+        document_type: 'oferta',
+        customer_id: 'cust-1',
+        car_id: 'car-1',
+      })
+    ).rejects.toThrow('lookup failed');
+
+    expect(ensure('contracts').lastInsert).toBeNull();
   });
 });

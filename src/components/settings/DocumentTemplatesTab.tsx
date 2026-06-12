@@ -26,6 +26,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { CONTRACT_TYPES, type ContractType } from '@/hooks/useContracts';
 import {
   type DocumentTemplate,
+  isTemplateOverride,
   useDeleteDocumentTemplate,
   useDocumentTemplates,
 } from '@/hooks/useDocumentTemplates';
@@ -37,7 +38,8 @@ import { cn, safeFormatDate } from '@/lib/utils';
  *
  * Two visibility modes (T1.1):
  *   - saas_admin: full edit access ("Personalizează" / "Editează" /
- *     "Resetează"). This is the legacy behavior for the SaaS owner.
+ *     "Restaurează la default"). This is the legacy behavior for the
+ *     SaaS owner.
  *   - dealer (any other role): read-only ("Vezi șablon") + intray
  *     modification request ("Solicită modificare"). Dealer never edits
  *     a template directly; all changes go through the saas_admin queue.
@@ -75,7 +77,13 @@ export function DocumentTemplatesTab({ onRequestModification }: DocumentTemplate
   const isSaasAdmin = role === 'saas_admin';
   const [resetTarget, setResetTarget] = useState<DocumentTemplate | null>(null);
 
-  const byType = new Map(templates.map((t) => [t.document_type, t] as const));
+  // Task 16: the fetch returns BOTH the dealer's overrides AND the global
+  // Primkron defaults (dealership_id NULL). The row UI keys off the
+  // override; the global default is what "Restaurează la default" falls
+  // back to.
+  const overrideByType = new Map(
+    templates.filter(isTemplateOverride).map((t) => [t.document_type, t] as const)
+  );
 
   // T1.3 — display list comes from the registry (so admin-added globals
   // and per-dealer customs appear automatically). Falls back to the
@@ -141,10 +149,10 @@ export function DocumentTemplatesTab({ onRequestModification }: DocumentTemplate
       ) : (
         <ul className="flex flex-col gap-2">
           {displayTypes.map((type) => {
-            // Cast: byType is keyed by ContractType (narrow union) but
-            // template might exist for a custom slug; Map.get returns
+            // Cast: overrideByType is keyed by ContractType (narrow union)
+            // but a template might exist for a custom slug; Map.get returns
             // undefined for unknown keys either way.
-            const template = byType.get(type.slug as ContractType);
+            const template = overrideByType.get(type.slug as ContractType);
             const Icon = type.icon;
             return (
               <li
@@ -197,14 +205,14 @@ export function DocumentTemplatesTab({ onRequestModification }: DocumentTemplate
                       {template && (
                         <Button
                           type="button"
-                          variant="ghost"
+                          variant="outline"
                           size="sm"
                           className="h-8"
                           onClick={() => setResetTarget(template)}
                           disabled={deleteMutation.isPending}
                         >
                           <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
-                          Resetează
+                          Restaurează la default
                         </Button>
                       )}
                       <Button
@@ -253,30 +261,31 @@ export function DocumentTemplatesTab({ onRequestModification }: DocumentTemplate
         </ul>
       )}
 
-      {/* Reset confirmation (admin-only) */}
+      {/* Restore-to-default confirmation (admin-only) */}
       <AlertDialog open={!!resetTarget} onOpenChange={(o) => !o && setResetTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Resetează șablonul?</AlertDialogTitle>
+            <AlertDialogTitle>
+              Restaurează la default —{' '}
+              {displayTypes.find((t) => t.slug === resetTarget?.document_type)?.label ??
+                resetTarget?.document_type}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              Șablonul personalizat pentru{' '}
-              <strong>
-                {displayTypes.find((t) => t.slug === resetTarget?.document_type)?.label ??
-                  resetTarget?.document_type}
-              </strong>{' '}
-              va fi șters definitiv. Contractele noi de acest tip vor folosi șablonul implicit.
-              Contractele deja create nu sunt afectate.
+              Șablonul personalizat al dealerului va fi șters; documentele noi vor folosi șablonul
+              standard Primkron. Continui?
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteMutation.isPending}>Anulează</AlertDialogCancel>
+            <AlertDialogCancel className="h-8" disabled={deleteMutation.isPending}>
+              Anulează
+            </AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="h-8 bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={handleResetConfirm}
               disabled={deleteMutation.isPending}
             >
               {deleteMutation.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
-              Resetează
+              Restaurează
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

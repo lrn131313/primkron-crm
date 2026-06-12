@@ -38,7 +38,6 @@ import { ChipPicker } from './document-editor/ChipPicker';
 import { DocumentActions } from './document-editor/DocumentActions';
 import { DocumentVariablesProvider } from './document-editor/documentVariablesContext';
 import { buildEditorExtensions } from './document-editor/editorExtensions';
-import { PLACEHOLDER_TEMPLATE } from './document-editor/placeholderTemplate';
 import { SignaturePicker } from './document-editor/SignaturePicker';
 import { TableMenu } from './document-editor/TableMenu';
 
@@ -91,6 +90,9 @@ const STATUS_LABEL: Record<string, string> = {
   cancelled: 'Anulat',
   reziliat: 'Reziliat',
 };
+
+// Minimal valid Tiptap document — mounted when body_json is NULL.
+const EMPTY_DOC: JSONContent = { type: 'doc', content: [{ type: 'paragraph' }] };
 
 // ── Slice 8: localStorage shadow (offline / crash recovery) ────────────
 //
@@ -161,16 +163,14 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
   // when only the edge fn's hardcoded fallback is available (rejected).
   const bnrQuery = useBnrRate();
 
-  // D-U6 Slice 4c — when a contract has no saved body yet, fall back to
-  // the single placeholder template (PLACEHOLDER_TEMPLATE). The template
-  // sits in editor memory only; it is NOT auto-saved. The first user
-  // edit triggers the debounced save and persists whatever they end up
-  // with — opening then closing without typing leaves body_json NULL and
-  // the next visit re-renders the template fresh.
+  // Task 16 — body_json is populated at creation by useCreateContract's
+  // template resolution (dealer override → global default). A NULL body
+  // (hypothetical future type without a global seed) mounts an empty
+  // document instead of the deleted PLACEHOLDER_TEMPLATE.
   const initialContent: JSONContent = useMemo(() => {
     const stored = contract.body_json as JSONContent | null;
     if (stored && typeof stored === 'object') return stored;
-    return PLACEHOLDER_TEMPLATE;
+    return EMPTY_DOC;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contract.id]);
 

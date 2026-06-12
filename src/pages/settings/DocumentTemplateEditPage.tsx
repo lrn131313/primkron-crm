@@ -23,7 +23,6 @@ import { toast } from 'sonner';
 import { ChipPicker } from '@/components/contracts/document-editor/ChipPicker';
 import { DocumentVariablesProvider } from '@/components/contracts/document-editor/documentVariablesContext';
 import { buildEditorExtensions } from '@/components/contracts/document-editor/editorExtensions';
-import { PLACEHOLDER_TEMPLATE } from '@/components/contracts/document-editor/placeholderTemplate';
 import { SignaturePicker } from '@/components/contracts/document-editor/SignaturePicker';
 import { TableMenu } from '@/components/contracts/document-editor/TableMenu';
 import { Button } from '@/components/ui/button';
@@ -63,6 +62,9 @@ import { cn } from '@/lib/utils';
 // During registry load, we treat the slug as VALID if it's in the static
 // map; the registry overlay refines after fetch completes.
 const STATIC_VALID_TYPES = new Set(CONTRACT_TYPES.map((t) => t.value));
+
+// Minimal valid Tiptap document — mounted when no template row resolves.
+const EMPTY_DOC: JSONContent = { type: 'doc', content: [{ type: 'paragraph' }] };
 
 export default function DocumentTemplateEditPage() {
   const { type } = useParams<{ type: string }>();
@@ -105,9 +107,12 @@ export default function DocumentTemplateEditPage() {
   // and flips its status to `processed`.
   const intrayUploadId = isActingAsDealer ? searchParams.get('upload') : null;
 
+  // Task 16: `template` resolves dealer override → global default (see
+  // useDocumentTemplate). No row at all (future type without a global
+  // seed) → empty document.
   const initialContent: JSONContent = useMemo(() => {
     if (template?.body_json) return template.body_json as JSONContent;
-    return PLACEHOLDER_TEMPLATE;
+    return EMPTY_DOC;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [template?.id, documentType]);
 
@@ -141,6 +146,12 @@ export default function DocumentTemplateEditPage() {
     [template?.id, initialContent, isReadonly]
   );
 
+  // Task 16: the optimistic-lock version only applies when editing the
+  // dealer's own override row. When `template` is the global default the
+  // save INSERTs a fresh override — passing the global row's version
+  // would race-guard against the wrong row.
+  const isDealerOverride = !!template && template.dealership_id !== null;
+
   // ── Save handler ────────────────────────────────────────────────────
   const handleSave = async () => {
     if (!editor || !documentType) return;
@@ -149,7 +160,7 @@ export default function DocumentTemplateEditPage() {
         document_type: documentType,
         body_json: editor.getJSON(),
         body_html: editor.getHTML(),
-        expected_version: template?.version,
+        expected_version: isDealerOverride ? template.version : undefined,
       });
       setHasChanges(false);
       toast.success('Șablon salvat');
@@ -243,10 +254,12 @@ export default function DocumentTemplateEditPage() {
             <div className="flex items-center gap-2 min-w-0">
               <TypeIcon className="h-4 w-4 text-primary shrink-0" />
               <h1 className="text-base font-semibold truncate">Șablon: {typeInfo.label}</h1>
-              {template ? (
+              {isDealerOverride && template ? (
                 <span className="text-xs text-muted-foreground">v{template.version}</span>
               ) : (
-                <span className="text-xs text-muted-foreground">(default — needitat)</span>
+                <span className="text-xs text-muted-foreground">
+                  (standard Primkron — needitat)
+                </span>
               )}
               {isActingAsDealer && (
                 <span className="text-xs px-2 py-0.5 rounded-full border border-amber-300 bg-amber-50 text-amber-900">

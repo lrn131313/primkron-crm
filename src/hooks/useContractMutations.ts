@@ -51,19 +51,23 @@ export const useCreateContract = () => {
         throw new Error('Mașina este obligatorie pentru acest tip de document');
       }
 
-      // Slice 6: if the dealership has a custom template for this
-      // document_type, copy its body_json/body_html onto the new
-      // contract row. The Tiptap editor will mount with the dealer's
-      // template instead of the built-in `PLACEHOLDER_TEMPLATE`. If
-      // there's no custom template, body_json stays NULL and the
-      // editor falls back to PLACEHOLDER_TEMPLATE on first mount.
-      const { data: templateRow } = await supabase
+      // Task 16: template resolution with global fallback. Rows with
+      // dealership_id NULL are the GLOBAL Primkron defaults (migration
+      // 20260611120000); a dealer-specific override row wins over the
+      // global row. Neither found → body_json stays NULL and the editor
+      // mounts an empty doc (only possible for future types without a
+      // global seed — the 7 defaults all have one).
+      const { data: templateRows, error: templateError } = await supabase
         .from('dealership_document_templates')
-        .select('body_json, body_html')
-        .eq('dealership_id', profile.dealership_id)
+        .select('body_json, body_html, dealership_id')
         .eq('document_type', input.document_type)
         .eq('is_active', true)
-        .maybeSingle();
+        .or(`dealership_id.eq.${profile.dealership_id},dealership_id.is.null`);
+      if (templateError) throw templateError;
+      const templateRow =
+        templateRows?.find((t) => t.dealership_id === profile.dealership_id) ??
+        templateRows?.find((t) => t.dealership_id === null) ??
+        null;
 
       // `contract_number` is populated atomically by the
       // `generate_contract_number` BEFORE INSERT trigger (migration
