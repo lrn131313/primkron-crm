@@ -1,6 +1,7 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { DocumentPackageDialog } from '@/components/contracts/DocumentPackageDialog';
 import { Form } from '@/components/ui/form';
 import { DocumentFormContent } from '@/features/document-form/components/DocumentFormContent';
 import { DocumentFormShell } from '@/features/document-form/components/DocumentFormShell';
@@ -8,12 +9,28 @@ import {
   type DocumentFormContextValue,
   DocumentFormProvider,
 } from '@/features/document-form/context/DocumentFormContext';
-import { type ContractType, useCreateContract } from '@/hooks/useContracts';
+import type { DocumentFormData } from '@/features/document-form/schema';
+import { useAuth } from '@/hooks/useAuth';
+import {
+  ContractPackageError,
+  type PackageContractRef,
+  type PackageSelection,
+  useCreateContractPackage,
+} from '@/hooks/useContractMutations';
+import {
+  type ContractType,
+  type CreateContractInput,
+  findMostRecentAnnexParent,
+  getContractTypeInfo,
+  useCreateContract,
+} from '@/hooks/useContracts';
 import { useDocumentForm } from '@/hooks/useDocumentForm';
 import { useServerPdfGenerate } from '@/hooks/useServerPdf';
+import { type AnnexType, isAnnexType, PARENT_CONTRACT_TYPE } from '@/lib/documentTypeGroups';
 
 export default function DocumentFormPage() {
   const navigate = useNavigate();
+  const { profile } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const defaultTab = searchParams.get('tab') || undefined;
   const defaultDocumentType = (searchParams.get('type') as ContractType) || undefined;
@@ -23,27 +40,143 @@ export default function DocumentFormPage() {
   const defaultSalePrice = defaultSalePriceParam ? Number(defaultSalePriceParam) : undefined;
 
   const createContract = useCreateContract();
+  const createPackage = useCreateContractPackage();
   const pdfGenerator = useServerPdfGenerate();
 
-  const handleSubmit = useCallback(
-    async (data) => {
-      try {
-        const created = await createContract.mutateAsync(data);
-        // Trigger server-side PDF generation in background — all active types
-        // support PDF in the new world (no allowlist gating).
+  // Task 17 — annex submitted with NO active cvc_cadru parent: the payload
+  // is parked here while DocumentPackageDialog asks about the full package.
+  const [packageDialog, setPackageDialog] = useState<{
+    triggeringAnnex: AnnexType;
+    payload: CreateContractInput;
+  } | null>(null);
+
+  // Trigger server-side PDF generation in background — all active types
+  // support PDF in the new world (no allowlist gating).
+  const generatePdfSilent = useCallback(
+    (docs: Array<Pick<PackageContractRef, 'id' | 'document_type'>>) => {
+      for (const doc of docs) {
         pdfGenerator.mutate({
           entityType: 'contract',
-          entityId: created.id,
-          documentType: created.document_type,
+          entityId: doc.id,
+          documentType: doc.document_type,
           silent: true,
         });
+      }
+    },
+    [pdfGenerator]
+  );
+
+  /** Creates cvc_cadru + selected annexes, then lands on the PARENT page. */
+  const runPackage = useCallback(
+    async (payload: CreateContractInput, selection: PackageSelection) => {
+      const result = await createPackage.mutateAsync({
+        customer_id: payload.customer_id,
+        car_id: payload.car_id,
+        sale_price: payload.sale_price,
+        down_payment: payload.down_payment,
+        payment_method: payload.payment_method,
+        signed_date: payload.signed_date,
+        assigned_agent_id: payload.assigned_agent_id,
+        contract_data: payload.contract_data,
+        selection,
+      });
+      generatePdfSilent([result.parent, ...result.annexes]);
+      navigate(`/documente/${result.parent.id}`);
+    },
+    [createPackage, generatePdfSilent, navigate]
+  );
+
+  /**
+   * Partial package failure: the parent (+ some annexes) EXIST — re-submitting
+   * would duplicate the parent, so navigate to what was created. The hook's
+   * onError toast already lists every failed annex with its reason.
+   */
+  const handlePartialPackage = useCallback(
+    (error: ContractPackageError) => {
+      generatePdfSilent([error.parent, ...error.createdAnnexes]);
+      navigate(`/documente/${error.parent.id}`);
+    },
+    [generatePdfSilent, navigate]
+  );
+
+  const handleSubmit = useCallback(
+    async (data: CreateContractInput, formData: DocumentFormData) => {
+      try {
+        // (a) Contract cadru with „Generează și:" checkboxes → full package.
+        if (
+          data.document_type === PARENT_CONTRACT_TYPE &&
+          (formData.generate_anexa_spec || formData.generate_gdpr || formData.generate_pvr)
+        ) {
+          await runPackage(data, {
+            anexa_spec: !!formData.generate_anexa_spec,
+            gdpr: !!formData.generate_gdpr,
+            pvr: !!formData.generate_pvr,
+          });
+          return;
+        }
+
+        // (b) Annex → auto-link to the most recent active parent; when none
+        // exists, propose the full package instead of an orphan annex.
+        if (isAnnexType(data.document_type) && profile?.dealership_id && data.customer_id) {
+          const parent = await findMostRecentAnnexParent({
+            dealershipId: profile.dealership_id,
+            customerId: data.customer_id,
+            carId: data.car_id ?? null,
+            requiresCar: getContractTypeInfo(data.document_type).requiresCar,
+          });
+          if (!parent) {
+            setPackageDialog({ triggeringAnnex: data.document_type, payload: data });
+            return;
+          }
+          const created = await createContract.mutateAsync({
+            ...data,
+            parent_contract_id: parent.id,
+          });
+          toast.info(`Anexa a fost legată de contractul ${parent.contract_number}`);
+          generatePdfSilent([created]);
+          navigate(`/documente/${created.id}`);
+          return;
+        }
+
+        const created = await createContract.mutateAsync(data);
+        generatePdfSilent([created]);
         navigate(`/documente/${created.id}`);
       } catch (error) {
+        if (error instanceof ContractPackageError) {
+          handlePartialPackage(error);
+          return;
+        }
         toast.error(error instanceof Error ? error.message : 'Eroare la salvare');
         throw error;
       }
     },
-    [createContract, navigate, pdfGenerator]
+    [
+      createContract,
+      generatePdfSilent,
+      handlePartialPackage,
+      navigate,
+      profile?.dealership_id,
+      runPackage,
+    ]
+  );
+
+  const handlePackageConfirm = useCallback(
+    async (selection: PackageSelection) => {
+      if (!packageDialog) return;
+      try {
+        await runPackage(packageDialog.payload, selection);
+        setPackageDialog(null);
+      } catch (error) {
+        if (error instanceof ContractPackageError) {
+          setPackageDialog(null);
+          handlePartialPackage(error);
+          return;
+        }
+        // Full failure (nothing created — e.g. parent insert rejected):
+        // keep the dialog open; the mutation's onError already toasted.
+      }
+    },
+    [handlePartialPackage, packageDialog, runPackage]
   );
 
   const handleClose = useCallback(() => {
@@ -85,6 +218,15 @@ export default function DocumentFormPage() {
           <DocumentFormContent />
         </Form>
       </DocumentFormShell>
+      {packageDialog && (
+        <DocumentPackageDialog
+          open
+          triggeringAnnex={packageDialog.triggeringAnnex}
+          isPending={createPackage.isPending}
+          onConfirm={handlePackageConfirm}
+          onCancel={() => setPackageDialog(null)}
+        />
+      )}
     </DocumentFormProvider>
   );
 }

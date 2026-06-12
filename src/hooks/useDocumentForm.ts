@@ -19,7 +19,9 @@ import type { Contract, ContractType, CreateContractInput } from '@/hooks/useCon
 
 interface UseDocumentFormParams {
   contract: Contract | null;
-  onSubmit: (data: CreateContractInput) => Promise<void>;
+  /** `formData` = raw form values — carries UI-only flags (e.g. the Task 17
+   *  „Generează și:" package checkboxes) that the insert payload strips. */
+  onSubmit: (data: CreateContractInput, formData: DocumentFormData) => Promise<void>;
   onClose: () => void;
   defaultTab?: string;
   defaultDocumentType?: ContractType;
@@ -101,7 +103,7 @@ export function useDocumentForm(params: UseDocumentFormParams): DocumentFormCont
       setIsSubmitting(true);
       try {
         const payload = formValuesToInsert(data);
-        await onSubmit(payload);
+        await onSubmit(payload, data);
       } finally {
         setIsSubmitting(false);
       }

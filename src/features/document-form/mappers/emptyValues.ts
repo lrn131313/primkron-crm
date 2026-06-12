@@ -22,5 +22,8 @@ export function emptyValues(defaults?: {
     test_drive_duration: undefined,
     test_drive_km_start: undefined,
     test_drive_km_end: undefined,
+    generate_anexa_spec: false,
+    generate_gdpr: false,
+    generate_pvr: false,
   };
 }

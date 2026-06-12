@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { ContractAnnexesDeleteNotice } from '@/components/contracts/ContractAnnexesDeleteNotice';
 import { ContractKPICards } from '@/components/contracts/ContractKPICards';
 import { ContractsFilters } from '@/components/contracts/ContractsFilters';
 import { ContractsList } from '@/components/contracts/ContractsList';
@@ -22,6 +23,7 @@ import {
   type Contract,
   type ContractFilters,
   type ContractStatus,
+  useContractAnnexes,
   useContracts,
   useDeleteContract,
   useUpdateContract,
@@ -38,6 +40,9 @@ export default function DocumentsIndex() {
   const { data: contracts = [], isLoading, isError } = useContracts(filters);
   const deleteContract = useDeleteContract();
   const updateContract = useUpdateContract();
+  // Task 17 delete-impact: list the annexes that survive (FK SET NULL) in
+  // the delete confirmation. Enabled only while a target is selected.
+  const { data: deleteTargetAnnexes = [] } = useContractAnnexes(contractToDelete?.id ?? '');
 
   // Diacritic-insensitive client-side search across customer + car + contract number
   const filteredContracts = useMemo(() => {
@@ -199,6 +204,8 @@ export default function DocumentsIndex() {
               acțiune nu poate fi anulată.
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {/* Task 17 delete-impact: FK e SET NULL — anexele supraviețuiesc. */}
+          <ContractAnnexesDeleteNotice annexes={deleteTargetAnnexes} />
           <AlertDialogFooter>
             <AlertDialogCancel>Anulează</AlertDialogCancel>
             <AlertDialogAction

@@ -48,6 +48,20 @@ describe('translateDbError', () => {
     );
   });
 
+  it('translates contracts_parent_annex_uniq BEFORE the generic duplicate entry (Task 17)', () => {
+    expect(
+      translateDbError(
+        'duplicate key value violates unique constraint "contracts_parent_annex_uniq"'
+      )
+    ).toBe('Există deja o anexă de acest tip pentru contractul selectat.');
+  });
+
+  it('other contract unique constraints still hit the generic duplicate entry', () => {
+    expect(
+      translateDbError('duplicate key value violates unique constraint "contracts_pkey"')
+    ).toBe('Înregistrare duplicată — verificați datele');
+  });
+
   it('translates "violates foreign key constraint"', () => {
     expect(
       translateDbError('update or delete on table "cars" violates foreign key constraint')

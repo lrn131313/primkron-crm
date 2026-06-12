@@ -18,6 +18,10 @@ const ERROR_MAP: Record<string, string> = {
   'Payment not complete': 'Plata nu este completă',
   idx_sales_unique_active_car:
     'Această mașină are deja o vânzare activă pentru alt client. Anulează sau finalizează vânzarea existentă înainte de a marca acest deal drept câștigat.',
+  // Task 17: partial unique index contracts_parent_annex_uniq — one active
+  // annex per (parent, document_type). MUST precede the generic duplicate
+  // entry below (insertion-order matching, see comment above ERROR_MAP).
+  contracts_parent_annex_uniq: 'Există deja o anexă de acest tip pentru contractul selectat.',
   'duplicate key value violates unique constraint': 'Înregistrare duplicată — verificați datele',
   'violates foreign key constraint': 'Nu se poate șterge — există înregistrări asociate',
   'violates check constraint': 'Valoare invalidă — verificați câmpurile',

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import {
@@ -9,11 +9,122 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
 import { logActivity } from '@/lib/activityLogger';
-import { isSalesContractType } from '@/lib/documentTypeGroups';
+import {
+  ANNEX_SHORT_LABELS,
+  ANNEX_TYPE_ORDER,
+  type AnnexType,
+  isSalesContractType,
+  PARENT_CONTRACT_TYPE,
+} from '@/lib/documentTypeGroups';
 import { queryKeys } from '@/lib/queryKeys';
 import { translateDbError } from '@/lib/translateDbError';
 
 // ───────────────────────────── CREATE ─────────────────────────────
+
+interface CreateContractContext {
+  dealershipId: string;
+  userId: string | null;
+}
+
+/**
+ * Shared INSERT core — used by `useCreateContract` (single document) and
+ * `useCreateContractPackage` (cvc_cadru + annexes, Task 17). Validation +
+ * template resolution + insert; NO cache/toast side-effects here.
+ */
+async function createContractRow(input: CreateContractInput, ctx: CreateContractContext) {
+  // Registry-validated type (replaces the static CONTRACT_TYPES
+  // lookup): per-dealer custom types are creatable, unknown/inactive
+  // slugs are rejected — no fallback to a built-in type's flags.
+  // Dealer-scoped row wins over a global row with the same slug.
+  const { data: typeRows, error: typeError } = await supabase
+    .from('document_types')
+    .select('requires_customer, requires_car, dealership_id')
+    .eq('slug', input.document_type)
+    .eq('is_active', true)
+    .or(`dealership_id.eq.${ctx.dealershipId},dealership_id.is.null`);
+  if (typeError) throw typeError;
+  const typeRow =
+    typeRows?.find((t) => t.dealership_id === ctx.dealershipId) ??
+    typeRows?.find((t) => t.dealership_id === null) ??
+    null;
+  if (!typeRow) throw new Error('Tip de document necunoscut sau inactiv');
+
+  // D-M12: rely on the registry requires-flags only; the previous
+  // unconditional `if (!input.customer_id)` after this branch made
+  // the flag check dead code and prevented internal-only document
+  // types (requires_customer = false) from being created.
+  if (typeRow.requires_customer && !input.customer_id) {
+    throw new Error('Clientul este obligatoriu pentru acest tip de document');
+  }
+  if (typeRow.requires_car && !input.car_id) {
+    throw new Error('Mașina este obligatorie pentru acest tip de document');
+  }
+
+  // Task 16: template resolution with global fallback. Rows with
+  // dealership_id NULL are the GLOBAL Primkron defaults (migration
+  // 20260611120000); a dealer-specific override row wins over the
+  // global row. Neither found → body_json stays NULL and the editor
+  // mounts an empty doc (only possible for future types without a
+  // global seed — the 7 defaults all have one).
+  const { data: templateRows, error: templateError } = await supabase
+    .from('dealership_document_templates')
+    .select('body_json, body_html, dealership_id')
+    .eq('document_type', input.document_type)
+    .eq('is_active', true)
+    .or(`dealership_id.eq.${ctx.dealershipId},dealership_id.is.null`);
+  if (templateError) throw templateError;
+  const templateRow =
+    templateRows?.find((t) => t.dealership_id === ctx.dealershipId) ??
+    templateRows?.find((t) => t.dealership_id === null) ??
+    null;
+
+  // `contract_number` is populated atomically by the
+  // `generate_contract_number` BEFORE INSERT trigger (migration
+  // 20260310100000) — race-safe via `pg_advisory_xact_lock`. The
+  // trigger overwrites NEW.contract_number unconditionally, so we
+  // pass an empty placeholder; generated Supabase types still mark
+  // the column NOT NULL, which is why the value can't simply be
+  // omitted here.
+  // D-M11: nullable numeric fields use `?? null` so a legit `0`
+  // (e.g. zero down-payment) is preserved instead of being coerced
+  // to NULL by the truthy-`||` fallback.
+  // D-M17: contract_data passed straight through; Supabase JS
+  // serialises JSONB natively, so the `JSON.parse(JSON.stringify())`
+  // deep-clone was wasteful and could lose Date/undefined values.
+  const { data, error } = await supabase
+    .from('contracts')
+    .insert({
+      dealership_id: ctx.dealershipId,
+      created_by: ctx.userId,
+      contract_number: '',
+      document_type: input.document_type,
+      parent_contract_id: input.parent_contract_id ?? null,
+      customer_id: input.customer_id ?? null,
+      car_id: input.car_id ?? null,
+      sale_price: input.sale_price ?? 0,
+      down_payment: input.down_payment ?? null,
+      payment_method: input.payment_method ?? null,
+      signed_date: input.signed_date ? input.signed_date.split('T')[0] : null,
+      notes: input.notes ?? null,
+      customer_feedback: input.customer_feedback ?? null,
+      test_drive_date: input.test_drive_date ?? null,
+      test_drive_route: input.test_drive_route ?? null,
+      test_drive_duration: input.test_drive_duration ?? null,
+      test_drive_km_start: input.test_drive_km_start ?? null,
+      test_drive_km_end: input.test_drive_km_end ?? null,
+      test_drive_interested: input.test_drive_interested ?? null,
+      assigned_agent_id: input.assigned_agent_id ?? null,
+      contract_data: (input.contract_data as Json | undefined) ?? null,
+      status: input.status ?? 'draft',
+      body_json: templateRow?.body_json ?? null,
+      body_html: templateRow?.body_html ?? null,
+    })
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+}
 
 export const useCreateContract = () => {
   const queryClient = useQueryClient();
@@ -22,98 +133,10 @@ export const useCreateContract = () => {
   return useMutation({
     mutationFn: async (input: CreateContractInput) => {
       if (!profile?.dealership_id) throw new Error('Nu ești autentificat');
-
-      // Registry-validated type (replaces the static CONTRACT_TYPES
-      // lookup): per-dealer custom types are creatable, unknown/inactive
-      // slugs are rejected — no fallback to a built-in type's flags.
-      // Dealer-scoped row wins over a global row with the same slug.
-      const { data: typeRows, error: typeError } = await supabase
-        .from('document_types')
-        .select('requires_customer, requires_car, dealership_id')
-        .eq('slug', input.document_type)
-        .eq('is_active', true)
-        .or(`dealership_id.eq.${profile.dealership_id},dealership_id.is.null`);
-      if (typeError) throw typeError;
-      const typeRow =
-        typeRows?.find((t) => t.dealership_id === profile.dealership_id) ??
-        typeRows?.find((t) => t.dealership_id === null) ??
-        null;
-      if (!typeRow) throw new Error('Tip de document necunoscut sau inactiv');
-
-      // D-M12: rely on the registry requires-flags only; the previous
-      // unconditional `if (!input.customer_id)` after this branch made
-      // the flag check dead code and prevented internal-only document
-      // types (requires_customer = false) from being created.
-      if (typeRow.requires_customer && !input.customer_id) {
-        throw new Error('Clientul este obligatoriu pentru acest tip de document');
-      }
-      if (typeRow.requires_car && !input.car_id) {
-        throw new Error('Mașina este obligatorie pentru acest tip de document');
-      }
-
-      // Task 16: template resolution with global fallback. Rows with
-      // dealership_id NULL are the GLOBAL Primkron defaults (migration
-      // 20260611120000); a dealer-specific override row wins over the
-      // global row. Neither found → body_json stays NULL and the editor
-      // mounts an empty doc (only possible for future types without a
-      // global seed — the 7 defaults all have one).
-      const { data: templateRows, error: templateError } = await supabase
-        .from('dealership_document_templates')
-        .select('body_json, body_html, dealership_id')
-        .eq('document_type', input.document_type)
-        .eq('is_active', true)
-        .or(`dealership_id.eq.${profile.dealership_id},dealership_id.is.null`);
-      if (templateError) throw templateError;
-      const templateRow =
-        templateRows?.find((t) => t.dealership_id === profile.dealership_id) ??
-        templateRows?.find((t) => t.dealership_id === null) ??
-        null;
-
-      // `contract_number` is populated atomically by the
-      // `generate_contract_number` BEFORE INSERT trigger (migration
-      // 20260310100000) — race-safe via `pg_advisory_xact_lock`. The
-      // trigger overwrites NEW.contract_number unconditionally, so we
-      // pass an empty placeholder; generated Supabase types still mark
-      // the column NOT NULL, which is why the value can't simply be
-      // omitted here.
-      // D-M11: nullable numeric fields use `?? null` so a legit `0`
-      // (e.g. zero down-payment) is preserved instead of being coerced
-      // to NULL by the truthy-`||` fallback.
-      // D-M17: contract_data passed straight through; Supabase JS
-      // serialises JSONB natively, so the `JSON.parse(JSON.stringify())`
-      // deep-clone was wasteful and could lose Date/undefined values.
-      const { data, error } = await supabase
-        .from('contracts')
-        .insert({
-          dealership_id: profile.dealership_id,
-          created_by: user?.id || null,
-          contract_number: '',
-          document_type: input.document_type,
-          customer_id: input.customer_id ?? null,
-          car_id: input.car_id ?? null,
-          sale_price: input.sale_price ?? 0,
-          down_payment: input.down_payment ?? null,
-          payment_method: input.payment_method ?? null,
-          signed_date: input.signed_date ? input.signed_date.split('T')[0] : null,
-          notes: input.notes ?? null,
-          customer_feedback: input.customer_feedback ?? null,
-          test_drive_date: input.test_drive_date ?? null,
-          test_drive_route: input.test_drive_route ?? null,
-          test_drive_duration: input.test_drive_duration ?? null,
-          test_drive_km_start: input.test_drive_km_start ?? null,
-          test_drive_km_end: input.test_drive_km_end ?? null,
-          test_drive_interested: input.test_drive_interested ?? null,
-          assigned_agent_id: input.assigned_agent_id ?? null,
-          contract_data: (input.contract_data as Json | undefined) ?? null,
-          status: input.status ?? 'draft',
-          body_json: templateRow?.body_json ?? null,
-          body_html: templateRow?.body_html ?? null,
-        })
-        .select()
-        .single();
-
-      if (error) throw error;
-      return data;
+      return createContractRow(input, {
+        dealershipId: profile.dealership_id,
+        userId: user?.id ?? null,
+      });
     },
     onSuccess: async (data) => {
       // logActivity FIRST (INV-9), then invalidate
@@ -144,10 +167,218 @@ export const useCreateContract = () => {
       if (data.car_id) {
         queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(data.car_id) });
       }
+      // Task 17: an annex created with a parent link must refresh the
+      // parent's „Anexe" section.
+      if (data.parent_contract_id) {
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.contractAnnexes(data.parent_contract_id),
+        });
+      }
       toast.success(isTestDrive ? 'Test drive programat cu succes' : 'Document creat cu succes');
     },
     onError: (error: Error) => {
       toast.error(translateDbError(error.message) || 'Eroare la crearea documentului');
+    },
+  });
+};
+
+// ──────────────── CREATE PACKAGE — contract cadru + anexe (Task 17) ────────
+
+export interface PackageSelection {
+  anexa_spec: boolean;
+  gdpr: boolean;
+  pvr: boolean;
+}
+
+export interface CreateContractPackageInput {
+  /** Existing cvc_cadru to attach to; when absent a new parent is created. */
+  parentId?: string;
+  customer_id?: string;
+  car_id?: string;
+  sale_price?: number;
+  down_payment?: number;
+  payment_method?: string;
+  signed_date?: string;
+  assigned_agent_id?: string;
+  contract_data?: Record<string, unknown>;
+  selection: PackageSelection;
+}
+
+/** Minimal shape the package callers need (navigation + PDF kick-off). */
+export interface PackageContractRef {
+  id: string;
+  document_type: string;
+  contract_number: string;
+  customer_id: string | null;
+  car_id: string | null;
+  sale_price: number;
+}
+
+export interface PackageAnnexFailure {
+  type: AnnexType;
+  label: string;
+  /** Already passed through translateDbError — safe to show as-is. */
+  message: string;
+}
+
+/**
+ * Partial-failure result: the parent (and possibly some annexes) WERE
+ * created and are KEPT — callers must treat this as "navigate to what
+ * exists", not "retry the whole submit" (a retry would duplicate the
+ * parent).
+ */
+export class ContractPackageError extends Error {
+  readonly parent: PackageContractRef;
+  readonly createdAnnexes: PackageContractRef[];
+  readonly failures: PackageAnnexFailure[];
+
+  constructor(args: {
+    parent: PackageContractRef;
+    createdAnnexes: PackageContractRef[];
+    failures: PackageAnnexFailure[];
+  }) {
+    const detail = args.failures.map((f) => `${f.label}: ${f.message}`).join('; ');
+    super(
+      `Pachetul a fost generat parțial. Anexe eșuate — ${detail} Documentele deja create au fost păstrate.`
+    );
+    this.name = 'ContractPackageError';
+    this.parent = args.parent;
+    this.createdAnnexes = args.createdAnnexes;
+    this.failures = args.failures;
+  }
+}
+
+/** Shared between full-success and partial-failure paths — in BOTH cases
+ *  rows were inserted, so the same caches must refresh. */
+function invalidatePackageCaches(queryClient: QueryClient, parent: PackageContractRef) {
+  queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
+  queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
+  queryClient.invalidateQueries({ queryKey: queryKeys.contractAnnexes(parent.id) });
+  if (parent.customer_id) {
+    queryClient.invalidateQueries({ queryKey: queryKeys.customerActivityLog(parent.customer_id) });
+  }
+  if (parent.car_id) {
+    queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(parent.car_id) });
+  }
+}
+
+/**
+ * Creates a cvc_cadru parent (or reuses `parentId`) and then each selected
+ * annex SEQUENTIALLY — annexes need the parent id, and sequential creation
+ * keeps the partial-failure report deterministic (Anexa 1 → 2 → 3 order).
+ * Annexes inherit customer_id / car_id / sale_price from the parent; the
+ * GDPR annex is created WITHOUT a car (requires_car = false in registry).
+ *
+ * Partial-failure policy (documented choice): created rows are kept — no
+ * silent rollback. The caller receives a ContractPackageError listing every
+ * failed annex with its translated reason; the user can re-create just the
+ * missing annex from the form (it will auto-link to this parent).
+ */
+export const useCreateContractPackage = () => {
+  const queryClient = useQueryClient();
+  const { profile, user } = useAuth();
+
+  return useMutation({
+    mutationFn: async (
+      input: CreateContractPackageInput
+    ): Promise<{ parent: PackageContractRef; annexes: PackageContractRef[] }> => {
+      if (!profile?.dealership_id) throw new Error('Nu ești autentificat');
+      const ctx: CreateContractContext = {
+        dealershipId: profile.dealership_id,
+        userId: user?.id ?? null,
+      };
+
+      let parent: PackageContractRef;
+      if (input.parentId) {
+        const { data, error } = await supabase
+          .from('contracts')
+          .select('id, document_type, contract_number, customer_id, car_id, sale_price')
+          .eq('id', input.parentId)
+          .eq('dealership_id', ctx.dealershipId)
+          .is('deleted_at', null)
+          .maybeSingle();
+        if (error) throw error;
+        if (!data) throw new Error('Contractul cadru nu a fost găsit');
+        parent = data;
+      } else {
+        parent = await createContractRow(
+          {
+            document_type: PARENT_CONTRACT_TYPE,
+            customer_id: input.customer_id,
+            car_id: input.car_id,
+            sale_price: input.sale_price,
+            down_payment: input.down_payment,
+            payment_method: input.payment_method,
+            signed_date: input.signed_date,
+            assigned_agent_id: input.assigned_agent_id,
+            contract_data: input.contract_data,
+          },
+          ctx
+        );
+        await logActivity({
+          actionType: 'contract_created',
+          entityType: 'contracts',
+          entityId: parent.id,
+          customerId: parent.customer_id || undefined,
+          carId: parent.car_id || undefined,
+          description: `Document creat: ${parent.contract_number}`,
+        });
+      }
+
+      const annexes: PackageContractRef[] = [];
+      const failures: PackageAnnexFailure[] = [];
+      for (const annexType of ANNEX_TYPE_ORDER) {
+        if (!input.selection[annexType]) continue;
+        try {
+          const annex = await createContractRow(
+            {
+              document_type: annexType,
+              parent_contract_id: parent.id,
+              customer_id: parent.customer_id ?? undefined,
+              car_id: annexType === 'gdpr' ? undefined : (parent.car_id ?? undefined),
+              sale_price: parent.sale_price,
+            },
+            ctx
+          );
+          await logActivity({
+            actionType: 'contract_created',
+            entityType: 'contracts',
+            entityId: annex.id,
+            customerId: annex.customer_id || undefined,
+            carId: annex.car_id || undefined,
+            description: `Document creat: ${annex.contract_number}`,
+          });
+          annexes.push(annex);
+        } catch (annexError) {
+          failures.push({
+            type: annexType,
+            label: ANNEX_SHORT_LABELS[annexType],
+            message:
+              annexError instanceof Error
+                ? translateDbError(annexError.message)
+                : 'Eroare necunoscută',
+          });
+        }
+      }
+
+      if (failures.length > 0) {
+        throw new ContractPackageError({ parent, createdAnnexes: annexes, failures });
+      }
+      return { parent, annexes };
+    },
+    onSuccess: (result) => {
+      invalidatePackageCaches(queryClient, result.parent);
+      const n = result.annexes.length;
+      toast.success(`Pachet generat: contract + ${n} ${n === 1 ? 'anexă' : 'anexe'}`);
+    },
+    onError: (error: Error) => {
+      if (error instanceof ContractPackageError) {
+        // Rows WERE created before the failure — refresh caches anyway.
+        invalidatePackageCaches(queryClient, error.parent);
+        toast.error(error.message);
+        return;
+      }
+      toast.error(translateDbError(error.message) || 'Eroare la generarea pachetului');
     },
   });
 };
@@ -868,6 +1099,11 @@ export const useDeleteContract = () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
       queryClient.invalidateQueries({ queryKey: queryKeys.upcomingTestDrives() });
+      // Task 17: deleting a parent detaches its annexes (FK SET NULL) and
+      // deleting an annex shrinks its parent's list — the RPC result does
+      // not carry parent_contract_id, so invalidate by prefix (INV-51).
+      queryClient.invalidateQueries({ queryKey: queryKeys.contractAnnexesPrefix });
+      queryClient.invalidateQueries({ queryKey: queryKeys.contractParentPrefix });
       if (result?.customerId) {
         queryClient.invalidateQueries({
           queryKey: queryKeys.customerActivityLog(result.customerId),

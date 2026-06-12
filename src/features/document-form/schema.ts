@@ -39,6 +39,13 @@ export const documentFormSchema = z
     test_drive_duration: z.coerce.number().min(0).optional(),
     test_drive_km_start: z.coerce.number().min(0).optional(),
     test_drive_km_end: z.coerce.number().min(0).optional(),
+
+    // Task 17 — „Generează și:" package checkboxes, rendered only when
+    // document_type === 'cvc_cadru' in CREATE mode. Stripped by
+    // formValuesToInsert (UI-only flags, not contract columns).
+    generate_anexa_spec: z.boolean().optional(),
+    generate_gdpr: z.boolean().optional(),
+    generate_pvr: z.boolean().optional(),
   })
   .superRefine((data, ctx) => {
     // Skip-on-unknown: requires-flags for custom/legacy slugs aren't in

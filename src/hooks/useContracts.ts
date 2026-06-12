@@ -11,6 +11,9 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+// Safe import: documentTypeGroups only type-imports from this file (erased
+// at runtime), so the module cycle is compile-time only.
+import { PARENT_CONTRACT_TYPE } from '@/lib/documentTypeGroups';
 import { queryKeys } from '@/lib/queryKeys';
 
 // Re-export mutations from extracted hook (Slice 3 — separate concerns)
@@ -257,6 +260,8 @@ export interface CreateContractInput {
    * the active `document_types` registry and rejects unknown/inactive ones.
    */
   document_type: string;
+  /** Task 17: links an annex (anexa_spec/gdpr/pvr) to its cvc_cadru parent. */
+  parent_contract_id?: string | null;
   customer_id?: string;
   car_id?: string;
   signed_date?: string;
@@ -483,3 +488,103 @@ export const useContractSnapshot = (contractId: string) => {
     enabled: !!contractId && !!profile?.dealership_id,
   });
 };
+
+// ──────────────── Annex ↔ parent contract linking (Task 17) ────────────────
+
+/** Slim child row for the detail page „Anexe" section + delete-impact list.
+ *  `document_type` mirrors Contract's compile-time union — annexes are only
+ *  ever created as anexa_spec/gdpr/pvr (package + auto-link paths). */
+export interface ContractAnnexSummary {
+  id: string;
+  document_type: ContractType;
+  contract_number: string;
+  status: ContractStatus;
+}
+
+/** Annexes linked to a parent contract (cvc_cadru), soft-deleted excluded. */
+export const useContractAnnexes = (contractId: string) => {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: [...queryKeys.contractAnnexes(contractId), profile?.dealership_id],
+    queryFn: async (): Promise<ContractAnnexSummary[]> => {
+      const { data, error } = await supabase
+        .from('contracts')
+        .select('id, document_type, contract_number, status')
+        .eq('parent_contract_id', contractId)
+        .eq('dealership_id', profile?.dealership_id ?? '')
+        .is('deleted_at', null)
+        .order('created_at', { ascending: true });
+
+      if (error) throw error;
+      return (data ?? []) as ContractAnnexSummary[];
+    },
+    enabled: !!contractId && !!profile?.dealership_id,
+  });
+};
+
+/** Parent contract summary for an annex's „Anexă la contractul {nr}" line. */
+export const useContractParent = (parentContractId: string | null | undefined) => {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: [...queryKeys.contractParent(parentContractId), profile?.dealership_id],
+    queryFn: async (): Promise<ContractAnnexSummary | null> => {
+      if (!parentContractId) return null;
+      const { data, error } = await supabase
+        .from('contracts')
+        .select('id, document_type, contract_number, status')
+        .eq('id', parentContractId)
+        .eq('dealership_id', profile?.dealership_id ?? '')
+        .is('deleted_at', null)
+        .maybeSingle();
+
+      if (error) throw error;
+      return data as ContractAnnexSummary | null;
+    },
+    enabled: !!parentContractId && !!profile?.dealership_id,
+  });
+};
+
+export interface AnnexParentRef {
+  id: string;
+  contract_number: string;
+}
+
+/**
+ * Most recent ACTIVE cvc_cadru parent for an annex (Task 17 auto-link).
+ * Matches the same customer (+ same car when the annex requires one),
+ * excludes cancelled + soft-deleted rows, picks the newest by created_at —
+ * mirrors the partial unique index `contracts_parent_annex_uniq`
+ * (WHERE status <> 'cancelled'). When several parents exist the most
+ * recent wins (plan judgment call — the link is visible on both detail
+ * pages, so a misstep is easy to spot and re-link).
+ */
+export async function findMostRecentAnnexParent(params: {
+  dealershipId: string;
+  customerId: string;
+  carId?: string | null;
+  /** gdpr requires no car → parent search ignores car_id for it. */
+  requiresCar: boolean;
+}): Promise<AnnexParentRef | null> {
+  let query = supabase
+    .from('contracts')
+    .select('id, contract_number')
+    .eq('dealership_id', params.dealershipId)
+    .eq('document_type', PARENT_CONTRACT_TYPE)
+    .eq('customer_id', params.customerId)
+    .neq('status', 'cancelled')
+    .is('deleted_at', null);
+
+  if (params.requiresCar && params.carId) {
+    query = query.eq('car_id', params.carId);
+  }
+
+  const { data, error } = await query
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data;
+}

@@ -20,6 +20,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { ContractAnnexesDeleteNotice } from '@/components/contracts/ContractAnnexesDeleteNotice';
 import { DocumentEditor } from '@/components/contracts/DocumentEditor';
 import { DocumentIdentityCard } from '@/components/contracts/DocumentIdentityCard';
 import { CancelContractDialog } from '@/components/contracts/document-editor/CancelContractDialog';
@@ -60,6 +61,8 @@ import {
   type ContractStatus,
   getContractStatusInfo,
   useContract,
+  useContractAnnexes,
+  useContractParent,
   useContractSnapshot,
   useContracts,
   useDeleteContract,
@@ -151,6 +154,10 @@ const DocumentDetailPage = () => {
   // Data
   const { data: contract, isLoading, error } = useContract(id || '');
   const { data: snapshot } = useContractSnapshot(id || '');
+  // Task 17 — annex ↔ parent linking: children for the „Anexe" section +
+  // the delete-impact notice; parent for the „Anexă la contractul" line.
+  const { data: annexes = [] } = useContractAnnexes(id || '');
+  const { data: parentContract = null } = useContractParent(contract?.parent_contract_id);
 
   // Live status updates: when the Documenso webhook flips status
   // (sent → opened → in_progress → signed) on the contracts row,
@@ -282,7 +289,16 @@ const DocumentDetailPage = () => {
   // Derived stats — extracted to pure hook (Slice 6)
   const { typeInfo, canGeneratePdf, hasPdf, nextDoc, daysSinceCreation, showFinancial } =
     useContractDetailsStats(contract);
-  const filteredRelated = contract ? relatedDocs.filter((d) => d.id !== contract.id) : [];
+  // Task 17: parent + children render in their own dedicated sections —
+  // keep them out of „Documente Relaționate" to avoid duplicate rows.
+  const filteredRelated = contract
+    ? relatedDocs.filter(
+        (d) =>
+          d.id !== contract.id &&
+          d.parent_contract_id !== contract.id &&
+          d.id !== contract.parent_contract_id
+      )
+    : [];
 
   const getCustomerName = () => {
     if (!contract?.customer) return '—';
@@ -524,6 +540,8 @@ const DocumentDetailPage = () => {
                 snapshot={snapshot}
                 filteredRelated={filteredRelated}
                 relatedSales={relatedSales}
+                annexes={annexes}
+                parentContract={parentContract}
                 daysSinceCreation={daysSinceCreation}
                 showFinancial={showFinancial}
                 detailsExpanded={detailsExpanded}
@@ -607,6 +625,8 @@ const DocumentDetailPage = () => {
               contabile.
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {/* Task 17 delete-impact: FK e SET NULL — anexele supraviețuiesc. */}
+          <ContractAnnexesDeleteNotice annexes={annexes} />
           <AlertDialogFooter>
             <AlertDialogCancel>Anulează</AlertDialogCancel>
             <AlertDialogAction

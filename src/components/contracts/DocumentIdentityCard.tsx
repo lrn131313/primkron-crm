@@ -15,7 +15,11 @@ import { ContractTypeBadge } from '@/components/contracts/ContractTypeBadge';
 import { type FieldDef, FieldGrid } from '@/components/customers/FieldGrid';
 import { Button } from '@/components/ui/button';
 import type { useContractSnapshot } from '@/hooks/useContracts';
-import { type Contract, getContractTypeInfo } from '@/hooks/useContracts';
+import {
+  type Contract,
+  type ContractAnnexSummary,
+  getContractTypeInfo,
+} from '@/hooks/useContracts';
 import { cn, safeFormatDate } from '@/lib/utils';
 
 const PAYMENT_LABELS: Record<string, string> = {
@@ -74,6 +78,10 @@ interface DocumentIdentityCardProps {
   snapshot: ReturnType<typeof useContractSnapshot>['data'];
   filteredRelated: Contract[];
   relatedSales: RelatedSale[];
+  /** Task 17 — children linked via parent_contract_id (cvc_cadru parents). */
+  annexes: ContractAnnexSummary[];
+  /** Task 17 — the cvc_cadru parent when THIS contract is an annex. */
+  parentContract: ContractAnnexSummary | null;
   daysSinceCreation: number;
   showFinancial: boolean;
   detailsExpanded: boolean;
@@ -87,6 +95,8 @@ export function DocumentIdentityCard({
   snapshot,
   filteredRelated,
   relatedSales,
+  annexes,
+  parentContract,
   daysSinceCreation,
   showFinancial,
   detailsExpanded,
@@ -128,6 +138,17 @@ export function DocumentIdentityCard({
     },
     { label: 'Agent', value: contract.creator?.full_name },
     { label: 'Zile de la creare', value: String(daysSinceCreation) },
+    // Task 17 — annex → parent link line (INV-48: external-tab link).
+    ...(parentContract
+      ? [
+          {
+            label: 'Anexă la contractul',
+            value: parentContract.contract_number,
+            href: `/documente/${parentContract.id}`,
+            hrefTarget: '_blank' as const,
+          },
+        ]
+      : []),
   ];
 
   // ── CLIENT section fields ──
@@ -387,6 +408,34 @@ export function DocumentIdentityCard({
                 >
                   Vezi datele
                 </Button>
+              </div>
+            </div>
+          )}
+
+          {/* ANEXE — copii legați prin parent_contract_id (Task 17) */}
+          {annexes.length > 0 && (
+            <div className="py-5 px-3.5 last:pb-0 border-b border-border last:border-b-0">
+              <div className="flex items-center gap-1.5 py-1">
+                <Link2 className="h-3.5 w-3.5 text-primary shrink-0" />
+                <span className="text-xs font-bold uppercase tracking-wide text-foreground/80">
+                  Anexe ({annexes.length})
+                </span>
+              </div>
+              <div className="mt-2 space-y-1.5 px-2">
+                {annexes.map((annex) => (
+                  <Link
+                    key={annex.id}
+                    to={`/documente/${annex.id}`}
+                    className="flex items-center justify-between gap-2 rounded-md border border-border bg-card px-3 py-2 hover:bg-muted/50 transition-colors group"
+                  >
+                    <div className="flex items-center gap-2 flex-wrap min-w-0 flex-1">
+                      <span className="text-sm font-medium font-mono">{annex.contract_number}</span>
+                      <ContractTypeBadge type={annex.document_type} />
+                      <ContractStatusBadge status={annex.status} />
+                    </div>
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60 group-hover:text-foreground transition-colors" />
+                  </Link>
+                ))}
               </div>
             </div>
           )}
