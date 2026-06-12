@@ -2082,6 +2082,13 @@ export type Database = {
             referencedRelation: "saas_pending_approvals"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "contracts_parent_contract_id_fkey"
+            columns: ["parent_contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
         ]
       }
       cui_cache: {
