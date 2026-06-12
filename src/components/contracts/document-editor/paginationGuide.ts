@@ -30,6 +30,12 @@ import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 export interface PaginationGuideStorage {
   /** Current guide page count — published by the recompute, read by PageCountBadge. */
   total: number;
+  /**
+   * Schedules a re-measure for height-only changes the plugin cannot see
+   * (async chip data resolving rewraps lines without a doc change). Set by
+   * the PluginView while mounted; undefined after destroy.
+   */
+  requestMeasure?: () => void;
 }
 
 declare module '@tiptap/core' {
@@ -38,7 +44,12 @@ declare module '@tiptap/core' {
   }
 }
 
-/** A4 usable height between the PDF chrome margins: 297 − 28 top − 24 bottom. */
+/**
+ * A4 usable height between the PDF chrome margins: 297 − 28 top − 24 bottom.
+ * Known divergence: `cvc_national` prints chromeless with 20/20 margins
+ * (257mm usable), so its guide breaks ~12mm early per page — within the
+ * advertised „orientativ" tolerance for the single official-form type.
+ */
 export const PAGE_CONTENT_HEIGHT_MM = 245;
 const MM_TO_PX = 96 / 25.4;
 export const PAGE_CONTENT_HEIGHT_PX = PAGE_CONTENT_HEIGHT_MM * MM_TO_PX;
@@ -58,9 +69,21 @@ export interface PageBlock {
   forcesBreak: boolean;
 }
 
-export interface PageBreakResult {
+export interface PageBreakEntry {
   /** Page starts BEFORE the block at `index` (insertion point for the gap widget). */
-  breaks: { index: number; forced: boolean }[];
+  index: number;
+  forced: boolean;
+  /**
+   * The page NUMBER that starts at this break. Explicit, not derivable from
+   * the break ordinal: an oversized block advances the page counter without
+   * emitting break entries, so ordinal counting would mislabel every gap
+   * after it (review finding, 2 independent lenses).
+   */
+  page: number;
+}
+
+export interface PageBreakResult {
+  breaks: PageBreakEntry[];
   total: number;
 }
 
@@ -71,7 +94,7 @@ export interface PageBreakResult {
  * but advance the page counter by every full page they cover.
  */
 export function computePageBreaks(blocks: PageBlock[], pageHeight: number): PageBreakResult {
-  const breaks: { index: number; forced: boolean }[] = [];
+  const breaks: PageBreakEntry[] = [];
   let total = 1;
   let used = 0;
 
@@ -79,8 +102,8 @@ export function computePageBreaks(blocks: PageBlock[], pageHeight: number): Page
     const { height, gapAfter, forcesBreak } = blocks[i];
 
     if (used > 0 && used + height > pageHeight) {
-      breaks.push({ index: i, forced: false });
       total += 1;
+      breaks.push({ index: i, forced: false, page: total });
       used = 0;
     }
 
@@ -97,8 +120,12 @@ export function computePageBreaks(blocks: PageBlock[], pageHeight: number): Page
     }
 
     if (forcesBreak) {
-      breaks.push({ index: i + 1, forced: true });
-      total += 1;
+      // A trailing pageBreak (last block) starts no visible sheet — counting
+      // it would inflate the badge to N+1 with only N sheets on screen.
+      if (i < blocks.length - 1) {
+        total += 1;
+        breaks.push({ index: i + 1, forced: true, page: total });
+      }
       used = 0;
     } else {
       used += gapAfter;
@@ -116,7 +143,12 @@ const EMPTY_RESULT: PageBreakResult = { breaks: [], total: 1 };
 
 function sameBreaks(a: PageBreakResult, b: PageBreakResult): boolean {
   if (a.total !== b.total || a.breaks.length !== b.breaks.length) return false;
-  return a.breaks.every((x, i) => x.index === b.breaks[i].index && x.forced === b.breaks[i].forced);
+  return a.breaks.every(
+    (x, i) =>
+      x.index === b.breaks[i].index &&
+      x.forced === b.breaks[i].forced &&
+      x.page === b.breaks[i].page
+  );
 }
 
 /**
@@ -171,16 +203,13 @@ function buildDecorations(doc: PMNode, result: PageBreakResult) {
   });
 
   const decorations: Decoration[] = [];
-  let pageNumber = 1;
   for (const brk of result.breaks) {
-    pageNumber += 1;
     if (brk.index >= childPositions.length) continue;
     const pos = childPositions[brk.index];
-    const page = pageNumber;
     decorations.push(
-      Decoration.widget(pos, () => buildGapWidget(page, result.total, brk.forced), {
+      Decoration.widget(pos, () => buildGapWidget(brk.page, result.total, brk.forced), {
         side: -1,
-        key: `pg-${page}-${result.total}-${brk.forced ? 'f' : 'a'}`,
+        key: `pg-${brk.page}-${result.total}-${brk.forced ? 'f' : 'a'}`,
         ignoreSelection: true,
       })
     );
@@ -196,7 +225,9 @@ function measureBlocks(view: EditorView): PageBlock[] {
   view.state.doc.forEach((node, offset) => {
     const dom = view.nodeDOM(offset);
     if (!(dom instanceof HTMLElement)) {
-      blocks.push({ height: 0, gapAfter: 0, forcesBreak: false });
+      // forcesBreak comes from the DOC node, not the DOM — a momentarily
+      // unmeasurable manual break must not lose its boundary semantics.
+      blocks.push({ height: 0, gapAfter: 0, forcesBreak: node.type.name === 'pageBreak' });
       margins.push({ top: 0, bottom: 0 });
       return;
     }
@@ -316,6 +347,12 @@ export const PaginationGuide = Extension.create({
             if (!destroyed) schedule();
           });
 
+          // Height-only invalidation channel for the React layer: async chip
+          // data (customer/car/BNR queries) resolves AFTER the initial
+          // recompute and rewraps lines with no doc change and no width
+          // change — nothing else would re-measure until the next keystroke.
+          extensionStorage.requestMeasure = schedule;
+
           schedule();
 
           return {
@@ -326,6 +363,9 @@ export const PaginationGuide = Extension.create({
               destroyed = true;
               if (timer) clearTimeout(timer);
               observer?.disconnect();
+              if (extensionStorage.requestMeasure === schedule) {
+                extensionStorage.requestMeasure = undefined;
+              }
             },
           };
         },

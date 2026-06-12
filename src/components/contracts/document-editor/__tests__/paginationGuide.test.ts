@@ -29,14 +29,14 @@ describe('computePageBreaks', () => {
 
   it('overflow → break BEFORE the overflowing block', () => {
     const result = computePageBreaks([block(700), block(400)], PAGE);
-    expect(result.breaks).toEqual([{ index: 1, forced: false }]);
+    expect(result.breaks).toEqual([{ index: 1, forced: false, page: 2 }]);
     expect(result.total).toBe(2);
   });
 
   it('collapsed gaps count toward the page height', () => {
     // 500 + gap 100 + 450 = 1050 > 1000 → second block breaks.
     const result = computePageBreaks([block(500, { gapAfter: 100 }), block(450)], PAGE);
-    expect(result.breaks).toEqual([{ index: 1, forced: false }]);
+    expect(result.breaks).toEqual([{ index: 1, forced: false, page: 2 }]);
   });
 
   it('forced break → break AFTER the pageBreak node, gap not counted', () => {
@@ -44,7 +44,7 @@ describe('computePageBreaks', () => {
       [block(100), block(20, { forcesBreak: true, gapAfter: 999 }), block(100)],
       PAGE
     );
-    expect(result.breaks).toEqual([{ index: 2, forced: true }]);
+    expect(result.breaks).toEqual([{ index: 2, forced: true, page: 2 }]);
     expect(result.total).toBe(2);
   });
 
@@ -54,8 +54,8 @@ describe('computePageBreaks', () => {
       PAGE
     );
     expect(result.breaks).toEqual([
-      { index: 1, forced: false },
-      { index: 2, forced: true },
+      { index: 1, forced: false, page: 2 },
+      { index: 2, forced: true, page: 3 },
     ]);
     expect(result.total).toBe(3);
   });
@@ -66,29 +66,42 @@ describe('computePageBreaks', () => {
       PAGE
     );
     expect(result.breaks).toEqual([
-      { index: 1, forced: true },
-      { index: 2, forced: true },
+      { index: 1, forced: true, page: 2 },
+      { index: 2, forced: true, page: 3 },
     ]);
     expect(result.total).toBe(3);
   });
 
-  it('oversized block covers multiple pages without splitting', () => {
-    // 2500 → covers 3 pages (used ends at 500), next 600 overflows → page 4.
+  it('TRAILING forced break starts no visible sheet — not counted', () => {
+    const result = computePageBreaks([block(100), block(20, { forcesBreak: true })], PAGE);
+    expect(result.breaks).toEqual([]);
+    expect(result.total).toBe(1);
+  });
+
+  it('oversized block covers multiple pages; the NEXT break gets the real page number', () => {
+    // 2500 → pages 1-3 (used ends at 500), next 600 overflows → starts page 4.
     const result = computePageBreaks([block(2500), block(600)], PAGE);
-    expect(result.breaks).toEqual([{ index: 1, forced: false }]);
+    expect(result.breaks).toEqual([{ index: 1, forced: false, page: 4 }]);
     expect(result.total).toBe(4);
   });
 
   it('oversized block at an EXACT page multiple → next block starts a new page', () => {
     // 2000 = exactly 2 pages; used lands at pageHeight so the next block breaks.
     const result = computePageBreaks([block(2000), block(10)], PAGE);
-    expect(result.breaks).toEqual([{ index: 1, forced: false }]);
+    expect(result.breaks).toEqual([{ index: 1, forced: false, page: 3 }]);
     expect(result.total).toBe(3);
   });
 
   it('oversized block after existing content breaks first, then covers its pages', () => {
     const result = computePageBreaks([block(500), block(1500)], PAGE);
-    expect(result.breaks).toEqual([{ index: 1, forced: false }]);
+    expect(result.breaks).toEqual([{ index: 1, forced: false, page: 2 }]);
+    expect(result.total).toBe(3);
+  });
+
+  it('[normal, oversized, normal] — page numbers stay consistent across the span', () => {
+    // 500 | break → page 2: 1500 spans pages 2-3 (used 500) | 400 fits page 3.
+    const result = computePageBreaks([block(500), block(1500), block(400)], PAGE);
+    expect(result.breaks).toEqual([{ index: 1, forced: false, page: 2 }]);
     expect(result.total).toBe(3);
   });
 });
@@ -119,8 +132,8 @@ describe('PaginationGuide editor integration (zero-mutation constraint)', () => 
       editor.state.tr
         .setMeta(paginationPluginKey, {
           breaks: [
-            { index: 1, forced: false },
-            { index: 3, forced: true },
+            { index: 1, forced: false, page: 2 },
+            { index: 3, forced: true, page: 3 },
           ],
           total: 3,
         })
@@ -137,11 +150,26 @@ describe('PaginationGuide editor integration (zero-mutation constraint)', () => 
     editor.destroy();
   });
 
+  it('gap widget label uses the explicit page number (oversized-block safe)', () => {
+    const editor = mount();
+    // Simulate the oversized case: one break whose page is far beyond its
+    // ordinal (block 0 spans pages 1-3).
+    editor.view.dispatch(
+      editor.state.tr.setMeta(paginationPluginKey, {
+        breaks: [{ index: 1, forced: false, page: 4 }],
+        total: 4,
+      })
+    );
+    const widget = editor.view.dom.querySelector('[data-pagination-guide] span');
+    expect(widget?.textContent).toBe('Pagina 4 din 4 · orientativ');
+    editor.destroy();
+  });
+
   it('setContent to a SHORTER doc with stale break indices does not throw', () => {
     const editor = mount();
     editor.view.dispatch(
       editor.state.tr.setMeta(paginationPluginKey, {
-        breaks: [{ index: 3, forced: false }],
+        breaks: [{ index: 3, forced: false, page: 2 }],
         total: 2,
       })
     );
@@ -168,7 +196,10 @@ describe('PaginationGuide editor integration (zero-mutation constraint)', () => 
     });
     editor.view.dispatch(
       editor.state.tr
-        .setMeta(paginationPluginKey, { breaks: [{ index: 1, forced: false }], total: 2 })
+        .setMeta(paginationPluginKey, {
+          breaks: [{ index: 1, forced: false, page: 2 }],
+          total: 2,
+        })
         .setMeta('preventUpdate', true)
         .setMeta('addToHistory', false)
     );

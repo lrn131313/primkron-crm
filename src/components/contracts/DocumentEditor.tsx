@@ -227,6 +227,13 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
     editor.setEditable(!readOnly, false);
   }, [editor, readOnly]);
 
+  // Chip data resolving (customer/car/agent/BNR queries) rewraps lines with
+  // no doc change — ask the pagination guide to re-measure, else the page
+  // breaks reflect placeholder-width text until the next keystroke.
+  useEffect(() => {
+    editor?.storage.paginationGuide?.requestMeasure?.();
+  }, [editor, sideData, bnrQuery.data]);
+
   // ── Debounced save (800ms after last keystroke) + Slice 8 shadow ─────
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
@@ -596,9 +603,11 @@ function ReadOnlyWatermark({
   // One badge per guide page, not a single centered one: on a 5-page
   // signed contract a single badge floats uselessly around page 3.
   // (`sticky` is not an option here — DetailPageLayout has a non-scrolling
-  // overflow-y-auto ancestor that kills sticking.) ~263mm per visual page
-  // (245mm content + widget gap) — watermark placement is approximate by
-  // design, it only needs to appear once per page.
+  // overflow-y-auto ancestor that kills sticking.) The 263mm stride is a
+  // deliberate approximation: real sheets vary (pages end short before an
+  // overflowing block), so badges drift on long documents and a trailing
+  // sparse page may sit between badges — accepted; the cue only needs to
+  // be visible while scrolling, not page-registered.
   return (
     <div className="pointer-events-none absolute inset-0 select-none overflow-hidden">
       {Array.from({ length: total }, (_, i) => i + 1).map((page) => (
