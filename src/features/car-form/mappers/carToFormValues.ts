@@ -41,7 +41,10 @@ export function carToFormValues(car: Car): CarFormValues {
     first_registration_date: car.first_registration_date || null,
     right_hand_drive: car.right_hand_drive || false,
     color_type: car.color_type || '',
-    price_ron: car.price_ron ?? null,
+    // See emptyValues.ts — pre-validation form state holds null for cars
+    // saved before price_ron became required; the next save forces a value
+    // via the schema's min(1) RO message.
+    price_ron: (car.price_ron ?? null) as unknown as number,
     cost_transport: car.cost_transport || undefined,
     cost_reconditioning: car.cost_reconditioning || undefined,
     cost_detailing: car.cost_detailing || undefined,

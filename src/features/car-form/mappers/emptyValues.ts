@@ -27,7 +27,12 @@ export const EMPTY_CAR_FORM_VALUES: CarFormValues = {
   first_registration_date: null,
   right_hand_drive: false,
   color_type: '',
-  price_ron: null,
+  // price_ron is REQUIRED at submit (schema `.min(1)`) but the field renders
+  // empty until typed (INV money-input convention). Form state is typed with
+  // the schema OUTPUT (`z.infer`), which is non-nullable post-validation —
+  // the pre-submit state legitimately holds null, hence the narrow cast.
+  // Submitting with the field still empty fails zod with the RO message.
+  price_ron: null as unknown as number,
   cost_transport: 0,
   cost_reconditioning: 0,
   cost_detailing: 0,

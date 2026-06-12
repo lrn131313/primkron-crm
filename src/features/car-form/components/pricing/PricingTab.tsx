@@ -30,7 +30,7 @@ export function PricingTab() {
             name="price_ron"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Preț Achiziție (RON)</FormLabel>
+                <FormLabel>Preț Achiziție (RON) *</FormLabel>
                 <div className="relative">
                   <FormControl>
                     <Input

@@ -40,7 +40,13 @@ export const carFormSchema = z
     color_type: z.string().optional(),
 
     // Tab 3 - Pricing (all values in RON)
-    price_ron: z.coerce.number().max(99999999, 'Maximum 100,000,000 RON').optional().nullable(),
+    // price_ron is the legal RON display price — required. The input still
+    // renders empty until typed (INV money-input convention): the empty/null
+    // form state coerces to 0 / NaN and fails validation with the RO message.
+    price_ron: z.coerce
+      .number({ invalid_type_error: 'Prețul în RON este obligatoriu' })
+      .min(1, 'Prețul în RON este obligatoriu')
+      .max(99999999, 'Maximum 100,000,000 RON'),
     cost_transport: z.coerce.number().max(10000000, 'Valoare prea mare').default(0),
     cost_reconditioning: z.coerce.number().max(10000000, 'Valoare prea mare').default(0),
     cost_detailing: z.coerce.number().max(10000000, 'Valoare prea mare').default(0),
