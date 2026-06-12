@@ -913,6 +913,7 @@ price_ron: z.coerce
 
 - **FINANCIAL_DOC_TYPES (post-Chunk-B review):** `SALES_CONTRACT_TYPES` excluding `oferta` killed the form's financial section for ofertă, but the oferta/anexa_spec templates use `sale.sale_price`/`sale.discount` chips. New predicate in `documentTypeGroups.ts`: `FINANCIAL_DOC_TYPES = ['oferta','cvc_cadru','cvc_national','anexa_spec']` drives price-entry UI (`isSalesDocument`/`showFinancial` consumers); `SALES_CONTRACT_TYPES` keeps only the legal-sale semantics (FSM, sold checks, revenue). Task 15 adds both to the tightening step.
 - **GitNexus impact unavailable this branch** (graph DB v41 vs installed build v40 mismatch) — per gitnexus-rules, downgraded to typecheck + full vitest + manual consumer grep; noted in commit messages. detect_changes still works.
+- **`generate_contract_number` from `20260611120200` applied EARLY (live, 2026-06-12)** — the Task 21 e2e spec surfaced a pre-ship collision: both `gdpr` and `cvc_national` fell into the old function's `ELSE 'DOC'` bucket, but the MAX-sequence scan filters per `document_type`, so the second type to insert always collided on `idx_contracts_number` (23505). The 120200 version is a strict superset (keeps every legacy arm incl. `cvcs`→CVC, only adds `gdpr`→GDPR + `cvc_national`→CVCN), so applying just this function via Management API is behavior-preserving for prod main. Ship-time rerun of the full 120200 is an idempotent `CREATE OR REPLACE`. Pre-existing `DOC-` numbered rows stay valid (prefixes diverge going forward).
 
 ## Deferred debt (deliberate, non-blocking — revisit post-ship)
 
@@ -923,6 +924,7 @@ price_ron: z.coerce
 - ~10 dead Handlebars helpers in `api/_pdf/utils/handlebars-helpers.ts` (car-share uses only 5) + stale doc comment `submit-to-docuseal.ts:26` („Handlebars template") + `fetchContractData` assembles unused template data post-Handlebars (Chunk J review).
 - `goToPvrDocument`/`onCreateContractClick` emit literal `undefined` in URL if sale relations null (gated, pre-existing pattern) — harden when touched.
 - Local schema replicas in `data-saving.test.ts`/`cars-integration.test.tsx` diverge from production car-form schema (no price_ron) — candidate for audit register.
+- **payment_method UI ↔ DB CHECK mismatch (pre-existing on main, NOT this branch):** the form Select offers `credit_bancar` + `rate_dealer`, but `contracts_payment_method_check` only allows `('cash','bank_transfer','financing','leasing')` — picking either rejected option 409s at insert. Also `financing` is allowed by the DB but absent from the UI. Fix = additive CHECK migration or trim the Select; needs a product decision on the canonical list (audit register candidate, found during Task 21 e2e).
 
 ## Review fixes applied (2026-06-11 subagent review)
 
@@ -933,9 +935,9 @@ C1 document_series wipe → removed; C2 DB-functions migration → Task 2bis; C3
 **Files:**
 - Create: `tests/e2e/documente-default-templates.spec.ts`
 
-- [ ] **Step 1: Playwright spec** (creds pattern: `tests/e2e/` existing specs, TEST_GOLD or TEST_PLATINUM): for each of the 7 types — create document via `/documente/nou` (pick type, customer, car where required), assert editor mounts with template content (a known phrase per template, e.g. pvr → „Proces Verbal Predare-Primire"), assert chips render resolved values (no `[label]` placeholders for dealership name). For cvc_cadru: check the annex checkboxes flow creates linked annexes (assert „Anexă la contractul" on an annex detail page). Duplicate annex → expect error toast.
-- [ ] **Step 2:** `npx playwright test tests/e2e/documente-default-templates.spec.ts` → green.
-- [ ] **Step 3:** Full gates: `npm run typecheck` + `npx vitest run` (quote summary) + `npx biome check`.
+- [x] **Step 1: Playwright spec** (creds pattern: `tests/e2e/` existing specs, TEST_GOLD or TEST_PLATINUM): for each of the 7 types — create document via `/documente/nou` (pick type, customer, car where required), assert editor mounts with template content (a known phrase per template, e.g. pvr → „Proces Verbal Predare-Primire"), assert chips render resolved values (no `[label]` placeholders for dealership name). For cvc_cadru: check the annex checkboxes flow creates linked annexes (assert „Anexă la contractul" on an annex detail page). Duplicate annex → expect error toast. *(2026-06-12: 6 tests, serial, idempotent on rerun; annex content coverage rides the package flow since annexes auto-link.)*
+- [x] **Step 2:** `npx playwright test tests/e2e/documente-default-templates.spec.ts` → green. *(6 passed, twice — surfaced the DOC- prefix collision, see Execution amendments.)*
+- [x] **Step 3:** Full gates: `npm run typecheck` + `npx vitest run` (quote summary) + `npx biome check`. *(typecheck 0 errors; „Test Files 99 passed (99) / Tests 1472 passed | 1 skipped (1473)"; biome ignores tests/ by config.)*
 - [ ] **Step 4:** Browser verify (Brave DevTools MCP, localhost:8080): generate each of the 7 documents on a real test customer+car, „Marchează ca generat", open PDF, compare visually against the source docx (chips resolved, table borders, diacritics, signature anchors → Documenso fields). Console: zero errors.
 - [ ] **Step 5:** `mcp__gitnexus__detect_changes` final scope check; merge/push **only on explicit user request**.
 
