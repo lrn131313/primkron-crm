@@ -24,24 +24,39 @@ A Tiptap extension (no schema, no commands) whose ProseMirror plugin measures th
 
 ### Pagination algorithm (pure, unit-testable)
 
-`computePageBreaks(blocks: {height: number; forcesBreak: boolean}[], pageHeight: number): {breakIndices: number[]; pageOfBlock: number[]; total: number}`
+`computePageBreaks(blocks: {height: number; gapAfter: number; forcesBreak: boolean}[], pageHeight: number): {breaks: {index: number; forced: boolean}[]; total: number}`
 
-- Walk top-level blocks in order, accumulating `used` height (offsetHeight + vertical margins).
-- Block would overflow (`used > 0 && used + h > pageHeight`) → emit break BEFORE it, `used = h`.
-- Explicit `pageBreak` node (`forcesBreak`) → emit break AFTER it (its divider stays at the bottom of the finished page), `used = 0`.
-- Oversized block (`h > pageHeight`, e.g. a giant table): starts its own page and is NOT split (guide semantics); `used = h % pageHeight` afterwards. Documented approximation.
+- Walk top-level blocks in order, accumulating `used` height. `height` = offsetHeight; `gapAfter(i) = max(marginBottom(i), marginTop(i+1))` — models CSS margin COLLAPSING (naive `+marginTop+marginBottom` over-counts ~1 paragraph of phantom height per dense page). Position-independent → idempotent.
+- Block would overflow (`used > 0 && used + h > pageHeight`) → break BEFORE it (`{index: i}`), `used = h`.
+- Explicit `pageBreak` node (`forcesBreak`) → break AFTER it (`{index: i+1, forced: true}`), `used = 0`. A pageBreak that ALSO overflows gets both: break before and after (the divider sits on a page alone — matches the PDF's `page-break-after` CSS).
+- Consecutive pageBreak nodes → an empty guide page. Correct (matches print); asserted, not "fixed".
+- Oversized block (`h > pageHeight`): break before it; advances the page counter by `ceil(h/pageHeight)`; `used = h − (ceil(h/pageHeight)−1)×pageHeight` (exact-multiple-safe: `used` becomes `pageHeight`, so any next block breaks — no `% == 0` spurious-state bug). The block is NOT split visually (guide semantics).
+- `total` = 1 + breaks + oversized extra pages.
 
-### Measurement & loop safety
+### Plugin state model & crash safety (panel CRITICAL fix)
 
-- Measure ONLY content blocks (`view.nodeDOM(pos)` per top-level child; skip our own widgets via `data-pagination-guide`). Widget heights are excluded from inputs → recompute is idempotent → fixpoint after one pass (avoids the infinite-layout-loop failure mode the Tiptap Pages docs warn about).
-- Recompute: debounced ~150ms after doc updates; on `window` resize; once after `document.fonts.ready`. Skip dispatch when the computed break list is unchanged (prevents update→recompute loops).
-- `PAGE_CONTENT_HEIGHT_MM = 245` (A4 297 − PDF chrome margins 28 top + 24 bottom; px via `mm × 96/25.4`). Known approximations, acceptable for a guide: editor content width is 170mm vs PDF 180mm; chromeless `cvc_national` prints with 257mm usable height; editor typography ≈ but ≠ print CSS. The label copy says „ghidaj".
+- **Single canonical representation:** plugin state = `{breaks: {index, forced}[], total}` as TOP-LEVEL CHILD INDICES — never absolute positions, never a mapped DecorationSet. `apply()` rebuilds the DecorationSet from these indices against the CURRENT doc on every `tr.docChanged` transaction, **clamping every index to `doc.childCount`** — so a full-doc `setContent` (recovery dialog, freeze flow) or a large delete can never yield out-of-range widget positions (RangeError → editor white-screen). The same index list feeds the unchanged-skip equality check (no mapped-vs-fresh divergence).
+- **Recompute trigger = `PluginView.update(view, prevState)` gated on `!prevState.doc.eq(view.state.doc)`**, debounced ~150ms — NOT the Tiptap `update` event: „Marchează generat" calls `setContent(frozen, {emitUpdate: false})` → `preventUpdate` meta suppresses the event, and frozen chip text changes wrapping, so an event-driven recompute would leave stale/missing gaps exactly after the legally-sensitive freeze step.
+- Additional triggers: `ResizeObserver` on `view.dom` gated on WIDTH change (the collapsible sidebar reflows the column with zero `window` resize events); one recompute after `document.fonts.ready`.
+- **Lifecycle:** all mutable state (debounce timer, observer, `destroyed` flag) lives in the per-instance PluginView closure (two mount surfaces — no module-level state). `destroy()` clears the timer, disconnects the observer, sets `destroyed`; every async continuation checks the flag before touching `view` (Radix tab switch destroys the editor within the debounce window — would otherwise throw into the e2e `assertNoFatalErrors`).
+- Measurement iterates `doc.forEach + view.nodeDOM(offset)` (never returns our widgets; no skip-clause needed). Widget heights are excluded from inputs by construction → fixpoint after one pass.
+- Decoration dispatch: `tr.setMeta(pluginKey, state).setMeta('preventUpdate', true).setMeta('addToHistory', false)` — meta-only, `docChanged=false`, so it can never trigger the autosave/localStorage shadow or a version bump, and never pollutes undo history.
 
-### Visuals
+### Visuals (panel CRITICAL fix — gaps must read as BETWEEN sheets)
 
-- Widget: full-width non-editable strip — bottom edge of the finished sheet (shadow + rounded corners), a grey gap (`bg-muted/30`, matches the surrounding backdrop), top edge of the next sheet, and a muted right-aligned label **„Pagina N (ghidaj)"** for the page that starts below.
-- Page 1 gets a matching label via a widget at position 0 (uniform mechanism, no React state plumbing); rendered only when total pages > 1.
-- `contenteditable=false`, `data-pagination-guide`, stable decoration keys (`pg-<n>`) to minimize DOM churn; `side: -1`.
+- Widget bleeds across the paper padding (`-mx` equal to the paper's horizontal padding) and carries the sheet chrome itself: bottom edge of the finished sheet (white strip, rounded bottom corners, downward shadow) → opaque desk-colored gap → top edge of the next sheet (white strip, rounded top corners). The paper container keeps `bg-white rounded-sm shadow-sm` (its corners belong to page 1 top / last page bottom).
+- Gap color must be OPAQUE and dark-mode-correct: `color-mix(in srgb, hsl(var(--muted)) 30%, hsl(var(--card)))` — a translucent `bg-muted/30` composites over the white sheet, not the dark backdrop, and collapses the illusion in dark mode.
+- **Label: „Pagina N din T · orientativ"** (RO-natural; „ghidaj" is jargon), anchored to the top strip of the NEXT sheet (right-aligned), with `title="Delimitare orientativă a paginilor din PDF. Numerotarea nu apare pe contractul final."`. Forced breaks append „ · întrerupere manuală". Labels are spans/divs, never headings (e2e counts level-4 headings).
+- **Page-1 label is NOT a flow widget** (a pos-0 widget breaks `[&_h1]:first:mt-0` → 24px layout jump at the 1→2 page transition). It renders as an absolutely-positioned badge on the sheet (React layer reads `{total}` from the plugin state via the exported PluginKey on the Tiptap `transaction` event). Shown always — „Pagina 1 din 1 · orientativ" answers the user's original page-count question even on short docs.
+- `pointer-events: none` on the widget root (clicks fall through; ProseMirror `posAtCoords` places the caret at the nearest block boundary), re-enabled `auto` only on the label span for the tooltip. `contenteditable=false`, `data-pagination-guide`, stable keys `pg-<n>`, `side: -1`, `toDOM` as a function.
+- **pageBreak pill collision:** the manual node's „Pagina nouă" pill stacked over the gap widget = two boundary metaphors. The pill gets a `page-break-pill` class; a `:has(+ [data-pagination-guide])` rule hides the pill (keeps the dashed line + selectability) when a gap immediately follows.
+
+### Adjacent fixes in the same slice
+
+- Paper padding `px-[15mm]` (was 20mm) on both surfaces — matches the PDF's 15mm side margins (180mm content width); the single largest controllable drift source. Vertical padding stays 20mm.
+- `min-h-[260mm]` on the ProseMirror attrs → the px equivalent of the 245mm page constant (empty doc = exactly one guide page).
+- Read-only watermark becomes viewport-sticky (`sticky top-[40vh] w-fit mx-auto` inside the existing absolute wrapper) — a single centered badge floats uselessly around page 3 of a 5-page signed contract.
+- Separate mechanical commit: `editor.setEditable(!readOnly, false)` in DocumentEditor — the flag sync needs no `update` emission (today's safety relies incidentally on React effect ordering).
 
 ## Files
 
@@ -51,9 +66,10 @@ A Tiptap extension (no schema, no commands) whose ProseMirror plugin measures th
 
 ## Testing / verification
 
-1. Vitest: pure-function cases above; suite stays green.
-2. Browser (localhost, Brave DevTools): cvc_cadru (~5 pages) shows numbered gaps; typing above a gap reflows it; explicit „Pagină nouă" creates an immediate gap; editing works below every gap; read-only generated doc still shows gaps; `editor.getHTML()` contains zero `data-pagination-guide`.
-3. PDF regression: regenerate a frozen doc PDF → byte-comparable layout (pagination guide must not affect body_html).
+1. Vitest — pure function: empty doc, exact fit, overflow, forced break, forced break that itself overflows (break before AND after), consecutive forced breaks (empty page allowed), oversized block + exact-multiple edge, label/total counts, margin-collapse gap inputs.
+2. Vitest — editor-level purity (jsdom): mount `new Editor({extensions: [...buildEditorExtensions(), PaginationGuide]})` with a multi-block doc, dispatch the plugin meta with synthetic breaks, then assert `getJSON()` deep-equals the input and `getHTML()` contains no `data-pagination-guide`/`orientativ`; then `setContent` to a SHORTER doc and assert no throw (clamping). Pins the zero-mutation constraint in CI.
+3. Browser (localhost, Brave DevTools): cvc_cadru (~5 pages) shows numbered gaps with sheet edges; typing above a gap reflows it; „Pagină nouă" → immediate gap + pill hidden; editing works below every gap; caret at a break renders at the top of the next page; click in a gap lands the caret sensibly; drag-select across a gap; collapse/expand the sidebar → breaks recompute; **„Marchează generat" → gaps survive the freeze**; switch to Info tab immediately after mount → zero console errors; dark mode gap color; read-only watermark sticky.
+4. PDF regression: regenerate a frozen doc PDF → unchanged (pagination must not affect body_html).
 
 ## Decision log (autonomous, user away)
 
