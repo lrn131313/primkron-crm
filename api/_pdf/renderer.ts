@@ -1,5 +1,6 @@
 import chromium from '@sparticuz/chromium';
 import puppeteer from 'puppeteer-core';
+import { escapeHtml } from './utils/footer.js';
 
 // Disable graphics stack — we don't need WebGL for PDFs and it shaves cold-start.
 chromium.setGraphicsMode = false;
@@ -34,34 +35,53 @@ function isAllowedUrl(url: string): boolean {
  */
 export interface PdfRenderChrome {
   logoBase64: string | null; // data URI ('data:image/png;base64,...') or null
-  companyName: string; // dealer's company name (escaped before injection)
+  companyName: string; // header fallback text when no logo (escaped before injection)
+  /**
+   * Pre-escaped HTML lines for the centered identity footer — built by
+   * `buildDealershipFooterLines` (api/_pdf/utils/footer.ts). Injected
+   * verbatim into the footerTemplate, one stacked line each.
+   */
+  footerLines: string[];
   showPageNumbers: boolean;
 }
 
-function escapeHtml(input: string): string {
-  return input
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
+/**
+ * Partner-parity header: logo only, top-left (max-height 40px). When the
+ * dealership has no logo, fall back to the company name (bold, left) so
+ * the header band isn't blank.
+ */
 function buildHeaderTemplate(chrome: PdfRenderChrome): string {
-  const logoImg = chrome.logoBase64
-    ? `<img src="${chrome.logoBase64}" style="max-height:36px;max-width:140px;display:block;" alt="" />`
-    : '';
+  const content = chrome.logoBase64
+    ? `<img src="${chrome.logoBase64}" style="max-height:40px;max-width:160px;display:block;" alt="" />`
+    : `<div style="font-weight:700;font-size:10pt;color:#333;">${escapeHtml(chrome.companyName)}</div>`;
   return `
-    <div style="font-size:9pt;font-family:'Helvetica',sans-serif;width:100%;padding:4mm 15mm 0;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;color:#555;">
-      <div style="flex:0 0 auto;">${logoImg}</div>
-      <div style="flex:1;text-align:right;font-weight:700;font-size:10pt;color:#333;">${escapeHtml(chrome.companyName)}</div>
+    <div style="font-family:'Helvetica',sans-serif;width:100%;padding:4mm 15mm 0;box-sizing:border-box;">
+      ${content}
     </div>`;
 }
 
-function buildFooterTemplate(): string {
+/**
+ * Partner-parity footer: up to 3 centered company-identity lines (6.5pt,
+ * muted gray, tight line-height — matching the docx footer proportions),
+ * plus a discreet `Pagina X din Y` right-aligned on the same band.
+ * Page numbers are a deliberate deviation from the partner draft —
+ * multi-page legal contracts need them. The identity block keeps 22mm
+ * side margins so a wrapped line never collides with the page counter.
+ */
+function buildFooterTemplate(chrome: PdfRenderChrome): string {
+  const identityBlock =
+    chrome.footerLines.length > 0
+      ? `<div style="text-align:center;margin:0 22mm;">${chrome.footerLines
+          .map((line) => `<div>${line}</div>`)
+          .join('')}</div>`
+      : '';
+  const pageNumbers = chrome.showPageNumbers
+    ? `<div style="position:absolute;right:15mm;bottom:4mm;color:#888;">Pagina <span class="pageNumber"></span> din <span class="totalPages"></span></div>`
+    : '';
+  if (!identityBlock && !pageNumbers) return '<div></div>';
   return `
-    <div style="font-size:8pt;font-family:'Helvetica',sans-serif;width:100%;padding:0 15mm 4mm;box-sizing:border-box;text-align:center;color:#666;">
-      Pagina <span class="pageNumber"></span> din <span class="totalPages"></span>
+    <div style="font-size:6.5pt;line-height:1.4;font-family:'Helvetica',sans-serif;width:100%;padding:0 15mm 4mm;box-sizing:border-box;position:relative;color:#666;">
+      ${identityBlock}${pageNumbers}
     </div>`;
 }
 
@@ -114,13 +134,15 @@ export async function renderHtmlToPdf(html: string, chrome?: PdfRenderChrome): P
         chrome
           ? {
               format: 'A4',
-              // Top margin grows to leave room for the header band; bottom
-              // margin grows for the page-number footer.
-              margin: { top: '28mm', bottom: '22mm', left: '15mm', right: '15mm' },
+              // Top margin leaves room for the logo header band (4mm pad +
+              // 40px logo ≈ 14.6mm). Bottom fits the 3-line identity footer:
+              // 3 × (6.5pt × 1.4 ≈ 3.2mm) + 4mm pad ≈ 13.6mm, plus headroom
+              // for one wrapped line on long addresses/IBANs.
+              margin: { top: '28mm', bottom: '24mm', left: '15mm', right: '15mm' },
               printBackground: true,
               displayHeaderFooter: true,
               headerTemplate: buildHeaderTemplate(chrome),
-              footerTemplate: chrome.showPageNumbers ? buildFooterTemplate() : '<div></div>',
+              footerTemplate: buildFooterTemplate(chrome),
             }
           : {
               format: 'A4',

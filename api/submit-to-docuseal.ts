@@ -9,6 +9,7 @@ import {
 import { fetchContractData } from './_pdf/data/fetchContractData.js';
 import { type PdfRenderChrome, renderHtmlToPdf } from './_pdf/renderer.js';
 import { AuthError, authenticateRequest, getServiceClient } from './_pdf/utils/auth.js';
+import { buildContractChrome } from './_pdf/utils/footer.js';
 import { renderBodyHtmlDocument } from './_pdf/utils/template-engine.js';
 
 /**
@@ -259,22 +260,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
 
       const html = renderBodyHtmlDocument(contractBodyHtml);
-      let chrome: PdfRenderChrome | undefined;
-      const dealership = (
-        data as { dealership?: { logo_base64: string | null; company_name: string } }
-      ).dealership;
-      if (dealership) {
-        const logo = dealership.logo_base64;
-        chrome = {
-          logoBase64: logo
-            ? logo.startsWith('data:')
-              ? logo
-              : `data:image/png;base64,${logo}`
-            : null,
-          companyName: dealership.company_name,
-          showPageNumbers: true,
-        };
-      }
+      // Same chrome path as generate-pdf — logo header + dealership
+      // identity footer; CHROMELESS_DOCUMENT_TYPES (cvc_national) render
+      // bare via buildContractChrome returning undefined.
+      const chrome: PdfRenderChrome | undefined = buildContractChrome(
+        data.dealership,
+        contractRow.document_type
+      );
       const pdfBuffer = await renderHtmlToPdf(html, chrome);
 
       if (pdfBuffer.length < 1024) {

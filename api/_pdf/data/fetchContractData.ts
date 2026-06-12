@@ -12,6 +12,7 @@ export interface ContractPdfData {
     postal_code: string | null;
     phone: string | null;
     email: string;
+    website: string | null;
     iban: string | null;
     bank_name: string | null;
     bank_branch: string | null;
@@ -146,7 +147,7 @@ export async function fetchContractData(
     supabase
       .from('dealerships')
       .select(
-        'company_name, cui, reg_commerce, address, city, county, postal_code, phone, email, iban, bank_name, bank_branch'
+        'company_name, cui, reg_commerce, address, city, county, postal_code, phone, email, website, iban, bank_name, bank_branch'
       )
       .eq('id', dealershipId)
       .single(),

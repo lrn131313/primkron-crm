@@ -1,8 +1,9 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { fetchCarShareData } from './_pdf/data/fetchCarShareData.js';
-import { fetchContractData } from './_pdf/data/fetchContractData.js';
+import { type ContractPdfData, fetchContractData } from './_pdf/data/fetchContractData.js';
 import { type PdfRenderChrome, renderHtmlToPdf } from './_pdf/renderer.js';
 import { AuthError, authenticateRequest, getServiceClient } from './_pdf/utils/auth.js';
+import { buildContractChrome } from './_pdf/utils/footer.js';
 import { renderBodyHtmlDocument, renderTemplate } from './_pdf/utils/template-engine.js';
 import { generatePdfSchema } from './_pdf/utils/validation.js';
 
@@ -85,24 +86,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       html = renderBodyHtmlDocument(contractBodyHtml);
       // Slice 7b.2: the body_html branch gets the Puppeteer chrome
-      // (logo + page numbers in the page margins). The car_share
-      // Handlebars template paints its own letterhead inline, so chrome
-      // would double up there.
-      const dealership = (
-        templateData as { dealership?: { logo_base64: string | null; company_name: string } }
-      ).dealership;
-      if (dealership) {
-        const logo = dealership.logo_base64;
-        chrome = {
-          logoBase64: logo
-            ? logo.startsWith('data:')
-              ? logo
-              : `data:image/png;base64,${logo}`
-            : null,
-          companyName: dealership.company_name,
-          showPageNumbers: true,
-        };
-      }
+      // (logo header + dealership identity footer + page numbers in the
+      // page margins). The car_share Handlebars template paints its own
+      // letterhead inline, so chrome would double up there.
+      // CHROMELESS_DOCUMENT_TYPES (cvc_national — official form) render
+      // bare: buildContractChrome returns undefined for those.
+      const { dealership } = templateData as unknown as ContractPdfData;
+      chrome = buildContractChrome(dealership, documentType);
     } else {
       html = renderTemplate(entityType, documentType, templateData);
     }
