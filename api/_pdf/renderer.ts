@@ -1,6 +1,7 @@
 import chromium from '@sparticuz/chromium';
 import puppeteer from 'puppeteer-core';
 import { escapeHtml } from './utils/footer.js';
+import { buildPlaceholderLogoImg } from './utils/logoPlaceholder.js';
 
 // Disable graphics stack — we don't need WebGL for PDFs and it shaves cold-start.
 chromium.setGraphicsMode = false;
@@ -47,13 +48,14 @@ export interface PdfRenderChrome {
 
 /**
  * Partner-parity header: logo only, top-left (max-height 40px). When the
- * dealership has no logo, fall back to the company name (bold, left) so
- * the header band isn't blank.
+ * dealership has no logo, render an initials-monogram placeholder + the
+ * company name (lockup) so the header band carries a "sigla" mark instead
+ * of bare text — matching the on-screen editor preview.
  */
 function buildHeaderTemplate(chrome: PdfRenderChrome): string {
   const content = chrome.logoBase64
     ? `<img src="${chrome.logoBase64}" style="max-height:40px;max-width:160px;display:block;" alt="" />`
-    : `<div style="font-weight:700;font-size:10pt;color:#333;">${escapeHtml(chrome.companyName)}</div>`;
+    : `${buildPlaceholderLogoImg(chrome.companyName, 36)}<span style="vertical-align:middle;margin-left:3mm;font-weight:700;font-size:10pt;color:#333;">${escapeHtml(chrome.companyName)}</span>`;
   return `
     <div style="font-family:'Helvetica',sans-serif;width:100%;padding:4mm 15mm 0;box-sizing:border-box;">
       ${content}
@@ -71,10 +73,11 @@ function buildHeaderTemplate(chrome: PdfRenderChrome): string {
 function buildFooterTemplate(chrome: PdfRenderChrome): string {
   // Partner-parity: a small dealer mark centered above the identity lines
   // (the source docx footer carries a logo icon over the company block).
-  // Only when a logo is uploaded — otherwise the text block stands alone.
+  // Uploaded logo when present, else the initials-monogram placeholder —
+  // the footer always carries a mark, matching the editor preview.
   const logoBlock = chrome.logoBase64
     ? `<div style="text-align:center;margin-bottom:0.8mm;"><img src="${chrome.logoBase64}" style="max-height:14px;max-width:54px;display:inline-block;" alt="" /></div>`
-    : '';
+    : `<div style="text-align:center;margin-bottom:0.8mm;">${buildPlaceholderLogoImg(chrome.companyName, 14)}</div>`;
   const identityBlock =
     chrome.footerLines.length > 0
       ? `<div style="text-align:center;margin:0 22mm;">${chrome.footerLines
