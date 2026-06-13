@@ -15,6 +15,18 @@
   vertical-align: top;
 }
 
+/* Preview dialog (DocumentPreviewDialog) — strip the amber chip styling so
+   the cloned editor body reads like the final printed contract (the PDF
+   prints resolved chips as plain text). Values stay, the highlight goes. */
+.document-preview-body [data-source-table] {
+  background: transparent;
+  color: inherit;
+  box-shadow: none;
+  padding: 0;
+  font-weight: inherit;
+  font-size: inherit;
+}
+
 /* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
 All colors MUST be HSL.
 */

@@ -3,6 +3,7 @@ import {
   AlertCircle,
   Bold,
   CheckCircle2,
+  Eye,
   FileText,
   Heading1,
   Heading2,
@@ -40,6 +41,7 @@ import { cn } from '@/lib/utils';
 import { ChipPicker } from './document-editor/ChipPicker';
 import { DocumentActions } from './document-editor/DocumentActions';
 import { DocumentChromeBand } from './document-editor/DocumentChromeBands';
+import { DocumentPreviewDialog } from './document-editor/DocumentPreviewDialog';
 import { DocumentVariablesProvider } from './document-editor/documentVariablesContext';
 import { buildEditorExtensions, EMPTY_DOC } from './document-editor/editorExtensions';
 import { PageCountBadge, usePaginationTotal } from './document-editor/PageCountBadge';
@@ -407,6 +409,7 @@ function DocumentEditorChrome({
   dealership,
   tick: _tick,
 }: ChromeProps) {
+  const [previewOpen, setPreviewOpen] = useState(false);
   return (
     <div className="rounded-xl border border-border bg-card p-5">
       <div className="flex items-center justify-between mb-4 h-8 gap-2">
@@ -416,9 +419,28 @@ function DocumentEditorChrome({
         </h3>
         <div className="flex items-center gap-2">
           <SaveStateIndicator readOnly={readOnly} state={saveState} lastSavedAt={lastSavedAt} />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-8 gap-1.5"
+            disabled={!editor}
+            onClick={() => setPreviewOpen(true)}
+          >
+            <Eye className="h-3.5 w-3.5" />
+            Previzualizare
+          </Button>
           <DocumentActions contract={contract} editor={editor} />
         </div>
       </div>
+
+      <DocumentPreviewDialog
+        open={previewOpen}
+        onOpenChange={setPreviewOpen}
+        editor={editor}
+        dealership={dealership}
+        documentType={contract.document_type}
+      />
 
       {!readOnly && (
         <div className="flex items-center gap-1 flex-wrap mb-3 px-2 py-1.5 rounded-md border border-border bg-muted/30">
