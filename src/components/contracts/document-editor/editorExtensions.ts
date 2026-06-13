@@ -1,5 +1,6 @@
 import type { JSONContent } from '@tiptap/core';
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table';
+import TextAlign from '@tiptap/extension-text-align';
 import StarterKit from '@tiptap/starter-kit';
 import { PageBreak } from './pageBreakNode';
 import { SignatureAnchor } from './signatureAnchorNode';
@@ -34,6 +35,11 @@ export const buildEditorExtensions = () => [
   ContractVariable,
   PageBreak,
   SignatureAnchor,
+  // Paragraph/heading alignment — the partner drafts center every title
+  // (and the offer's make/model line). Stored as a `textAlign` node attr,
+  // serialized by generateHTML to an inline `text-align` style so the PDF
+  // honors it too. Restricted to block text nodes; tables/lists keep flow.
+  TextAlign.configure({ types: ['heading', 'paragraph'] }),
   // Tables for legal templates (e.g. 4-column car spec table). Resizing
   // is intentionally off — column drag handles fight the fixed A4 paper
   // width and the PDF render ignores manual widths anyway.

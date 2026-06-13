@@ -1,4 +1,4 @@
-import { bold, chip, h, li, p, text, ul } from './builders';
+import { bold, center, chip, h, li, p, text, ul } from './builders';
 import type { DefaultTemplate } from './types';
 
 /**
@@ -26,7 +26,7 @@ export const testDriveTemplate: DefaultTemplate = {
   body: {
     type: 'doc',
     content: [
-      h(1, text('Formular Test Drive')),
+      center(h(1, text('Formular Test Drive'))),
       p(
         text('Încheiat astăzi '),
         chip('contract', 'test_drive_date', 'Data test drive'),

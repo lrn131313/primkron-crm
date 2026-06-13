@@ -1,4 +1,4 @@
-import { bold, chip, h, p, text } from './builders';
+import { bold, center, chip, h, p, text } from './builders';
 import type { DefaultTemplate } from './types';
 
 /**
@@ -55,7 +55,7 @@ export const cvcNationalTemplate: DefaultTemplate = {
   body: {
     type: 'doc',
     content: [
-      h(1, text('CONTRACT DE ÎNSTRĂINARE - DOBÂNDIRE A UNUI MIJLOC DE TRANSPORT')),
+      center(h(1, text('CONTRACT DE ÎNSTRĂINARE - DOBÂNDIRE A UNUI MIJLOC DE TRANSPORT'))),
       p(
         text('(1) PERSOANA CARE ÎNSTRĂINEAZĂ ', bold),
         text('Subsemnatul(a)3 …………………………………., Subscrisa '),

@@ -29,7 +29,7 @@ export const pvrTemplate: DefaultTemplate = {
     content: [
       {
         type: 'heading',
-        attrs: { level: 1 },
+        attrs: { level: 1, textAlign: 'center' },
         content: [text('Proces Verbal Predare-Primire Autoturism Rulat')],
       },
       p(
