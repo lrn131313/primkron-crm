@@ -227,7 +227,7 @@ export const gdprTemplate: DefaultTemplate = {
         li(text('am fost informat(ă) cu privire la drepturile mele;')),
         li(text('am avut posibilitatea de a adresa întrebări și de a solicita clarificări.'))
       ),
-      p(text('Data: '), chip('contract', 'today', 'Data curentă')),
+      p(text('Data: '), chip('contract', 'signed_date', 'Data semnării')),
       p(text('CLIENT', bold)),
       p(text('Nume și Prenume: '), chip('customer', 'full_name', 'Nume client')),
       p(text('Semnătură: ____________________________')),

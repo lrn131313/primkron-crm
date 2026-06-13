@@ -368,7 +368,7 @@ export const cvcCadruTemplate: DefaultTemplate = {
       ),
       p(
         text('Prezentul Contract a fost semnat azi, '),
-        chip('contract', 'today', 'Data curentă'),
+        chip('contract', 'signed_date', 'Data semnării'),
         text(' la sediul Vânzătorului situat în '),
         chip('dealership', 'full_address', 'Adresă completă'),
         text(

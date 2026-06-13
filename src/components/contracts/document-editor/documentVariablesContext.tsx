@@ -288,6 +288,10 @@ function buildResolver(
       }
       case 'contract.today':
         return safeFormatDate(new Date().toISOString(), 'dd.MM.yyyy');
+      case 'contract.test_drive_date':
+        return contract.test_drive_date
+          ? safeFormatDate(contract.test_drive_date, 'dd MMMM yyyy')
+          : null;
 
       // ── dealership.* (T1.4) ───────────────────────────────────
       case 'dealership.company_name':
@@ -489,6 +493,12 @@ export const CHIP_CATALOG: ChipCatalogEntry[] = [
     label: 'Data contract părinte',
   },
   { group: 'Contract', sourceTable: 'contract', sourceField: 'today', label: 'Data curentă' },
+  {
+    group: 'Contract',
+    sourceTable: 'contract',
+    sourceField: 'test_drive_date',
+    label: 'Data test drive',
+  },
 
   { group: 'Dealer', sourceTable: 'dealership', sourceField: 'company_name', label: 'Firma' },
   { group: 'Dealer', sourceTable: 'dealership', sourceField: 'cui', label: 'CUI' },

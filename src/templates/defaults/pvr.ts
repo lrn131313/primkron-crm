@@ -100,7 +100,7 @@ export const pvrTemplate: DefaultTemplate = {
       ),
       p(
         text('Predarea s-a efectuat azi '),
-        chip('contract', 'today', 'Data curentă'),
+        chip('contract', 'signed_date', 'Data semnării'),
         text(' la sediul '),
         chip('dealership', 'company_name', 'Firma'),
         text(' din '),

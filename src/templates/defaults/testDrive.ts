@@ -29,7 +29,7 @@ export const testDriveTemplate: DefaultTemplate = {
       h(1, text('Formular Test Drive')),
       p(
         text('Încheiat astăzi '),
-        chip('contract', 'today', 'Data curentă'),
+        chip('contract', 'test_drive_date', 'Data test drive'),
         text(' la sediul societății '),
         chip('dealership', 'company_name', 'Firma'),
         text(', cu ocazia efectuării unui test de conducere (test drive).')

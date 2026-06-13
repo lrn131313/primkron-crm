@@ -112,7 +112,7 @@ const baseContract: Contract = {
   notes: null,
   cost_at_signing: null,
   list_price_at_signing: null,
-  test_drive_date: null,
+  test_drive_date: '2026-06-10T14:30:00.000Z',
   test_drive_route: null,
   test_drive_duration: null,
   test_drive_km_start: null,

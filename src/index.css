@@ -2,6 +2,19 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Document editor — signature anchors. Two CONSECUTIVE anchors (dealer +
+   customer in the contract templates) sit side by side, seller LEFT /
+   buyer RIGHT, under the VÂNZĂTOR / CUMPĂRĂTOR columns. A lone anchor
+   (e.g. GDPR's separate client/operator sections) stays full width. The
+   PDF mirrors this in api/_pdf/utils/template-engine.ts. */
+.ProseMirror [data-signature-anchor]:has(+ [data-signature-anchor]),
+.ProseMirror [data-signature-anchor] + [data-signature-anchor] {
+  display: inline-block;
+  width: 48%;
+  box-sizing: border-box;
+  vertical-align: top;
+}
+
 /* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
 All colors MUST be HSL.
 */

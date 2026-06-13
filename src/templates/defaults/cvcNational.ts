@@ -180,7 +180,7 @@ export const cvcNationalTemplate: DefaultTemplate = {
       ),
       p(
         text('Data și locul încheierii prezentului contract '),
-        chip('contract', 'today', 'Data curentă'),
+        chip('contract', 'signed_date', 'Data semnării'),
         text(' / '),
         chip('dealership', 'city', 'Oraș')
       ),
