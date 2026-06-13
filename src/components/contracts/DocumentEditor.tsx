@@ -32,10 +32,14 @@ import { Button } from '@/components/ui/button';
 import { useBnrRate } from '@/hooks/useBnrRate';
 import { useUpdateContractBody } from '@/hooks/useContractMutations';
 import type { Contract, ContractStatus } from '@/hooks/useContracts';
-import { useDocumentVariablesData } from '@/hooks/useDocumentVariablesData';
+import {
+  type DealershipChipData,
+  useDocumentVariablesData,
+} from '@/hooks/useDocumentVariablesData';
 import { cn } from '@/lib/utils';
 import { ChipPicker } from './document-editor/ChipPicker';
 import { DocumentActions } from './document-editor/DocumentActions';
+import { DocumentChromeBand } from './document-editor/DocumentChromeBands';
 import { DocumentVariablesProvider } from './document-editor/documentVariablesContext';
 import { buildEditorExtensions, EMPTY_DOC } from './document-editor/editorExtensions';
 import { PageCountBadge, usePaginationTotal } from './document-editor/PageCountBadge';
@@ -354,6 +358,7 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
         saveState={saveState}
         lastSavedAt={lastSavedAt}
         toolbarDisabled={toolbarDisabled}
+        dealership={sideData?.dealership ?? null}
         // tick is consumed by SaveStateIndicator's `formatRelative` call
         // — it has no other effect in this component.
         tick={tick}
@@ -388,6 +393,7 @@ interface ChromeProps {
   saveState: 'idle' | 'saving' | 'saved' | 'error';
   lastSavedAt: number | null;
   toolbarDisabled: boolean;
+  dealership: DealershipChipData | null;
   tick: number;
 }
 
@@ -398,6 +404,7 @@ function DocumentEditorChrome({
   saveState,
   lastSavedAt,
   toolbarDisabled,
+  dealership,
   tick: _tick,
 }: ChromeProps) {
   return (
@@ -511,7 +518,17 @@ function DocumentEditorChrome({
         >
           <PageCountBadge editor={editor} />
           {readOnly && <ReadOnlyWatermark status={contract.status} editor={editor} />}
+          <DocumentChromeBand
+            position="header"
+            dealership={dealership}
+            documentType={contract.document_type}
+          />
           <EditorContent editor={editor} />
+          <DocumentChromeBand
+            position="footer"
+            dealership={dealership}
+            documentType={contract.document_type}
+          />
         </div>
       </div>
     </div>
