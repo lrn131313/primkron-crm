@@ -202,9 +202,12 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
             // Hide the manual page-break pill when a pagination gap widget
             // directly follows it — one boundary metaphor at a time.
             '[&_[data-page-break]:has(+[data-pagination-guide])_.page-break-pill]:hidden',
-            '[&_h1]:text-2xl [&_h1]:font-bold [&_h1]:mt-6 [&_h1]:mb-3 [&_h1]:first:mt-0',
-            '[&_h2]:text-lg [&_h2]:font-semibold [&_h2]:mt-5 [&_h2]:mb-2',
-            '[&_h3]:text-base [&_h3]:font-semibold [&_h3]:mt-4 [&_h3]:mb-2',
+            // Compact heading scale to match the partner drafts (titles are
+            // ~10–14pt bold in the source docx, not a 2em display heading).
+            // Mirrors the PDF print CSS so the editor stays WYSIWYG.
+            '[&_h1]:text-base [&_h1]:font-bold [&_h1]:mt-6 [&_h1]:mb-3 [&_h1]:first:mt-0',
+            '[&_h2]:text-[15px] [&_h2]:font-semibold [&_h2]:mt-5 [&_h2]:mb-2',
+            '[&_h3]:text-sm [&_h3]:font-semibold [&_h3]:mt-4 [&_h3]:mb-2',
             '[&_p]:my-2',
             '[&_ul]:list-disc [&_ul]:pl-6 [&_ul]:my-2',
             '[&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:my-2',

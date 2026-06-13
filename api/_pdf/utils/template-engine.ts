@@ -95,6 +95,12 @@ export function renderBodyHtmlDocument(bodyHtml: string): string {
     body > div > h1, body > div > h2, body > div > h3 {
       text-align: inherit;
     }
+    /* Compact heading sizes matching the partner drafts — most titles are
+       10pt (= body) and the national form's is 14pt; _styles.css defaults
+       h1 to 14pt, so tighten the Tiptap body to a modest title scale. */
+    body > h1, body > div > h1 { font-size: 12pt; }
+    body > h2, body > div > h2 { font-size: 11pt; }
+    body > h3, body > div > h3 { font-size: 10.5pt; }
     /* ProseMirror renders paragraphs with white-space: pre-wrap in the
        editor; the PDF must match (WYSIWYG) — default-template signature
        columns („Furnizor: … Cumpărător:") and dotted fill-in lines rely
