@@ -43,9 +43,14 @@ export function DocumentPreviewDialog({
 }: DocumentPreviewDialogProps) {
   const attachBody = useCallback(
     (host: HTMLDivElement | null) => {
-      if (!host || !editor) return;
+      if (!host || !editor || editor.isDestroyed) return;
       const clone = editor.view.dom.cloneNode(true) as HTMLElement;
       for (const widget of clone.querySelectorAll('[data-pagination-guide]')) widget.remove();
+      // Manual page breaks render an editor-only "Pagina nouă" pill (hidden in
+      // the editor only when a pagination guide follows). The PDF prints a bare
+      // break, so drop the pill here for print fidelity. The dashed divider
+      // stays as a subtle page-boundary cue in this continuous preview.
+      for (const pill of clone.querySelectorAll('.page-break-pill')) pill.remove();
       clone.removeAttribute('contenteditable');
       clone.classList.remove('min-h-[245mm]');
       host.replaceChildren(clone);
