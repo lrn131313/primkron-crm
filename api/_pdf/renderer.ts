@@ -69,6 +69,12 @@ function buildHeaderTemplate(chrome: PdfRenderChrome): string {
  * side margins so a wrapped line never collides with the page counter.
  */
 function buildFooterTemplate(chrome: PdfRenderChrome): string {
+  // Partner-parity: a small dealer mark centered above the identity lines
+  // (the source docx footer carries a logo icon over the company block).
+  // Only when a logo is uploaded — otherwise the text block stands alone.
+  const logoBlock = chrome.logoBase64
+    ? `<div style="text-align:center;margin-bottom:0.8mm;"><img src="${chrome.logoBase64}" style="max-height:14px;max-width:54px;display:inline-block;" alt="" /></div>`
+    : '';
   const identityBlock =
     chrome.footerLines.length > 0
       ? `<div style="text-align:center;margin:0 22mm;">${chrome.footerLines
@@ -78,10 +84,10 @@ function buildFooterTemplate(chrome: PdfRenderChrome): string {
   const pageNumbers = chrome.showPageNumbers
     ? `<div style="position:absolute;right:15mm;bottom:4mm;color:#888;">Pagina <span class="pageNumber"></span> din <span class="totalPages"></span></div>`
     : '';
-  if (!identityBlock && !pageNumbers) return '<div></div>';
+  if (!logoBlock && !identityBlock && !pageNumbers) return '<div></div>';
   return `
     <div style="font-size:6.5pt;line-height:1.4;font-family:'Helvetica',sans-serif;width:100%;padding:0 15mm 4mm;box-sizing:border-box;position:relative;color:#666;">
-      ${identityBlock}${pageNumbers}
+      ${logoBlock}${identityBlock}${pageNumbers}
     </div>`;
 }
 
