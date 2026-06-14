@@ -225,7 +225,7 @@ function CarSection({
 }: {
   title: string;
   cars: UnifiedCar[];
-  fmt: (n: number | null | undefined, decimals?: number) => string;
+  fmt: (n: number | null | undefined, decimals?: number, sourceCurrency?: 'RON' | 'EUR') => string;
   navigate: ReturnType<typeof useNavigate>;
 }) {
   if (cars.length === 0) return null;
@@ -254,7 +254,7 @@ function CarCard({
   navigate,
 }: {
   car: UnifiedCar;
-  fmt: (n: number | null | undefined, decimals?: number) => string;
+  fmt: (n: number | null | undefined, decimals?: number, sourceCurrency?: 'RON' | 'EUR') => string;
   navigate: ReturnType<typeof useNavigate>;
 }) {
   return (
@@ -308,7 +308,7 @@ function CarCard({
         {/* Price + Arrow */}
         <div className="flex items-center gap-2 flex-shrink-0">
           {car.list_price != null && car.list_price > 0 && (
-            <span className="text-sm font-semibold">{fmt(car.list_price)}</span>
+            <span className="text-sm font-semibold">{fmt(car.list_price, undefined, 'EUR')}</span>
           )}
           <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-foreground transition-colors" />
         </div>

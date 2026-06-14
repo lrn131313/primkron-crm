@@ -154,7 +154,10 @@ export function SaleInfoTab({
                     },
                     {
                       label: 'Preț Listat',
-                      value: sale.car?.list_price != null ? fmt(sale.car.list_price) : null,
+                      value:
+                        sale.car?.list_price != null
+                          ? fmt(sale.car.list_price, undefined, 'EUR')
+                          : null,
                     },
                   ]}
                 />
