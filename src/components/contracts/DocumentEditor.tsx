@@ -3,6 +3,7 @@ import {
   AlertCircle,
   Bold,
   CheckCircle2,
+  Eye,
   FileText,
   Heading1,
   Heading2,
@@ -32,12 +33,19 @@ import { Button } from '@/components/ui/button';
 import { useBnrRate } from '@/hooks/useBnrRate';
 import { useUpdateContractBody } from '@/hooks/useContractMutations';
 import type { Contract, ContractStatus } from '@/hooks/useContracts';
-import { useDocumentVariablesData } from '@/hooks/useDocumentVariablesData';
+import {
+  type DealershipChipData,
+  useDocumentVariablesData,
+} from '@/hooks/useDocumentVariablesData';
 import { cn } from '@/lib/utils';
 import { ChipPicker } from './document-editor/ChipPicker';
 import { DocumentActions } from './document-editor/DocumentActions';
+import { DocumentChromeBand } from './document-editor/DocumentChromeBands';
+import { DocumentPreviewDialog } from './document-editor/DocumentPreviewDialog';
 import { DocumentVariablesProvider } from './document-editor/documentVariablesContext';
 import { buildEditorExtensions, EMPTY_DOC } from './document-editor/editorExtensions';
+import { PageCountBadge, usePaginationTotal } from './document-editor/PageCountBadge';
+import { PaginationGuide } from './document-editor/paginationGuide';
 import { SignaturePicker } from './document-editor/SignaturePicker';
 import { TableMenu } from './document-editor/TableMenu';
 
@@ -173,7 +181,11 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
 
   const editor = useEditor(
     {
-      extensions: buildEditorExtensions(),
+      // PaginationGuide is view-only (page-gap decorations) and is appended
+      // HERE, not in buildEditorExtensions — that list is shared with the
+      // seed script and server-side generateHTML, which must stay
+      // pagination-free.
+      extensions: [...buildEditorExtensions(), PaginationGuide],
       content: initialContent,
       editable: !readOnly,
       editorProps: {
@@ -184,10 +196,18 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
           // toggling a global plugin (and risking spillover styling on
           // other long-form content).
           class: cn(
-            'focus:outline-none min-h-[260mm] font-serif text-[14px] leading-relaxed',
-            '[&_h1]:text-2xl [&_h1]:font-bold [&_h1]:mt-6 [&_h1]:mb-3 [&_h1]:first:mt-0',
-            '[&_h2]:text-lg [&_h2]:font-semibold [&_h2]:mt-5 [&_h2]:mb-2',
-            '[&_h3]:text-base [&_h3]:font-semibold [&_h3]:mt-4 [&_h3]:mb-2',
+            // min-h matches PAGE_CONTENT_HEIGHT_MM (245mm) so an empty doc
+            // corresponds to exactly one guide page.
+            'focus:outline-none min-h-[245mm] font-serif text-[14px] leading-relaxed',
+            // Hide the manual page-break pill when a pagination gap widget
+            // directly follows it — one boundary metaphor at a time.
+            '[&_[data-page-break]:has(+[data-pagination-guide])_.page-break-pill]:hidden',
+            // Compact heading scale to match the partner drafts (titles are
+            // ~10–14pt bold in the source docx, not a 2em display heading).
+            // Mirrors the PDF print CSS so the editor stays WYSIWYG.
+            '[&_h1]:text-base [&_h1]:font-bold [&_h1]:mt-6 [&_h1]:mb-3 [&_h1]:first:mt-0',
+            '[&_h2]:text-[15px] [&_h2]:font-semibold [&_h2]:mt-5 [&_h2]:mb-2',
+            '[&_h3]:text-sm [&_h3]:font-semibold [&_h3]:mt-4 [&_h3]:mb-2',
             '[&_p]:my-2',
             '[&_ul]:list-disc [&_ul]:pl-6 [&_ul]:my-2',
             '[&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:my-2',
@@ -210,8 +230,18 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
   useEffect(() => {
     if (!editor) return;
     if (editor.isEditable === !readOnly) return;
-    editor.setEditable(!readOnly);
+    // emitUpdate=false: the flag sync must not fire the 'update' event —
+    // today no spurious autosave happens only because React detaches the
+    // handler first (effect ordering). Make the safety explicit.
+    editor.setEditable(!readOnly, false);
   }, [editor, readOnly]);
+
+  // Chip data resolving (customer/car/agent/BNR queries) rewraps lines with
+  // no doc change — ask the pagination guide to re-measure, else the page
+  // breaks reflect placeholder-width text until the next keystroke.
+  useEffect(() => {
+    editor?.storage.paginationGuide?.requestMeasure?.();
+  }, [editor, sideData, bnrQuery.data]);
 
   // ── Debounced save (800ms after last keystroke) + Slice 8 shadow ─────
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -333,6 +363,7 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
         saveState={saveState}
         lastSavedAt={lastSavedAt}
         toolbarDisabled={toolbarDisabled}
+        dealership={sideData?.dealership ?? null}
         // tick is consumed by SaveStateIndicator's `formatRelative` call
         // — it has no other effect in this component.
         tick={tick}
@@ -367,6 +398,7 @@ interface ChromeProps {
   saveState: 'idle' | 'saving' | 'saved' | 'error';
   lastSavedAt: number | null;
   toolbarDisabled: boolean;
+  dealership: DealershipChipData | null;
   tick: number;
 }
 
@@ -377,8 +409,10 @@ function DocumentEditorChrome({
   saveState,
   lastSavedAt,
   toolbarDisabled,
+  dealership,
   tick: _tick,
 }: ChromeProps) {
+  const [previewOpen, setPreviewOpen] = useState(false);
   return (
     <div className="rounded-xl border border-border bg-card p-5">
       <div className="flex items-center justify-between mb-4 h-8 gap-2">
@@ -388,9 +422,28 @@ function DocumentEditorChrome({
         </h3>
         <div className="flex items-center gap-2">
           <SaveStateIndicator readOnly={readOnly} state={saveState} lastSavedAt={lastSavedAt} />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-8 gap-1.5"
+            disabled={!editor}
+            onClick={() => setPreviewOpen(true)}
+          >
+            <Eye className="h-3.5 w-3.5" />
+            Previzualizare
+          </Button>
           <DocumentActions contract={contract} editor={editor} />
         </div>
       </div>
+
+      <DocumentPreviewDialog
+        open={previewOpen}
+        onOpenChange={setPreviewOpen}
+        editor={editor}
+        dealership={dealership}
+        documentType={contract.document_type}
+      />
 
       {!readOnly && (
         <div className="flex items-center gap-1 flex-wrap mb-3 px-2 py-1.5 rounded-md border border-border bg-muted/30">
@@ -482,11 +535,25 @@ function DocumentEditorChrome({
         <div
           className={cn(
             'relative mx-auto bg-white text-foreground shadow-sm rounded-sm',
-            'min-h-[297mm] w-full max-w-[210mm] p-[20mm]'
+            // px matches the PDF's 15mm side margins (renderer.ts) so line
+            // wrapping — and therefore the pagination guide — tracks print
+            // geometry. The gap widgets bleed across this padding (-mx-[15mm]).
+            'min-h-[297mm] w-full max-w-[210mm] px-[15mm] py-[20mm]'
           )}
         >
-          {readOnly && <ReadOnlyWatermark status={contract.status} />}
+          <PageCountBadge editor={editor} />
+          {readOnly && <ReadOnlyWatermark status={contract.status} editor={editor} />}
+          <DocumentChromeBand
+            position="header"
+            dealership={dealership}
+            documentType={contract.document_type}
+          />
           <EditorContent editor={editor} />
+          <DocumentChromeBand
+            position="footer"
+            dealership={dealership}
+            documentType={contract.document_type}
+          />
         </div>
       </div>
     </div>
@@ -566,16 +633,37 @@ function SaveStateIndicator({
 
 // ── Read-only watermark ───────────────────────────────────────────────────
 
-function ReadOnlyWatermark({ status }: { status: ContractStatus }) {
+function ReadOnlyWatermark({
+  status,
+  editor,
+}: {
+  status: ContractStatus;
+  editor: ReturnType<typeof useEditor>;
+}) {
   const label = STATUS_LABEL[status] ?? status.toUpperCase();
+  const total = usePaginationTotal(editor);
+  // One badge per guide page, not a single centered one: on a 5-page
+  // signed contract a single badge floats uselessly around page 3.
+  // (`sticky` is not an option here — DetailPageLayout has a non-scrolling
+  // overflow-y-auto ancestor that kills sticking.) The 263mm stride is a
+  // deliberate approximation: real sheets vary (pages end short before an
+  // overflowing block), so badges drift on long documents and a trailing
+  // sparse page may sit between badges — accepted; the cue only needs to
+  // be visible while scrolling, not page-registered.
   return (
-    <div className="pointer-events-none absolute inset-0 flex items-center justify-center select-none">
-      <div className="flex items-center gap-2 px-6 py-2 rounded-full border border-foreground/15 bg-background/40 -rotate-12">
-        <Lock className="h-4 w-4 text-muted-foreground" />
-        <span className="text-2xl font-semibold tracking-widest text-muted-foreground/70 uppercase">
-          {label}
-        </span>
-      </div>
+    <div className="pointer-events-none absolute inset-0 select-none overflow-hidden">
+      {Array.from({ length: total }, (_, i) => i + 1).map((page) => (
+        <div
+          key={page}
+          className="absolute left-1/2 -translate-x-1/2 -rotate-12 flex items-center gap-2 px-6 py-2 rounded-full border border-foreground/15 bg-background/40"
+          style={{ top: `calc(${page - 1} * 263mm + 110mm)` }}
+        >
+          <Lock className="h-4 w-4 text-muted-foreground" />
+          <span className="text-2xl font-semibold tracking-widest text-muted-foreground/70 uppercase">
+            {label}
+          </span>
+        </div>
+      ))}
     </div>
   );
 }

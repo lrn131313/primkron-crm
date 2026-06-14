@@ -1,4 +1,4 @@
-import { bold, chip, h, li, p, text, ul } from './builders';
+import { bold, center, chip, h, li, p, text, ul } from './builders';
 import type { DefaultTemplate } from './types';
 
 /**
@@ -43,10 +43,12 @@ export const gdprTemplate: DefaultTemplate = {
         text('ANEXA NR. 2 la Contractul de Vânzare – Cumpărare ', bold),
         chip('contract', 'parent_number', 'Nr. contract părinte')
       ),
-      h(
-        1,
-        text(
-          'NOTĂ DE INFORMARE PRIVIND PRELUCRAREA DATELOR CU CARACTER PERSONAL ȘI EXPRIMAREA CONSIMȚĂMÂNTULUI'
+      center(
+        h(
+          1,
+          text(
+            'NOTĂ DE INFORMARE PRIVIND PRELUCRAREA DATELOR CU CARACTER PERSONAL ȘI EXPRIMAREA CONSIMȚĂMÂNTULUI'
+          )
         )
       ),
       p(text('în conformitate cu Regulamentul (UE) 2016/679 (GDPR)')),
@@ -227,7 +229,7 @@ export const gdprTemplate: DefaultTemplate = {
         li(text('am fost informat(ă) cu privire la drepturile mele;')),
         li(text('am avut posibilitatea de a adresa întrebări și de a solicita clarificări.'))
       ),
-      p(text('Data: '), chip('contract', 'today', 'Data curentă')),
+      p(text('Data: '), chip('contract', 'signed_date', 'Data semnării')),
       p(text('CLIENT', bold)),
       p(text('Nume și Prenume: '), chip('customer', 'full_name', 'Nume client')),
       p(text('Semnătură: ____________________________')),

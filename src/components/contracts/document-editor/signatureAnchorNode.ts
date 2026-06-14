@@ -56,12 +56,19 @@ export const SignatureAnchor = Node.create({
   renderHTML({ HTMLAttributes }) {
     const signer = (HTMLAttributes['data-signer'] as SignatureSigner) || 'dealer';
     const label = signer === 'customer' ? 'Semnătură Client' : 'Semnătură Dealer';
+    // Neutral visual: a signing space (margin-top) above a line (border-top)
+    // with the label below. Block by default → a LONE anchor (e.g. GDPR's
+    // separate client/operator sections) is full width. Two CONSECUTIVE
+    // anchors (dealer + customer in the contract templates) are placed side
+    // by side — seller LEFT, buyer RIGHT — by the consecutive-pair rule in
+    // index.css (editor) and template-engine.ts print CSS (PDF). Tailwind
+    // classes don't apply in the PDF, hence the parallel print-CSS rule.
     return [
       'div',
       mergeAttributes(HTMLAttributes, {
         'data-signature-anchor': signer,
         class:
-          'my-4 px-4 py-3 border-2 border-dashed border-amber-400 rounded-md text-center text-sm text-amber-900 font-medium bg-amber-50/50',
+          'mt-10 pt-1.5 border-t border-amber-400 text-center text-xs font-medium text-amber-800',
       }),
       `✍️ ${label}`,
     ];

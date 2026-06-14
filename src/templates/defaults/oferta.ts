@@ -1,4 +1,4 @@
-import { chip, h, p, text } from './builders';
+import { center, chip, h, p, text } from './builders';
 import { specBlocks } from './specBlocks';
 import type { DefaultTemplate } from './types';
 
@@ -23,8 +23,8 @@ export const ofertaTemplate: DefaultTemplate = {
   body: {
     type: 'doc',
     content: [
-      h(1, text('Ofertă Autoturism Rulat')),
-      p(chip('car', 'make', 'Marca'), text(' '), chip('car', 'model', 'Model')),
+      center(h(1, text('Ofertă Autoturism Rulat'))),
+      center(p(chip('car', 'make', 'Marca'), text(' '), chip('car', 'model', 'Model'))),
       ...specBlocks(),
     ],
   },

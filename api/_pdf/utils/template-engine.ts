@@ -95,6 +95,12 @@ export function renderBodyHtmlDocument(bodyHtml: string): string {
     body > div > h1, body > div > h2, body > div > h3 {
       text-align: inherit;
     }
+    /* Compact heading sizes matching the partner drafts — most titles are
+       10pt (= body) and the national form's is 14pt; _styles.css defaults
+       h1 to 14pt, so tighten the Tiptap body to a modest title scale. */
+    body > h1, body > div > h1 { font-size: 12pt; }
+    body > h2, body > div > h2 { font-size: 11pt; }
+    body > h3, body > div > h3 { font-size: 10.5pt; }
     /* ProseMirror renders paragraphs with white-space: pre-wrap in the
        editor; the PDF must match (WYSIWYG) — default-template signature
        columns („Furnizor: … Cumpărător:") and dotted fill-in lines rely
@@ -131,6 +137,28 @@ export function renderBodyHtmlDocument(bodyHtml: string): string {
     body td, body th { border: 1px solid #444; padding: 4px 8px; vertical-align: top; }
     body th { background: #f3f4f6; font-weight: 700; text-align: left; }
     body td > p, body th > p { margin: 0; }
+    /* Signature anchors — base: a signing space (margin-top) above a line
+       (border-top), label below. Mirrors the editor (signatureAnchorNode.ts
+       + index.css). A LONE anchor (GDPR's separate client/operator
+       sections) stays full width. */
+    [data-signature-anchor] {
+      margin-top: 34pt;
+      padding-top: 3pt;
+      border-top: 1px solid #333;
+      text-align: center;
+      font-size: 8.5pt;
+      color: #444;
+    }
+    /* Two CONSECUTIVE anchors (dealer + customer in the contract templates)
+       sit side by side — seller LEFT, buyer RIGHT. Tiptap serialises the
+       block nodes with no whitespace between them, so 48%+48% fits a row. */
+    [data-signature-anchor]:has(+ [data-signature-anchor]),
+    [data-signature-anchor] + [data-signature-anchor] {
+      display: inline-block;
+      width: 48%;
+      box-sizing: border-box;
+      vertical-align: top;
+    }
   </style>
 </head>
 <body>

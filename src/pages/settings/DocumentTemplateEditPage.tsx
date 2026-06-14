@@ -27,6 +27,8 @@ import {
   buildEditorExtensions,
   EMPTY_DOC,
 } from '@/components/contracts/document-editor/editorExtensions';
+import { PageCountBadge } from '@/components/contracts/document-editor/PageCountBadge';
+import { PaginationGuide } from '@/components/contracts/document-editor/paginationGuide';
 import { SignaturePicker } from '@/components/contracts/document-editor/SignaturePicker';
 import { TableMenu } from '@/components/contracts/document-editor/TableMenu';
 import {
@@ -137,14 +139,18 @@ export default function DocumentTemplateEditPage() {
 
   const editor = useEditor(
     {
-      extensions: buildEditorExtensions(),
+      // PaginationGuide is view-only; appended here (not in
+      // buildEditorExtensions) so the seed script / server-side
+      // generateHTML stay pagination-free.
+      extensions: [...buildEditorExtensions(), PaginationGuide],
       content: initialContent,
       editable: !isReadonly,
       onUpdate: () => setHasChanges(true),
       editorProps: {
         attributes: {
           class: cn(
-            'focus:outline-none min-h-[260mm] font-serif text-[14px] leading-relaxed',
+            'focus:outline-none min-h-[245mm] font-serif text-[14px] leading-relaxed',
+            '[&_[data-page-break]:has(+[data-pagination-guide])_.page-break-pill]:hidden',
             '[&_h1]:text-2xl [&_h1]:font-bold [&_h1]:mt-6 [&_h1]:mb-3 [&_h1]:first:mt-0',
             '[&_h2]:text-lg [&_h2]:font-semibold [&_h2]:mt-5 [&_h2]:mb-2',
             '[&_h3]:text-base [&_h3]:font-semibold [&_h3]:mt-4 [&_h3]:mb-2',
@@ -440,7 +446,8 @@ export default function DocumentTemplateEditPage() {
           )}
 
           <div className="bg-muted/30 rounded-md p-4">
-            <div className="relative mx-auto bg-white text-foreground shadow-sm rounded-sm min-h-[297mm] w-full max-w-[210mm] p-[20mm]">
+            <div className="relative mx-auto bg-white text-foreground shadow-sm rounded-sm min-h-[297mm] w-full max-w-[210mm] px-[15mm] py-[20mm]">
+              <PageCountBadge editor={editor} />
               <EditorContent editor={editor} />
             </div>
           </div>

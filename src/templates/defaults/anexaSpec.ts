@@ -1,4 +1,4 @@
-import { chip, h, p, text } from './builders';
+import { center, chip, h, p, text } from './builders';
 import { specBlocks } from './specBlocks';
 import type { DefaultTemplate } from './types';
 
@@ -28,12 +28,14 @@ export const anexaSpecTemplate: DefaultTemplate = {
   body: {
     type: 'doc',
     content: [
-      h(
-        1,
-        text('ANEXA 1 – Contract: '),
-        chip('contract', 'parent_number', 'Nr. contract părinte'),
-        text('/'),
-        chip('contract', 'parent_date', 'Data contract părinte')
+      center(
+        h(
+          1,
+          text('ANEXA 1 – Contract: '),
+          chip('contract', 'parent_number', 'Nr. contract părinte'),
+          text('/'),
+          chip('contract', 'parent_date', 'Data contract părinte')
+        )
       ),
       h(2, text('Specificație Autoturism rulat')),
       p(chip('car', 'make', 'Marca'), text(' '), chip('car', 'model', 'Model')),

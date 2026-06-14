@@ -27,9 +27,12 @@ import { bold, chip, li, p, table, td, text, tr, ul } from './builders';
  *     `car.model` chip; the features themselves → `car.features` chip
  *   - the 5 «…» benefit lines are seeded verbatim as EDITABLE static
  *     bullet text (plan 14a: partner's standard lines, dealer-adjustable)
- *   - hardcoded „Data: 18.05.2026" → `contract.today` chip; signature
- *     row „HardTech Motors SRL" → `dealership.company_name` chip and the
- *     blank CUMPĂRĂTOR column → `customer.full_name` chip (plan 14a)
+ *   - hardcoded „Data: 18.05.2026" → `contract.signed_date` chip (data
+ *     selectată la generare; mutată sub nume, deasupra semnăturii
+ *     vânzătorului); signature row „HardTech Motors SRL" →
+ *     `dealership.company_name` chip and the blank CUMPĂRĂTOR column →
+ *     `customer.full_name` chip (plan 14a). Cele două ancore de semnătură
+ *     se afișează stânga (vânzător) / dreapta (cumpărător).
  *   - presentation: section-intro lines bolded (docx formatting lost in
  *     the txt dump); benefits as bulletList; spec table as a 4-column
  *     Tiptap table mirroring the source's TABLE block; signature row as
@@ -107,7 +110,6 @@ export const specBlocks = (): JSONContent[] => [
   ),
   p(text('Dotări (selecție) echipare – ', bold), chip('car', 'model', 'Model'), text(':', bold)),
   p(chip('car', 'features', 'Dotări')),
-  p(text('Data: '), chip('contract', 'today', 'Data curentă')),
   p(
     text('VÂNZĂTOR:', bold),
     text('                                                                              '),
@@ -118,6 +120,9 @@ export const specBlocks = (): JSONContent[] => [
     text('                                                           '),
     chip('customer', 'full_name', 'Nume client')
   ),
+  // Data deasupra câmpului de semnătură al vânzătorului (coloana stângă),
+  // din data selectată la generare (signed_date), nu data curentă.
+  p(text('Data: '), chip('contract', 'signed_date', 'Data semnării')),
   { type: 'signatureAnchor', attrs: { signer: 'dealer' } },
   { type: 'signatureAnchor', attrs: { signer: 'customer' } },
 ];

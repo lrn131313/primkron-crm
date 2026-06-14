@@ -1,4 +1,4 @@
-import { bold, chip, h, li, p, text, ul } from './builders';
+import { bold, center, chip, h, li, p, text, ul } from './builders';
 import type { DefaultTemplate } from './types';
 
 /**
@@ -55,9 +55,9 @@ export const cvcCadruTemplate: DefaultTemplate = {
   body: {
     type: 'doc',
     content: [
-      h(1, text('CONTRACT DE VÂNZARE-CUMPĂRARE A UNUI AUTOVEHICUL RULAT')),
-      p(text('Nr. ...................../.......................')),
-      h(2, text('Preambul')),
+      center(h(1, text('CONTRACT DE VÂNZARE-CUMPĂRARE A UNUI AUTOVEHICUL RULAT'))),
+      center(p(text('Nr. ...................../.......................'))),
+      center(h(2, text('Preambul'))),
       p(text('Societatea Comercială: '), chip('dealership', 'company_name', 'Firma')),
       p(
         text('Număr de înregistrare Registrul Comerțului: '),
@@ -368,7 +368,7 @@ export const cvcCadruTemplate: DefaultTemplate = {
       ),
       p(
         text('Prezentul Contract a fost semnat azi, '),
-        chip('contract', 'today', 'Data curentă'),
+        chip('contract', 'signed_date', 'Data semnării'),
         text(' la sediul Vânzătorului situat în '),
         chip('dealership', 'full_address', 'Adresă completă'),
         text(

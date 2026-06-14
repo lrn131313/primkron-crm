@@ -39,6 +39,19 @@ export const h = (level: 1 | 2 | 3, ...content: JSONContent[]): JSONContent => (
   content,
 });
 
+/**
+ * Sets paragraph/heading alignment (the `textAlign` attr added by the
+ * TextAlign extension). The partner drafts center every title; wrap the
+ * node: `center(h(1, text('…')))`. Merges with existing attrs.
+ */
+export const align = (value: 'center' | 'right' | 'justify', node: JSONContent): JSONContent => ({
+  ...node,
+  attrs: { ...node.attrs, textAlign: value },
+});
+
+/** Shorthand for `align('center', node)`. */
+export const center = (node: JSONContent): JSONContent => align('center', node);
+
 /** A listItem wrapping its inline content in a single paragraph. */
 export const li = (...inline: JSONContent[]): JSONContent => ({
   type: 'listItem',
