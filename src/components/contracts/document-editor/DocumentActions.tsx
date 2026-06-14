@@ -125,6 +125,9 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
         id: contract.id,
         status: 'generated',
         expected_status: contract.status,
+        ...(contract.document_type === 'cvc_national' && variables.leiRate != null
+          ? { lei_rate_used: variables.leiRate }
+          : {}),
       });
       toast.success('Document generat — chip-urile au fost fixate');
       setShowGenerateConfirm(false);
