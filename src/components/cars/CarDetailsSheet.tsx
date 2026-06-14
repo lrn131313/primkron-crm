@@ -42,7 +42,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { EQUIPMENT_CATEGORIES } from '@/constants/carEquipment';
-import { useCurrencyFormat } from '@/contexts/CurrencyContext';
+import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useCarImages } from '@/hooks/useCarImages';
 import type { Car } from '@/hooks/useCars';
 import { CarStatusBadge } from './CarStatusBadge';
@@ -108,6 +108,7 @@ export function CarDetailsSheet({
   isUpdating,
 }: CarDetailsSheetProps) {
   const fmt = useCurrencyFormat();
+  const { exchangeRate } = useCurrency();
   const [carouselApi, setCarouselApi] = useState<CarouselApi>();
   const [currentSlide, setCurrentSlide] = useState(0);
   const [slideCount, setSlideCount] = useState(0);
@@ -152,10 +153,13 @@ export function CarDetailsSheet({
 
   if (!car) return null;
 
-  const potentialProfit = car.list_price - (car.total_cost || 0);
-  const profitMargin = car.total_cost
-    ? ((potentialProfit / car.total_cost) * 100).toFixed(1)
-    : null;
+  const listPriceRon =
+    car.list_price != null && exchangeRate > 0 ? car.list_price * exchangeRate : null;
+  const potentialProfit = listPriceRon != null ? listPriceRon - (car.total_cost || 0) : null;
+  const profitMargin =
+    potentialProfit != null && car.total_cost
+      ? ((potentialProfit / car.total_cost) * 100).toFixed(1)
+      : null;
   const daysInInventory = calculateDaysInInventory(car.invoice_date);
 
   const images = carImages || [];
@@ -273,23 +277,27 @@ export function CarDetailsSheet({
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">Preț Vânzare</p>
-                  <p className="text-lg font-semibold">{fmt(car.list_price)}</p>
+                  <p className="text-lg font-semibold">{fmt(car.list_price, undefined, 'EUR')}</p>
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">Profit Potențial</p>
                   <p
                     className={`text-lg font-bold ${
-                      potentialProfit >= 0 ? 'text-green-600' : 'text-destructive'
+                      potentialProfit != null && potentialProfit >= 0
+                        ? 'text-green-600'
+                        : 'text-destructive'
                     }`}
                   >
-                    {fmt(potentialProfit)}
+                    {potentialProfit != null ? fmt(potentialProfit) : '—'}
                   </p>
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">Marjă</p>
                   <p
                     className={`text-lg font-bold ${
-                      potentialProfit >= 0 ? 'text-green-600' : 'text-destructive'
+                      potentialProfit != null && potentialProfit >= 0
+                        ? 'text-green-600'
+                        : 'text-destructive'
                     }`}
                   >
                     {profitMargin ? `${profitMargin}%` : '—'}
