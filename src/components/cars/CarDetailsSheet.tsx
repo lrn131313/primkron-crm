@@ -283,9 +283,11 @@ export function CarDetailsSheet({
                   <p className="text-xs text-muted-foreground">Profit Potențial</p>
                   <p
                     className={`text-lg font-bold ${
-                      potentialProfit != null && potentialProfit >= 0
-                        ? 'text-green-600'
-                        : 'text-destructive'
+                      potentialProfit == null
+                        ? ''
+                        : potentialProfit >= 0
+                          ? 'text-green-600'
+                          : 'text-destructive'
                     }`}
                   >
                     {potentialProfit != null ? fmt(potentialProfit) : '—'}
@@ -295,9 +297,11 @@ export function CarDetailsSheet({
                   <p className="text-xs text-muted-foreground">Marjă</p>
                   <p
                     className={`text-lg font-bold ${
-                      potentialProfit != null && potentialProfit >= 0
-                        ? 'text-green-600'
-                        : 'text-destructive'
+                      potentialProfit == null
+                        ? ''
+                        : potentialProfit >= 0
+                          ? 'text-green-600'
+                          : 'text-destructive'
                     }`}
                   >
                     {profitMargin ? `${profitMargin}%` : '—'}
