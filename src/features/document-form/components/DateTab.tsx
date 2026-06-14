@@ -243,6 +243,9 @@ export function DateTab() {
                                 step={0.0001}
                                 className="pr-16 h-8 text-sm"
                                 value={field.value ?? ''}
+                                onKeyDown={(e) => {
+                                  if (['e', 'E', '+', '-'].includes(e.key)) e.preventDefault();
+                                }}
                                 onChange={(e) =>
                                   field.onChange(e.target.value ? Number(e.target.value) : null)
                                 }
@@ -257,9 +260,13 @@ export function DateTab() {
                       )}
                     />
                   )}
-                  {conversionPreview ? (
+                  {salePrice == null ? (
                     <p className="text-sm text-muted-foreground">
-                      {new Intl.NumberFormat('ro-RO').format(salePrice ?? 0)} € ={' '}
+                      Introdu prețul de vânzare pentru a vedea conversia în lei.
+                    </p>
+                  ) : conversionPreview ? (
+                    <p className="text-sm text-muted-foreground">
+                      {new Intl.NumberFormat('ro-RO').format(salePrice)} € ={' '}
                       <span className="font-semibold text-foreground">
                         {new Intl.NumberFormat('ro-RO').format(conversionPreview.lei)} lei
                       </span>{' '}
