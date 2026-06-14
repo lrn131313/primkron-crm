@@ -383,7 +383,9 @@ export function PricingTab() {
             name="list_price"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-xs text-primary font-semibold">Preț Vânzare</FormLabel>
+                <FormLabel className="text-xs text-primary font-semibold">
+                  Preț Vânzare (EUR)
+                </FormLabel>
                 <div className="relative">
                   <FormControl>
                     <Input
@@ -399,7 +401,7 @@ export function PricingTab() {
                     />
                   </FormControl>
                   <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground/70 pointer-events-none select-none">
-                    RON
+                    EUR
                   </span>
                 </div>
                 <FormMessage />
