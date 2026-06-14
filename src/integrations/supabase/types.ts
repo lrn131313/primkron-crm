@@ -1886,6 +1886,9 @@ export type Database = {
           docx_url: string | null
           down_payment: number | null
           id: string
+          lei_manual_rate: number | null
+          lei_rate_mode: string
+          lei_rate_used: number | null
           list_price_at_signing: number | null
           notes: string | null
           offer_benefits: string[] | null
@@ -1938,6 +1941,9 @@ export type Database = {
           docx_url?: string | null
           down_payment?: number | null
           id?: string
+          lei_manual_rate?: number | null
+          lei_rate_mode?: string
+          lei_rate_used?: number | null
           list_price_at_signing?: number | null
           notes?: string | null
           offer_benefits?: string[] | null
@@ -1990,6 +1996,9 @@ export type Database = {
           docx_url?: string | null
           down_payment?: number | null
           id?: string
+          lei_manual_rate?: number | null
+          lei_rate_mode?: string
+          lei_rate_used?: number | null
           list_price_at_signing?: number | null
           notes?: string | null
           offer_benefits?: string[] | null
