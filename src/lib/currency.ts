@@ -1,25 +1,35 @@
 /**
- * Format a RON value for display, optionally converting to EUR.
- * All values in the system are stored in RON.
- * EUR display is view-only using BNR exchange rate.
+ * Format a price value for display, with optional currency conversion.
+ * The source currency of the stored value defaults to 'RON' for backward compatibility.
+ * Cars are stored in EUR — pass sourceCurrency: 'EUR' for correct display under both toggle states.
  */
 export function formatPrice(
-  ronValue: number | null | undefined,
+  value: number | null | undefined,
   options?: {
+    sourceCurrency?: 'RON' | 'EUR';
     currency?: 'RON' | 'EUR';
     exchangeRate?: number;
     decimals?: number;
     showSymbol?: boolean;
   }
 ): string {
-  if (ronValue == null || ronValue === 0) return '—';
+  if (value == null || value === 0) return '—';
 
-  const { currency = 'RON', exchangeRate, decimals = 0, showSymbol = true } = options || {};
+  const {
+    sourceCurrency = 'RON',
+    currency = 'RON',
+    exchangeRate,
+    decimals = 0,
+    showSymbol = true,
+  } = options || {};
 
-  let displayValue = ronValue;
-  if (currency === 'EUR') {
+  let displayValue = value;
+  if (sourceCurrency !== currency) {
     if (!exchangeRate || exchangeRate <= 0) return '—';
-    displayValue = ronValue / exchangeRate;
+    displayValue =
+      sourceCurrency === 'RON' && currency === 'EUR'
+        ? value / exchangeRate // RON → EUR
+        : value * exchangeRate; // EUR → RON
   }
 
   if (!showSymbol) {
