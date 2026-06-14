@@ -66,7 +66,7 @@ export function CarPricingCard({ car }: CarPricingCardProps) {
         {car.msrp != null && (
           <div className="flex items-center justify-between py-1.5">
             <span className="text-sm text-muted-foreground">MSRP</span>
-            <span className="text-sm font-medium">{fmt(car.msrp)}</span>
+            <span className="text-sm font-medium">{fmt(car.msrp, undefined, 'EUR')}</span>
           </div>
         )}
       </div>
