@@ -1,5 +1,5 @@
 import { DollarSign } from 'lucide-react';
-import { useCurrencyFormat } from '@/contexts/CurrencyContext';
+import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
 import type { Car } from '@/hooks/useCars';
 import { cn } from '@/lib/utils';
 
@@ -13,9 +13,11 @@ interface CarPricingCardProps {
  */
 export function CarPricingCard({ car }: CarPricingCardProps) {
   const fmt = useCurrencyFormat();
-  const listPrice = car.list_price;
-  const totalCost = car.total_cost;
-  const margin = listPrice != null && totalCost != null ? listPrice - totalCost : null;
+  const { exchangeRate } = useCurrency();
+  const listPrice = car.list_price; // EUR
+  const totalCost = car.total_cost; // RON
+  const listPriceRon = listPrice != null && exchangeRate > 0 ? listPrice * exchangeRate : null;
+  const margin = listPriceRon != null && totalCost != null ? listPriceRon - totalCost : null;
   const marginPct =
     margin != null && totalCost && totalCost > 0 ? (margin / totalCost) * 100 : null;
 
@@ -30,7 +32,9 @@ export function CarPricingCard({ car }: CarPricingCardProps) {
       <div className="space-y-0.5">
         <div className="flex items-center justify-between py-1.5">
           <span className="text-sm text-muted-foreground">Preț Listat</span>
-          <span className="text-sm font-bold">{listPrice != null ? fmt(listPrice) : '—'}</span>
+          <span className="text-sm font-bold">
+            {listPrice != null ? fmt(listPrice, undefined, 'EUR') : '—'}
+          </span>
         </div>
         <div className="flex items-center justify-between py-1.5">
           <span className="text-sm text-muted-foreground">Cost Total</span>
@@ -62,7 +66,7 @@ export function CarPricingCard({ car }: CarPricingCardProps) {
         {car.msrp != null && (
           <div className="flex items-center justify-between py-1.5">
             <span className="text-sm text-muted-foreground">MSRP</span>
-            <span className="text-sm font-medium">{fmt(car.msrp)}</span>
+            <span className="text-sm font-medium">{fmt(car.msrp, undefined, 'EUR')}</span>
           </div>
         )}
       </div>

@@ -51,6 +51,11 @@ export interface Contract {
   test_drive_km_start: number | null;
   test_drive_interested: boolean | null;
   assigned_agent_id: string | null;
+  /** Lei conversion (national form). Mode + optional manual rate set in the
+   *  form; `lei_rate_used` snapshotted at generate. */
+  lei_rate_mode: string | null;
+  lei_manual_rate: number | null;
+  lei_rate_used: number | null;
   contract_data: Record<string, unknown> | null;
   // D-U6 Slice 4b — Tiptap editor payload. `body_json` is the source of
   // truth for the editor; `body_html` is the rendered HTML used by the PDF
@@ -268,6 +273,8 @@ export interface CreateContractInput {
   sale_price?: number;
   down_payment?: number;
   payment_method?: string;
+  lei_rate_mode?: 'bnr' | 'bnr_plus1' | 'manual';
+  lei_manual_rate?: number | null;
   notes?: string;
   customer_feedback?: string;
   test_drive_date?: string;
@@ -295,6 +302,7 @@ export interface UpdateContractInput extends Partial<Omit<CreateContractInput, '
   id: string;
   status?: ContractStatus;
   expected_status?: ContractStatus;
+  lei_rate_used?: number | null;
 }
 
 /**

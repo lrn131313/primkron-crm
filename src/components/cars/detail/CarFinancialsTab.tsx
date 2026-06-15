@@ -261,8 +261,8 @@ export function CarFinancialsTab({ car, onUpdateCar }: CarFinancialsTabProps) {
             </h3>
           </div>
           <div className="space-y-2">
-            <DetailRow label="MSRP" value={fmt(car.msrp)} />
-            <DetailRow label="Preț Vânzare" value={fmt(car.list_price)} />
+            <DetailRow label="MSRP" value={fmt(car.msrp, undefined, 'EUR')} />
+            <DetailRow label="Preț Vânzare" value={fmt(car.list_price, undefined, 'EUR')} />
             <Separator className="my-2" />
             <div className="flex items-center justify-between">
               <span className="text-sm text-muted-foreground">Diferență</span>

@@ -1,4 +1,5 @@
 import { RefreshCw } from 'lucide-react';
+import { useMemo } from 'react';
 import { useWatch } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -6,6 +7,8 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import {
   Select,
   SelectContent,
@@ -15,8 +18,10 @@ import {
 } from '@/components/ui/select';
 import { useDocumentFormInstance } from '@/features/document-form/context/DocumentFormContext';
 import { isFinancialDocument, isTestDriveDocument } from '@/features/document-form/schema';
+import { useBnrRate } from '@/hooks/useBnrRate';
 import { useCarById } from '@/hooks/useCars';
 import { ANNEX_SHORT_LABELS, PARENT_CONTRACT_TYPE } from '@/lib/documentTypeGroups';
+import { effectiveLeiRate, type LeiRateMode, leiFromEur } from '@/lib/leiConversion';
 
 /** Task 17 — package checkbox rows (Anexa 1 → 3 order). */
 const PACKAGE_OPTIONS = [
@@ -41,6 +46,23 @@ export function DateTab() {
   // is selected — `useCarById` no-ops on an undefined id.
   const { car: selectedCar } = useCarById(carId || undefined);
   const carMileage = selectedCar?.mileage ?? null;
+
+  const salePrice = useWatch({ control: form.control, name: 'sale_price' });
+  const leiRateMode = useWatch({ control: form.control, name: 'lei_rate_mode' });
+  const leiManualRate = useWatch({ control: form.control, name: 'lei_manual_rate' });
+  const showConversion = documentType === 'cvc_national';
+  const { data: bnr } = useBnrRate(showConversion);
+
+  const conversionPreview = useMemo(() => {
+    if (!showConversion || salePrice == null) return null;
+    const rate = effectiveLeiRate({
+      mode: (leiRateMode ?? 'bnr') as LeiRateMode,
+      bnrRate: bnr?.rate ?? null,
+      manualRate: leiManualRate ?? null,
+    });
+    if (rate == null) return null;
+    return { rate, lei: leiFromEur(salePrice, rate) };
+  }, [showConversion, salePrice, leiRateMode, leiManualRate, bnr]);
 
   return (
     <>
@@ -162,6 +184,101 @@ export function DateTab() {
                   )}
                 />
               </div>
+
+              {showConversion && (
+                <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/30 p-4">
+                  <h4 className="text-sm font-semibold">Conversie în lei</h4>
+                  <FormField
+                    control={form.control}
+                    name="lei_rate_mode"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Curs de conversie</FormLabel>
+                        <FormControl>
+                          <RadioGroup
+                            value={field.value ?? 'bnr'}
+                            onValueChange={field.onChange}
+                            className="flex flex-col gap-2"
+                          >
+                            <div className="flex items-center gap-2">
+                              <RadioGroupItem value="bnr" id="lei-mode-bnr" />
+                              <Label htmlFor="lei-mode-bnr" className="font-normal">
+                                Curs BNR{bnr?.rate != null ? ` (${bnr.rate.toFixed(4)} lei/€)` : ''}
+                              </Label>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <RadioGroupItem value="bnr_plus1" id="lei-mode-plus1" />
+                              <Label htmlFor="lei-mode-plus1" className="font-normal">
+                                Curs BNR +1%
+                                {bnr?.rate != null
+                                  ? ` (${(bnr.rate * 1.01).toFixed(4)} lei/€)`
+                                  : ''}
+                              </Label>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <RadioGroupItem value="manual" id="lei-mode-manual" />
+                              <Label htmlFor="lei-mode-manual" className="font-normal">
+                                Curs manual
+                              </Label>
+                            </div>
+                          </RadioGroup>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  {leiRateMode === 'manual' && (
+                    <FormField
+                      control={form.control}
+                      name="lei_manual_rate"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Curs manual (lei/€)</FormLabel>
+                          <div className="relative">
+                            <FormControl>
+                              <Input
+                                {...field}
+                                type="number"
+                                min={0}
+                                step={0.0001}
+                                className="pr-16 h-8 text-sm"
+                                value={field.value ?? ''}
+                                onKeyDown={(e) => {
+                                  if (['e', 'E', '+', '-'].includes(e.key)) e.preventDefault();
+                                }}
+                                onChange={(e) =>
+                                  field.onChange(e.target.value ? Number(e.target.value) : null)
+                                }
+                              />
+                            </FormControl>
+                            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground/70 pointer-events-none select-none">
+                              lei/€
+                            </span>
+                          </div>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
+                  {salePrice == null ? (
+                    <p className="text-sm text-muted-foreground">
+                      Introdu prețul de vânzare pentru a vedea conversia în lei.
+                    </p>
+                  ) : conversionPreview ? (
+                    <p className="text-sm text-muted-foreground">
+                      {new Intl.NumberFormat('ro-RO').format(salePrice)} € ={' '}
+                      <span className="font-semibold text-foreground">
+                        {new Intl.NumberFormat('ro-RO').format(conversionPreview.lei)} lei
+                      </span>{' '}
+                      (curs {conversionPreview.rate.toFixed(4)})
+                    </p>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      Cursul BNR nu este disponibil — introdu un curs manual.
+                    </p>
+                  )}
+                </div>
+              )}
             </>
           )}
 

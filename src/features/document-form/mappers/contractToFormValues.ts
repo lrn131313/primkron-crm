@@ -14,6 +14,8 @@ export function contractToFormValues(contract: Contract): DocumentFormData {
         ? (contract.contract_data.discount as number)
         : undefined,
     payment_method: contract.payment_method ?? 'cash',
+    lei_rate_mode: (contract.lei_rate_mode as 'bnr' | 'bnr_plus1' | 'manual' | null) ?? 'bnr',
+    lei_manual_rate: contract.lei_manual_rate ?? undefined,
     signed_date: contract.signed_date ?? '',
     test_drive_date: contract.test_drive_date ?? '',
     test_drive_route: contract.test_drive_route ?? '',

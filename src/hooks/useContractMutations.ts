@@ -104,6 +104,8 @@ async function createContractRow(input: CreateContractInput, ctx: CreateContract
       sale_price: input.sale_price ?? 0,
       down_payment: input.down_payment ?? null,
       payment_method: input.payment_method ?? null,
+      lei_rate_mode: input.lei_rate_mode ?? 'bnr',
+      lei_manual_rate: input.lei_manual_rate ?? null,
       signed_date: input.signed_date ? input.signed_date.split('T')[0] : null,
       notes: input.notes ?? null,
       customer_feedback: input.customer_feedback ?? null,

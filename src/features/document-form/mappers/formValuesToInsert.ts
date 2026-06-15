@@ -10,6 +10,8 @@ export function formValuesToInsert(data: DocumentFormData): CreateContractInput 
     sale_price: data.sale_price ?? undefined,
     down_payment: data.down_payment ?? undefined,
     payment_method: data.payment_method || undefined,
+    lei_rate_mode: data.lei_rate_mode ?? 'bnr',
+    lei_manual_rate: data.lei_manual_rate ?? undefined,
     signed_date: data.signed_date || undefined,
   };
 

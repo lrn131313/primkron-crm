@@ -14,7 +14,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
-import { useCurrencyFormat } from '@/contexts/CurrencyContext';
+import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -109,6 +109,7 @@ const colors = {
 
 export function CarDetailKPIs(props: CarDetailKPIsProps) {
   const fmt = useCurrencyFormat();
+  const { exchangeRate } = useCurrency();
   const {
     activeTab,
     car,
@@ -134,7 +135,9 @@ export function CarDetailKPIs(props: CarDetailKPIsProps) {
   // Computed values
   const hasListPrice = car.list_price != null && car.list_price > 0;
   const hasTotalCost = car.total_cost != null && car.total_cost > 0;
-  const potentialProfit = hasListPrice && hasTotalCost ? car.list_price! - car.total_cost! : null;
+  const listPriceRon = hasListPrice && exchangeRate > 0 ? car.list_price! * exchangeRate : null;
+  const potentialProfit =
+    listPriceRon != null && hasTotalCost ? listPriceRon - car.total_cost! : null;
   const profitMargin =
     potentialProfit != null && hasTotalCost ? (potentialProfit / car.total_cost!) * 100 : null;
 
@@ -152,13 +155,14 @@ export function CarDetailKPIs(props: CarDetailKPIsProps) {
           ? colors.amber
           : colors.red;
 
-  const profitColor = potentialProfit != null && potentialProfit >= 0 ? colors.green : colors.red;
+  const profitColor =
+    potentialProfit == null ? colors.amber : potentialProfit >= 0 ? colors.green : colors.red;
 
   const configs: Record<string, KpiCardConfig[]> = {
     info: [
       {
         label: 'Preț Vânzare',
-        value: hasListPrice ? fmt(car.list_price) : '—',
+        value: hasListPrice ? fmt(car.list_price, undefined, 'EUR') : '—',
         icon: DollarSign,
         iconBg: colors.blue.bg,
         iconColor: colors.blue.text,
@@ -198,7 +202,7 @@ export function CarDetailKPIs(props: CarDetailKPIsProps) {
       },
       {
         label: 'Preț Vânzare',
-        value: hasListPrice ? fmt(car.list_price) : '—',
+        value: hasListPrice ? fmt(car.list_price, undefined, 'EUR') : '—',
         icon: DollarSign,
         iconBg: colors.emerald.bg,
         iconColor: colors.emerald.text,

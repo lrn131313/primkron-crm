@@ -3,6 +3,7 @@ import type { BnrRate } from '@/hooks/useBnrRate';
 import type { Contract } from '@/hooks/useContracts';
 import type { DocumentVariablesSideData } from '@/hooks/useDocumentVariablesData';
 import { formatContractPriceEUR } from '@/lib/contractFieldFormat';
+import { effectiveLeiRate, type LeiRateMode, leiFromEur } from '@/lib/leiConversion';
 import { numberToWordsRo } from '@/lib/numberToWordsRo';
 import { safeFormatDate } from '@/lib/utils';
 
@@ -26,6 +27,8 @@ export interface DocumentVariablesAPI {
    * supports = sources the picker can insert. Keep these aligned.
    */
   catalog: ChipCatalogEntry[];
+  /** Effective EUR→RON rate for the lei chips (null when unresolved). */
+  leiRate: number | null;
 }
 
 export interface ChipCatalogEntry {
@@ -56,6 +59,27 @@ const formatDateRo = (iso: string | null | undefined): string | null =>
   iso ? safeFormatDate(iso, 'dd.MM.yyyy') : null;
 const formatNumberRo = (n: number | null | undefined): string | null =>
   n == null ? null : new Intl.NumberFormat('ro-RO').format(n);
+
+/** The effective EUR→RON rate for a contract: the frozen snapshot once it
+ *  leaves draft, otherwise computed live from the chosen mode + BNR feed. */
+function computeContractLeiRate(contract: Contract, bnr: BnrRate | null): number | null {
+  if (contract.status !== 'draft' && contract.lei_rate_used != null) {
+    return contract.lei_rate_used;
+  }
+  const mode = (contract.lei_rate_mode ?? 'bnr') as LeiRateMode;
+  return effectiveLeiRate({
+    mode,
+    bnrRate: bnr?.rate ?? null,
+    manualRate: contract.lei_manual_rate ?? null,
+  });
+}
+
+function leiRateLabel(mode: LeiRateMode, date: string | null | undefined): string {
+  const d = formatDateRo(date);
+  if (mode === 'manual') return 'curs manual';
+  if (mode === 'bnr_plus1') return d ? `BNR +1% ${d}` : 'BNR +1%';
+  return d ? `BNR ${d}` : 'BNR';
+}
 
 /** Joined customer of the single-contract query (extended fields optional). */
 type JoinedCustomer = NonNullable<Contract['customer']>;
@@ -90,7 +114,8 @@ function composeCustomerAddress(c: JoinedCustomer): string | null {
 function buildResolver(
   contract: Contract,
   side: DocumentVariablesSideData | null,
-  bnr: BnrRate | null
+  bnr: BnrRate | null,
+  leiRate: number | null
 ): (table: string, field: string) => string | null {
   return (table, field) => {
     const key = `${table}.${field}`;
@@ -256,20 +281,21 @@ function buildResolver(
         return formatContractPriceEUR(contract.discount ?? null);
       case 'sale.payment_method':
         return contract.payment_method ?? null;
-      // ── BNR-dependent lei chips: a legal amount must come from the
-      // real BNR feed (useBnrRate rejects the edge fn's fallback rate) —
-      // without it the chips stay unresolved for manual editing.
-      case 'sale.bnr_rate':
-        return bnr?.rate != null
-          ? `${bnr.rate.toFixed(4)} lei/€ (BNR ${formatDateRo(bnr.date) ?? ''})`.trim()
-          : null;
+      // ── lei chips: resolved via the per-contract rate (chosen mode +
+      // BNR feed for draft; frozen snapshot for non-draft contracts) —
+      // without a resolvable rate the chips stay unresolved for manual editing.
+      case 'sale.bnr_rate': {
+        if (leiRate == null) return null;
+        const mode = (contract.lei_rate_mode ?? 'bnr') as LeiRateMode;
+        return `${leiRate.toFixed(4)} lei/€ (${leiRateLabel(mode, bnr?.date)})`;
+      }
       case 'sale.price_lei': {
-        if (bnr?.rate == null || contract.sale_price == null) return null;
-        return `${new Intl.NumberFormat('ro-RO').format(Math.round(contract.sale_price * bnr.rate))} lei`;
+        if (leiRate == null || contract.sale_price == null) return null;
+        return `${new Intl.NumberFormat('ro-RO').format(leiFromEur(contract.sale_price, leiRate))} lei`;
       }
       case 'sale.price_lei_words': {
-        if (bnr?.rate == null || contract.sale_price == null) return null;
-        return `${numberToWordsRo(contract.sale_price * bnr.rate)} lei`;
+        if (leiRate == null || contract.sale_price == null) return null;
+        return `${numberToWordsRo(contract.sale_price * leiRate)} lei`;
       }
 
       // ── contract.* ────────────────────────────────────────────
@@ -552,8 +578,9 @@ export function DocumentVariablesProvider({
   children: ReactNode;
 }) {
   const value = useMemo<DocumentVariablesAPI>(() => {
-    const resolver = buildResolver(contract, sideData ?? null, bnr ?? null);
-    return { resolve: resolver, catalog: CHIP_CATALOG };
+    const leiRate = computeContractLeiRate(contract, bnr ?? null);
+    const resolver = buildResolver(contract, sideData ?? null, bnr ?? null, leiRate);
+    return { resolve: resolver, catalog: CHIP_CATALOG, leiRate };
   }, [contract, sideData, bnr]);
   return (
     <DocumentVariablesContext.Provider value={value}>{children}</DocumentVariablesContext.Provider>
@@ -563,7 +590,7 @@ export function DocumentVariablesProvider({
 export function useDocumentVariables(): DocumentVariablesAPI {
   const ctx = useContext(DocumentVariablesContext);
   if (!ctx) {
-    return { resolve: () => null, catalog: [] };
+    return { resolve: () => null, catalog: [], leiRate: null };
   }
   return ctx;
 }

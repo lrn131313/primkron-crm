@@ -117,7 +117,11 @@ export function useCurrency() {
  */
 export function useCurrencyFormat() {
   const { currency, exchangeRate } = useCurrency();
-  return (ronValue: number | null | undefined, decimals?: number) => {
-    return formatPrice(ronValue, { currency, exchangeRate, decimals });
+  return (
+    value: number | null | undefined,
+    decimals?: number,
+    sourceCurrency: 'RON' | 'EUR' = 'RON'
+  ) => {
+    return formatPrice(value, { sourceCurrency, currency, exchangeRate, decimals });
   };
 }

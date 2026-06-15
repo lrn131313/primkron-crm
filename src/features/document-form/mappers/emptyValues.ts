@@ -16,6 +16,8 @@ export function emptyValues(defaults?: {
     down_payment: undefined,
     discount: undefined,
     payment_method: 'cash',
+    lei_rate_mode: 'bnr',
+    lei_manual_rate: undefined,
     signed_date: '',
     test_drive_date: '',
     test_drive_route: '',

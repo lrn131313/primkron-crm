@@ -33,6 +33,10 @@ export const documentFormSchema = z
     payment_method: z.string().optional(),
     signed_date: z.string().optional(),
 
+    // Lei conversion (national form only — UI gated on cvc_national)
+    lei_rate_mode: z.enum(['bnr', 'bnr_plus1', 'manual']).optional(),
+    lei_manual_rate: z.coerce.number().min(0).optional(),
+
     // Date — test drive (conditionally required for test_drive)
     test_drive_date: z.string().optional(),
     test_drive_route: z.string().optional(),
