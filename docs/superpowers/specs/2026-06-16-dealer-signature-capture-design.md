@@ -33,16 +33,14 @@ A „Semnături" section with 3 sub-panels, each previewable + savable:
 - **Desenat**: a `<SignatureCanvas>` (mouse+touch) with Clear / Save; saved PNG → bucket → `signature_drawn_url`.
 - A „semnătură implicită" radio (image|typed|drawn) → `signature_default_mode`.
 
-### Document insertion (editor)
-- New Tiptap node **`dealerSignature`** (atom, block) with attr `mode: 'image'|'typed'|'drawn'` (+ optional inline `text`/`dataUrl` for a per-document one-off). Renders the resolved signature inline (image `<img>` / styled text) in the editor + PDF.
-- Replace the seller-side `signatureAnchor` in `anexaSpec.ts` with the „Adaugă semnătură" affordance: an inline button (when empty) that opens a picker → 3 modes:
-  - Imagine din setări → inserts `dealerSignature{mode:'image'}` resolving `signature_url`.
-  - Scris → inline text entry (or use the saved typed default).
-  - Desenat → opens the canvas dialog; insert the drawing (and optionally save to settings).
-- Resolution: `documentVariablesContext` / `fetchContractData` resolve `dealerSignature` from `dealership_settings` (base64 for PDF). Extend the existing `signature_base64` fetch to cover typed/drawn.
+### Document insertion (editor) — REVISED per user 2026-06-16 (#4, #5)
+- **Placement (#4)**: the dealer signature renders ONLY under the **VÂNZĂTOR** name, in the LEFT column (where the user circled green) — NOT a full-width band. So the seller-side affordance sits directly beneath `dealership.company_name` in the left half of the parties row.
+- **Picker (#5)**: clicking the signature affordance must NOT show „Semnătură Dealer / Semnătură Client". It shows the **3 capture options directly**: Text · Draw · Imagine (din setări). If a type isn't configured in Settings yet, show a „configurează în Setări" prompt/link instead. **The signature TYPE/content is editable ONLY from Settings** — in the document you only PLACE the configured signature, you don't edit its content.
+- **Drag-and-drop resizeable (#5)**: once placed, the signature is a **free-positioned, resizeable widget over the page — exactly like a PDF e-sign tool** (drag to move, corner handles to resize). This is an ARCHITECTURE SHIFT from an inline Tiptap text node to a **positioned overlay layer** on the A4 sheet: the node stores `{ x, y, width, height, mode }` (page-relative) and renders absolutely-positioned; the PDF renderer places it at the same coords/size. (Consider a dedicated „signature layer" over the editor sheet rather than inline flow content.)
+- Resolution: `documentVariablesContext` / `fetchContractData` resolve the placed signature from `dealership_settings` (base64 for PDF) by `mode`. Extend the existing `signature_base64` fetch to cover typed/drawn.
 
 ### Buyer
-Name only (current). The buyer's Documenso e-sign anchor handling stays a **separate decision** — see open questions (do we keep a customer e-sign anchor elsewhere, or does the buyer sign on paper?).
+Name only (current). Buyer Documenso e-sign anchor handling = separate decision (open Q3). The new picker has NO „client" option — only the dealer places a signature here.
 
 ### PDF rendering
 `api/_pdf` — render `dealerSignature` at its node position: image/drawn → `<img src="data:image/png;base64,…">`; typed → styled `<span>` with the chosen font embedded. Reuse `signature_base64` fetch, extend for the 3 variants.
@@ -52,12 +50,16 @@ Name only (current). The buyer's Documenso e-sign anchor handling stays a **sepa
 - **Phase 2 — Scris**: typed signature + font picker + settings default.
 - **Phase 3 — Desenat**: canvas component + save-to-bucket + insertion.
 
-## Open questions for the user (resolve before/within build)
+## Open questions for the user
+RESOLVED 2026-06-16:
+- ~~Q2 per-doc vs default~~ → signature CONTENT is configured ONLY in Settings; in the document you place it + set position/size (drag-drop resizeable). Mode can be picked per placement (text/draw/image among those configured).
+- ~~Q4 button placement~~ → under the VÂNZĂTOR name, left column; placed signature is a drag-drop resizeable overlay (PDF-sign style).
+
+STILL OPEN:
 1. **Typed font(s)**: which handwriting font(s) to bundle? (License-safe, e.g. „Dancing Script", „Caveat".)
-2. **Per-document vs dealership default**: is the inline signature always the dealership default, or can the dealer pick/override per document?
-3. **Buyer + Documenso**: does adding an inline DEALER signature replace the dealer's Documenso e-sign anchor? And does the buyer still e-sign via Documenso (needs a customer anchor somewhere) or is „name only" final?
-4. **Where the button lives**: inline under the name (in the document body) vs a toolbar action. The request says „sub numele" → inline; confirm.
+3. **Buyer + Documenso**: with the dealer now signing inline (image/typed/drawn), does that REPLACE the dealer's Documenso e-sign field? And does the buyer still e-sign via Documenso (needs a customer field) or is „name only" final / buyer signs on paper?
 5. **Other documents**: same seller-signature affordance on Ofertă / Contract cadru / PVR, or Anexă only for now?
+~~6. Drag-drop layer scope~~ → RESOLVED 2026-06-16: **full PDF-sign-style placement** — move + resize anywhere on the page. Store page-relative x/y/w/h + a positioning layer over the sheet + matching PDF coords. (Bigger build, confirmed.)
 
 ## Touch list (when approved)
 - Migration: `dealership_settings` signature columns.
