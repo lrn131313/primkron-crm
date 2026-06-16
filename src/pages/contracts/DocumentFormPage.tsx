@@ -136,11 +136,20 @@ export default function DocumentFormPage() {
   );
 
   const handlePackageConfirm = useCallback(
-    async (selection: PackageSelection) => {
+    async (selection: PackageSelection, withParent: boolean) => {
       if (!packageDialog) return;
       try {
-        await runPackage(packageDialog.payload, selection);
+        if (withParent) {
+          await runPackage(packageDialog.payload, selection);
+          setPackageDialog(null);
+          return;
+        }
+        // Standalone annex: no cvc_cadru parent (parent_contract_id stays null).
+        // The dealer signed the contract on paper and only needs the annex.
+        const created = await createContract.mutateAsync(packageDialog.payload);
+        toast.success('Anexă generată (fără contract cadru)');
         setPackageDialog(null);
+        navigate(`/documente/${created.id}`);
       } catch (error) {
         if (error instanceof ContractPackageError) {
           setPackageDialog(null);
@@ -151,7 +160,7 @@ export default function DocumentFormPage() {
         // keep the dialog open; the mutation's onError already toasted.
       }
     },
-    [handlePartialPackage, packageDialog, runPackage]
+    [createContract, handlePartialPackage, navigate, packageDialog, runPackage]
   );
 
   const handleClose = useCallback(() => {
