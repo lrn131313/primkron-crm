@@ -27,6 +27,11 @@ export interface CarDocument {
   file_type: string | null;
   file_size: number | null;
   description: string | null;
+  /**
+   * Optional CRM-document-type tag (slug from `CONTRACT_TYPES`). `null` =
+   * generic upload ("Alt tip"). Set on upload via `DocumentTypeTagSelect`.
+   */
+  crm_document_type: string | null;
   uploaded_by: string | null;
   created_at: string;
   deleted_at: string | null;
@@ -74,7 +79,8 @@ export function useCarDocuments(carId: string, options?: { enabled?: boolean }) 
   });
 
   const uploadDocument = useMutation({
-    mutationFn: async (file: File) => {
+    mutationFn: async (input: { file: File; crmDocumentType?: string | null }) => {
+      const { file, crmDocumentType } = input;
       if (!dealershipId) throw new Error('No dealership');
 
       const isValid = await validateFileMagicBytes(file);
@@ -109,6 +115,7 @@ export function useCarDocuments(carId: string, options?: { enabled?: boolean }) 
             storage_path: storagePath,
             file_type: file.type,
             file_size: file.size,
+            crm_document_type: crmDocumentType ?? null,
             uploaded_by: profile?.id ?? null,
           })
           .select()

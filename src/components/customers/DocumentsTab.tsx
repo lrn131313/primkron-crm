@@ -17,10 +17,16 @@ import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ContractTypeBadge } from '@/components/contracts/ContractTypeBadge';
+import { DocumentTypeTagSelect } from '@/components/documents/DocumentTypeTagSelect';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { type Contract, type ContractStatus, useContracts } from '@/hooks/useContracts';
+import {
+  type Contract,
+  type ContractStatus,
+  getContractTypeInfo,
+  useContracts,
+} from '@/hooks/useContracts';
 import {
   type CustomerDocument,
   useCustomerDocumentSignedUrl,
@@ -292,7 +298,14 @@ function UploadedDocumentEntry({
             })()
           )}
           <div className="min-w-0">
-            <span className="text-sm font-medium truncate block">{doc.file_name}</span>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-sm font-medium truncate">{doc.file_name}</span>
+              {doc.crm_document_type && (
+                <Badge variant="secondary" className="rounded-md text-[10px] py-0 px-1.5 h-4">
+                  {getContractTypeInfo(doc.crm_document_type).label}
+                </Badge>
+              )}
+            </div>
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               {doc.file_size && <span>{formatFileSize(doc.file_size)}</span>}
               {doc.file_size && <span>·</span>}
@@ -434,6 +447,7 @@ function UploadZone({
 export function DocumentsTab({ customerId, enabled }: DocumentsTabProps) {
   const navigate = useNavigate();
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const [uploadType, setUploadType] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { data: allContracts = [], isLoading, isError } = useContracts({ customerId });
@@ -449,10 +463,27 @@ export function DocumentsTab({ customerId, enabled }: DocumentsTabProps) {
   const toggleGroup = (key: string) =>
     setCollapsedGroups((prev) => ({ ...prev, [key]: !prev[key] }));
 
+  const uploadFiles = (files: File[]) => {
+    let uploaded = 0;
+    for (const file of files) {
+      uploadDocument.mutate(
+        { file, crmDocumentType: uploadType },
+        {
+          onSuccess: () => {
+            uploaded += 1;
+            // Reset the tag once the whole batch landed so the next upload
+            // starts from the generic default again.
+            if (uploaded === files.length) setUploadType(null);
+          },
+        }
+      );
+    }
+  };
+
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
-    const files = Array.from(e.dataTransfer.files);
-    for (const file of files) {
+    const files: File[] = [];
+    for (const file of Array.from(e.dataTransfer.files)) {
       const ext = `.${file.name.split('.').pop()?.toLowerCase() ?? ''}`;
       if (!ACCEPTED_EXTENSIONS.has(ext)) {
         toast.error(`${file.name} — tip de fișier neacceptat`);
@@ -462,19 +493,21 @@ export function DocumentsTab({ customerId, enabled }: DocumentsTabProps) {
         toast.error(`${file.name} depășește limita de 25MB`);
         continue;
       }
-      uploadDocument.mutate(file);
+      files.push(file);
     }
+    uploadFiles(files);
   };
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    for (const file of files) {
+    const files: File[] = [];
+    for (const file of Array.from(e.target.files || [])) {
       if (file.size > MAX_FILE_SIZE) {
         toast.error(`${file.name} depășește limita de 25MB`);
         continue;
       }
-      uploadDocument.mutate(file);
+      files.push(file);
     }
+    uploadFiles(files);
     // Reset input so the same file can be selected again
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
@@ -602,7 +635,17 @@ export function DocumentsTab({ customerId, enabled }: DocumentsTabProps) {
         ) : null}
 
         {/* Upload zone — compact width */}
-        <div className="max-w-sm mx-auto mt-4">
+        <div className="max-w-sm mx-auto mt-4 space-y-2">
+          <div className="space-y-1.5">
+            <span className="text-xs font-medium text-muted-foreground">
+              Tip document (opțional)
+            </span>
+            <DocumentTypeTagSelect
+              value={uploadType}
+              onChange={setUploadType}
+              disabled={uploadDocument.isPending}
+            />
+          </div>
           <UploadZone
             isUploading={uploadDocument.isPending}
             onFileSelect={handleFileSelect}
