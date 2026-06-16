@@ -245,6 +245,8 @@ function buildResolver(
       }
       case 'car.fuel_type':
         return contract.car?.fuel_type ?? null;
+      case 'car.battery':
+        return contract.car?.battery ?? null;
       case 'car.horsepower': {
         const hp = contract.car?.horsepower;
         return hp != null ? `${hp} CP` : null;
@@ -459,6 +461,7 @@ export const CHIP_CATALOG: ChipCatalogEntry[] = [
     label: 'Capacitate cilindrică',
   },
   { group: 'Mașină', sourceTable: 'car', sourceField: 'fuel_type', label: 'Combustibil' },
+  { group: 'Mașină', sourceTable: 'car', sourceField: 'battery', label: 'Baterie' },
   { group: 'Mașină', sourceTable: 'car', sourceField: 'horsepower', label: 'Putere' },
   { group: 'Mașină', sourceTable: 'car', sourceField: 'transmission', label: 'Transmisie' },
   { group: 'Mașină', sourceTable: 'car', sourceField: 'body_type', label: 'Caroserie' },

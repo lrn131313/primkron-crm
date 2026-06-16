@@ -57,7 +57,7 @@ export function DocumentChromeBand({
 
   return (
     <div
-      className="mt-8 pt-2 border-t border-border/50 flex flex-col items-center gap-0.5 text-center text-[9px] leading-snug text-muted-foreground"
+      className="mt-auto pt-6 flex flex-col items-center gap-0.5 text-center text-[9px] leading-snug text-muted-foreground"
       data-document-chrome="footer"
     >
       {dealership.logo_url ? (

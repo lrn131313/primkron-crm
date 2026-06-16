@@ -17,7 +17,7 @@ import {
   Scale,
   Trash2,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ContractAnnexesDeleteNotice } from '@/components/contracts/ContractAnnexesDeleteNotice';
@@ -39,7 +39,6 @@ import {
 import { ContractClausesTab } from '@/components/documents/ContractClausesTab';
 import { ContractFilesCard } from '@/components/documents/ContractFilesCard';
 import { ContractNotesTab } from '@/components/documents/ContractNotesTab';
-import { ContractVersionsCard } from '@/components/documents/ContractVersionsCard';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -115,13 +114,6 @@ const DocumentDetailPage = () => {
   const [pendingStatus, setPendingStatus] = useState<ContractStatus | null>(null);
   const [showHeaderCancelDialog, setShowHeaderCancelDialog] = useState(false);
   const [headerCancelKind, setHeaderCancelKind] = useState<'cancelled' | 'reziliat'>('cancelled');
-
-  // Scroll target for the "Editează / Vezi" button on the Ciornă card
-  // (D-U7 Slice 2). Uses smooth scroll into the inline Tiptap editor below.
-  const editorAnchorRef = useRef<HTMLDivElement>(null);
-  const scrollToEditor = () => {
-    editorAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
 
   // Card-level collapse toggle for Detalii Document (must be before conditional returns)
   const detailsStorageKey = `crm:doc_details_expanded:${id}`;
@@ -571,10 +563,7 @@ const DocumentDetailPage = () => {
           id: 'document',
           content: (
             <div className="flex flex-col gap-5">
-              <ContractVersionsCard contract={contract} onEditDraft={scrollToEditor} />
-              <div ref={editorAnchorRef}>
-                <DocumentEditor contract={contract} />
-              </div>
+              <DocumentEditor contract={contract} />
               <ContractFilesCard contractId={contract.id} enabled={activeTab === 'document'} />
             </div>
           ),

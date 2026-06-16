@@ -17,6 +17,7 @@ export const EMPTY_CAR_FORM_VALUES: CarFormValues = {
   drivetrain: '',
   fuel_type: '',
   fuel_economy: '',
+  battery: '',
   mileage: null,
   engine_serial: '',
   engine_capacity_cc: null,

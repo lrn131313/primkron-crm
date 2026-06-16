@@ -1,11 +1,14 @@
 import type { JSONContent } from '@tiptap/core';
-import { bold, chip, li, p, table, td, text, tr, ul } from './builders';
+import { bold, chip, italic, li, p, table, td, text, tr, ul } from './builders';
 
 /**
- * Shared body of `oferta` and `anexa_spec` (plan Task 14a/14b — the two
- * source documents are IDENTICAL from „Detalii Autoturism:" through the
- * signature block; DRY'd here so the legal wording cannot drift between
- * them).
+ * Body of `oferta` ONLY (from „Detalii Autoturism:" through the signature
+ * block). Was shared verbatim with `anexa_spec` until 2026-06-16, when the
+ * Anexă diverged (centered make/model, non-bold „Detalii" label, spacing,
+ * list-price-only Preț Final, Data-before-parties order, seller-only
+ * signature) and got its own inline body in anexaSpec.ts. The car-spec
+ * table stays shared via `specTable()` above. Oferta keeps the FULL price
+ * block (list price + Reducere + Valoare plată), correct for an offer.
  *
  * Source documents:
  *   docs/superpowers/specs/source-documents/Dragt_-_OFERTA_Client.txt
@@ -22,80 +25,93 @@ import { bold, chip, li, p, table, td, text, tr, ul } from './builders';
  *     „21.600€" → `car.list_price` / `sale.discount` / `sale.sale_price`
  *     (formatContractPriceEUR renders „X €" — literal „€" dropped)
  *   - the example car data inside «…» (Tesla Model 3 values) → chips;
- *     the „Baterie" cell has no car column → static dotted editable text
+ *     the „Baterie" cell maps to the `car.battery` chip (cars column added
+ *     2026-06-16); non-EV cars simply leave it empty
  *   - „Dotari (selectie) echipare – Model 3:" — „Model 3" is car data →
  *     `car.model` chip; the features themselves → `car.features` chip
- *   - the 5 «…» benefit lines are seeded verbatim as EDITABLE static
- *     bullet text (plan 14a: partner's standard lines, dealer-adjustable)
+ *   - the 5 «…» benefit lines are NOT seeded as real defaults — they are
+ *     car-dependent (line 1 — battery + drive-unit warranty — is EV-only)
+ *     so a fixed default would be wrong on most used cars. Instead the
+ *     section keeps its bold „Pachet Beneficii…" header + ONE italic
+ *     lorem-ipsum placeholder bullet (decision 2026-06-16) that shows the
+ *     editable list format; the dealer replaces it / adds the real lines
+ *     per car.
  *   - hardcoded „Data: 18.05.2026" → `contract.signed_date` chip (data
  *     selectată la generare; mutată sub nume, deasupra semnăturii
  *     vânzătorului); signature row „HardTech Motors SRL" →
  *     `dealership.company_name` chip and the blank CUMPĂRĂTOR column →
  *     `customer.full_name` chip (plan 14a). Cele două ancore de semnătură
  *     se afișează stânga (vânzător) / dreapta (cumpărător).
- *   - presentation: section-intro lines bolded (docx formatting lost in
- *     the txt dump); benefits as bulletList; spec table as a 4-column
- *     Tiptap table mirroring the source's TABLE block; signature row as
- *     literal-space columns (pre-wrap PDF convention, like pvr)
+ *   - presentation: section-intro lines AND the spec-table label cells
+ *     bolded (docx formatting lost in the txt dump); spec table as a
+ *     4-column Tiptap table mirroring the source's TABLE block; signature
+ *     row as literal-space columns (pre-wrap PDF convention, like pvr)
  */
-export const specBlocks = (): JSONContent[] => [
-  p(text('Detalii Autoturism:', bold)),
+/**
+ * `specTable()` — the 4-column car-spec table (MARCA/MODEL/… + chips). The
+ * ONLY part still shared between `oferta` (via `specBlocks()` below) and
+ * `anexa_spec` (which composes its own body inline in anexaSpec.ts as of
+ * 2026-06-16). Kept DRY so the car chips can't drift between the two docs.
+ * Unit absorption by the resolver: RULAJ→mileage („X km"); CAP.CIL→
+ * engine_capacity („X cmc"); PUTERE→horsepower („X CP"); CO2→co2_emissions
+ * („X g/km"); „Baterie"→car.battery (EVs).
+ */
+export const specTable = (): JSONContent =>
   table(
     tr(
-      td(text('MARCA')),
+      td(text('MARCA', bold)),
       td(chip('car', 'make', 'Marca')),
-      td(text('An Fabricație:')),
+      td(text('An Fabricație:', bold)),
       td(chip('car', 'year_with_first_registration', 'An (prima înmatriculare)'))
     ),
     tr(
-      td(text('MODEL')),
+      td(text('MODEL', bold)),
       td(chip('car', 'model', 'Model')),
-      td(text('RULAJ (Certif.)')),
+      td(text('RULAJ (Certif.)', bold)),
       td(chip('car', 'mileage', 'Rulaj'))
     ),
     tr(
-      td(text('CAP. CIL.')),
+      td(text('CAP. CIL.', bold)),
       td(chip('car', 'engine_capacity', 'Capacitate cilindrică')),
-      td(text('TRANSMISIE:')),
+      td(text('TRANSMISIE:', bold)),
       td(chip('car', 'transmission', 'Transmisie'))
     ),
     tr(
-      td(text('COMBUSTIBIL')),
+      td(text('COMBUSTIBIL', bold)),
       td(chip('car', 'fuel_type', 'Combustibil')),
-      td(text('CAROSERIE:')),
+      td(text('CAROSERIE:', bold)),
       td(chip('car', 'body_type', 'Caroserie'))
     ),
     tr(
-      td(text('PUTERE (Ansamblu)')),
+      td(text('PUTERE (Ansamblu)', bold)),
       td(chip('car', 'horsepower', 'Putere')),
-      td(text('TRACȚIUNE:')),
+      td(text('TRACȚIUNE:', bold)),
       td(chip('car', 'drivetrain', 'Tracțiune'))
     ),
     tr(
-      td(text('Baterie')),
-      td(text('................................')),
-      td(text('Emisii CO2:')),
+      td(text('Baterie', bold)),
+      td(chip('car', 'battery', 'Baterie')),
+      td(text('Emisii CO2:', bold)),
       td(chip('car', 'co2_emissions', 'Emisii CO2'))
     ),
     tr(
-      td(text('Serie Șasiu:')),
+      td(text('Serie Șasiu:', bold)),
       td(chip('car', 'vin', 'VIN')),
-      td(text('Serie Motor:')),
+      td(text('Serie Motor:', bold)),
       td(chip('car', 'engine_serial', 'Serie motor'))
     )
-  ),
+  );
+
+export const specBlocks = (): JSONContent[] => [
+  p(text('Detalii Autoturism:', bold)),
+  specTable(),
   p(text('Pachet Beneficii incluse în preț:', bold)),
-  ul(
-    li(
-      text(
-        '8 ani de la Data Debut Garanție - Baterie + drive unit pentru Standard Range sau 192.000km;'
-      )
-    ),
-    li(text('12 Luni sau 20.000 km. – Garanție vehicul de bază;')),
-    li(text('Carte Identitate Vehicul & Certificat de Autenticitate incluse în preț;')),
-    li(text('Numere Provizorii & RCA – Incluse în preț;')),
-    li(text('Detailing interior extins;'))
-  ),
+  // Listă editabilă cu UN singur element placeholder (lorem ipsum, italic)
+  // care arată formatul; dealerul îl înlocuiește / adaugă liniile reale per
+  // mașină (decizie 2026-06-16). Nu seedăm un default real fiindcă liniile
+  // sunt dependente de mașină (prima — garanție baterie — e doar pentru EV).
+  // Partajat cu `oferta` prin acest fișier.
+  ul(li(text('Lorem ipsum dolor sit amet.', italic))),
   p(text('PREȚ FINAL TRANZACȚIE & CONDIȚII PLATĂ:', bold)),
   p(
     text('Preț Listă Autoturism: '),

@@ -31,6 +31,7 @@ export function carToFormValues(car: Car): CarFormValues {
     drivetrain: car.drivetrain || '',
     fuel_type: car.fuel_type || '',
     fuel_economy: car.fuel_economy || '',
+    battery: car.battery || '',
     mileage: car.mileage ?? null,
     engine_serial: car.engine_serial || '',
     engine_capacity_cc: car.engine_capacity_cc ?? null,

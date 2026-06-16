@@ -67,8 +67,8 @@ export function DocumentPreviewDialog({
             Cum va arăta documentul tipărit, cu antet și subsol.
           </DialogDescription>
         </DialogHeader>
-        <div className="bg-muted/30 p-6">
-          <div className="mx-auto bg-white text-foreground shadow-sm rounded-sm max-w-[210mm] px-[15mm] py-[20mm]">
+        <div className="bg-muted p-6">
+          <div className="mx-auto bg-white text-foreground shadow-sm rounded-sm border border-border max-w-[210mm] px-[15mm] py-[20mm]">
             <DocumentChromeBand
               position="header"
               dealership={dealership}

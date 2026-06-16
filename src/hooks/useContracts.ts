@@ -135,6 +135,7 @@ export interface Contract {
     mileage?: number | null;
     engine_capacity_cc?: number | null;
     fuel_type?: string | null;
+    battery?: string | null;
     horsepower?: number | null;
     transmission?: string | null;
     body_type?: string | null;
@@ -452,7 +453,7 @@ export const useContract = (id: string) => {
           ),
           car:cars!contracts_car_id_fkey(
             id, make, model, year, vin, stock_number, color_exterior, color_type, engine,
-            transmission, mileage, list_price, horsepower, drivetrain, fuel_type, body_type,
+            transmission, mileage, list_price, horsepower, drivetrain, fuel_type, body_type, battery,
             engine_serial, engine_capacity_cc, emission_standard, co2_emissions,
             civ_series, features, num_keys, trim, doors, generation,
             fabrication_date, first_registration_date, itp_expiry_date, registration_number,

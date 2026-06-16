@@ -4,9 +4,10 @@ import { DocumentPackageDialog } from '../DocumentPackageDialog';
 
 // =============================================================================
 // Task 17 — the "no parent exists" dialog path: an annex was submitted but no
-// active cvc_cadru parent matched, so the full package is proposed instead.
+// active cvc_cadru parent matched, so the parent + the annex are created.
 // Contract cadru = mandatory (checked + disabled); the triggering annex is
-// locked checked; the other two annexes are pre-checked but optional.
+// locked checked; the other annexes default UNCHECKED (opt-in) — generating a
+// doc never force-generates extra contracts (user 2026-06-16).
 // =============================================================================
 
 function renderDialog(overrides: Partial<Parameters<typeof DocumentPackageDialog>[0]> = {}) {
@@ -51,18 +52,18 @@ describe('DocumentPackageDialog', () => {
     expect(triggeringBox).toBeDisabled();
     expect(triggeringBox).toHaveAttribute('data-state', 'checked');
 
-    // The other two annexes are pre-checked but NOT locked.
+    // The other annexes default UNCHECKED (opt-in) and are NOT locked.
     const specBox = screen.getByRole('checkbox', { name: 'Anexa 1 — Specificație' });
     expect(specBox).not.toBeDisabled();
-    expect(specBox).toHaveAttribute('data-state', 'checked');
+    expect(specBox).toHaveAttribute('data-state', 'unchecked');
   });
 
-  it('confirm passes the selection with the triggering annex forced ON', () => {
+  it('defaults to only the triggering annex; opt-in adds others', () => {
     const { onConfirm } = renderDialog({ triggeringAnnex: 'anexa_spec' });
 
-    // Deselect the GDPR annex, keep PV.
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Anexa 2 — Acord GDPR' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Generează pachetul' }));
+    // Others start unchecked — opt INTO the PV annex, leave GDPR off.
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Anexa 3 — PV Predare-Primire' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Generează' }));
 
     expect(onConfirm).toHaveBeenCalledWith({ anexa_spec: true, gdpr: false, pvr: true });
   });
@@ -79,7 +80,7 @@ describe('DocumentPackageDialog', () => {
   it('disables both actions while the package is being created', () => {
     renderDialog({ isPending: true });
 
-    expect(screen.getByRole('button', { name: /Generează pachetul/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Generează/ })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Înapoi la formular' })).toBeDisabled();
   });
 
@@ -92,14 +93,14 @@ describe('DocumentPackageDialog', () => {
     // Copy drops „și această mașină" when no car is selected.
     expect(
       screen.getByText(
-        'Nu există un contract cadru pentru acest client. Generezi pachetul complet?'
+        'Nu există un contract cadru pentru acest client. Se va crea acum, împreună cu anexa.'
       )
     ).toBeInTheDocument();
     expect(
       screen.getByText('Selectează o mașină în formular — contractul cadru o cere.')
     ).toBeInTheDocument();
 
-    const confirmButton = screen.getByRole('button', { name: 'Generează pachetul' });
+    const confirmButton = screen.getByRole('button', { name: 'Generează' });
     expect(confirmButton).toBeDisabled();
     fireEvent.click(confirmButton);
     expect(onConfirm).not.toHaveBeenCalled();

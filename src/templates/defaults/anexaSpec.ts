@@ -1,27 +1,27 @@
-import { center, chip, h, p, text } from './builders';
-import { specBlocks } from './specBlocks';
+import { bold, center, chip, h, italic, li, p, text, ul } from './builders';
+import { specTable } from './specBlocks';
 import type { DefaultTemplate } from './types';
 
 /**
  * Anexa 1 — Specificație autoturism rulat.
  *
- * Source: docs/superpowers/specs/source-documents/
- *   Draft_-_Anexa_1_-_Specificatie.txt
+ * Source: docs/superpowers/specs/source-documents/Draft_-_Anexa_1_-_Specificatie.txt
  *
- * Everything from „Detalii Autoturism:" onward is shared verbatim with
- * `oferta` via `specBlocks.ts` — see ITS header for the complete
- * deviation log of the shared body.
- *
- * COMPLETE deviation log for the title block — nothing else differs:
- *   - diacritics normalized: „Specificatie" → „Specificație"
- *   - header dotted fields „ANEXA 1 – Contract: «...»/«...»" →
- *     `contract.parent_number` + `contract.parent_date` chips (plan 14b)
- *   - the «…» dotted subtitle line (the car, cf. the oferta source where
- *     the same position holds „TESLA Model 3 …") → `car.make` +
- *     `car.model` chips (plan 14b)
- *   - presentation: „ANEXA 1 – Contract: …" as level-1 heading,
- *     „Specificație Autoturism rulat" as level-2 heading (docx title
- *     hierarchy lost in the txt dump)
+ * Diverged from `oferta` 2026-06-16 — own inline body, no longer shares
+ * `specBlocks()` (only the car-spec table is shared, via `specTable()`):
+ *   - title „ANEXA 1 – Contract: «nr»/«data»" (centered h1) + parent_number
+ *     / parent_date chips; „Specificație Autoturism rulat" centered h2.
+ *   - make+model line CENTERED directly under the subtitle.
+ *   - „Detalii Autoturism:" label NOT bold.
+ *   - Pachet Beneficii: bold header + one italic lorem-ipsum placeholder
+ *     bullet (editable; dealer fills the real lines per car).
+ *   - one blank line between Beneficii and Preț Final.
+ *   - PREȚ FINAL: ONLY „Preț Listă Autoturism" by default; Reducere /
+ *     Valoare plată removed — the dealer adds them manually if needed.
+ *   - one blank line between Preț Final and Dotări.
+ *   - order: Dotări → Data → VÂNZĂTOR (left) / CUMPĂRĂTOR (right) → names.
+ *   - seller signature anchor as a placeholder — the 3-mode signature
+ *     capture is the dedicated signature feature; buyer = name only.
  */
 export const anexaSpecTemplate: DefaultTemplate = {
   documentType: 'anexa_spec',
@@ -37,9 +37,38 @@ export const anexaSpecTemplate: DefaultTemplate = {
           chip('contract', 'parent_date', 'Data contract părinte')
         )
       ),
-      h(2, text('Specificație Autoturism rulat')),
-      p(chip('car', 'make', 'Marca'), text(' '), chip('car', 'model', 'Model')),
-      ...specBlocks(),
+      center(h(2, text('Specificație Autoturism rulat'))),
+      center(p(chip('car', 'make', 'Marca'), text(' '), chip('car', 'model', 'Model'))),
+      p(text('Detalii Autoturism:')),
+      specTable(),
+      p(text('Pachet Beneficii incluse în preț:', bold)),
+      ul(li(text('Lorem ipsum dolor sit amet.', italic))),
+      p(),
+      p(text('PREȚ FINAL TRANZACȚIE & CONDIȚII PLATĂ:', bold)),
+      p(
+        text('Preț Listă Autoturism: '),
+        chip('car', 'list_price', 'Preț de listă'),
+        text(' (TVA inclus);')
+      ),
+      p(),
+      p(
+        text('Dotări (selecție) echipare – ', bold),
+        chip('car', 'model', 'Model'),
+        text(':', bold)
+      ),
+      p(chip('car', 'features', 'Dotări')),
+      p(text('Data: '), chip('contract', 'signed_date', 'Data semnării')),
+      p(
+        text('VÂNZĂTOR:', bold),
+        text('                                                                              '),
+        text('CUMPĂRĂTOR:', bold)
+      ),
+      p(
+        chip('dealership', 'company_name', 'Firma'),
+        text('                                                           '),
+        chip('customer', 'full_name', 'Nume client')
+      ),
+      { type: 'signatureAnchor', attrs: { signer: 'dealer' } },
     ],
   },
 };

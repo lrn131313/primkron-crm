@@ -210,6 +210,22 @@ export function TechnicalSpecsTab() {
             )}
           />
         </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <FormField
+            control={form.control}
+            name="battery"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Baterie</FormLabel>
+                <FormControl>
+                  <Input {...field} placeholder="LFP – Litiu-fier-fosfat" className="h-8 text-sm" />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
       </div>
 
       <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
