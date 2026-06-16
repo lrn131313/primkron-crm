@@ -144,10 +144,19 @@ export default function DocumentFormPage() {
           setPackageDialog(null);
           return;
         }
-        // Standalone annex: no cvc_cadru parent (parent_contract_id stays null).
-        // The dealer signed the contract on paper and only needs the annex.
-        const created = await createContract.mutateAsync(packageDialog.payload);
-        toast.success('Anexă generată (fără contract cadru)');
+        // Standalone annex: explicit null parent (the dealer signed the
+        // contract on paper and only needs the annex). Mirrors the linked
+        // branch above that sets parent_contract_id: parent.id, so the
+        // no-parent intent is unmistakable at the call site (createContractRow
+        // also coerces `?? null`, but explicitness keeps the two branches symmetric).
+        const created = await createContract.mutateAsync({
+          ...packageDialog.payload,
+          parent_contract_id: null,
+        });
+        // toast.info (not success): useCreateContract already fires the success
+        // toast — this only adds the „fără contract cadru" context, matching the
+        // auto-link branch's toast.info pattern above (no double success toast).
+        toast.info('Anexă generată fără contract cadru');
         setPackageDialog(null);
         navigate(`/documente/${created.id}`);
       } catch (error) {
@@ -207,7 +216,7 @@ export default function DocumentFormPage() {
           open
           triggeringAnnex={packageDialog.triggeringAnnex}
           hasCar={!!packageDialog.payload.car_id}
-          isPending={createPackage.isPending}
+          isPending={createPackage.isPending || createContract.isPending}
           onConfirm={handlePackageConfirm}
           onCancel={() => setPackageDialog(null)}
         />
