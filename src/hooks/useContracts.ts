@@ -615,6 +615,16 @@ export interface UploadedTypedDocRef {
  * the user's „pentru acel client / acea mașină" mental model. This is a
  * client-side workflow guard, not a DB invariant (see
  * docs/superpowers/specs/2026-06-16-flexible-document-model-design.md).
+ *
+ * NOTE (verified 2026-06-16): `customer_documents` has NO soft-delete column
+ * (hard-delete only — confirmed in information_schema), so it needs no
+ * `deleted_at` filter; only `car_documents` carries `deleted_at`. NOTE:
+ * `sale_documents` is intentionally OUT of scope for this phase-1 gate — the
+ * generation form reasons about customer_id + car_id, not a bound sale_id; a
+ * sale-scoped gate is a documented follow-up.
+ * `.limit(1).maybeSingle()` is safe here: LIMIT 1 caps the result to ≤1 row,
+ * so PostgREST's multi-row maybeSingle footgun cannot fire (matches the
+ * sibling `findMostRecentAnnexParent` pattern).
  */
 export async function findUploadedTypedDoc(params: {
   dealershipId: string;
@@ -624,6 +634,7 @@ export async function findUploadedTypedDoc(params: {
 }): Promise<UploadedTypedDocRef | null> {
   const { dealershipId, customerId, carId, documentType } = params;
 
+  // customer_documents: hard-delete only → no deleted_at filter (see NOTE above).
   const { data: customerHit, error: customerErr } = await supabase
     .from('customer_documents')
     .select('file_name')
