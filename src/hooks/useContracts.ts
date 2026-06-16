@@ -598,3 +598,56 @@ export async function findMostRecentAnnexParent(params: {
   if (error) throw error;
   return data;
 }
+
+export interface UploadedTypedDocRef {
+  /** Which entity the tagged upload lives on — drives the block message. */
+  source: 'customer' | 'car';
+  fileName: string;
+}
+
+/**
+ * A previously UPLOADED file tagged as `documentType` for this customer or
+ * car (flexible-document model #2 — the dealer signed it on paper and
+ * uploaded a scan). When one exists, generating a NEW in-app document of the
+ * same type is blocked, since the dealer already has it. Checks
+ * customer_documents (by customer) and car_documents (by car, excluding
+ * soft-deleted) — the two entities the generation form reasons about, matching
+ * the user's „pentru acel client / acea mașină" mental model. This is a
+ * client-side workflow guard, not a DB invariant (see
+ * docs/superpowers/specs/2026-06-16-flexible-document-model-design.md).
+ */
+export async function findUploadedTypedDoc(params: {
+  dealershipId: string;
+  customerId: string;
+  carId?: string | null;
+  documentType: string;
+}): Promise<UploadedTypedDocRef | null> {
+  const { dealershipId, customerId, carId, documentType } = params;
+
+  const { data: customerHit, error: customerErr } = await supabase
+    .from('customer_documents')
+    .select('file_name')
+    .eq('dealership_id', dealershipId)
+    .eq('customer_id', customerId)
+    .eq('crm_document_type', documentType)
+    .limit(1)
+    .maybeSingle();
+  if (customerErr) throw customerErr;
+  if (customerHit) return { source: 'customer', fileName: customerHit.file_name };
+
+  if (carId) {
+    const { data: carHit, error: carErr } = await supabase
+      .from('car_documents')
+      .select('file_name')
+      .eq('dealership_id', dealershipId)
+      .eq('car_id', carId)
+      .eq('crm_document_type', documentType)
+      .is('deleted_at', null)
+      .limit(1)
+      .maybeSingle();
+    if (carErr) throw carErr;
+    if (carHit) return { source: 'car', fileName: carHit.file_name };
+  }
+
+  return null;
+}

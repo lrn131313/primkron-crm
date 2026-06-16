@@ -20,6 +20,7 @@ import {
   type ContractType,
   type CreateContractInput,
   findMostRecentAnnexParent,
+  findUploadedTypedDoc,
   getContractTypeInfo,
   useCreateContract,
 } from '@/hooks/useContracts';
@@ -86,6 +87,28 @@ export default function DocumentFormPage() {
   const handleSubmit = useCallback(
     async (data: CreateContractInput, formData: DocumentFormData) => {
       try {
+        // (0) Flexible-document gate (#2): a file tagged as this document type
+        // was already UPLOADED for the customer/car (e.g. the dealer signed it
+        // on paper and uploaded a scan). Block a duplicate in-app generation —
+        // the dealer deletes or re-tags the upload to unblock. Workflow guard,
+        // not a DB invariant.
+        if (profile?.dealership_id && data.customer_id) {
+          const existingUpload = await findUploadedTypedDoc({
+            dealershipId: profile.dealership_id,
+            customerId: data.customer_id,
+            carId: data.car_id ?? null,
+            documentType: data.document_type,
+          });
+          if (existingUpload) {
+            const label = getContractTypeInfo(data.document_type).label;
+            const where = existingUpload.source === 'car' ? 'această mașină' : 'acest client';
+            toast.error(
+              `Există deja un document „${label}" încărcat pentru ${where} (${existingUpload.fileName}). Șterge-l sau schimbă-i tipul din secțiunea Documente ca să generezi unul nou.`
+            );
+            return;
+          }
+        }
+
         // (a) Contract cadru with „Generează și:" checkboxes → full package.
         if (
           data.document_type === PARENT_CONTRACT_TYPE &&
