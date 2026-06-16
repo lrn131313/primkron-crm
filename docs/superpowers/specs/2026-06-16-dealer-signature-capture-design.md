@@ -55,10 +55,10 @@ RESOLVED 2026-06-16:
 - ~~Q2 per-doc vs default~~ → signature CONTENT is configured ONLY in Settings; in the document you place it + set position/size (drag-drop resizeable). Mode can be picked per placement (text/draw/image among those configured).
 - ~~Q4 button placement~~ → under the VÂNZĂTOR name, left column; placed signature is a drag-drop resizeable overlay (PDF-sign style).
 
-STILL OPEN:
-1. **Typed font(s)**: which handwriting font(s) to bundle? (License-safe, e.g. „Dancing Script", „Caveat".)
-3. **Buyer + Documenso**: with the dealer now signing inline (image/typed/drawn), does that REPLACE the dealer's Documenso e-sign field? And does the buyer still e-sign via Documenso (needs a customer field) or is „name only" final / buyer signs on paper?
-5. **Other documents**: same seller-signature affordance on Ofertă / Contract cadru / PVR, or Anexă only for now?
+RESOLVED 2026-06-17 (author recommendation, autonomous run — confirm on return):
+1. ~~Typed font(s)~~ → bundle **Dancing Script** (primary) + **Caveat** (alternative), both OFL (free commercial use + PDF-embeddable, confirmed via Perplexity). Sacramento optional 3rd. Self-host the woff2 (don't depend on Google CDN at PDF render time) so headless Chrome embeds them deterministically.
+3. ~~Buyer + Documenso~~ → **recommendation:** the inline dealer signature is the dealer PRE-SIGNING their half on the generated PDF; it does NOT replace/remove the Documenso flow. Buyer stays **name-only inline** (as requested); the buyer's e-signature path (existing Documenso customer anchor vs paper) is unchanged by this feature. So: no Documenso dealer field is added/removed here. NEEDS CONFIRM.
+5. ~~Other documents~~ → **Anexă only first** (the doc the user circled). Ofertă / cvc_cadru / PVR = follow-up once the Anexă pattern is proven.
 ~~6. Drag-drop layer scope~~ → RESOLVED 2026-06-16: **full PDF-sign-style placement** — move + resize anywhere on the page. Store page-relative x/y/w/h + a positioning layer over the sheet + matching PDF coords. (Bigger build, confirmed.)
 
 ## Touch list (when approved)
@@ -70,3 +70,32 @@ STILL OPEN:
 - `anexaSpec.ts` (replace seller `signatureAnchor` with the signature affordance).
 - `documentVariablesContext.tsx` + `api/_pdf/data/fetchContractData.ts` + renderer (resolve + render).
 - Re-seed templates.
+
+---
+
+## Update 2026-06-17 — research-grounded architecture + build readiness (autonomous run)
+
+Researched the build (Perplexity, web-grounded). Findings + the concrete plan below. **This is where the autonomous run stopped on #5: the design is complete and ready, but the architecture-heavy, visually-dependent build is gated on your review (you asked for a „design dedicat") — see „Why paused" at the end.**
+
+### Research findings
+- **Drawn mode**: `signature_pad` (szimek) is the battle-tested core (mouse+touch, `toDataURL('image/png')`, `clear()`, `isEmpty()`). React wrappers (`react-signature-canvas`) have shakier maintenance. **Decision pending your nod (NEW PROD DEPENDENCY — ask-first per CLAUDE.md):** either add `signature_pad` (~best quality, ~5KB) OR hand-roll a ~50-line pointer-events canvas (no new dep, no bezier smoothing). Recommend `signature_pad`.
+- **Typed mode fonts**: Dancing Script + Caveat, OFL, self-hosted woff2 (see resolved Q1).
+- **Overlay (the „PDF-sign" part)**: custom Tiptap **NodeView** storing position as **percentages of the page content box** (`xPct,yPct,wPct,hPct`) — NOT absolute px — so the editor→Puppeteer transform stays faithful. Drag to move + corner handles to resize; commit attrs to the doc on interaction-END (one transaction) so undo/redo + collab stay clean. PDF renderer reads the % and absolutely-positions the signature on the matching `@page`.
+- **PDF fidelity**: keep the editor A4 sheet at a known CSS width; Puppeteer uses the same `@page { size: A4 }` + `preferCSSPageSize`; % coords convert to the PDF box identically.
+
+### ⚠️ Interaction with the paginated editor (shipped 2026-06-14)
+The editor now paginates into discrete A4 sheets. The overlay node must be **page-relative** (which page + % within that page's content box), not document-relative. This is the single biggest integration risk and the main reason the overlay build needs visual verification.
+
+### Recommended phasing (revised)
+- **Phase 0 — foundation (safe, reversible, architecture-independent):** migration adds signature columns to `dealership_settings` + `types.ts`. Needed by every later phase.
+- **Phase 1 — Settings configuration UI:** `SignaturePanel` to configure all 3 modes (image upload [exists], typed text + font picker + preview, drawn canvas + save→bucket) + default-mode radio. Verifiable on the (light) Settings page.
+- **Phase 2 — document placement (overlay):** the Tiptap NodeView + drag/resize + picker (Text/Draw/Imagine) under the VÂNZĂTOR name; replace the seller `signatureAnchor` in `anexaSpec.ts`. **Visually-dependent.**
+- **Phase 3 — PDF render parity:** `fetchContractData` + renderer place the signature at the stored % coords; embed the fonts. **Visually-dependent (pixel parity editor↔PDF).**
+
+### Why paused here (not blind-built)
+1. **You asked for a „design dedicat"** — this feature, unlike #1/#2/#3, you explicitly wanted designed-then-reviewed. This doc is that design.
+2. **New production dependency** (`signature_pad`) — CLAUDE.md says ask before dependency additions.
+3. **Visual verification required** — overlay placement + editor↔PDF pixel parity must be eyeballed; the `brave-devtools` MCP is unreliable on the heavy editor page (timed out repeatedly this session), so I can't self-verify Phases 2-3 to the project's „zero console errors + visual" Done bar.
+4. **One product confirm** — the buyer/Documenso recommendation (Q3).
+
+**To start the build on your return:** confirm (a) `signature_pad` vs hand-rolled canvas, (b) the Q3 buyer/Documenso recommendation, (c) Anexă-only first. Then Phase 0+1 (foundation + Settings) ship immediately (verifiable headless); Phases 2-3 ship with your visual sign-off.
