@@ -542,8 +542,9 @@ function DocumentEditorChrome({
             // wrapping — and therefore the pagination guide — tracks print
             // geometry. The gap widgets bleed across this padding (-mx-[15mm]).
             // flex-col + footer mt-auto pushes the footer chrome to the page
-            // bottom; smaller top padding lifts the header logo (letterhead).
-            'min-h-[297mm] w-full max-w-[210mm] px-[15mm] pt-[12mm] pb-[20mm]'
+            // bottom; smaller top padding lifts the header logo (letterhead);
+            // small bottom padding keeps the footer near the page edge.
+            'min-h-[297mm] w-full max-w-[210mm] px-[15mm] pt-[12mm] pb-[10mm]'
           )}
         >
           <PageCountBadge editor={editor} />
