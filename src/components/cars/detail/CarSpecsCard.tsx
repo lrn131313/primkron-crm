@@ -78,6 +78,7 @@ export function CarSpecsCard({ car }: CarSpecsCardProps) {
                 label: 'Combustibil',
                 value: car.fuel_type ? FUEL_LABELS[car.fuel_type] || car.fuel_type : null,
               },
+              { label: 'Baterie', value: car.battery },
               {
                 label: 'Transmisie',
                 value: car.transmission

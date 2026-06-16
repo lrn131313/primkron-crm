@@ -531,14 +531,19 @@ function DocumentEditorChrome({
         </div>
       )}
 
-      <div className="bg-muted/30 rounded-md p-4">
+      <div className="bg-muted rounded-md p-4">
         <div
           className={cn(
-            'relative mx-auto bg-white text-foreground shadow-sm rounded-sm',
+            // border + shadow-sm + darker bg-muted canvas so the white A4
+            // sheet reads as paper-on-desk and separates clearly from the
+            // editor background (design-system Card elevation level).
+            'relative mx-auto flex flex-col bg-white text-foreground shadow-sm rounded-sm border border-border',
             // px matches the PDF's 15mm side margins (renderer.ts) so line
             // wrapping — and therefore the pagination guide — tracks print
             // geometry. The gap widgets bleed across this padding (-mx-[15mm]).
-            'min-h-[297mm] w-full max-w-[210mm] px-[15mm] py-[20mm]'
+            // flex-col + footer mt-auto pushes the footer chrome to the page
+            // bottom; smaller top padding lifts the header logo (letterhead).
+            'min-h-[297mm] w-full max-w-[210mm] px-[15mm] pt-[12mm] pb-[20mm]'
           )}
         >
           <PageCountBadge editor={editor} />

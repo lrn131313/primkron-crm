@@ -57,7 +57,7 @@ function buildHeaderTemplate(chrome: PdfRenderChrome): string {
     ? `<img src="${chrome.logoBase64}" style="max-height:40px;max-width:160px;display:block;" alt="" />`
     : `${buildPlaceholderLogoImg(chrome.companyName, 36)}<span style="vertical-align:middle;margin-left:3mm;font-weight:700;font-size:10pt;color:#333;">${escapeHtml(chrome.companyName)}</span>`;
   return `
-    <div style="font-family:'Helvetica',sans-serif;width:100%;padding:4mm 15mm 0;box-sizing:border-box;">
+    <div style="font-family:'Helvetica',sans-serif;width:100%;padding:0 15mm 0;box-sizing:border-box;">
       ${content}
     </div>`;
 }

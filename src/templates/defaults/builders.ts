@@ -32,6 +32,9 @@ export const text = (t: string, marks?: Marks): JSONContent => ({
 /** Mark set for bold text: `text('Între:', bold)`. */
 export const bold: Marks = [{ type: 'bold' }];
 
+/** Mark set for italic text: `text('placeholder', italic)`. */
+export const italic: Marks = [{ type: 'italic' }];
+
 /** A heading node — editor restricts levels to 1–3 (`editorExtensions`). */
 export const h = (level: 1 | 2 | 3, ...content: JSONContent[]): JSONContent => ({
   type: 'heading',

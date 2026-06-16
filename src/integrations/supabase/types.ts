@@ -994,6 +994,7 @@ export type Database = {
         Row: {
           accident_details: string | null
           added_by: string | null
+          battery: string | null
           body_type: string | null
           branch_id: string | null
           certificat_autenticitate_numar: string | null
@@ -1107,6 +1108,7 @@ export type Database = {
         Insert: {
           accident_details?: string | null
           added_by?: string | null
+          battery?: string | null
           body_type?: string | null
           branch_id?: string | null
           certificat_autenticitate_numar?: string | null
@@ -1220,6 +1222,7 @@ export type Database = {
         Update: {
           accident_details?: string | null
           added_by?: string | null
+          battery?: string | null
           body_type?: string | null
           branch_id?: string | null
           certificat_autenticitate_numar?: string | null

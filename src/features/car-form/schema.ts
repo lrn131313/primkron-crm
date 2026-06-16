@@ -28,6 +28,7 @@ export const carFormSchema = z
     drivetrain: z.string().optional(),
     fuel_type: z.string().optional(),
     fuel_economy: z.string().optional(),
+    battery: z.string().optional(),
     mileage: z.coerce.number().optional().nullable(),
     engine_serial: z.string().optional(),
     engine_capacity_cc: z.coerce.number().optional().nullable(),

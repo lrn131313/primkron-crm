@@ -80,6 +80,7 @@ const fullCar: NonNullable<Contract['car']> = {
   mileage: 125000,
   engine_capacity_cc: 1998,
   fuel_type: 'Diesel',
+  battery: 'LFP – Litiu-fier-fosfat',
   horsepower: 150,
   transmission: 'Manuală',
   body_type: 'SUV',

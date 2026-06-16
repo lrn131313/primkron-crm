@@ -30,14 +30,17 @@ interface DocumentPackageDialogProps {
   onCancel: () => void;
 }
 
-const FULL_SELECTION: PackageSelection = { anexa_spec: true, gdpr: true, pvr: true };
+// Default: NOTHING pre-checked beyond the (locked) triggering annex + the
+// (required) parent. The user opts INTO the other annexes — generating a doc
+// must never force unrelated contracts (user 2026-06-16).
+const DEFAULT_SELECTION: PackageSelection = { anexa_spec: false, gdpr: false, pvr: false };
 
 /**
  * Task 17 — shown when an annex is submitted but NO active cvc_cadru parent
- * exists for the customer (+ car). Offers the full package instead of
- * creating an orphan annex. The parent contract is mandatory (checked +
- * disabled); the triggering annex is locked checked; the other two annexes
- * are pre-checked but optional.
+ * exists for the customer (+ car). The parent contract is mandatory (checked
+ * + disabled, annexes need a parent); the triggering annex is locked checked
+ * (it's what the user asked for); the other annexes default UNCHECKED and are
+ * opt-in — we never force generating extra contracts.
  */
 export function DocumentPackageDialog({
   open,
@@ -47,11 +50,11 @@ export function DocumentPackageDialog({
   onConfirm,
   onCancel,
 }: DocumentPackageDialogProps) {
-  const [selection, setSelection] = useState<PackageSelection>(FULL_SELECTION);
+  const [selection, setSelection] = useState<PackageSelection>(DEFAULT_SELECTION);
 
   // Re-arm the pre-checked state every time the dialog opens.
   useEffect(() => {
-    if (open) setSelection(FULL_SELECTION);
+    if (open) setSelection(DEFAULT_SELECTION);
   }, [open]);
 
   const rowClass = (checked: boolean, locked: boolean) =>
@@ -73,15 +76,16 @@ export function DocumentPackageDialog({
           <AlertDialogTitle>Contract cadru inexistent</AlertDialogTitle>
           <AlertDialogDescription>
             {hasCar
-              ? 'Nu există un contract cadru pentru acest client și această mașină. Generezi pachetul complet?'
-              : 'Nu există un contract cadru pentru acest client. Generezi pachetul complet?'}
+              ? 'Nu există un contract cadru pentru acest client și această mașină. Se va crea acum, împreună cu anexa.'
+              : 'Nu există un contract cadru pentru acest client. Se va crea acum, împreună cu anexa.'}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
         <div className="flex flex-col gap-2">
           {/* One muted line instead of per-row disabled hints. */}
           <p className="text-xs text-muted-foreground">
-            Contractul cadru și anexa selectată în formular sunt obligatorii.
+            Contractul cadru și anexa selectată sunt obligatorii. Bifează mai jos doar ce alte anexe
+            vrei generate acum.
           </p>
           <label className={rowClass(true, true)}>
             <Checkbox checked disabled aria-label="Contract cadru" />
@@ -125,7 +129,7 @@ export function DocumentPackageDialog({
             }}
           >
             {isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
-            Generează pachetul
+            Generează
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
