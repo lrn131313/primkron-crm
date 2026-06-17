@@ -531,6 +531,7 @@ export type Database = {
         Row: {
           car_id: string
           created_at: string
+          crm_document_type: string | null
           dealership_id: string
           deleted_at: string | null
           description: string | null
@@ -545,6 +546,7 @@ export type Database = {
         Insert: {
           car_id: string
           created_at?: string
+          crm_document_type?: string | null
           dealership_id: string
           deleted_at?: string | null
           description?: string | null
@@ -559,6 +561,7 @@ export type Database = {
         Update: {
           car_id?: string
           created_at?: string
+          crm_document_type?: string | null
           dealership_id?: string
           deleted_at?: string | null
           description?: string | null
@@ -2124,6 +2127,7 @@ export type Database = {
       customer_documents: {
         Row: {
           created_at: string
+          crm_document_type: string | null
           customer_id: string
           deal_id: string | null
           dealership_id: string
@@ -2138,6 +2142,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          crm_document_type?: string | null
           customer_id: string
           deal_id?: string | null
           dealership_id: string
@@ -2152,6 +2157,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          crm_document_type?: string | null
           customer_id?: string
           deal_id?: string | null
           dealership_id?: string
@@ -4380,6 +4386,7 @@ export type Database = {
       sale_documents: {
         Row: {
           created_at: string
+          crm_document_type: string | null
           dealership_id: string
           description: string | null
           file_name: string
@@ -4392,6 +4399,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          crm_document_type?: string | null
           dealership_id: string
           description?: string | null
           file_name: string
@@ -4404,6 +4412,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          crm_document_type?: string | null
           dealership_id?: string
           description?: string | null
           file_name?: string

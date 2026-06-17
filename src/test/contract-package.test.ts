@@ -126,7 +126,7 @@ vi.mock('@/lib/activityLogger', () => ({
 // Imports MUST come after vi.mock calls
 import { toast } from 'sonner';
 import { ContractPackageError, useCreateContractPackage } from '@/hooks/useContractMutations';
-import { findMostRecentAnnexParent } from '@/hooks/useContracts';
+import { findMostRecentAnnexParent, findUploadedTypedDoc } from '@/hooks/useContracts';
 
 const DEALERSHIP_ID = 'dealer-1';
 
@@ -449,5 +449,72 @@ describe('findMostRecentAnnexParent — auto-link resolution', () => {
     });
 
     expect(parent).toBeNull();
+  });
+});
+
+describe('findUploadedTypedDoc — flexible-document generation gate (#2)', () => {
+  it('customer-tagged upload → blocks (source: customer), car table not queried', async () => {
+    queueResult('customer_documents', { data: { file_name: 'cvc-semnat.pdf' }, error: null });
+
+    const hit = await findUploadedTypedDoc({
+      dealershipId: DEALERSHIP_ID,
+      customerId: 'cust-1',
+      carId: 'car-1',
+      documentType: 'cvc_cadru',
+    });
+
+    expect(hit).toEqual({ source: 'customer', fileName: 'cvc-semnat.pdf' });
+    const filters = ensure('customer_documents').filters;
+    expect(filters).toContainEqual(['eq', 'dealership_id', DEALERSHIP_ID]);
+    expect(filters).toContainEqual(['eq', 'customer_id', 'cust-1']);
+    expect(filters).toContainEqual(['eq', 'crm_document_type', 'cvc_cadru']);
+    // A customer hit short-circuits before car_documents is ever queried.
+    expect(ensure('car_documents').filters).toHaveLength(0);
+  });
+
+  it('no customer match, car-tagged upload → blocks (source: car) excluding soft-deleted', async () => {
+    queueResult('customer_documents', { data: null, error: null });
+    queueResult('car_documents', { data: { file_name: 'pvr-scan.pdf' }, error: null });
+
+    const hit = await findUploadedTypedDoc({
+      dealershipId: DEALERSHIP_ID,
+      customerId: 'cust-1',
+      carId: 'car-1',
+      documentType: 'pvr',
+    });
+
+    expect(hit).toEqual({ source: 'car', fileName: 'pvr-scan.pdf' });
+    const filters = ensure('car_documents').filters;
+    expect(filters).toContainEqual(['eq', 'car_id', 'car-1']);
+    expect(filters).toContainEqual(['eq', 'crm_document_type', 'pvr']);
+    expect(filters).toContainEqual(['is', 'deleted_at', null]);
+  });
+
+  it('no tagged upload on customer or car → returns null (generation allowed)', async () => {
+    queueResult('customer_documents', { data: null, error: null });
+    queueResult('car_documents', { data: null, error: null });
+
+    const hit = await findUploadedTypedDoc({
+      dealershipId: DEALERSHIP_ID,
+      customerId: 'cust-1',
+      carId: 'car-1',
+      documentType: 'oferta',
+    });
+
+    expect(hit).toBeNull();
+  });
+
+  it('no carId (car-less type e.g. gdpr) → only customer_documents queried', async () => {
+    queueResult('customer_documents', { data: null, error: null });
+
+    const hit = await findUploadedTypedDoc({
+      dealershipId: DEALERSHIP_ID,
+      customerId: 'cust-1',
+      carId: null,
+      documentType: 'gdpr',
+    });
+
+    expect(hit).toBeNull();
+    expect(ensure('car_documents').filters).toHaveLength(0);
   });
 });

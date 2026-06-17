@@ -26,7 +26,7 @@ interface DocumentPackageDialogProps {
    */
   hasCar: boolean;
   isPending: boolean;
-  onConfirm: (selection: PackageSelection) => void;
+  onConfirm: (selection: PackageSelection, withParent: boolean) => void;
   onCancel: () => void;
 }
 
@@ -51,10 +51,17 @@ export function DocumentPackageDialog({
   onCancel,
 }: DocumentPackageDialogProps) {
   const [selection, setSelection] = useState<PackageSelection>(DEFAULT_SELECTION);
+  // Default: create the cvc_cadru parent. Unchecking it produces a STANDALONE
+  // annex (no parent) — for when the contract was signed on paper and only the
+  // annex needs generating from the CRM.
+  const [withParent, setWithParent] = useState(true);
 
   // Re-arm the pre-checked state every time the dialog opens.
   useEffect(() => {
-    if (open) setSelection(DEFAULT_SELECTION);
+    if (open) {
+      setSelection(DEFAULT_SELECTION);
+      setWithParent(true);
+    }
   }, [open]);
 
   const rowClass = (checked: boolean, locked: boolean) =>
@@ -75,25 +82,36 @@ export function DocumentPackageDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>Contract cadru inexistent</AlertDialogTitle>
           <AlertDialogDescription>
-            {hasCar
-              ? 'Nu există un contract cadru pentru acest client și această mașină. Se va crea acum, împreună cu anexa.'
-              : 'Nu există un contract cadru pentru acest client. Se va crea acum, împreună cu anexa.'}
+            {!withParent
+              ? 'Se va genera doar anexa selectată, fără contract cadru (ex: contractul a fost semnat pe hârtie).'
+              : hasCar
+                ? 'Nu există un contract cadru pentru acest client și această mașină. Se va crea acum, împreună cu anexa.'
+                : 'Nu există un contract cadru pentru acest client. Se va crea acum, împreună cu anexa.'}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
         <div className="flex flex-col gap-2">
           {/* One muted line instead of per-row disabled hints. */}
-          <p className="text-xs text-muted-foreground">
-            Contractul cadru și anexa selectată sunt obligatorii. Bifează mai jos doar ce alte anexe
-            vrei generate acum.
-          </p>
-          <label className={rowClass(true, true)}>
-            <Checkbox checked disabled aria-label="Contract cadru" />
+          {withParent && (
+            <p className="text-xs text-muted-foreground">
+              Contractul cadru și anexa selectată sunt obligatorii. Bifează mai jos doar ce alte
+              anexe vrei generate acum.
+            </p>
+          )}
+          <label className={rowClass(withParent, false)}>
+            <Checkbox
+              checked={withParent}
+              aria-label="Contract cadru"
+              onCheckedChange={(value) => setWithParent(value === true)}
+            />
             <span className="text-sm leading-none">Contract cadru</span>
           </label>
           {ANNEX_TYPE_ORDER.map((annexType) => {
-            const locked = annexType === triggeringAnnex;
-            const checked = locked || selection[annexType];
+            const isTrigger = annexType === triggeringAnnex;
+            const checked = isTrigger || selection[annexType];
+            // Trigger annex stays checked+locked. Extra annexes need a parent
+            // to bundle, so they're disabled when generating a standalone annex.
+            const locked = isTrigger || !withParent;
             return (
               <label key={annexType} className={rowClass(checked, locked)}>
                 <Checkbox
@@ -108,7 +126,12 @@ export function DocumentPackageDialog({
               </label>
             );
           })}
-          {!hasCar && (
+          {!withParent && (
+            <p className="text-xs text-muted-foreground">
+              Anexele suplimentare necesită un contract cadru — se generează doar anexa selectată.
+            </p>
+          )}
+          {withParent && !hasCar && (
             <p className="text-xs text-muted-foreground">
               Selectează o mașină în formular — contractul cadru o cere.
             </p>
@@ -121,11 +144,12 @@ export function DocumentPackageDialog({
           </AlertDialogCancel>
           <AlertDialogAction
             className="h-8"
-            disabled={isPending || !hasCar}
+            // The cvc_cadru parent requires a car; a standalone annex doesn't.
+            disabled={isPending || (withParent && !hasCar)}
             onClick={(e) => {
               e.preventDefault();
               // Triggering annex is locked checked regardless of local state.
-              onConfirm({ ...selection, [triggeringAnnex]: true });
+              onConfirm({ ...selection, [triggeringAnnex]: true }, withParent);
             }}
           >
             {isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}

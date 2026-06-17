@@ -16,6 +16,7 @@ import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
+import { DocumentTypeTagSelect } from '@/components/documents/DocumentTypeTagSelect';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -146,7 +147,14 @@ function UploadedDocumentEntry({
             })()
           )}
           <div className="min-w-0">
-            <span className="text-sm font-medium truncate block">{doc.file_name}</span>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-sm font-medium truncate">{doc.file_name}</span>
+              {doc.crm_document_type && (
+                <Badge variant="secondary" className="rounded-md text-[10px] py-0 px-1.5 h-4">
+                  {getContractTypeInfo(doc.crm_document_type).label}
+                </Badge>
+              )}
+            </div>
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               {doc.file_size && <span>{formatFileSize(doc.file_size)}</span>}
               {doc.file_size && <span>·</span>}
@@ -294,6 +302,7 @@ export function SaleDocumentsTab({
   enabled,
 }: SaleDocumentsTabProps) {
   const navigate = useNavigate();
+  const [uploadType, setUploadType] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const {
@@ -303,10 +312,27 @@ export function SaleDocumentsTab({
     deleteDocument,
   } = useSaleDocuments(saleId, { enabled });
 
+  const uploadFiles = (files: File[]) => {
+    let uploaded = 0;
+    for (const file of files) {
+      uploadDocument.mutate(
+        { file, crmDocumentType: uploadType },
+        {
+          onSuccess: () => {
+            uploaded += 1;
+            // Reset the tag once the whole batch landed so the next upload
+            // starts from the generic default again.
+            if (uploaded === files.length) setUploadType(null);
+          },
+        }
+      );
+    }
+  };
+
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
-    const files = Array.from(e.dataTransfer.files);
-    for (const file of files) {
+    const files: File[] = [];
+    for (const file of Array.from(e.dataTransfer.files)) {
       const ext = `.${file.name.split('.').pop()?.toLowerCase() ?? ''}`;
       if (!ACCEPTED_EXTENSIONS.has(ext)) {
         toast.error(`${file.name} — tip de fișier neacceptat`);
@@ -316,19 +342,21 @@ export function SaleDocumentsTab({
         toast.error(`${file.name} depășește limita de 25MB`);
         continue;
       }
-      uploadDocument.mutate(file);
+      files.push(file);
     }
+    uploadFiles(files);
   };
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    for (const file of files) {
+    const files: File[] = [];
+    for (const file of Array.from(e.target.files || [])) {
       if (file.size > MAX_FILE_SIZE) {
         toast.error(`${file.name} depășește limita de 25MB`);
         continue;
       }
-      uploadDocument.mutate(file);
+      files.push(file);
     }
+    uploadFiles(files);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
@@ -426,7 +454,17 @@ export function SaleDocumentsTab({
           </div>
         ) : null}
 
-        <div className="max-w-sm mx-auto mt-4">
+        <div className="max-w-sm mx-auto mt-4 space-y-2">
+          <div className="space-y-1.5">
+            <span className="text-xs font-medium text-muted-foreground">
+              Tip document (opțional)
+            </span>
+            <DocumentTypeTagSelect
+              value={uploadType}
+              onChange={setUploadType}
+              disabled={uploadDocument.isPending}
+            />
+          </div>
           <UploadZone
             isUploading={uploadDocument.isPending}
             onFileSelect={handleFileSelect}

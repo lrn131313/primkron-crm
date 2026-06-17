@@ -20,6 +20,7 @@ import {
   type ContractType,
   type CreateContractInput,
   findMostRecentAnnexParent,
+  findUploadedTypedDoc,
   getContractTypeInfo,
   useCreateContract,
 } from '@/hooks/useContracts';
@@ -86,6 +87,28 @@ export default function DocumentFormPage() {
   const handleSubmit = useCallback(
     async (data: CreateContractInput, formData: DocumentFormData) => {
       try {
+        // (0) Flexible-document gate (#2): a file tagged as this document type
+        // was already UPLOADED for the customer/car (e.g. the dealer signed it
+        // on paper and uploaded a scan). Block a duplicate in-app generation —
+        // the dealer deletes or re-tags the upload to unblock. Workflow guard,
+        // not a DB invariant.
+        if (profile?.dealership_id && data.customer_id) {
+          const existingUpload = await findUploadedTypedDoc({
+            dealershipId: profile.dealership_id,
+            customerId: data.customer_id,
+            carId: data.car_id ?? null,
+            documentType: data.document_type,
+          });
+          if (existingUpload) {
+            const label = getContractTypeInfo(data.document_type).label;
+            const where = existingUpload.source === 'car' ? 'această mașină' : 'acest client';
+            toast.error(
+              `Există deja un document „${label}" încărcat pentru ${where} (${existingUpload.fileName}). Șterge-l sau schimbă-i tipul din secțiunea Documente ca să generezi unul nou.`
+            );
+            return;
+          }
+        }
+
         // (a) Contract cadru with „Generează și:" checkboxes → full package.
         if (
           data.document_type === PARENT_CONTRACT_TYPE &&
@@ -136,11 +159,29 @@ export default function DocumentFormPage() {
   );
 
   const handlePackageConfirm = useCallback(
-    async (selection: PackageSelection) => {
+    async (selection: PackageSelection, withParent: boolean) => {
       if (!packageDialog) return;
       try {
-        await runPackage(packageDialog.payload, selection);
+        if (withParent) {
+          await runPackage(packageDialog.payload, selection);
+          setPackageDialog(null);
+          return;
+        }
+        // Standalone annex: explicit null parent (the dealer signed the
+        // contract on paper and only needs the annex). Mirrors the linked
+        // branch above that sets parent_contract_id: parent.id, so the
+        // no-parent intent is unmistakable at the call site (createContractRow
+        // also coerces `?? null`, but explicitness keeps the two branches symmetric).
+        const created = await createContract.mutateAsync({
+          ...packageDialog.payload,
+          parent_contract_id: null,
+        });
+        // toast.info (not success): useCreateContract already fires the success
+        // toast — this only adds the „fără contract cadru" context, matching the
+        // auto-link branch's toast.info pattern above (no double success toast).
+        toast.info('Anexă generată fără contract cadru');
         setPackageDialog(null);
+        navigate(`/documente/${created.id}`);
       } catch (error) {
         if (error instanceof ContractPackageError) {
           setPackageDialog(null);
@@ -151,7 +192,7 @@ export default function DocumentFormPage() {
         // keep the dialog open; the mutation's onError already toasted.
       }
     },
-    [handlePartialPackage, packageDialog, runPackage]
+    [createContract, handlePartialPackage, navigate, packageDialog, runPackage]
   );
 
   const handleClose = useCallback(() => {
@@ -198,7 +239,7 @@ export default function DocumentFormPage() {
           open
           triggeringAnnex={packageDialog.triggeringAnnex}
           hasCar={!!packageDialog.payload.car_id}
-          isPending={createPackage.isPending}
+          isPending={createPackage.isPending || createContract.isPending}
           onConfirm={handlePackageConfirm}
           onCancel={() => setPackageDialog(null)}
         />
