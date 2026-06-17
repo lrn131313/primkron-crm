@@ -32,6 +32,12 @@ export interface DealershipSettings {
   dealership_id: string;
   logo_url: string | null;
   signature_url: string | null;
+  // Dealer signature configuration (#5 Phase 1) — 3 modes + default selector.
+  // `signature_url` = uploaded image; the 3 below = typed + drawn variants.
+  signature_typed_text: string | null;
+  signature_typed_font: string | null;
+  signature_drawn_url: string | null;
+  signature_default_mode: string | null;
   contract_template: unknown | null;
   custom_clauses: string[] | null;
   email_signature: string | null;
@@ -160,7 +166,14 @@ export const useUpdateDealershipSettings = () => {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (updateData: { logo_url?: string | null; signature_url?: string | null }) => {
+    mutationFn: async (updateData: {
+      logo_url?: string | null;
+      signature_url?: string | null;
+      signature_typed_text?: string | null;
+      signature_typed_font?: string | null;
+      signature_drawn_url?: string | null;
+      signature_default_mode?: string | null;
+    }) => {
       if (!profile?.dealership_id) throw new Error('Nu ești autentificat');
       const dealershipId = profile.dealership_id;
 
@@ -203,7 +216,10 @@ export const useUploadBrandingImage = () => {
       dealershipId,
     }: {
       file: File;
-      type: 'logo' | 'signature';
+      // 'signature' = imagine încărcată; 'signature_drawn' = semnătură desenată
+      // pe canvas. Ambele merg în bucket-ul privat `dealership_signatures`, dar
+      // cu nume de fișier distincte ca să nu se suprascrie reciproc.
+      type: 'logo' | 'signature' | 'signature_drawn';
       dealershipId: string;
     }) => {
       // Validate magic bytes before upload
@@ -214,11 +230,13 @@ export const useUploadBrandingImage = () => {
         );
       }
 
+      const isSignature = type === 'signature' || type === 'signature_drawn';
+
       const fileExt = file.name.split('.').pop();
       const fileName = `${dealershipId}/${type}.${fileExt}`;
 
       // Bucket diferit pentru semnături (privat) vs logo (public)
-      const bucketName = type === 'signature' ? 'dealership_signatures' : 'dealership_assets';
+      const bucketName = isSignature ? 'dealership_signatures' : 'dealership_assets';
 
       const { error: uploadError } = await supabase.storage
         .from(bucketName)
@@ -227,7 +245,7 @@ export const useUploadBrandingImage = () => {
       if (uploadError) throw uploadError;
 
       // Pentru semnături - salvăm doar path-ul, URL-ul va fi generat la afișare
-      if (type === 'signature') {
+      if (isSignature) {
         return fileName; // Returnăm doar path-ul, nu URL complet
       }
 
@@ -252,14 +270,15 @@ export const useDeleteBrandingImage = () => {
     }: {
       imageUrl: string;
       dealershipId: string;
-      type: 'logo' | 'signature';
+      type: 'logo' | 'signature' | 'signature_drawn';
     }) => {
+      const isSignature = type === 'signature' || type === 'signature_drawn';
       // Bucket diferit pentru semnături vs logo
-      const bucketName = type === 'signature' ? 'dealership_signatures' : 'dealership_assets';
+      const bucketName = isSignature ? 'dealership_signatures' : 'dealership_assets';
 
       let filePath: string;
 
-      if (type === 'signature') {
+      if (isSignature) {
         // Pentru semnături, imageUrl este path-ul direct (ex: dealershipId/signature.png)
         filePath = imageUrl;
       } else {
