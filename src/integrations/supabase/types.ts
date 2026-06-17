@@ -2824,6 +2824,10 @@ export type Database = {
           dealership_id: string
           id: string
           logo_url: string | null
+          signature_default_mode: string | null
+          signature_drawn_url: string | null
+          signature_typed_font: string | null
+          signature_typed_text: string | null
           signature_url: string | null
           spv_last_sync_count: number | null
           spv_last_synced_at: string | null
@@ -2844,6 +2848,10 @@ export type Database = {
           dealership_id: string
           id?: string
           logo_url?: string | null
+          signature_default_mode?: string | null
+          signature_drawn_url?: string | null
+          signature_typed_font?: string | null
+          signature_typed_text?: string | null
           signature_url?: string | null
           spv_last_sync_count?: number | null
           spv_last_synced_at?: string | null
@@ -2864,6 +2872,10 @@ export type Database = {
           dealership_id?: string
           id?: string
           logo_url?: string | null
+          signature_default_mode?: string | null
+          signature_drawn_url?: string | null
+          signature_typed_font?: string | null
+          signature_typed_text?: string | null
           signature_url?: string | null
           spv_last_sync_count?: number | null
           spv_last_synced_at?: string | null
