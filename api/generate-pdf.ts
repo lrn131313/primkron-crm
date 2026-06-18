@@ -84,14 +84,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         });
       }
 
-      html = renderBodyHtmlDocument(contractBodyHtml);
+      // #5 Phase 3: pass the resolved dealer signature so the body_html
+      // `dealerSignature` placeholders render the configured image/typed/drawn
+      // signature (WYSIWYG with the editor).
+      const { dealership, dealerSignature } = templateData as unknown as ContractPdfData;
+      html = renderBodyHtmlDocument(contractBodyHtml, dealerSignature);
       // Slice 7b.2: the body_html branch gets the Puppeteer chrome
       // (logo header + dealership identity footer + page numbers in the
       // page margins). The car_share Handlebars template paints its own
       // letterhead inline, so chrome would double up there.
       // CHROMELESS_DOCUMENT_TYPES (cvc_national — official form) render
       // bare: buildContractChrome returns undefined for those.
-      const { dealership } = templateData as unknown as ContractPdfData;
       chrome = buildContractChrome(dealership, documentType);
     } else {
       html = renderTemplate(entityType, documentType, templateData);

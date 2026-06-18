@@ -259,7 +259,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         });
       }
 
-      const html = renderBodyHtmlDocument(contractBodyHtml);
+      // #5 Phase 3: same dealer-signature injection as generate-pdf so the
+      // PDF sent to Documenso shows the dealer's configured signature.
+      const html = renderBodyHtmlDocument(contractBodyHtml, data.dealerSignature);
       // Same chrome path as generate-pdf — logo header + dealership
       // identity footer; CHROMELESS_DOCUMENT_TYPES (cvc_national) render
       // bare via buildContractChrome returning undefined.

@@ -68,7 +68,12 @@ export const anexaSpecTemplate: DefaultTemplate = {
         text('                                                           '),
         chip('customer', 'full_name', 'Nume client')
       ),
-      { type: 'signatureAnchor', attrs: { signer: 'dealer' } },
+      // Dealer signature (#5): the dealer's CONFIGURED signature (image/typed/
+      // drawn from Settings), rendered in-flow under the VÂNZĂTOR name. `mode:
+      // 'default'` resolves to each dealer's signature_default_mode at render.
+      // Buyer side is name-only (no anchor) per the Anexă spec. Replaces the
+      // former seller `signatureAnchor` (Documenso e-sign placeholder).
+      { type: 'dealerSignature', attrs: { mode: 'default' } },
     ],
   },
 };

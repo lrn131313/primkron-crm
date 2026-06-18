@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Handlebars from 'handlebars';
+import type { DealerSignatureConfig } from '../data/fetchContractData.js';
 import { registerHelpers } from './handlebars-helpers.js';
 
 // Register helpers once at module load (persists across warm invocations)
@@ -40,17 +41,117 @@ function loadFontAsBase64(fontPath: string): string {
   return buffer.toString('base64');
 }
 
+/** Minimal HTML-entity escaping for text injected into the PDF markup. */
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/** Typed-signature font slug → CSS family. Mirrors DealerSignatureView. */
+const SIGNATURE_FONT_FAMILY: Record<string, string> = {
+  'dancing-script': "'Dancing Script', cursive",
+  caveat: "'Caveat', cursive",
+};
+
+/**
+ * Builds the inner signature element for a resolved mode, or null when the
+ * mode is unconfigured / its content is missing (caller then leaves the
+ * placeholder text untouched).
+ */
+function resolveSignatureInner(
+  mode: DealerSignatureConfig['defaultMode'] | 'default',
+  sig: DealerSignatureConfig
+): string | null {
+  // `default` resolves to the dealer's configured default mode.
+  const effectiveMode = mode === 'default' ? sig.defaultMode : mode;
+  if (!effectiveMode) return null;
+
+  if (effectiveMode === 'image' || effectiveMode === 'drawn') {
+    const src = effectiveMode === 'image' ? sig.imageBase64 : sig.drawnBase64;
+    if (!src) return null;
+    return `<img src="${src}" class="dealer-signature-img" alt="Semnătură vânzător" />`;
+  }
+
+  // typed
+  if (!sig.typedText) return null;
+  const family =
+    SIGNATURE_FONT_FAMILY[sig.typedFont ?? 'dancing-script'] ?? "'Dancing Script', cursive";
+  return `<span class="dealer-signature-typed" style="font-family: ${family};">${escapeHtml(sig.typedText)}</span>`;
+}
+
+/**
+ * #5 Phase 3 — fills each `dealerSignature` placeholder in the body_html with
+ * the dealer's resolved signature (image / typed / drawn), keeping the outer
+ * div so its border-top rule + label styling still apply.
+ *
+ * The placeholder emitted by `dealerSignatureNode.renderHTML` is, modulo
+ * attribute order from Tiptap's `mergeAttributes`:
+ *
+ *   <div data-mode="MODE" data-dealer-signature="MODE" class="…">Semnătură Vânzător</div>
+ *
+ * We anchor the match on `data-dealer-signature` (order-tolerant), capture the
+ * full opening `<div …>` tag, and replace the WHOLE element non-greedily up to
+ * its `</div>` (the placeholder contains no nested divs). The resolved
+ * signature element is placed ABOVE the original "Semnătură Vânzător" label
+ * (split by a `<br/>`), so the printed block reads: signature, thin rule (the
+ * div's border-top), then the seller-name label — matching the editor NodeView.
+ *
+ * Robust: when `sig` is undefined, the mode is unconfigured, or the needed
+ * content is null, the placeholder is left UNCHANGED. Never throws.
+ */
+export function fillDealerSignature(
+  bodyHtml: string,
+  sig: DealerSignatureConfig | undefined
+): string {
+  if (!sig) return bodyHtml;
+
+  // Capture: [1] = the full opening `<div … data-dealer-signature … >` tag,
+  // [2] = the inner content (the literal "Semnătură Vânzător" label).
+  const placeholderRe = /(<div\b[^>]*\bdata-dealer-signature\b[^>]*>)([\s\S]*?)<\/div>/gi;
+
+  return bodyHtml.replace(placeholderRe, (match, openTag: string, inner: string) => {
+    const modeMatch = /data-dealer-signature\s*=\s*["']([^"']*)["']/i.exec(openTag);
+    const rawMode = (modeMatch?.[1] ?? 'default') as
+      | DealerSignatureConfig['defaultMode']
+      | 'default';
+    const mode: DealerSignatureConfig['defaultMode'] | 'default' =
+      rawMode === 'image' || rawMode === 'typed' || rawMode === 'drawn' || rawMode === 'default'
+        ? rawMode
+        : 'default';
+
+    const signatureInner = resolveSignatureInner(mode, sig);
+    // Unconfigured / missing content → leave the placeholder verbatim.
+    if (signatureInner === null) return match;
+
+    return `${openTag}${signatureInner}<br/>${inner}</div>`;
+  });
+}
+
 /**
  * Slice 7b — Wraps post-freeze body_html (from Tiptap editor) in the
  * shared HTML scaffold (DOCTYPE + fonts + shared CSS). This is the ONLY
  * render path for contracts — the legacy Handlebars contract templates
  * were removed; contracts with an empty `body_html` get a 422 from the
  * API instead of a template fallback.
+ *
+ * #5 Phase 3 — `dealerSignature` (optional) resolves the dealer's configured
+ * signature into the body's `dealerSignature` placeholders; omitting it leaves
+ * the placeholders untouched (graceful no-op for callers without the data).
  */
-export function renderBodyHtmlDocument(bodyHtml: string): string {
+export function renderBodyHtmlDocument(
+  bodyHtml: string,
+  dealerSignature?: DealerSignatureConfig
+): string {
+  const filledBodyHtml = fillDealerSignature(bodyHtml, dealerSignature);
   const styles = loadFile('shared/_styles.css');
   const regularFontB64 = loadFontAsBase64('shared/fonts/NotoSans-Regular.woff2');
   const boldFontB64 = loadFontAsBase64('shared/fonts/NotoSans-Bold.woff2');
+  const dancingScriptB64 = loadFontAsBase64('shared/fonts/DancingScript-Regular.woff2');
+  const caveatB64 = loadFontAsBase64('shared/fonts/Caveat-Regular.woff2');
 
   return `<!DOCTYPE html>
 <html lang="ro">
@@ -69,6 +170,21 @@ export function renderBodyHtmlDocument(bodyHtml: string): string {
       font-weight: 700;
       font-style: normal;
       src: url(data:font/woff2;base64,${boldFontB64}) format('woff2');
+    }
+    /* #5 Phase 3 — handwriting fonts for typed dealer signatures. Embedded
+       base64 so headless Chrome renders them under the CSP (font-src data:);
+       only referenced by .dealer-signature-typed. */
+    @font-face {
+      font-family: 'Dancing Script';
+      font-weight: 400;
+      font-style: normal;
+      src: url(data:font/woff2;base64,${dancingScriptB64}) format('woff2');
+    }
+    @font-face {
+      font-family: 'Caveat';
+      font-weight: 400;
+      font-style: normal;
+      src: url(data:font/woff2;base64,${caveatB64}) format('woff2');
     }
     ${styles}
     /* Slice 7b: chip rendering for PDF — strip any accidental amber/ring
@@ -159,10 +275,34 @@ export function renderBodyHtmlDocument(bodyHtml: string): string {
       box-sizing: border-box;
       vertical-align: top;
     }
+    /* #5 Phase 3 — dealer signature block. In-flow (NO position:absolute),
+       seller/LEFT column. Mirrors [data-signature-anchor] (signing space via
+       margin-top, a rule via border-top, small label below) but left-aligned
+       since this is the seller's own signature, not a two-up signing row. */
+    [data-dealer-signature] {
+      margin-top: 34pt;
+      padding-top: 3pt;
+      border-top: 1px solid #333;
+      text-align: left;
+      font-size: 8.5pt;
+      color: #444;
+    }
+    .dealer-signature-img {
+      display: block;
+      max-height: 56px;
+      max-width: 100%;
+      object-fit: contain;
+      margin-bottom: 2pt;
+    }
+    .dealer-signature-typed {
+      font-size: 22pt;
+      line-height: 1;
+      color: #111;
+    }
   </style>
 </head>
 <body>
-${bodyHtml}
+${filledBodyHtml}
 </body>
 </html>`;
 }
