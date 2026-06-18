@@ -72,7 +72,12 @@ function resolveSignatureInner(
 
   if (effectiveMode === 'image' || effectiveMode === 'drawn') {
     const src = effectiveMode === 'image' ? sig.imageBase64 : sig.drawnBase64;
-    if (!src) return null;
+    // Trust-boundary guard (review-all): only embed an actual image data URI.
+    // urlToBase64 returns `data:<content-type>;base64,…` (and already caps at
+    // 5MB); rejecting a non-image content-type — e.g. a file uploaded outside
+    // the validating Settings UI — yields the empty signature block instead of
+    // a broken embed. (The PDF CSP has no script-src, so no execution risk.)
+    if (!src || !src.startsWith('data:image/')) return null;
     return `<img src="${src}" class="dealer-signature-img" alt="Semnătură vânzător" />`;
   }
 

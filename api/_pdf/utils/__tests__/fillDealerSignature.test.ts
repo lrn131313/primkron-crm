@@ -103,6 +103,18 @@ describe('fillDealerSignature', () => {
     expect(out).toBe(input);
   });
 
+  it('rejects a non-image data URI (trust-boundary guard) → placeholder unchanged', () => {
+    // A file uploaded outside the validating Settings UI could yield a
+    // non-image content-type from urlToBase64; the guard skips it.
+    const input = placeholder('image');
+    const out = fillDealerSignature(input, {
+      ...fullSig,
+      imageBase64: 'data:application/pdf;base64,NOTANIMAGE',
+    });
+    expect(out).toBe(input);
+    expect(out).toContain(LABEL);
+  });
+
   it('fills MULTIPLE placeholders in the same body', () => {
     const body = `<p>Furnizor</p>${placeholder('image')}<p>între</p>${placeholder('typed')}`;
     const out = fillDealerSignature(body, fullSig);
