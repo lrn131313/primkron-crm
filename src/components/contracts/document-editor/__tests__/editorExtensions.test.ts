@@ -52,6 +52,7 @@ describe('buildEditorExtensions', () => {
         'contractVariable',
         'pageBreak',
         'signatureAnchor',
+        'dealerSignature',
         'table',
         'tableRow',
         'tableHeader',
@@ -69,6 +70,20 @@ describe('buildEditorExtensions', () => {
     expect(html).toContain('data-contract-variable');
     expect(html).toContain('Marcă');
     expect(html).toContain('data-signature-anchor="customer"');
+  });
+
+  it('serialises a dealerSignature node to a data-dealer-signature placeholder (PDF hook)', () => {
+    // The editor NodeView (DealerSignatureView) renders the resolved signature;
+    // server-side generateHTML uses renderHTML → the placeholder the PDF
+    // pipeline fills. `data-mode` carries the chosen mode ('default' resolves
+    // to the dealer's signature_default_mode at render).
+    const doc: JSONContent = {
+      type: 'doc',
+      content: [{ type: 'dealerSignature', attrs: { mode: 'default' } }],
+    };
+    const html = generateHTML(doc, buildEditorExtensions());
+    expect(html).toContain('data-dealer-signature');
+    expect(html).toContain('data-mode="default"');
   });
 });
 
