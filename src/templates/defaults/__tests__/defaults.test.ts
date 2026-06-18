@@ -63,11 +63,18 @@ describe('DEFAULT_TEMPLATES', () => {
         }
       });
 
-      it('contains at least one signature anchor', () => {
+      it('contains at least one signature affordance (anchor or dealer signature)', () => {
+        // signatureAnchor = Documenso e-sign placeholder (dealer/customer).
+        // dealerSignature = the dealer's RENDERED inline signature (#5) —
+        // anexa_spec uses this for the seller instead of an anchor.
         const anchors = collectNodes(template.body, 'signatureAnchor');
-        expect(anchors.length).toBeGreaterThanOrEqual(1);
+        const dealerSigs = collectNodes(template.body, 'dealerSignature');
+        expect(anchors.length + dealerSigs.length).toBeGreaterThanOrEqual(1);
         for (const anchor of anchors) {
           expect(['dealer', 'customer']).toContain(anchor.attrs?.signer);
+        }
+        for (const sig of dealerSigs) {
+          expect(['default', 'image', 'typed', 'drawn']).toContain(sig.attrs?.mode);
         }
       });
 
