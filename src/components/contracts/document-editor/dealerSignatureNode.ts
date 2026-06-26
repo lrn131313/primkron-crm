@@ -1,6 +1,6 @@
 import { mergeAttributes, Node } from '@tiptap/core';
 import { ReactNodeViewRenderer } from '@tiptap/react';
-import { DealerSignatureView } from './DealerSignatureView';
+import { DealerSignatureNodeView } from './DealerSignatureNodeView';
 
 /**
  * `dealerSignature` — the dealer's RENDERED inline signature (#5 Phase 2).
@@ -92,7 +92,10 @@ export const DealerSignature = Node.create({
   },
 
   addNodeView() {
-    return ReactNodeViewRenderer(DealerSignatureView);
+    // Lazy (DealerSignatureNodeView) so the browser-only view — and its
+    // transitive Supabase/import.meta.env deps — never enter the seed script's
+    // import graph under tsx. addNodeView runs only in the browser editor.
+    return ReactNodeViewRenderer(DealerSignatureNodeView);
   },
 
   addCommands() {

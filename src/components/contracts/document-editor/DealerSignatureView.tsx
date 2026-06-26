@@ -1,13 +1,12 @@
-import '@fontsource/dancing-script';
-import '@fontsource/caveat';
 import { NodeViewWrapper, type ReactNodeViewProps } from '@tiptap/react';
 import type { ReactNode } from 'react';
 import { useDealershipSettings, useSignatureUrl } from '@/hooks/useDealershipSettings';
 import type { DealerSignatureMode } from './dealerSignatureNode';
 
-// Typed-mode font slug → CSS family. Self-hosted via @fontsource (imported
-// above) so the in-editor preview matches the PDF (which embeds the same
-// woff2). Unknown slug falls back to Dancing Script.
+// Typed-mode font slug → CSS family. Self-hosted via @fontsource (loaded once
+// at the app entry in main.tsx — NOT here, so the seed script's extension
+// import chain stays CSS-free under tsx) so the in-editor preview matches the
+// PDF (which embeds the same woff2). Unknown slug falls back to Dancing Script.
 const FONT_FAMILY: Record<string, string> = {
   'dancing-script': '"Dancing Script", cursive',
   caveat: '"Caveat", cursive',

@@ -1,5 +1,3 @@
-import '@fontsource/dancing-script';
-import '@fontsource/caveat';
 import { ImagePlus, Loader2, PenLine, Signature, Trash2, Type, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
