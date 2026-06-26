@@ -38,11 +38,11 @@ export function DocumentChromeBand({
           <img
             src={dealership.logo_url}
             alt={dealership.company_name}
-            className="max-h-10 max-w-[160px] object-contain"
+            className="max-h-14 max-w-[220px] object-contain"
           />
         ) : (
           <>
-            <PlaceholderBadge name={dealership.company_name} size={40} />
+            <PlaceholderBadge name={dealership.company_name} size={56} />
             <span className="text-sm font-bold text-foreground/80">{dealership.company_name}</span>
           </>
         )}
@@ -61,13 +61,9 @@ export function DocumentChromeBand({
       data-document-chrome="footer"
     >
       {dealership.logo_url ? (
-        <img
-          src={dealership.logo_url}
-          alt=""
-          className="h-3.5 max-w-[54px] object-contain mb-0.5"
-        />
+        <img src={dealership.logo_url} alt="" className="h-6 max-w-[96px] object-contain mb-0.5" />
       ) : (
-        <PlaceholderBadge name={dealership.company_name} size={16} className="mb-0.5" />
+        <PlaceholderBadge name={dealership.company_name} size={24} className="mb-0.5" />
       )}
       {footerLines.map((line) => (
         <div key={line}>{line}</div>

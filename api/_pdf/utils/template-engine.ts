@@ -253,6 +253,13 @@ export function renderBodyHtmlDocument(
       margin: 0.4em 0;
       white-space: pre-wrap;
     }
+    /* Empty paragraphs are intentional blank lines (a dealer presses Enter, or a
+       template inserts a blank-line spacer). generateHTML serialises them to
+       <p></p>, which Chrome collapses to 0 height — give them one line so the
+       PDF shows the blank row the editor does (WYSIWYG). */
+    body p:empty {
+      min-height: 1.4em;
+    }
     body ul, body ol {
       margin: 0.4em 0 0.4em 1.4em;
       padding-left: 0.4em;

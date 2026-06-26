@@ -112,6 +112,9 @@ export const specBlocks = (): JSONContent[] => [
   // sunt dependente de mașină (prima — garanție baterie — e doar pentru EV).
   // Partajat cu `oferta` prin acest fișier.
   ul(li(text('Lorem ipsum dolor sit amet.', italic))),
+  // One blank line between each major closing section (user 2026-06-27):
+  // Pachet Beneficii → Preț Final → Dotări → Data → Semnături.
+  p(),
   p(text('PREȚ FINAL TRANZACȚIE & CONDIȚII PLATĂ:', bold)),
   // Price lines fully bold (label + value + suffix) to match the partner draft;
   // the chip values carry `bold: true` because the PDF chip reset forces
@@ -132,8 +135,15 @@ export const specBlocks = (): JSONContent[] => [
     chip('sale', 'sale_price', 'Preț', { bold: true }),
     text(' (TVA inclus deductibil);', bold)
   ),
+  p(),
   p(text('Dotări (selecție) echipare – ', bold), chip('car', 'model', 'Model'), text(':', bold)),
   p(chip('car', 'features', 'Dotări')),
+  p(),
+  // Data ABOVE the whole signature block (user 2026-06-27), from the selected
+  // signed_date (not the current date). A blank line separates it from Dotări
+  // and from the signatures.
+  p(text('Data: '), chip('contract', 'signed_date', 'Data semnării')),
+  p(),
   p(
     text('VÂNZĂTOR:', bold),
     text('                                                                              '),
@@ -144,9 +154,6 @@ export const specBlocks = (): JSONContent[] => [
     text('                                                           '),
     chip('customer', 'full_name', 'Nume client')
   ),
-  // Data deasupra câmpului de semnătură al vânzătorului (coloana stângă),
-  // din data selectată la generare (signed_date), nu data curentă.
-  p(text('Data: '), chip('contract', 'signed_date', 'Data semnării')),
   { type: 'signatureAnchor', attrs: { signer: 'dealer' } },
   { type: 'signatureAnchor', attrs: { signer: 'customer' } },
 ];
