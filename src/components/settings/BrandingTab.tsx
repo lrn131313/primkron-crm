@@ -233,7 +233,7 @@ export function BrandingTab() {
         <div className="grid gap-6 md:grid-cols-2">
           <UploadSlot
             title="Logo"
-            description="Recomandat: PNG sau JPG, max 2MB, 400×400px"
+            description="Apare pe documentele generate (oferte, contracte, anexe) și pe pagina publică a mașinilor. Recomandat: PNG/JPG, max 2MB, 400×400px."
             url={logoUrl}
             isUploading={uploadImage.isPending && uploadImage.variables?.type === 'logo'}
             isDragging={logoDragging}
