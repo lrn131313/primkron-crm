@@ -1,6 +1,26 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { urlToBase64 } from '../utils/image-loader.js';
 
+/**
+ * Dealer signature config resolved for the PDF render (#5 Phase 3).
+ *
+ * The dealer configures up to three signature variants in Settings; the
+ * `dealerSignature` placeholder in the contract body_html picks WHICH one to
+ * show (or `default`, which resolves to `defaultMode`). The PDF pipeline fills
+ * the placeholder with the resolved content (see `fillDealerSignature`).
+ *
+ * `imageBase64` / `drawnBase64` are full `data:` URIs (already base64-encoded),
+ * resolved from private-bucket storage paths via a signed URL. They are null
+ * when the dealer hasn't uploaded that variant.
+ */
+export interface DealerSignatureConfig {
+  defaultMode: 'image' | 'typed' | 'drawn' | null;
+  imageBase64: string | null; // from signature_url
+  drawnBase64: string | null; // from signature_drawn_url
+  typedText: string | null;
+  typedFont: string | null; // slug: 'dancing-script' | 'caveat'
+}
+
 export interface ContractPdfData {
   dealership: {
     company_name: string;
@@ -95,8 +115,31 @@ export interface ContractPdfData {
   // serialised). The PDF generator prefers this over the Handlebars
   // template when present.
   bodyHtml: string | null;
+  // #5 Phase 3 — resolved dealer signature (image/typed/drawn) injected into
+  // the body_html `dealerSignature` placeholder by `fillDealerSignature`.
+  dealerSignature: DealerSignatureConfig;
   agentName: string;
   documentType: string;
+}
+
+/**
+ * Signature variants (image + drawn) live in the PRIVATE `dealership_signatures`
+ * bucket and are stored as bare object PATHS (`{dealershipId}/signature.png`),
+ * not URLs. Sign the path (RLS-scoped via the user JWT) then convert to a
+ * base64 `data:` URI so the headless-Chrome PDF (CSP `img-src data:`) can embed
+ * it. Returns null on any failure — the caller renders an empty signature
+ * block, never throws.
+ */
+async function signaturePathToBase64(
+  supabase: SupabaseClient,
+  path: string | null | undefined
+): Promise<string | null> {
+  if (!path) return null;
+  const { data, error } = await supabase.storage
+    .from('dealership_signatures')
+    .createSignedUrl(path, 600);
+  if (error || !data?.signedUrl) return null;
+  return urlToBase64(data.signedUrl);
 }
 
 export async function fetchContractData(
@@ -156,7 +199,9 @@ export async function fetchContractData(
     // The PDF render gracefully handles null logo_base64 / signature_base64.
     supabase
       .from('dealership_settings')
-      .select('logo_url, signature_url')
+      .select(
+        'logo_url, signature_url, signature_typed_text, signature_typed_font, signature_drawn_url, signature_default_mode'
+      )
       .eq('dealership_id', dealershipId)
       .maybeSingle(),
   ]);
@@ -168,10 +213,30 @@ export async function fetchContractData(
   const dealer = dealerRes.data;
   const settings = settingsRes.data;
 
-  const [logoBase64, signatureBase64] = await Promise.all([
+  const [logoBase64, signatureBase64, sigImageBase64, sigDrawnBase64] = await Promise.all([
     settings?.logo_url ? urlToBase64(settings.logo_url) : null,
     settings?.signature_url ? urlToBase64(settings.signature_url) : null,
+    // #5 Phase 3 — image + drawn signatures are PRIVATE-bucket paths (see
+    // signaturePathToBase64); typed/default pass through as plain values.
+    signaturePathToBase64(supabase, settings?.signature_url),
+    signaturePathToBase64(supabase, settings?.signature_drawn_url),
   ]);
+
+  // Narrow the free-text DB column to the documented mode union; an
+  // unexpected value (or null) resolves to null → placeholder left as-is.
+  const rawDefaultMode = settings?.signature_default_mode;
+  const defaultMode: DealerSignatureConfig['defaultMode'] =
+    rawDefaultMode === 'image' || rawDefaultMode === 'typed' || rawDefaultMode === 'drawn'
+      ? rawDefaultMode
+      : null;
+
+  const dealerSignature: DealerSignatureConfig = {
+    defaultMode,
+    imageBase64: sigImageBase64,
+    drawnBase64: sigDrawnBase64,
+    typedText: settings?.signature_typed_text ?? null,
+    typedFont: settings?.signature_typed_font ?? null,
+  };
 
   return {
     dealership: { ...dealer, logo_base64: logoBase64, signature_base64: signatureBase64 },
@@ -190,6 +255,7 @@ export async function fetchContractData(
       offer_benefits: contract.offer_benefits,
     },
     bodyHtml: contract.body_html ?? null,
+    dealerSignature,
     agentName,
     documentType: '',
   };

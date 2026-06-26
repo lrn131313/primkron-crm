@@ -2,6 +2,7 @@ import type { JSONContent } from '@tiptap/core';
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table';
 import TextAlign from '@tiptap/extension-text-align';
 import StarterKit from '@tiptap/starter-kit';
+import { DealerSignature } from './dealerSignatureNode';
 import { PageBreak } from './pageBreakNode';
 import { SignatureAnchor } from './signatureAnchorNode';
 import { ContractVariable } from './variableNode';
@@ -35,6 +36,7 @@ export const buildEditorExtensions = () => [
   ContractVariable,
   PageBreak,
   SignatureAnchor,
+  DealerSignature,
   // Paragraph/heading alignment — the partner drafts center every title
   // (and the offer's make/model line). Stored as a `textAlign` node attr,
   // serialized by generateHTML to an inline `text-align` style so the PDF

@@ -1,6 +1,7 @@
 import { Image, ImagePlus, Loader2, Palette, Trash2, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { SignaturePanel } from '@/components/settings/SignaturePanel';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,16 +18,12 @@ import { useAuth } from '@/hooks/useAuth';
 import {
   useDealershipSettings,
   useDeleteBrandingImage,
-  useSignatureUrl,
   useUpdateDealershipSettings,
   useUploadBrandingImage,
 } from '@/hooks/useDealershipSettings';
 import { cn } from '@/lib/utils';
 
-type BrandingType = 'logo' | 'signature';
-
 interface UploadSlotProps {
-  type: BrandingType;
   title: string;
   description: string;
   url: string | null | undefined;
@@ -39,7 +36,6 @@ interface UploadSlotProps {
 }
 
 function UploadSlot({
-  type,
   title,
   description,
   url,
@@ -136,7 +132,7 @@ function UploadSlot({
           ) : (
             <Upload className="mr-2 h-4 w-4" />
           )}
-          Încarcă {type === 'logo' ? 'Logo' : 'Semnătură'}
+          Încarcă Logo
         </Button>
         {url && (
           <Button
@@ -161,26 +157,17 @@ export function BrandingTab() {
   const updateSettings = useUpdateDealershipSettings();
   const deleteImage = useDeleteBrandingImage();
 
-  const { data: signatureSignedUrl } = useSignatureUrl(settings?.signature_url || null);
-
   const logoInputRef = useRef<HTMLInputElement>(null);
-  const signatureInputRef = useRef<HTMLInputElement>(null);
 
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
-  const [signaturePreview, setSignaturePreview] = useState<string | null>(null);
   const [logoDragging, setLogoDragging] = useState(false);
-  const [signatureDragging, setSignatureDragging] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState<BrandingType | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const handleFileSelect = async (file: File, type: BrandingType) => {
+  const handleFileSelect = async (file: File) => {
     if (!profile?.dealership_id) return;
 
-    const setPreview = type === 'logo' ? setLogoPreview : setSignaturePreview;
-    const oldPreview = type === 'logo' ? logoPreview : signaturePreview;
-
-    const maxSize = type === 'logo' ? 2 * 1024 * 1024 : 1 * 1024 * 1024;
-    if (file.size > maxSize) {
-      toast.error(`Fișierul este prea mare. Maxim ${type === 'logo' ? '2MB' : '1MB'}.`);
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error('Fișierul este prea mare. Maxim 2MB.');
       return;
     }
 
@@ -190,40 +177,31 @@ export function BrandingTab() {
       return;
     }
 
-    if (oldPreview?.startsWith('blob:')) URL.revokeObjectURL(oldPreview);
-    setPreview(URL.createObjectURL(file));
+    if (logoPreview?.startsWith('blob:')) URL.revokeObjectURL(logoPreview);
+    setLogoPreview(URL.createObjectURL(file));
 
     uploadImage.mutate(
-      { file, type, dealershipId: profile.dealership_id },
+      { file, type: 'logo', dealershipId: profile.dealership_id },
       {
-        onSuccess: (url) => {
-          updateSettings.mutate({
-            [type === 'logo' ? 'logo_url' : 'signature_url']: url,
-          });
-        },
-        onError: () => setPreview(null),
+        onSuccess: (url) => updateSettings.mutate({ logo_url: url }),
+        onError: () => setLogoPreview(null),
       }
     );
   };
 
-  const handleRemoveImage = async (type: BrandingType) => {
+  const handleRemoveImage = async () => {
     if (!profile?.dealership_id) return;
-    const imageUrl = type === 'logo' ? settings?.logo_url : settings?.signature_url;
 
-    if (imageUrl) {
+    if (settings?.logo_url) {
       await deleteImage.mutateAsync({
-        imageUrl,
+        imageUrl: settings.logo_url,
         dealershipId: profile.dealership_id,
-        type,
+        type: 'logo',
       });
     }
 
-    updateSettings.mutate({
-      [type === 'logo' ? 'logo_url' : 'signature_url']: null,
-    });
-
-    if (type === 'logo') setLogoPreview('');
-    else setSignaturePreview('');
+    updateSettings.mutate({ logo_url: null });
+    setLogoPreview('');
   };
 
   if (isLoading) {
@@ -241,7 +219,6 @@ export function BrandingTab() {
   }
 
   const logoUrl = logoPreview !== null ? logoPreview : settings?.logo_url;
-  const signatureUrl = signaturePreview !== null ? signaturePreview : signatureSignedUrl;
 
   return (
     <>
@@ -255,7 +232,6 @@ export function BrandingTab() {
 
         <div className="grid gap-6 md:grid-cols-2">
           <UploadSlot
-            type="logo"
             title="Logo"
             description="Recomandat: PNG sau JPG, max 2MB, 400×400px"
             url={logoUrl}
@@ -263,31 +239,18 @@ export function BrandingTab() {
             isDragging={logoDragging}
             setDragging={setLogoDragging}
             inputRef={logoInputRef}
-            onFileSelect={(file) => handleFileSelect(file, 'logo')}
-            onDelete={() => setConfirmDelete('logo')}
-          />
-
-          <UploadSlot
-            type="signature"
-            title="Semnătură"
-            description="Recomandat: PNG transparent, max 1MB"
-            url={signatureUrl}
-            isUploading={uploadImage.isPending && uploadImage.variables?.type === 'signature'}
-            isDragging={signatureDragging}
-            setDragging={setSignatureDragging}
-            inputRef={signatureInputRef}
-            onFileSelect={(file) => handleFileSelect(file, 'signature')}
-            onDelete={() => setConfirmDelete('signature')}
+            onFileSelect={handleFileSelect}
+            onDelete={() => setConfirmDelete(true)}
           />
         </div>
       </div>
 
-      <AlertDialog open={!!confirmDelete} onOpenChange={(open) => !open && setConfirmDelete(null)}>
+      <SignaturePanel />
+
+      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>
-              Șterge {confirmDelete === 'logo' ? 'logo-ul' : 'semnătura'}?
-            </AlertDialogTitle>
+            <AlertDialogTitle>Șterge logo-ul?</AlertDialogTitle>
             <AlertDialogDescription>
               Imaginea va fi ștearsă definitiv din storage.
             </AlertDialogDescription>
@@ -298,8 +261,8 @@ export function BrandingTab() {
               className="h-8 bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={(e) => {
                 e.preventDefault();
-                if (confirmDelete) handleRemoveImage(confirmDelete);
-                setConfirmDelete(null);
+                handleRemoveImage();
+                setConfirmDelete(false);
               }}
             >
               Șterge

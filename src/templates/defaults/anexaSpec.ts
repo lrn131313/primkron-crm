@@ -68,7 +68,11 @@ export const anexaSpecTemplate: DefaultTemplate = {
         text('                                                           '),
         chip('customer', 'full_name', 'Nume client')
       ),
-      { type: 'signatureAnchor', attrs: { signer: 'dealer' } },
+      // No baked signature (#5, user 2026-06-17): the dealer PLACES their own
+      // signature manually via the toolbar SignaturePicker BEFORE generating
+      // (insertDealerSignature → a `dealerSignature` node the PDF renders).
+      // Buyer side is name-only — the generated PDF is sent for signing
+      // manually, so no signature/anchor on the template.
     ],
   },
 };

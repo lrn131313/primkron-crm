@@ -63,11 +63,24 @@ describe('DEFAULT_TEMPLATES', () => {
         }
       });
 
-      it('contains at least one signature anchor', () => {
+      it('has the expected signature affordance for its type', () => {
+        // signatureAnchor = Documenso e-sign placeholder (dealer/customer).
+        // dealerSignature = the dealer's RENDERED inline signature (#5).
         const anchors = collectNodes(template.body, 'signatureAnchor');
-        expect(anchors.length).toBeGreaterThanOrEqual(1);
+        const dealerSigs = collectNodes(template.body, 'dealerSignature');
+        if (template.documentType === 'anexa_spec') {
+          // anexa_spec ships WITHOUT a baked signature (user 2026-06-17): the
+          // dealer PLACES their own via the SignaturePicker before generating;
+          // the buyer signs the sent PDF manually. So zero affordances here.
+          expect(anchors.length + dealerSigs.length).toBe(0);
+        } else {
+          expect(anchors.length + dealerSigs.length).toBeGreaterThanOrEqual(1);
+        }
         for (const anchor of anchors) {
           expect(['dealer', 'customer']).toContain(anchor.attrs?.signer);
+        }
+        for (const sig of dealerSigs) {
+          expect(['default', 'image', 'typed', 'drawn']).toContain(sig.attrs?.mode);
         }
       });
 
