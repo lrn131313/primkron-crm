@@ -14,9 +14,14 @@ type Marks = NonNullable<JSONContent['marks']>;
  * `__tests__/defaults.test.ts`. `frozenText` is intentionally omitted:
  * the node attribute defaults to null (live resolution).
  */
-export const chip = (sourceTable: string, sourceField: string, label: string): JSONContent => ({
+export const chip = (
+  sourceTable: string,
+  sourceField: string,
+  label: string,
+  opts?: { bold?: boolean }
+): JSONContent => ({
   type: 'contractVariable',
-  attrs: { sourceTable, sourceField, label },
+  attrs: { sourceTable, sourceField, label, ...(opts?.bold ? { bold: true } : {}) },
 });
 
 /** A paragraph node. */

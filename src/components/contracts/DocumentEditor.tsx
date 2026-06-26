@@ -534,6 +534,9 @@ function DocumentEditorChrome({
       <div className="bg-muted rounded-md p-4">
         <div
           className={cn(
+            // `document-sheet` scopes the Montserrat document font (index.css)
+            // to THIS editor without touching other ProseMirror editors.
+            'document-sheet',
             // border + shadow-sm + darker bg-muted canvas so the white A4
             // sheet reads as paper-on-desk and separates clearly from the
             // editor background (design-system Card elevation level).

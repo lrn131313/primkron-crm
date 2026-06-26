@@ -27,6 +27,19 @@
   font-size: inherit;
 }
 
+/* Document font parity — the editor sheet (`.document-sheet`) and the preview
+   render in Montserrat, the partner-draft brand font the PDF embeds (api/_pdf),
+   so authoring is WYSIWYG. The editor keeps any table cell guides (they aid
+   editing and don't print); the preview mirrors the borderless PDF table. */
+.document-sheet,
+.document-preview-body {
+  font-family: 'Montserrat', 'Noto Sans', sans-serif;
+}
+.document-preview-body table td,
+.document-preview-body table th {
+  border: none;
+}
+
 /* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
 All colors MUST be HSL.
 */

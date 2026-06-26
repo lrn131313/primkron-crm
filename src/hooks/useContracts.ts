@@ -129,6 +129,7 @@ export interface Contract {
     // the customer note above).
     fabrication_date?: string | null;
     first_registration_date?: string | null;
+    trim?: string | null;
     color_exterior?: string | null;
     engine?: string | null;
     engine_serial?: string | null;

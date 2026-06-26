@@ -20,11 +20,12 @@ import { useDocumentVariables } from './documentVariablesContext';
  * so the agent sees what's bound vs free-text.
  */
 export function VariableChip(props: ReactNodeViewProps) {
-  const { sourceTable, sourceField, label, frozenText } = props.node.attrs as {
+  const { sourceTable, sourceField, label, frozenText, bold } = props.node.attrs as {
     sourceTable: string;
     sourceField: string;
     label: string;
     frozenText: string | null;
+    bold?: boolean;
   };
   const variables = useDocumentVariables();
   const resolved = frozenText != null ? frozenText : variables.resolve(sourceTable, sourceField);
@@ -40,7 +41,7 @@ export function VariableChip(props: ReactNodeViewProps) {
   return (
     <NodeViewWrapper
       as="span"
-      className="inline-flex items-center px-1.5 py-0.5 rounded-sm bg-amber-100 text-amber-900 ring-1 ring-amber-200 text-[0.95em] font-medium align-baseline cursor-default select-text"
+      className={`inline-flex items-center px-1.5 py-0.5 rounded-sm bg-amber-100 text-amber-900 ring-1 ring-amber-200 text-[0.95em] ${bold ? 'font-bold' : 'font-medium'} align-baseline cursor-default select-text`}
       data-source-table={sourceTable}
       data-source-field={sourceField}
       data-label={label}

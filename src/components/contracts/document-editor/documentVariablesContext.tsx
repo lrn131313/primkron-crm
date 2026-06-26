@@ -223,6 +223,8 @@ function buildResolver(
         return contract.car?.make ?? null;
       case 'car.model':
         return contract.car?.model ?? null;
+      case 'car.trim':
+        return contract.car?.trim || null;
       case 'car.year':
         return contract.car?.year != null ? String(contract.car.year) : null;
       case 'car.year_with_first_registration': {
@@ -444,6 +446,7 @@ export const CHIP_CATALOG: ChipCatalogEntry[] = [
   { group: 'Mașină', sourceTable: 'car', sourceField: 'stock_number', label: 'Nr. stoc' },
   { group: 'Mașină', sourceTable: 'car', sourceField: 'make', label: 'Marca' },
   { group: 'Mașină', sourceTable: 'car', sourceField: 'model', label: 'Model' },
+  { group: 'Mașină', sourceTable: 'car', sourceField: 'trim', label: 'Versiune' },
   { group: 'Mașină', sourceTable: 'car', sourceField: 'year', label: 'An fabricație' },
   {
     group: 'Mașină',

@@ -69,6 +69,7 @@ const fullCar: NonNullable<Contract['car']> = {
   id: 'car-1',
   make: 'Dacia',
   model: 'Duster',
+  trim: 'Prestige',
   year: 2020,
   vin: 'UU1HSDCVG12345678',
   stock_number: 'STK-01',

@@ -24,7 +24,15 @@ export const ofertaTemplate: DefaultTemplate = {
     type: 'doc',
     content: [
       center(h(1, text('Ofertă Autoturism Rulat'))),
-      center(p(chip('car', 'make', 'Marca'), text(' '), chip('car', 'model', 'Model'))),
+      center(
+        p(
+          chip('car', 'make', 'Marca'),
+          text(' '),
+          chip('car', 'model', 'Model'),
+          text(' '),
+          chip('car', 'trim', 'Versiune')
+        )
+      ),
       ...specBlocks(),
     ],
   },
