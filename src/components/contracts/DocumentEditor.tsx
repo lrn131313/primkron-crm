@@ -19,16 +19,6 @@ import {
   Undo,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { useBnrRate } from '@/hooks/useBnrRate';
 import { useUpdateContractBody } from '@/hooks/useContractMutations';
@@ -98,50 +88,6 @@ const STATUS_LABEL: Record<string, string> = {
   cancelled: 'Anulat',
   reziliat: 'Reziliat',
 };
-
-// ── Slice 8: localStorage shadow (offline / crash recovery) ────────────
-//
-// Mirror every edit to localStorage immediately (NOT debounced) so a
-// browser crash, tab close, or network drop between keystrokes loses
-// at most a few characters of the in-flight TipTap diff. Cleared on
-// successful server save; on mount we compare savedAt to
-// contract.updated_at and offer recovery if local is newer.
-
-const draftKey = (id: string): string => `crm:contract_draft:${id}`;
-
-interface LocalDraft {
-  body_json: JSONContent;
-  body_html: string;
-  savedAt: string;
-}
-
-function readLocalDraft(id: string): LocalDraft | null {
-  try {
-    const raw = localStorage.getItem(draftKey(id));
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as LocalDraft;
-    if (!parsed.body_json || !parsed.savedAt) return null;
-    return parsed;
-  } catch {
-    return null;
-  }
-}
-
-function writeLocalDraft(id: string, draft: LocalDraft): void {
-  try {
-    localStorage.setItem(draftKey(id), JSON.stringify(draft));
-  } catch {
-    // Quota exceeded or storage disabled — best-effort.
-  }
-}
-
-function clearLocalDraft(id: string): void {
-  try {
-    localStorage.removeItem(draftKey(id));
-  } catch {
-    // ignore
-  }
-}
 
 function formatRelative(deltaMs: number): string {
   const s = Math.max(0, Math.floor(deltaMs / 1000));
@@ -243,32 +189,15 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
     editor?.storage.paginationGuide?.requestMeasure?.();
   }, [editor, sideData, bnrQuery.data]);
 
-  // ── Debounced save (800ms after last keystroke) + Slice 8 shadow ─────
+  // ── Debounced save (800ms after last keystroke) ─────────────────────
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
+  // In-memory "edited but not yet saved to server" flag — drives the
+  // beforeunload guard below. Reset on a successful save.
   const [hasLocalDiff, setHasLocalDiff] = useState(false);
 
-  // Recovery: detect a localStorage draft newer than the server row.
-  const [recoveryDraft, setRecoveryDraft] = useState<LocalDraft | null>(null);
-  const recoveryCheckedRef = useRef(false);
-  useEffect(() => {
-    if (!editor || readOnly) return;
-    if (recoveryCheckedRef.current) return;
-    recoveryCheckedRef.current = true;
-    const local = readLocalDraft(contract.id);
-    if (!local) return;
-    const localAt = Date.parse(local.savedAt);
-    const serverAt = contract.updated_at ? Date.parse(contract.updated_at) : 0;
-    if (Number.isFinite(localAt) && localAt > serverAt) {
-      setRecoveryDraft(local);
-    } else {
-      // Local is older than server — discard silently.
-      clearLocalDraft(contract.id);
-    }
-  }, [editor, readOnly, contract.id, contract.updated_at]);
-
-  // ── Editor `update` → write localStorage shadow + schedule debounced save
+  // ── Editor `update` → schedule debounced save to the server
   useEffect(() => {
     if (!editor) return;
     const handle = () => {
@@ -276,12 +205,6 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
       const json = editor.getJSON();
       const html = editor.getHTML();
 
-      // Synchronous shadow — survives crashes / tab closes.
-      writeLocalDraft(contract.id, {
-        body_json: json,
-        body_html: html,
-        savedAt: new Date().toISOString(),
-      });
       setHasLocalDiff(true);
 
       if (saveTimer.current) clearTimeout(saveTimer.current);
@@ -299,11 +222,9 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
               setSaveState('saved');
               setLastSavedAt(Date.now());
               setHasLocalDiff(false);
-              clearLocalDraft(contract.id);
             },
             onError: () => {
-              // Keep the local draft so a retry on next keystroke (or
-              // recovery on next mount) can pick it up.
+              // Next keystroke reschedules the debounced save.
               setSaveState('error');
             },
           }
@@ -337,20 +258,6 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
     return () => clearInterval(id);
   }, [saveState, lastSavedAt]);
 
-  // ── Recovery handlers
-  const acceptRecovery = () => {
-    if (!editor || !recoveryDraft) return;
-    editor.commands.setContent(recoveryDraft.body_json, { emitUpdate: true });
-    // emitUpdate fires the autosave handler → server gets the recovered
-    // payload. The local entry stays until the save lands; if the save
-    // fails we keep recovering on next mount.
-    setRecoveryDraft(null);
-  };
-  const declineRecovery = () => {
-    clearLocalDraft(contract.id);
-    setRecoveryDraft(null);
-  };
-
   // ── Toolbar wiring ────────────────────────────────────────────────────
   const toolbarDisabled = !editor || readOnly;
 
@@ -368,25 +275,6 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
         // — it has no other effect in this component.
         tick={tick}
       />
-
-      {/* Slice 8: recovery prompt — shown only when a stale local draft
-          is newer than the server-side row. */}
-      <AlertDialog open={recoveryDraft !== null}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Recuperează modificări nesalvate?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Am găsit o versiune mai recentă a documentului salvată local pe acest dispozitiv.
-              Probabil rețeaua a căzut sau pagina s-a închis înainte de salvare. Recuperează
-              conținutul sau renunță la el.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel onClick={declineRecovery}>Renunță</AlertDialogCancel>
-            <AlertDialogAction onClick={acceptRecovery}>Recuperează</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </DocumentVariablesProvider>
   );
 }

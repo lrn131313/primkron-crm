@@ -47,15 +47,15 @@ export interface PdfRenderChrome {
 }
 
 /**
- * Partner-parity header: logo only, top-left (max-height 40px). When the
+ * Partner-parity header: logo only, top-left (max-height 56px). When the
  * dealership has no logo, render an initials-monogram placeholder + the
  * company name (lockup) so the header band carries a "sigla" mark instead
  * of bare text — matching the on-screen editor preview.
  */
 function buildHeaderTemplate(chrome: PdfRenderChrome): string {
   const content = chrome.logoBase64
-    ? `<img src="${chrome.logoBase64}" style="max-height:40px;max-width:160px;display:block;" alt="" />`
-    : `${buildPlaceholderLogoImg(chrome.companyName, 36)}<span style="vertical-align:middle;margin-left:3mm;font-weight:700;font-size:10pt;color:#333;">${escapeHtml(chrome.companyName)}</span>`;
+    ? `<img src="${chrome.logoBase64}" style="max-height:56px;max-width:220px;display:block;" alt="" />`
+    : `${buildPlaceholderLogoImg(chrome.companyName, 52)}<span style="vertical-align:middle;margin-left:3mm;font-weight:700;font-size:10pt;color:#333;">${escapeHtml(chrome.companyName)}</span>`;
   return `
     <div style="font-family:'Helvetica',sans-serif;width:100%;padding:0 15mm 0;box-sizing:border-box;">
       ${content}
@@ -76,8 +76,8 @@ function buildFooterTemplate(chrome: PdfRenderChrome): string {
   // Uploaded logo when present, else the initials-monogram placeholder —
   // the footer always carries a mark, matching the editor preview.
   const logoBlock = chrome.logoBase64
-    ? `<div style="text-align:center;margin-bottom:0.8mm;"><img src="${chrome.logoBase64}" style="max-height:14px;max-width:54px;display:inline-block;" alt="" /></div>`
-    : `<div style="text-align:center;margin-bottom:0.8mm;">${buildPlaceholderLogoImg(chrome.companyName, 14)}</div>`;
+    ? `<div style="text-align:center;margin-bottom:0.8mm;"><img src="${chrome.logoBase64}" style="max-height:24px;max-width:96px;display:inline-block;" alt="" /></div>`
+    : `<div style="text-align:center;margin-bottom:0.8mm;">${buildPlaceholderLogoImg(chrome.companyName, 24)}</div>`;
   const identityBlock =
     chrome.footerLines.length > 0
       ? `<div style="text-align:center;margin:0 22mm;">${chrome.footerLines
@@ -143,10 +143,11 @@ export async function renderHtmlToPdf(html: string, chrome?: PdfRenderChrome): P
         chrome
           ? {
               format: 'A4',
-              // Top margin leaves room for the logo header band (4mm pad +
-              // 40px logo ≈ 14.6mm). Bottom fits the 3-line identity footer:
-              // 3 × (6.5pt × 1.4 ≈ 3.2mm) + 4mm pad ≈ 13.6mm, plus headroom
-              // for one wrapped line on long addresses/IBANs.
+              // Top margin holds the header band (4mm pad + 56px logo
+              // ≈ 18.8mm, within 28mm). Bottom fits the footer logo + the
+              // 3-line identity block: 24px logo ≈ 6.3mm + 3 × (6.5pt × 1.4
+              // ≈ 3.2mm) + 4mm pad ≈ 20.7mm, within 24mm with headroom for
+              // one wrapped line on long addresses/IBANs.
               margin: { top: '28mm', bottom: '24mm', left: '15mm', right: '15mm' },
               printBackground: true,
               displayHeaderFooter: true,
