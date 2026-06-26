@@ -10,7 +10,11 @@
 }
 
 body {
-  font-family: 'Noto Sans', sans-serif;
+  /* Montserrat is the partner-draft brand font (self-hosted woff2). It is
+     declared only on the Tiptap body_html render path (renderBodyHtmlDocument);
+     the legacy Handlebars path (renderTemplate) doesn't embed it, so 'Noto Sans'
+     stays as a graceful fallback there. */
+  font-family: 'Montserrat', 'Noto Sans', sans-serif;
   font-size: 10pt;
   line-height: 1.4;
   color: #1a1a1a;

@@ -67,6 +67,17 @@ export const ContractVariable = Node.create({
             ? { 'data-frozen-text': String(attributes.frozenText) }
             : {},
       },
+      /**
+       * When true the chip renders bold — both in the editor (NodeView) and the
+       * PDF (a `data-bold="true"` hook the PDF CSS targets). Lets a chip VALUE
+       * be bold inside a bold line (the PDF chip reset forces `font-weight:
+       * inherit`, so the surrounding `<strong>` runs don't reach the chip).
+       */
+      bold: {
+        default: false,
+        parseHTML: (element) => element.getAttribute('data-bold') === 'true',
+        renderHTML: (attributes) => (attributes.bold ? { 'data-bold': 'true' } : {}),
+      },
     };
   },
 

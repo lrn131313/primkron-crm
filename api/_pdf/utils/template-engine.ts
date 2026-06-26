@@ -157,6 +157,8 @@ export function renderBodyHtmlDocument(
   const boldFontB64 = loadFontAsBase64('shared/fonts/NotoSans-Bold.woff2');
   const dancingScriptB64 = loadFontAsBase64('shared/fonts/DancingScript-Regular.woff2');
   const caveatB64 = loadFontAsBase64('shared/fonts/Caveat-Regular.woff2');
+  const montserratRegularB64 = loadFontAsBase64('shared/fonts/Montserrat-Regular.woff2');
+  const montserratBoldB64 = loadFontAsBase64('shared/fonts/Montserrat-Bold.woff2');
 
   return `<!DOCTYPE html>
 <html lang="ro">
@@ -175,6 +177,21 @@ export function renderBodyHtmlDocument(
       font-weight: 700;
       font-style: normal;
       src: url(data:font/woff2;base64,${boldFontB64}) format('woff2');
+    }
+    /* Montserrat — the partner-draft brand font, body default (see _styles.css).
+       Embedded base64 so headless Chrome renders it under the CSP (font-src
+       data:). */
+    @font-face {
+      font-family: 'Montserrat';
+      font-weight: 400;
+      font-style: normal;
+      src: url(data:font/woff2;base64,${montserratRegularB64}) format('woff2');
+    }
+    @font-face {
+      font-family: 'Montserrat';
+      font-weight: 700;
+      font-style: normal;
+      src: url(data:font/woff2;base64,${montserratBoldB64}) format('woff2');
     }
     /* #5 Phase 3 — handwriting fonts for typed dealer signatures. Embedded
        base64 so headless Chrome renders them under the CSP (font-src data:);
@@ -205,6 +222,11 @@ export function renderBodyHtmlDocument(
       font-size: inherit !important;
       font-weight: inherit !important;
       display: inline !important;
+    }
+    /* A chip authored bold (e.g. the offer price values) — higher specificity +
+       !important beats the font-weight reset above so the value renders bold. */
+    [data-contract-variable][data-bold="true"] {
+      font-weight: 700 !important;
     }
     /* Slice 7b.3: scaffold typography for Tiptap-authored content. The
        legacy Handlebars templates style h1 as center-aligned by
@@ -255,8 +277,11 @@ export function renderBodyHtmlDocument(
        car spec table). Tiptap wraps the table in a div and emits a
        colgroup — plain table/td/th selectors cover that structure. */
     body table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 10pt; }
-    body td, body th { border: 1px solid #444; padding: 4px 8px; vertical-align: top; }
-    body th { background: #f3f4f6; font-weight: 700; text-align: left; }
+    /* Borderless spec table — matches the partner drafts (clean label/value
+       columns, bold labels carry the structure instead of a grid). Only the
+       car-spec table (oferta + anexa) uses tables in the default set. */
+    body td, body th { border: none; padding: 2px 8px; vertical-align: top; }
+    body th { font-weight: 700; text-align: left; }
     body td > p, body th > p { margin: 0; }
     /* Signature anchors — base: a signing space (margin-top) above a line
        (border-top), label below. Mirrors the editor (signatureAnchorNode.ts

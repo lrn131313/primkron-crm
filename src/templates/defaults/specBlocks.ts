@@ -103,7 +103,7 @@ export const specTable = (): JSONContent =>
   );
 
 export const specBlocks = (): JSONContent[] => [
-  p(text('Detalii Autoturism:', bold)),
+  p(text('Detalii Autoturism:')),
   specTable(),
   p(text('Pachet Beneficii incluse în preț:', bold)),
   // Listă editabilă cu UN singur element placeholder (lorem ipsum, italic)
@@ -113,16 +113,24 @@ export const specBlocks = (): JSONContent[] => [
   // Partajat cu `oferta` prin acest fișier.
   ul(li(text('Lorem ipsum dolor sit amet.', italic))),
   p(text('PREȚ FINAL TRANZACȚIE & CONDIȚII PLATĂ:', bold)),
+  // Price lines fully bold (label + value + suffix) to match the partner draft;
+  // the chip values carry `bold: true` because the PDF chip reset forces
+  // `font-weight: inherit`, so the surrounding `<strong>` runs alone wouldn't
+  // bold the number.
   p(
-    text('Preț Listă Autoturism: '),
-    chip('car', 'list_price', 'Preț de listă'),
-    text(' (TVA inclus);')
+    text('Preț Listă Autoturism: ', bold),
+    chip('car', 'list_price', 'Preț de listă', { bold: true }),
+    text(' (TVA inclus);', bold)
   ),
-  p(text('Reducere comercială: '), chip('sale', 'discount', 'Reducere'), text(' (TVA inclus);')),
   p(
-    text('VALOARE PLATĂ (Pachet beneficii inclus): '),
-    chip('sale', 'sale_price', 'Preț'),
-    text(' (TVA inclus deductibil);')
+    text('Reducere comercială: ', bold),
+    chip('sale', 'discount', 'Reducere', { bold: true }),
+    text(' (TVA inclus);', bold)
+  ),
+  p(
+    text('VALOARE PLATĂ (Pachet beneficii inclus): ', bold),
+    chip('sale', 'sale_price', 'Preț', { bold: true }),
+    text(' (TVA inclus deductibil);', bold)
   ),
   p(text('Dotări (selecție) echipare – ', bold), chip('car', 'model', 'Model'), text(':', bold)),
   p(chip('car', 'features', 'Dotări')),
