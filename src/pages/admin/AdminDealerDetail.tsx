@@ -12,6 +12,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useParams } from 'react-router-dom';
+import { AdminDealerBranding } from '@/components/admin/dealer-detail/AdminDealerBranding';
 import { DocumentsTab } from '@/components/admin/dealer-detail/DocumentsTab';
 import { IntegrationsTab } from '@/components/admin/dealer-detail/IntegrationsTab';
 import { ModulesTab } from '@/components/admin/dealer-detail/ModulesTab';
@@ -203,18 +204,7 @@ export default function AdminDealerDetail() {
                   ]}
                 />
 
-                {d.logo_url && (
-                  <div className="py-5 px-3.5 border-b border-border last:border-b-0">
-                    <span className="text-xs font-bold uppercase tracking-wide text-foreground/80">
-                      Branding
-                    </span>
-                    <img
-                      src={d.logo_url}
-                      alt="Logo dealer"
-                      className="mt-2 h-16 w-auto rounded-md border border-border object-contain bg-white"
-                    />
-                  </div>
-                )}
+                <AdminDealerBranding dealershipId={d.id} logoUrl={d.logo_url} />
 
                 <FieldGrid
                   title="Onboarding"

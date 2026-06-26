@@ -1,5 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { validateFileMagicBytes } from '@/lib/fileValidation';
 
 export interface AdminDealerDetail {
   dealership: {
@@ -147,5 +149,61 @@ export function useAdminDealerDetail(dealerId: string | undefined) {
     },
     enabled: !!dealerId,
     staleTime: 30_000,
+  });
+}
+
+const LOGO_MAX_BYTES = 2 * 1024 * 1024;
+const LOGO_ACCEPTED_TYPES = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
+
+/**
+ * Admin replaces a dealership's branding logo on its behalf (slice „Logo
+ * branding", b). Uploads to the public `dealership_assets` bucket at
+ * `${dealershipId}/logo.ext` (saas_admin storage policy added in migration
+ * 20260626120000) then sets `dealership_settings.logo_url` for that dealership
+ * (the settings RLS already allows saas_admin). A `?v=` cache-buster forces the
+ * editor/PDF and the admin view to fetch the fresh image (same path → same URL).
+ */
+export function useAdminSetDealerLogo(dealershipId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (file: File) => {
+      if (file.size > LOGO_MAX_BYTES) {
+        throw new Error('Fișierul este prea mare. Maxim 2MB.');
+      }
+      if (!LOGO_ACCEPTED_TYPES.includes(file.type)) {
+        throw new Error('Format invalid. Folosește PNG, JPG sau WebP.');
+      }
+      if (!(await validateFileMagicBytes(file))) {
+        throw new Error('Fișierul nu corespunde tipului declarat.');
+      }
+
+      const ext = file.name.split('.').pop();
+      const path = `${dealershipId}/logo.${ext}`;
+      const { error: uploadError } = await supabase.storage
+        .from('dealership_assets')
+        .upload(path, file, { upsert: true });
+      if (uploadError) throw uploadError;
+
+      const { data: pub } = supabase.storage.from('dealership_assets').getPublicUrl(path);
+      const logoUrl = `${pub.publicUrl}?v=${Date.now()}`;
+
+      const { data: rows, error: dbError } = await supabase
+        .from('dealership_settings')
+        .update({ logo_url: logoUrl })
+        .eq('dealership_id', dealershipId)
+        .select('id');
+      if (dbError) throw dbError;
+      if (!rows || rows.length === 0) {
+        throw new Error('Dealershipul nu are setări inițializate — logo-ul nu a putut fi setat.');
+      }
+      return logoUrl;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-dealer-detail', dealershipId] });
+      toast.success('Logo actualizat');
+    },
+    onError: (error) => {
+      toast.error(error instanceof Error ? error.message : 'Eroare la actualizarea logo-ului');
+    },
   });
 }
