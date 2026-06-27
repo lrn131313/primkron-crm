@@ -35,8 +35,12 @@ export function useSignatureOverlay(): SignatureOverlayValue | null {
   return useContext(SignatureOverlayContext);
 }
 
-/** Measure the last-page frame relative to the overlay's own box. */
-function measureFrame(overlayEl: HTMLDivElement): PageFrame {
+/**
+ * Measure a bottom-anchored last-page frame relative to `el`'s own box. Used
+ * by the editor overlay AND the read-only preview (SignaturePreviewLayer), so
+ * a signature lands at the same spot in both.
+ */
+export function measureBottomAnchoredFrame(overlayEl: HTMLElement): PageFrame {
   const oRect = overlayEl.getBoundingClientRect();
   // Overlay fills the sheet's padding box → its width IS the full page width,
   // and its height IS the full rendered document height.
@@ -86,7 +90,7 @@ export function SignatureOverlayLayer({
     const remeasure = () => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
-        setFrame(measureFrame(el));
+        setFrame(measureBottomAnchoredFrame(el));
       });
     };
 

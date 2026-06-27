@@ -1,21 +1,12 @@
 import { NodeViewWrapper, type ReactNodeViewProps } from '@tiptap/react';
 import { Check, X } from 'lucide-react';
-import { type CSSProperties, type ReactNode, useState } from 'react';
+import { type CSSProperties, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useDealershipSettings, useSignatureUrl } from '@/hooks/useDealershipSettings';
+import { useDealerSignatureContent } from './dealerSignatureContent';
 import type { DealerSignatureMode, DealerSignaturePlacement } from './dealerSignatureNode';
 import { SignatureManipulator } from './SignatureManipulator';
 import { useSignatureOverlay } from './SignatureOverlayLayer';
 import { placementToPxBox } from './signatureGeometry';
-
-// Typed-mode font slug → CSS family (self-hosted via @fontsource, loaded once
-// in main.tsx). Matches the woff2 the PDF embeds. Unknown slug → Dancing Script.
-const FONT_FAMILY: Record<string, string> = {
-  'dancing-script': '"Dancing Script", cursive',
-  caveat: '"Caveat", cursive',
-};
-const fontFor = (slug: string | null | undefined) =>
-  FONT_FAMILY[slug ?? 'dancing-script'] ?? FONT_FAMILY['dancing-script'];
 
 /**
  * Editor NodeView for the free-floating `dealerSignature` node (Slice 1).
@@ -35,49 +26,10 @@ export function DealerSignatureView(props: ReactNodeViewProps) {
   const mode = attrs.mode ?? 'default';
 
   const overlay = useSignatureOverlay();
-  const { data: settings } = useDealershipSettings();
+  const resolveContent = useDealerSignatureContent();
   const [boxEl, setBoxEl] = useState<HTMLDivElement | null>(null);
 
-  // 'default' resolves to the dealer's configured default mode.
-  const effectiveMode: DealerSignatureMode =
-    mode === 'default'
-      ? ((settings?.signature_default_mode as DealerSignatureMode | null | undefined) ?? 'image')
-      : mode;
-
-  const imagePath = effectiveMode === 'image' ? (settings?.signature_url ?? null) : null;
-  const drawnPath = effectiveMode === 'drawn' ? (settings?.signature_drawn_url ?? null) : null;
-  const { data: imageSigned } = useSignatureUrl(imagePath);
-  const { data: drawnSigned } = useSignatureUrl(drawnPath);
-
-  let content: ReactNode = null;
-  if (effectiveMode === 'typed' && settings?.signature_typed_text) {
-    content = (
-      <span
-        className="leading-none text-foreground"
-        style={{ fontFamily: fontFor(settings.signature_typed_font), fontSize: '2.2em' }}
-      >
-        {settings.signature_typed_text}
-      </span>
-    );
-  } else if (effectiveMode === 'image' && imageSigned) {
-    content = (
-      <img
-        src={imageSigned}
-        alt="Semnătură vânzător"
-        className="h-full w-full object-contain"
-        draggable={false}
-      />
-    );
-  } else if (effectiveMode === 'drawn' && drawnSigned) {
-    content = (
-      <img
-        src={drawnSigned}
-        alt="Semnătură vânzător"
-        className="h-full w-full object-contain"
-        draggable={false}
-      />
-    );
-  }
+  const content = resolveContent(mode);
 
   const selected = overlay?.selectedId === id;
   const editable = overlay && !overlay.readOnly && id != null;

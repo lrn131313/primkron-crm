@@ -1,5 +1,5 @@
 import type { Editor } from '@tiptap/react';
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dialog';
 import type { DealershipChipData } from '@/hooks/useDocumentVariablesData';
 import { DocumentChromeBand } from './DocumentChromeBands';
+import { SignaturePreviewLayer } from './SignaturePreviewLayer';
 
 /**
  * Read-only A4 preview of the document EXACTLY as it will print — the
@@ -41,6 +42,7 @@ export function DocumentPreviewDialog({
   dealership,
   documentType,
 }: DocumentPreviewDialogProps) {
+  const sheetRef = useRef<HTMLDivElement>(null);
   const attachBody = useCallback(
     (host: HTMLDivElement | null) => {
       if (!host || !editor || editor.isDestroyed) return;
@@ -68,7 +70,10 @@ export function DocumentPreviewDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="bg-muted p-6">
-          <div className="mx-auto bg-white text-foreground shadow-sm rounded-sm border border-border max-w-[210mm] px-[15mm] py-[20mm]">
+          <div
+            ref={sheetRef}
+            className="relative mx-auto bg-white text-foreground shadow-sm rounded-sm border border-border max-w-[210mm] px-[15mm] py-[20mm]"
+          >
             <DocumentChromeBand
               position="header"
               dealership={dealership}
@@ -80,6 +85,9 @@ export function DocumentPreviewDialog({
               dealership={dealership}
               documentType={documentType}
             />
+            {/* Floating dealer signatures — re-rendered here (they live outside
+                editor.view.dom, so the body clone misses them). */}
+            <SignaturePreviewLayer editor={editor} containerRef={sheetRef} />
           </div>
         </div>
       </DialogContent>
