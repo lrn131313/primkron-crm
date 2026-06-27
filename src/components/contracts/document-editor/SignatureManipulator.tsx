@@ -9,15 +9,14 @@ import {
 } from './signatureGeometry';
 
 /**
- * react-moveable wrapper for one selected signature box (Slice 1). Controlled
- * via the canonical "frame" recipe: react-moveable mutates the target's
- * transform/size LIVE during a gesture (60 fps, no React re-render), and a
- * single committed placement is written back on gesture END — so the editor
- * only persists one `updateDealerSignaturePlacement` transaction per gesture.
+ * react-moveable wrapper for one selected signature box (Slice 1).
  *
- * The box is positioned by the NodeView via left/top/width/height (px) plus
- * `transform: rotate(deg)`; this layer adds a translate on top during drag and
- * derives the final %-placement from base box + translate on release.
+ * The box is positioned PURELY via `transform: translate(x,y) rotate(r)` with
+ * a fixed `left:0; top:0` base — react-moveable's native model, so its control
+ * box and the target never desync (mixing left/top with transform makes the
+ * handles drift away from the box). react-moveable mutates the transform LIVE
+ * during a gesture (60 fps, no React re-render); a single committed placement
+ * is written back on gesture END (one editor transaction per gesture).
  */
 
 interface SignatureManipulatorProps {
@@ -29,6 +28,7 @@ interface SignatureManipulatorProps {
 }
 
 interface LiveFrame {
+  /** Absolute translate (= the box's top-left position in overlay px). */
   translate: [number, number];
   width: number;
   height: number;
@@ -42,27 +42,18 @@ export function SignatureManipulator({
   lockAspect,
   onCommit,
 }: SignatureManipulatorProps) {
-  // The box's base pixel position (left/top/width/height) for the CURRENT
-  // committed placement — translate is measured relative to this.
-  const baseRef = useRef<PxBox>(placementToPxBox(placement, frame));
-  baseRef.current = placementToPxBox(placement, frame);
+  const moveableRef = useRef<Moveable>(null);
 
-  const liveRef = useRef<LiveFrame>({
-    translate: [0, 0],
-    width: baseRef.current.width,
-    height: baseRef.current.height,
-    rotate: placement.rotationDeg,
-  });
+  const liveRef = useRef<LiveFrame>(
+    toLive(placementToPxBox(placement, frame), placement.rotationDeg)
+  );
 
-  // Reset the live frame whenever the committed placement / frame changes
-  // (post-commit re-render, or a reflow that moved the page).
+  // Re-sync the live frame AND react-moveable's cached rect whenever the
+  // committed placement / page frame changes (post-commit re-render, reflow,
+  // window resize) — otherwise the control box keeps the stale rect.
   useEffect(() => {
-    liveRef.current = {
-      translate: [0, 0],
-      width: baseRef.current.width,
-      height: baseRef.current.height,
-      rotate: placement.rotationDeg,
-    };
+    liveRef.current = toLive(placementToPxBox(placement, frame), placement.rotationDeg);
+    moveableRef.current?.updateRect();
   }, [placement, frame]);
 
   const apply = () => {
@@ -71,11 +62,10 @@ export function SignatureManipulator({
   };
 
   const commit = () => {
-    const base = baseRef.current;
     const live = liveRef.current;
     const box: PxBox = {
-      left: base.left + live.translate[0],
-      top: base.top + live.translate[1],
+      left: live.translate[0],
+      top: live.translate[1],
       width: live.width,
       height: live.height,
     };
@@ -84,6 +74,7 @@ export function SignatureManipulator({
 
   return (
     <Moveable
+      ref={moveableRef}
       target={target}
       draggable
       resizable
@@ -121,4 +112,8 @@ export function SignatureManipulator({
       onRotateEnd={commit}
     />
   );
+}
+
+function toLive(box: PxBox, rotate: number): LiveFrame {
+  return { translate: [box.left, box.top], width: box.width, height: box.height, rotate };
 }

@@ -86,13 +86,15 @@ export function DealerSignatureView(props: ReactNodeViewProps) {
   const renderBox = () => {
     if (!overlay?.overlayEl || !overlay.frame || id == null) return null;
     const box = placementToPxBox(attrs, overlay.frame);
+    // Positioned PURELY via transform (left/top fixed at 0) so react-moveable —
+    // which also drives the box via transform — never desyncs from its handles.
     const style: CSSProperties = {
       position: 'absolute',
-      left: box.left,
-      top: box.top,
+      left: 0,
+      top: 0,
       width: box.width,
       height: box.height,
-      transform: `rotate(${attrs.rotationDeg}deg)`,
+      transform: `translate(${box.left}px, ${box.top}px) rotate(${attrs.rotationDeg}deg)`,
       transformOrigin: 'center',
       pointerEvents: editable ? 'auto' : 'none',
       cursor: editable ? 'move' : 'default',
