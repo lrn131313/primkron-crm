@@ -120,21 +120,6 @@ export function DealerSignatureView(props: ReactNodeViewProps) {
               Semnătură nedisponibilă — Setări → Firmă
             </span>
           )}
-          {selected && editable && (
-            <button
-              type="button"
-              aria-label="Șterge semnătura"
-              className="-right-3 -top-3 absolute flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-destructive-foreground shadow"
-              style={{ pointerEvents: 'auto', transform: `rotate(${-attrs.rotationDeg}deg)` }}
-              onMouseDown={(e) => e.stopPropagation()}
-              onClick={() => {
-                overlay.editor?.commands.removeDealerSignature(id);
-                overlay.setSelectedId(null);
-              }}
-            >
-              <X className="h-3 w-3" />
-            </button>
-          )}
         </div>
         {selected && editable && boxEl && overlay.frame && (
           <SignatureManipulator
@@ -146,6 +131,29 @@ export function DealerSignatureView(props: ReactNodeViewProps) {
               overlay.editor?.commands.updateDealerSignaturePlacement(id, p);
             }}
           />
+        )}
+        {/* × delete — a sibling of the box (NOT a child), so react-moveable's
+            control box can't occlude it; z-index beats react-moveable (which
+            uses none). Positioned just outside the box's top-right corner. */}
+        {selected && editable && (
+          <button
+            type="button"
+            aria-label="Șterge semnătura"
+            className="absolute flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-destructive-foreground shadow"
+            style={{
+              left: box.left + box.width - 6,
+              top: box.top - 26,
+              zIndex: 50,
+              pointerEvents: 'auto',
+            }}
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={() => {
+              overlay.editor?.commands.removeDealerSignature(id);
+              overlay.setSelectedId(null);
+            }}
+          >
+            <X className="h-3 w-3" />
+          </button>
         )}
       </>,
       overlay.overlayEl

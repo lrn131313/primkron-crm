@@ -103,15 +103,24 @@ export function SignatureOverlayLayer({
     };
   }, [editor]);
 
-  // Click on empty overlay / Escape deselects.
+  // Escape deselects; Delete/Backspace removes the selected signature — but
+  // only when the editor text isn't focused (else the user is editing text).
   useEffect(() => {
     if (!selectedId) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSelectedId(null);
+      if (e.key === 'Escape') {
+        setSelectedId(null);
+        return;
+      }
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (document.activeElement?.closest('.ProseMirror')) return;
+        editor?.commands.removeDealerSignature(selectedId);
+        setSelectedId(null);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [selectedId]);
+  }, [selectedId, editor]);
 
   return (
     <SignatureOverlayContext.Provider
