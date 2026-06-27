@@ -14,11 +14,12 @@ import {
   Loader2,
   Lock,
   Redo,
+  Save,
   SeparatorHorizontal,
   Strikethrough,
   Undo,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useBnrRate } from '@/hooks/useBnrRate';
 import { useUpdateContractBody } from '@/hooks/useContractMutations';
@@ -190,57 +191,51 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
     editor?.storage.paginationGuide?.requestMeasure?.();
   }, [editor, sideData, bnrQuery.data]);
 
-  // ── Debounced save (800ms after last keystroke) ─────────────────────
-  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // ── Manual draft save (NO auto-save — avoids constant server writes on
+  // every keystroke / signature drag; the dealer saves explicitly) ────────
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
-  // In-memory "edited but not yet saved to server" flag — drives the
-  // beforeunload guard below. Reset on a successful save.
-  const [hasLocalDiff, setHasLocalDiff] = useState(false);
+  // True once the doc has unsaved edits — enables „Salvează ciornă" + drives
+  // the beforeunload guard. Cleared on a successful save.
+  const [isDirty, setIsDirty] = useState(false);
 
-  // ── Editor `update` → schedule debounced save to the server
+  // Any edit just marks the doc dirty; persisting is explicit (the button).
   useEffect(() => {
     if (!editor) return;
     const handle = () => {
       if (readOnly) return;
-      const json = editor.getJSON();
-      const html = editor.getHTML();
-
-      setHasLocalDiff(true);
-
-      if (saveTimer.current) clearTimeout(saveTimer.current);
-      setSaveState('saving');
-      saveTimer.current = setTimeout(() => {
-        updateBody.mutate(
-          {
-            id: contract.id,
-            body_json: json,
-            body_html: html,
-            expected_version: contract.version,
-          },
-          {
-            onSuccess: () => {
-              setSaveState('saved');
-              setLastSavedAt(Date.now());
-              setHasLocalDiff(false);
-            },
-            onError: () => {
-              // Next keystroke reschedules the debounced save.
-              setSaveState('error');
-            },
-          }
-        );
-      }, 800);
+      setIsDirty(true);
+      setSaveState((s) => (s === 'saving' ? s : 'idle'));
     };
     editor.on('update', handle);
     return () => {
       editor.off('update', handle);
-      if (saveTimer.current) clearTimeout(saveTimer.current);
     };
-  }, [editor, contract.id, contract.version, readOnly, updateBody]);
+  }, [editor, readOnly]);
+
+  const saveDraft = useCallback(() => {
+    if (!editor || readOnly || updateBody.isPending) return;
+    setSaveState('saving');
+    updateBody.mutate(
+      {
+        id: contract.id,
+        body_json: editor.getJSON(),
+        body_html: editor.getHTML(),
+        expected_version: contract.version,
+      },
+      {
+        onSuccess: () => {
+          setSaveState('saved');
+          setLastSavedAt(Date.now());
+          setIsDirty(false);
+        },
+        onError: () => setSaveState('error'),
+      }
+    );
+  }, [editor, readOnly, contract.id, contract.version, updateBody]);
 
   // ── beforeunload guard: warn only when there's actually unsaved work
-  const pending = updateBody.isPending || hasLocalDiff;
+  const pending = updateBody.isPending || isDirty;
   useEffect(() => {
     if (!pending) return;
     const handler = (e: BeforeUnloadEvent) => {
@@ -270,6 +265,8 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
         readOnly={readOnly}
         saveState={saveState}
         lastSavedAt={lastSavedAt}
+        isDirty={isDirty}
+        onSaveDraft={saveDraft}
         toolbarDisabled={toolbarDisabled}
         dealership={sideData?.dealership ?? null}
         // tick is consumed by SaveStateIndicator's `formatRelative` call
@@ -286,6 +283,8 @@ interface ChromeProps {
   readOnly: boolean;
   saveState: 'idle' | 'saving' | 'saved' | 'error';
   lastSavedAt: number | null;
+  isDirty: boolean;
+  onSaveDraft: () => void;
   toolbarDisabled: boolean;
   dealership: DealershipChipData | null;
   tick: number;
@@ -297,6 +296,8 @@ function DocumentEditorChrome({
   readOnly,
   saveState,
   lastSavedAt,
+  isDirty,
+  onSaveDraft,
   toolbarDisabled,
   dealership,
   tick: _tick,
@@ -311,6 +312,19 @@ function DocumentEditorChrome({
         </h3>
         <div className="flex items-center gap-2">
           <SaveStateIndicator readOnly={readOnly} state={saveState} lastSavedAt={lastSavedAt} />
+          {!readOnly && (
+            <Button
+              type="button"
+              variant={isDirty ? 'default' : 'outline'}
+              size="sm"
+              className="h-8 gap-1.5"
+              disabled={!editor || !isDirty || saveState === 'saving'}
+              onClick={onSaveDraft}
+            >
+              <Save className="h-3.5 w-3.5" />
+              Salvează ciornă
+            </Button>
+          )}
           <Button
             type="button"
             variant="outline"
