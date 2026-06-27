@@ -1,5 +1,5 @@
 import { NodeViewWrapper, type ReactNodeViewProps } from '@tiptap/react';
-import { X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { type CSSProperties, type ReactNode, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useDealershipSettings, useSignatureUrl } from '@/hooks/useDealershipSettings';
@@ -30,7 +30,7 @@ export function DealerSignatureView(props: ReactNodeViewProps) {
   const attrs = props.node.attrs as {
     id: string | null;
     mode?: DealerSignatureMode;
-  } & DealerSignaturePlacement & { lockAspect: boolean };
+  } & DealerSignaturePlacement & { lockAspect: boolean; confirmed: boolean };
   const id = attrs.id;
   const mode = attrs.mode ?? 'default';
 
@@ -81,6 +81,9 @@ export function DealerSignatureView(props: ReactNodeViewProps) {
 
   const selected = overlay?.selectedId === id;
   const editable = overlay && !overlay.readOnly && id != null;
+  // Confirmed (✓) = locked: delete-only, no move/resize/rotate.
+  const locked = attrs.confirmed === true;
+  const manipulable = editable && !locked;
 
   // The visible, positioned signature box — portaled into the overlay.
   const renderBox = () => {
@@ -97,20 +100,28 @@ export function DealerSignatureView(props: ReactNodeViewProps) {
       transform: `translate(${box.left}px, ${box.top}px) rotate(${attrs.rotationDeg}deg)`,
       transformOrigin: 'center',
       pointerEvents: editable ? 'auto' : 'none',
-      cursor: editable ? 'move' : 'default',
+      cursor: manipulable ? 'move' : 'default',
       touchAction: 'none',
     };
+    // Outline cue: emerald when confirmed (locked-in), dashed primary when a
+    // draft is selected, nothing otherwise.
+    const outline = locked
+      ? 'outline outline-1 outline-emerald-500/60'
+      : selected
+        ? 'outline-dashed outline-1 outline-primary/40'
+        : '';
+    // × / ✓ sit just outside the box's top-right, as overlay siblings (NOT box
+    // children) so react-moveable's control box can't occlude them; z-index
+    // beats react-moveable (which sets none).
+    const ctrlTop = box.top - 26;
+    const xLeft = box.left + box.width - 6;
     return createPortal(
       <>
         <div
           ref={setBoxEl}
           data-dealer-signature-box={id}
           style={style}
-          className={
-            selected
-              ? 'flex items-center justify-center outline-dashed outline-1 outline-primary/40'
-              : 'flex items-center justify-center'
-          }
+          className={`flex items-center justify-center ${outline}`.trim()}
           onMouseDown={(e) => {
             if (!editable) return;
             e.stopPropagation();
@@ -123,7 +134,7 @@ export function DealerSignatureView(props: ReactNodeViewProps) {
             </span>
           )}
         </div>
-        {selected && editable && boxEl && overlay.frame && (
+        {selected && manipulable && boxEl && overlay.frame && (
           <SignatureManipulator
             target={boxEl}
             placement={attrs}
@@ -134,20 +145,12 @@ export function DealerSignatureView(props: ReactNodeViewProps) {
             }}
           />
         )}
-        {/* × delete — a sibling of the box (NOT a child), so react-moveable's
-            control box can't occlude it; z-index beats react-moveable (which
-            uses none). Positioned just outside the box's top-right corner. */}
         {selected && editable && (
           <button
             type="button"
             aria-label="Șterge semnătura"
             className="absolute flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-destructive-foreground shadow"
-            style={{
-              left: box.left + box.width - 6,
-              top: box.top - 26,
-              zIndex: 50,
-              pointerEvents: 'auto',
-            }}
+            style={{ left: xLeft, top: ctrlTop, zIndex: 50, pointerEvents: 'auto' }}
             onMouseDown={(e) => e.stopPropagation()}
             onClick={() => {
               overlay.editor?.commands.removeDealerSignature(id);
@@ -155,6 +158,22 @@ export function DealerSignatureView(props: ReactNodeViewProps) {
             }}
           >
             <X className="h-3 w-3" />
+          </button>
+        )}
+        {selected && manipulable && (
+          <button
+            type="button"
+            aria-label="Confirmă semnătura (fixează în document)"
+            title="Confirmă — fixează semnătura în document (apare în PDF, nu mai poate fi mutată)"
+            className="absolute flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-white shadow"
+            style={{ left: xLeft - 26, top: ctrlTop, zIndex: 50, pointerEvents: 'auto' }}
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={() => {
+              overlay.editor?.commands.setDealerSignatureConfirmed(id, true);
+              overlay.setSelectedId(null);
+            }}
+          >
+            <Check className="h-3 w-3" />
           </button>
         )}
       </>,

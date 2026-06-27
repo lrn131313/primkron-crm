@@ -64,6 +64,7 @@ declare module '@tiptap/core' {
         id: string,
         patch: Partial<DealerSignaturePlacement>
       ) => ReturnType;
+      setDealerSignatureConfirmed: (id: string, confirmed: boolean) => ReturnType;
       removeDealerSignature: (id: string) => ReturnType;
     };
   }
@@ -129,6 +130,16 @@ export const DealerSignature = Node.create({
         default: true,
         parseHTML: (el) => el.getAttribute('data-lock') !== 'false',
         renderHTML: (attributes) => ({ 'data-lock': attributes.lockAspect ? 'true' : 'false' }),
+      },
+      // Confirmed = finalized: locked from move/resize/rotate (delete only) and
+      // the ONLY signatures the PDF stamps (Slice 2). The dealer ticks the ✓ to
+      // commit a placement.
+      confirmed: {
+        default: false,
+        parseHTML: (el) => el.getAttribute('data-confirmed') === 'true',
+        renderHTML: (attributes) => ({
+          'data-confirmed': attributes.confirmed ? 'true' : 'false',
+        }),
       },
     };
   },
@@ -197,6 +208,26 @@ export const DealerSignature = Node.create({
           if (pos < 0 || !attrs) return false;
           if (dispatch) {
             dispatch(state.tr.setNodeMarkup(pos, undefined, { ...attrs, ...patch }));
+          }
+          return true;
+        },
+
+      setDealerSignatureConfirmed:
+        (id: string, confirmed: boolean) =>
+        ({ state, dispatch }) => {
+          let pos = -1;
+          let attrs: Record<string, unknown> | null = null;
+          state.doc.descendants((node, p) => {
+            if (node.type.name === this.name && node.attrs.id === id) {
+              pos = p;
+              attrs = node.attrs;
+              return false;
+            }
+            return undefined;
+          });
+          if (pos < 0 || !attrs) return false;
+          if (dispatch) {
+            dispatch(state.tr.setNodeMarkup(pos, undefined, { ...attrs, confirmed }));
           }
           return true;
         },
