@@ -25,6 +25,12 @@ interface SignatureManipulatorProps {
   frame: PageFrame;
   lockAspect: boolean;
   onCommit: (placement: DealerSignaturePlacement) => void;
+  /**
+   * Fires on every gesture tick with the LIVE pixel box + rotation, so
+   * overlay siblings positioned from committed attrs (the × / ✓ buttons)
+   * can follow the box during a drag instead of snapping only on release.
+   */
+  onLive?: (box: PxBox, rotate: number) => void;
 }
 
 interface LiveFrame {
@@ -41,6 +47,7 @@ export function SignatureManipulator({
   frame,
   lockAspect,
   onCommit,
+  onLive,
 }: SignatureManipulatorProps) {
   const moveableRef = useRef<Moveable>(null);
 
@@ -57,8 +64,12 @@ export function SignatureManipulator({
   }, [placement, frame]);
 
   const apply = () => {
-    const { translate, rotate } = liveRef.current;
-    target.style.transform = `translate(${translate[0]}px, ${translate[1]}px) rotate(${rotate}deg)`;
+    const live = liveRef.current;
+    target.style.transform = `translate(${live.translate[0]}px, ${live.translate[1]}px) rotate(${live.rotate}deg)`;
+    onLive?.(
+      { left: live.translate[0], top: live.translate[1], width: live.width, height: live.height },
+      live.rotate
+    );
   };
 
   const commit = () => {

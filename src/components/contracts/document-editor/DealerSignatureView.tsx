@@ -6,7 +6,7 @@ import { useDealerSignatureContent } from './dealerSignatureContent';
 import type { DealerSignatureMode, DealerSignaturePlacement } from './dealerSignatureNode';
 import { SignatureManipulator } from './SignatureManipulator';
 import { useSignatureOverlay } from './SignatureOverlayLayer';
-import { placementToPxBox } from './signatureGeometry';
+import { type PxBox, placementToPxBox } from './signatureGeometry';
 
 /**
  * Editor NodeView for the free-floating `dealerSignature` node (Slice 1).
@@ -28,6 +28,12 @@ export function DealerSignatureView(props: ReactNodeViewProps) {
   const overlay = useSignatureOverlay();
   const resolveContent = useDealerSignatureContent();
   const [boxEl, setBoxEl] = useState<HTMLDivElement | null>(null);
+  // Live pixel box during a drag/resize/rotate gesture. react-moveable mutates
+  // the box transform imperatively (no React re-render), so without this the
+  // overlay-sibling × / ✓ buttons — positioned from committed attrs — would
+  // lag behind and only snap into place on gesture end. Reset to null on
+  // commit, after which the committed attrs drive the box again.
+  const [live, setLive] = useState<{ box: PxBox; rotate: number } | null>(null);
 
   const content = resolveContent(mode);
 
@@ -40,7 +46,11 @@ export function DealerSignatureView(props: ReactNodeViewProps) {
   // The visible, positioned signature box — portaled into the overlay.
   const renderBox = () => {
     if (!overlay?.overlayEl || !overlay.frame || id == null) return null;
-    const box = placementToPxBox(attrs, overlay.frame);
+    // During a gesture the live box wins (react-moveable drives it); otherwise
+    // the committed placement does. Both the box AND the × / ✓ controls read
+    // from the same source, so the controls track the box smoothly.
+    const box = live?.box ?? placementToPxBox(attrs, overlay.frame);
+    const rotation = live?.rotate ?? attrs.rotationDeg;
     // Positioned PURELY via transform (left/top fixed at 0) so react-moveable —
     // which also drives the box via transform — never desyncs from its handles.
     const style: CSSProperties = {
@@ -49,7 +59,7 @@ export function DealerSignatureView(props: ReactNodeViewProps) {
       top: 0,
       width: box.width,
       height: box.height,
-      transform: `translate(${box.left}px, ${box.top}px) rotate(${attrs.rotationDeg}deg)`,
+      transform: `translate(${box.left}px, ${box.top}px) rotate(${rotation}deg)`,
       transformOrigin: 'center',
       pointerEvents: editable ? 'auto' : 'none',
       cursor: manipulable ? 'move' : 'default',
@@ -92,8 +102,12 @@ export function DealerSignatureView(props: ReactNodeViewProps) {
             placement={attrs}
             frame={overlay.frame}
             lockAspect={attrs.lockAspect}
+            onLive={(b, r) => setLive({ box: b, rotate: r })}
             onCommit={(p) => {
               overlay.editor?.commands.updateDealerSignaturePlacement(id, p);
+              // Hand control back to the committed attrs (which now equal the
+              // final gesture position) — clears the live override.
+              setLive(null);
             }}
           />
         )}
