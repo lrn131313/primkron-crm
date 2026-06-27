@@ -144,15 +144,16 @@ export const specBlocks = (): JSONContent[] => [
   // and from the signatures.
   p(text('Data: '), chip('contract', 'signed_date', 'Data semnării')),
   p(),
-  p(
-    text('VÂNZĂTOR:', bold),
-    text('                                                                              '),
-    text('CUMPĂRĂTOR:', bold)
-  ),
-  p(
-    chip('dealership', 'company_name', 'Firma'),
-    text('                                                           '),
-    chip('customer', 'full_name', 'Nume client')
+  // VÂNZĂTOR / CUMPĂRĂTOR labels + names as a 2-column table so the buyer name
+  // sits exactly under its „CUMPĂRĂTOR" label. Space-padding drifted because
+  // chip widths vary per dealership/customer; a table column locks the
+  // alignment. Borderless in the PDF + preview (body td { border: none }).
+  table(
+    tr(td(text('VÂNZĂTOR:', bold)), td(text('CUMPĂRĂTOR:', bold))),
+    tr(
+      td(chip('dealership', 'company_name', 'Firma')),
+      td(chip('customer', 'full_name', 'Nume client'))
+    )
   ),
   { type: 'signatureAnchor', attrs: { signer: 'dealer' } },
   { type: 'signatureAnchor', attrs: { signer: 'customer' } },
