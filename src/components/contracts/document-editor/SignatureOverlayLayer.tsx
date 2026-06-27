@@ -38,20 +38,21 @@ export function useSignatureOverlay(): SignatureOverlayValue | null {
 /** Measure the last-page frame relative to the overlay's own box. */
 function measureFrame(overlayEl: HTMLDivElement): PageFrame {
   const oRect = overlayEl.getBoundingClientRect();
-  // Overlay fills the sheet's padding box → its width IS the full page width.
+  // Overlay fills the sheet's padding box → its width IS the full page width,
+  // and its height IS the full rendered document height.
   const widthPx = oRect.width;
   // One physical A4 page tall, derived from the measured width (A4 aspect) so
   // both axes scale together regardless of zoom / container width.
   const heightPx = widthPx * (A4_HEIGHT_MM / A4_WIDTH_MM);
-  // The last page starts below the last pagination-guide gap (or at the sheet
-  // top when single-page). Guides live in the sibling editor content.
-  const sheet = overlayEl.parentElement;
-  let topPx = 0;
-  if (sheet) {
-    const guides = sheet.querySelectorAll('[data-pagination-guide]');
-    const last = guides[guides.length - 1] as HTMLElement | undefined;
-    if (last) topPx = last.getBoundingClientRect().bottom - oRect.top;
-  }
+  // Anchor the last-page frame at the DOCUMENT BOTTOM (the sheet bottom = where
+  // the footer sits, in the editor AND the PDF) and extend it UP one physical
+  // page. The bottom is the WYSIWYG-stable anchor — signatures live near it, so
+  // a yPct near 100 lands just above the footer/signature lines and stays
+  // visible no matter how short the last page's content is (the old top-anchored
+  // 297mm frame fell far below a short last page). topPx may be negative on a
+  // single short page; that only means the frame's top is above the sheet top,
+  // which is fine — placements live near the bottom.
+  const topPx = oRect.height - heightPx;
   return { leftPx: 0, topPx, widthPx, heightPx };
 }
 
