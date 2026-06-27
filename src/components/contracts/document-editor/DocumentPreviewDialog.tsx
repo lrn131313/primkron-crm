@@ -1,5 +1,5 @@
 import type { Editor } from '@tiptap/react';
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dialog';
 import type { DealershipChipData } from '@/hooks/useDocumentVariablesData';
 import { DocumentChromeBand } from './DocumentChromeBands';
+import { SignaturePreviewLayer } from './SignaturePreviewLayer';
 
 /**
  * Read-only A4 preview of the document EXACTLY as it will print — the
@@ -41,18 +42,29 @@ export function DocumentPreviewDialog({
   dealership,
   documentType,
 }: DocumentPreviewDialogProps) {
+  const sheetRef = useRef<HTMLDivElement>(null);
   const attachBody = useCallback(
     (host: HTMLDivElement | null) => {
       if (!host || !editor || editor.isDestroyed) return;
       const clone = editor.view.dom.cloneNode(true) as HTMLElement;
+      // Strip the editor-only pagination-guide gap widgets. They sit ABOVE the
+      // signature lines (between page N and N+1), so dropping them moves the
+      // signature anchors AND the sheet bottom up by the same amount — the
+      // bottom-anchored signature frame is therefore unaffected (parity holds),
+      // and the preview stays a clean continuous sheet. (Keeping them raced the
+      // frame measurement: the clone grows after SignaturePreviewLayer measures.)
       for (const widget of clone.querySelectorAll('[data-pagination-guide]')) widget.remove();
       // Manual page breaks render an editor-only "Pagina nouă" pill (hidden in
       // the editor only when a pagination guide follows). The PDF prints a bare
       // break, so drop the pill here for print fidelity. The dashed divider
-      // stays as a subtle page-boundary cue in this continuous preview.
+      // stays as a subtle page-boundary cue.
       for (const pill of clone.querySelectorAll('.page-break-pill')) pill.remove();
       clone.removeAttribute('contenteditable');
-      clone.classList.remove('min-h-[245mm]');
+      // Keep the body's min-h-[245mm]: the preview sheet mirrors the editor
+      // sheet's box model (flex-col + min-h-[297mm] + footer mt-auto), so the
+      // body must keep the same minimum height for the bottom-anchored
+      // signature frame to land at the SAME Y in both. Stripping it made the
+      // preview shorter, so signatures rendered too high (above VÂNZĂTOR).
       host.replaceChildren(clone);
     },
     [editor]
@@ -68,7 +80,15 @@ export function DocumentPreviewDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="bg-muted p-6">
-          <div className="mx-auto bg-white text-foreground shadow-sm rounded-sm border border-border max-w-[210mm] px-[15mm] py-[20mm]">
+          {/* Mirror the editor's `.document-sheet` box model EXACTLY (flex-col,
+              min-h one A4 page, footer pushed down by mt-auto, same paddings)
+              so the bottom-anchored signature frame measures identically here
+              and in the editor — otherwise a signature placed near the bottom
+              renders higher in this preview. */}
+          <div
+            ref={sheetRef}
+            className="document-sheet relative mx-auto flex flex-col bg-white text-foreground shadow-sm rounded-sm border border-border min-h-[297mm] w-full max-w-[210mm] px-[15mm] pt-[12mm] pb-[10mm]"
+          >
             <DocumentChromeBand
               position="header"
               dealership={dealership}
@@ -80,6 +100,9 @@ export function DocumentPreviewDialog({
               dealership={dealership}
               documentType={documentType}
             />
+            {/* Floating dealer signatures — re-rendered here (they live outside
+                editor.view.dom, so the body clone misses them). */}
+            <SignaturePreviewLayer editor={editor} containerRef={sheetRef} />
           </div>
         </div>
       </DialogContent>
