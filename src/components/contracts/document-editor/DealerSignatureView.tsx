@@ -1,12 +1,15 @@
 import { NodeViewWrapper, type ReactNodeViewProps } from '@tiptap/react';
-import type { ReactNode } from 'react';
+import { X } from 'lucide-react';
+import { type CSSProperties, type ReactNode, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useDealershipSettings, useSignatureUrl } from '@/hooks/useDealershipSettings';
-import type { DealerSignatureMode } from './dealerSignatureNode';
+import type { DealerSignatureMode, DealerSignaturePlacement } from './dealerSignatureNode';
+import { SignatureManipulator } from './SignatureManipulator';
+import { useSignatureOverlay } from './SignatureOverlayLayer';
+import { placementToPxBox } from './signatureGeometry';
 
-// Typed-mode font slug → CSS family. Self-hosted via @fontsource (loaded once
-// at the app entry in main.tsx — NOT here, so the seed script's extension
-// import chain stays CSS-free under tsx) so the in-editor preview matches the
-// PDF (which embeds the same woff2). Unknown slug falls back to Dancing Script.
+// Typed-mode font slug → CSS family (self-hosted via @fontsource, loaded once
+// in main.tsx). Matches the woff2 the PDF embeds. Unknown slug → Dancing Script.
 const FONT_FAMILY: Record<string, string> = {
   'dancing-script': '"Dancing Script", cursive',
   caveat: '"Caveat", cursive',
@@ -15,28 +18,32 @@ const fontFor = (slug: string | null | undefined) =>
   FONT_FAMILY[slug ?? 'dancing-script'] ?? FONT_FAMILY['dancing-script'];
 
 /**
- * Editor NodeView for the `dealerSignature` node (#5 Phase 2). Renders the
- * dealer's CONFIGURED signature (image / typed / drawn) resolved live from
- * `dealership_settings` by `mode`. Anchored + in-flow (seller/left column),
- * matching where the node sits in the document — see dealerSignatureNode.ts.
+ * Editor NodeView for the free-floating `dealerSignature` node (Slice 1).
  *
- * Editor-only: server-side body_html generation (@tiptap/html) uses the
- * node's renderHTML placeholder, not this NodeView; the PDF pipeline (P3)
- * fills that placeholder with the same resolved content.
+ * Renders a ZERO-HEIGHT in-flow anchor (so the pagination guide ignores it)
+ * and portals the visible, manipulable signature box into the absolute
+ * `SignatureOverlayLayer`, positioned from the node's %-placement against the
+ * measured last-page frame. Selecting the box mounts the react-moveable
+ * manipulator (drag / resize / rotate) + an × delete button.
  */
 export function DealerSignatureView(props: ReactNodeViewProps) {
-  const mode = (props.node.attrs as { mode?: DealerSignatureMode }).mode ?? 'default';
-  const { data: settings } = useDealershipSettings();
+  const attrs = props.node.attrs as {
+    id: string | null;
+    mode?: DealerSignatureMode;
+  } & DealerSignaturePlacement & { lockAspect: boolean };
+  const id = attrs.id;
+  const mode = attrs.mode ?? 'default';
 
-  // 'default' resolves to the dealer's configured default mode (the global
-  // template uses 'default' so it works for any dealer).
+  const overlay = useSignatureOverlay();
+  const { data: settings } = useDealershipSettings();
+  const [boxEl, setBoxEl] = useState<HTMLDivElement | null>(null);
+
+  // 'default' resolves to the dealer's configured default mode.
   const effectiveMode: DealerSignatureMode =
     mode === 'default'
       ? ((settings?.signature_default_mode as DealerSignatureMode | null | undefined) ?? 'image')
       : mode;
 
-  // useSignatureUrl is a query keyed on the path (disabled when null), so both
-  // calls are safe to run unconditionally; only the active mode's path is set.
   const imagePath = effectiveMode === 'image' ? (settings?.signature_url ?? null) : null;
   const drawnPath = effectiveMode === 'drawn' ? (settings?.signature_drawn_url ?? null) : null;
   const { data: imageSigned } = useSignatureUrl(imagePath);
@@ -46,37 +53,113 @@ export function DealerSignatureView(props: ReactNodeViewProps) {
   if (effectiveMode === 'typed' && settings?.signature_typed_text) {
     content = (
       <span
-        className="text-3xl leading-none text-foreground"
-        style={{ fontFamily: fontFor(settings.signature_typed_font) }}
+        className="leading-none text-foreground"
+        style={{ fontFamily: fontFor(settings.signature_typed_font), fontSize: '2.2em' }}
       >
         {settings.signature_typed_text}
       </span>
     );
   } else if (effectiveMode === 'image' && imageSigned) {
     content = (
-      <img src={imageSigned} alt="Semnătură vânzător" className="max-h-16 object-contain" />
+      <img
+        src={imageSigned}
+        alt="Semnătură vânzător"
+        className="h-full w-full object-contain"
+        draggable={false}
+      />
     );
   } else if (effectiveMode === 'drawn' && drawnSigned) {
     content = (
-      <img src={drawnSigned} alt="Semnătură vânzător" className="max-h-16 object-contain" />
+      <img
+        src={drawnSigned}
+        alt="Semnătură vânzător"
+        className="h-full w-full object-contain"
+        draggable={false}
+      />
     );
   }
 
+  const selected = overlay?.selectedId === id;
+  const editable = overlay && !overlay.readOnly && id != null;
+
+  // The visible, positioned signature box — portaled into the overlay.
+  const renderBox = () => {
+    if (!overlay?.overlayEl || !overlay.frame || id == null) return null;
+    const box = placementToPxBox(attrs, overlay.frame);
+    const style: CSSProperties = {
+      position: 'absolute',
+      left: box.left,
+      top: box.top,
+      width: box.width,
+      height: box.height,
+      transform: `rotate(${attrs.rotationDeg}deg)`,
+      transformOrigin: 'center',
+      pointerEvents: editable ? 'auto' : 'none',
+      cursor: editable ? 'move' : 'default',
+      touchAction: 'none',
+    };
+    return createPortal(
+      <>
+        <div
+          ref={setBoxEl}
+          data-dealer-signature-box={id}
+          style={style}
+          className={
+            selected
+              ? 'flex items-center justify-center outline-dashed outline-1 outline-primary/40'
+              : 'flex items-center justify-center'
+          }
+          onMouseDown={(e) => {
+            if (!editable) return;
+            e.stopPropagation();
+            overlay.setSelectedId(id);
+          }}
+        >
+          {content ?? (
+            <span className="px-1 text-[10px] italic text-muted-foreground">
+              Semnătură nedisponibilă — Setări → Firmă
+            </span>
+          )}
+          {selected && editable && (
+            <button
+              type="button"
+              aria-label="Șterge semnătura"
+              className="-right-3 -top-3 absolute flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-destructive-foreground shadow"
+              style={{ pointerEvents: 'auto', transform: `rotate(${-attrs.rotationDeg}deg)` }}
+              onMouseDown={(e) => e.stopPropagation()}
+              onClick={() => {
+                overlay.editor?.commands.removeDealerSignature(id);
+                overlay.setSelectedId(null);
+              }}
+            >
+              <X className="h-3 w-3" />
+            </button>
+          )}
+        </div>
+        {selected && editable && boxEl && overlay.frame && (
+          <SignatureManipulator
+            target={boxEl}
+            placement={attrs}
+            frame={overlay.frame}
+            lockAspect={attrs.lockAspect}
+            onCommit={(p) => {
+              overlay.editor?.commands.updateDealerSignaturePlacement(id, p);
+            }}
+          />
+        )}
+      </>,
+      overlay.overlayEl
+    );
+  };
+
   return (
     <NodeViewWrapper
-      className="dealer-signature my-2 flex flex-col items-start"
-      data-mode={mode}
+      as="div"
+      className="dealer-signature-anchor"
+      style={{ height: 0, margin: 0, padding: 0, lineHeight: 0 }}
       contentEditable={false}
     >
-      <div className="flex min-h-[3.5rem] items-end">
-        {content ?? (
-          <span className="text-xs italic text-muted-foreground">
-            Semnătură nedisponibilă — configureaz-o în Setări → Firmă
-          </span>
-        )}
-      </div>
-      <span className="mt-1 block w-48 border-t border-border" />
-      <span className="mt-0.5 text-xs font-medium text-foreground">Semnătură Vânzător</span>
+      {renderBox()}
     </NodeViewWrapper>
   );
 }

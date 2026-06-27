@@ -36,6 +36,7 @@ import { DocumentVariablesProvider } from './document-editor/documentVariablesCo
 import { buildEditorExtensions, EMPTY_DOC } from './document-editor/editorExtensions';
 import { PageCountBadge, usePaginationTotal } from './document-editor/PageCountBadge';
 import { PaginationGuide } from './document-editor/paginationGuide';
+import { SignatureOverlayLayer } from './document-editor/SignatureOverlayLayer';
 import { SignaturePicker } from './document-editor/SignaturePicker';
 import { TableMenu } from './document-editor/TableMenu';
 
@@ -445,7 +446,9 @@ function DocumentEditorChrome({
             dealership={dealership}
             documentType={contract.document_type}
           />
-          <EditorContent editor={editor} />
+          <SignatureOverlayLayer editor={editor} readOnly={readOnly}>
+            <EditorContent editor={editor} />
+          </SignatureOverlayLayer>
           <DocumentChromeBand
             position="footer"
             dealership={dealership}
