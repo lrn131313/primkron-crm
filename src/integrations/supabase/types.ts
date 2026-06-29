@@ -1884,11 +1884,6 @@ export type Database = {
           discount: number | null
           document_number: string | null
           document_type: string
-          docuseal_completed_at: string | null
-          docuseal_sent_at: string | null
-          docuseal_status: string | null
-          docuseal_submission_id: string | null
-          docuseal_template_id: string | null
           docx_url: string | null
           down_payment: number | null
           id: string
@@ -1939,11 +1934,6 @@ export type Database = {
           discount?: number | null
           document_number?: string | null
           document_type?: string
-          docuseal_completed_at?: string | null
-          docuseal_sent_at?: string | null
-          docuseal_status?: string | null
-          docuseal_submission_id?: string | null
-          docuseal_template_id?: string | null
           docx_url?: string | null
           down_payment?: number | null
           id?: string
@@ -1994,11 +1984,6 @@ export type Database = {
           discount?: number | null
           document_number?: string | null
           document_type?: string
-          docuseal_completed_at?: string | null
-          docuseal_sent_at?: string | null
-          docuseal_status?: string | null
-          docuseal_submission_id?: string | null
-          docuseal_template_id?: string | null
           docx_url?: string | null
           down_payment?: number | null
           id?: string
