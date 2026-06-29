@@ -67,9 +67,8 @@ describe('useMonitorStatus', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     const view = result.current.data!;
-    expect(view.online).toEqual({ up: 1, total: 3 });
+    expect(view.online).toEqual({ up: 1, total: 2 });
     expect(view.services.find((s) => s.key === 'supabase')?.health).toBe('down');
-    expect(view.services.find((s) => s.key === 'documenso')?.health).toBe('unknown');
     expect(view.incidents).toHaveLength(1);
     expect(view.configured).toBe(true);
   });
@@ -82,7 +81,7 @@ describe('useMonitorStatus', () => {
     const { result } = renderHook(() => useMonitorStatus(), { wrapper: wrap() });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data!.configured).toBe(false);
-    expect(result.current.data!.online).toEqual({ up: 0, total: 3 });
+    expect(result.current.data!.online).toEqual({ up: 0, total: 2 });
   });
 
   it('surfaces invoke errors as query errors', async () => {

@@ -18,7 +18,9 @@ describe('bindUptime', () => {
   });
 
   it('omits services without a matching monitor', () => {
-    expect(bindUptime(uptime).documenso).toBeUndefined();
+    // Supply only the app uptime entry → supabase has no matching monitor and
+    // must be omitted from the map (Documenso, the former example, is gone).
+    expect(bindUptime([uptime[0]]).supabase).toBeUndefined();
     expect(bindUptime([])).toEqual({});
   });
 });

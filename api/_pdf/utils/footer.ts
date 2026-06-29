@@ -29,9 +29,8 @@ import type { PdfRenderChrome } from '../renderer.js';
 
 /**
  * Official înstrăinare-dobândire form (cvc_national) has NO header/footer
- * in the source docx — it must render bare. Both generate-pdf and
- * submit-to-docuseal route through `buildContractChrome`, which returns
- * `undefined` for these types.
+ * in the source docx — it must render bare. generate-pdf routes through
+ * `buildContractChrome`, which returns `undefined` for these types.
  */
 export const CHROMELESS_DOCUMENT_TYPES: ReadonlySet<string> = new Set(['cvc_national']);
 
@@ -104,9 +103,8 @@ export function buildDealershipFooterLines(dealership: DealershipFooterIdentity)
 }
 
 /**
- * Single chrome constructor shared by generate-pdf and submit-to-docuseal
- * so both flows behave identically. Returns `undefined` (bare render) for
- * CHROMELESS_DOCUMENT_TYPES.
+ * Chrome constructor used by generate-pdf. Returns `undefined` (bare render)
+ * for CHROMELESS_DOCUMENT_TYPES.
  */
 export function buildContractChrome(
   dealership: DealershipChromeIdentity,

@@ -38,17 +38,19 @@ describe('toServiceHealth', () => {
 
 describe('normalizeServices', () => {
   it('binds monitors by URL substring and marks unmatched as unknown', () => {
-    const out = normalizeServices(monitors);
+    // Only the app monitor is supplied → supabase has no matching monitor and
+    // must fall back to `unknown` (covers the unmatched path now that Documenso
+    // — the former always-unmatched fixture service — is gone).
+    const out = normalizeServices([monitors[0]]);
     expect(out.find((s) => s.key === 'app')?.health).toBe('up');
-    expect(out.find((s) => s.key === 'supabase')?.health).toBe('down');
-    expect(out.find((s) => s.key === 'documenso')?.health).toBe('unknown');
-    expect(out).toHaveLength(3);
+    expect(out.find((s) => s.key === 'supabase')?.health).toBe('unknown');
+    expect(out).toHaveLength(2);
   });
 });
 
 describe('servicesOnline', () => {
   it('counts up services out of total', () => {
-    expect(servicesOnline(normalizeServices(monitors))).toEqual({ up: 1, total: 3 });
+    expect(servicesOnline(normalizeServices(monitors))).toEqual({ up: 1, total: 2 });
   });
 });
 
