@@ -25,11 +25,53 @@ export function SignaturePreviewLayer({
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
-    const measure = () => setFrame(measureBottomAnchoredFrame(el));
-    measure();
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+
+    // Unlike the editor overlay, the preview clones a STATIC DOM — there's no
+    // editor-transaction stream to re-trigger measurement. The cloned sheet
+    // keeps growing after the first paint as web fonts swap in, the chrome logo
+    // image decodes, and the dialog open-animation runs; ResizeObserver's
+    // post-paint state update can miss that final settle (React #24331). A
+    // single measure therefore captures a too-short sheet, and since the frame
+    // is BOTTOM-anchored (topPx = sheetHeight − A4height) the signatures land
+    // too high. Poll on rAF, re-measuring each frame until the sheet height
+    // holds steady, then stop.
+    let raf = 0;
+    let frames = 0;
+    let prevHeight = -1;
+    let stableFrames = 0;
+    const poll = () => {
+      frames += 1;
+      const height = el.getBoundingClientRect().height;
+      setFrame(measureBottomAnchoredFrame(el));
+      if (Math.abs(height - prevHeight) < 0.5) {
+        stableFrames += 1;
+      } else {
+        stableFrames = 0;
+        prevHeight = height;
+      }
+      // Stop once height is stable for 6 frames (~100ms); 120-frame hard cap
+      // (~2s) guards against a pathological never-settling layout.
+      raf = stableFrames < 6 && frames < 120 ? requestAnimationFrame(poll) : 0;
+    };
+    const restart = () => {
+      if (raf) return;
+      frames = 0;
+      prevHeight = -1;
+      stableFrames = 0;
+      raf = requestAnimationFrame(poll);
+    };
+
+    poll();
+    // Re-arm on a genuine later resize (e.g. window resize while open) or once
+    // fonts finish loading.
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(restart);
     ro?.observe(el);
-    return () => ro?.disconnect();
+    document.fonts?.ready?.then(restart).catch(() => {});
+
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      ro?.disconnect();
+    };
   }, [containerRef]);
 
   if (!frame) return null;
