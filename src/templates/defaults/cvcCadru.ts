@@ -387,8 +387,6 @@ export const cvcCadruTemplate: DefaultTemplate = {
         text('                                                  '),
         chip('customer', 'full_name', 'Nume client')
       ),
-      { type: 'signatureAnchor', attrs: { signer: 'dealer' } },
-      { type: 'signatureAnchor', attrs: { signer: 'customer' } },
     ],
   },
 };

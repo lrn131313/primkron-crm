@@ -63,25 +63,16 @@ describe('DEFAULT_TEMPLATES', () => {
         }
       });
 
-      it('has the expected signature affordance for its type', () => {
-        // signatureAnchor = Documenso e-sign placeholder (dealer/customer).
-        // dealerSignature = the dealer's RENDERED inline signature (#5).
+      it('bakes no signature affordance — the dealer places their own', () => {
+        // Slice 5 (2026-06-27): templates no longer bake the `signatureAnchor`
+        // „✍ Semnătură Dealer/Client" lines (Documenso is dropped). The dealer
+        // PLACES a free-floating `dealerSignature` via the SignaturePicker
+        // before generating; the buyer signs the printed PDF in person (future:
+        // in-platform link signing). So every template now ships with ZERO
+        // baked signature affordances — previously only anexa_spec did.
         const anchors = collectNodes(template.body, 'signatureAnchor');
         const dealerSigs = collectNodes(template.body, 'dealerSignature');
-        if (template.documentType === 'anexa_spec') {
-          // anexa_spec ships WITHOUT a baked signature (user 2026-06-17): the
-          // dealer PLACES their own via the SignaturePicker before generating;
-          // the buyer signs the sent PDF manually. So zero affordances here.
-          expect(anchors.length + dealerSigs.length).toBe(0);
-        } else {
-          expect(anchors.length + dealerSigs.length).toBeGreaterThanOrEqual(1);
-        }
-        for (const anchor of anchors) {
-          expect(['dealer', 'customer']).toContain(anchor.attrs?.signer);
-        }
-        for (const sig of dealerSigs) {
-          expect(['default', 'image', 'typed', 'drawn']).toContain(sig.attrs?.mode);
-        }
+        expect(anchors.length + dealerSigs.length).toBe(0);
       });
 
       it('renders through generateHTML without throwing', () => {
