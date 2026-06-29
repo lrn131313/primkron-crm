@@ -189,8 +189,6 @@ export const cvcNationalTemplate: DefaultTemplate = {
         text('        '),
         text('Semnătura persoanei care dobândește ………………')
       ),
-      { type: 'signatureAnchor', attrs: { signer: 'dealer' } },
-      { type: 'signatureAnchor', attrs: { signer: 'customer' } },
       p(
         text(
           '7)  REMTII - registrul de evidență a mijloacelor de transport supuse înmatriculării/înregistrării de la organul fiscal local al persoanei care dobândește. Se completează pe exemplarul original care rămâne la dobânditor, pe exemplarul-copie care însoțește declarația de impunere și pe exemplarul-copie care se depune la organul competent privind înmatricularea/înregistrarea/radierea mijloacelor de transport. Cartușul C se completează de organul fiscal local de la domiciliul persoanei care a dobândit mijlocul de transport. Informațiile referitoare la transmiterea dreptului de proprietate se comunică și se menționează în Registrul național de evidență a permiselor de conducere și a vehiculelor înmatriculate; această mențiune nu produce efectul juridic al transcrierii transmiterii dreptului de proprietate.'
