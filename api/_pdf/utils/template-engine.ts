@@ -89,24 +89,31 @@ function resolveSignatureInner(
 }
 
 /**
- * #5 Phase 3 — fills each `dealerSignature` placeholder in the body_html with
- * the dealer's resolved signature (image / typed / drawn), keeping the outer
- * div so its border-top rule + label styling still apply.
+ * Renders each free-floating `dealerSignature` carrier in the body_html as a
+ * CONTENT-ANCHORED, transform-positioned signature — replacing the old pdf-lib
+ * stamp. This is what keeps editor↔preview↔PDF parity: the carrier is appended
+ * at the document end, so in body_html it sits at the content end (just below
+ * the signatory block) exactly as it does in the editor + preview. A zero-height
+ * `position:relative` wrapper at that flow point + a `transform:translate(...)`
+ * child lands the signature at the SAME content-relative spot the editor shows,
+ * regardless of how the three engines paginate (no page-geometry % involved).
  *
- * The placeholder emitted by `dealerSignatureNode.renderHTML` is, modulo
- * attribute order from Tiptap's `mergeAttributes`:
+ * The carrier emitted by `dealerSignatureNode.renderHTML` is, modulo attribute
+ * order from Tiptap's `mergeAttributes`:
  *
- *   <div data-mode="MODE" data-dealer-signature="MODE" class="…">Semnătură Vânzător</div>
+ *   <div data-dealer-signature="MODE" data-id=… data-x=… data-y=… data-w=…
+ *        data-h=… data-rot=… data-confirmed=… style="display:none"></div>
  *
- * We anchor the match on `data-dealer-signature` (order-tolerant), capture the
- * full opening `<div …>` tag, and replace the WHOLE element non-greedily up to
- * its `</div>` (the placeholder contains no nested divs). The resolved
- * signature element is placed ABOVE the original "Semnătură Vânzător" label
- * (split by a `<br/>`), so the printed block reads: signature, thin rule (the
- * div's border-top), then the seller-name label — matching the editor NodeView.
+ * Coordinates (see signatureGeometry.ts): xPct = LEFT edge % of page width from
+ * the page left; yPct = TOP edge % of page height as an offset BELOW the carrier
+ * (content end); widthPct/heightPct = size % of page; rotationDeg = CSS CW about
+ * center. translateX subtracts the 15mm page margin (the carrier sits at the
+ * content left, the page left is 15mm further left).
  *
- * Robust: when `sig` is undefined, the mode is unconfigured, or the needed
- * content is null, the placeholder is left UNCHANGED. Never throws.
+ * Only CONFIRMED placements render (drafts stay display:none — hidden — like the
+ * old confirmed-only stamp). Robust: when `sig` is undefined, the carrier is
+ * unconfirmed, the mode is unconfigured, or the image is missing, the carrier is
+ * left verbatim (display:none → invisible). Never throws.
  */
 export function fillDealerSignature(
   bodyHtml: string,
@@ -114,11 +121,12 @@ export function fillDealerSignature(
 ): string {
   if (!sig) return bodyHtml;
 
-  // Capture: [1] = the full opening `<div … data-dealer-signature … >` tag,
-  // [2] = the inner content (the literal "Semnătură Vânzător" label).
   const placeholderRe = /(<div\b[^>]*\bdata-dealer-signature\b[^>]*>)([\s\S]*?)<\/div>/gi;
 
-  return bodyHtml.replace(placeholderRe, (match, openTag: string, inner: string) => {
+  return bodyHtml.replace(placeholderRe, (match, openTag: string) => {
+    // Drafts never reach the printed/legal artifact — leave them display:none.
+    if (!/\bdata-confirmed\s*=\s*["']true["']/i.test(openTag)) return match;
+
     const modeMatch = /data-dealer-signature\s*=\s*["']([^"']*)["']/i.exec(openTag);
     const rawMode = (modeMatch?.[1] ?? 'default') as
       | DealerSignatureConfig['defaultMode']
@@ -129,10 +137,31 @@ export function fillDealerSignature(
         : 'default';
 
     const signatureInner = resolveSignatureInner(mode, sig);
-    // Unconfigured / missing content → leave the placeholder verbatim.
     if (signatureInner === null) return match;
 
-    return `${openTag}${signatureInner}<br/>${inner}</div>`;
+    const num = (key: string, fallback: number): number => {
+      const m = new RegExp(`${key}\\s*=\\s*["']([^"']*)["']`, 'i').exec(openTag);
+      const v = m ? Number.parseFloat(m[1]) : Number.NaN;
+      return Number.isFinite(v) ? v : fallback;
+    };
+    const xPct = num('data-x', 4);
+    const yPct = num('data-y', 2);
+    const widthPct = num('data-w', 28);
+    const heightPct = num('data-h', 7);
+    const rotationDeg = num('data-rot', 0);
+
+    const w = ((widthPct / 100) * 210).toFixed(2);
+    const h = ((heightPct / 100) * 297).toFixed(2);
+    const tx = ((xPct / 100) * 210 - 15).toFixed(2);
+    const ty = ((yPct / 100) * 297).toFixed(2);
+
+    return (
+      `<div class="dealer-signature-float" style="position:relative;height:0;margin:0;padding:0;border:0;">` +
+      `<div style="position:absolute;left:0;top:0;width:${w}mm;height:${h}mm;` +
+      `transform:translate(${tx}mm,${ty}mm) rotate(${rotationDeg}deg);transform-origin:center;` +
+      `display:flex;align-items:center;justify-content:center;overflow:visible;">` +
+      `${signatureInner}</div></div>`
+    );
   });
 }
 
@@ -312,29 +341,24 @@ export function renderBodyHtmlDocument(
       box-sizing: border-box;
       vertical-align: top;
     }
-    /* #5 Phase 3 — dealer signature block. In-flow (NO position:absolute),
-       seller/LEFT column. Mirrors [data-signature-anchor] (signing space via
-       margin-top, a rule via border-top, small label below) but left-aligned
-       since this is the seller's own signature, not a two-up signing row. */
-    [data-dealer-signature] {
-      margin-top: 34pt;
-      padding-top: 3pt;
-      border-top: 1px solid #333;
-      text-align: left;
-      font-size: 8.5pt;
-      color: #444;
-    }
-    .dealer-signature-img {
+    /* Free-floating dealer signature (content-anchored, see fillDealerSignature).
+       The wrapper is a zero-height anchor at the document content end; its inner
+       div is the transform-positioned signature box. The image/typed content
+       fills that box so the PDF matches the editor overlay + preview. */
+    .dealer-signature-float .dealer-signature-img {
       display: block;
-      max-height: 56px;
+      width: 100%;
+      height: 100%;
       max-width: 100%;
+      max-height: 100%;
       object-fit: contain;
-      margin-bottom: 2pt;
+      margin: 0;
     }
-    .dealer-signature-typed {
+    .dealer-signature-float .dealer-signature-typed {
       font-size: 22pt;
       line-height: 1;
       color: #111;
+      white-space: nowrap;
     }
   </style>
 </head>

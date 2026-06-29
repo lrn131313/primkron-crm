@@ -1,5 +1,4 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { stampFloatingSignatures } from './_lib/floatingSignatures.js';
 import { fetchCarShareData } from './_pdf/data/fetchCarShareData.js';
 import { type ContractPdfData, fetchContractData } from './_pdf/data/fetchContractData.js';
 import { type PdfRenderChrome, renderHtmlToPdf } from './_pdf/renderer.js';
@@ -101,22 +100,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       html = renderTemplate(entityType, documentType, templateData);
     }
 
-    // 5. Convert to PDF via Chromium
-    let pdfBuffer = await renderHtmlToPdf(html, chrome);
+    // 5. Convert to PDF via Chromium. Confirmed floating dealer signatures are
+    // rendered as content-anchored CSS (fillDealerSignature, inside
+    // renderBodyHtmlDocument above) — no post-render pdf-lib stamp — so the PDF
+    // matches the editor overlay + preview exactly regardless of pagination.
+    const pdfBuffer = await renderHtmlToPdf(html, chrome);
 
     // Validate output
     if (pdfBuffer.length < 1024) {
       throw new Error('PDF generat este gol sau corupt.');
-    }
-
-    // 5b. Stamp confirmed floating dealer signatures with pdf-lib (Slice 2).
-    // Runs BEFORE both the preview return and the upload so the previewed and
-    // the stored PDF are byte-identical. Fast no-op when there are no confirmed
-    // placements. Contracts only — car_share has no editor body.
-    if (entityType === 'contract') {
-      const { bodyJson, dealerSignature } = templateData as unknown as ContractPdfData;
-      const stamped = await stampFloatingSignatures(pdfBuffer, bodyJson, dealerSignature, entityId);
-      pdfBuffer = Buffer.isBuffer(stamped) ? stamped : Buffer.from(stamped);
     }
 
     // 6. Preview mode — return blob directly

@@ -34,23 +34,32 @@ import { DealerSignatureNodeView } from './DealerSignatureNodeView';
  */
 export type DealerSignatureMode = 'default' | 'image' | 'typed' | 'drawn';
 
-/** Geometry attrs — all percentages are of the full physical A4 page. */
+/**
+ * Geometry attrs (see signatureGeometry.ts for the full convention):
+ *   - xPct: LEFT edge, % of page WIDTH (210mm), from the page left.
+ *   - yPct: TOP edge, % of page HEIGHT (297mm), as a SIGNED OFFSET from the
+ *     document content end (the carrier sits at doc-end → just below the
+ *     signatory block). Positive = below; may be negative.
+ *   - widthPct/heightPct: size, % of page.
+ *   - rotationDeg: CSS clockwise-positive.
+ */
 export interface DealerSignaturePlacement {
-  xPct: number; // 0..100 LEFT edge, % of page width (210mm)
-  yPct: number; // 0..100 TOP edge, % of page height (297mm)
-  widthPct: number; // width, % of page width
-  heightPct: number; // height, % of page height (editor render; PDF derives h from image aspect)
-  rotationDeg: number; // CSS clockwise-positive degrees
+  xPct: number;
+  yPct: number;
+  widthPct: number;
+  heightPct: number;
+  rotationDeg: number;
 }
 
 /**
- * Default placement for a freshly inserted signature — lower-right of the page,
- * in the closing/signature zone. Tuned to sit near the VÂNZĂTOR column; the
- * dealer drags/resizes from here.
+ * Default placement for a freshly inserted signature — at the left of the
+ * signature zone, just below the content end (the signatory names). The dealer
+ * drags/resizes from here; yPct is a small offset BELOW the content end (not a
+ * page coordinate).
  */
 export const DEFAULT_SIGNATURE_PLACEMENT: DealerSignaturePlacement = {
-  xPct: 12,
-  yPct: 80,
+  xPct: 4,
+  yPct: 2,
   widthPct: 28,
   heightPct: 7,
   rotationDeg: 0,

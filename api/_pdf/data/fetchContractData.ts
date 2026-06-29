@@ -115,13 +115,9 @@ export interface ContractPdfData {
   // serialised). The PDF generator prefers this over the Handlebars
   // template when present.
   bodyHtml: string | null;
-  // Slice 2 — raw Tiptap JSON. The floating dealer-signature stamper walks this
-  // for `dealerSignature` nodes (geometry as % of the full A4 page) and stamps
-  // the confirmed ones onto the last PDF page with pdf-lib. NULL for legacy
-  // contracts never opened in the editor.
-  bodyJson: unknown;
-  // #5 Phase 3 — resolved dealer signature (image/typed/drawn) injected into
-  // the body_html `dealerSignature` placeholder by `fillDealerSignature`.
+  // Resolved dealer signature (image/typed/drawn). Confirmed floating
+  // signatures are rendered content-anchored into the body_html carriers by
+  // `fillDealerSignature` (no pdf-lib stamp).
   dealerSignature: DealerSignatureConfig;
   agentName: string;
   documentType: string;
@@ -260,7 +256,6 @@ export async function fetchContractData(
       offer_benefits: contract.offer_benefits,
     },
     bodyHtml: contract.body_html ?? null,
-    bodyJson: contract.body_json ?? null,
     dealerSignature,
     agentName,
     documentType: '',

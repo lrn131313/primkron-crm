@@ -2,19 +2,31 @@ import type { DealerSignaturePlacement } from './dealerSignatureNode';
 
 /**
  * Shared signature-placement geometry — the SINGLE source of the coordinate
- * conventions used by the editor overlay AND (mirrored, in points) by the
- * pdf-lib stamper. Keeping the conventions here is what guarantees editor↔PDF
- * parity (spec 2026-06-27-dealer-signature-free-object-design §2):
+ * conventions used by the editor overlay, the read-only preview, AND (mirrored,
+ * via CSS) by the PDF renderer. Keeping the conventions here is what guarantees
+ * editor↔preview↔PDF parity:
  *
- *   - Percentages are of the FULL physical A4 page (210 × 297 mm), top-left
- *     origin. xPct/yPct are the signature box's LEFT/TOP edge; widthPct/
- *     heightPct its size. rotationDeg is CSS clockwise-positive, about the
- *     box CENTER.
- *   - The page is never stored; the PDF binds to the last page.
+ *   - xPct: the box LEFT edge, % of the full A4 page WIDTH (210mm), from the
+ *     page left. Horizontal has no pagination ambiguity, so it stays page-
+ *     anchored.
+ *   - yPct: the box TOP edge, % of A4 HEIGHT (297mm), measured as an OFFSET
+ *     from the document's CONTENT END (the dealer-signature carrier, which is
+ *     appended at the very end of the doc → it sits just below the signatory
+ *     block in the editor, the preview AND the PDF). Positive = below the
+ *     content end (the signature zone); may be negative (overlapping content).
+ *   - widthPct/heightPct: box size, % of page width/height.
+ *   - rotationDeg: CSS clockwise-positive, about the box CENTER.
  *
- * This module is PURE (no DOM) so the math is unit-tested. The editor maps
- * these %s onto a measured last-page pixel frame; the PDF maps them onto the
- * real A4 point box with a Y-flip (see api/_lib/floatingSignatures, Slice 2).
+ * Why content-anchored, not page-bottom-anchored: the three views paginate
+ * DIFFERENTLY (editor: paged with visual gaps; preview: continuous; PDF: native
+ * A4 breaks), so a page-relative % lands at different content positions in each.
+ * The content end is the ONE point all three agree on, so anchoring there makes
+ * "N% below the names" hold everywhere regardless of pagination.
+ *
+ * This module is PURE (no DOM) so the math is unit-tested. The editor/preview
+ * map these %s onto a measured frame whose `topPx` IS the content-end anchor;
+ * the PDF maps them to a CSS `transform: translate(...)` off the in-flow carrier
+ * at the content end (see fillDealerSignature in api/_pdf/utils/template-engine).
  */
 
 export const A4_WIDTH_MM = 210;
@@ -29,7 +41,13 @@ export const MAX_WIDTH_PCT = 80;
 export const MIN_HEIGHT_PCT = 2;
 export const MAX_HEIGHT_PCT = 60;
 
-/** A pixel rectangle of the last-page frame within the editor sheet overlay. */
+/**
+ * A pixel frame for mapping placement %s within the editor sheet overlay /
+ * preview sheet. `leftPx` is the page left (0); `widthPx`/`heightPx` are the
+ * full A4 page in px (height derived from width via the A4 aspect). `topPx` is
+ * the CONTENT-END ANCHOR Y (not the sheet top/bottom) — yPct is measured as an
+ * offset from it.
+ */
 export interface PageFrame {
   leftPx: number;
   topPx: number;
@@ -57,15 +75,23 @@ const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.m
 export function clampPlacement(p: DealerSignaturePlacement): DealerSignaturePlacement {
   const widthPct = clamp(p.widthPct, MIN_WIDTH_PCT, MAX_WIDTH_PCT);
   const heightPct = clamp(p.heightPct, MIN_HEIGHT_PCT, MAX_HEIGHT_PCT);
+  // xPct stays a page-width coordinate: keep the box fully on-page horizontally.
   const xPct = clamp(p.xPct, 0, 100 - widthPct);
-  const yPct = clamp(p.yPct, 0, 100 - heightPct);
+  // yPct is a SIGNED offset from the content end (% of page height), not a page
+  // coordinate. Allow the signature above (negative, overlapping content) or
+  // below (positive, the signature zone); bound to ±half a page so a stray drag
+  // can't fling it off the document, but otherwise unconstrained.
+  const yPct = clamp(p.yPct, -50, 50);
   let rotationDeg = p.rotationDeg % 360;
   if (rotationDeg > 180) rotationDeg -= 360;
   if (rotationDeg <= -180) rotationDeg += 360;
   return { xPct, yPct, widthPct, heightPct, rotationDeg };
 }
 
-/** Placement (% of page) → pixel box within the last-page frame. */
+/**
+ * Placement → pixel box. `left`/`width`/`height` are page-% of the frame;
+ * `top` is the content-end anchor (`frame.topPx`) PLUS the yPct offset.
+ */
 export function placementToPxBox(p: DealerSignaturePlacement, frame: PageFrame): PxBox {
   return {
     left: frame.leftPx + (p.xPct / 100) * frame.widthPx,
