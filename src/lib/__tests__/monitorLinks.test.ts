@@ -11,9 +11,10 @@ describe('monitorLinks registry', () => {
     }
   });
 
-  it('has the 5 operational + 5 servicii deep-links', () => {
+  it('has the 5 operational + 4 servicii deep-links', () => {
     expect(DEEP_LINKS.filter((l) => l.group === 'operational')).toHaveLength(5);
-    expect(DEEP_LINKS.filter((l) => l.group === 'servicii')).toHaveLength(5);
+    // servicii dropped Documenso (4 left: cloudflare, stripe, resend, digitalocean).
+    expect(DEEP_LINKS.filter((l) => l.group === 'servicii')).toHaveLength(4);
   });
 
   it('includes the live Grafana stack link', () => {
@@ -23,7 +24,7 @@ describe('monitorLinks registry', () => {
   });
 
   it('every monitored service has a matchUrl and a dashboard URL', () => {
-    expect(MONITORED_SERVICES.length).toBeGreaterThanOrEqual(3);
+    expect(MONITORED_SERVICES.length).toBeGreaterThanOrEqual(2);
     for (const s of MONITORED_SERVICES) {
       expect(s.matchUrl.length).toBeGreaterThan(0);
       expect(s.dashboardUrl).toMatch(/^https:\/\//);

@@ -6,12 +6,11 @@ import { queryKeys } from '@/lib/queryKeys';
 
 /**
  * Subscribes to live UPDATEs on a single contracts row so the detail
- * page reflects status / docuseal_status / signed_pdf_path changes
- * without a manual refresh. Webhook-driven flow:
- *
- *   Documenso → /api/docuseal-webhook → supabase UPDATE → realtime
- *   broadcast → this hook merges the new fields into the React Query
- *   cache → DocumentDetailPage re-renders the status badge.
+ * page reflects status / signed_pdf_path changes without a manual
+ * refresh. When a status transition (generat / trimis / semnat) is
+ * written — e.g. from another tab or device — the realtime broadcast
+ * merges the new fields into the React Query cache → DocumentDetailPage
+ * re-renders the status badge.
  *
  * Why setQueryData over invalidateQueries:
  *   The detail query joins customer + car relations. Invalidating

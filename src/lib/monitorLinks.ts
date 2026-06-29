@@ -3,7 +3,6 @@ import {
   Cloud,
   CreditCard,
   Database,
-  FileSignature,
   Gauge,
   Globe,
   type LucideIcon,
@@ -48,13 +47,6 @@ export const MONITORED_SERVICES: MonitoredService[] = [
     matchUrl: 'rlimecnytanppzmgbtlp.supabase.co',
     dashboardUrl: 'https://supabase.com/dashboard/project/rlimecnytanppzmgbtlp',
     icon: Database,
-  },
-  {
-    key: 'documenso',
-    label: 'Semnături (Documenso)',
-    matchUrl: 'semneaza.primkron.ro',
-    dashboardUrl: 'https://semneaza.primkron.ro',
-    icon: FileSignature,
   },
 ];
 
@@ -115,13 +107,6 @@ export const DEEP_LINKS: DeepLink[] = [
     label: 'DigitalOcean',
     url: 'https://cloud.digitalocean.com',
     icon: Server,
-    group: 'servicii',
-  },
-  {
-    key: 'documenso',
-    label: 'Documenso',
-    url: 'https://semneaza.primkron.ro',
-    icon: FileSignature,
     group: 'servicii',
   },
 ];

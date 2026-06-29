@@ -151,9 +151,9 @@ const DocumentDetailPage = () => {
   const { data: annexes = [] } = useContractAnnexes(id || '');
   const { data: parentContract = null } = useContractParent(contract?.parent_contract_id);
 
-  // Live status updates: when the Documenso webhook flips status
-  // (sent → opened → in_progress → signed) on the contracts row,
-  // Supabase Realtime broadcasts the new payload and we merge it
+  // Live status updates: when a status transition (generat → trimis →
+  // semnat) is written to the contracts row — e.g. from another tab or
+  // device — Supabase Realtime broadcasts the new payload and we merge it
   // into the React Query cache. No more "refresh ca să vezi" loop.
   useContractRealtime(id);
   const updateContract = useUpdateContract();
