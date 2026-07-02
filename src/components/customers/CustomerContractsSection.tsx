@@ -4,7 +4,7 @@ import { ContractTypeBadge } from '@/components/contracts/ContractTypeBadge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { type Contract, useContracts } from '@/hooks/useContracts';
-import { useServerPdfGenerate, useServerPdfPreview } from '@/hooks/useServerPdf';
+import { useServerPdfGenerate } from '@/hooks/useServerPdf';
 
 interface CustomerContractsSectionProps {
   customerId: string;
@@ -19,7 +19,6 @@ export const CustomerContractsSection = ({
   const { data: allContracts = [], isLoading } = useContracts({ customerId });
   const contracts = allContracts.filter((c) => c.document_type !== 'test_drive');
   const pdfGenerator = useServerPdfGenerate();
-  const _pdfPreview = useServerPdfPreview();
 
   if (isLoading) {
     return (

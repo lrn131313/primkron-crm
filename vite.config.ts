@@ -2,6 +2,7 @@ import path from 'node:path';
 import { sentryVitePlugin } from '@sentry/vite-plugin';
 import react from '@vitejs/plugin-react-swc';
 import { defineConfig } from 'vite';
+import { devPdfApi } from './vite.dev-pdf';
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
@@ -48,6 +49,9 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [
     react(),
+    // Dev-only: serve the real /api/generate-pdf inside `vite dev` (system
+    // Chrome + .env.local) so the PDF lifecycle is testable on localhost.
+    devPdfApi(),
     sentryVitePlugin({
       org: process.env.SENTRY_ORG || 'primkron',
       project: process.env.SENTRY_PROJECT || 'javascript-react',

@@ -35,8 +35,32 @@
 .document-preview-body {
   font-family: 'Montserrat', 'Noto Sans', sans-serif;
 }
+/* Tables in the preview mirror the PDF (template-engine.ts) 1:1 — bordered
+   grid like the editor (user 2026-07-02), fixed layout so columns split
+   evenly regardless of content, and overflow-wrap so long unbroken values
+   (VIN, model names) break onto a new line inside their cell. The cloned
+   preview body doesn't carry the editor's Tailwind arbitrary-variant
+   classes, so these rules restate them. */
+.document-preview-body table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
 .document-preview-body table td,
 .document-preview-body table th {
+  border: 1px solid #d1d5db;
+  padding: 2px 8px;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+.document-preview-body td > p,
+.document-preview-body th > p {
+  margin: 0;
+}
+/* EXCEPTION: the signatory block (VÂNZĂTOR / CUMPĂRĂTOR) is a layout-only
+   table — aligned columns, NO visible grid (user 2026-06-30). */
+.document-preview-body table.signatory-cols td,
+.document-preview-body table.signatory-cols th {
   border: none;
 }
 

@@ -33,23 +33,20 @@ const ERROR_MAP: Record<string, string> = {
  * for that contract. Surfaced when the contracts state-machine trigger
  * raises 42501 ("Tranziție status invalidă").
  */
+// NOTE 2026-07-02: contract duplication (inclusiv „Duplică ca ciornă") was
+// removed from the UI — the hints below point at creating a new document
+// from the form instead.
 const CONTRACT_TRANSITION_HINTS: Record<string, string> = {
   // Reactivation paths
-  'cancelled→draft':
-    'Documentul anulat nu poate fi reactivat. Folosește „Duplică ca ciornă" pentru a porni de la o copie.',
-  'cancelled→generated':
-    'Documentul anulat nu poate fi reactivat. Folosește „Duplică ca ciornă" pentru a porni de la o copie.',
-  'cancelled→trimis':
-    'Documentul anulat nu poate fi retrimis. Folosește „Duplică ca ciornă" și retrimite copia.',
-  'reziliat→draft':
-    'Documentul reziliat nu poate fi reactivat. Folosește „Duplică ca ciornă" pentru a porni de la o copie.',
-  'reziliat→generated':
-    'Documentul reziliat nu poate fi reactivat. Folosește „Duplică ca ciornă" pentru a porni de la o copie.',
-  'reziliat→trimis':
-    'Documentul reziliat nu poate fi retrimis. Folosește „Duplică ca ciornă" și retrimite copia.',
+  'cancelled→draft': 'Documentul anulat nu poate fi reactivat. Creează un document nou.',
+  'cancelled→generated': 'Documentul anulat nu poate fi reactivat. Creează un document nou.',
+  'cancelled→trimis': 'Documentul anulat nu poate fi retrimis. Creează un document nou.',
+  'reziliat→draft': 'Documentul reziliat nu poate fi reactivat. Creează un document nou.',
+  'reziliat→generated': 'Documentul reziliat nu poate fi reactivat. Creează un document nou.',
+  'reziliat→trimis': 'Documentul reziliat nu poate fi retrimis. Creează un document nou.',
   // trimis → backwards
   'trimis→draft':
-    'Documentul trimis nu mai poate reveni la ciornă. Anulează contractul și pornește unul nou („Duplică ca ciornă").',
+    'Documentul trimis nu mai poate reveni la ciornă. Anulează contractul și creează un document nou.',
   'trimis→generated':
     'Documentul trimis nu mai poate reveni la „generat". Anulează contractul și pornește unul nou.',
 };

@@ -2,9 +2,6 @@ import { useQuery } from '@tanstack/react-query';
 import {
   Banknote,
   Calendar,
-  Copy,
-  Download,
-  Eye,
   FileOutput,
   FileText,
   History,
@@ -13,7 +10,6 @@ import {
   MessageSquare,
   Pencil,
   PenLine,
-  RefreshCw,
   Scale,
   Trash2,
 } from 'lucide-react';
@@ -67,7 +63,6 @@ import {
   useDeleteContract,
   useUpdateContract,
 } from '@/hooks/useContracts';
-import { useServerPdfGenerate, useServerPdfPreview } from '@/hooks/useServerPdf';
 import { supabase } from '@/integrations/supabase/client';
 import { safeFormatDate } from '@/lib/utils';
 
@@ -158,8 +153,6 @@ const DocumentDetailPage = () => {
   useContractRealtime(id);
   const updateContract = useUpdateContract();
   const deleteContract = useDeleteContract();
-  const pdfGenerator = useServerPdfGenerate();
-  const pdfPreview = useServerPdfPreview();
 
   // Related documents (same customer + car)
   const relatedDocsFilters = contract?.customer_id
@@ -268,19 +261,8 @@ const DocumentDetailPage = () => {
     }
   };
 
-  const handleDuplicate = () => {
-    if (!contract) return;
-    const params = new URLSearchParams({ type: contract.document_type });
-    if (contract.customer_id) params.set('customerId', contract.customer_id);
-    if (contract.car_id) params.set('carId', contract.car_id);
-    if (contract.sale_price) params.set('salePrice', String(contract.sale_price));
-    navigate(`/documente/nou?${params.toString()}`);
-    toast.info('Completează formularul pentru documentul duplicat');
-  };
-
   // Derived stats — extracted to pure hook (Slice 6)
-  const { typeInfo, canGeneratePdf, hasPdf, nextDoc, daysSinceCreation, showFinancial } =
-    useContractDetailsStats(contract);
+  const { typeInfo, nextDoc, daysSinceCreation, showFinancial } = useContractDetailsStats(contract);
   // Task 17: parent + children render in their own dedicated sections —
   // keep them out of „Documente Relaționate" to avoid duplicate rows.
   const filteredRelated = contract
@@ -354,9 +336,9 @@ const DocumentDetailPage = () => {
       case 'signed':
         return 'Documentul este semnat și nu poate fi modificat.';
       case 'cancelled':
-        return 'Documentul este anulat. Folosește „Anulează și duplică" pentru a porni de la o copie.';
+        return 'Documentul este anulat și nu mai poate fi editat. Creează un document nou dacă e necesar.';
       case 'reziliat':
-        return 'Documentul este reziliat. Folosește „Anulează și duplică" pentru a porni de la o copie.';
+        return 'Documentul este reziliat și nu mai poate fi editat. Creează un document nou dacă e necesar.';
       default:
         return 'Documentul nu mai poate fi editat în acest status.';
     }
@@ -375,52 +357,16 @@ const DocumentDetailPage = () => {
     : undefined;
 
   // ── Secondary actions for DetailPageHeader ──
+  // Trimmed to Șterge-only (user 2026-07-02). The former items moved into the
+  // document lifecycle where they belong or were removed outright:
+  //   * Generează PDF → happens automatically at „Marchează generat"
+  //     (DocumentActions.handleGenerate);
+  //   * Descarcă PDF → the primary bar button on generated/trimis/signed
+  //     (DocumentActions);
+  //   * Previzualizare Rapidă → redundant with the editor's „Previzualizare";
+  //   * Duplică → contract duplication removed app-wide.
   const secondaryActions: HeaderAction[] = contract
     ? [
-        ...(hasPdf
-          ? [
-              {
-                label: 'Descarcă PDF',
-                icon: Download,
-                onClick: () => window.open(contract.pdf_url!, '_blank', 'noopener,noreferrer'),
-              },
-            ]
-          : []),
-        ...(canGeneratePdf
-          ? [
-              {
-                label: hasPdf ? 'Regenerează PDF' : 'Generează PDF',
-                icon: hasPdf ? RefreshCw : FileOutput,
-                onClick: () =>
-                  pdfGenerator.mutate({
-                    entityType: 'contract',
-                    entityId: contract.id,
-                    documentType: contract.document_type,
-                  }),
-                disabled: pdfGenerator.isPending,
-              },
-            ]
-          : []),
-        ...(canGeneratePdf
-          ? [
-              {
-                label: 'Previzualizare Rapidă',
-                icon: Eye,
-                onClick: () =>
-                  pdfPreview.mutate({
-                    entityType: 'contract',
-                    entityId: contract.id,
-                    documentType: contract.document_type,
-                  }),
-                disabled: pdfPreview.isPending,
-              },
-            ]
-          : []),
-        {
-          label: 'Duplică',
-          icon: Copy,
-          onClick: handleDuplicate,
-        },
         {
           label: 'Șterge',
           icon: Trash2,
@@ -756,9 +702,9 @@ const DocumentDetailPage = () => {
               {pendingStatus === 'signed' &&
                 'Marchezi contractul ca semnat. După semnare, mașina va fi marcată automat ca vândută și vânzarea va avansa în pipeline. Acțiunea este permanentă — pentru a reveni va trebui să anulezi sau să reziliezi contractul.'}
               {pendingStatus === 'cancelled' &&
-                'Documentul devine anulat și nu mai poate fi editat sau reactivat. Pentru a porni de la o copie folosește „Duplică ca ciornă".'}
+                'Documentul devine anulat și nu mai poate fi editat sau reactivat. Dacă e necesar, creează un document nou.'}
               {pendingStatus === 'reziliat' &&
-                'Documentul devine reziliat și nu mai poate fi editat sau reactivat. Pentru a porni de la o copie folosește „Duplică ca ciornă".'}
+                'Documentul devine reziliat și nu mai poate fi editat sau reactivat. Dacă e necesar, creează un document nou.'}
               {pendingStatus === 'draft' &&
                 'Documentul revine la ciornă pentru editare. Această acțiune NU arhivează PDF-ul existent — pentru asta folosește „Editează din nou" din zona Document.'}
             </AlertDialogDescription>

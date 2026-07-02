@@ -64,6 +64,11 @@ export function DealerSignatureView(props: ReactNodeViewProps) {
       pointerEvents: editable ? 'auto' : 'none',
       cursor: manipulable ? 'move' : 'default',
       touchAction: 'none',
+      // Overlay priority: the SELECTED box (a freshly placed one auto-selects,
+      // or whichever the user clicks to re-edit) sits ABOVE the others, so a new
+      // placement is never hidden behind an existing box / the configured image
+      // (user 2026-06-30). Overlay is z-20; the ✓/× controls stay above at z-50.
+      zIndex: selected ? 40 : 25,
     };
     // Outline cue: emerald when confirmed (locked-in), dashed primary when a
     // draft is selected, nothing otherwise.

@@ -1,7 +1,7 @@
 import type { Editor } from '@tiptap/react';
 import { type RefObject, useEffect, useState } from 'react';
 import { readDealerSignatures, useDealerSignatureContent } from './dealerSignatureContent';
-import { measureBottomAnchoredFrame } from './SignatureOverlayLayer';
+import { measureContentAnchoredFrame } from './SignatureOverlayLayer';
 import { type PageFrame, placementToPxBox } from './signatureGeometry';
 
 /**
@@ -42,7 +42,7 @@ export function SignaturePreviewLayer({
     const poll = () => {
       frames += 1;
       const height = el.getBoundingClientRect().height;
-      setFrame(measureBottomAnchoredFrame(el));
+      setFrame(measureContentAnchoredFrame(el));
       if (Math.abs(height - prevHeight) < 0.5) {
         stableFrames += 1;
       } else {

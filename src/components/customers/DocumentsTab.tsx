@@ -32,6 +32,7 @@ import {
   useCustomerDocumentSignedUrl,
   useCustomerDocuments,
 } from '@/hooks/useCustomerDocuments';
+import { useContractPdfDownload } from '@/hooks/useServerPdf';
 import { cn } from '@/lib/utils';
 
 interface DocumentsTabProps {
@@ -154,6 +155,9 @@ function formatDate(dateStr: string): string {
 function DocumentEntry({ contract }: { contract: Contract }) {
   const navigate = useNavigate();
   const status = getStatusStyle(contract.status);
+  // pdf_url is a storage PATH into the private contract-files bucket — it
+  // must go through the signed-URL download hook, never window.open directly.
+  const pdfDownload = useContractPdfDownload();
 
   return (
     <div
@@ -202,12 +206,17 @@ function DocumentEntry({ contract }: { contract: Contract }) {
               size="icon"
               className="h-7 w-7"
               title="Descarcă PDF"
+              disabled={pdfDownload.isPending}
               onClick={(e) => {
                 e.stopPropagation();
-                window.open(contract.pdf_url ?? '', '_blank', 'noopener,noreferrer');
+                pdfDownload.mutate({ contract });
               }}
             >
-              <Download className="h-4 w-4" />
+              {pdfDownload.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Download className="h-4 w-4" />
+              )}
             </Button>
           )}
           <Button

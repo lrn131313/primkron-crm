@@ -48,9 +48,9 @@ import { TableMenu } from './document-editor/TableMenu';
  * Lifecycle:
  *   * `draft`                              → editable
  *   * `generated` / `trimis`               → read-only + watermark; the
- *     dealer must use "Editează din nou" (Slice 5) to revert to draft
- *     before further edits, or "Anulează" / "Duplică ca ciornă" to
- *     start over.
+ *     dealer must use "Editează din nou" (Slice 5, now inside the
+ *     Trimite ▾ menu) to revert to draft before further edits, or
+ *     "Anulează" to close the document out.
  *   * `signed` / `cancelled` / `reziliat`  → read-only + watermark
  *     (terminal-ish)
  *
@@ -162,8 +162,15 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
             '[&_strong]:font-semibold',
             // Task 11 — table editing: visible cell borders + compact cells.
             '[&_table]:w-full [&_table]:table-fixed [&_table]:border-collapse [&_table]:my-3',
-            '[&_td]:border [&_td]:border-gray-300 [&_td]:px-2 [&_td]:py-1 [&_td]:align-top',
-            '[&_th]:border [&_th]:border-gray-300 [&_th]:px-2 [&_th]:py-1 [&_th]:align-top [&_th]:bg-muted/50 [&_th]:font-semibold [&_th]:text-left',
+            // break-words: long unbroken values (VIN, model names) wrap onto a
+            // new line inside their fixed-width cell — mirrored in the preview
+            // (index.css) and the PDF (template-engine.ts) via overflow-wrap.
+            '[&_td]:border [&_td]:border-gray-300 [&_td]:px-2 [&_td]:py-1 [&_td]:align-top [&_td]:break-words',
+            // Signatory block (`.signatory-cols`) opts out of the cell-border
+            // editing aid — borderless aligned columns, no visible grid. Higher
+            // specificity than `[&_td]:border`, so no !important needed.
+            '[&_.signatory-cols_td]:border-0',
+            '[&_th]:border [&_th]:border-gray-300 [&_th]:px-2 [&_th]:py-1 [&_th]:align-top [&_th]:bg-muted/50 [&_th]:font-semibold [&_th]:text-left [&_th]:break-words',
             '[&_td_p]:my-0 [&_th_p]:my-0',
             '[&_.selectedCell]:bg-primary/10'
           ),

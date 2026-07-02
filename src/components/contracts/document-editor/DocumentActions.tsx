@@ -4,7 +4,7 @@ import {
   Ban,
   CheckCircle2,
   ChevronDown,
-  Copy,
+  Download,
   Loader2,
   Mail,
   MessageCircle,
@@ -13,7 +13,6 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
   AlertDialog,
@@ -31,18 +30,20 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Label } from '@/components/ui/label';
 import {
-  useCloneContractToDraft,
   useRevertContractToDraft,
   useUpdateContract,
   useUpdateContractBody,
 } from '@/hooks/useContractMutations';
 import type { Contract } from '@/hooks/useContracts';
+import { useContractPdfDownload, useServerPdfGenerate } from '@/hooks/useServerPdf';
 import type { Json } from '@/integrations/supabase/types';
 import { CancelContractDialog } from './CancelContractDialog';
+import { readDealerSignatures } from './dealerSignatureContent';
 import { useDocumentVariables } from './documentVariablesContext';
 import { freezeChips } from './freezeChips';
 
@@ -51,14 +52,19 @@ import { freezeChips } from './freezeChips';
  * editor.
  *
  * Per status:
- *   * `draft`             → Marchează generat (freezes chips, body becomes
- *                           a snapshot, source-row edits stop propagating)
- *   * `generated`         → Trimite ▾ (Email / WhatsApp / Manual) → trimis
- *   * `trimis`            → Marchează semnat (date picker + irreversibility
- *                           warning, signed cascade fires server-side)
- *   * `signed`            → Anulează ▾ (cancelled / reziliat + motiv) →
- *                           reverse cascade fires server-side
- *   * `cancelled`/`reziliat` → terminal, no actions
+ *   * `draft`             → Marchează generat (freezes chips + renders AND
+ *                           persists the PDF server-side — the document's
+ *                           printable form is part of "generat")
+ *   * `generated`         → Descarcă PDF + Trimite ▾ (Email / WhatsApp /
+ *                           Manual / — / Editează din nou)
+ *   * `trimis`            → Descarcă PDF + Marchează semnat (date picker +
+ *                           irreversibility warning, signed cascade server-side)
+ *   * `signed`            → Descarcă PDF + Anulează ▾ (cancelled / reziliat +
+ *                           motiv) → reverse cascade fires server-side
+ *   * `cancelled`/`reziliat` → terminal, no actions (duplication was removed
+ *                           app-wide per user 2026-07-02; the old „Duplică ca
+ *                           ciornă" recovery went with it — create a new
+ *                           document from the form instead)
  *
  * Confirmation modals on the three irreversible-feeling transitions:
  *   * draft → generated  (chip freeze warning)
@@ -74,11 +80,11 @@ interface DocumentActionsProps {
 }
 
 export function DocumentActions({ contract, editor }: DocumentActionsProps) {
-  const navigate = useNavigate();
   const updateContract = useUpdateContract();
   const updateBody = useUpdateContractBody();
   const revertToDraft = useRevertContractToDraft();
-  const cloneToDraft = useCloneContractToDraft();
+  const pdfGenerator = useServerPdfGenerate();
+  const pdfDownload = useContractPdfDownload();
   const variables = useDocumentVariables();
 
   const [showGenerateConfirm, setShowGenerateConfirm] = useState(false);
@@ -95,12 +101,23 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
     updateContract.isPending ||
     updateBody.isPending ||
     revertToDraft.isPending ||
-    cloneToDraft.isPending;
+    pdfGenerator.isPending ||
+    pdfDownload.isPending;
 
   // ── Action handlers ─────────────────────────────────────────────────
 
   async function handleGenerate() {
     if (!editor) return;
+    // Marking is the FINAL commitment (chips freeze, the PDF renders) — so any
+    // placed-but-unconfirmed (✓) dealer signature is auto-confirmed here.
+    // Without this, a signature the dealer placed but forgot to tick rendered
+    // in the editor + preview yet silently DROPPED from the printed PDF
+    // (confirmed-only), which reads as data loss (user 2026-07-02).
+    for (const placed of readDealerSignatures(editor)) {
+      if (!placed.confirmed) {
+        editor.commands.setDealerSignatureConfirmed(placed.id, true);
+      }
+    }
     const currentJson = editor.getJSON();
     const frozen = freezeChips(currentJson, variables.resolve);
 
@@ -115,6 +132,26 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
         body_html: editor.getHTML(),
         expected_version: contract.version,
       });
+      // The PDF is part of "generat" (user 2026-07-02): render + persist it
+      // server-side from the just-frozen body_html while the row is still
+      // draft (the API scopes pdf_url writes to draft/generated). `silent`
+      // skips the tab dance — the „Descarcă PDF" button that appears on
+      // generated is the download affordance. BEST-EFFORT: /api only exists
+      // on Vercel (plain `vite dev` 404s it), and a transient render failure
+      // shouldn't block the lifecycle — on failure the document still becomes
+      // generated and „Descarcă PDF" regenerates on demand (the API persists
+      // pdf_url for status=generated too, so it self-heals).
+      let pdfReady = true;
+      try {
+        await pdfGenerator.mutateAsync({
+          entityType: 'contract',
+          entityId: contract.id,
+          documentType: contract.document_type,
+          silent: true,
+        });
+      } catch {
+        pdfReady = false; // pdfGenerator's onError already toasts the cause
+      }
       await updateContract.mutateAsync({
         id: contract.id,
         status: 'generated',
@@ -123,11 +160,24 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
           ? { lei_rate_used: variables.leiRate }
           : {}),
       });
-      toast.success('Document generat — chip-urile au fost fixate');
+      if (pdfReady) {
+        toast.success('Document generat — chip-urile au fost fixate, PDF-ul e gata de descărcare');
+      } else {
+        toast.warning(
+          'Document generat, dar PDF-ul nu a putut fi creat acum — apasă „Descarcă PDF" pentru a-l genera.'
+        );
+      }
       setShowGenerateConfirm(false);
     } catch {
       // mutations toast on their own
     }
+  }
+
+  function handleDownloadPdf() {
+    // Shared flow (useContractPdfDownload): signed URL from the private
+    // contract-files bucket when pdf_url is set (popup-safe tab dance), else
+    // on-demand regeneration (self-heals pdf_url for draft/generated).
+    pdfDownload.mutate({ contract });
   }
 
   async function handleSend(channel: 'email' | 'whatsapp' | 'manual') {
@@ -222,15 +272,6 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
     }
   }
 
-  async function handleCloneToDraft() {
-    try {
-      const result = await cloneToDraft.mutateAsync(contract.id);
-      navigate(`/documente/${result.new_contract_id}`);
-    } catch {
-      // mutation toasts on its own
-    }
-  }
-
   // Slice 4e: cancel/reziliat handled by <CancelContractDialog> with
   // explicit impact preview + opt-in cascade via the `cancel_signed_-
   // contract` RPC. The previous inline AnulareDialog + silent auto-
@@ -255,17 +296,25 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
           </Button>
         )}
 
-        {status === 'generated' && (
+        {/* Descarcă PDF replaces the old standalone „Editează din nou" as the
+            generated-state secondary action (user 2026-07-02) and sticks
+            around on trimis/signed so the printable PDF stays reachable after
+            the Acțiuni menu was trimmed to Șterge-only. */}
+        {(status === 'generated' || status === 'trimis' || status === 'signed') && (
           <Button
             type="button"
             size="sm"
             variant="outline"
             className="h-8"
             disabled={busy}
-            onClick={() => setShowRevertConfirm(true)}
+            onClick={handleDownloadPdf}
           >
-            <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
-            Editează din nou
+            {pdfDownload.isPending ? (
+              <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+            ) : (
+              <Download className="h-3.5 w-3.5 mr-1.5" />
+            )}
+            Descarcă PDF
           </Button>
         )}
 
@@ -297,6 +346,14 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
                 <CheckCircle2 className="h-4 w-4 mr-2" />
                 Marchează ca trimis manual
               </DropdownMenuItem>
+              {/* Editează din nou lives at the bottom of the Trimite menu,
+                  after a divider (user 2026-07-02) — its old spot in the bar
+                  is now Descarcă PDF. */}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => setShowRevertConfirm(true)} disabled={busy}>
+                <RotateCcw className="h-4 w-4 mr-2" />
+                Editează din nou
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         )}
@@ -314,24 +371,6 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
           >
             <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />
             Marchează semnat
-          </Button>
-        )}
-
-        {(status === 'cancelled' || status === 'reziliat') && (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="h-8"
-            disabled={busy}
-            onClick={handleCloneToDraft}
-          >
-            {cloneToDraft.isPending ? (
-              <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
-            ) : (
-              <Copy className="h-3.5 w-3.5 mr-1.5" />
-            )}
-            Duplică ca ciornă
           </Button>
         )}
 
@@ -374,14 +413,28 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
           <AlertDialogHeader>
             <AlertDialogTitle>Marchezi documentul ca generat?</AlertDialogTitle>
             <AlertDialogDescription>
-              După această acțiune, valorile chip-urilor (date client, mașină, preț etc.) se vor
-              fixa în document. Modificările ulterioare la rândurile sursă{' '}
-              <strong>nu se vor mai propaga automat</strong>. Documentul rămâne editabil.
+              După această acțiune, valorile chip-urilor (date client, mașină, preț etc.) și
+              semnăturile plasate se fixează în document, iar PDF-ul se generează, gata de
+              descărcare. Modificările ulterioare la rândurile sursă{' '}
+              <strong>nu se vor mai propaga automat</strong>. Poți reveni oricând cu „Editează din
+              nou".
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={busy}>Anulează</AlertDialogCancel>
-            <AlertDialogAction onClick={handleGenerate} disabled={busy}>
+            {/* preventDefault keeps the (modal) dialog OPEN while the freeze +
+                PDF render runs — Radix auto-closes on Action click otherwise,
+                leaving the still-draft editor editable during the multi-second
+                render, where keystrokes would be silently lost at the status
+                flip. handleGenerate closes it on success; on failure it stays
+                open for retry/cancel. */}
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                void handleGenerate();
+              }}
+              disabled={busy}
+            >
               {busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
               Confirmă
             </AlertDialogAction>
@@ -433,15 +486,15 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
             <AlertDialogTitle>Readuci documentul la ciornă?</AlertDialogTitle>
             <AlertDialogDescription>
               Documentul revine în statusul <strong>ciornă</strong> și redevine editabil. PDF-ul
-              generat anterior va fi arhivat în istoric, iar chip-urile (date client, mașină, preț)
-              se vor recalcula automat la următoarea generare cu valorile curente.
+              generat anterior va fi șters (un PDF nou se creează la următoarea marcare), iar
+              chip-urile (date client, mașină, preț) se vor recalcula automat cu valorile curente.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="flex items-start gap-2 p-3 rounded-md border border-amber-200 bg-amber-50 text-amber-900 text-sm">
             <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
             <span>
-              Acțiunea nu este distructivă — istoricul PDF se păstrează — dar trebuie să generezi
-              din nou documentul înainte de a-l trimite.
+              Conținutul documentului se păstrează integral — dar trebuie să îl marchezi din nou ca
+              generat înainte de a-l trimite.
             </span>
           </div>
           <AlertDialogFooter>

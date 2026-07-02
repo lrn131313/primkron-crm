@@ -3,18 +3,20 @@ import type { DealerSignatureConfig } from '../../data/fetchContractData.js';
 import { fillDealerSignature } from '../template-engine.js';
 
 /**
- * #5 Phase 3 — pure-injection logic for the dealer signature.
- *
- * The placeholder markup mirrors what `dealerSignatureNode.renderHTML` emits
- * (via Tiptap's `mergeAttributes`): a `<div>` carrying `data-dealer-signature`
- * + `data-mode` + a Tailwind class string, with the literal label
- * "Semnătură Vânzător" as inner text. Attribute order is intentionally varied
- * across cases to prove the regex is order-tolerant.
+ * Content-anchored dealer-signature rendering (replaces the old in-flow fill +
+ * the pdf-lib stamp). The carrier mirrors what `dealerSignatureNode.renderHTML`
+ * emits: an empty, display:none `<div data-dealer-signature=… data-x/y/w/h/rot=…
+ * data-confirmed=…>`. Only CONFIRMED carriers render — into a zero-height
+ * `.dealer-signature-float` wrapper holding a transform-positioned signature.
+ * Attribute order is varied to prove the regex parsing is order-tolerant.
  */
-const LABEL = 'Semnătură Vânzător';
-
-const placeholder = (mode: string) =>
-  `<div data-mode="${mode}" data-dealer-signature="${mode}" class="mt-10 pt-1.5 border-t border-border text-center text-xs font-medium text-foreground">${LABEL}</div>`;
+const carrier = (
+  mode: string,
+  opts: { confirmed?: boolean; x?: number; y?: number; w?: number; h?: number; rot?: number } = {}
+): string => {
+  const { confirmed = true, x = 6, y = 3, w = 28, h = 7, rot = 0 } = opts;
+  return `<div data-dealer-signature="${mode}" data-mode="${mode}" data-id="s1" data-x="${x}" data-y="${y}" data-w="${w}" data-h="${h}" data-rot="${rot}" data-confirmed="${confirmed}" style="display:none"></div>`;
+};
 
 const fullSig: DealerSignatureConfig = {
   defaultMode: 'typed',
@@ -24,59 +26,49 @@ const fullSig: DealerSignatureConfig = {
   typedFont: 'caveat',
 };
 
-describe('fillDealerSignature', () => {
-  it('image mode → injects an <img> with the base64 data URI', () => {
-    const out = fillDealerSignature(placeholder('image'), fullSig);
+describe('fillDealerSignature (content-anchored)', () => {
+  it('confirmed image mode → floating wrapper + <img> with the base64 data URI', () => {
+    const out = fillDealerSignature(carrier('image'), fullSig);
+    expect(out).toContain('class="dealer-signature-float"');
     expect(out).toContain('<img src="data:image/png;base64,IMGDATA"');
     expect(out).toContain('class="dealer-signature-img"');
-    expect(out).toContain('alt="Semnătură vânzător"');
-    // Outer div + label retained.
-    expect(out).toContain('data-dealer-signature="image"');
-    expect(out).toContain(LABEL);
+    // the display:none carrier is gone — the visible signature replaces it.
+    expect(out).not.toContain('display:none');
   });
 
-  it('drawn mode → injects an <img> from drawnBase64', () => {
-    const out = fillDealerSignature(placeholder('drawn'), fullSig);
+  it('confirmed drawn mode → <img> from drawnBase64', () => {
+    const out = fillDealerSignature(carrier('drawn'), fullSig);
     expect(out).toContain('<img src="data:image/png;base64,DRAWNDATA"');
     expect(out).not.toContain('IMGDATA');
   });
 
-  it('typed mode → injects a styled <span> with the mapped font family', () => {
-    const out = fillDealerSignature(placeholder('typed'), fullSig);
+  it('confirmed typed mode → styled <span> with the mapped font family', () => {
+    const out = fillDealerSignature(carrier('typed'), fullSig);
     expect(out).toContain('<span class="dealer-signature-typed"');
     expect(out).toContain("font-family: 'Caveat', cursive;");
     expect(out).toContain('Ion Popescu');
   });
 
-  it('typed mode → maps the dancing-script slug to Dancing Script', () => {
-    const out = fillDealerSignature(placeholder('typed'), {
-      ...fullSig,
-      typedFont: 'dancing-script',
-    });
-    expect(out).toContain("font-family: 'Dancing Script', cursive;");
-  });
-
-  it('typed mode → falls back to Dancing Script for an unknown/null slug', () => {
-    const out = fillDealerSignature(placeholder('typed'), { ...fullSig, typedFont: null });
-    expect(out).toContain("font-family: 'Dancing Script', cursive;");
+  it('typed mode → maps the dancing-script slug + falls back for null', () => {
+    expect(
+      fillDealerSignature(carrier('typed'), { ...fullSig, typedFont: 'dancing-script' })
+    ).toContain("font-family: 'Dancing Script', cursive;");
+    expect(fillDealerSignature(carrier('typed'), { ...fullSig, typedFont: null })).toContain(
+      "font-family: 'Dancing Script', cursive;"
+    );
   });
 
   it('default mode → resolves to sig.defaultMode', () => {
-    // defaultMode = 'typed' → resolves to the typed span.
-    const out = fillDealerSignature(placeholder('default'), fullSig);
-    expect(out).toContain('<span class="dealer-signature-typed"');
-    expect(out).toContain('Ion Popescu');
-
-    // defaultMode = 'image' → resolves to the image.
-    const outImg = fillDealerSignature(placeholder('default'), {
-      ...fullSig,
-      defaultMode: 'image',
-    });
-    expect(outImg).toContain('<img src="data:image/png;base64,IMGDATA"');
+    expect(fillDealerSignature(carrier('default'), fullSig)).toContain(
+      '<span class="dealer-signature-typed"'
+    );
+    expect(fillDealerSignature(carrier('default'), { ...fullSig, defaultMode: 'image' })).toContain(
+      '<img src="data:image/png;base64,IMGDATA"'
+    );
   });
 
   it('HTML-escapes the typed text', () => {
-    const out = fillDealerSignature(placeholder('typed'), {
+    const out = fillDealerSignature(carrier('typed'), {
       ...fullSig,
       typedText: 'Tom & <Jerry> "Co"',
     });
@@ -84,49 +76,58 @@ describe('fillDealerSignature', () => {
     expect(out).not.toContain('<Jerry>');
   });
 
-  it('leaves the placeholder UNCHANGED when sig is undefined', () => {
-    const input = placeholder('image');
+  it('translates the placement %s into mm against the A4 page + 15mm margin', () => {
+    // x=10 → tx = 10%·210 − 15 = 6.00mm; y=5 → ty = 5%·297 = 14.85mm
+    // w=30 → 63.00mm; h=8 → 23.76mm; rot=12 → rotate(12deg)
+    const out = fillDealerSignature(
+      carrier('image', { x: 10, y: 5, w: 30, h: 8, rot: 12 }),
+      fullSig
+    );
+    expect(out).toContain('width:63.00mm');
+    expect(out).toContain('height:23.76mm');
+    expect(out).toContain('transform:translate(6.00mm,14.85mm) rotate(12deg)');
+    expect(out).toContain('transform-origin:center');
+  });
+
+  it('UNCONFIRMED carrier → left verbatim (drafts never print)', () => {
+    const input = carrier('image', { confirmed: false });
+    expect(fillDealerSignature(input, fullSig)).toBe(input);
+  });
+
+  it('leaves the carrier UNCHANGED when sig is undefined', () => {
+    const input = carrier('image');
     expect(fillDealerSignature(input, undefined)).toBe(input);
   });
 
-  it('leaves the placeholder UNCHANGED when the needed content is null', () => {
-    // image mode but imageBase64 is null.
-    const input = placeholder('image');
-    const out = fillDealerSignature(input, { ...fullSig, imageBase64: null });
-    expect(out).toBe(input);
-    expect(out).toContain(LABEL);
+  it('leaves the carrier UNCHANGED when the needed content is null', () => {
+    const input = carrier('image');
+    expect(fillDealerSignature(input, { ...fullSig, imageBase64: null })).toBe(input);
   });
 
-  it('leaves a default-mode placeholder UNCHANGED when defaultMode is null', () => {
-    const input = placeholder('default');
-    const out = fillDealerSignature(input, { ...fullSig, defaultMode: null });
-    expect(out).toBe(input);
+  it('leaves a default-mode carrier UNCHANGED when defaultMode is null', () => {
+    const input = carrier('default');
+    expect(fillDealerSignature(input, { ...fullSig, defaultMode: null })).toBe(input);
   });
 
-  it('rejects a non-image data URI (trust-boundary guard) → placeholder unchanged', () => {
-    // A file uploaded outside the validating Settings UI could yield a
-    // non-image content-type from urlToBase64; the guard skips it.
-    const input = placeholder('image');
-    const out = fillDealerSignature(input, {
-      ...fullSig,
-      imageBase64: 'data:application/pdf;base64,NOTANIMAGE',
-    });
-    expect(out).toBe(input);
-    expect(out).toContain(LABEL);
+  it('rejects a non-image data URI (trust-boundary guard) → carrier unchanged', () => {
+    const input = carrier('image');
+    expect(
+      fillDealerSignature(input, { ...fullSig, imageBase64: 'data:application/pdf;base64,NOPE' })
+    ).toBe(input);
   });
 
-  it('fills MULTIPLE placeholders in the same body', () => {
-    const body = `<p>Furnizor</p>${placeholder('image')}<p>între</p>${placeholder('typed')}`;
+  it('renders MULTIPLE confirmed carriers in the same body', () => {
+    const body = `<p>Furnizor</p>${carrier('image')}<p>între</p>${carrier('typed')}`;
     const out = fillDealerSignature(body, fullSig);
     expect(out).toContain('<img src="data:image/png;base64,IMGDATA"');
     expect(out).toContain('<span class="dealer-signature-typed"');
-    // Both labels still present.
-    expect((out.match(new RegExp(LABEL, 'g')) ?? []).length).toBe(2);
+    expect((out.match(/dealer-signature-float/g) ?? []).length).toBe(2);
   });
 
-  it('is order-tolerant — matches when data-dealer-signature precedes data-mode', () => {
-    const reordered = `<div class="x" data-dealer-signature="image" data-mode="image">${LABEL}</div>`;
-    const out = fillDealerSignature(reordered, fullSig);
-    expect(out).toContain('<img src="data:image/png;base64,IMGDATA"');
+  it('is order-tolerant — confirmed precedes the mode attr', () => {
+    const reordered = `<div data-confirmed="true" data-dealer-signature="image" data-mode="image" data-x="6" data-y="3" data-w="28" data-h="7" data-rot="0" style="display:none"></div>`;
+    expect(fillDealerSignature(reordered, fullSig)).toContain(
+      '<img src="data:image/png;base64,IMGDATA"'
+    );
   });
 });

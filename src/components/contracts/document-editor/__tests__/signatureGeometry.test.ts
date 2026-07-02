@@ -30,7 +30,9 @@ describe('signatureGeometry', () => {
   });
 
   it('pxBoxToPlacement round-trips placementToPxBox', () => {
-    const original = place({ xPct: 33, yPct: 71, widthPct: 22, heightPct: 9, rotationDeg: 15 });
+    // yPct is a signed offset from the content anchor (clamped ±50) — keep the
+    // round-trip input within range so clampPlacement doesn't alter it.
+    const original = place({ xPct: 33, yPct: 21, widthPct: 22, heightPct: 9, rotationDeg: 15 });
     const box = placementToPxBox(original, frame);
     const back = pxBoxToPlacement(box, frame, original.rotationDeg);
     expect(back.xPct).toBeCloseTo(original.xPct);
@@ -48,9 +50,15 @@ describe('signatureGeometry', () => {
     const tooSmall = clampPlacement(place({ widthPct: 1 }));
     expect(tooSmall.widthPct).toBe(MIN_WIDTH_PCT);
 
+    // xPct stays a page coordinate (clamped on-page); yPct is a SIGNED offset
+    // from the content anchor, clamped to ±50 (not a page coordinate).
     const offPage = clampPlacement(place({ xPct: -20, yPct: 130, widthPct: 30, heightPct: 10 }));
     expect(offPage.xPct).toBe(0);
-    expect(offPage.yPct).toBe(90); // 100 - heightPct
+    expect(offPage.yPct).toBe(50);
+
+    // a negative offset (signature above the content end, overlapping content)
+    // is allowed, down to the −50 bound.
+    expect(clampPlacement(place({ yPct: -80 })).yPct).toBe(-50);
   });
 
   it('clampPlacement normalizes rotation to (-180, 180]', () => {

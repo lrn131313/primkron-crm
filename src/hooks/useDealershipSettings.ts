@@ -197,8 +197,25 @@ export const useUpdateDealershipSettings = () => {
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.dealershipSettings() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.fullDealershipData() });
+      // Invalidate the EXACT keyed query, not the no-arg prefix: queryKeys
+      // helpers build `[key, dealershipId]`, so the no-arg form is
+      // `[key, undefined]` — and TanStack's partial match treats that trailing
+      // `undefined` as a value that must equal the live id, so it matches
+      // NOTHING. Passing the id (guaranteed set — the mutationFn throws
+      // otherwise) makes the editor, the signature picker AND the Settings
+      // preview refetch the new signature without a hard refresh.
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.dealershipSettings(profile?.dealership_id),
+      });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.fullDealershipData(profile?.dealership_id),
+      });
+      // Signature uploads overwrite a CONSTANT storage path (upsert:true), so
+      // signature_url/signature_drawn_url stay byte-identical when replacing —
+      // the settings refetch alone can't refresh the <img>. Invalidate every
+      // signed-URL query (length-1 PREFIX — see the trap above) so a FRESH
+      // token (new query string) forces the browser to refetch the new image.
+      queryClient.invalidateQueries({ queryKey: ['signature-url'] });
       toast.success('Setările au fost actualizate');
     },
     onError: () => {

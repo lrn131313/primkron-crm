@@ -1,3 +1,4 @@
+import type { Transaction } from '@tiptap/pm/state';
 import type { Editor } from '@tiptap/react';
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import { A4_HEIGHT_MM, A4_WIDTH_MM, type PageFrame } from './signatureGeometry';
@@ -36,27 +37,52 @@ export function useSignatureOverlay(): SignatureOverlayValue | null {
 }
 
 /**
- * Measure a bottom-anchored last-page frame relative to `el`'s own box. Used
- * by the editor overlay AND the read-only preview (SignaturePreviewLayer), so
- * a signature lands at the same spot in both.
+ * Measure a CONTENT-ANCHORED frame relative to `el`'s own box. Used by the
+ * editor overlay AND the read-only preview (SignaturePreviewLayer), so a
+ * signature lands at the same spot in both — and, because the anchor is the
+ * content end (not page geometry), the same spot in the PDF too.
+ *
+ * `el` spans the full physical page (the editor overlay is `inset:0` in the
+ * sheet; the preview passes the sheet itself), so its WIDTH is the page width.
+ * The anchor Y is the TOP of the first dealer-signature carrier — those nodes
+ * are appended at the document end, so the carrier sits just below the signatory
+ * block in the editor, the preview AND the PDF (the one Y all three agree on,
+ * unaffected by min-height / pagination gaps / chrome).
+ *
+ * Returns null when there is no carrier yet (no signature placed → nothing to
+ * anchor).
  */
-export function measureBottomAnchoredFrame(overlayEl: HTMLElement): PageFrame {
-  const oRect = overlayEl.getBoundingClientRect();
-  // Overlay fills the sheet's padding box → its width IS the full page width,
-  // and its height IS the full rendered document height.
+export function measureContentAnchoredFrame(el: HTMLElement): PageFrame | null {
+  const oRect = el.getBoundingClientRect();
   const widthPx = oRect.width;
   // One physical A4 page tall, derived from the measured width (A4 aspect) so
   // both axes scale together regardless of zoom / container width.
   const heightPx = widthPx * (A4_HEIGHT_MM / A4_WIDTH_MM);
-  // Anchor the last-page frame at the DOCUMENT BOTTOM (the sheet bottom = where
-  // the footer sits, in the editor AND the PDF) and extend it UP one physical
-  // page. The bottom is the WYSIWYG-stable anchor — signatures live near it, so
-  // a yPct near 100 lands just above the footer/signature lines and stays
-  // visible no matter how short the last page's content is (the old top-anchored
-  // 297mm frame fell far below a short last page). topPx may be negative on a
-  // single short page; that only means the frame's top is above the sheet top,
-  // which is fine — placements live near the bottom.
-  const topPx = oRect.height - heightPx;
+  // Anchor Y = the BOTTOM of the last VISIBLE content block (the signatory
+  // block). NOT the signature carrier itself (doc end): in the editor the
+  // carrier sits AFTER the visual page-break gap, which the preview + PDF don't
+  // have — anchoring there would inherit the gap. The last real content block is
+  // before the gap, so it's the one Y the editor, preview AND PDF agree on.
+  //
+  // Works across all surfaces by skipping the two carrier forms (the editor's
+  // `.dealer-signature-anchor` NodeView wrapper and the preview/PDF's
+  // `[data-dealer-signature]` display:none div), pagination guides, and empty /
+  // zero-height (display:none) blocks.
+  const sheet = el.closest('.document-sheet') ?? el;
+  const root = sheet.querySelector('.ProseMirror');
+  if (!root) return null;
+  let anchorBottom: number | null = null;
+  for (const ch of Array.from(root.children)) {
+    if (ch.matches('[data-pagination-guide], [data-dealer-signature], .dealer-signature-anchor'))
+      continue;
+    if (ch.querySelector('[data-dealer-signature], .dealer-signature-anchor')) continue;
+    if (!(ch.textContent ?? '').trim()) continue;
+    const r = ch.getBoundingClientRect();
+    if (r.height === 0) continue;
+    anchorBottom = r.bottom;
+  }
+  if (anchorBottom == null) return null;
+  const topPx = anchorBottom - oRect.top;
   return { leftPx: 0, topPx, widthPx, heightPx };
 }
 
@@ -90,7 +116,7 @@ export function SignatureOverlayLayer({
     const remeasure = () => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
-        setFrame(measureBottomAnchoredFrame(el));
+        setFrame(measureContentAnchoredFrame(el));
       });
     };
 
@@ -99,11 +125,38 @@ export function SignatureOverlayLayer({
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(remeasure);
     ro?.observe(el);
     document.fonts?.ready?.then(remeasure).catch(() => {});
+    // The anchor (the content-end carrier) mounts ASYNC after the doc loads —
+    // often AFTER the load transaction's measure — so without this the frame
+    // stays null and the signature stays invisible until the next edit. Observe
+    // the ProseMirror content (NOT the overlay, where the box portals — that
+    // would loop) for the carrier appearing + content reflow.
+    const content = el.closest('.document-sheet')?.querySelector('.ProseMirror');
+    const mo = content ? new MutationObserver(remeasure) : null;
+    if (content) mo?.observe(content, { childList: true, subtree: true });
 
     return () => {
       cancelAnimationFrame(raf);
       editor.off('transaction', remeasure);
       ro?.disconnect();
+      mo?.disconnect();
+    };
+  }, [editor]);
+
+  // Auto-select a freshly inserted signature: insertDealerSignature tags its
+  // transaction with the new node's id, so the box lands SELECTED (shows the
+  // move / ✓ handles) and — via the selected-box z-index in DealerSignatureView
+  // — on TOP, never hidden behind an existing box or the configured image
+  // (user 2026-06-30). The meta is set only on a real insert, so loading a doc
+  // with existing signatures doesn't auto-select one.
+  useEffect(() => {
+    if (!editor) return;
+    const onTransaction = ({ transaction }: { transaction: Transaction }) => {
+      const insertedId = transaction.getMeta('dealerSignatureInserted');
+      if (typeof insertedId === 'string') setSelectedId(insertedId);
+    };
+    editor.on('transaction', onTransaction);
+    return () => {
+      editor.off('transaction', onTransaction);
     };
   }, [editor]);
 

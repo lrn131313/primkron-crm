@@ -1,5 +1,4 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { stampFloatingSignatures } from './_lib/floatingSignatures.js';
 import { fetchCarShareData } from './_pdf/data/fetchCarShareData.js';
 import { type ContractPdfData, fetchContractData } from './_pdf/data/fetchContractData.js';
 import { type PdfRenderChrome, renderHtmlToPdf } from './_pdf/renderer.js';
@@ -40,6 +39,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // 3. Fetch data (RLS enforced via user JWT)
     let templateData: Record<string, unknown>;
     let documentNumber: string;
+    // Contract lifecycle status — decides whether the rendered PDF is
+    // persisted (draft/generated) or returned inline (trimis/signed/…).
+    let contractStatus: string | null = null;
 
     switch (entityType) {
       case 'contract': {
@@ -52,6 +54,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         data.documentType = documentType;
         templateData = data as unknown as Record<string, unknown>;
         documentNumber = data.contract.contract_number;
+        contractStatus = data.contract.status;
         break;
       }
       case 'car_share': {
@@ -101,40 +104,56 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       html = renderTemplate(entityType, documentType, templateData);
     }
 
-    // 5. Convert to PDF via Chromium
-    let pdfBuffer = await renderHtmlToPdf(html, chrome);
+    // 5. Convert to PDF via Chromium. Confirmed floating dealer signatures are
+    // rendered as content-anchored CSS (fillDealerSignature, inside
+    // renderBodyHtmlDocument above) — no post-render pdf-lib stamp — so the PDF
+    // matches the editor overlay + preview exactly regardless of pagination.
+    const pdfBuffer = await renderHtmlToPdf(html, chrome);
 
     // Validate output
     if (pdfBuffer.length < 1024) {
       throw new Error('PDF generat este gol sau corupt.');
     }
 
-    // 5b. Stamp confirmed floating dealer signatures with pdf-lib (Slice 2).
-    // Runs BEFORE both the preview return and the upload so the previewed and
-    // the stored PDF are byte-identical. Fast no-op when there are no confirmed
-    // placements. Contracts only — car_share has no editor body.
-    if (entityType === 'contract') {
-      const { bodyJson, dealerSignature } = templateData as unknown as ContractPdfData;
-      const stamped = await stampFloatingSignatures(pdfBuffer, bodyJson, dealerSignature, entityId);
-      pdfBuffer = Buffer.isBuffer(stamped) ? stamped : Buffer.from(stamped);
-    }
-
-    // 6. Preview mode — return blob directly
-    if (preview || entityType === 'car_share') {
+    // 6. Inline responses — no upload, no persist:
+    //    * preview mode / car_share (as before);
+    //    * contracts whose status is OUTSIDE draft/generated — pdf_url writes
+    //      are excluded for them anyway (see step 9), so uploading would only
+    //      accumulate orphan PII objects in contract-files on every on-demand
+    //      „Descarcă PDF" of a legacy trimis/signed doc. The client hooks
+    //      handle blob responses already (object-URL tab).
+    const persistable =
+      entityType === 'contract' && (contractStatus === 'draft' || contractStatus === 'generated');
+    if (preview || entityType === 'car_share' || !persistable) {
       const safeFileName = documentNumber.replace(/[^a-zA-Z0-9._-]/g, '_');
       res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', `inline; filename="${safeFileName}-preview.pdf"`);
+      res.setHeader(
+        'Content-Disposition',
+        `inline; filename="${safeFileName}${preview ? '-preview' : ''}.pdf"`
+      );
       return res.send(pdfBuffer);
     }
 
-    // 7. Upload to Storage (service role)
+    // 7. Upload to Storage (service role).
+    //
+    // Bucket: `contract-files` — PRIVATE (hardened in 20260504100000), PDF in
+    // allowed_mime_types, and its Storage RLS scopes reads to
+    // `(storage.foldername(name))[1] = profile.dealership_id` — which the path
+    // below satisfies — so the client can mint its own signed URLs for the
+    // "Descarcă PDF" button. Previously this uploaded to `dealership_assets`,
+    // which is PUBLIC (logos): contract PDFs carry CNP/adresă/preț and must
+    // not be permanently URL-fetchable. No data migration needed — zero rows
+    // ever had pdf_url set when the bucket moved (2026-07-02).
     const serviceClient = getServiceClient();
-    const timestamp = new Date().toISOString().replace(/[:.]/g, '').slice(0, 15);
+    // Millisecond-precision stamp (digits only): the old 15-char slice of the
+    // ISO string was MINUTE-granular (hyphens survived the [:.] strip), so a
+    // revert → re-mark within the same minute collided with upsert:false → 409.
+    const timestamp = new Date().toISOString().replace(/\D/g, '');
     const safeName = documentNumber.replace(/[^a-zA-Z0-9._-]/g, '-');
     const storagePath = `${user.dealership_id}/documents/${entityType}/${documentType}/${safeName}-${timestamp}.pdf`;
 
     const { error: uploadError } = await serviceClient.storage
-      .from('dealership_assets')
+      .from('contract-files')
       .upload(storagePath, pdfBuffer, {
         contentType: 'application/pdf',
         upsert: false,
@@ -146,7 +165,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     // 8. Get signed URL (4h TTL)
     const { data: urlData, error: signedUrlError } = await serviceClient.storage
-      .from('dealership_assets')
+      .from('contract-files')
       .createSignedUrl(storagePath, 4 * 60 * 60);
 
     if (signedUrlError || !urlData?.signedUrl) {
@@ -157,19 +176,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     // 9. Update record with storage path (bucket is private, so store path for on-demand signed URLs)
     if (entityType === 'contract') {
-      // Status stays at whatever it was. The `Marchează generat` button on
-      // the detail page is the explicit user action that flips draft →
-      // generated (it also freezes chips). Auto-promoting on every PDF
-      // generation deprived the user of the chance to review/edit the
-      // draft before locking it. The .eq('status', 'draft') guard keeps
-      // pdf_url updates scoped to drafts — regenerating a PDF on a
-      // signed / trimis contract would replace the unsigned PDF behind
-      // an already-immutable state.
+      // Status stays at whatever it was. `Marchează generat` is the explicit
+      // user action that flips draft → generated (it freezes chips AND —
+      // since 2026-07-02 — triggers THIS endpoint silently while the row is
+      // still draft, so pdf_url is persisted as part of marking). The status
+      // allowlist keeps pdf_url writes to draft + generated:
+      //   * draft     — the canonical write, during Marchează generat;
+      //   * generated — self-heal for contracts marked generated BEFORE the
+      //     flow existed (pdf_url NULL): their „Descarcă PDF" regenerates
+      //     on-demand and persists here so the next download is instant.
+      //     The body is frozen at that point, so the output is identical.
+      //   * trimis/signed stay excluded — regenerating would swap the PDF
+      //     behind an already-immutable state.
       await serviceClient
         .from('contracts')
         .update({ pdf_url: storagePath })
         .eq('id', entityId)
-        .eq('status', 'draft');
+        .in('status', ['draft', 'generated']);
     }
 
     return res.status(200).json({
