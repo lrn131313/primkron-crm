@@ -40,6 +40,13 @@ export const bold: Marks = [{ type: 'bold' }];
 /** Mark set for italic text: `text('placeholder', italic)`. */
 export const italic: Marks = [{ type: 'italic' }];
 
+/**
+ * Mark set for bold + underlined text — the partner drafts underline every
+ * chapter subtitle („Prevederi Inițiale:" etc.); StarterKit v3 bundles the
+ * Underline extension, serialized to `<u>` by generateHTML.
+ */
+export const boldUnderline: Marks = [{ type: 'bold' }, { type: 'underline' }];
+
 /** A heading node — editor restricts levels to 1–3 (`editorExtensions`). */
 export const h = (level: 1 | 2 | 3, ...content: JSONContent[]): JSONContent => ({
   type: 'heading',

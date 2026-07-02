@@ -45,7 +45,8 @@ import { bold, chip, italic, li, p, table, td, text, tr, ul } from './builders';
  *   - presentation: section-intro lines AND the spec-table label cells
  *     bolded (docx formatting lost in the txt dump); spec table as a
  *     4-column Tiptap table mirroring the source's TABLE block; signature
- *     row as literal-space columns (pre-wrap PDF convention, like pvr)
+ *     row as the shared `signatoryCols` borderless table (space-padding
+ *     can't align proportional-font columns — user 2026-06-30)
  */
 /**
  * `specTable()` — the 4-column car-spec table (MARCA/MODEL/… + chips). The
@@ -144,23 +145,31 @@ export const specBlocks = (): JSONContent[] => [
   // and from the signatures.
   p(text('Data: '), chip('contract', 'signed_date', 'Data semnării')),
   p(),
-  // VÂNZĂTOR / CUMPĂRĂTOR labels + names as a BORDERLESS 2-column table (user
-  // 2026-06-30). Space-padding can't align proportional-font columns (the
-  // dealership name is wider than „VÂNZĂTOR:", so the customer name drifted out
-  // from under „CUMPĂRĂTOR:"); the table aligns both columns perfectly at their
-  // left edge, customer column at 50%. `class: 'signatory-cols'` strips the
-  // editor's cell-border editing aid for THIS table only — the preview + PDF
-  // render every table borderless already, so it reads as plain aligned columns
-  // everywhere, no visible grid.
-  {
-    type: 'table',
-    attrs: { class: 'signatory-cols' },
-    content: [
-      tr(td(text('VÂNZĂTOR:', bold)), td(text('CUMPĂRĂTOR:', bold))),
-      tr(
-        td(chip('dealership', 'company_name', 'Firma')),
-        td(chip('customer', 'full_name', 'Nume client'))
-      ),
-    ],
-  },
+  signatoryCols(),
 ];
+
+/**
+ * VÂNZĂTOR / CUMPĂRĂTOR labels + names as a BORDERLESS 2-column table (user
+ * 2026-06-30). Space-padding can't align proportional-font columns (the
+ * dealership name is wider than „VÂNZĂTOR:", so the customer name drifted out
+ * from under „CUMPĂRĂTOR:"); the table aligns both columns perfectly at their
+ * left edge, customer column at 50%. Authored tables render BORDERED in the
+ * editor, preview AND PDF (user 2026-07-02); `class: 'signatory-cols'` is the
+ * explicit borderless exception on every surface (editor className override,
+ * index.css preview rule, template-engine PDF rule) so this block reads as
+ * plain aligned columns, no visible grid.
+ *
+ * `boldNames` bolds the two name chips — the CVC cadru draft prints the
+ * signatory names bold; the oferta draft doesn't.
+ */
+export const signatoryCols = (opts?: { boldNames?: boolean }): JSONContent => ({
+  type: 'table',
+  attrs: { class: 'signatory-cols' },
+  content: [
+    tr(td(text('VÂNZĂTOR:', bold)), td(text('CUMPĂRĂTOR:', bold))),
+    tr(
+      td(chip('dealership', 'company_name', 'Firma', { bold: opts?.boldNames })),
+      td(chip('customer', 'full_name', 'Nume client', { bold: opts?.boldNames }))
+    ),
+  ],
+});
