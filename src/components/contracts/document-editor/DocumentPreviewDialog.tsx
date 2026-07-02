@@ -72,14 +72,23 @@ export function DocumentPreviewDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[920px] max-h-[92vh] overflow-y-auto p-0 gap-0">
-        <DialogHeader className="px-6 pt-6 pb-2">
+      {/* Scroll lives on the INNER content area, not on DialogContent: with the
+          dialog itself scrollable, the × close button scrolled with the content
+          and sat under the scrollbar, clipped at the rounded corner. Fixed
+          header + × stay put; only the sheet scrolls.
+          The dialog primitive renders the ×-row as its FIRST child in flow and
+          leans on the default p-6 for its inset — with p-0 it hugged the
+          rounded corner. The [&>div:first-child] override re-anchors that row
+          absolutely at a proper inset (only this dialog uses p-0 + a padded
+          header, so the override is local). */}
+      <DialogContent className="flex max-h-[92vh] max-w-[920px] flex-col gap-0 overflow-hidden p-0 [&>div:first-child]:absolute [&>div:first-child]:right-4 [&>div:first-child]:top-4 [&>div:first-child]:z-10">
+        <DialogHeader className="shrink-0 px-6 pt-6 pb-2">
           <DialogTitle>Previzualizare document</DialogTitle>
           <DialogDescription>
             Cum va arăta documentul tipărit, cu antet și subsol.
           </DialogDescription>
         </DialogHeader>
-        <div className="bg-muted p-6">
+        <div className="min-h-0 flex-1 overflow-y-auto bg-muted p-6">
           {/* Mirror the editor's `.document-sheet` box model EXACTLY (flex-col,
               min-h one A4 page, footer pushed down by mt-auto, same paddings)
               so the bottom-anchored signature frame measures identically here

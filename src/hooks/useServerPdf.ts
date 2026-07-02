@@ -8,7 +8,6 @@ interface ServerPdfInput {
   entityType: 'contract' | 'car_share';
   entityId: string;
   documentType: string;
-  preview?: boolean;
   /**
    * Skip the popup-blocker tab dance and just generate the PDF in the
    * background. Used at document-create time where the user is about to
@@ -43,8 +42,11 @@ async function callServerPdf(input: ServerPdfInput): Promise<ServerPdfResponse |
   });
 
   if (!response.ok) {
-    const body = await response.json().catch(() => ({ error: 'Eroare necunoscută' }));
-    throw new Error(body.error || `HTTP ${response.status}`);
+    // Non-JSON error bodies (e.g. vite dev's HTML 404 — /api only exists on
+    // Vercel) fall through to the status-code message instead of the useless
+    // „Eroare necunoscută".
+    const body = (await response.json().catch(() => ({}))) as { error?: string };
+    throw new Error(body.error || `Serviciul PDF a răspuns cu HTTP ${response.status}.`);
   }
 
   // Check content-type to decide blob vs JSON
@@ -115,29 +117,75 @@ export function useServerPdfGenerate() {
   });
 }
 
-export function useServerPdfPreview() {
-  return useMutation({
-    mutationFn: async (input: Omit<ServerPdfInput, 'preview'>) => {
-      const newTab = window.open('about:blank', '_blank');
+// useServerPdfPreview („Previzualizare Rapidă") was removed 2026-07-02 — its
+// only live consumer was the document detail page's Acțiuni menu, trimmed to
+// Șterge-only; the editor's own „Previzualizare" dialog covers the need. The
+// API's `preview: true` branch still exists for potential future callers.
 
-      try {
-        const blob = await callServerPdf({ ...input, preview: true });
-        if (!(blob instanceof Blob)) throw new Error('Preview expected blob response');
-        const url = URL.createObjectURL(blob);
-        if (newTab) {
-          newTab.location.href = url;
-        } else {
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = 'preview.pdf';
-          a.click();
+/**
+ * Open / download a contract's generated PDF — the ONE shared consumer-side
+ * flow for `contracts.pdf_url`, which stores a storage PATH into the private
+ * `contract-files` bucket (NOT a URL — never feed it to window.open/href
+ * directly; the browser would resolve it against the SPA origin → 404).
+ *
+ * Canonical path: mint a short-lived signed URL (Storage RLS scopes reads to
+ * the dealer's own folder). The tab is opened SYNCHRONOUSLY before the network
+ * round-trip — Safari/strict popup blockers void the user-gesture window after
+ * an await, so a post-await window.open would silently return null (same
+ * "tab dance" useServerPdfGenerate does). If the popup is still blocked, we
+ * navigate the current tab: with Content-Disposition attachment that triggers
+ * the download without unloading the SPA.
+ *
+ * Fallback: no pdf_url (contracts marked generated before PDF-at-mark existed)
+ * or a stale path (object swept) → regenerate on demand via
+ * useServerPdfGenerate (for status draft/generated the API re-persists
+ * pdf_url, so the next download is instant).
+ */
+export function useContractPdfDownload() {
+  const generate = useServerPdfGenerate();
+
+  return useMutation({
+    mutationFn: async ({
+      contract,
+      disposition = 'attachment',
+    }: {
+      contract: { id: string; document_type: string; pdf_url: string | null };
+      /** attachment = save dialog („Descarcă"); inline = view in tab („Vezi"). */
+      disposition?: 'attachment' | 'inline';
+    }) => {
+      if (contract.pdf_url) {
+        const newTab = window.open('about:blank', '_blank');
+        const { data, error } = await supabase.storage
+          .from('contract-files')
+          .createSignedUrl(contract.pdf_url, 600, {
+            download: disposition === 'attachment',
+          });
+        if (!error && data?.signedUrl) {
+          if (newTab) {
+            newTab.location.href = data.signedUrl;
+          } else if (disposition === 'attachment') {
+            // Popup blocked → same-tab navigation; the attachment
+            // disposition downloads without leaving the page.
+            window.location.href = data.signedUrl;
+          } else {
+            const a = document.createElement('a');
+            a.href = data.signedUrl;
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            a.click();
+          }
+          return;
         }
-        setTimeout(() => URL.revokeObjectURL(url), 5 * 60 * 1000);
-      } catch (error) {
-        if (newTab) newTab.close();
-        throw error;
+        // Stale path (object swept by an older cleanup) → regenerate below.
+        newTab?.close();
       }
+      await generate.mutateAsync({
+        entityType: 'contract',
+        entityId: contract.id,
+        documentType: contract.document_type,
+      });
     },
-    onError: (error: Error) => toast.error(error.message || 'Eroare la previzualizare.'),
+    // Errors from the generate fallback already toast via its own onError;
+    // signed-URL failures fall through to the fallback, so no extra handler.
   });
 }

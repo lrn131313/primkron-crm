@@ -1,3 +1,4 @@
+import type { Transaction } from '@tiptap/pm/state';
 import type { Editor } from '@tiptap/react';
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import { A4_HEIGHT_MM, A4_WIDTH_MM, type PageFrame } from './signatureGeometry';
@@ -138,6 +139,24 @@ export function SignatureOverlayLayer({
       editor.off('transaction', remeasure);
       ro?.disconnect();
       mo?.disconnect();
+    };
+  }, [editor]);
+
+  // Auto-select a freshly inserted signature: insertDealerSignature tags its
+  // transaction with the new node's id, so the box lands SELECTED (shows the
+  // move / ✓ handles) and — via the selected-box z-index in DealerSignatureView
+  // — on TOP, never hidden behind an existing box or the configured image
+  // (user 2026-06-30). The meta is set only on a real insert, so loading a doc
+  // with existing signatures doesn't auto-select one.
+  useEffect(() => {
+    if (!editor) return;
+    const onTransaction = ({ transaction }: { transaction: Transaction }) => {
+      const insertedId = transaction.getMeta('dealerSignatureInserted');
+      if (typeof insertedId === 'string') setSelectedId(insertedId);
+    };
+    editor.on('transaction', onTransaction);
+    return () => {
+      editor.off('transaction', onTransaction);
     };
   }, [editor]);
 

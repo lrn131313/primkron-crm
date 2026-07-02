@@ -32,6 +32,17 @@ export const buildEditorExtensions = () => [
     // Heading sizes are restricted to h1/h2/h3 — anything deeper
     // makes the doc look noisy.
     heading: { levels: [1, 2, 3] },
+    // StarterKit (Tiptap v3) bundles TrailingNode, which appends an empty
+    // paragraph whenever the doc ends in a non-paragraph. Our signature
+    // carriers (dealerSignature / legacy signatureAnchor) are appended at the
+    // doc end, so without this it dropped a blank paragraph after EACH one —
+    // persisted in body_json → a blank line / orphan trailing page in the PDF,
+    // one per signature (Bug 3 „rânduri goale", user 2026-06-30). `table` is
+    // suppressed too: the oferta template now ENDS in the signatory-cols
+    // table, and the auto-paragraph would print as a blank line (PDF gives
+    // empty <p> a min-height). Typing below a final table still works via
+    // StarterKit's Gapcursor + Enter.
+    trailingNode: { notAfter: ['paragraph', 'dealerSignature', 'signatureAnchor', 'table'] },
   }),
   ContractVariable,
   PageBreak,
@@ -45,7 +56,25 @@ export const buildEditorExtensions = () => [
   // Tables for legal templates (e.g. 4-column car spec table). Resizing
   // is intentionally off — column drag handles fight the fixed A4 paper
   // width and the PDF render ignores manual widths anyway.
-  Table.configure({ resizable: false }),
+  //
+  // Extended with a passthrough `class` attribute so a specific table can opt
+  // OUT of the editor's cell-border editing aid: the signatory block renders as
+  // borderless aligned columns (`.signatory-cols`, see specBlocks.ts + the
+  // editor className override). Every other table (the car-spec grid, data
+  // tables in other doc types) keeps its editor borders. The class is harmless
+  // in the preview/PDF — those render every table borderless already.
+  Table.extend({
+    addAttributes() {
+      return {
+        ...(this.parent?.() ?? {}),
+        class: {
+          default: null,
+          parseHTML: (el) => el.getAttribute('class'),
+          renderHTML: (attrs) => (attrs.class ? { class: attrs.class as string } : {}),
+        },
+      };
+    },
+  }).configure({ resizable: false }),
   TableRow,
   TableHeader,
   TableCell,

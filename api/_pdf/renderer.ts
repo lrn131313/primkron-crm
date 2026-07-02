@@ -110,7 +110,10 @@ export async function renderHtmlToPdf(html: string, chrome?: PdfRenderChrome): P
       browser = await puppeteer.launch({
         args: [...chromium.args, '--disable-javascript', '--font-render-hinting=none'],
         defaultViewport: { width: 1280, height: 720 },
-        executablePath: await chromium.executablePath(),
+        // PDF_LOCAL_CHROME is set ONLY by the vite dev plugin (vite.dev-pdf.ts)
+        // so `npm run dev` renders with the system Chrome — the Sparticuz
+        // binary is packaged for the Lambda runtime. Unset on Vercel.
+        executablePath: process.env.PDF_LOCAL_CHROME || (await chromium.executablePath()),
         headless: true,
         // DOC-S32 — bound the launch so a hung sandbox can't tie up the
         // whole 30s function budget. 15s is comfortably above the

@@ -100,6 +100,10 @@ export interface ContractPdfData {
   };
   contract: {
     contract_number: string;
+    /** Lifecycle status — the handler returns the PDF inline (no upload /
+     *  persist) for statuses outside draft/generated, so on-demand renders of
+     *  trimis/signed docs don't accumulate orphan storage objects. */
+    status: string;
     sale_price: number;
     down_payment: number | null;
     discount: number | null;
@@ -245,6 +249,7 @@ export async function fetchContractData(
     car: contract.car,
     contract: {
       contract_number: contract.contract_number,
+      status: contract.status,
       sale_price: contract.sale_price,
       down_payment: contract.down_payment,
       discount: contract.discount,

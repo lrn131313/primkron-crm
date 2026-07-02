@@ -51,19 +51,10 @@ import {
   getContractTypeInfo,
   isValidStatusTransition,
 } from '@/hooks/useContracts';
-import { useServerPdfGenerate } from '@/hooks/useServerPdf';
+import { useContractPdfDownload, useServerPdfGenerate } from '@/hooks/useServerPdf';
 import { cn, safeFormatDate } from '@/lib/utils';
 import { ContractStatusBadge } from './ContractStatusBadge';
 import { ContractTypeBadge } from './ContractTypeBadge';
-
-const isSafeUrl = (url: string): boolean => {
-  try {
-    const parsed = new URL(url);
-    return ['http:', 'https:'].includes(parsed.protocol);
-  } catch {
-    return false;
-  }
-};
 
 const ITEMS_PER_PAGE = 20;
 
@@ -144,6 +135,14 @@ export const ContractsList = ({
   const [generatingId, setGeneratingId] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const pdfGenerator = useServerPdfGenerate();
+  // pdf_url is a storage PATH into the private contract-files bucket — Vezi /
+  // Descarcă go through the signed-URL hook, never a raw <a href={path}>.
+  const pdfDownload = useContractPdfDownload();
+
+  const handleOpenPdf = (e: MouseEvent, contract: Contract, inline: boolean) => {
+    e.stopPropagation();
+    pdfDownload.mutate({ contract, disposition: inline ? 'inline' : 'attachment' });
+  };
 
   const totalPages = Math.max(1, Math.ceil(contracts.length / ITEMS_PER_PAGE));
   const page = Math.min(currentPage, totalPages);
@@ -315,17 +314,13 @@ export const ContractsList = ({
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-52">
-                  {contract.pdf_url && isSafeUrl(contract.pdf_url) && (
-                    <DropdownMenuItem asChild>
-                      <a
-                        href={contract.pdf_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <Eye className="mr-2 h-4 w-4" />
-                        Vezi document
-                      </a>
+                  {contract.pdf_url && (
+                    <DropdownMenuItem
+                      disabled={pdfDownload.isPending}
+                      onClick={(e) => handleOpenPdf(e, contract, true)}
+                    >
+                      <Eye className="mr-2 h-4 w-4" />
+                      Vezi document
                     </DropdownMenuItem>
                   )}
                   <DropdownMenuItem
@@ -339,18 +334,13 @@ export const ContractsList = ({
                     )}
                     {contract.pdf_url ? 'Regenerează PDF' : 'Generează PDF'}
                   </DropdownMenuItem>
-                  {contract.pdf_url && isSafeUrl(contract.pdf_url) && (
-                    <DropdownMenuItem asChild>
-                      <a
-                        href={contract.pdf_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        download
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <Download className="mr-2 h-4 w-4" />
-                        Descarcă PDF
-                      </a>
+                  {contract.pdf_url && (
+                    <DropdownMenuItem
+                      disabled={pdfDownload.isPending}
+                      onClick={(e) => handleOpenPdf(e, contract, false)}
+                    >
+                      <Download className="mr-2 h-4 w-4" />
+                      Descarcă PDF
                     </DropdownMenuItem>
                   )}
                   <DropdownMenuSeparator />
@@ -628,17 +618,13 @@ export const ContractsList = ({
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-52">
-                        {contract.pdf_url && isSafeUrl(contract.pdf_url) && (
-                          <DropdownMenuItem asChild>
-                            <a
-                              href={contract.pdf_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              <Eye className="mr-2 h-4 w-4" />
-                              Vezi document
-                            </a>
+                        {contract.pdf_url && (
+                          <DropdownMenuItem
+                            disabled={pdfDownload.isPending}
+                            onClick={(e) => handleOpenPdf(e, contract, true)}
+                          >
+                            <Eye className="mr-2 h-4 w-4" />
+                            Vezi document
                           </DropdownMenuItem>
                         )}
                         <DropdownMenuItem
@@ -652,18 +638,13 @@ export const ContractsList = ({
                           )}
                           {contract.pdf_url ? 'Regenerează PDF' : 'Generează PDF'}
                         </DropdownMenuItem>
-                        {contract.pdf_url && isSafeUrl(contract.pdf_url) && (
-                          <DropdownMenuItem asChild>
-                            <a
-                              href={contract.pdf_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              download
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              <Download className="mr-2 h-4 w-4" />
-                              Descarcă PDF
-                            </a>
+                        {contract.pdf_url && (
+                          <DropdownMenuItem
+                            disabled={pdfDownload.isPending}
+                            onClick={(e) => handleOpenPdf(e, contract, false)}
+                          >
+                            <Download className="mr-2 h-4 w-4" />
+                            Descarcă PDF
                           </DropdownMenuItem>
                         )}
                         <DropdownMenuSeparator />

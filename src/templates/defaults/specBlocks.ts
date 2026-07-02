@@ -144,17 +144,23 @@ export const specBlocks = (): JSONContent[] => [
   // and from the signatures.
   p(text('Data: '), chip('contract', 'signed_date', 'Data semnării')),
   p(),
-  // VÂNZĂTOR / CUMPĂRĂTOR labels + names as space-padded inline paragraphs —
-  // no table (user 2026-06-27), matching cvcCadru/pvr/testDrive. The spacing
-  // approximates two columns in the printed PDF (white-space: pre-wrap).
-  p(
-    text('VÂNZĂTOR:', bold),
-    text('                                                  '),
-    text('CUMPĂRĂTOR:', bold)
-  ),
-  p(
-    chip('dealership', 'company_name', 'Firma'),
-    text('                                                  '),
-    chip('customer', 'full_name', 'Nume client')
-  ),
+  // VÂNZĂTOR / CUMPĂRĂTOR labels + names as a BORDERLESS 2-column table (user
+  // 2026-06-30). Space-padding can't align proportional-font columns (the
+  // dealership name is wider than „VÂNZĂTOR:", so the customer name drifted out
+  // from under „CUMPĂRĂTOR:"); the table aligns both columns perfectly at their
+  // left edge, customer column at 50%. `class: 'signatory-cols'` strips the
+  // editor's cell-border editing aid for THIS table only — the preview + PDF
+  // render every table borderless already, so it reads as plain aligned columns
+  // everywhere, no visible grid.
+  {
+    type: 'table',
+    attrs: { class: 'signatory-cols' },
+    content: [
+      tr(td(text('VÂNZĂTOR:', bold)), td(text('CUMPĂRĂTOR:', bold))),
+      tr(
+        td(chip('dealership', 'company_name', 'Firma')),
+        td(chip('customer', 'full_name', 'Nume client'))
+      ),
+    ],
+  },
 ];

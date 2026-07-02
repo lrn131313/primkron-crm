@@ -947,6 +947,20 @@ export const useRevertContractToDraft = () => {
   return useMutation({
     mutationFn: async (contractId: string) => {
       if (!profile?.dealership_id) throw new Error('Nu ești autentificat');
+      // The generated PDF (pdf_url, written at „Marchează generat") must NOT
+      // survive the revert: the body is about to change, and a stale pdf_url
+      // would make „Descarcă PDF" serve the PREVIOUS revision forever if the
+      // next mark's best-effort render fails. The RPC predates PDF-at-mark and
+      // clears only original_pdf_path, so the hook clears pdf_url itself —
+      // same non-atomic best-effort tier as the storage cleanup below.
+      // (Atomic home is the RPC; fold it in at the next migration pass.)
+      const { data: pre } = await supabase
+        .from('contracts')
+        .select('pdf_url')
+        .eq('id', contractId)
+        .maybeSingle();
+      const supersededPdfPath = pre?.pdf_url ?? null;
+
       const { data, error } = await supabase.rpc('revert_contract_to_draft', {
         p_contract_id: contractId,
       });
@@ -956,6 +970,42 @@ export const useRevertContractToDraft = () => {
         new_status: string;
         archived_pdf_path: string | null;
       };
+
+      if (supersededPdfPath) {
+        const { error: clearError } = await supabase
+          .from('contracts')
+          .update({ pdf_url: null })
+          .eq('id', contractId);
+        if (clearError) {
+          // The revert itself is committed; a failed clear only risks a stale
+          // download until the next successful mark — surface it for sweeping.
+          if (typeof window !== 'undefined' && window.Sentry?.captureException) {
+            window.Sentry.captureException(clearError, {
+              extra: { phase: 'revert.pdf_url_clear', contractId },
+            });
+          } else {
+            console.warn('pdf_url clear on revert failed:', clearError);
+          }
+        } else {
+          // Best-effort orphan cleanup, mirroring archived_pdf_path below.
+          const { error: removeError } = await supabase.storage
+            .from('contract-files')
+            .remove([supersededPdfPath]);
+          if (removeError) {
+            if (typeof window !== 'undefined' && window.Sentry?.captureException) {
+              window.Sentry.captureException(removeError, {
+                extra: {
+                  phase: 'revert.generated_pdf_remove',
+                  contractId,
+                  path: supersededPdfPath,
+                },
+              });
+            } else {
+              console.warn('Superseded generated-PDF cleanup failed:', removeError);
+            }
+          }
+        }
+      }
 
       // Best-effort hard-delete the orphan PDF. The DB transition is
       // already committed; a Storage failure here only leaves a stray
@@ -1003,50 +1053,13 @@ export const useRevertContractToDraft = () => {
   });
 };
 
-// ──────────────── CLONE TO DRAFT (Slice 6) ────────────────────────────────
+// ──────────────── CLONE TO DRAFT — REMOVED 2026-07-02 ─────────────────────
 //
-// `clone_contract_to_draft` (server) creates a fresh draft from any
-// existing contract — preserves body_json (chips unfrozen),
-// contract_data, customer/car/sale refs. Useful for "Duplică ca ciornă"
-// on terminal contracts (cancelled / reziliat) where the dealer wants
-// to recover their work into a new draft.
-
-export const useCloneContractToDraft = () => {
-  const queryClient = useQueryClient();
-  const { profile } = useAuth();
-
-  return useMutation({
-    mutationFn: async (sourceContractId: string) => {
-      if (!profile?.dealership_id) throw new Error('Nu ești autentificat');
-      const { data, error } = await supabase.rpc('clone_contract_to_draft', {
-        p_contract_id: sourceContractId,
-      });
-      if (error) throw error;
-      return data as unknown as {
-        new_contract_id: string;
-        source_contract_id: string;
-        status: string;
-      };
-    },
-    onSuccess: async (data, sourceContractId) => {
-      if (profile) {
-        await logActivity({
-          actionType: 'contract_cloned',
-          entityType: 'contracts',
-          entityId: data.new_contract_id,
-          description: 'Document duplicat ca ciornă',
-          metadata: { source_contract_id: sourceContractId },
-        });
-      }
-      queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
-      queryClient.invalidateQueries({ queryKey: queryKeys.contract(data.new_contract_id) });
-      toast.success('Document duplicat ca ciornă');
-    },
-    onError: (error: Error) => {
-      toast.error(translateDbError(error.message) || 'Eroare la duplicare');
-    },
-  });
-};
+// `useCloneContractToDraft` („Duplică ca ciornă" on cancelled/reziliat) was
+// deleted along with every other contract-duplication entry point (user:
+// documents must not be duplicable). The `clone_contract_to_draft` RPC is
+// still defined in the DB (migrations 20260509130000 + 20260520130000) in
+// case the recovery flow ever returns — it has no client callers.
 
 // ───────────────────────────── DELETE ─────────────────────────────
 

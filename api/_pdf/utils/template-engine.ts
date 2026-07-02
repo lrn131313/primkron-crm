@@ -312,11 +312,21 @@ export function renderBodyHtmlDocument(
        now enabled in the editor; legal templates use e.g. a 4-column
        car spec table). Tiptap wraps the table in a div and emits a
        colgroup — plain table/td/th selectors cover that structure. */
-    body table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 10pt; }
-    /* Borderless spec table — matches the partner drafts (clean label/value
-       columns, bold labels carry the structure instead of a grid). Only the
-       car-spec table (oferta + anexa) uses tables in the default set. */
-    body td, body th { border: none; padding: 2px 8px; vertical-align: top; }
+    /* WYSIWYG with the editor (user 2026-07-02): every authored table keeps
+       table-layout: fixed (equal columns regardless of content — auto-layout
+       collapsed short cells and squeezed long ones differently than the
+       editor). Long unbroken values (VIN, model names) wrap onto a new line
+       inside their cell via overflow-wrap on td/th below. */
+    body table { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 8px 0; font-size: 10pt; }
+    /* Bordered cells matching the EDITOR's table grid (gray-300) — the user
+       wants the car-spec table to read as a table in print too (2026-07-02;
+       supersedes the earlier borderless-per-partner-draft decision).
+       overflow-wrap lets long unbroken values (VIN) break inside the fixed
+       column instead of overflowing it. */
+    body td, body th { border: 1px solid #d1d5db; padding: 2px 8px; vertical-align: top; overflow-wrap: break-word; }
+    /* EXCEPTION: the signatory block (VÂNZĂTOR / CUMPĂRĂTOR) is a layout-only
+       table — aligned columns, NO visible grid (user 2026-06-30). */
+    body table.signatory-cols td, body table.signatory-cols th { border: none; }
     body th { font-weight: 700; text-align: left; }
     body td > p, body th > p { margin: 0; }
     /* Signature anchors — base: a signing space (margin-top) above a line

@@ -186,20 +186,32 @@ export const DealerSignature = Node.create({
     return {
       insertDealerSignature:
         (mode: DealerSignatureMode) =>
-        ({ chain, state }) =>
-          // Append at the very end of the doc — a floating atom's flow position
-          // is irrelevant (zero height), and appending never splits content.
-          chain()
-            .insertContentAt(state.doc.content.size, {
-              type: this.name,
-              attrs: {
-                id: newSignatureId(),
-                mode,
-                ...DEFAULT_SIGNATURE_PLACEMENT,
-                lockAspect: mode !== 'typed',
-              },
-            })
-            .run(),
+        ({ tr, dispatch }) => {
+          // Append the zero-height carrier at the very end of the doc with a RAW
+          // tr.insert — NOT Tiptap's insertContentAt, which appends a trailing
+          // empty paragraph after the atom (so the doc doesn't end in a
+          // non-editable node). That paragraph is persisted in body_json and
+          // prints as a blank line / orphan trailing page in the PDF (Bug 3).
+          // The carrier's flow position is irrelevant: it's zero height, and the
+          // overlay anchors the visible box to the last visible CONTENT block
+          // (the signatory names), not to the carrier.
+          const node = this.type.create({
+            id: newSignatureId(),
+            mode,
+            ...DEFAULT_SIGNATURE_PLACEMENT,
+            lockAspect: mode !== 'typed',
+          });
+          if (dispatch) {
+            // Tag the transaction so the overlay auto-selects this signature —
+            // it lands selected + on top, never hidden behind an existing box /
+            // the photo (user 2026-06-30). The meta is precise (only set on a
+            // real insert), so doc-load transactions don't trigger a selection.
+            dispatch(
+              tr.insert(tr.doc.content.size, node).setMeta('dealerSignatureInserted', node.attrs.id)
+            );
+          }
+          return true;
+        },
 
       updateDealerSignaturePlacement:
         (id: string, patch: Partial<DealerSignaturePlacement>) =>
