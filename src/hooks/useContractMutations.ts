@@ -1057,9 +1057,8 @@ export const useRevertContractToDraft = () => {
 //
 // `useCloneContractToDraft` („Duplică ca ciornă" on cancelled/reziliat) was
 // deleted along with every other contract-duplication entry point (user:
-// documents must not be duplicable). The `clone_contract_to_draft` RPC is
-// still defined in the DB (migrations 20260509130000 + 20260520130000) in
-// case the recovery flow ever returns — it has no client callers.
+// documents must not be duplicable). The `clone_contract_to_draft` RPC was
+// dropped from the DB too (migration 20260702035220, user-confirmed).
 
 // ───────────────────────────── DELETE ─────────────────────────────
 

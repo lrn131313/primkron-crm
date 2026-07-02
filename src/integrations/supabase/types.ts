@@ -7366,10 +7366,6 @@ export type Database = {
       }
       cleanup_orphan_auth_users: { Args: never; Returns: undefined }
       cleanup_stale_pending_dealerships: { Args: never; Returns: number }
-      clone_contract_to_draft: {
-        Args: { p_contract_id: string }
-        Returns: Json
-      }
       complete_assigned_task: {
         Args: { p_status?: string; p_task_id: string }
         Returns: undefined
