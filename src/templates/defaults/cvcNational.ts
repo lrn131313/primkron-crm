@@ -96,7 +96,7 @@ export const cvcNationalTemplate: DefaultTemplate = {
         ),
         chip('customer', 'id_full', 'C.I. (serie + număr)'),
         text(', C.N.P/C.I.F4 '),
-        chip('customer', 'cnp', 'CNP'),
+        chip('customer', 'fiscal_id', 'CNP / CIF'),
         text(', tel./fax: '),
         chip('customer', 'phone', 'Telefon client'),
         text(', e-mail: '),

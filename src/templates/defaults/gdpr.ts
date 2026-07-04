@@ -231,7 +231,7 @@ export const gdprTemplate: DefaultTemplate = {
       ),
       p(text('Data: '), chip('contract', 'signed_date', 'Data semnării')),
       p(text('CLIENT', bold)),
-      p(text('Nume și Prenume: '), chip('customer', 'full_name', 'Nume client')),
+      p(text('Nume și Prenume: '), chip('customer', 'signatory_name', 'Semnatar')),
       p(text('Semnătură: ____________________________')),
       p(chip('dealership', 'company_name', 'Firma')),
       p(text('Reprezentant autorizat: __________________')),

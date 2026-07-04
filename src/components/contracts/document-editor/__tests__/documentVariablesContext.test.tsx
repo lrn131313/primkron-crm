@@ -524,3 +524,66 @@ describe('CHIP_CATALOG ↔ resolver alignment', () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 });
+
+// A PJ buyer as the mapper actually stores it: the PF-only identity columns
+// are hard-nulled (formValuesToInsert.ts) and the representative's are
+// populated. The test_drive + GDPR forms must identify this natural person
+// (the representative), while the sale/annex/PV keep naming the company.
+const pjRealistic: NonNullable<Contract['customer']> = {
+  ...fullCustomer,
+  customer_type: 'business',
+  company_name: 'Eco Mobility SRL',
+  cui: 'ro9876543',
+  reg_commerce: 'J12/345/2015',
+  cnp: null,
+  id_series: null,
+  id_number: null,
+  id_issued_by: null,
+  driving_license_number: null,
+  birth_date: null,
+  representative_first_name: 'Ana',
+  representative_last_name: 'Ionescu',
+  representative_position: 'Administrator',
+  representative_cnp: '2850515123456',
+  representative_id_series: 'XZ',
+  representative_id_number: '778899',
+  representative_driving_license: 'B99887766',
+};
+
+describe('documentVariablesContext resolver — PJ natural-person fixes (F1/F2/F3)', () => {
+  const pj = () => resolveWith({ ...baseContract, customer: pjRealistic });
+
+  it('customer.cnp falls back to the representative CNP for a PJ buyer', () => {
+    expect(pj()('customer', 'cnp')).toBe('2850515123456');
+  });
+
+  it('customer.id_full uses the representative C.I. for a PJ buyer', () => {
+    expect(pj()('customer', 'id_full')).toBe('seria XZ nr. 778899');
+  });
+
+  it('customer.driving_license uses the representative licence for a PJ buyer', () => {
+    expect(pj()('customer', 'driving_license')).toBe('B99887766');
+  });
+
+  it('customer.signatory_name is the representative for PJ, the person for PF', () => {
+    expect(pj()('customer', 'signatory_name')).toBe('Ana Ionescu');
+    expect(resolveWith(baseContract)('customer', 'signatory_name')).toBe('Ion Popescu');
+  });
+
+  it('customer.fiscal_id is the company CUI for PJ, the CNP for PF', () => {
+    expect(pj()('customer', 'fiscal_id')).toBe('RO9876543');
+    expect(resolveWith(baseContract)('customer', 'fiscal_id')).toBe('1900101123456');
+  });
+
+  it('customer.full_name still names the COMPANY for a PJ (party, not signer)', () => {
+    expect(pj()('customer', 'full_name')).toBe('Eco Mobility SRL');
+  });
+
+  it('PF output of the touched chips is byte-identical', () => {
+    const r = resolveWith(baseContract);
+    expect(r('customer', 'cnp')).toBe('1900101123456');
+    expect(r('customer', 'id_full')).toBe('seria RX nr. 123456');
+    expect(r('customer', 'driving_license')).toBe('B00123456');
+    expect(r('customer', 'full_name')).toBe('Ion Popescu');
+  });
+});

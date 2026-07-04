@@ -6,7 +6,7 @@ import type { DefaultTemplate } from './types';
  * source document exists; the Romanian legal-style wording below is
  * authored in-house following the structure locked in the plan:
  * title → intro (azi `contract.today`, la `dealership.company_name`)
- * → client block (full_name, cnp, id_full, driving_license) → car
+ * → client block (signatory_name, cnp, id_full, driving_license) → car
  * block (make, model, year, vin, registration_number, mileage) →
  * dotted editable lines for traseu/durată/kilometraj la start (the
  * test-drive module stores these on the contract row — no chips exist
@@ -35,7 +35,7 @@ export const testDriveTemplate: DefaultTemplate = {
         text(', cu ocazia efectuării unui test de conducere (test drive).')
       ),
       p(text('Client:', bold)),
-      p(text('Nume și prenume: '), chip('customer', 'full_name', 'Nume client')),
+      p(text('Nume și prenume: '), chip('customer', 'signatory_name', 'Semnatar')),
       p(text('CNP: '), chip('customer', 'cnp', 'CNP')),
       p(text('Act de identitate: '), chip('customer', 'id_full', 'C.I. (serie + număr)')),
       p(text('Permis de conducere nr.: '), chip('customer', 'driving_license', 'Permis conducere')),
@@ -92,7 +92,7 @@ export const testDriveTemplate: DefaultTemplate = {
       p(
         chip('agent', 'full_name', 'Nume agent'),
         text('                                                  '),
-        chip('customer', 'full_name', 'Nume client')
+        chip('customer', 'signatory_name', 'Semnatar')
       ),
     ],
   },

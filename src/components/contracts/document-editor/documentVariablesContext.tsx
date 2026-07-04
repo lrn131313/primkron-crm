@@ -132,11 +132,29 @@ function buildResolver(
         const parts = [c.first_name, c.last_name].filter(Boolean).join(' ').trim();
         return parts || null;
       }
-      case 'customer.cnp':
-        // `cnp` is on the joined customer in the SINGLE-contract query
-        // (`useContract`) but not in the LIST query — optional on the
-        // interface, so the access is safe in both contexts.
-        return contract.customer?.cnp ?? null;
+      case 'customer.signatory_name': {
+        // The natural person who signs personally — the PF customer, or a PJ's
+        // legal representative (test-drive driver, GDPR data subject). Distinct
+        // from full_name, which is the CONTRACTING PARTY (the company for a PJ)
+        // on the sale / annex / PV signature blocks. Bare name, no position
+        // suffix (customer.representative carries the ", în calitate de …" form).
+        const c = contract.customer;
+        if (!c) return null;
+        const parts =
+          c.customer_type === 'business'
+            ? [c.representative_first_name, c.representative_last_name]
+            : [c.first_name, c.last_name];
+        return parts.filter(Boolean).join(' ').trim() || null;
+      }
+      case 'customer.cnp': {
+        // A CNP is a natural-person attribute: a PJ buyer has none, so fall
+        // back to the legal representative's. `cnp` / `representative_cnp` are
+        // on the SINGLE-contract query, optional on the interface, so the
+        // access is safe in the LIST context too.
+        const c = contract.customer;
+        if (!c) return null;
+        return (c.customer_type === 'business' ? c.representative_cnp : c.cnp) ?? null;
+      }
       case 'customer.email':
         return contract.customer?.email ?? null;
       case 'customer.phone':
@@ -144,9 +162,13 @@ function buildResolver(
       case 'customer.address':
         return contract.customer ? composeCustomerAddress(contract.customer) : null;
       case 'customer.id_full': {
+        // A company has no identity card — use the representative's C.I.
         const c = contract.customer;
-        if (!c || (!c.id_series && !c.id_number)) return null;
-        return `seria ${c.id_series ?? '—'} nr. ${c.id_number ?? '—'}`;
+        if (!c) return null;
+        const series = c.customer_type === 'business' ? c.representative_id_series : c.id_series;
+        const number = c.customer_type === 'business' ? c.representative_id_number : c.id_number;
+        if (!series && !number) return null;
+        return `seria ${series ?? '—'} nr. ${number ?? '—'}`;
       }
       case 'customer.id_issued_by':
         return contract.customer?.id_issued_by ?? null;
@@ -156,13 +178,30 @@ function buildResolver(
       }
       case 'customer.bank':
         return contract.customer?.bank ?? null;
-      case 'customer.driving_license':
-        return contract.customer?.driving_license_number ?? null;
+      case 'customer.driving_license': {
+        // A driving licence is issued only to a natural person — for a PJ, the
+        // representative's (the person actually driving on a test drive).
+        const c = contract.customer;
+        if (!c) return null;
+        return (
+          (c.customer_type === 'business'
+            ? c.representative_driving_license
+            : c.driving_license_number) ?? null
+        );
+      }
       case 'customer.birth_date':
         return formatDateRo(contract.customer?.birth_date);
       case 'customer.cui': {
         const v = contract.customer?.cui;
         return v ? formatCui(v) : null;
+      }
+      case 'customer.fiscal_id': {
+        // The identifier printed in a combined "C.N.P / C.I.F" slot: a CNP for
+        // a natural person, the company CUI for a legal person.
+        const c = contract.customer;
+        if (!c) return null;
+        if (c.customer_type === 'business') return c.cui ? formatCui(c.cui) : null;
+        return c.cnp ?? null;
       }
       case 'customer.reg_commerce':
         return contract.customer?.reg_commerce ?? null;
@@ -394,6 +433,12 @@ function buildResolver(
  */
 export const CHIP_CATALOG: ChipCatalogEntry[] = [
   { group: 'Client', sourceTable: 'customer', sourceField: 'full_name', label: 'Nume client' },
+  {
+    group: 'Client',
+    sourceTable: 'customer',
+    sourceField: 'signatory_name',
+    label: 'Semnatar (PF / reprezentant PJ)',
+  },
   { group: 'Client', sourceTable: 'customer', sourceField: 'first_name', label: 'Prenume' },
   { group: 'Client', sourceTable: 'customer', sourceField: 'last_name', label: 'Nume' },
   { group: 'Client', sourceTable: 'customer', sourceField: 'cnp', label: 'CNP' },
@@ -422,6 +467,12 @@ export const CHIP_CATALOG: ChipCatalogEntry[] = [
   },
   { group: 'Client', sourceTable: 'customer', sourceField: 'birth_date', label: 'Data nașterii' },
   { group: 'Client', sourceTable: 'customer', sourceField: 'cui', label: 'CUI client' },
+  {
+    group: 'Client',
+    sourceTable: 'customer',
+    sourceField: 'fiscal_id',
+    label: 'CNP / CIF (PF / PJ)',
+  },
   {
     group: 'Client',
     sourceTable: 'customer',

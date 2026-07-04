@@ -110,6 +110,7 @@ export interface Contract {
     representative_cnp?: string | null;
     representative_id_series?: string | null;
     representative_id_number?: string | null;
+    representative_driving_license?: string | null;
   };
   car?: {
     id: string;
@@ -442,7 +443,7 @@ export const useContract = (id: string) => {
           customer:customers!contracts_customer_id_fkey(
             id, first_name, last_name, company_name, customer_type, email, phone,
             city, county, street, street_number, building, staircase, floor, apartment,
-            postal_code, country, cnp, cui, representative_cnp, representative_id_series, representative_id_number, id_series, id_number, id_issued_by, reg_commerce, legal_form, representative_first_name, representative_last_name, representative_position,
+            postal_code, country, cnp, cui, representative_cnp, representative_id_series, representative_id_number, id_series, id_number, id_issued_by, reg_commerce, legal_form, representative_first_name, representative_last_name, representative_position, representative_driving_license,
             iban, bank, driving_license_number, birth_date
           ),
           car:cars!contracts_car_id_fkey(
