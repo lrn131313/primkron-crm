@@ -1,10 +1,14 @@
-import { CheckCircle, Loader2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { CheckCircle, FileText, Loader2 } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import logo from '@/assets/logos/logo-primkron.png';
 import { OnboardingStep1, type Step1Data } from '@/components/onboarding/OnboardingStep1';
 import { OnboardingStep2, type Step2Data } from '@/components/onboarding/OnboardingStep2';
+import {
+  OnboardingStepDocuments,
+  type StepDocumentsData,
+} from '@/components/onboarding/OnboardingStepDocuments';
 import { OnboardingStepper } from '@/components/onboarding/OnboardingStepper';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,9 +18,23 @@ import { supabase } from '@/integrations/supabase/client';
 
 interface FormData {
   step1: Step1Data | null;
+  stepDocuments: StepDocumentsData | null;
   step2: Step2Data | null;
 }
 
+/**
+ * 3-step onboarding (user 2026-07-04): every field collected here prints on
+ * the GENERATED DOCUMENTS (contracts, offers, GDPR, PV) — that is the whole
+ * point of the flow, stated in the entry notice below.
+ *   1. Company (ANAF lookup) → dealerships identity/contact columns
+ *   2. Documents: bank + legal representative → the dealerships iban,
+ *      bank_name/branch and representative columns — the SAME ones the
+ *      document chips resolve from
+ *      (the old flow wrote the owner into a dead contract_template blob and
+ *      contracts printed „Reprezentată prin — în calitate de —")
+ *   3. Owner profile → profiles
+ * Logo, signature and team invites intentionally stay in Settings.
+ */
 export default function OnboardingPage() {
   const navigate = useNavigate();
   const { user, dealershipId, refreshProfile } = useAuth();
@@ -26,6 +44,7 @@ export default function OnboardingPage() {
   const [showSuccess, setShowSuccess] = useState(false);
   const [formData, setFormData] = useState<FormData>({
     step1: null,
+    stepDocuments: null,
     step2: null,
   });
 
@@ -47,78 +66,91 @@ export default function OnboardingPage() {
     // This prevents resetting the form when the user switches tabs
     if (guardChecked) return;
 
+    if (!dealershipId) {
+      setGuardChecked(true);
+      return;
+    }
+
     let cancelled = false;
 
-    if (
-      onboardingStatus?.progress?.step_company_info &&
-      onboardingStatus?.progress?.step_fiscal_data &&
-      dealershipId
-    ) {
-      // Verify company data actually exists and pre-populate formData for Back navigation
-      // Also fetch profile data for Step 2 pre-population
-      Promise.all([
-        supabase
-          .from('dealerships')
-          .select(
-            'company_name, cui, reg_commerce, vat_payer, phone, email, address, city, county, postal_code'
-          )
-          .eq('id', dealershipId)
-          .single(),
-        user
-          ? supabase
-              .from('profiles')
-              .select('first_name, last_name, phone, position')
-              .eq('id', user.id)
-              .single()
-          : Promise.resolve({ data: null }),
-      ])
-        .then(([dealershipResult, profileResult]) => {
-          if (cancelled) return;
-          const data = dealershipResult.data;
-          const profile = profileResult.data;
+    // Resume position derives from the DATA, not the progress flags — a
+    // half-saved step (flag set, row update failed) must land the user back
+    // on the step whose data is actually missing.
+    Promise.all([
+      supabase
+        .from('dealerships')
+        .select(
+          'company_name, cui, reg_commerce, vat_payer, phone, email, address, city, county, postal_code, website, iban, bank_name, bank_branch, representative_name, representative_title'
+        )
+        .eq('id', dealershipId)
+        .single(),
+      user
+        ? supabase
+            .from('profiles')
+            .select('first_name, last_name, phone, position')
+            .eq('id', user.id)
+            .single()
+        : Promise.resolve({ data: null }),
+    ])
+      .then(([dealershipResult, profileResult]) => {
+        if (cancelled) return;
+        const data = dealershipResult.data;
+        const profile = profileResult.data;
 
-          if (
-            data?.company_name &&
-            data.company_name !== 'Companie nouă' &&
-            data?.cui &&
-            !data.cui.startsWith('TEMP_')
-          ) {
-            // Pre-populate step1 formData so Back button shows saved data
-            // Pre-populate step2 from profiles table so refresh doesn't lose data
-            setFormData({
-              step1: {
-                company_name: data.company_name || '',
-                cui: data.cui || '',
-                reg_commerce: data.reg_commerce || '',
-                vat_payer: data.vat_payer || false,
-                phone: data.phone || '',
-                email: data.email || '',
-                address: data.address || '',
-                city: data.city || '',
-                county: data.county || '',
-                postal_code: data.postal_code || '',
-              },
-              step2: profile?.first_name
-                ? {
-                    first_name: profile.first_name || '',
-                    last_name: profile.last_name || '',
-                    position: profile.position || '',
-                    phone: profile.phone || '',
-                  }
-                : null,
-            });
-            setCurrentStep(2);
-          } else {
-            setCurrentStep(1);
-          }
-          setGuardChecked(true);
-        })
-        .catch(() => {
-          setGuardChecked(true);
-        });
-    } else {
-      setGuardChecked(true);
-    }
+        const step1Done = !!(
+          data?.company_name &&
+          data.company_name !== 'Companie nouă' &&
+          data?.cui &&
+          !data.cui.startsWith('TEMP_')
+        );
+        const documentsDone = !!(data?.iban && data?.representative_name);
+
+        if (step1Done) {
+          // Pre-populate saved data so Back navigation / refresh shows it
+          setFormData({
+            step1: {
+              company_name: data.company_name || '',
+              cui: data.cui || '',
+              reg_commerce: data.reg_commerce || '',
+              vat_payer: data.vat_payer || false,
+              phone: data.phone || '',
+              email: data.email || '',
+              address: data.address || '',
+              city: data.city || '',
+              county: data.county || '',
+              postal_code: data.postal_code || '',
+              website: data.website || '',
+            },
+            stepDocuments: documentsDone
+              ? {
+                  iban: data.iban || '',
+                  bank_name: data.bank_name || '',
+                  bank_branch: data.bank_branch || '',
+                  representative_name: data.representative_name || '',
+                  representative_title: data.representative_title || '',
+                }
+              : null,
+            step2: profile?.first_name
+              ? {
+                  first_name: profile.first_name || '',
+                  last_name: profile.last_name || '',
+                  position: profile.position || '',
+                  phone: profile.phone || '',
+                }
+              : null,
+          });
+          setCurrentStep(documentsDone ? 3 : 2);
+        } else {
+          // Fresh account: NO prefill from the signup email — the owner's
+          // login email is often NOT the company email (user 2026-07-04).
+          // The company email is typed here (or auto-filled by ANAF lookup).
+          setCurrentStep(1);
+        }
+        setGuardChecked(true);
+      })
+      .catch(() => {
+        setGuardChecked(true);
+      });
 
     return () => {
       cancelled = true;
@@ -141,7 +173,6 @@ export default function OnboardingPage() {
 
     try {
       // Update dealership with all company data
-      // Bug #7 fix: include vat_payer and postal_code (columns confirmed in migrations)
       const { error } = await supabase
         .from('dealerships')
         .update({
@@ -155,19 +186,15 @@ export default function OnboardingPage() {
           county: data.county,
           vat_payer: data.vat_payer || false,
           postal_code: data.postal_code || null,
+          website: data.website || null,
         })
         .eq('id', dealershipId);
 
       if (error) throw error;
 
-      // Mark both company info and fiscal data as complete
-      // Bug #5 fix: capture and throw error from onboarding_progress update
       const { error: progressError } = await supabase
         .from('onboarding_progress')
-        .update({
-          step_company_info: true,
-          step_fiscal_data: true,
-        })
+        .update({ step_company_info: true })
         .eq('dealership_id', dealershipId);
 
       if (progressError) throw progressError;
@@ -182,16 +209,52 @@ export default function OnboardingPage() {
     }
   };
 
+  const handleStepDocuments = async (data: StepDocumentsData) => {
+    if (!dealershipId) return;
+    if (isLoading) return;
+    setIsLoading(true);
+
+    try {
+      const { error } = await supabase
+        .from('dealerships')
+        .update({
+          iban: data.iban.trim(),
+          bank_name: data.bank_name,
+          bank_branch: data.bank_branch || null,
+          representative_name: data.representative_name,
+          representative_title: data.representative_title,
+        })
+        .eq('id', dealershipId);
+
+      if (error) throw error;
+
+      const { error: progressError } = await supabase
+        .from('onboarding_progress')
+        .update({ step_fiscal_data: true })
+        .eq('dealership_id', dealershipId);
+
+      if (progressError) throw progressError;
+
+      setFormData((prev) => ({ ...prev, stepDocuments: data }));
+      await refetch();
+      setCurrentStep(3);
+    } catch (_error) {
+      toast.error('Eroare la salvare. Te rugăm să încerci din nou.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleComplete = async (data: Step2Data) => {
     if (!user || !dealershipId) return;
     // Bug #18 fix: set isLoading BEFORE any async work to prevent double-clicks
     if (isLoading) return;
     setIsLoading(true);
 
-    // Verify step 1 was completed with actual data (preflight check)
+    // Verify steps 1+2 were completed with actual data (preflight check)
     const { data: dealership, error: prefetchError } = await supabase
       .from('dealerships')
-      .select('company_name, cui, phone, email, address, city, county')
+      .select('company_name, cui, phone, email, address, city, county, iban, representative_name')
       .eq('id', dealershipId)
       .single();
 
@@ -216,8 +279,18 @@ export default function OnboardingPage() {
       return;
     }
 
+    if (!dealership?.iban || !dealership?.representative_name) {
+      toast.error('Te rugăm să completezi mai întâi datele bancare și reprezentantul legal.');
+      setCurrentStep(2);
+      setIsLoading(false);
+      return;
+    }
+
     try {
-      // 1. Update profile with owner data
+      // 1. Update profile with owner data. The legal representative on
+      // documents comes from dealerships.representative_* (step 2) — the old
+      // contract_template.contact_person_* blob had ZERO readers and is no
+      // longer written.
       const fullName = `${data.first_name} ${data.last_name}`.trim();
       const { error: profileError } = await supabase
         .from('profiles')
@@ -226,30 +299,13 @@ export default function OnboardingPage() {
           last_name: data.last_name,
           full_name: fullName,
           phone: data.phone || null,
-          position: data.position,
+          position: data.position || null,
         })
         .eq('id', user.id);
 
       if (profileError) throw profileError;
 
-      // 2. Store owner as representative in dealership_settings
-      // At onboarding, contract_template is empty (new dealership), so direct upsert is safe.
-      // No read-modify-write needed — we own the entire initial value.
-      const { error: settingsError } = await supabase.from('dealership_settings').upsert(
-        {
-          dealership_id: dealershipId,
-          contract_template: {
-            contact_person_name: fullName,
-            contact_person_role: data.position,
-            contact_person_phone: data.phone || null,
-          },
-        },
-        { onConflict: 'dealership_id' }
-      );
-
-      if (settingsError) throw settingsError;
-
-      // 3. Mark onboarding as complete
+      // 2. Mark onboarding as complete
       // DB trigger requires all 7 flags (incl. step_payment_method) to be true for is_complete=true.
       // We set the 6 non-payment flags here. step_payment_method is already true (enforced by paywall).
       // NOTE: step_branding/step_first_car/step_first_customer/step_invite_agent are set to true
@@ -269,7 +325,7 @@ export default function OnboardingPage() {
 
       if (onboardingError) throw onboardingError;
 
-      // 4. Verify data was saved correctly
+      // 3. Verify data was saved correctly
       const { data: verifiedData, error: verifyError } = await supabase
         .from('onboarding_progress')
         .select('is_complete')
@@ -311,8 +367,23 @@ export default function OnboardingPage() {
     window.location.href = '/dashboard';
   };
 
-  // Show loading while checking status
-  if (onboardingLoading) {
+  // Preserve typed-but-unsaved input across step navigation: each step lifts its
+  // live values here as the user types, so a Back / stepper jump (which unmounts
+  // the step) doesn't discard them. Stable identities keep the child watchers
+  // subscribed once. (Refresh still restores from the DB, not this state.)
+  const handleDocsChange = useCallback((values: StepDocumentsData) => {
+    setFormData((prev) => ({ ...prev, stepDocuments: values }));
+  }, []);
+
+  const handleStep2Change = useCallback((values: Step2Data) => {
+    setFormData((prev) => ({ ...prev, step2: values }));
+  }, []);
+
+  // Show loading while checking status AND until the resume fetch decided the
+  // step + prefills. Rendering the form earlier races react-hook-form's
+  // mount-time defaultValues against the async resume prefill and flashes
+  // step 1 before a resume jump to step 2/3.
+  if (onboardingLoading || (!guardChecked && !showSuccess)) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div role="status">
@@ -349,8 +420,29 @@ export default function OnboardingPage() {
 
   const stepTitles = [
     { title: 'Datele Companiei', description: 'Completează informațiile despre companie' },
+    {
+      title: 'Date pentru documente',
+      description: 'Contul bancar și reprezentantul legal — apar pe contracte',
+    },
     { title: 'Profilul Tău', description: 'Completează informațiile despre tine' },
   ];
+
+  // Most owners ARE the legal representative — prefill the profile step from
+  // the step-2 representative so they don't retype their own name (fully
+  // editable when the representative is someone else).
+  const step2Prefill =
+    formData.step2 ??
+    (formData.stepDocuments
+      ? (() => {
+          const [first, ...rest] = formData.stepDocuments.representative_name.trim().split(/\s+/);
+          return {
+            first_name: first || '',
+            last_name: rest.join(' '),
+            position: formData.stepDocuments.representative_title,
+            phone: '',
+          };
+        })()
+      : null);
 
   const formCard = (
     <Card className="shadow-sm border-muted/60">
@@ -367,15 +459,48 @@ export default function OnboardingPage() {
           />
         )}
         {currentStep === 2 && (
-          <OnboardingStep2
-            defaultValues={formData.step2 || undefined}
-            onComplete={handleComplete}
+          <OnboardingStepDocuments
+            defaultValues={formData.stepDocuments || undefined}
+            onNext={handleStepDocuments}
             onBack={() => setCurrentStep(1)}
+            onValuesChange={handleDocsChange}
+            isLoading={isLoading}
+          />
+        )}
+        {currentStep === 3 && (
+          <OnboardingStep2
+            defaultValues={step2Prefill || undefined}
+            onComplete={handleComplete}
+            onBack={() => setCurrentStep(2)}
+            onValuesChange={handleStep2Change}
             isLoading={isLoading}
           />
         )}
       </CardContent>
     </Card>
+  );
+
+  // Entry notice (user 2026-07-04): say EXACTLY why this flow exists —
+  // the data lands on the generated documents. Shown on every step.
+  const purposeNotice = (
+    <div className="mb-6 rounded-md border border-primary/20 bg-primary/5 p-4">
+      <div className="flex items-start gap-3">
+        <FileText className="h-5 w-5 text-primary mt-0.5 shrink-0" />
+        <div className="space-y-1">
+          <h4 className="text-sm font-semibold">De ce îți cerem aceste date?</h4>
+          <p className="text-sm text-muted-foreground">
+            Ele se completează{' '}
+            <span className="font-medium text-foreground">
+              automat pe documentele generate din CRM
+            </span>{' '}
+            — contracte de vânzare, oferte, acorduri GDPR, procese-verbale. Datele firmei și contul
+            bancar apar în antetul și subsolul fiecărui document, iar reprezentantul legal semnează
+            contractele în numele firmei. Le poți modifica oricând din{' '}
+            <span className="font-medium text-foreground">Setări - Firmă</span>.
+          </p>
+        </div>
+      </div>
+    </div>
   );
 
   const stepperClickHandler = (step: number) =>
@@ -397,7 +522,7 @@ export default function OnboardingPage() {
               Completează pașii de mai jos pentru a-ți configura contul
             </p>
             <p className="text-xs text-muted-foreground/60 lg:text-muted-foreground mt-1 lg:mt-1">
-              Pasul {currentStep} din 2
+              Pasul {currentStep} din 3
             </p>
           </div>
 
@@ -422,6 +547,7 @@ export default function OnboardingPage() {
 
         {/* Form — single instance, takes remaining space */}
         <div className="flex-1 min-w-0">
+          {purposeNotice}
           {formCard}
 
           <p className="lg:hidden text-center text-xs text-muted-foreground/50 mt-6">

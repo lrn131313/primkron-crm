@@ -32,6 +32,7 @@ const step1Schema = z.object({
   city: z.string().min(2, 'Orașul este obligatoriu'),
   county: z.string().min(2, 'Județul este obligatoriu'),
   postal_code: z.string().optional(),
+  website: z.string().optional(),
 });
 
 const cuiSchema = z.object({
@@ -89,6 +90,7 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
       city: defaultValues?.city || '',
       county: defaultValues?.county || '',
       postal_code: defaultValues?.postal_code || '',
+      website: defaultValues?.website || '',
     },
   });
 
@@ -387,6 +389,17 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
             />
             {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
           </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="website">Website</Label>
+          <Input
+            id="website"
+            placeholder="www.companie.ro"
+            {...register('website')}
+            disabled={isLoading}
+            className="h-8 text-sm"
+          />
         </div>
 
         {/* Separator */}

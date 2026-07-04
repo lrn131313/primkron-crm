@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle, ArrowLeft, CheckCircle, Loader2 } from 'lucide-react';
+import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -9,7 +10,10 @@ import { Label } from '@/components/ui/label';
 const step2Schema = z.object({
   first_name: z.string().min(2, 'Prenumele este obligatoriu'),
   last_name: z.string().min(2, 'Numele de familie este obligatoriu'),
-  position: z.string().min(2, 'Funcția este obligatorie'),
+  // Optional (2026-07-04): nothing on the generated documents reads it —
+  // the legal representative comes from dealerships.representative_* — it
+  // only shows on the team page ('Nespecificată' fallback).
+  position: z.string().optional(),
   phone: z
     .string()
     .optional()
@@ -26,6 +30,8 @@ interface OnboardingStep2Props {
   onComplete: (data: Step2Data) => void;
   onBack: () => void;
   isLoading?: boolean;
+  /** Called on every edit so the parent can preserve typed data across step navigation. */
+  onValuesChange?: (values: Step2Data) => void;
 }
 
 export const OnboardingStep2 = ({
@@ -33,10 +39,13 @@ export const OnboardingStep2 = ({
   onComplete,
   onBack,
   isLoading,
+  onValuesChange,
 }: OnboardingStep2Props) => {
   const {
     register,
     handleSubmit,
+    watch,
+    getValues,
     formState: { errors },
   } = useForm<Step2Data>({
     resolver: zodResolver(step2Schema),
@@ -48,6 +57,14 @@ export const OnboardingStep2 = ({
     },
   });
 
+  // Lift current values to the parent on every keystroke so typed-but-unsaved
+  // input survives Back / stepper navigation (which unmounts this step). Refresh
+  // still restores from the DB, not this snapshot.
+  useEffect(() => {
+    const sub = watch(() => onValuesChange?.(getValues()));
+    return () => sub.unsubscribe();
+  }, [watch, getValues, onValuesChange]);
+
   return (
     <form onSubmit={handleSubmit(onComplete)} className="space-y-6">
       <div className="bg-green-50 border border-green-200 rounded-md p-4 mb-6">
@@ -56,7 +73,8 @@ export const OnboardingStep2 = ({
           <div>
             <h4 className="font-medium text-green-800">Aproape gata!</h4>
             <p className="text-sm text-green-700">
-              Datele tale vor fi folosite și ca reprezentant legal în documente.
+              Acestea sunt datele contului tău de proprietar — numele tău apare pe documentele pe
+              care le întocmești.
             </p>
           </div>
         </div>
@@ -95,7 +113,7 @@ export const OnboardingStep2 = ({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label htmlFor="position">Funcție *</Label>
+            <Label htmlFor="position">Funcție</Label>
             <Input
               id="position"
               placeholder="Administrator"

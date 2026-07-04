@@ -9,7 +9,8 @@ interface Step {
 
 const steps: Step[] = [
   { id: 1, title: 'Companie', description: 'Datele companiei' },
-  { id: 2, title: 'Profil', description: 'Profilul tău' },
+  { id: 2, title: 'Documente', description: 'Bancă & reprezentant' },
+  { id: 3, title: 'Profil', description: 'Profilul tău' },
 ];
 
 interface OnboardingStepperProps {
