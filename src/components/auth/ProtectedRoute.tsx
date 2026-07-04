@@ -4,6 +4,7 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { useOnboarding } from '@/hooks/useOnboarding';
+import { useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
 import { supabase } from '@/integrations/supabase/client';
 
 interface ProtectedRouteProps {
@@ -19,6 +20,7 @@ export const ProtectedRoute = ({
 }: ProtectedRouteProps) => {
   const { user, role, isLoading: authLoading, isEmailConfirmed, mfaRequired, signOut } = useAuth();
   const { onboardingStatus, isLoading: onboardingLoading, refetch } = useOnboarding();
+  const { data: subscription, isLoading: subLoading } = useSubscriptionStatus();
   const location = useLocation();
 
   // Check maintenance mode from system_settings
@@ -50,7 +52,11 @@ export const ProtectedRoute = ({
     );
   }
 
-  if (authLoading || (user && requireOnboarding && onboardingLoading)) {
+  if (
+    authLoading ||
+    (user && requireOnboarding && onboardingLoading) ||
+    (user && role && role !== 'saas_admin' && subLoading)
+  ) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-4" role="status">
@@ -115,6 +121,18 @@ export const ProtectedRoute = ({
         </div>
       </div>
     );
+  }
+
+  // Subscription gate — mirror Index.tsx: an expired subscription (or none at
+  // all) blocks the CRM. The '/' route renders SubscriptionExpiredPage /
+  // NoSubscriptionPage with the pay/refresh actions. trial / active / grace /
+  // suspended keep full access. saas_admin bypasses (the hook returns an
+  // active status for them). The loader above waits out `subLoading` first.
+  if (
+    role !== 'saas_admin' &&
+    (!subscription || subscription.state === 'expired' || subscription.state === 'no_subscription')
+  ) {
+    return notAtRoot ? <Navigate to="/" replace /> : null;
   }
 
   // If onboarding data failed to load after loading completed, deny access
