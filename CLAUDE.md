@@ -47,7 +47,7 @@ Ref `rlimecnytanppzmgbtlp` · [Dashboard](https://supabase.com/dashboard/project
 4. **LSP** — `goToDefinition`, `findReferences` for tracing types through imports
 
 ## Slash commands (manual)
-- **`/review-all`** — 6 parallel reviewers (Gemini, DeepSeek, Codex, Perplexity, Qwen, Gemma4) for semantic/risky changes. You're the decision-maker; evaluate reasoning, not votes.
+- **`/review-all`** — 5 parallel reviewers (DeepSeek, Codex, Perplexity, Qwen, Grok) for semantic/risky changes. You're the decision-maker; evaluate reasoning, not votes. (Gemini + Gemma4 retired 2026-07-03.)
 - **`/simplify`** — review changed code for reuse/quality/efficiency; fix issues found.
 
 ## Operational
