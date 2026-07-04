@@ -36,6 +36,7 @@ import { DocumentPreviewDialog } from './document-editor/DocumentPreviewDialog';
 import { DocumentVariablesProvider } from './document-editor/documentVariablesContext';
 import { buildEditorExtensions, EMPTY_DOC } from './document-editor/editorExtensions';
 import { PageCountBadge, usePaginationTotal } from './document-editor/PageCountBadge';
+import { PageNavigator } from './document-editor/PageNavigator';
 import { PaginationGuide } from './document-editor/paginationGuide';
 import { SignatureOverlayLayer } from './document-editor/SignatureOverlayLayer';
 import { SignaturePicker } from './document-editor/SignaturePicker';
@@ -441,16 +442,21 @@ function DocumentEditorChrome({
         </div>
       )}
 
-      <div className="bg-muted rounded-md p-4">
+      {/* Dark desk canvas (PDF-viewer gray, index.css) + left page rail —
+          pages read as separate white sheets on it (user 2026-07-03). */}
+      <div className="document-canvas flex items-start gap-3 rounded-md p-4">
+        <PageNavigator editor={editor} />
         <div
+          // Marker for PaginationGuide's paper stretch (last page = full A4).
+          data-document-paper
           className={cn(
             // `document-sheet` scopes the Montserrat document font (index.css)
             // to THIS editor without touching other ProseMirror editors.
             'document-sheet',
-            // border + shadow-sm + darker bg-muted canvas so the white A4
-            // sheet reads as paper-on-desk and separates clearly from the
-            // editor background (design-system Card elevation level).
-            'relative mx-auto flex flex-col bg-white text-foreground shadow-sm rounded-sm border border-border',
+            // Borderless paper on the dark desk — side borders made stacked
+            // pages look like ONE joined strip (user 2026-07-03); elevation
+            // comes from the shadow alone, like the printed PDF.
+            'relative mx-auto flex flex-col bg-white text-foreground shadow-lg rounded-sm',
             // px matches the PDF's 15mm side margins (renderer.ts) so line
             // wrapping — and therefore the pagination guide — tracks print
             // geometry. The gap widgets bleed across this padding (-mx-[15mm]).

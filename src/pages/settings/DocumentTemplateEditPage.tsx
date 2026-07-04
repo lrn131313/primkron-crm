@@ -28,6 +28,7 @@ import {
   EMPTY_DOC,
 } from '@/components/contracts/document-editor/editorExtensions';
 import { PageCountBadge } from '@/components/contracts/document-editor/PageCountBadge';
+import { PageNavigator } from '@/components/contracts/document-editor/PageNavigator';
 import { PaginationGuide } from '@/components/contracts/document-editor/paginationGuide';
 import { SignaturePicker } from '@/components/contracts/document-editor/SignaturePicker';
 import { TableMenu } from '@/components/contracts/document-editor/TableMenu';
@@ -449,8 +450,14 @@ export default function DocumentTemplateEditPage() {
             </div>
           )}
 
-          <div className="bg-muted/30 rounded-md p-4">
-            <div className="relative mx-auto bg-white text-foreground shadow-sm rounded-sm min-h-[297mm] w-full max-w-[210mm] px-[15mm] py-[20mm]">
+          {/* Dark desk canvas + left page rail — same chrome as the contract
+              editor (user 2026-07-03): separate white sheets, no side borders. */}
+          <div className="document-canvas flex items-start gap-3 rounded-md p-4">
+            <PageNavigator editor={editor} />
+            <div
+              data-document-paper
+              className="relative mx-auto bg-white text-foreground shadow-lg rounded-sm min-h-[297mm] w-full max-w-[210mm] px-[15mm] py-[20mm]"
+            >
               <PageCountBadge editor={editor} />
               <EditorContent editor={editor} />
             </div>

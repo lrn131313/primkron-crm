@@ -35,6 +35,15 @@
 .document-preview-body {
   font-family: 'Montserrat', 'Noto Sans', sans-serif;
 }
+/* Desk canvas behind the A4 sheets — dark gray in the PDF-viewer tradition
+   (user 2026-07-03: „spre gri/negru") so the white pages read as clearly
+   separate sheets. Shared by the contract editor, the template editor and
+   the preview dialog; the pagination gap widget reuses it so the space
+   BETWEEN pages is the desk showing through. */
+.document-canvas,
+.document-page-gap {
+  background: hsl(214 9% 33%);
+}
 /* Tables in the preview mirror the PDF (template-engine.ts) 1:1 — bordered
    grid like the editor (user 2026-07-02), fixed layout so columns split
    evenly regardless of content, and overflow-wrap so long unbroken values

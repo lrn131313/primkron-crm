@@ -216,6 +216,14 @@ const CompanyEditPage = () => {
                     <Building2 className="h-4 w-4 text-primary" />
                     Date Legale
                   </h3>
+                  {/* Identity lock (2026-07-04): after onboarding, the tenant's
+                      legal identity changes only through the Primkron team —
+                      enforced in the DB by the dealerships_identity_lock
+                      trigger; the disabled inputs just mirror that rule. */}
+                  <p className="text-xs text-muted-foreground -mt-1">
+                    Denumirea firmei și CUI-ul definesc identitatea contului — pentru modificări
+                    contactează echipa Primkron.
+                  </p>
                   <FormField
                     control={form.control}
                     name="company_name"
@@ -225,6 +233,7 @@ const CompanyEditPage = () => {
                         <FormControl>
                           <Input
                             {...field}
+                            disabled
                             className="h-8 text-sm"
                             placeholder="S.C. Example S.R.L."
                           />
@@ -241,7 +250,12 @@ const CompanyEditPage = () => {
                         <FormItem>
                           <FormLabel>CUI *</FormLabel>
                           <FormControl>
-                            <Input {...field} className="h-8 text-sm" placeholder="RO12345678" />
+                            <Input
+                              {...field}
+                              disabled
+                              className="h-8 text-sm"
+                              placeholder="RO12345678"
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>

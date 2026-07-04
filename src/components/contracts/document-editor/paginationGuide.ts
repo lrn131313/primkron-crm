@@ -31,6 +31,13 @@ export interface PaginationGuideStorage {
   /** Current guide page count — published by the recompute, read by PageCountBadge. */
   total: number;
   /**
+   * The paper's stretched min-height (px) for multi-page docs, or null for
+   * single-page. Published by the recompute; the preview dialog applies the
+   * same stretch to its cloned sheet so both surfaces end at the same page
+   * bottom (last page = full sheet).
+   */
+  paperMinHeightPx?: number | null;
+  /**
    * Schedules a re-measure for height-only changes the plugin cannot see
    * (async chip data resolving rewraps lines without a doc change). Set by
    * the PluginView while mounted; undefined after destroy.
@@ -85,6 +92,14 @@ export interface PageBreakEntry {
 export interface PageBreakResult {
   breaks: PageBreakEntry[];
   total: number;
+  /**
+   * Content height (px) already used on the FINAL page — the paper stretch
+   * fills the remainder up to PAGE_CONTENT_HEIGHT so the last page reads as
+   * a full sheet like the others (user 2026-07-03). Not part of the
+   * `sameBreaks` identity: it drifts with every keystroke while the breaks
+   * stay put.
+   */
+  lastPageUsed: number;
 }
 
 /**
@@ -132,14 +147,14 @@ export function computePageBreaks(blocks: PageBlock[], pageHeight: number): Page
     }
   }
 
-  return { breaks, total };
+  return { breaks, total, lastPageUsed: used };
 }
 
 type GuideState = PageBreakResult & { decorations: DecorationSet };
 
 export const paginationPluginKey = new PluginKey<GuideState>('paginationGuide');
 
-const EMPTY_RESULT: PageBreakResult = { breaks: [], total: 1 };
+const EMPTY_RESULT: PageBreakResult = { breaks: [], total: 1, lastPageUsed: 0 };
 
 function sameBreaks(a: PageBreakResult, b: PageBreakResult): boolean {
   if (a.total !== b.total || a.breaks.length !== b.breaks.length) return false;
@@ -164,19 +179,24 @@ function sameBreaks(a: PageBreakResult, b: PageBreakResult): boolean {
 function buildGapWidget(pageNumber: number, total: number, forced: boolean): HTMLElement {
   const root = document.createElement('div');
   root.setAttribute('data-pagination-guide', 'true');
+  // The page NUMBER this gap starts — PageNavigator's jump target.
+  root.setAttribute('data-page', String(pageNumber));
   root.contentEditable = 'false';
-  // -mx must mirror the paper's horizontal padding (px-[15mm]).
-  root.className = 'pointer-events-none select-none -mx-[15mm] my-0';
+  // -mx must mirror the paper's horizontal padding (px-[15mm]); scroll-mt
+  // keeps the jumped-to page top clear of the sticky app+detail header
+  // stack (~133px measured on the contract detail page).
+  root.className = 'pointer-events-none select-none -mx-[15mm] my-0 scroll-mt-36';
 
   const bottomEdge = document.createElement('div');
   bottomEdge.className = 'h-[8mm] bg-white rounded-b-sm shadow-md dark:shadow-black/40';
 
+  // The gap is the dark desk (.document-canvas, index.css) showing through
+  // between two sheets — pages must read clearly SEPARATE (user 2026-07-03).
   const gap = document.createElement('div');
-  gap.className = 'flex items-end justify-end px-3 pb-1 h-9';
-  gap.style.background = 'color-mix(in srgb, hsl(var(--muted)) 30%, hsl(var(--card)))';
+  gap.className = 'document-page-gap flex items-end justify-end px-3 pb-1.5 h-10';
 
   const label = document.createElement('span');
-  label.className = 'pointer-events-auto text-[11px] leading-none text-muted-foreground';
+  label.className = 'pointer-events-auto text-[11px] leading-none text-white/70';
   label.textContent = `Pagina ${pageNumber} din ${total} · orientativ${forced ? ' · întrerupere manuală' : ''}`;
   label.title =
     'Delimitare orientativă a paginilor din PDF. Numerotarea nu apare pe contractul final.';
@@ -282,7 +302,11 @@ export const PaginationGuide = Extension.create({
               // Same canonical indices, rebuilt against the new doc (stale
               // indices are dropped inside buildDecorations). The debounced
               // recompute follows with fresh measurements.
-              const result = { breaks: value.breaks, total: value.total };
+              const result = {
+                breaks: value.breaks,
+                total: value.total,
+                lastPageUsed: value.lastPageUsed,
+              };
               return { ...result, decorations: buildDecorations(newState.doc, result) };
             }
             return value;
@@ -307,6 +331,28 @@ export const PaginationGuide = Extension.create({
             if (destroyed) return;
             const blocks = measureBlocks(view);
             const result = computePageBreaks(blocks, PAGE_CONTENT_HEIGHT_PX);
+            // Paper stretch — fill the LAST page's remaining content budget
+            // so it reads as a full sheet like the others (user 2026-07-03).
+            // Measured, not theoretical: clear the previous stretch, take the
+            // natural content-driven height, add the final page's shortfall.
+            // Runs BEFORE the sameBreaks early-return because the shortfall
+            // drifts with every keystroke while the breaks stay put. The
+            // flex-col sheet's mt-auto footer absorbs the extra space into
+            // the last page; single-page docs fall back to the sheet's own
+            // min-h-[297mm] class. The px value is published to storage so
+            // the preview dialog can stretch its cloned sheet identically.
+            const paper = view.dom.closest<HTMLElement>('[data-document-paper]');
+            if (paper) {
+              paper.style.minHeight = '';
+              if (result.total > 1) {
+                const shortfall = Math.max(0, PAGE_CONTENT_HEIGHT_PX - result.lastPageUsed);
+                const px = Math.ceil(paper.offsetHeight + shortfall);
+                paper.style.minHeight = `${px}px`;
+                extensionStorage.paperMinHeightPx = px;
+              } else {
+                extensionStorage.paperMinHeightPx = null;
+              }
+            }
             const current = paginationPluginKey.getState(view.state);
             if (current && sameBreaks(current, result)) return;
             // Publish BEFORE dispatch — the 'transaction' event the dispatch

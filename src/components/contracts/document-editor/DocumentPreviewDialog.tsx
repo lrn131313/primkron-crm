@@ -47,13 +47,12 @@ export function DocumentPreviewDialog({
     (host: HTMLDivElement | null) => {
       if (!host || !editor || editor.isDestroyed) return;
       const clone = editor.view.dom.cloneNode(true) as HTMLElement;
-      // Strip the editor-only pagination-guide gap widgets. They sit ABOVE the
-      // signature lines (between page N and N+1), so dropping them moves the
-      // signature anchors AND the sheet bottom up by the same amount — the
-      // bottom-anchored signature frame is therefore unaffected (parity holds),
-      // and the preview stays a clean continuous sheet. (Keeping them raced the
-      // frame measurement: the clone grows after SignaturePreviewLayer measures.)
-      for (const widget of clone.querySelectorAll('[data-pagination-guide]')) widget.remove();
+      // The pagination-guide gap widgets are KEPT in the clone (user
+      // 2026-07-03): they are the page separators — without them the preview
+      // read as one endless joined sheet. They sit at the editor's own break
+      // positions (same font, same 210mm geometry, so the clone wraps
+      // identically), and the signature frame is content-anchored + re-measured
+      // until the sheet settles, so the old measurement race is gone.
       // Manual page breaks render an editor-only "Pagina nouă" pill (hidden in
       // the editor only when a pagination guide follows). The PDF prints a bare
       // break, so drop the pill here for print fidelity. The dashed divider
@@ -66,6 +65,12 @@ export function DocumentPreviewDialog({
       // signature frame to land at the SAME Y in both. Stripping it made the
       // preview shorter, so signatures rendered too high (above VÂNZĂTOR).
       host.replaceChildren(clone);
+      // Mirror the editor's paper stretch (same px value from the guide's
+      // storage) — the mt-auto footer pushes the extra space into the LAST
+      // page so it reads as a full sheet here too.
+      const stretchPx = editor.storage.paginationGuide?.paperMinHeightPx;
+      const paper = host.closest<HTMLElement>('[data-document-paper]');
+      if (paper) paper.style.minHeight = stretchPx ? `${stretchPx}px` : '';
     },
     [editor]
   );
@@ -88,7 +93,8 @@ export function DocumentPreviewDialog({
             Cum va arăta documentul tipărit, cu antet și subsol.
           </DialogDescription>
         </DialogHeader>
-        <div className="min-h-0 flex-1 overflow-y-auto bg-muted p-6">
+        {/* Same dark desk canvas as the editor (user 2026-07-03). */}
+        <div className="document-canvas min-h-0 flex-1 overflow-y-auto p-6">
           {/* Mirror the editor's `.document-sheet` box model EXACTLY (flex-col,
               min-h one A4 page, footer pushed down by mt-auto, same paddings)
               so the bottom-anchored signature frame measures identically here
@@ -96,7 +102,8 @@ export function DocumentPreviewDialog({
               renders higher in this preview. */}
           <div
             ref={sheetRef}
-            className="document-sheet relative mx-auto flex flex-col bg-white text-foreground shadow-sm rounded-sm border border-border min-h-[297mm] w-full max-w-[210mm] px-[15mm] pt-[12mm] pb-[10mm]"
+            data-document-paper
+            className="document-sheet relative mx-auto flex flex-col bg-white text-foreground shadow-lg rounded-sm min-h-[297mm] w-full max-w-[210mm] px-[15mm] pt-[12mm] pb-[10mm]"
           >
             <DocumentChromeBand
               position="header"

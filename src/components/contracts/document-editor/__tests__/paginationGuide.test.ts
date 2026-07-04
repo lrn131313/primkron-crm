@@ -19,12 +19,12 @@ const PAGE = 1000;
 
 describe('computePageBreaks', () => {
   it('empty doc → one page, no breaks', () => {
-    expect(computePageBreaks([], PAGE)).toEqual({ breaks: [], total: 1 });
+    expect(computePageBreaks([], PAGE)).toEqual({ breaks: [], total: 1, lastPageUsed: 0 });
   });
 
   it('content that fits exactly → one page', () => {
     const result = computePageBreaks([block(400), block(600)], PAGE);
-    expect(result).toEqual({ breaks: [], total: 1 });
+    expect(result).toEqual({ breaks: [], total: 1, lastPageUsed: 1000 });
   });
 
   it('overflow → break BEFORE the overflowing block', () => {
