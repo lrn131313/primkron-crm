@@ -7,6 +7,11 @@ export const SUPPORT_CATEGORIES = [
   { code: 'feature', label: 'Cerere funcție' },
   { code: 'billing', label: 'Facturare' },
   { code: 'other', label: 'Altele' },
+  // Owner account-deletion requests. Filed only from Setări → Cont (owner-only,
+  // typed confirmation) — filtered OUT of the general Ajutor dropdown so agents
+  // can't raise one by mistake. Kept distinct from 'other' so admins can filter
+  // these GDPR/destructive requests in the Suport inbox.
+  { code: 'account_deletion', label: 'Ștergere cont' },
 ] as const;
 
 export type SupportCategory = (typeof SUPPORT_CATEGORIES)[number]['code'];

@@ -130,7 +130,9 @@ function AjutorSection() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {SUPPORT_CATEGORIES.map((c) => (
+                  {/* 'account_deletion' is intentionally excluded: it originates
+                      only from the owner-only flow in Setări → Cont. */}
+                  {SUPPORT_CATEGORIES.filter((c) => c.code !== 'account_deletion').map((c) => (
                     <SelectItem key={c.code} value={c.code}>
                       {c.label}
                     </SelectItem>

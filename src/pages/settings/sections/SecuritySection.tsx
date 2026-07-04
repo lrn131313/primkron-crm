@@ -56,8 +56,13 @@ const geoCache = new Map<string, GeoInfo | null>();
 function useIpGeo(ips: string[]) {
   const [geo, setGeo] = useState<Map<string, GeoInfo>>(new Map());
 
+  // Content-key: the effect must re-run only when the *set* of IPs changes, not
+  // on every render that hands us a fresh array with identical contents. Deriving
+  // uniqueIps from this key (rather than `ips` directly) keeps the effect's sole
+  // reactive dependency a stable primitive.
+  const ipsKey = ips.join(',');
   useEffect(() => {
-    const uniqueIps = [...new Set(ips.filter(Boolean))];
+    const uniqueIps = [...new Set(ipsKey.split(',').filter(Boolean))];
     if (uniqueIps.length === 0) return;
 
     let cancelled = false;
@@ -102,7 +107,7 @@ function useIpGeo(ips: string[]) {
     return () => {
       cancelled = true;
     };
-  }, [ips.join(',')]);
+  }, [ipsKey]);
 
   return geo;
 }
@@ -210,17 +215,34 @@ function SecuritySection() {
     queryClient.invalidateQueries({ queryKey: queryKeys.mySessions });
   };
 
-  const handleDeleteAccount = async () => {
+  // Account deletion is NOT self-service: a dealer's request is filed as a
+  // support ticket (dedicated 'account_deletion' category) that the Primkron
+  // SaaS admins act on from the admin dashboard (Suport). Replaces the old
+  // delete_my_dealership RPC (dropped — it was broken, reading a nonexistent
+  // profiles.role column).
+  const handleRequestDeletion = async () => {
     setDeletingAccount(true);
-    const { error } = await supabase.rpc('delete_my_dealership');
+    const { error } = await supabase.rpc('submit_support_ticket', {
+      p_subject: 'Solicitare ștergere cont',
+      p_category: 'account_deletion',
+      p_message:
+        'Proprietarul dealership-ului solicită ștergerea definitivă a contului și a tuturor ' +
+        'datelor asociate (clienți, mașini, deal-uri, documente, facturi, membrii echipei, ' +
+        'fișiere). Vă rugăm să procesați cererea conform politicii GDPR și să contactați ' +
+        'dealerul pentru confirmare.',
+      p_attachments: [],
+    });
+    setDeletingAccount(false);
     if (error) {
-      setDeletingAccount(false);
-      toast.error(error.message || 'Nu s-a putut șterge contul');
+      toast.error(error.message || 'Nu s-a putut trimite cererea');
       return;
     }
-    // RPC succeeded → cascade deletes everything. Sign out + redirect.
-    await supabase.auth.signOut({ scope: 'global' });
-    window.location.href = '/';
+    setDeleteAccountConfirm('');
+    // Surface the request in the owner's own Ajutor → „Cererile mele" list.
+    queryClient.invalidateQueries({ queryKey: queryKeys.supportMyTickets });
+    toast.success(
+      'Cererea de ștergere a fost trimisă echipei Primkron. Vei fi contactat în curând.'
+    );
   };
 
   const hasMfa = factors.length > 0;
@@ -380,6 +402,7 @@ function SecuritySection() {
               {sessions.map((session) => {
                 const { device, browser } = parseUserAgent(session.user_agent);
                 const isCurrent = session.is_current;
+                const geo = session.ip ? ipGeo.get(session.ip) : undefined;
                 return (
                   <div
                     key={session.session_id}
@@ -401,14 +424,10 @@ function SecuritySection() {
                         {session.ip && (
                           <>
                             <span>{session.ip}</span>
-                            {ipGeo.get(session.ip) && (
+                            {geo && (
                               <>
                                 <span>·</span>
-                                <span>
-                                  {[ipGeo.get(session.ip)!.city, ipGeo.get(session.ip)!.country]
-                                    .filter(Boolean)
-                                    .join(', ')}
-                                </span>
+                                <span>{[geo.city, geo.country].filter(Boolean).join(', ')}</span>
                               </>
                             )}
                           </>
@@ -455,27 +474,31 @@ function SecuritySection() {
             <div className="flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2.5">
               <AlertTriangle className="h-4 w-4 text-destructive shrink-0 mt-0.5" />
               <p className="text-sm text-destructive">
-                Această acțiune este <strong>ireversibilă</strong>. Va șterge dealership-ul complet
-                — toate datele (clienți, mașini, deal-uri, documente, facturi, sarcini), toți
-                membrii echipei și toate fișierele încărcate. Abonamentul Stripe trebuie anulat
-                separat din Plan & Facturare.
+                Ștergerea contului este definitivă și se face de către echipa Primkron. Prin butonul
+                de mai jos <strong>trimiți o cerere de ștergere</strong> — vei fi contactat pentru
+                confirmare, iar datele (clienți, mașini, deal-uri, documente, facturi, membrii
+                echipei, fișiere) <strong>nu se șterg automat</strong>. Abonamentul se anulează
+                separat din Plan &amp; Facturare.
               </p>
             </div>
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button variant="destructive" size="sm" className="h-8" disabled={deletingAccount}>
                   <Trash2 className="h-4 w-4 mr-1.5" />
-                  Șterge contul și toate datele
+                  Solicită ștergerea contului
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle className="text-destructive">
-                    Confirmare ștergere definitivă
+                    Trimite cererea de ștergere?
                   </AlertDialogTitle>
                   <AlertDialogDescription asChild>
                     <div className="space-y-3 text-sm">
-                      <p>Toate datele dealership-ului vor fi șterse permanent, inclusiv:</p>
+                      <p>
+                        Vom trimite o cerere echipei Primkron pentru ștergerea definitivă a
+                        dealership-ului. Odată procesată, se vor șterge permanent:
+                      </p>
                       <ul className="list-disc list-inside text-xs space-y-0.5 pl-2">
                         <li>Toți clienții, mașinile, deal-urile și sarcinile</li>
                         <li>Toate documentele și facturile generate</li>
@@ -484,8 +507,8 @@ function SecuritySection() {
                         <li>Setările companiei, integrările ANAF și automatizările</li>
                       </ul>
                       <p>
-                        Pentru a confirma, scrie <strong className="font-mono">ȘTERGE</strong> mai
-                        jos:
+                        Pentru a confirma cererea, scrie{' '}
+                        <strong className="font-mono">ȘTERGE</strong> mai jos:
                       </p>
                       <Input
                         value={deleteAccountConfirm}
@@ -503,9 +526,9 @@ function SecuritySection() {
                   <AlertDialogAction
                     className="h-8 bg-destructive text-destructive-foreground hover:bg-destructive/90"
                     disabled={deleteAccountConfirm !== 'ȘTERGE' || deletingAccount}
-                    onClick={handleDeleteAccount}
+                    onClick={handleRequestDeletion}
                   >
-                    {deletingAccount ? 'Se șterge...' : 'Da, șterge definitiv'}
+                    {deletingAccount ? 'Se trimite...' : 'Trimite cererea'}
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
