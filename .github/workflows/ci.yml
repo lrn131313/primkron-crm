@@ -3,7 +3,10 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: '0 2 * * *'
+    # Weekly (Mon 02:00), not nightly: the e2e suite is env-flaky (login/session
+    # in CI) so daily runs only burned Actions storage/minutes for no signal.
+    # `build` still runs on every push regardless.
+    - cron: '0 2 * * 1'
   workflow_dispatch:
 
 jobs:
@@ -90,7 +93,7 @@ jobs:
           path: |
             test-results/
             playwright-report/
-          retention-days: 7
+          retention-days: 2
 
   e2e-regression:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
@@ -121,16 +124,18 @@ jobs:
           TEST_PLATINUM_PASSWORD: ${{ secrets.TEST_PLATINUM_PASSWORD }}
         run: npx playwright test
       - name: Upload HTML report
-        if: always()
+        # Only when there's something to look at — keeps Actions storage ~$0 so
+        # no metered charge can accrue (a declined one previously blocked CI).
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: e2e-regression-report
           path: playwright-report/
-          retention-days: 14
+          retention-days: 2
       - name: Upload test artifacts
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: e2e-regression-artifacts
           path: test-results/
-          retention-days: 14
+          retention-days: 2
