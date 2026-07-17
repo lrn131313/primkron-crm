@@ -272,6 +272,8 @@ function buildResolver(
         const fr = formatDateRo(car.first_registration_date);
         return fr ? `${car.year} (prima înmatriculare la ${fr})` : String(car.year);
       }
+      case 'car.first_registration_date':
+        return formatDateRo(contract.car?.first_registration_date);
       case 'car.color':
         return contract.car?.color_exterior ?? null;
       case 'car.engine_serial':
@@ -504,6 +506,12 @@ export const CHIP_CATALOG: ChipCatalogEntry[] = [
     sourceTable: 'car',
     sourceField: 'year_with_first_registration',
     label: 'An (prima înmatriculare)',
+  },
+  {
+    group: 'Mașină',
+    sourceTable: 'car',
+    sourceField: 'first_registration_date',
+    label: 'Data primei înmatriculări',
   },
   { group: 'Mașină', sourceTable: 'car', sourceField: 'color', label: 'Culoare' },
   { group: 'Mașină', sourceTable: 'car', sourceField: 'engine_serial', label: 'Serie motor' },
