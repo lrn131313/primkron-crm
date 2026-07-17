@@ -1,4 +1,5 @@
-import { bold, chip, p, text } from './builders';
+import { bold, chip, jp, p, text } from './builders';
+import { signatoryCols } from './specBlocks';
 import type { DefaultTemplate } from './types';
 
 /**
@@ -6,6 +7,11 @@ import type { DefaultTemplate } from './types';
  *
  * Source: docs/superpowers/specs/source-documents/
  *   Draft_-_Anexa_3_-_Proces_Verbal_Predare_Primire_auto_rulat_P.F.txt
+ * Formatting source (2026-07-18 typography pass): the partner's real
+ *   `Draft - Anexa 3 - ... P.F.docx` — per-run OOXML (w:b/w:jc/w:highlight)
+ *   extracted from word/document.xml. The docx justifies every clause
+ *   (`jc=both`), bolds the car-data VALUES in the „Cu ocazia predării"
+ *   paragraph, and bolds the signatory NAMES row (labels plain).
  *
  * Transcription conventions (locked by the plan, Task 13 — apply to ALL
  * default templates): static legal text VERBATIM from the source txt;
@@ -17,10 +23,19 @@ import type { DefaultTemplate } from './types';
  * literal dots (filled per delivery); signature anchors appended at the
  * end (dealer + customer).
  *
- * COMPLETE deviation log vs the source text — nothing else differs:
+ * COMPLETE deviation log vs the source — nothing else differs:
  *   - diacritics normalized (sursa e fără diacritice)
  *   - typo fixes: „sediu societatii" → „sediul societății"; „km." → „km"
  *   - the 6 dotted document lines are presented as a bulletList
+ *   - readable-bold keeps (2026-06-16 audit decisions): „Între:"/„și"
+ *     stay bold (PVR-01/02), dealer name in the Între block stays PLAIN
+ *     (PVR-05 — draft bolds it), „Furnizor:/Cumpărător:" labels stay
+ *     bold (PVR-03 — draft has them plain)
+ *   - signatory space-padded ¶ → `signatoryCols` borderless table
+ *     (proportional fonts can't column-align with spaces; cvc_cadru
+ *     precedent), labels „Furnizor:/Cumpărător:", names bold per docx
+ *   - the one-word connector lines „Între:"/„și" stay plain `p()` —
+ *     justify is a visual no-op on single-word lines (Codex review note)
  */
 export const pvrTemplate: DefaultTemplate = {
   documentType: 'pvr',
@@ -32,7 +47,7 @@ export const pvrTemplate: DefaultTemplate = {
         attrs: { level: 1, textAlign: 'center' },
         content: [text('Proces Verbal Predare-Primire Autoturism Rulat')],
       },
-      p(
+      jp(
         text('Încheiat azi '),
         chip('contract', 'today', 'Data curentă'),
         text(' la sediul societății noastre '),
@@ -42,7 +57,7 @@ export const pvrTemplate: DefaultTemplate = {
         text('.')
       ),
       p(text('Între:', bold)),
-      p(
+      jp(
         chip('dealership', 'company_name', 'Firma'),
         text(', cu sediul în '),
         chip('dealership', 'full_address', 'Adresă completă'),
@@ -55,24 +70,24 @@ export const pvrTemplate: DefaultTemplate = {
         text(' al societății')
       ),
       p(text('și', bold)),
-      p(
+      jp(
         chip('customer', 'party_identity', 'Identificare parte (PF/PJ)'),
         text(', în calitate de cumpărător.')
       ),
-      p(
+      jp(
         text('Cu ocazia predării autoturismului RULAT marca: '),
-        chip('car', 'make', 'Marca'),
+        chip('car', 'make', 'Marca', { bold: true }),
         text(', model: '),
-        chip('car', 'model', 'Model'),
+        chip('car', 'model', 'Model', { bold: true }),
         text(', fabricat în anul '),
-        chip('car', 'year', 'An fabricație'),
+        chip('car', 'year', 'An fabricație', { bold: true }),
         text(', identificat cu serie de șasiu: '),
-        chip('car', 'vin', 'VIN'),
+        chip('car', 'vin', 'VIN', { bold: true }),
         text(', rulaj parcurs: '),
-        chip('car', 'mileage', 'Rulaj'),
+        chip('car', 'mileage', 'Rulaj', { bold: true }),
         text('.')
       ),
-      p(text('Odată cu predarea autoturismului au fost predate și următoarele documente:', bold)),
+      jp(text('Odată cu predarea autoturismului au fost predate și următoarele documente:', bold)),
       // editable dotted list — dealer fills in per delivery
       {
         type: 'bulletList',
@@ -87,18 +102,18 @@ export const pvrTemplate: DefaultTemplate = {
           ],
         })),
       },
-      p(
+      jp(
         text(
           'Clientul preia bunul fiind conștient de faptul că este rulat și a acceptat viciile estetice și numărul de km exprimați în scris la data semnării prezentului document.'
         )
       ),
-      p(
+      jp(
         text('*Observații: ', bold),
         text(
           '...........................................................................................................................................................................................................'
         )
       ),
-      p(
+      jp(
         text('Predarea s-a efectuat azi '),
         chip('contract', 'signed_date', 'Data semnării'),
         text(' la sediul '),
@@ -107,19 +122,10 @@ export const pvrTemplate: DefaultTemplate = {
         chip('dealership', 'city', 'Oraș'),
         text('.')
       ),
-      p(
+      jp(
         text('Prezentul proces verbal s-a întocmit în 2 exemplare, câte unul pentru fiecare parte.')
       ),
-      p(
-        text('Furnizor:', bold),
-        text('                                                  '),
-        text('Cumpărător:', bold)
-      ),
-      p(
-        chip('dealership', 'company_name', 'Firma'),
-        text('                                  '),
-        chip('customer', 'full_name', 'Nume client')
-      ),
+      signatoryCols({ boldNames: true, labels: ['Furnizor:', 'Cumpărător:'] }),
     ],
   },
 };
