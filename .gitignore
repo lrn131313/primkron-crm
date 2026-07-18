@@ -46,6 +46,9 @@ dist-ssr
 test-results/
 playwright-report/
 tests/e2e/.auth.json
+# Never commit saved sessions: a committed refresh token dies on rotation and
+# every later CI run fails with "Invalid Refresh Token: Refresh Token Not Found".
+tests/smoke/.auth.json
 
 # Internal notes and status files
 .erori/

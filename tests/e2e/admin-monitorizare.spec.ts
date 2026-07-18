@@ -3,30 +3,33 @@
  * deep-link rows with zero fatal console errors, and that the dashboard
  * "Stare sistem" card links through. Gated on TEST_ADMIN_* (falls back to
  * TEST_PLATINUM_* where Platinum is promoted to saas_admin).
+ *
+ * Runs on the ADMIN origin (admin.localhost:8080) with the mandatory TOTP
+ * step — see helpers.loginAsAdmin for the architecture notes.
  */
 import { expect, test } from '@playwright/test';
 
-import { assertNoFatalErrors, BASE, collectErrors } from './helpers';
+import { ADMIN_BASE, assertNoFatalErrors, collectErrors, loginAsAdmin } from './helpers';
 
 const ADMIN_EMAIL = process.env.TEST_ADMIN_EMAIL ?? process.env.TEST_PLATINUM_EMAIL;
 const ADMIN_PASSWORD = process.env.TEST_ADMIN_PASSWORD ?? process.env.TEST_PLATINUM_PASSWORD;
+const ADMIN_TOTP_SECRET =
+  process.env.TEST_ADMIN_TOTP_SECRET ?? process.env.TEST_PLATINUM_TOTP_SECRET;
 
-async function loginAsAdmin(page: import('@playwright/test').Page) {
-  await page.goto(BASE);
-  await page.waitForLoadState('networkidle');
-  await page.getByRole('textbox', { name: 'Email' }).fill(ADMIN_EMAIL!);
-  await page.getByRole('textbox', { name: 'Parolă' }).fill(ADMIN_PASSWORD!);
-  await page.getByRole('button', { name: 'Intră în cont' }).click();
-  await page.waitForURL(/\/(?!login)/);
+async function login(page: import('@playwright/test').Page) {
+  await loginAsAdmin(page, ADMIN_EMAIL!, ADMIN_PASSWORD!, ADMIN_TOTP_SECRET!);
 }
 
 test.describe('Admin Monitorizare', () => {
-  test.skip(!ADMIN_EMAIL || !ADMIN_PASSWORD, 'TEST_ADMIN credentials missing');
+  test.skip(
+    !ADMIN_EMAIL || !ADMIN_PASSWORD || !ADMIN_TOTP_SECRET,
+    'TEST_ADMIN credentials/TOTP secret missing'
+  );
 
   test('page renders status grid + deep-links without fatal console errors', async ({ page }) => {
     const errors = collectErrors(page);
-    await loginAsAdmin(page);
-    await page.goto(`${BASE}/administrare/monitorizare`);
+    await login(page);
+    await page.goto(`${ADMIN_BASE}/administrare/monitorizare`);
     await page.waitForLoadState('networkidle');
 
     await expect(page.getByRole('heading', { name: 'Monitorizare' })).toBeVisible();
@@ -41,8 +44,8 @@ test.describe('Admin Monitorizare', () => {
   });
 
   test('dashboard "Stare sistem" card links to Monitorizare', async ({ page }) => {
-    await loginAsAdmin(page);
-    await page.goto(`${BASE}/administrare`);
+    await login(page);
+    await page.goto(`${ADMIN_BASE}/administrare`);
     await page.waitForLoadState('networkidle');
     await page.getByText('Stare sistem').click();
     await page.waitForURL(/\/administrare\/monitorizare/);

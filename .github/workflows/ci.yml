@@ -3,9 +3,11 @@ on:
   push:
     branches: [main]
   schedule:
-    # Weekly (Mon 02:00), not nightly: the e2e suite is env-flaky (login/session
-    # in CI) so daily runs only burned Actions storage/minutes for no signal.
-    # `build` still runs on every push regardless.
+    # Weekly (Mon 02:00) — enough signal for a regression suite that hits the
+    # live backend, and keeps Actions storage/minutes negligible. (The old
+    # "env-flaky login" failures were root-caused + fixed 2026-07-18: stale
+    # committed storageState + specs predating the admin-subdomain/MFA
+    # migration.) `build` still runs on every push regardless.
     - cron: '0 2 * * 1'
   workflow_dispatch:
 
@@ -54,10 +56,10 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
 
   e2e-smoke:
-    # Disabled on push — Playwright login flow fails in CI environment
-    # (Turnstile bot challenge / cookie banner / environment difference).
-    # Run manually via workflow_dispatch to debug, or rely on the
-    # nightly e2e-regression job below which exercises the full suite.
+    # Dispatch-only: keeps push runs cheap; the weekly e2e-regression job
+    # exercises the full suite. (Historical note: the old "login fails in CI"
+    # theory was wrong — failures came from a stale committed storageState +
+    # tests predating the admin-subdomain/MFA migration; fixed 2026-07-18.)
     if: github.event_name == 'workflow_dispatch'
     needs: build
     runs-on: ubuntu-latest
@@ -84,6 +86,9 @@ jobs:
           TEST_GOLD_PASSWORD: ${{ secrets.TEST_GOLD_PASSWORD }}
           TEST_PLATINUM_EMAIL: ${{ secrets.TEST_PLATINUM_EMAIL }}
           TEST_PLATINUM_PASSWORD: ${{ secrets.TEST_PLATINUM_PASSWORD }}
+          # TOTP secret of the "Playwright E2E" factor on the Platinum/saas_admin
+          # test account — required for the MFA step (admin surface + dealer login).
+          TEST_PLATINUM_TOTP_SECRET: ${{ secrets.TEST_PLATINUM_TOTP_SECRET }}
         run: npx playwright test tests/e2e/plan-gating.spec.ts
       - name: Upload test artifacts
         if: failure()
@@ -122,6 +127,9 @@ jobs:
           TEST_GOLD_PASSWORD: ${{ secrets.TEST_GOLD_PASSWORD }}
           TEST_PLATINUM_EMAIL: ${{ secrets.TEST_PLATINUM_EMAIL }}
           TEST_PLATINUM_PASSWORD: ${{ secrets.TEST_PLATINUM_PASSWORD }}
+          # TOTP secret of the "Playwright E2E" factor on the Platinum/saas_admin
+          # test account — required for the MFA step (admin surface + dealer login).
+          TEST_PLATINUM_TOTP_SECRET: ${{ secrets.TEST_PLATINUM_TOTP_SECRET }}
         run: npx playwright test
       - name: Upload HTML report
         # Only when there's something to look at — keeps Actions storage ~$0 so
