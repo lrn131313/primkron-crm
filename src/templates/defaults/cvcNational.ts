@@ -1,4 +1,4 @@
-import { bold, center, chip, h, p, text } from './builders';
+import { bold, center, chip, h, jp, p, text } from './builders';
 import type { DefaultTemplate } from './types';
 
 /**
@@ -7,18 +7,52 @@ import type { DefaultTemplate } from './types';
  *
  * Source: docs/superpowers/specs/source-documents/
  *   Draft_-_CVC_Cadru_National.txt
+ * Formatting source (2026-07-18 typography pass): the partner's real
+ *   CVC-național draft docx — per-run OOXML (w:b/w:jc/w:highlight)
+ *   extracted from word/document.xml. The docx justifies every body
+ *   paragraph from section (1) through „Data și locul" (`jc=both`),
+ *   leaves the signature line and the footnote block unjustified,
+ *   centers the 3 title lines, bolds the price VALUES in (4) and sets
+ *   the whole lower legal block (5)→„Data și locul" bold (plus an
+ *   underline run in „Începând cu data semnării") — see CVCN-03 below.
+ *   Yellow-highlighted blanks = app fields (partner convention): (1),
+ *   (2), (3), (4) and the „Data și locul" date — all chipped, incl. the
+ *   previously-missed acquisition date (CVCN-01).
  *
- * Chip mapping per plan Task 14e: (1) înstrăinător → granular
+ * Chip mapping per plan Task 14e (comment refreshed 2026-07-18 to match
+ * the code, which was already correct): (1) înstrăinător → granular
  * `dealership.*` (company_name as „Subscrisa", county, postal_code,
  * city, address, cui, phone, email, representative_name); (2)
- * dobânditor → `customer.party_identity` + granular `customer.{cnp,
- * id_full,phone,email}`; (3) obiect → granular `car.*` — „tipul" →
+ * dobânditor → `customer.party_identity` + granular
+ * `customer.{fiscal_id,id_full,phone,email}` (fiscal_id = CNP/CIF,
+ * PF/PJ resolver 2026-07-04); (3) obiect → granular `car.*` — „tipul" →
  * `car.model`, BOTH „număr de identificare" AND „seria șasiu" →
  * `car.vin` (per plan); (4) preț → `sale.price_lei` +
- * `sale.price_lei_words`; data și locul → `contract.today` +
- * `dealership.city`. The rest of the regulated form skeleton
+ * `sale.price_lei_words`; data și locul → `contract.signed_date`
+ * (selected at generation — house convention 2026-06-27, NOT the
+ * render-day `today`) + `dealership.city`. The rest of the regulated
+ * form skeleton
  * (underscore separators, dotted blanks, slash-alternatives, footnote
  * block) stays VERBATIM — layout fidelity matters most here.
+ *
+ * Audit decisions applied (2026-06-16 fidelity audit, locked by the
+ * 2026-07-18 plan — all reversible):
+ *   - CVCN-01 IMPLEMENTED: „dobândit la data de ………" (yellow in the
+ *     draft = app field) → `car.first_registration_date` chip
+ *     (dd.MM.yyyy, same `formatDateRo` as the ITP chip on the same
+ *     line; column existed, chip added end-to-end 2026-07-18)
+ *   - CVCN-02 KEEP: „număr de înmatriculare/înregistrare" stays the
+ *     `car.registration_number` chip (better UX than a manual blank)
+ *   - CVCN-03 KEEP: the lower legal block — (5) declarations, „Anexe
+ *     la contract", „Atât persoana…", „Începând cu data semnării…"
+ *     (incl. its underline run), „Data și locul" — prints BOLD in the
+ *     draft docx; CRM keeps regular weight (readable-bold philosophy:
+ *     emphasis belongs to data, not to whole legal blocks); only the
+ *     „(5) " section marker is bolded, matching markers (1)–(4)
+ *   - CVCN-05 KEEP omitted: the regulated form's cartouches (A/B debit
+ *     boxes, „Anexa nr. 2 / Model 2016 ITL 054" header, REMTII
+ *     registration cartouche) and footnotes 1)–6) are overlays of the
+ *     official form — pending partner confirmation before transcribing
  *
  * COMPLETE deviation log vs the source text — nothing else differs:
  *   - diacritics normalized (ş/ţ cedilla → ș/ț; „numar document" →
@@ -44,11 +78,19 @@ import type { DefaultTemplate } from './types';
  *   - hardcoded „/ Brasov" in „Data si locul" → `dealership.city`
  *     chip (dealer-hardcoded data, locked Task-13 convention)
  *   - presentation: form title (3 source lines, docx centering) joined
- *     into one level-1 heading; section markers „(1)…(4)" + their
+ *     into one level-1 heading; section markers „(1)…(5)" + their
  *     ALL-CAPS captions bolded; underscore separator runs normalized
- *     to a uniform length (source lengths vary per docx line width);
- *     footnote superscript digits kept as plain text („Subsemnatul(a)3",
- *     „C.N.P/C.I.F4", „5)", „6)", „7)")
+ *     to a uniform length (source lengths vary per docx line width;
+ *     the docx also bolds some separator runs — meaningless on
+ *     underscores, kept plain); footnote superscript digits kept as
+ *     plain text („Subsemnatul(a)3", „C.N.P/C.I.F4", „5)", „6)", „7)")
+ *   - typography (2026-07-18 pass): body sentences (1)→„Data și locul"
+ *     → `jp()` (docx jc=both); the „(3) OBIECTUL CONTRACTULUI" caption,
+ *     the „Anexe la contract : Da / Nu" label row, the underscore
+ *     separators, the signature line (unjustified in the docx too) and
+ *     the footnote block stay `p()` — justify is a visual no-op on
+ *     single-line label rows (PVR precedent); price VALUES in (4) →
+ *     `bold: true` chips per the docx
  */
 export const cvcNationalTemplate: DefaultTemplate = {
   documentType: 'cvc_national',
@@ -56,7 +98,7 @@ export const cvcNationalTemplate: DefaultTemplate = {
     type: 'doc',
     content: [
       center(h(1, text('CONTRACT DE ÎNSTRĂINARE - DOBÂNDIRE A UNUI MIJLOC DE TRANSPORT'))),
-      p(
+      jp(
         text('(1) PERSOANA CARE ÎNSTRĂINEAZĂ ', bold),
         text('Subsemnatul(a)3 …………………………………., Subscrisa '),
         chip('dealership', 'company_name', 'Firma'),
@@ -87,7 +129,7 @@ export const cvcNationalTemplate: DefaultTemplate = {
           '____________________________________________________________________________________________________'
         )
       ),
-      p(
+      jp(
         text('(2) PERSOANA CARE DOBÂNDEȘTE ', bold),
         text('Subsemnatul(a)3: '),
         chip('customer', 'party_identity', 'Identificare parte (PF/PJ)'),
@@ -111,7 +153,7 @@ export const cvcNationalTemplate: DefaultTemplate = {
         )
       ),
       p(text('(3) OBIECTUL CONTRACTULUI', bold)),
-      p(
+      jp(
         text('Mijlocul de transport: marca: '),
         chip('car', 'make', 'Marca'),
         text(', tipul: '),
@@ -127,6 +169,7 @@ export const cvcNationalTemplate: DefaultTemplate = {
         text(
           ', greutate maximă admisă (pentru remorci/semiremorci) …....….… tone, număr de înmatriculare/înregistrare '
         ),
+        // CVCN-02 KEEP: chip instead of the form's manual blank.
         chip('car', 'registration_number', 'Nr. înmatriculare'),
         text(', data la care expiră inspecția tehnică periodică: '),
         chip('car', 'itp_expiry_date', 'Expirare ITP'),
@@ -136,49 +179,54 @@ export const cvcNationalTemplate: DefaultTemplate = {
         chip('car', 'year', 'An fabricație'),
         text(', norma euro '),
         chip('car', 'emission_standard', 'Normă de poluare'),
-        text(
-          ', dobândit la data de .......................... conform Certificat de Înmatriculare Vehicul'
-        )
+        text(', dobândit la data de '),
+        // CVCN-01: yellow blank in the draft → app field (dd.MM.yyyy).
+        chip('car', 'first_registration_date', 'Data primei înmatriculări'),
+        text(' conform Certificat de Înmatriculare Vehicul')
       ),
       p(
         text(
           '____________________________________________________________________________________________________'
         )
       ),
-      p(
+      jp(
         text('(4) PREȚUL ', bold),
         text('în cifre '),
-        chip('sale', 'price_lei', 'Preț în lei'),
+        chip('sale', 'price_lei', 'Preț în lei', { bold: true }),
         text(', în litere: '),
-        chip('sale', 'price_lei_words', 'Preț în litere (lei)')
+        chip('sale', 'price_lei_words', 'Preț în litere (lei)', { bold: true })
       ),
       p(
         text(
           '____________________________________________________________________________________________________'
         )
       ),
-      p(
+      // CVCN-03 KEEP: the draft prints this whole lower block bold (plus an
+      // underline run in „Începând cu data semnării") — CRM keeps regular
+      // weight; only the „(5) " marker is bold, matching markers (1)–(4).
+      jp(
+        text('(5) ', bold),
         text(
-          '(5) Persoana care înstrăinează menționată la punctul (1) declară că mijlocul de transport este proprietatea sa, liber de orice sarcini. De asemenea, declară că a predat persoanei care dobândește menționat la punctul (2) vehiculul, cheile, certificatul de înmatriculare și cartea de identitate a vehiculului, primind de la acesta prețul prevăzut la punctul (4).'
+          'Persoana care înstrăinează menționată la punctul (1) declară că mijlocul de transport este proprietatea sa, liber de orice sarcini. De asemenea, declară că a predat persoanei care dobândește menționat la punctul (2) vehiculul, cheile, certificatul de înmatriculare și cartea de identitate a vehiculului, primind de la acesta prețul prevăzut la punctul (4).'
         )
       ),
-      p(
+      jp(
         text(
           'Persoana care dobândește menționată la punctul (2) declară că a primit de la vânzătorul menționat la punctul (1) mijlocului de transport, cheile, certificatul de înmatriculare și cartea de identitate a vehiculului, achitând persoanei care înstrăinează prețul menționat la punctul (4).'
         )
       ),
       p(text('Anexe la contract :  Da        Nu')),
-      p(
+      jp(
         text(
           'Atât persoana care înstrăinează, cât și dobânditorul declară, cunoscând prevederile Codului penal privind falsul și uzul de fals că toate informațiile înscrise în prezentul document corespund realității.'
         )
       ),
-      p(
+      jp(
         text(
           'Începând cu data semnării, dobânditorul are calitatea de proprietar de drept și de fapt asupra mijlocului de transport ce face obiectul prezentului contract de înstrăinare-dobândire, preluând toate obligațiile prevăzute de lege, inclusiv cele legate de transcrierea vehiculului pe numele său, în maxim 30 de zile, de la data încheierii prezentului act.'
         )
       ),
-      p(
+      jp(
         text('Data și locul încheierii prezentului contract '),
         chip('contract', 'signed_date', 'Data semnării'),
         text(' / '),
@@ -189,6 +237,8 @@ export const cvcNationalTemplate: DefaultTemplate = {
         text('        '),
         text('Semnătura persoanei care dobândește ………………')
       ),
+      // CVCN-05 KEEP omitted: the regulated form's cartouches + footnotes
+      // 1)–6) are official-form overlays — pending partner confirmation.
       p(
         text(
           '7)  REMTII - registrul de evidență a mijloacelor de transport supuse înmatriculării/înregistrării de la organul fiscal local al persoanei care dobândește. Se completează pe exemplarul original care rămâne la dobânditor, pe exemplarul-copie care însoțește declarația de impunere și pe exemplarul-copie care se depune la organul competent privind înmatricularea/înregistrarea/radierea mijloacelor de transport. Cartușul C se completează de organul fiscal local de la domiciliul persoanei care a dobândit mijlocul de transport. Informațiile referitoare la transmiterea dreptului de proprietate se comunică și se menționează în Registrul național de evidență a permiselor de conducere și a vehiculelor înmatriculate; această mențiune nu produce efectul juridic al transcrierii transmiterii dreptului de proprietate.'

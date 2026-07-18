@@ -1,5 +1,4 @@
-import type { JSONContent } from '@tiptap/core';
-import { align, bold, boldUnderline, center, chip, h, li, p, text, ul } from './builders';
+import { bold, boldUnderline, center, chip, h, jp, li, p, text, ul } from './builders';
 import { signatoryCols } from './specBlocks';
 import type { DefaultTemplate } from './types';
 
@@ -79,9 +78,6 @@ import type { DefaultTemplate } from './types';
  *     borderless table (same proportional-font alignment fix as
  *     oferta, 2026-06-30) with bold names per the docx.
  */
-
-/** Justified prose paragraph — the docx justifies every clause block. */
-const jp = (...content: JSONContent[]): JSONContent => align('justify', p(...content));
 
 export const cvcCadruTemplate: DefaultTemplate = {
   documentType: 'cvc_cadru',

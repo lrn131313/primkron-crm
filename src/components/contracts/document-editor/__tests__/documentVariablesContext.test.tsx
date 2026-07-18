@@ -226,6 +226,16 @@ describe('documentVariablesContext resolver — car chips', () => {
     expect(resolve('car', 'itp_expiry_date')).toBe('30.04.2027');
   });
 
+  it('formats first_registration_date as dd.MM.yyyy and nulls when missing', () => {
+    const resolve = resolveWith(baseContract);
+    expect(resolve('car', 'first_registration_date')).toBe('15.03.2021');
+    const noFr = resolveWith({
+      ...baseContract,
+      car: { ...fullCar, first_registration_date: null },
+    });
+    expect(noFr('car', 'first_registration_date')).toBeNull();
+  });
+
   it('joins features and nulls empty feature lists', () => {
     const resolve = resolveWith(baseContract);
     expect(resolve('car', 'features')).toBe('Climatronic, Scaune încălzite');

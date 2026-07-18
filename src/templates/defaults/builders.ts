@@ -67,6 +67,13 @@ export const align = (value: 'center' | 'right' | 'justify', node: JSONContent):
 /** Shorthand for `align('center', node)`. */
 export const center = (node: JSONContent): JSONContent => align('center', node);
 
+/**
+ * Justified prose paragraph — the partner drafts justify every clause
+ * block, so this is the body-text default for contract templates
+ * (pattern set by the cvc_cadru pass, 2026-07-02).
+ */
+export const jp = (...content: JSONContent[]): JSONContent => align('justify', p(...content));
+
 /** A listItem wrapping its inline content in a single paragraph. */
 export const li = (...inline: JSONContent[]): JSONContent => ({
   type: 'listItem',

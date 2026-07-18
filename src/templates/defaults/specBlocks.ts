@@ -160,16 +160,29 @@ export const specBlocks = (): JSONContent[] => [
  * plain aligned columns, no visible grid.
  *
  * `boldNames` bolds the two name chips — the CVC cadru draft prints the
- * signatory names bold; the oferta draft doesn't.
+ * signatory names bold; the oferta draft doesn't. `labels` overrides the
+ * column headers (PVR uses „Furnizor:"/„Cumpărător:"); `names` swaps the
+ * two name CELLS entirely (test_drive signs agent + signatory, not
+ * dealership + full_name — pass ready-made chips incl. their own `bold`;
+ * `boldNames` is ignored when `names` is given). Defaults unchanged so
+ * existing templates stay byte-identical.
  */
-export const signatoryCols = (opts?: { boldNames?: boolean }): JSONContent => ({
-  type: 'table',
-  attrs: { class: 'signatory-cols' },
-  content: [
-    tr(td(text('VÂNZĂTOR:', bold)), td(text('CUMPĂRĂTOR:', bold))),
-    tr(
-      td(chip('dealership', 'company_name', 'Firma', { bold: opts?.boldNames })),
-      td(chip('customer', 'full_name', 'Nume client', { bold: opts?.boldNames }))
-    ),
-  ],
-});
+export const signatoryCols = (opts?: {
+  boldNames?: boolean;
+  labels?: [string, string];
+  names?: [JSONContent, JSONContent];
+}): JSONContent => {
+  const [sellerLabel, buyerLabel] = opts?.labels ?? ['VÂNZĂTOR:', 'CUMPĂRĂTOR:'];
+  const [sellerName, buyerName] = opts?.names ?? [
+    chip('dealership', 'company_name', 'Firma', { bold: opts?.boldNames }),
+    chip('customer', 'full_name', 'Nume client', { bold: opts?.boldNames }),
+  ];
+  return {
+    type: 'table',
+    attrs: { class: 'signatory-cols' },
+    content: [
+      tr(td(text(sellerLabel, bold)), td(text(buyerLabel, bold))),
+      tr(td(sellerName), td(buyerName)),
+    ],
+  };
+};
