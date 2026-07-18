@@ -7,6 +7,7 @@ import { AuthPage } from '@/components/auth/AuthPage';
 import { EmailConfirmationPending } from '@/components/auth/EmailConfirmationPending';
 import { MfaVerifyScreen } from '@/components/auth/MfaVerifyScreen';
 import { NoSubscriptionPage } from '@/components/subscription/NoSubscriptionPage';
+import { ProvisioningPendingPage } from '@/components/subscription/ProvisioningPendingPage';
 import { SubscriptionExpiredPage } from '@/components/subscription/SubscriptionExpiredPage';
 import { useAuth } from '@/hooks/useAuth';
 import { useOnboarding } from '@/hooks/useOnboarding';
@@ -142,9 +143,17 @@ const Index = () => {
     return onAdminSurface ? <AdminAuthPage /> : <AuthPage />;
   }
 
-  // User set but profile not yet loaded (login flow race — AuthProvider else branch
-  // doesn't set isLoading=true, so profile can be null for a brief render)
+  // User set but profile not yet loaded. Two cases: (a) self-serve signup whose
+  // tenant provisioning (site webhook / /activ) hasn't landed the profile row
+  // yet — billing state read from app_metadata (service-role-written, NOT the
+  // user-forgeable user_metadata) → show the polling gate; (b) the login-flow
+  // race (AuthProvider else branch doesn't set isLoading=true, so profile can
+  // be null for a brief render) → spinner.
   if (!profile && !mfaRequired) {
+    const billingStatus = user.app_metadata?.subscription_status as string | undefined;
+    if (billingStatus === 'active' || billingStatus === 'trialing') {
+      return <ProvisioningPendingPage />;
+    }
     return <Spinner />;
   }
 
