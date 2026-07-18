@@ -9,7 +9,7 @@ import {
   useState,
 } from 'react';
 import { useDealershipRealtime } from '@/hooks/useDealershipRealtime';
-import { supabase } from '@/integrations/supabase/client';
+import { authReady, supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 
 type AppRole = Database['public']['Enums']['app_role'];
@@ -111,16 +111,24 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
             return false;
           }
 
-          // Email/password: only allow new user flow if account was created recently (< 5 min)
-          // or if user was invited via admin invite (metadata.invited = true)
+          // Email/password: only allow new user flow if account was created recently (< 5 min),
+          // if user was invited via admin invite (metadata.invited = true), or if this is a
+          // self-serve signup awaiting tenant provisioning (SSO 2026-07-18): billing state is
+          // read from app_metadata ONLY — service-role-written by the site's Stripe webhook;
+          // user_metadata would be forgeable via auth.updateUser.
           // This prevents an existing user whose profile was deleted from re-entering signup flow
           if (userCreatedAt) {
             const isInvitedUser =
               sessionUser?.app_metadata?.invited === true ||
               sessionUser?.user_metadata?.invited === true;
+            const billingStatus = sessionUser?.app_metadata?.subscription_status as
+              | string
+              | undefined;
+            const isProvisioningPending =
+              billingStatus === 'active' || billingStatus === 'trialing';
             const createdAt = new Date(userCreatedAt).getTime();
             const fiveMinutesAgo = Date.now() - 5 * 60 * 1000;
-            if (createdAt < fiveMinutesAgo && !isInvitedUser) {
+            if (createdAt < fiveMinutesAgo && !isInvitedUser && !isProvisioningPending) {
               console.error('Existing user has no profile — signing out for safety');
               await supabase.auth.signOut();
               return false;
@@ -198,109 +206,122 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     let fetchInFlight = false;
     let silentRetryCount = 0;
     const MAX_SILENT_RETRIES = 3;
+    let cancelled = false;
+    let subscription: { unsubscribe: () => void } | null = null;
 
-    // Set up auth state listener FIRST
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
-      // Pass-through events: the Supabase client has already applied the
-      // new session internally; we do NOT update any React state. New
-      // object refs for session/user cascade re-renders through the whole
-      // tree which:
-      //  - unmounts active forms (loses user input)
-      //  - briefly flips MFA enrollment query to stale `enrolled:false`,
-      //    which used to cause the admin enroll dialog to remount and
-      //    silently delete the just-verified factor on cleanup.
-      //
-      // TOKEN_REFRESHED: fires on tab visibility (Supabase auto-refresh).
-      // MFA_CHALLENGE_VERIFIED: fires immediately after a successful MFA
-      //   challenge; the session AAL upgrades to aal2 but the user is
-      //   unchanged.
-      if (event === 'TOKEN_REFRESHED' || event === 'MFA_CHALLENGE_VERIFIED') {
-        return;
-      }
+    // Subscribe only AFTER the one-time localStorage->cookie session migration
+    // (SSO 2026-07-18): its setSession fires SIGNED_IN at module-load time,
+    // which a later subscriber would MISS (observed: user stuck on the login
+    // page with a valid session). Post-migration subscribers get the session
+    // via supabase-js's per-subscriber INITIAL_SESSION replay - race-free.
+    authReady.then(() => {
+      if (cancelled) return;
+      ({
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange((event, session) => {
+        // Pass-through events: the Supabase client has already applied the
+        // new session internally; we do NOT update any React state. New
+        // object refs for session/user cascade re-renders through the whole
+        // tree which:
+        //  - unmounts active forms (loses user input)
+        //  - briefly flips MFA enrollment query to stale `enrolled:false`,
+        //    which used to cause the admin enroll dialog to remount and
+        //    silently delete the just-verified factor on cleanup.
+        //
+        // TOKEN_REFRESHED: fires on tab visibility (Supabase auto-refresh).
+        // MFA_CHALLENGE_VERIFIED: fires immediately after a successful MFA
+        //   challenge; the session AAL upgrades to aal2 but the user is
+        //   unchanged.
+        if (event === 'TOKEN_REFRESHED' || event === 'MFA_CHALLENGE_VERIFIED') {
+          return;
+        }
 
-      if (session?.user) {
-        const userId = session.user.id;
-        const isSignIn = event === 'SIGNED_IN';
+        if (session?.user) {
+          const userId = session.user.id;
+          const isSignIn = event === 'SIGNED_IN';
 
-        setSession(session);
-        setUser(session?.user ?? null);
-        latestUserId = userId;
-        latestUserIdRef.current = userId;
+          setSession(session);
+          setUser(session?.user ?? null);
+          latestUserId = userId;
+          latestUserIdRef.current = userId;
 
-        const provider = session.user.app_metadata?.provider as string | undefined;
+          const provider = session.user.app_metadata?.provider as string | undefined;
 
-        if (!initialLoadComplete.current) {
-          // First load: show spinner, fetch data, then mark complete
-          setIsLoading(true);
-          setTimeout(() => {
-            if (latestUserId === userId) {
-              fetchUserData(userId, isSignIn, session.user.created_at, provider, session.user)
-                .then(async (success) => {
-                  if (success) {
-                    // Check MFA on every session restore (prevents bypass on refresh)
-                    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-                    if (aal?.nextLevel === 'aal2' && aal?.currentLevel === 'aal1') {
-                      setMfaRequired(true);
-                    }
-                    setIsLoading(false);
-                  }
-                  // On failure (auth rejected / sign-out), let SIGNED_OUT event handle isLoading
-                })
-                .finally(() => {
-                  initialLoadComplete.current = true;
-                });
-            }
-          }, 0);
-        } else {
-          // Subsequent events (e.g. SIGNED_IN on tab switch / session recovery):
-          // fetch data silently WITHOUT setting isLoading=true.
-          // Guard against infinite retry loops — skip if already fetching or max retries hit.
-          if (fetchInFlight || silentRetryCount >= MAX_SILENT_RETRIES) {
-            return;
-          }
-          fetchInFlight = true;
-          silentRetryCount++;
-          setTimeout(() => {
-            if (latestUserId === userId) {
-              fetchUserData(userId, false, session.user.created_at, provider, session.user)
-                .then(async (success) => {
-                  if (success) {
-                    silentRetryCount = 0; // Reset on success
-                    // Check MFA on fresh sign-in (not just initial load)
-                    if (isSignIn) {
+          if (!initialLoadComplete.current) {
+            // First load: show spinner, fetch data, then mark complete
+            setIsLoading(true);
+            setTimeout(() => {
+              if (latestUserId === userId) {
+                fetchUserData(userId, isSignIn, session.user.created_at, provider, session.user)
+                  .then(async (success) => {
+                    if (success) {
+                      // Check MFA on every session restore (prevents bypass on refresh)
                       const { data: aal } =
                         await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
                       if (aal?.nextLevel === 'aal2' && aal?.currentLevel === 'aal1') {
                         setMfaRequired(true);
                       }
+                      setIsLoading(false);
                     }
-                  }
-                })
-                .finally(() => {
-                  fetchInFlight = false;
-                });
-            } else {
-              fetchInFlight = false;
+                    // On failure (auth rejected / sign-out), let SIGNED_OUT event handle isLoading
+                  })
+                  .finally(() => {
+                    initialLoadComplete.current = true;
+                  });
+              }
+            }, 0);
+          } else {
+            // Subsequent events (e.g. SIGNED_IN on tab switch / session recovery):
+            // fetch data silently WITHOUT setting isLoading=true.
+            // Guard against infinite retry loops — skip if already fetching or max retries hit.
+            if (fetchInFlight || silentRetryCount >= MAX_SILENT_RETRIES) {
+              return;
             }
-          }, 0);
+            fetchInFlight = true;
+            silentRetryCount++;
+            setTimeout(() => {
+              if (latestUserId === userId) {
+                fetchUserData(userId, false, session.user.created_at, provider, session.user)
+                  .then(async (success) => {
+                    if (success) {
+                      silentRetryCount = 0; // Reset on success
+                      // Check MFA on fresh sign-in (not just initial load)
+                      if (isSignIn) {
+                        const { data: aal } =
+                          await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+                        if (aal?.nextLevel === 'aal2' && aal?.currentLevel === 'aal1') {
+                          setMfaRequired(true);
+                        }
+                      }
+                    }
+                  })
+                  .finally(() => {
+                    fetchInFlight = false;
+                  });
+              } else {
+                fetchInFlight = false;
+              }
+            }, 0);
+          }
+        } else {
+          // Sign out
+          setSession(null);
+          setUser(null);
+          latestUserId = null;
+          latestUserIdRef.current = null;
+          setProfile(null);
+          setRole(null);
+          setMfaRequired(false);
+          setIsLoading(false);
+          initialLoadComplete.current = true;
         }
-      } else {
-        // Sign out
-        setSession(null);
-        setUser(null);
-        latestUserId = null;
-        latestUserIdRef.current = null;
-        setProfile(null);
-        setRole(null);
-        setMfaRequired(false);
-        setIsLoading(false);
-        initialLoadComplete.current = true;
-      }
+      }));
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      cancelled = true;
+      subscription?.unsubscribe();
+    };
   }, []);
 
   const signIn = async (email: string, password: string, captchaToken?: string) => {
