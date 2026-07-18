@@ -19,7 +19,12 @@ function corsHeaders(req: Request) {
   const allowed = ALLOWED_ORIGINS.includes(origin);
   return {
     'Access-Control-Allow-Origin': allowed ? origin : '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    // sentry-trace + baggage: the SPA's Sentry tracing propagates them to
+    // *.supabase.co (index.html tracePropagationTargets); without them the
+    // CORS preflight fails and the browser logs net::ERR_FAILED. Same
+    // pattern as fetch-bnr-rate / lookup-cui.
+    'Access-Control-Allow-Headers':
+      'authorization, x-client-info, apikey, content-type, sentry-trace, baggage',
     'Cache-Control': 'no-store',
   };
 }

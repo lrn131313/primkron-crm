@@ -12,44 +12,55 @@
  * for environments where the Platinum test user has been promoted to
  * saas_admin (see Slice 7 commit notes).
  *
+ * Runs on the ADMIN origin (admin.localhost:8080) with the mandatory TOTP
+ * step — the admin surface is host-routed with cookie isolation, so a
+ * dealer-surface login cannot reach /administrare. The TOTP secret is the
+ * "Playwright E2E" factor enrolled on the saas_admin test account
+ * (TEST_PLATINUM_TOTP_SECRET / TEST_ADMIN_TOTP_SECRET in CI secrets +
+ * .env.local).
+ *
  * Plan: docs/superpowers/plans/2026-05-26-admin-ux-polish.md (Slice 7)
  */
 import { expect, test } from '@playwright/test';
 
-import { assertNoFatalErrors, BASE, collectErrors } from './helpers';
+import { ADMIN_BASE, assertNoFatalErrors, collectErrors, loginAsAdmin } from './helpers';
 
 const ADMIN_EMAIL = process.env.TEST_ADMIN_EMAIL ?? process.env.TEST_PLATINUM_EMAIL;
 const ADMIN_PASSWORD = process.env.TEST_ADMIN_PASSWORD ?? process.env.TEST_PLATINUM_PASSWORD;
+const ADMIN_TOTP_SECRET =
+  process.env.TEST_ADMIN_TOTP_SECRET ?? process.env.TEST_PLATINUM_TOTP_SECRET;
 
-async function loginAsAdmin(page: import('@playwright/test').Page) {
-  await page.goto(BASE);
-  await page.waitForLoadState('networkidle');
-  await page.getByRole('textbox', { name: 'Email' }).fill(ADMIN_EMAIL!);
-  await page.getByRole('textbox', { name: 'Parolă' }).fill(ADMIN_PASSWORD!);
-  await page.getByRole('button', { name: 'Intră în cont' }).click();
-  await page.waitForURL(/\/(?!login)/);
+async function login(page: import('@playwright/test').Page) {
+  await loginAsAdmin(page, ADMIN_EMAIL!, ADMIN_PASSWORD!, ADMIN_TOTP_SECRET!);
 }
 
 test.describe('Admin Dashboard', () => {
-  test.skip(!ADMIN_EMAIL || !ADMIN_PASSWORD, 'TEST_ADMIN credentials missing');
+  test.skip(
+    !ADMIN_EMAIL || !ADMIN_PASSWORD || !ADMIN_TOTP_SECRET,
+    'TEST_ADMIN credentials/TOTP secret missing'
+  );
 
   test('dashboard renders KPI strip + activity + alerts without console errors', async ({
     page,
   }) => {
     const errors = collectErrors(page);
-    await loginAsAdmin(page);
-    await page.goto(`${BASE}/administrare`);
+    await login(page);
+    await page.goto(`${ADMIN_BASE}/administrare`);
     await page.waitForLoadState('networkidle');
     await expect(page.getByRole('heading', { name: 'Panou Admin' })).toBeVisible();
-    await expect(page.getByText('Activitate live')).toBeVisible();
-    await expect(page.getByText(/Atenție/)).toBeVisible();
+    // Post-rework dashboard: KPI strip + alerts strip + "Stare sistem" card +
+    // Rapoarte/Sistem tabs. (The activity feed moved to /administrare/jurnal-audit.)
+    await expect(page.getByText('Utilizatori').first()).toBeVisible();
+    await expect(page.getByText(/Atenție/).first()).toBeVisible();
+    await expect(page.getByText('Stare sistem')).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Rapoarte' })).toBeVisible();
     assertNoFatalErrors(errors);
   });
 
   test('Cmd+K opens palette and finds dealer by name', async ({ page }) => {
     const errors = collectErrors(page);
-    await loginAsAdmin(page);
-    await page.goto(`${BASE}/administrare`);
+    await login(page);
+    await page.goto(`${ADMIN_BASE}/administrare`);
     await page.waitForLoadState('networkidle');
     await page.keyboard.press('Control+k');
     await expect(page.getByPlaceholder(/Caută dealer/)).toBeVisible();
@@ -61,8 +72,8 @@ test.describe('Admin Dashboard', () => {
 
   test('navigates to dealer detail from dealer table', async ({ page }) => {
     const errors = collectErrors(page);
-    await loginAsAdmin(page);
-    await page.goto(`${BASE}/administrare/dealeri`);
+    await login(page);
+    await page.goto(`${ADMIN_BASE}/administrare/dealeri`);
     await page.waitForLoadState('networkidle');
     const firstRow = page.locator('tbody tr').first();
     await firstRow.locator('a[aria-label="Vezi detalii"]').click();
