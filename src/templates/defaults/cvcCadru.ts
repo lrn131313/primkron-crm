@@ -1,4 +1,3 @@
-import type { JSONContent } from '@tiptap/core';
 import { bold, boldUnderline, center, chip, h, jp, li, p, text, ul } from './builders';
 import { signatoryCols } from './specBlocks';
 import type { DefaultTemplate } from './types';
