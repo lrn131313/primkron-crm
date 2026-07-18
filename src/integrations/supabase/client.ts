@@ -21,7 +21,9 @@ export const supabase = createBrowserClient<Database>(SUPABASE_URL, SUPABASE_PUB
     domain: import.meta.env.VITE_AUTH_COOKIE_DOMAIN || undefined,
     path: '/',
     sameSite: 'lax',
-    secure: Boolean(import.meta.env.VITE_AUTH_COOKIE_DOMAIN),
+    // Secure independent of the domain env var — a prod build without
+    // VITE_AUTH_COOKIE_DOMAIN must still mark cookies Secure on HTTPS.
+    secure: import.meta.env.PROD,
     // ~400 days (Chrome's cap); refresh-token rotation keeps it alive.
     maxAge: 60 * 60 * 24 * 400,
   },
@@ -40,6 +42,10 @@ export const supabase = createBrowserClient<Database>(SUPABASE_URL, SUPABASE_PUB
  * (observed empirically). Subscribing after the migration instead relies on
  * supabase-js's per-subscriber INITIAL_SESSION replay, which is race-free.
  */
+// Key derivation assumes the default `<project-ref>.supabase.co` URL shape —
+// a custom auth domain would extract the wrong ref (acceptable: this project
+// uses the default domain; the key then simply never matches and the
+// migration no-ops).
 const LEGACY_STORAGE_KEY = `sb-${new URL(SUPABASE_URL).hostname.split('.')[0]}-auth-token`;
 export const authReady: Promise<void> = (async () => {
   try {
@@ -55,9 +61,16 @@ export const authReady: Promise<void> = (async () => {
         });
       }
     }
-    localStorage.removeItem(LEGACY_STORAGE_KEY);
   } catch (err) {
     // Migration is best-effort: on failure the user simply re-logs in once.
     console.error('Migrarea sesiunii pre-SSO a eșuat:', err);
+  } finally {
+    // Remove in every case — a corrupt/dead legacy value would otherwise be
+    // re-parsed (and re-fail) on every boot.
+    try {
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
+    } catch {
+      // storage unavailable — nothing to clean
+    }
   }
 })();
