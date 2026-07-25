@@ -290,9 +290,11 @@ test.describe('Documente — șabloane default', () => {
     await page.getByRole('button', { name: 'Continuă', exact: true }).click();
     await page.getByRole('button', { name: 'Creează Document' }).click();
 
-    await expect(
-      page.getByText('Există deja o anexă de acest tip pentru contractul selectat.')
-    ).toBeVisible({ timeout: 15_000 });
+    // 2026-07-25: mesajul „Există deja o anexă de acest tip" era adevărat, dar
+    // fundătură — nu spunea CARE document și nu ducea la el. Acum numește
+    // contractul cadru + anexa existentă și oferă „Deschide".
+    await expect(page.getByText(/are deja anexa/)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('button', { name: 'Deschide' })).toBeVisible();
     // Rămânem pe formular — nu s-a creat nimic.
     await expect(page).toHaveURL(/\/documente\/nou/);
     // Fără assertNoFatalErrors: 409-ul PostgREST e intenționat aici.
