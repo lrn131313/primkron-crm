@@ -12,7 +12,7 @@ import {
   Send,
   XCircle,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import {
   AlertDialog,
@@ -43,6 +43,7 @@ import type { Contract } from '@/hooks/useContracts';
 import { useContractPdfDownload, useServerPdfGenerate } from '@/hooks/useServerPdf';
 import type { Json } from '@/integrations/supabase/types';
 import { CancelContractDialog } from './CancelContractDialog';
+import { collectEmptyChips } from './collectEmptyChips';
 import { readDealerSignatures } from './dealerSignatureContent';
 import { useDocumentVariables } from './documentVariablesContext';
 import { freezeChips } from './freezeChips';
@@ -103,6 +104,20 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
     revertToDraft.isPending ||
     pdfGenerator.isPending ||
     pdfDownload.isPending;
+
+  /**
+   * Completeness gate (2026-07-25). „Marchează generat" is the point of no
+   * return — whatever is empty right now is frozen as „—" into `body_html`, and
+   * the server PDF prints that verbatim. The dialog warned about the freeze but
+   * never said WHAT would be frozen empty, so incomplete documents left the
+   * building silently. Computed when the dialog opens, from the same tree and
+   * resolver `handleGenerate` is about to hand to `freezeChips`.
+   */
+  const emptyChips = useMemo(
+    () =>
+      showGenerateConfirm && editor ? collectEmptyChips(editor.getJSON(), variables.resolve) : [],
+    [showGenerateConfirm, editor, variables]
+  );
 
   // ── Action handlers ─────────────────────────────────────────────────
 
@@ -419,6 +434,47 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
               <strong>nu se vor mai propaga automat</strong>. Poți reveni oricând cu „Editează din
               nou".
             </AlertDialogDescription>
+            {/* Rendered OUTSIDE AlertDialogDescription on purpose — Radix
+                renders that as a <p>, and a <div>/<ul> inside a <p> is invalid
+                HTML that the browser would hoist out of place. */}
+            {emptyChips.length > 0 && (
+              <div className="space-y-1.5 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-left">
+                <p className="flex items-start gap-2 text-sm font-semibold text-foreground">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    {emptyChips.length === 1
+                      ? 'Un câmp va rămâne necompletat în document:'
+                      : `${emptyChips.length} câmpuri vor rămâne necompletate în document:`}
+                  </span>
+                </p>
+                <ul className="space-y-1 text-sm">
+                  {emptyChips.map((chip) => (
+                    <li
+                      key={`${chip.sourceTable}.${chip.sourceField}`}
+                      className="flex items-start gap-2"
+                    >
+                      <span
+                        className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-foreground"
+                        aria-hidden="true"
+                      />
+                      <span className="text-foreground">
+                        {chip.label}
+                        {chip.missingParts && chip.missingParts.length > 0 && (
+                          <span className="text-muted-foreground">
+                            {` — lipsește: ${chip.missingParts.join(', ')}`}
+                          </span>
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="pt-1 text-xs text-muted-foreground">
+                  Vor apărea ca „—", respectiv spațiu de completat de mână, pe documentul primit de
+                  client. Completează-le în fișa clientului sau a mașinii dacă trebuie să apară —
+                  sau continuă, dacă nu se aplică.
+                </p>
+              </div>
+            )}
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={busy}>Anulează</AlertDialogCancel>
