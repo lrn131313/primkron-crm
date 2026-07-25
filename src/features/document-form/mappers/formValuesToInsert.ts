@@ -9,6 +9,7 @@ export function formValuesToInsert(data: DocumentFormData): CreateContractInput 
     assigned_agent_id: data.assigned_agent_id || undefined,
     sale_price: data.sale_price ?? undefined,
     down_payment: data.down_payment ?? undefined,
+    discount: data.discount ?? undefined,
     payment_method: data.payment_method || undefined,
     lei_rate_mode: data.lei_rate_mode ?? 'bnr',
     lei_manual_rate: data.lei_manual_rate ?? undefined,
@@ -22,11 +23,6 @@ export function formValuesToInsert(data: DocumentFormData): CreateContractInput 
     out.test_drive_duration = data.test_drive_duration ?? undefined;
     out.test_drive_km_start = data.test_drive_km_start ?? undefined;
     out.test_drive_km_end = data.test_drive_km_end ?? undefined;
-  }
-
-  // Discount in contract_data blob
-  if (data.discount && data.discount > 0) {
-    out.contract_data = { discount: data.discount };
   }
 
   return out;

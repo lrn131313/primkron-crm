@@ -209,6 +209,13 @@ export function DocumentIdentityCard({
     : [];
 
   // ── FINANCIAR section fields ──
+  // Discount source of truth = the `discount` column (what the document chip
+  // prints). The legacy `contract_data.discount` blob is the fallback so rows
+  // written before the 2026-07-25 fix still display their value here.
+  const discountValue =
+    contract.discount ??
+    (typeof contract.contract_data?.discount === 'number' ? contract.contract_data.discount : null);
+
   const financialFields: FieldDef[] = showFinancial
     ? [
         { label: 'Preț Vânzare', value: formatCurrency(contract.sale_price) },
@@ -231,9 +238,9 @@ export function DocumentIdentityCard({
               },
             ]
           : []),
-        ...(contract.contract_data?.discount
-          ? [{ label: 'Discount', value: `${contract.contract_data.discount} €` }]
-          : []),
+        // Column since 2026-07-25 (what the document chip prints); legacy blob
+        // kept as fallback so pre-fix rows still show their discount here.
+        ...(discountValue ? [{ label: 'Discount', value: formatCurrency(discountValue) }] : []),
       ]
     : [];
 

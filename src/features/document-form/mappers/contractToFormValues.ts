@@ -9,10 +9,14 @@ export function contractToFormValues(contract: Contract): DocumentFormData {
     assigned_agent_id: contract.assigned_agent_id ?? '',
     sale_price: contract.sale_price ?? undefined,
     down_payment: contract.down_payment ?? undefined,
+    // Column is the source of truth since 2026-07-25; the legacy
+    // `contract_data.discount` blob is still read so rows written by the old
+    // wizard keep their value when re-opened for edit (saving migrates it).
     discount:
-      typeof contract.contract_data?.discount === 'number'
+      contract.discount ??
+      (typeof contract.contract_data?.discount === 'number'
         ? (contract.contract_data.discount as number)
-        : undefined,
+        : undefined),
     payment_method: contract.payment_method ?? 'cash',
     lei_rate_mode: (contract.lei_rate_mode as 'bnr' | 'bnr_plus1' | 'manual' | null) ?? 'bnr',
     lei_manual_rate: contract.lei_manual_rate ?? undefined,
