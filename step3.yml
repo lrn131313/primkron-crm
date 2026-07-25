@@ -1,0 +1,147 @@
+- generic [ref=f2e2]:
+  - region "Notifications alt+T"
+  - generic [ref=f2e6]:
+    - banner [ref=f2e7]:
+      - generic [ref=f2e8]: Gold Test SRL
+      - generic [ref=f2e11]:
+        - generic [ref=f2e12]:
+          - link "(1€ = 5.2348)" [ref=f2e13] [cursor=pointer]:
+            - /url: https://www.cursbnr.ro/
+          - generic [ref=f2e14]:
+            - button "RON" [ref=f2e15] [cursor=pointer]
+            - button "EUR" [ref=f2e16] [cursor=pointer]
+        - button "Caută... Ctrl K" [ref=f2e17] [cursor=pointer]:
+          - generic [ref=f2e21]: Caută...
+          - generic:
+            - generic: Ctrl
+            - text: K
+        - button "Acțiuni rapide" [ref=f2e22] [cursor=pointer]
+        - button "Notificări" [ref=f2e23] [cursor=pointer]:
+          - generic [ref=f2e24]: 9+
+        - button "PG Playwright Gold" [ref=f2e25] [cursor=pointer]:
+          - generic [ref=f2e26]: PG
+          - generic [ref=f2e28]: Playwright Gold
+    - generic [ref=f2e29]:
+      - generic [ref=f2e33]:
+        - generic [ref=f2e35]:
+          - img "PrimKron" [ref=f2e36]
+          - button "Toggle Sidebar" [ref=f2e37] [cursor=pointer]
+        - generic [ref=f2e39]:
+          - generic [ref=f2e40]:
+            - generic [ref=f2e41]: Workspace
+            - list [ref=f2e43]:
+              - listitem [ref=f2e44]:
+                - link "Dashboard" [ref=f2e45] [cursor=pointer]:
+                  - /url: /dashboard
+              - listitem [ref=f2e51]:
+                - link "Calendar" [ref=f2e52] [cursor=pointer]:
+                  - /url: /calendar
+              - listitem [ref=f2e55]:
+                - link "Task-uri" [ref=f2e56] [cursor=pointer]:
+                  - /url: /sarcini
+              - listitem [ref=f2e60]:
+                - link "Mesaje" [ref=f2e61] [cursor=pointer]:
+                  - /url: /mesaje
+          - generic [ref=f2e64]:
+            - generic [ref=f2e65]: Clienți
+            - list [ref=f2e67]:
+              - listitem [ref=f2e68]:
+                - link "Clienți" [ref=f2e69] [cursor=pointer]:
+                  - /url: /clienti
+          - generic [ref=f2e75]:
+            - generic [ref=f2e76]: Flux Vânzări
+            - list [ref=f2e78]:
+              - listitem [ref=f2e79]:
+                - link "Lead-uri" [ref=f2e80] [cursor=pointer]:
+                  - /url: /pipeline
+              - listitem [ref=f2e85]:
+                - link "Test Drive" [ref=f2e86] [cursor=pointer]:
+                  - /url: /test-drive
+              - listitem [ref=f2e91]:
+                - link "Vânzări" [ref=f2e92] [cursor=pointer]:
+                  - /url: /vanzari
+              - listitem [ref=f2e99]:
+                - link "Facturi Funcție blocată" [ref=f2e100] [cursor=pointer]:
+                  - /url: /planuri?highlight=module.invoices
+                  - generic [ref=f2e104]: Facturi
+                  - img "Funcție blocată" [ref=f2e105]
+              - listitem [ref=f2e108]:
+                - link "Documente" [ref=f2e109] [cursor=pointer]:
+                  - /url: /documente
+          - generic [ref=f2e113]:
+            - generic [ref=f2e114]: Inventar
+            - list [ref=f2e116]:
+              - listitem [ref=f2e117]:
+                - link "Inventar" [ref=f2e118] [cursor=pointer]:
+                  - /url: /masini
+              - listitem [ref=f2e122]:
+                - link "Comparare" [ref=f2e123] [cursor=pointer]:
+                  - /url: /comparare
+              - listitem [ref=f2e131]:
+                - link "Alerte ITP/RCA" [ref=f2e132] [cursor=pointer]:
+                  - /url: /alerte
+          - generic [ref=f2e135]:
+            - generic [ref=f2e136]: Service
+            - list [ref=f2e138]:
+              - listitem [ref=f2e139]:
+                - link "Service" [ref=f2e140] [cursor=pointer]:
+                  - /url: /service
+          - generic [ref=f2e143]:
+            - generic [ref=f2e144]: Analize
+            - list [ref=f2e146]:
+              - listitem [ref=f2e147]:
+                - link "Rapoarte" [ref=f2e148] [cursor=pointer]:
+                  - /url: /rapoarte
+        - list [ref=f2e152]:
+          - listitem [ref=f2e153]:
+            - button "PG Playwright Gold Proprietar" [ref=f2e154] [cursor=pointer]:
+              - generic [ref=f2e155]: PG
+              - generic:
+                - generic: Playwright Gold
+                - generic: Proprietar
+      - main [ref=f2e160]:
+        - generic [ref=f2e162]:
+          - generic [ref=f2e163]:
+            - generic [ref=f2e164]:
+              - button "Documente" [ref=f2e165] [cursor=pointer]
+              - generic [ref=f2e168]: /
+              - generic [ref=f2e169]: Document Nou
+            - generic [ref=f2e170]: Ofertă Autorulat
+          - generic [ref=f2e174]:
+            - generic [ref=f2e175]:
+              - generic [ref=f2e176]:
+                - button [ref=f2e177] [cursor=pointer]:
+                  - paragraph [ref=f2e181]: Tip Document
+                - button [ref=f2e212] [cursor=pointer]:
+                  - paragraph [ref=f2e185]: Părți
+                - button "3 Date" [ref=f2e187] [cursor=pointer]:
+                  - generic [ref=f2e188]: "3"
+                  - paragraph [ref=f2e189]: Date
+              - tabpanel [ref=f2e215]:
+                - generic [ref=f2e216]:
+                  - heading "Detalii Financiare" [level=3] [ref=f2e218]
+                  - generic [ref=f2e219]:
+                    - generic [ref=f2e220]:
+                      - text: Data Semnării
+                      - button "Selectează data" [ref=f2e221] [cursor=pointer]
+                    - generic [ref=f2e223]:
+                      - generic [ref=f2e224]:
+                        - text: Preț Vânzare (EUR)
+                        - spinbutton "Preț Vânzare (EUR)" [ref=f2e225]
+                      - generic [ref=f2e226]:
+                        - text: Avans (EUR)
+                        - spinbutton "Avans (EUR)" [ref=f2e227]
+                    - generic [ref=f2e228]:
+                      - generic [ref=f2e229]:
+                        - text: Discount (EUR)
+                        - spinbutton "Discount (EUR)" [ref=f2e230]
+                      - generic [ref=f2e231]:
+                        - text: Metodă Plată
+                        - combobox "Metodă Plată" [ref=f2e232] [cursor=pointer]:
+                          - generic: Numerar
+                        - combobox [ref=f2e235]
+            - generic [ref=f2e205]:
+              - button "Înapoi" [ref=f2e207] [cursor=pointer]
+              - generic [ref=f2e208]:
+                - button "Anulează" [ref=f2e209] [cursor=pointer]
+                - button "Creează Document" [ref=f2e236] [cursor=pointer]
