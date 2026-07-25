@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/select';
 import { TabsContent } from '@/components/ui/tabs';
 import { useCarFormInstance } from '@/features/car-form/context/CarFormContext';
+import { showBatteryField, showEngineCapacityField } from '@/features/car-form/fieldVisibility';
 import {
   BODY_TYPES,
   COLOR_TYPES,
@@ -24,6 +25,14 @@ import {
 
 export function TechnicalSpecsTab() {
   const { form } = useCarFormInstance();
+
+  // Don't ask a diesel for its traction battery or an EV for its cylinder
+  // capacity. Watched (not read once) so the fields appear the moment the agent
+  // picks the fuel type. See `fieldVisibility` for why an already-filled field
+  // stays visible regardless.
+  const fuelType = form.watch('fuel_type');
+  const batteryVisible = showBatteryField(fuelType, form.watch('battery'));
+  const engineCapacityVisible = showEngineCapacityField(fuelType, form.watch('engine_capacity_cc'));
 
   return (
     <TabsContent value="tehnic" className="flex flex-col gap-5 mt-0 data-[state=inactive]:hidden">
@@ -211,21 +220,27 @@ export function TechnicalSpecsTab() {
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <FormField
-            control={form.control}
-            name="battery"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Baterie</FormLabel>
-                <FormControl>
-                  <Input {...field} placeholder="LFP – Litiu-fier-fosfat" className="h-8 text-sm" />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </div>
+        {batteryVisible && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <FormField
+              control={form.control}
+              name="battery"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Baterie</FormLabel>
+                  <FormControl>
+                    <Input
+                      {...field}
+                      placeholder="LFP – Litiu-fier-fosfat"
+                      className="h-8 text-sm"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+        )}
       </div>
 
       <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
@@ -248,27 +263,31 @@ export function TechnicalSpecsTab() {
               </FormItem>
             )}
           />
-          <FormField
-            control={form.control}
-            name="engine_capacity_cc"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Capacitate (cmc)</FormLabel>
-                <FormControl>
-                  <Input
-                    {...field}
-                    type="number"
-                    min={0}
-                    placeholder="2487"
-                    className="h-8 text-sm"
-                    value={field.value ?? ''}
-                    onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : null)}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+          {engineCapacityVisible && (
+            <FormField
+              control={form.control}
+              name="engine_capacity_cc"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Capacitate (cmc)</FormLabel>
+                  <FormControl>
+                    <Input
+                      {...field}
+                      type="number"
+                      min={0}
+                      placeholder="2487"
+                      className="h-8 text-sm"
+                      value={field.value ?? ''}
+                      onChange={(e) =>
+                        field.onChange(e.target.value ? Number(e.target.value) : null)
+                      }
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
