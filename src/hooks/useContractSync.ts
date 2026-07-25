@@ -105,13 +105,18 @@ export const useContractSyncImpact = (
  *
  * Returns the contract numbers it could NOT refresh, so the caller can say so
  * out loud instead of leaving a silent mismatch.
+ *
+ * Takes the serializer as an argument instead of importing it here: the module
+ * is loaded BEFORE the content write (see `mutationFn`), so a module that fails
+ * to load aborts the sync entirely rather than committing `body_json` and then
+ * discovering it cannot produce the matching `body_html` — which is the exact
+ * split-brain this function exists to prevent.
  */
-async function refreshPrintableForm(contractIds: string[]): Promise<string[]> {
+async function refreshPrintableForm(
+  contractIds: string[],
+  deriveBodyHtml: (bodyJson: JSONContent) => string
+): Promise<string[]> {
   if (contractIds.length === 0) return [];
-
-  // Loaded on demand: this pulls the whole Tiptap extension set in, and the
-  // sale form has no other reason to carry the document editor's bundle.
-  const { deriveBodyHtml } = await import('@/components/contracts/document-editor/deriveBodyHtml');
 
   const { data: rows, error } = await supabase
     .from('contracts')
@@ -144,6 +149,16 @@ export const useApplyContractSync = () => {
   return useMutation({
     mutationFn: async (input: ApplyContractSyncInput) => {
       if (!profile?.dealership_id) throw new Error('Nu ești autentificat');
+
+      // BEFORE the write, deliberately. Loaded on demand (it pulls in the whole
+      // Tiptap extension set, and the sale form has no other use for the
+      // document editor's bundle) — but if that load fails, we must not have
+      // already rewritten body_json, or the document would be left with a
+      // printable form that no longer matches its content.
+      const { deriveBodyHtml } = await import(
+        '@/components/contracts/document-editor/deriveBodyHtml'
+      );
+
       const { data, error } = await supabase.rpc('apply_contract_sync', {
         p_sale_id: input.saleId,
         p_field_changes: input.fieldChanges as unknown as Json,
@@ -155,7 +170,7 @@ export const useApplyContractSync = () => {
       // The content write already committed, so a failure here must NOT roll the
       // sync back — it has to be reported. Left unrefreshed, the document keeps
       // serving a PDF built from the pre-sync values.
-      const staleAfterSync = await refreshPrintableForm(result.updated);
+      const staleAfterSync = await refreshPrintableForm(result.updated, deriveBodyHtml);
       if (staleAfterSync.length > 0) {
         toast.warning(
           `Datele s-au sincronizat, dar PDF-ul nu a putut fi actualizat pentru ${staleAfterSync.join(', ')}. Deschide documentul și regenerează PDF-ul înainte de a-l trimite.`
