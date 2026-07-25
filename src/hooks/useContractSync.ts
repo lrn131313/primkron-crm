@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { JSONContent } from '@tiptap/core';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -16,9 +17,13 @@ import { queryKeys } from '@/lib/queryKeys';
  *     write per contract; updates only the matching chips' `frozenText`,
  *     bumps version (optimistic lock), writes activity_log.
  *
- * `body_html` is intentionally NOT updated server-side. It re-derives
- * from `body_json` on the next editor mount; PDF rendering (Slice 9)
- * will read body_json directly and produce HTML server-side.
+ * `body_html` is not updated server-side (PLpgSQL cannot serialize a Tiptap
+ * tree), so this hook re-derives it client-side right after the RPC — see
+ * `refreshPrintableForm`. The original plan („the editor re-derives it on next
+ * open; Slice 9 reads body_json directly") never held: Slice 9 didn't happen,
+ * the PDF still renders exclusively from `body_html`, and the sync only touches
+ * generated/trimis/signed — statuses for which the editor is READ-ONLY and
+ * never writes body_html at all.
  */
 
 export interface ContractSyncChipDiff {
@@ -83,6 +88,55 @@ export const useContractSyncImpact = (
   });
 };
 
+/**
+ * Second half of the sync: bring each updated contract's PRINTABLE form back in
+ * line with its content (2026-07-25).
+ *
+ * `apply_contract_sync` updates `body_json` only. The PDF renders from
+ * `body_html`, and the download hook serves the cached `pdf_url` verbatim when
+ * it exists — so without this pass the agent syncs a price, sees the new value
+ * in the app, and still hands the client a PDF showing the old one.
+ *
+ * Runs per contract because each needs its own serialized HTML. Clearing
+ * `pdf_url` forces a re-render on the next download (the API re-caches it for
+ * generated; trimis/signed re-render every time by design). The superseded
+ * storage object is left to the existing cleanup sweep — an orphan file is
+ * cheaper than a wrong document.
+ *
+ * Returns the contract numbers it could NOT refresh, so the caller can say so
+ * out loud instead of leaving a silent mismatch.
+ */
+async function refreshPrintableForm(contractIds: string[]): Promise<string[]> {
+  if (contractIds.length === 0) return [];
+
+  // Loaded on demand: this pulls the whole Tiptap extension set in, and the
+  // sale form has no other reason to carry the document editor's bundle.
+  const { deriveBodyHtml } = await import('@/components/contracts/document-editor/deriveBodyHtml');
+
+  const { data: rows, error } = await supabase
+    .from('contracts')
+    .select('id, contract_number, body_json')
+    .in('id', contractIds);
+  if (error) throw error;
+
+  const failed: string[] = [];
+  for (const row of rows ?? []) {
+    // A contract with no body cannot have a printable form to fix.
+    if (!row.body_json) continue;
+    try {
+      const bodyHtml = deriveBodyHtml(row.body_json as unknown as JSONContent);
+      const { error: writeError } = await supabase
+        .from('contracts')
+        .update({ body_html: bodyHtml, pdf_url: null })
+        .eq('id', row.id);
+      if (writeError) throw writeError;
+    } catch {
+      failed.push(row.contract_number);
+    }
+  }
+  return failed;
+}
+
 export const useApplyContractSync = () => {
   const queryClient = useQueryClient();
   const { profile } = useAuth();
@@ -96,11 +150,22 @@ export const useApplyContractSync = () => {
         p_contract_ids: input.contractIds,
       });
       if (error) throw error;
-      return data as unknown as { updated: string[]; skipped: string[] };
+      const result = data as unknown as { updated: string[]; skipped: string[] };
+
+      // The content write already committed, so a failure here must NOT roll the
+      // sync back — it has to be reported. Left unrefreshed, the document keeps
+      // serving a PDF built from the pre-sync values.
+      const staleAfterSync = await refreshPrintableForm(result.updated);
+      if (staleAfterSync.length > 0) {
+        toast.warning(
+          `Datele s-au sincronizat, dar PDF-ul nu a putut fi actualizat pentru ${staleAfterSync.join(', ')}. Deschide documentul și regenerează PDF-ul înainte de a-l trimite.`
+        );
+      }
+      return result;
     },
     onSuccess: (data, variables) => {
       // Touch every affected contract's cache + the contracts list so the
-      // next time the agent opens the document, body_json is fresh.
+      // next time the agent opens the document, body_json + body_html are fresh.
       data.updated.forEach((id) => {
         queryClient.invalidateQueries({ queryKey: queryKeys.contract(id) });
         queryClient.invalidateQueries({ queryKey: queryKeys.documentActivityLog(id) });
