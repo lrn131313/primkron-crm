@@ -292,6 +292,7 @@ const plan = [
   ...CARS.map((c) => `car      ${c.stock_number} — ${c.note}`),
   'sale     QA-PF-complet × QA-CAR-DIESEL-FULL, cu contract cvc_cadru GENERAT (chips înghețate) — sincronizare vânzare→PDF',
   'package  cvc_cadru + anexă GDPR pe QA-PJ-complet — calea „anexă duplicată → Deschide"',
+  'draft    QA-DOC-PF-FARA-CI / QA-DOC-PJ-INCOMPLET / QA-DOC-MASINA-MINIMA — ciorne pentru blancuri + poarta de completitudine',
 ];
 
 if (dryRun) {
@@ -529,5 +530,72 @@ const gdprId = await upsertBy('contracts', 'document_number', 'QA-ANEXA-GDPR', {
 });
 console.log(`  contract cvc_cadru PJ → ${pjCadruId}`);
 console.log(`  anexă GDPR (duplicat) → ${gdprId}`);
+
+// ── Scenario drafts ────────────────────────────────────────────────────
+// DRAFT on purpose: chips resolve LIVE while a document is a draft, so opening
+// one of these shows what the incomplete data actually prints — and „Marchează
+// generat" shows the completeness gate for it. Frozen documents would show a
+// snapshot instead, which is not what these fixtures are for.
+const SCENARIO_DRAFTS: {
+  key: string;
+  customer: string;
+  car: string;
+  note: string;
+  /** Defaults to cvc_cadru. */
+  documentType?: string;
+}[] = [
+  {
+    key: 'QA-DOC-PF-FARA-CI',
+    customer: 'qa-pf-fara-ci@primkron-test.local',
+    car: 'QA-CAR-DIESEL-FULL',
+    note: 'PF fără C.I. → „C.I.: seria ___ nr. ___"; poarta trebuie să numească „C.I."',
+  },
+  {
+    key: 'QA-DOC-PJ-INCOMPLET',
+    customer: 'qa-pj-incomplet@primkron-test.local',
+    car: 'QA-CAR-ELECTRIC',
+    note: 'PJ fără reprezentant + electric → blancuri PJ și „Nu se aplică" la cilindree',
+  },
+  {
+    key: 'QA-DOC-MASINA-MINIMA',
+    customer: 'qa-pf-complet@primkron-test.local',
+    car: 'QA-CAR-MINIMA',
+    note: 'client complet + mașină aproape goală → poarta enumeră câmpurile mașinii',
+  },
+  // „Nu se aplică" lives in the car spec TABLE (specBlocks: „Capacitate
+  // cilindrică" + „Baterie"), which cvc_cadru does not carry — so these two need
+  // an oferta to be visible at all.
+  {
+    key: 'QA-DOC-OFERTA-ELECTRIC',
+    customer: 'qa-pf-complet@primkron-test.local',
+    car: 'QA-CAR-ELECTRIC',
+    documentType: 'oferta',
+    note: 'electric → „Capacitate cilindrică: Nu se aplică", bateria completată',
+  },
+  {
+    key: 'QA-DOC-OFERTA-DIESEL',
+    customer: 'qa-pf-complet@primkron-test.local',
+    car: 'QA-CAR-DIESEL-FULL',
+    documentType: 'oferta',
+    note: 'diesel → „Baterie: Nu se aplică", cilindreea completată (oglinda cazului electric)',
+  },
+];
+
+for (const scenario of SCENARIO_DRAFTS) {
+  const documentType = scenario.documentType ?? 'cvc_cadru';
+  const template = DEFAULT_TEMPLATES.find((t) => t.documentType === documentType);
+  if (!template) throw new Error(`${documentType} default template missing`);
+  const id = await upsertBy('contracts', 'document_number', scenario.key, {
+    customer_id: customerIds.get(scenario.customer)!,
+    car_id: carIds.get(scenario.car)!,
+    document_type: documentType,
+    sale_price: 15000,
+    status: 'draft',
+    body_json: template.body,
+    body_html: generateHTML(template.body, buildEditorExtensions()),
+    lei_rate_mode: 'bnr',
+  });
+  console.log(`  ${scenario.key} → ${id}  (${scenario.note})`);
+}
 
 console.log('\nQA fixtures seeded. Purge with: npx tsx scripts/seed-qa-fixtures.ts --purge');
