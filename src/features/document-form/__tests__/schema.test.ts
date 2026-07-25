@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   documentFormSchema,
+  fieldsForTab,
+  getTabWithFirstError,
   isFinancialDocument,
   isTestDriveDocument,
+  TAB_BY_FIELD,
 } from '@/features/document-form/schema';
 
 // =============================================================================
@@ -150,5 +153,61 @@ describe('schema predicates accept arbitrary slugs (string, not ContractType)', 
     expect(isTestDriveDocument('test_drive')).toBe(true);
     expect(isTestDriveDocument('custom_dealer_doc')).toBe(false);
     expect(isTestDriveDocument(undefined)).toBe(false);
+  });
+});
+
+// =============================================================================
+// Error routing (2026-07-25). The submit button lives on the LAST step, so a
+// validation error on „Părți" used to do nothing visible: RHF set the error and
+// tried to focus a field that isn't mounted. `getTabWithFirstError` sends the
+// wizard to the step that owns the problem.
+// =============================================================================
+
+describe('getTabWithFirstError', () => {
+  it('routes a missing client to „Părți", not to the step the user is on', () => {
+    expect(getTabWithFirstError({ customer_id: { message: 'x' } })).toBe('parti');
+  });
+
+  it('routes a bad price to „Date"', () => {
+    expect(getTabWithFirstError({ sale_price: { message: 'x' } })).toBe('date');
+  });
+
+  it('routes a missing type to „Tip Document"', () => {
+    expect(getTabWithFirstError({ document_type: { message: 'x' } })).toBe('tip');
+  });
+
+  it('picks the EARLIEST step in wizard order when several have errors', () => {
+    expect(
+      getTabWithFirstError({
+        sale_price: { message: 'x' },
+        customer_id: { message: 'x' },
+        document_type: { message: 'x' },
+      })
+    ).toBe('tip');
+  });
+
+  it('returns null when there is nothing to route', () => {
+    expect(getTabWithFirstError({})).toBeNull();
+  });
+
+  it('ignores keys that are not form fields instead of guessing a step', () => {
+    expect(getTabWithFirstError({ root: { message: 'x' } })).toBeNull();
+  });
+});
+
+describe('TAB_BY_FIELD / fieldsForTab', () => {
+  it('every schema field is assigned to a step — none is unroutable', () => {
+    const schemaFields = Object.keys(documentFormSchema._def.schema.shape);
+    expect(Object.keys(TAB_BY_FIELD).sort()).toEqual(schemaFields.sort());
+  });
+
+  it('the three steps partition the fields — no field in two steps', () => {
+    const all = [...fieldsForTab('tip'), ...fieldsForTab('parti'), ...fieldsForTab('date')];
+    expect(new Set(all).size).toBe(all.length);
+    expect(all.length).toBe(Object.keys(TAB_BY_FIELD).length);
+  });
+
+  it('„Continuă" on Părți validates exactly the parties fields', () => {
+    expect(fieldsForTab('parti')).toEqual(['customer_id', 'car_id', 'assigned_agent_id']);
   });
 });

@@ -9,6 +9,12 @@ export interface DocumentFormInstanceValue {
   contract: Contract | null;
   isSubmitting: boolean;
   handleFormSubmit: (data: DocumentFormData) => Promise<void>;
+  /**
+   * Runs the submit AND routes validation failures to the step that owns the
+   * first error. Prefer this over calling `form.handleSubmit(handleFormSubmit)`
+   * directly — that variant fails silently when the bad field is on another step.
+   */
+  submitForm: () => void;
 }
 
 const DocumentFormInstanceContext = createContext<DocumentFormInstanceValue | null>(null);
@@ -42,6 +48,7 @@ export function DocumentFormProvider({ value, children }: DocumentFormProviderPr
     contract: value.contract,
     isSubmitting: value.isSubmitting,
     handleFormSubmit: value.handleFormSubmit,
+    submitForm: value.submitForm,
   };
   const uiValue: DocumentFormUiValue = {
     activeTab: value.activeTab,
