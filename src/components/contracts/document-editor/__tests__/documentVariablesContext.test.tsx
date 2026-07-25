@@ -10,6 +10,7 @@ import type { BnrRate } from '@/hooks/useBnrRate';
 import type { Contract } from '@/hooks/useContracts';
 import type { DocumentVariablesSideData } from '@/hooks/useDocumentVariablesData';
 import { formatContractPriceEUR } from '@/lib/contractFieldFormat';
+import { FILL_IN_BLANK } from '@/lib/documentFieldMarkers';
 
 /**
  * Resolver unit tests for the chip catalog (Tasks 8–10 of the default
@@ -508,6 +509,17 @@ describe('documentVariablesContext resolver — customer chips', () => {
       customer: { ...fullCustomer, id_series: null, id_number: null },
     });
     expect(noId('customer', 'id_full')).toBeNull();
+  });
+
+  it('prints a hand-fill blank for a missing customer IBAN, not a dash', () => {
+    // The partner's draft leaves „Cont IBAN:" empty for a buyer who has none (a
+    // cash sale needs no account), so „—" would claim „we don't know" about
+    // something that is simply optional. User decision 2026-07-25.
+    const noIban = resolveWith({
+      ...baseContract,
+      customer: { ...fullCustomer, iban: null },
+    });
+    expect(noIban('customer', 'iban')).toBe(FILL_IN_BLANK);
   });
 
   it('resolves banking, license, birth date, fiscal fields', () => {

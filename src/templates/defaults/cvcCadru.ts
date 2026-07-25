@@ -180,9 +180,18 @@ export const cvcCadruTemplate: DefaultTemplate = {
           '3.3. La livrarea autoturismului descris mai sus, Vânzătorul este obligat să remită Cumpărătorului următoarele documente:'
         )
       ),
+      // Draftul partenerului lasă trei rânduri punctate de completat de mână.
+      // Decizie user 2026-07-25: lista uzuală vine prepopulată (agentul o
+      // editează liber în editor — sunt rânduri de text obișnuit, fără chip-uri,
+      // deci se șterg/rescriu ca oricare altele). Ultimul rând rămâne punctat ca
+      // să păstreze afordanța „mai adaugă unul” din draft.
       ul(
-        li(text('..........................................;')),
-        li(text('..........................................;')),
+        li(text('Cartea de identitate a vehiculului (C.I.V.);')),
+        li(text('Certificatul de înmatriculare;')),
+        li(text('Fișa de înmatriculare completată și semnată de Vânzător;')),
+        li(text('Un exemplar semnat al prezentului contract de vânzare-cumpărare;')),
+        li(text('Factura fiscală;')),
+        li(text('Dovada inspecției tehnice periodice (I.T.P.), dacă este cazul;')),
         li(text('..........................................;'))
       ),
       jp(

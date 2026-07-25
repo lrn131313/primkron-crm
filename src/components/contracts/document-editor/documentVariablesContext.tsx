@@ -176,8 +176,13 @@ function buildResolver(
       case 'customer.id_issued_by':
         return contract.customer?.id_issued_by ?? null;
       case 'customer.iban': {
+        // A hand-fill blank, not „—" (user 2026-07-25). The partner's draft leaves
+        // „Cont IBAN:" empty for a buyer who has none — a cash sale needs no
+        // account — so a dash („we don't know") is the wrong claim. The blank
+        // prints a line the buyer can complete at signing, and the completeness
+        // gate still lists it, since `hasFillInBlank` is what the gate greps for.
         const v = contract.customer?.iban;
-        return v ? formatIban(v) : null;
+        return v ? formatIban(v) : FILL_IN_BLANK;
       }
       case 'customer.bank':
         return contract.customer?.bank ?? null;
