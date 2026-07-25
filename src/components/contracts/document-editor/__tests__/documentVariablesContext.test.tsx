@@ -193,6 +193,80 @@ const nf = (n: number) => new Intl.NumberFormat('ro-RO').format(n);
 // genuinely absent — the case the gate must surface.
 // =============================================================================
 
+// =============================================================================
+// The buyer block of the three sale contracts (2026-07-25). It composes segments
+// and drops the empty ones, so a missing CNP used to VANISH: the contract read
+// „Ion Popescu, domiciliul: …, telefon: …", looked complete, and left the party
+// legally unidentified — and because the resolver returned a non-null string, the
+// pre-generation gate could not see it either. Required segments now print a
+// fill-in blank; genuinely optional ones still drop.
+// =============================================================================
+
+describe('resolver — customer.party_identity keeps required segments visible', () => {
+  const withCustomer = (over: Partial<NonNullable<Contract['customer']>>): Contract =>
+    ({ ...baseContract, customer: { ...baseContract.customer, ...over } }) as Contract;
+
+  it('an individual with no CNP shows a blank to fill, not a vanished segment', () => {
+    const resolve = resolveWith(withCustomer({ customer_type: 'individual', cnp: null }));
+    const value = resolve('customer', 'party_identity') as string;
+
+    expect(value).toContain('CNP: ________');
+    // The whole block is still produced — the good parts are not lost.
+    expect(value).toContain('Popescu');
+  });
+
+  it('a fully identified individual prints no blanks at all', () => {
+    const resolve = resolveWith(
+      withCustomer({
+        customer_type: 'individual',
+        cnp: '1900101123456',
+        id_series: 'RX',
+        id_number: '123456',
+      })
+    );
+    const value = resolve('customer', 'party_identity') as string;
+
+    expect(value).toContain('CNP: 1900101123456');
+    expect(value).not.toContain('________');
+  });
+
+  it('a company with no CUI or reg. com. shows blanks for both', () => {
+    const resolve = resolveWith(
+      withCustomer({ customer_type: 'business', cui: null, reg_commerce: null })
+    );
+    const value = resolve('customer', 'party_identity') as string;
+
+    expect(value).toContain('CUI: ________');
+    expect(value).toContain('Nr. Reg. Com.: ________');
+  });
+
+  it('a missing phone still drops silently — a contract without one is complete', () => {
+    const resolve = resolveWith(withCustomer({ customer_type: 'individual', phone: null }));
+    const value = resolve('customer', 'party_identity') as string;
+
+    expect(value).not.toContain('telefon');
+    expect(value).not.toContain('telefon: ________');
+  });
+
+  it('a company with no representative shows the blank instead of dropping the clause', () => {
+    const resolve = resolveWith(
+      withCustomer({
+        customer_type: 'business',
+        representative_first_name: null,
+        representative_last_name: null,
+        representative_position: 'administrator',
+      })
+    );
+    const value = resolve('customer', 'party_identity') as string;
+
+    // Labelled blank, not the „reprezentată prin …" clause — a clause with an
+    // empty subject reads as a drafting error.
+    expect(value).toContain('reprezentant: ________');
+    // And no dangling „, în calitate de administrator" hanging off a blank name.
+    expect(value).not.toContain('în calitate de');
+  });
+});
+
 describe('resolver — structurally inapplicable vs genuinely missing', () => {
   const withCar = (over: Partial<NonNullable<Contract['car']>>): Contract =>
     ({ ...baseContract, car: { ...baseContract.car, ...over } }) as Contract;
@@ -468,13 +542,19 @@ describe('documentVariablesContext resolver — customer chips', () => {
   it('party_identity — PF composes name, CNP, CI, domiciliu, telefon', () => {
     const resolve = resolveWith(baseContract);
     expect(resolve('customer', 'party_identity')).toBe(
-      'Ion Popescu, CNP: 1900101123456, C.I. seria RX nr. 123456, ' +
+      // „C.I.:" carries a colon since 2026-07-25 so a blank inside it can be
+      // named by fillInBlankLabels; the values themselves are unchanged.
+      'Ion Popescu, CNP: 1900101123456, C.I.: seria RX nr. 123456, ' +
         'domiciliul: str. Aviatorilor, nr. 10, bl. A2, sc. B, et. 3, ap. 12, ' +
         'București, jud. Ilfov, cod poștal 010101, telefon: 0722000000'
     );
   });
 
-  it('party_identity — PF skips empty fields gracefully', () => {
+  // Renamed 2026-07-25: this used to assert that a PF with no CNP, no C.I. and no
+  // address collapsed to „Ion Popescu, telefon: …" — which is precisely the bug.
+  // A contract cannot silently drop the party's legal identifiers; they now print
+  // as fill-in blanks and the pre-generation gate reports them.
+  it('party_identity — PF keeps required identifiers as blanks, drops only the optional', () => {
     const resolve = resolveWith({
       ...baseContract,
       customer: {
@@ -493,7 +573,10 @@ describe('documentVariablesContext resolver — customer chips', () => {
         postal_code: null,
       },
     });
-    expect(resolve('customer', 'party_identity')).toBe('Ion Popescu, telefon: 0722000000');
+    expect(resolve('customer', 'party_identity')).toBe(
+      'Ion Popescu, CNP: ________, C.I.: seria ________ nr. ________, ' +
+        'domiciliul: ________, telefon: 0722000000'
+    );
   });
 
   it('party_identity — PJ composes company, CUI, Reg. Com., sediu, reprezentant, telefon', () => {

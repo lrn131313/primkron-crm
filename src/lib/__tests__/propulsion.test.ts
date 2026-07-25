@@ -4,7 +4,6 @@ import {
   batteryIsInapplicable,
   classifyPropulsion,
   cylinderCapacityIsInapplicable,
-  NOT_APPLICABLE,
 } from '@/lib/propulsion';
 
 // =============================================================================
@@ -69,9 +68,5 @@ describe('inapplicability predicates', () => {
     expect(cylinderCapacityIsInapplicable('Electric')).toBe(true);
     expect(cylinderCapacityIsInapplicable('Hybrid')).toBe(false);
     expect(cylinderCapacityIsInapplicable('Diesel')).toBe(false);
-  });
-
-  it('the document wording is Romanian, not the „N/A" jargon', () => {
-    expect(NOT_APPLICABLE).toBe('Nu se aplică');
   });
 });

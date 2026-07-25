@@ -17,13 +17,11 @@
  *
  * Unknown or empty values classify as `unknown` and get NO claim made about
  * them — an unrecognized future value must never silently print „nu se aplică".
+ * The document wording itself lives in `lib/documentFieldMarkers.ts`.
  */
 import { normalize } from '@/lib/utils';
 
 export type Propulsion = 'electric' | 'hybrid' | 'combustion' | 'unknown';
-
-/** „Nu se aplică" — the wording used on documents, not „N/A" (jargon). */
-export const NOT_APPLICABLE = 'Nu se aplică';
 
 export function classifyPropulsion(fuelType: string | null | undefined): Propulsion {
   if (!fuelType) return 'unknown';

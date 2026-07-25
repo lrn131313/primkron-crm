@@ -3,14 +3,11 @@ import type { BnrRate } from '@/hooks/useBnrRate';
 import type { Contract } from '@/hooks/useContracts';
 import type { DocumentVariablesSideData } from '@/hooks/useDocumentVariablesData';
 import { formatContractPriceEUR } from '@/lib/contractFieldFormat';
+import { FILL_IN_BLANK, NOT_APPLICABLE } from '@/lib/documentFieldMarkers';
 import { effectiveLeiRate, type LeiRateMode, leiFromEur } from '@/lib/leiConversion';
 import { numberToWordsRo } from '@/lib/numberToWordsRo';
 import { paymentMethodLabel } from '@/lib/paymentMethods';
-import {
-  batteryIsInapplicable,
-  cylinderCapacityIsInapplicable,
-  NOT_APPLICABLE,
-} from '@/lib/propulsion';
+import { batteryIsInapplicable, cylinderCapacityIsInapplicable } from '@/lib/propulsion';
 import { safeFormatDate } from '@/lib/utils';
 
 /**
@@ -223,32 +220,50 @@ function buildResolver(
       }
       // ── Adaptive PF/PJ party block — the load-bearing chip for
       // cvc_cadru / pvr / cvc_national.
+      /**
+       * The buyer block of the three sale contracts (cvc_cadru, cvc_national,
+       * pvr). It composes segments and drops the empty ones — which used to make
+       * a missing CNP VANISH: the contract read „Ion Popescu, domiciliul: …,
+       * telefon: …", looked complete, and left the party legally unidentified.
+       * Because the resolver returned a perfectly non-null string, the
+       * pre-generation gate could not see it either. Measured: the CNP is filled
+       * on 49% of individuals, so about half of sale contracts were affected.
+       *
+       * Legally-required segments now print `FILL_IN_BLANK` instead of
+       * disappearing — visible on paper, writable by hand at signing, and the
+       * same constant is what the gate greps for. Genuinely optional segments
+       * (phone, representative position) still drop silently: a contract without
+       * a phone number is complete, one without a CNP is not.
+       */
       case 'customer.party_identity': {
         const c = contract.customer;
         if (!c) return null;
         const address = composeCustomerAddress(c);
         if (c.customer_type === 'business') {
+          const representative = [c.representative_first_name, c.representative_last_name]
+            .filter(Boolean)
+            .join(' ');
           const segs = [
             c.company_name && `${c.company_name}`,
-            c.cui && `CUI: ${formatCui(c.cui)}`,
-            c.reg_commerce && `Nr. Reg. Com.: ${c.reg_commerce}`,
-            address && `sediul: ${address}`,
-            (c.representative_first_name || c.representative_last_name) &&
-              `reprezentată prin ${[c.representative_first_name, c.representative_last_name]
-                .filter(Boolean)
-                .join(' ')}${
-                c.representative_position ? `, în calitate de ${c.representative_position}` : ''
-              }`,
+            `CUI: ${c.cui ? formatCui(c.cui) : FILL_IN_BLANK}`,
+            `Nr. Reg. Com.: ${c.reg_commerce || FILL_IN_BLANK}`,
+            `sediul: ${address || FILL_IN_BLANK}`,
+            // Natural legal phrasing when present; a labelled blank when not, so
+            // the text stays readable AND `fillInBlankLabels` can name the part.
+            representative
+              ? `reprezentată prin ${representative}${
+                  c.representative_position ? `, în calitate de ${c.representative_position}` : ''
+                }`
+              : `reprezentant: ${FILL_IN_BLANK}`,
             c.phone && `telefon: ${c.phone}`,
           ];
           return segs.filter(Boolean).join(', ') || null;
         }
         const segs = [
           [c.first_name, c.last_name].filter(Boolean).join(' '),
-          c.cnp && `CNP: ${c.cnp}`,
-          (c.id_series || c.id_number) &&
-            `C.I. seria ${c.id_series ?? '—'} nr. ${c.id_number ?? '—'}`,
-          address && `domiciliul: ${address}`,
+          `CNP: ${c.cnp || FILL_IN_BLANK}`,
+          `C.I.: seria ${c.id_series || FILL_IN_BLANK} nr. ${c.id_number || FILL_IN_BLANK}`,
+          `domiciliul: ${address || FILL_IN_BLANK}`,
           c.phone && `telefon: ${c.phone}`,
         ];
         return segs.filter(Boolean).join(', ') || null;

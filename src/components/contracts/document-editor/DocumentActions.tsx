@@ -457,13 +457,21 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
                         className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-foreground"
                         aria-hidden="true"
                       />
-                      <span className="text-foreground">{chip.label}</span>
+                      <span className="text-foreground">
+                        {chip.label}
+                        {chip.missingParts && chip.missingParts.length > 0 && (
+                          <span className="text-muted-foreground">
+                            {` — lipsește: ${chip.missingParts.join(', ')}`}
+                          </span>
+                        )}
+                      </span>
                     </li>
                   ))}
                 </ul>
                 <p className="pt-1 text-xs text-muted-foreground">
-                  Vor apărea ca „—" pe documentul primit de client. Completează-le în fișa
-                  clientului sau a mașinii dacă trebuie să apară — sau continuă, dacă nu se aplică.
+                  Vor apărea ca „—", respectiv spațiu de completat de mână, pe documentul primit de
+                  client. Completează-le în fișa clientului sau a mașinii dacă trebuie să apară —
+                  sau continuă, dacă nu se aplică.
                 </p>
               </div>
             )}

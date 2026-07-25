@@ -2,6 +2,7 @@ import type { JSONContent } from '@tiptap/react';
 import { describe, expect, it } from 'vitest';
 import { collectEmptyChips } from '@/components/contracts/document-editor/collectEmptyChips';
 import { freezeChips } from '@/components/contracts/document-editor/freezeChips';
+import { FILL_IN_BLANK } from '@/lib/documentFieldMarkers';
 
 // =============================================================================
 // The completeness gate on „Marchează generat" (2026-07-25) is only trustworthy
@@ -118,5 +119,86 @@ describe('collectEmptyChips', () => {
     );
 
     expect(reported).toEqual(dashed);
+  });
+});
+
+// =============================================================================
+// Composed values (2026-07-25). `customer.party_identity` joins segments and
+// drops the empty ones, so a missing CNP produced a NON-NULL, complete-looking
+// buyer block — invisible to a null check. Required segments now print
+// FILL_IN_BLANK, and the gate reports which part is blank.
+// =============================================================================
+
+describe('collectEmptyChips — composed values with blanks', () => {
+  const composedResolver = (value: string) => () => value;
+
+  it('reports a composed chip whose required part is blank, and names the part', () => {
+    const tree = doc(p(chip('customer', 'party_identity', 'Identificare parte (PF/PJ)')));
+    const resolve = composedResolver(
+      `Ion Popescu, CNP: ${FILL_IN_BLANK}, domiciliul: str. Lalelelor nr. 4, telefon: 0712`
+    );
+
+    expect(collectEmptyChips(tree, resolve)).toEqual([
+      {
+        sourceTable: 'customer',
+        sourceField: 'party_identity',
+        label: 'Identificare parte (PF/PJ)',
+        missingParts: ['CNP'],
+      },
+    ]);
+  });
+
+  it('names every blank part, in order', () => {
+    const tree = doc(p(chip('customer', 'party_identity', 'Identificare parte')));
+    const resolve = composedResolver(
+      `SRL Test, CUI: RO123, Nr. Reg. Com.: ${FILL_IN_BLANK}, sediul: ${FILL_IN_BLANK}, reprezentată prin: Ana`
+    );
+
+    expect(collectEmptyChips(tree, resolve)[0].missingParts).toEqual(['Nr. Reg. Com.', 'sediul']);
+  });
+
+  it('reports a blank that is NOT adjacent to its label, as one part', () => {
+    // „C.I.: seria ___ nr. ___" is one thing to fill in by hand, and neither blank
+    // touches the colon — the first implementation's „label: ___" pattern saw
+    // nothing here, so a buyer missing only their ID card slipped the gate.
+    const tree = doc(p(chip('customer', 'party_identity', 'Identificare parte')));
+    const resolve = composedResolver(
+      `Ion Popescu, CNP: 1234567890123, C.I.: seria ${FILL_IN_BLANK} nr. ${FILL_IN_BLANK}, domiciliul: str. X nr. 1`
+    );
+
+    expect(collectEmptyChips(tree, resolve)[0].missingParts).toEqual(['C.I.']);
+  });
+
+  it('reports an unlabelled blank even though it cannot name the part', () => {
+    // Naming is best-effort; the blank itself is what decides. A composed value
+    // must never be able to hide a blank by lacking a label for it.
+    const tree = doc(p(chip('customer', 'party_identity', 'Identificare parte')));
+    const empty = collectEmptyChips(tree, composedResolver(`Ion Popescu, ${FILL_IN_BLANK}`));
+
+    expect(empty).toHaveLength(1);
+    expect(empty[0]).not.toHaveProperty('missingParts');
+  });
+
+  it('ignores the commas inside a composed address', () => {
+    const tree = doc(p(chip('customer', 'party_identity', 'Identificare parte')));
+    const resolve = composedResolver(
+      `SRL Test, CUI: RO123, Nr. Reg. Com.: ${FILL_IN_BLANK}, sediul: str. Lalelelor, nr. 4, bl. A2, Cluj-Napoca, jud. Cluj`
+    );
+
+    expect(collectEmptyChips(tree, resolve)[0].missingParts).toEqual(['Nr. Reg. Com.']);
+  });
+
+  it('stays silent when the composed value is fully filled', () => {
+    const tree = doc(p(chip('customer', 'party_identity', 'Identificare parte')));
+    const resolve = composedResolver('Ion Popescu, CNP: 1234567890123, domiciliul: str. X nr. 1');
+
+    expect(collectEmptyChips(tree, resolve)).toEqual([]);
+  });
+
+  it('a plain empty chip carries no missingParts key at all', () => {
+    const tree = doc(p(chip('car', 'battery', 'Baterie')));
+    const empty = collectEmptyChips(tree, () => null);
+
+    expect(empty[0]).not.toHaveProperty('missingParts');
   });
 });
