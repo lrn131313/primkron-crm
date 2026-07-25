@@ -209,9 +209,13 @@ export const cvcCadruTemplate: DefaultTemplate = {
       jp(
         text('4.1. Prețul total de vânzare al Vehiculului este convenit de Părți la suma de '),
         chip('sale', 'sale_price', 'Preț'),
-        text(
-          ' TVA inclus deductibil. Cursul valutar folosit pentru emiterea facturii va fi cursul BNR euro din ziua efectuării plății.'
-        )
+        // „BNR" e marcat ca variabilă în draftul partenerului: modul de conversie
+        // se alege per contract (BNR / BNR +1% / manual), deci fraza trebuie să
+        // redea modul efectiv, nu unul fix. Regimul TVA rămâne text până vine
+        // răspunsul partenerului.
+        text(' TVA inclus deductibil. Cursul valutar folosit pentru emiterea facturii va fi '),
+        chip('sale', 'lei_rate_source', 'Sursă curs valutar'),
+        text('.')
       ),
       jp(
         text(

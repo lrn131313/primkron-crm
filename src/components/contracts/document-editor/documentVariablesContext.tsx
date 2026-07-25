@@ -382,6 +382,23 @@ function buildResolver(
         const mode = (contract.lei_rate_mode ?? 'bnr') as LeiRateMode;
         return `${leiRate.toFixed(4)} lei/€ (${leiRateLabel(mode, bnr?.date)})`;
       }
+      /** Sursa cursului, ca frază completă de pus în art. 4.1. Draftul
+       *  partenerului marchează „BNR" ca variabilă (audit 2026-07-25), fiindcă
+       *  modul e ales per contract. Chip separat de `sale.bnr_rate`: acela redă
+       *  cifra („4.9752 lei/€ (BNR 10.06.2026)"), care ar face fraza
+       *  agramaticală. Nu se golește niciodată — modul are default `bnr`. */
+      case 'sale.lei_rate_source': {
+        const mode = (contract.lei_rate_mode ?? 'bnr') as LeiRateMode;
+        if (mode === 'manual') {
+          return leiRate == null
+            ? 'cursul convenit de Părți'
+            : `cursul convenit de Părți, de ${leiRate.toFixed(4)} lei/€`;
+        }
+        if (mode === 'bnr_plus1') {
+          return 'cursul BNR euro din ziua efectuării plății, majorat cu 1%';
+        }
+        return 'cursul BNR euro din ziua efectuării plății';
+      }
       case 'sale.price_lei': {
         if (leiRate == null || contract.sale_price == null) return null;
         return `${new Intl.NumberFormat('ro-RO').format(leiFromEur(contract.sale_price, leiRate))} lei`;
@@ -605,6 +622,12 @@ export const CHIP_CATALOG: ChipCatalogEntry[] = [
   },
   { group: 'Vânzare', sourceTable: 'sale', sourceField: 'payment_method', label: 'Metodă plată' },
   { group: 'Vânzare', sourceTable: 'sale', sourceField: 'bnr_rate', label: 'Curs BNR' },
+  {
+    group: 'Vânzare',
+    sourceTable: 'sale',
+    sourceField: 'lei_rate_source',
+    label: 'Sursă curs valutar',
+  },
   { group: 'Vânzare', sourceTable: 'sale', sourceField: 'price_lei', label: 'Preț în lei' },
   {
     group: 'Vânzare',

@@ -58,7 +58,10 @@ export function DateTab() {
   const salePrice = useWatch({ control: form.control, name: 'sale_price' });
   const leiRateMode = useWatch({ control: form.control, name: 'lei_rate_mode' });
   const leiManualRate = useWatch({ control: form.control, name: 'lei_manual_rate' });
-  const showConversion = documentType === 'cvc_national';
+  // Și contractul cadru: art. 4.1 numește sursa cursului de facturare printr-un
+  // chip (`sale.lei_rate_source`), deci alegerea modului trebuie oferită și aici,
+  // altfel fraza ar rămâne fixă pe BNR — exact ce am scos din șablon.
+  const showConversion = documentType === 'cvc_national' || documentType === PARENT_CONTRACT_TYPE;
   const { data: bnr } = useBnrRate(showConversion);
 
   const conversionPreview = useMemo(() => {

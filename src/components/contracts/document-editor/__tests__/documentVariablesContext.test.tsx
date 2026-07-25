@@ -675,6 +675,43 @@ describe('documentVariablesContext resolver — sale lei chips (BNR)', () => {
     );
   });
 
+  it('names the rate source per mode, as a phrase that fits art. 4.1', () => {
+    // Draftul partenerului marchează „BNR" ca variabilă — fraza trebuie să redea
+    // modul efectiv ales pe contract, nu unul fix (audit 2026-07-25).
+    const bnr = resolveWith(baseContract, fullSideData, fullBnr);
+    expect(bnr('sale', 'lei_rate_source')).toBe('cursul BNR euro din ziua efectuării plății');
+
+    const plus1 = resolveWith(
+      { ...baseContract, lei_rate_mode: 'bnr_plus1' },
+      fullSideData,
+      fullBnr
+    );
+    expect(plus1('sale', 'lei_rate_source')).toBe(
+      'cursul BNR euro din ziua efectuării plății, majorat cu 1%'
+    );
+
+    const manual = resolveWith(
+      { ...baseContract, lei_rate_mode: 'manual', lei_manual_rate: 5.1 },
+      fullSideData,
+      fullBnr
+    );
+    expect(manual('sale', 'lei_rate_source')).toBe('cursul convenit de Părți, de 5.1000 lei/€');
+  });
+
+  it('the rate source survives a missing rate — the mode alone carries it', () => {
+    // Spre deosebire de chip-urile în lei, ăsta nu depinde de o cifră: fraza 4.1
+    // ar rămâne ciuntită („va fi .") dacă s-ar goli.
+    const noFeed = resolveWith(baseContract, fullSideData, null);
+    expect(noFeed('sale', 'lei_rate_source')).toBe('cursul BNR euro din ziua efectuării plății');
+
+    const manualNoRate = resolveWith(
+      { ...baseContract, lei_rate_mode: 'manual', lei_manual_rate: null },
+      fullSideData,
+      null
+    );
+    expect(manualNoRate('sale', 'lei_rate_source')).toBe('cursul convenit de Părți');
+  });
+
   it('all BNR-dependent chips stay unresolved without a legal rate', () => {
     const resolve = resolveWith(baseContract, fullSideData, null);
     expect(resolve('sale', 'bnr_rate')).toBeNull();
