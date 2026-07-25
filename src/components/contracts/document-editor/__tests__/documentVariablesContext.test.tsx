@@ -77,6 +77,8 @@ const fullCar: NonNullable<Contract['car']> = {
   fabrication_date: '2020-01-10',
   first_registration_date: '2021-03-15',
   color_exterior: 'Albastru',
+  vat_deductible: true,
+  tva_la_marja: false,
   engine: '1.5 dCi',
   engine_serial: 'K9K-123456',
   mileage: 125000,
@@ -357,6 +359,35 @@ describe('documentVariablesContext resolver — car chips', () => {
     expect(resolve('car', 'emission_standard')).toBe('Euro 6');
     expect(resolve('car', 'civ_series')).toBe('K123456');
     expect(resolve('car', 'registration_number')).toBe('B-123-XYZ');
+  });
+
+  it('names the VAT regime per car, and refuses to guess it', () => {
+    // Partenerul a confirmat (2026-07-25) exact două variante, stabilite per
+    // mașină; a treia ipoteză (vânzător neplătitor) „nu mai există". Textele
+    // sunt cele aprobate de el, verbatim.
+    const withCar = (over: Partial<NonNullable<Contract['car']>>) =>
+      resolveWith({ ...baseContract, car: { ...fullCar, ...over } });
+
+    expect(withCar({ vat_deductible: true, tva_la_marja: false })('car', 'vat_regime')).toBe(
+      'TVA inclus deductibil'
+    );
+    expect(withCar({ vat_deductible: false, tva_la_marja: true })('car', 'vat_regime')).toBe(
+      'regim special la marja de profit (nedeductibil)'
+    );
+
+    // Cele două coloane sunt bife independente. Nicio combinație ambiguă nu
+    // produce o afirmație fiscală — un drept de deducere inexistent pe un
+    // contract semnat e expunere pentru cumpărătorul PJ.
+    expect(withCar({ vat_deductible: false, tva_la_marja: false })('car', 'vat_regime')).toBe(
+      FILL_IN_BLANK
+    );
+    expect(withCar({ vat_deductible: true, tva_la_marja: true })('car', 'vat_regime')).toBe(
+      FILL_IN_BLANK
+    );
+    // Mașini vechi, dinainte ca ambele coloane să fie completate.
+    expect(withCar({ vat_deductible: null, tva_la_marja: null })('car', 'vat_regime')).toBe(
+      FILL_IN_BLANK
+    );
   });
 
   it('appends the paint finish to the colour, as in the partner draft', () => {

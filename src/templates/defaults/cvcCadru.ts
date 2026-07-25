@@ -35,7 +35,10 @@ import type { DefaultTemplate } from './types';
  *     (prima înmatriculare la 28.06.2017)" — its own wording); g)
  *     „«144.950» «km»" → `car.mileage` (renders „X km"); 4.1
  *     „«17.950» «euro»" → `sale.sale_price` (renders „X €" — literal
- *     „euro" absorbed; the «TVA inclus deductibil» tail stays static)
+ *     „euro" absorbed; the «TVA inclus deductibil» tail became the
+ *     `car.vat_regime` chip once the partner confirmed the regime is a
+ *     per-car field with two approved variants, 2026-07-25 — a comma was
+ *     added before it, the only punctuation deviation in the document)
  *   - dealer-hardcoded mentions chipped beyond the plan's explicit
  *     list, per the locked Task-13 convention (HardTech data →
  *     dealership chips): „Tribunalul Brasov" (Cap. I intro) →
@@ -211,11 +214,15 @@ export const cvcCadruTemplate: DefaultTemplate = {
       jp(
         text('4.1. Prețul total de vânzare al Vehiculului este convenit de Părți la suma de '),
         chip('sale', 'sale_price', 'Preț'),
-        // „BNR" e marcat ca variabilă în draftul partenerului: modul de conversie
-        // se alege per contract (BNR / BNR +1% / manual), deci fraza trebuie să
-        // redea modul efectiv, nu unul fix. Regimul TVA rămâne text până vine
-        // răspunsul partenerului.
-        text(' TVA inclus deductibil. Cursul valutar folosit pentru emiterea facturii va fi '),
+        // Regimul TVA e câmp, nu text: partenerul a confirmat (2026-07-25) două
+        // variante, stabilite PER MAȘINĂ. Virgula e singura abatere de la draft
+        // („17.950 euro TVA inclus deductibil", fără virgulă) — a doua variantă
+        // nu se citește fără ea.
+        text(', '),
+        chip('car', 'vat_regime', 'Regim TVA'),
+        // „BNR" e marcat la fel ca variabilă: modul de conversie se alege per
+        // contract (BNR / BNR +1% / manual), deci fraza redă modul efectiv.
+        text('. Cursul valutar folosit pentru emiterea facturii va fi '),
         chip('sale', 'lei_rate_source', 'Sursă curs valutar'),
         text('.')
       ),

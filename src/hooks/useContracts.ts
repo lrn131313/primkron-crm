@@ -126,6 +126,8 @@ export interface Contract {
     trim?: string | null;
     color_exterior?: string | null;
     color_type?: string | null;
+    vat_deductible?: boolean | null;
+    tva_la_marja?: boolean | null;
     engine?: string | null;
     engine_serial?: string | null;
     mileage?: number | null;
@@ -459,7 +461,7 @@ export const useContract = (id: string) => {
             engine_serial, engine_capacity_cc, emission_standard, co2_emissions,
             civ_series, features, num_keys, trim, doors, generation,
             fabrication_date, first_registration_date, itp_expiry_date, registration_number,
-            vat_deductible, registered_in_romania,
+            vat_deductible, tva_la_marja, registered_in_romania,
             certificat_autenticitate_seria, certificat_autenticitate_numar
           )
         `)

@@ -375,6 +375,31 @@ function buildResolver(
         const type = contract.car?.color_type;
         return type ? `${color} (${COLOR_TYPE_LABELS[type] ?? type})` : color;
       }
+      /**
+       * Regimul fiscal al vânzării, care în draftul partenerului e câmp variabil,
+       * nu text („TVA inclus deductibil" e marcat galben la 4.1).
+       *
+       * Partenerul a confirmat (2026-07-25) DOUĂ variante — textele de mai jos
+       * sunt cele aprobate de el, verbatim — și că regimul se stabilește
+       * **per mașină**. A treia ipoteză (vânzător neplătitor de TVA) a fost
+       * respinsă: „nu mai există".
+       *
+       * Cele două coloane sunt bife independente, deci pot fi ambele false (o
+       * mașină la care nimeni n-a completat regimul) sau ambele true (bifate
+       * greșit). În ambele cazuri redăm spațiu de completat, NU ghicim: a afirma
+       * un drept de deducere inexistent pe un contract semnat e expunere fiscală
+       * pentru cumpărătorul PJ. Poarta de completitudine îl semnalează.
+       */
+      case 'car.vat_regime': {
+        const car = contract.car;
+        if (!car) return null;
+        const deductible = car.vat_deductible === true;
+        const margin = car.tva_la_marja === true;
+        if (deductible === margin) return FILL_IN_BLANK;
+        return deductible
+          ? 'TVA inclus deductibil'
+          : 'regim special la marja de profit (nedeductibil)';
+      }
       case 'car.engine_serial':
         return contract.car?.engine_serial ?? null;
       case 'car.mileage': {
@@ -658,6 +683,7 @@ export const CHIP_CATALOG: ChipCatalogEntry[] = [
     label: 'Data primei înmatriculări',
   },
   { group: 'Mașină', sourceTable: 'car', sourceField: 'color', label: 'Culoare' },
+  { group: 'Mașină', sourceTable: 'car', sourceField: 'vat_regime', label: 'Regim TVA' },
   { group: 'Mașină', sourceTable: 'car', sourceField: 'engine_serial', label: 'Serie motor' },
   { group: 'Mașină', sourceTable: 'car', sourceField: 'mileage', label: 'Rulaj' },
   {
