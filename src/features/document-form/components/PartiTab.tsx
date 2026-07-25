@@ -16,6 +16,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { DuplicateDocumentWarning } from '@/features/document-form/components/DuplicateDocumentWarning';
 import { useDocumentFormInstance } from '@/features/document-form/context/DocumentFormContext';
 import { useDuplicateDocumentGuard } from '@/features/document-form/hooks/useDuplicateDocumentGuard';
+import { useDuplicatePickerNotes } from '@/features/document-form/hooks/useDuplicatePickerNotes';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { cn } from '@/lib/utils';
 
@@ -28,10 +29,22 @@ export function PartiTab() {
   // Duplicate check on the pair the dealer just picked. The wizard shell runs
   // the same hook to gate submit — TanStack dedupes the identical key.
   const documentType = form.watch('document_type');
+  const customerId = form.watch('customer_id') || undefined;
+  const carId = form.watch('car_id') || undefined;
   const duplicateGuard = useDuplicateDocumentGuard({
     documentType,
-    customerId: form.watch('customer_id') || undefined,
-    carId: form.watch('car_id') || undefined,
+    customerId,
+    carId,
+    excludeId: contract?.id,
+  });
+
+  // Annotates the OTHER picker once one side is chosen, so a pick that would be
+  // refused is visible before the dealer commits to it. Nothing can be marked
+  // before the first pick — being a duplicate is a property of the pair.
+  const { customerNotes, carNotes } = useDuplicatePickerNotes({
+    documentType,
+    customerId,
+    carId,
     excludeId: contract?.id,
   });
 
@@ -60,7 +73,9 @@ export function PartiTab() {
         <FormField
           control={form.control}
           name="customer_id"
-          render={({ field }) => <CustomerCombobox field={field} label="Client *" />}
+          render={({ field }) => (
+            <CustomerCombobox field={field} label="Client *" rowNotes={customerNotes} />
+          )}
         />
 
         {/* Car */}
@@ -73,6 +88,7 @@ export function PartiTab() {
               label="Mașină"
               statuses={['available', 'reserved', 'sold_pending', 'sold']}
               clearable
+              rowNotes={carNotes}
             />
           )}
         />
