@@ -52,21 +52,12 @@ import {
   isValidStatusTransition,
 } from '@/hooks/useContracts';
 import { useContractPdfDownload, useServerPdfGenerate } from '@/hooks/useServerPdf';
+import { paymentMethodLabel } from '@/lib/paymentMethods';
 import { cn, safeFormatDate } from '@/lib/utils';
 import { ContractStatusBadge } from './ContractStatusBadge';
 import { ContractTypeBadge } from './ContractTypeBadge';
 
 const ITEMS_PER_PAGE = 20;
-
-const PAYMENT_LABELS: Record<string, string> = {
-  cash: 'Numerar',
-  bank_transfer: 'Transfer Bancar',
-  financing: 'Finanțare',
-  leasing: 'Leasing',
-  rate: 'Rate',
-  credit_bancar: 'Credit Bancar',
-  rate_dealer: 'Rate Dealer',
-};
 
 const formatCurrency = (value: number) => {
   return new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'EUR' }).format(value);
@@ -254,7 +245,7 @@ export const ContractsList = ({
                   )}
                   {contract.payment_method && (
                     <span className="text-muted-foreground">
-                      • {PAYMENT_LABELS[contract.payment_method] || contract.payment_method}
+                      • {paymentMethodLabel(contract.payment_method)}
                     </span>
                   )}
                 </div>

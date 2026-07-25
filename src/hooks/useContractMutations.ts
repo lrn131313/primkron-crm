@@ -103,6 +103,7 @@ async function createContractRow(input: CreateContractInput, ctx: CreateContract
       car_id: input.car_id ?? null,
       sale_price: input.sale_price ?? 0,
       down_payment: input.down_payment ?? null,
+      discount: input.discount ?? null,
       payment_method: input.payment_method ?? null,
       lei_rate_mode: input.lei_rate_mode ?? 'bnr',
       lei_manual_rate: input.lei_manual_rate ?? null,
@@ -199,6 +200,7 @@ export interface CreateContractPackageInput {
   car_id?: string;
   sale_price?: number;
   down_payment?: number;
+  discount?: number;
   payment_method?: string;
   signed_date?: string;
   assigned_agent_id?: string;
@@ -317,6 +319,7 @@ export const useCreateContractPackage = () => {
             car_id: input.car_id,
             sale_price: input.sale_price,
             down_payment: input.down_payment,
+            discount: input.discount,
             payment_method: input.payment_method,
             signed_date: input.signed_date,
             assigned_agent_id: input.assigned_agent_id,

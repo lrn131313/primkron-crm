@@ -468,6 +468,41 @@ describe('documentVariablesContext resolver — sale lei chips (BNR)', () => {
     expect(noPm('sale', 'payment_method')).toBeNull();
   });
 
+  it('resolves the Oferta „CONDIȚII PLATĂ" chips (avans + rest de plată)', () => {
+    // No advance on the base fixture → both dash (nothing is split).
+    const noAdvance = resolveWith(baseContract);
+    expect(noAdvance('sale', 'down_payment')).toBe(formatContractPriceEUR(null));
+    expect(noAdvance('sale', 'remaining_payment')).toBe(formatContractPriceEUR(null));
+
+    // With an advance: rest = sale_price − advance (15000 − 5000).
+    const withAdvance = resolveWith({ ...baseContract, down_payment: 5000 });
+    expect(withAdvance('sale', 'down_payment')).toBe(formatContractPriceEUR(5000));
+    expect(withAdvance('sale', 'remaining_payment')).toBe(formatContractPriceEUR(10000));
+
+    // An advance covering the whole price leaves nothing to pay.
+    const fullyPaid = resolveWith({ ...baseContract, down_payment: 15000 });
+    expect(fullyPaid('sale', 'remaining_payment')).toBe(formatContractPriceEUR(0));
+  });
+
+  it('payment_method prints the Romanian label, not the stored slug', () => {
+    // The chip goes into documents (Oferta „CONDIȚII PLATĂ") — a raw
+    // `credit_bancar` in a client-facing PDF was the pre-2026-07-25 behaviour.
+    for (const [slug, label] of [
+      ['cash', 'Numerar'],
+      ['bank_transfer', 'Transfer bancar'],
+      ['leasing', 'Leasing'],
+      ['credit_bancar', 'Credit bancar'],
+      ['rate_dealer', 'Rate dealer'],
+      ['financing', 'Finanțare'],
+    ] as const) {
+      const resolve = resolveWith({ ...baseContract, payment_method: slug });
+      expect(resolve('sale', 'payment_method')).toBe(label);
+    }
+    // Unknown/legacy free text passes through instead of vanishing.
+    const legacy = resolveWith({ ...baseContract, payment_method: 'ceva vechi' });
+    expect(legacy('sale', 'payment_method')).toBe('ceva vechi');
+  });
+
   it('null discount degrades to the shared dash (plan semantics)', () => {
     const resolve = resolveWith({ ...baseContract, discount: null });
     expect(resolve('sale', 'discount')).toBe(formatContractPriceEUR(null));

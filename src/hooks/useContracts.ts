@@ -268,6 +268,12 @@ export interface CreateContractInput {
   signed_date?: string;
   sale_price?: number;
   down_payment?: number;
+  /**
+   * Negotiated discount → the `contracts.discount` COLUMN (the `sale.discount`
+   * chip resolves from there). Before 2026-07-25 the wizard wrote it into the
+   * `contract_data` JSONB blob instead, so every document printed „0 €".
+   */
+  discount?: number;
   payment_method?: string;
   lei_rate_mode?: 'bnr' | 'bnr_plus1' | 'manual';
   lei_manual_rate?: number | null;

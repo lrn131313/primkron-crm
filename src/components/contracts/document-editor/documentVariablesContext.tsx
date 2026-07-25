@@ -5,6 +5,7 @@ import type { DocumentVariablesSideData } from '@/hooks/useDocumentVariablesData
 import { formatContractPriceEUR } from '@/lib/contractFieldFormat';
 import { effectiveLeiRate, type LeiRateMode, leiFromEur } from '@/lib/leiConversion';
 import { numberToWordsRo } from '@/lib/numberToWordsRo';
+import { paymentMethodLabel } from '@/lib/paymentMethods';
 import { safeFormatDate } from '@/lib/utils';
 
 /**
@@ -325,7 +326,19 @@ function buildResolver(
         // column is `discount` (NOT discount_amount)
         return formatContractPriceEUR(contract.discount ?? null);
       case 'sale.payment_method':
-        return contract.payment_method ?? null;
+        // Romanian label, not the stored slug — this chip prints in documents.
+        return paymentMethodLabel(contract.payment_method);
+      case 'sale.down_payment':
+        return formatContractPriceEUR(contract.down_payment ?? null);
+      case 'sale.remaining_payment': {
+        // „Rest de plată" = final price − advance. Only meaningful once an
+        // advance exists (mirrors the FINANCIAR sidebar card, which hides the
+        // row otherwise) — no advance means nothing is split, so the chip
+        // dashes instead of restating the full price.
+        const advance = contract.down_payment ?? 0;
+        if (advance <= 0 || !contract.sale_price) return formatContractPriceEUR(null);
+        return formatContractPriceEUR(contract.sale_price - advance);
+      }
       // ── lei chips: resolved via the per-contract rate (chosen mode +
       // BNR feed for draft; frozen snapshot for non-draft contracts) —
       // without a resolvable rate the chips stay unresolved for manual editing.
@@ -548,6 +561,13 @@ export const CHIP_CATALOG: ChipCatalogEntry[] = [
 
   { group: 'Vânzare', sourceTable: 'sale', sourceField: 'sale_price', label: 'Preț' },
   { group: 'Vânzare', sourceTable: 'sale', sourceField: 'discount', label: 'Reducere' },
+  { group: 'Vânzare', sourceTable: 'sale', sourceField: 'down_payment', label: 'Avans' },
+  {
+    group: 'Vânzare',
+    sourceTable: 'sale',
+    sourceField: 'remaining_payment',
+    label: 'Rest de plată',
+  },
   { group: 'Vânzare', sourceTable: 'sale', sourceField: 'payment_method', label: 'Metodă plată' },
   { group: 'Vânzare', sourceTable: 'sale', sourceField: 'bnr_rate', label: 'Curs BNR' },
   { group: 'Vânzare', sourceTable: 'sale', sourceField: 'price_lei', label: 'Preț în lei' },

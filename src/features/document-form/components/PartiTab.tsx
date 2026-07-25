@@ -13,15 +13,27 @@ import {
 } from '@/components/ui/command';
 import { FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { DuplicateDocumentWarning } from '@/features/document-form/components/DuplicateDocumentWarning';
 import { useDocumentFormInstance } from '@/features/document-form/context/DocumentFormContext';
+import { useDuplicateDocumentGuard } from '@/features/document-form/hooks/useDuplicateDocumentGuard';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { cn } from '@/lib/utils';
 
 export function PartiTab() {
-  const { form } = useDocumentFormInstance();
+  const { form, contract } = useDocumentFormInstance();
   const { members: teamMembers } = useTeamMembers();
   const [agentSearch, setAgentSearch] = useState('');
   const [agentOpen, setAgentOpen] = useState(false);
+
+  // Duplicate check on the pair the dealer just picked. The wizard shell runs
+  // the same hook to gate submit — TanStack dedupes the identical key.
+  const documentType = form.watch('document_type');
+  const duplicateGuard = useDuplicateDocumentGuard({
+    documentType,
+    customerId: form.watch('customer_id') || undefined,
+    carId: form.watch('car_id') || undefined,
+    excludeId: contract?.id,
+  });
 
   const filteredAgents = teamMembers.filter((m) => {
     const term = agentSearch.toLowerCase();
@@ -40,6 +52,10 @@ export function PartiTab() {
       </div>
 
       <div className="space-y-4">
+        {documentType && (
+          <DuplicateDocumentWarning result={duplicateGuard} documentType={documentType} />
+        )}
+
         {/* Customer */}
         <FormField
           control={form.control}

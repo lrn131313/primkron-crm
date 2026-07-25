@@ -136,6 +136,18 @@ export const specBlocks = (): JSONContent[] => [
     chip('sale', 'sale_price', 'Preț', { bold: true }),
     text(' (TVA inclus deductibil);', bold)
   ),
+  // „CONDIȚII PLATĂ" half of the heading above was unbacked until 2026-07-25:
+  // the wizard collected Avans + Metodă Plată for every oferta but no line
+  // printed them (and no `sale.down_payment` chip even existed). These three
+  // lines close that gap — plain weight, since the bold above belongs to the
+  // price block proper; „Rest de plată" dashes when there is no advance.
+  p(text('Avans: '), chip('sale', 'down_payment', 'Avans', { bold: true }), text(' (TVA inclus);')),
+  p(text('Metodă de plată: '), chip('sale', 'payment_method', 'Metodă plată', { bold: true })),
+  p(
+    text('Rest de plată: '),
+    chip('sale', 'remaining_payment', 'Rest de plată', { bold: true }),
+    text(' (TVA inclus);')
+  ),
   p(),
   p(text('Dotări (selecție) echipare – ', bold), chip('car', 'model', 'Model'), text(':', bold)),
   p(chip('car', 'features', 'Dotări')),
