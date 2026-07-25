@@ -216,6 +216,8 @@ export interface PackageContractRef {
   customer_id: string | null;
   car_id: string | null;
   sale_price: number;
+  /** Inherited by the annexes — all three print a „Data:" line (2026-07-25). */
+  signed_date: string | null;
 }
 
 export interface PackageAnnexFailure {
@@ -300,7 +302,9 @@ export const useCreateContractPackage = () => {
       if (input.parentId) {
         const { data, error } = await supabase
           .from('contracts')
-          .select('id, document_type, contract_number, customer_id, car_id, sale_price')
+          .select(
+            'id, document_type, contract_number, customer_id, car_id, sale_price, signed_date'
+          )
           .eq('id', input.parentId)
           .eq('dealership_id', ctx.dealershipId)
           // Review fix: only a cvc_cadru may parent annexes — an arbitrary
@@ -349,6 +353,11 @@ export const useCreateContractPackage = () => {
               customer_id: parent.customer_id ?? undefined,
               car_id: annexType === 'gdpr' ? undefined : (parent.car_id ?? undefined),
               sale_price: parent.sale_price,
+              // Inherit the parent's date: all three annex templates print a
+              // „Data:" line, and until 2026-07-25 they were created without
+              // one, so every annex in a package showed „—" while the contract
+              // it belongs to showed the real date.
+              signed_date: parent.signed_date ?? undefined,
             },
             ctx
           );

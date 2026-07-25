@@ -1,3 +1,4 @@
+import { format } from 'date-fns';
 import type { DocumentFormData } from '@/features/document-form/schema';
 import type { ContractType } from '@/hooks/useContracts';
 
@@ -18,7 +19,13 @@ export function emptyValues(defaults?: {
     payment_method: 'cash',
     lei_rate_mode: 'bnr',
     lei_manual_rate: undefined,
-    signed_date: '',
+    // Defaults to TODAY (2026-07-25). Left empty, the `contract.signed_date`
+    // chip printed „—" on the document handed to the client — every default
+    // template has a „Data:" line. Local date, not toISOString(), so an evening
+    // in UTC+3 doesn't stamp tomorrow. Editable; edit mode keeps whatever the
+    // document already has (see contractToFormValues) — we don't stamp a date
+    // onto an existing document just because someone opened it.
+    signed_date: format(new Date(), 'yyyy-MM-dd'),
     test_drive_date: '',
     test_drive_route: '',
     test_drive_duration: undefined,
