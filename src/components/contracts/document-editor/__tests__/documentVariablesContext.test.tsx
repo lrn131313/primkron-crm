@@ -245,8 +245,8 @@ describe('resolver — customer.party_identity keeps required segments visible',
     const resolve = resolveWith(withCustomer({ customer_type: 'individual', phone: null }));
     const value = resolve('customer', 'party_identity') as string;
 
-    expect(value).not.toContain('Telefon');
-    expect(value).not.toContain('Telefon: ________');
+    expect(value).not.toContain('telefon');
+    expect(value).not.toContain('telefon: ________');
   });
 
   it('a company with no representative shows the blank instead of dropping the clause', () => {
@@ -262,7 +262,7 @@ describe('resolver — customer.party_identity keeps required segments visible',
 
     // Labelled blank, not a „Reprezentată prin" line with an empty subject —
     // that reads as a drafting error.
-    expect(value).toContain('Reprezentată prin: ________');
+    expect(value).toContain('reprezentant: ________');
     // And no dangling „, în calitate de administrator" hanging off a blank name.
     expect(value).not.toContain('în calitate de');
   });
@@ -273,7 +273,7 @@ describe('resolver — customer.party_identity keeps required segments visible',
     // rânduri. Chip-ul comută pe `customer_type` (decizie user 2026-07-25, care
     // răstoarnă comasarea din Task 14c).
     const pf = resolveWith(withCustomer({ customer_type: 'individual' }));
-    const pfLines = (pf('customer', 'party_identity') as string).split('\n');
+    const pfLines = (pf('customer', 'party_identity_block') as string).split('\n');
     expect(pfLines[0]).toMatch(/^Persoană fizică: /);
     expect(pfLines.map((l) => l.split(':')[0])).toEqual([
       'Persoană fizică',
@@ -284,7 +284,7 @@ describe('resolver — customer.party_identity keeps required segments visible',
     ]);
 
     const pj = resolveWith(withCustomer({ customer_type: 'business' }));
-    const pjLines = (pj('customer', 'party_identity') as string).split('\n');
+    const pjLines = (pj('customer', 'party_identity_block') as string).split('\n');
     // Nicio firmă nu primește vreodată rând de „CNP".
     expect(pjLines.map((l) => l.split(':')[0])).toEqual([
       'Persoană juridică',
@@ -598,10 +598,21 @@ describe('documentVariablesContext resolver — customer chips', () => {
     expect(noRep('customer', 'representative')).toBeNull();
   });
 
-  it('party_identity — PF composes name, CNP, CI, adresă, telefon', () => {
+  it('party_identity — PF composes name, CNP, CI, domiciliu, telefon', () => {
     const resolve = resolveWith(baseContract);
     expect(resolve('customer', 'party_identity')).toBe(
-      // Câte un rând etichetat per câmp, ca în draftul partenerului (2026-07-25).
+      // Varianta inline — o cere PVR-ul și formularul național, unde chip-ul stă
+      // în mijlocul unei fraze. „C.I.:" poartă două puncte din 2026-07-25 ca
+      // fillInBlankLabels să poată numi un spațiu gol dinăuntru.
+      'Ion Popescu, CNP: 1900101123456, C.I.: seria RX nr. 123456, ' +
+        'domiciliul: str. Aviatorilor, nr. 10, bl. A2, sc. B, et. 3, ap. 12, ' +
+        'București, jud. Ilfov, cod poștal 010101, telefon: 0722000000'
+    );
+  });
+
+  it('party_identity_block — PF pe rânduri etichetate, ca în draftul cadru', () => {
+    const resolve = resolveWith(baseContract);
+    expect(resolve('customer', 'party_identity_block')).toBe(
       'Persoană fizică: Ion Popescu\n' +
         'CNP: 1900101123456\n' +
         'Serie și număr C.I.: RX 123456\n' +
@@ -635,17 +646,24 @@ describe('documentVariablesContext resolver — customer chips', () => {
       },
     });
     expect(resolve('customer', 'party_identity')).toBe(
-      'Persoană fizică: Ion Popescu\n' +
-        'CNP: ________\n' +
-        'Serie și număr C.I.: ________ ________\n' +
-        'Adresa: ________\n' +
-        'Telefon: 0722000000'
+      'Ion Popescu, CNP: ________, C.I.: seria ________ nr. ________, ' +
+        'domiciliul: ________, telefon: 0722000000'
     );
   });
 
   it('party_identity — PJ composes company, CUI, Reg. Com., sediu, reprezentant, telefon', () => {
     const resolve = resolveWith({ ...baseContract, customer: pjCustomer });
     expect(resolve('customer', 'party_identity')).toBe(
+      'Eco Mobility SRL, CUI: RO9876543, Nr. Reg. Com.: J12/345/2015, ' +
+        'sediul: str. Aviatorilor, nr. 10, bl. A2, sc. B, et. 3, ap. 12, ' +
+        'București, jud. Ilfov, cod poștal 010101, ' +
+        'reprezentată prin Ana Ionescu, în calitate de Director, telefon: 0722000000'
+    );
+  });
+
+  it('party_identity_block — PJ pe rânduri, fără să inventeze un CNP', () => {
+    const resolve = resolveWith({ ...baseContract, customer: pjCustomer });
+    expect(resolve('customer', 'party_identity_block')).toBe(
       'Persoană juridică: Eco Mobility SRL\n' +
         'CUI: RO9876543\n' +
         'Nr. Reg. Com.: J12/345/2015\n' +
@@ -659,6 +677,7 @@ describe('documentVariablesContext resolver — customer chips', () => {
   it('party_identity — null without a customer', () => {
     const resolve = resolveWith({ ...baseContract, customer: undefined });
     expect(resolve('customer', 'party_identity')).toBeNull();
+    expect(resolve('customer', 'party_identity_block')).toBeNull();
     expect(resolve('customer', 'address')).toBeNull();
   });
 });

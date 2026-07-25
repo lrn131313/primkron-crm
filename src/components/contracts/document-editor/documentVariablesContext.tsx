@@ -250,21 +250,62 @@ function buildResolver(
        * a phone number is complete, one without a CNP is not.
        */
       /**
-       * Blocul cumpărătorului, câte un rând etichetat per câmp — exact ca în
-       * draftul partenerului („Persoana Fizica: …" / „CNP: …" / „Serie si numar
-       * C.I.: …" / „Adresa: …" / „Telefon: …").
+       * Varianta INLINE — segmente unite cu virgulă, ca să curgă în mijlocul unei
+       * fraze. Aici o vor draftele partenerului: PVR („……, cu domiciliul ……,
+       * legitimat cu ……, CNP: …… in calitate de cumparator.") și formularul
+       * național („Subsemnatul(a): ……, Subscrisa …… cu sediul în ROMÂNIA/……").
+       * Pentru blocul pe rânduri al contractului cadru vezi `party_identity_block`.
+       */
+      case 'customer.party_identity': {
+        const c = contract.customer;
+        if (!c) return null;
+        const address = composeCustomerAddress(c);
+        if (c.customer_type === 'business') {
+          const representative = [c.representative_first_name, c.representative_last_name]
+            .filter(Boolean)
+            .join(' ');
+          const segs = [
+            c.company_name && `${c.company_name}`,
+            `CUI: ${c.cui ? formatCui(c.cui) : FILL_IN_BLANK}`,
+            `Nr. Reg. Com.: ${c.reg_commerce || FILL_IN_BLANK}`,
+            `sediul: ${address || FILL_IN_BLANK}`,
+            // Natural legal phrasing when present; a labelled blank when not, so
+            // the text stays readable AND `fillInBlankLabels` can name the part.
+            representative
+              ? `reprezentată prin ${representative}${
+                  c.representative_position ? `, în calitate de ${c.representative_position}` : ''
+                }`
+              : `reprezentant: ${FILL_IN_BLANK}`,
+            c.phone && `telefon: ${c.phone}`,
+          ];
+          return segs.filter(Boolean).join(', ') || null;
+        }
+        const segs = [
+          [c.first_name, c.last_name].filter(Boolean).join(' '),
+          `CNP: ${c.cnp || FILL_IN_BLANK}`,
+          `C.I.: seria ${c.id_series || FILL_IN_BLANK} nr. ${c.id_number || FILL_IN_BLANK}`,
+          `domiciliul: ${address || FILL_IN_BLANK}`,
+          c.phone && `telefon: ${c.phone}`,
+        ];
+        return segs.filter(Boolean).join(', ') || null;
+      }
+
+      /**
+       * Varianta BLOC — câte un rând etichetat per câmp, ca în preambulul
+       * contractului cadru („Persoana Fizica: …" / „CNP: …" / „Serie si numar
+       * C.I.: …" / „Adresa: …" / „Telefon: …"). Doar draftul cadru arată așa;
+       * PVR-ul și formularul național cer varianta inline de mai sus, unde chip-ul
+       * stă în mijlocul unei fraze și rândurile ar rupe-o.
        *
-       * Rămâne UN singur chip, nu cinci: un cumpărător persoană juridică are
-       * alte câmpuri (CUI, Reg. Com., sediu, reprezentant), iar un șablon static
-       * nu poate ascunde rânduri. Chip-ul alege setul după `customer_type`,
-       * deci același contract cadru servește ambele tipuri fără să tipărească
-       * vreodată „CNP:" unei firme. Rândurile sunt separate prin `\n`, redat de
-       * `white-space: pre-line` (chip în editor + CSS-ul PDF).
+       * De ce UN chip și nu cinci rânduri de șablon: un cumpărător persoană
+       * juridică are alte câmpuri (CUI, Reg. Com., sediu, reprezentant), iar un
+       * șablon static nu poate ascunde rânduri — ar tipări „CNP:" unei firme.
+       * Rândurile se separă prin `\n`, redat de `white-space: pre-line`.
        *
        * Telefonul lipsă își pierde rândul — nu e identificator legal, deci nu
        * primește spațiu de completat; restul câmpurilor da.
        */
-      case 'customer.party_identity': {
+      case 'customer.party_identity_block': {
         const c = contract.customer;
         if (!c) return null;
         const address = composeCustomerAddress(c);
@@ -589,6 +630,12 @@ export const CHIP_CATALOG: ChipCatalogEntry[] = [
     sourceTable: 'customer',
     sourceField: 'party_identity',
     label: 'Identificare parte (PF/PJ)',
+  },
+  {
+    group: 'Client',
+    sourceTable: 'customer',
+    sourceField: 'party_identity_block',
+    label: 'Identificare parte — bloc pe rânduri (PF/PJ)',
   },
 
   { group: 'Mașină', sourceTable: 'car', sourceField: 'make_model_year', label: 'Mașină' },

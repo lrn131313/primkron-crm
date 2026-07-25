@@ -116,7 +116,9 @@ export const cvcCadruTemplate: DefaultTemplate = {
         text(', pe de o parte')
       ),
       p(text('și')),
-      p(chip('customer', 'party_identity', 'Identificare parte (PF/PJ)')),
+      // Varianta BLOC: doar draftul cadru scrie partea pe rânduri etichetate.
+      // PVR-ul și formularul național o vor inline, în mijlocul unei fraze.
+      p(chip('customer', 'party_identity_block', 'Identificare parte — bloc pe rânduri (PF/PJ)')),
       p(text('Cont IBAN: '), chip('customer', 'iban', 'IBAN client')),
       jp(
         text(
