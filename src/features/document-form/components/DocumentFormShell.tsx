@@ -15,6 +15,7 @@ import {
   useDocumentFormInstance,
   useDocumentFormUi,
 } from '@/features/document-form/context/DocumentFormContext';
+import { useDuplicateDocumentGuard } from '@/features/document-form/hooks/useDuplicateDocumentGuard';
 import { getContractTypeInfo } from '@/hooks/useContracts';
 
 interface DocumentFormShellProps {
@@ -38,6 +39,23 @@ export function DocumentFormShell({ children }: DocumentFormShellProps) {
   const isLastTab = activeTab === 'date';
   const documentType = form.watch('document_type');
   const typeInfo = documentType ? getContractTypeInfo(documentType) : null;
+
+  // Same hook as PartiTab (TanStack dedupes the key): a SIGNED document of this
+  // type for the same client + car stops creation. The Părți step renders the
+  // full banner; here we only gate the buttons and — on the other tabs, where
+  // that banner is off-screen — say why they are disabled.
+  const { blocking } = useDuplicateDocumentGuard({
+    documentType,
+    customerId: form.watch('customer_id') || undefined,
+    carId: form.watch('car_id') || undefined,
+    excludeId: contract?.id,
+  });
+  // CREATION only. In edit mode the guard already excludes the document itself,
+  // so a hit means a *different* signed document exists — and disabling Salvează
+  // there would trap the dealer in a form they can no longer save (they could
+  // not even fix the date). Editing an existing document was never the thing the
+  // rule is about; emitting a second one is.
+  const submitBlocked = Boolean(blocking) && !contract;
 
   return (
     <div className="flex flex-col gap-5">
@@ -83,6 +101,12 @@ export function DocumentFormShell({ children }: DocumentFormShellProps) {
             {children}
 
             {/* Action row */}
+            {submitBlocked && activeTab !== 'parti' && (
+              <p className="text-sm text-destructive">
+                Există deja un document semnat de acest tip pentru acest client și această mașină —
+                vezi pasul „Părți".
+              </p>
+            )}
             <div className="flex justify-between">
               <div>
                 {activeTab !== 'tip' && (
@@ -108,7 +132,12 @@ export function DocumentFormShell({ children }: DocumentFormShellProps) {
                   </Button>
                 )}
                 {isLastTab ? (
-                  <Button type="button" size="sm" onClick={onSubmit} disabled={isSubmitting}>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={onSubmit}
+                    disabled={isSubmitting || submitBlocked}
+                  >
                     {isSubmitting ? 'Se salvează...' : contract ? 'Salvează' : 'Creează Document'}
                   </Button>
                 ) : (
