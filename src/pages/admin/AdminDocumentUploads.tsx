@@ -164,8 +164,30 @@ function UploadsSection({
   // auto-applied default filter — so a Resetează stays cleared on tab-switch/refresh.
   const [statusSel, setStatusSel] = useState<string[]>([]);
   const [tipSel, setTipSel] = useState<string[]>([]);
+  const [docSel, setDocSel] = useState<string[]>([]);
   const [statusOpen, setStatusOpen] = useState(false);
+  const [docOpen, setDocOpen] = useState(false);
   const { data: allUploads = [], isLoading } = useAdminTemplateUploads('all', dealershipFilter);
+  const { data: registryTypes = [] } = useDocumentTypes();
+
+  /**
+   * Document-type filter options, derived from the uploads actually present
+   * rather than from a fixed list — dealerships can define their own types, and
+   * an option that matches nothing is just a dead end. Labelled registry-first
+   * with the static fallback, exactly as each row resolves its own label, so the
+   * filter and the list can't disagree about what a type is called.
+   */
+  const docTypeOptions = useMemo(() => {
+    const byValue = new Map<string, string>();
+    for (const u of allUploads) {
+      if (byValue.has(u.document_type)) continue;
+      const entry = findDocumentType(registryTypes, u.document_type);
+      byValue.set(u.document_type, entry?.label ?? getContractTypeInfo(u.document_type).label);
+    }
+    return [...byValue]
+      .map(([value, label]) => ({ value, label }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'ro'));
+  }, [allUploads, registryTypes]);
 
   const uploads = useMemo(
     () =>
@@ -176,12 +198,13 @@ function UploadsSection({
           !tipSel.includes(u.is_modification_request ? 'modification' : 'upload')
         )
           return false;
+        if (docSel.length && !docSel.includes(u.document_type)) return false;
         return true;
       }),
-    [allUploads, statusSel, tipSel]
+    [allUploads, statusSel, tipSel, docSel]
   );
 
-  const hasFilters = statusSel.length > 0 || tipSel.length > 0;
+  const hasFilters = statusSel.length > 0 || tipSel.length > 0 || docSel.length > 0;
   const toggleIn = (setter: typeof setStatusSel, value: string) =>
     setter((cur) => (cur.includes(value) ? cur.filter((v) => v !== value) : [...cur, value]));
 
@@ -240,7 +263,11 @@ function UploadsSection({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Toate tipurile</SelectItem>
+            {/* „Toate solicitările", not „Toate tipurile": this picks the REQUEST
+                kind (upload vs modification). The neighbouring filter is the one
+                about document types, and two „tip" labels side by side read as
+                the same thing. */}
+            <SelectItem value="all">Toate solicitările</SelectItem>
             {TIP_OPTIONS.map((o) => (
               <SelectItem key={o.value} value={o.value}>
                 {o.label}
@@ -248,14 +275,30 @@ function UploadsSection({
             ))}
           </SelectContent>
         </Select>
+        {docTypeOptions.length > 1 && (
+          <MultiSelectPopover
+            open={docOpen}
+            onOpenChange={setDocOpen}
+            label={filterLabel(docSel, docTypeOptions, 'Toate documentele', 'documente')}
+            items={docTypeOptions}
+            selected={docSel}
+            onToggle={(v) => toggleIn(setDocSel, v)}
+            onReset={() => setDocSel([])}
+            width="sm:w-56"
+          />
+        )}
         {hasFilters && (
           <Button
             variant="ghost"
             size="sm"
             className="h-8 text-sm"
+            // Distinguishes the toolbar's clear-all from the per-filter
+            // „Resetează" inside each MultiSelectPopover — same label, different job.
+            data-testid="reset-all-filters"
             onClick={() => {
               setStatusSel([]);
               setTipSel([]);
+              setDocSel([]);
             }}
           >
             <X className="h-3 w-3 mr-1" aria-hidden="true" />
@@ -350,6 +393,7 @@ function UploadCard({ upload }: { upload: AdminTemplateUpload }) {
 
   return (
     <li
+      data-testid="upload-row"
       className={cn(
         'flex flex-col gap-3 rounded-md border p-4',
         isModRequest ? 'border-amber-200 bg-amber-50/40' : 'border-border bg-card'
