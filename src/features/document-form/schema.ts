@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { CONTRACT_TYPES } from '@/hooks/useContracts';
-import { isFinancialDocType } from '@/lib/documentTypeGroups';
+import { isFinancialDocType, requiresSalePrice } from '@/lib/documentTypeGroups';
 
 // "Note" tab removed — notes are added separately from the document
 // detail page (Note tab on the sidebar). Keeping it on the create/edit
@@ -70,6 +70,19 @@ export const documentFormSchema = z
         code: z.ZodIssueCode.custom,
         path: ['car_id'],
         message: 'Mașina este obligatorie pentru acest tip de document',
+      });
+    }
+
+    // A price of 0 (or left empty) used to pass and then print „0 EUR" on a
+    // document the client receives — a real defect, not a formality (user
+    // 2026-07-25). Enforced only for the types whose template actually prints
+    // the sale price; see PRICE_REQUIRED_DOC_TYPES for why `anexa_spec` is out.
+    // Avans and Reducere legitimately stay 0 and are NOT covered here.
+    if (requiresSalePrice(data.document_type) && !(Number(data.sale_price) > 0)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['sale_price'],
+        message: 'Prețul trebuie să fie mai mare decât 0',
       });
     }
 

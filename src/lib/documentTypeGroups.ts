@@ -34,6 +34,20 @@ export const FINANCIAL_DOC_TYPES: ContractType[] = [
   'anexa_spec',
 ];
 
+/**
+ * Types whose TEMPLATE PRINTS `sale_price`, so a missing or zero price would
+ * render „0 EUR" on a document handed to a client (2026-07-25):
+ *   oferta       → „VALOARE PLATĂ (Pachet beneficii inclus)"
+ *   cvc_cadru    → the contract price line
+ *   cvc_national → `sale.price_lei` + `sale.price_lei_words`, both derived
+ *                  from `sale_price` (they resolve to null without it)
+ *
+ * A SUBSET of FINANCIAL_DOC_TYPES on purpose: `anexa_spec` shows the price
+ * input but prints only `car.list_price`, so requiring a sale price there
+ * would block a legitimate document.
+ */
+export const PRICE_REQUIRED_DOC_TYPES: ContractType[] = ['oferta', 'cvc_cadru', 'cvc_national'];
+
 /** The only type that can be a parent of annexes. */
 export const PARENT_CONTRACT_TYPE: ContractType = 'cvc_cadru';
 
@@ -48,5 +62,8 @@ export const isSalesContractType = (t: string): boolean =>
 
 export const isFinancialDocType = (t: string): boolean =>
   FINANCIAL_DOC_TYPES.some((fin) => fin === t);
+
+export const requiresSalePrice = (t: string | undefined): boolean =>
+  !!t && PRICE_REQUIRED_DOC_TYPES.some((priced) => priced === t);
 
 /** All active types support PDF + e-sign in the new world — no scattered allowlists. */

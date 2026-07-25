@@ -20,7 +20,11 @@ import { useDocumentFormInstance } from '@/features/document-form/context/Docume
 import { isFinancialDocument, isTestDriveDocument } from '@/features/document-form/schema';
 import { useBnrRate } from '@/hooks/useBnrRate';
 import { useCarById } from '@/hooks/useCars';
-import { ANNEX_SHORT_LABELS, PARENT_CONTRACT_TYPE } from '@/lib/documentTypeGroups';
+import {
+  ANNEX_SHORT_LABELS,
+  PARENT_CONTRACT_TYPE,
+  requiresSalePrice,
+} from '@/lib/documentTypeGroups';
 import { effectiveLeiRate, type LeiRateMode, leiFromEur } from '@/lib/leiConversion';
 import { PAYMENT_METHOD_OPTIONS } from '@/lib/paymentMethods';
 
@@ -38,6 +42,9 @@ export function DateTab() {
 
   const showFinancial = isFinancialDocument(documentType);
   const showTestDrive = isTestDriveDocument(documentType);
+  // Marks the price label with `*` on the types where the schema demands > 0,
+  // so the requirement is visible before the submit fails.
+  const priceRequired = requiresSalePrice(documentType);
   // Package generation is a CREATE-time concern only — in edit mode the
   // contract already exists and annexes are managed from the detail page.
   const showPackage = !contract && documentType === PARENT_CONTRACT_TYPE;
@@ -105,7 +112,9 @@ export function DateTab() {
                   name="sale_price"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Preț Vânzare (EUR)</FormLabel>
+                      <FormLabel>
+                        {priceRequired ? 'Preț Vânzare (EUR) *' : 'Preț Vânzare (EUR)'}
+                      </FormLabel>
                       <FormControl>
                         <Input
                           type="number"
