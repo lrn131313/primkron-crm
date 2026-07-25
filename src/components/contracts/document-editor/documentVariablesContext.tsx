@@ -5,6 +5,7 @@ import type { DocumentVariablesSideData } from '@/hooks/useDocumentVariablesData
 import { formatContractPriceEUR } from '@/lib/contractFieldFormat';
 import { effectiveLeiRate, type LeiRateMode, leiFromEur } from '@/lib/leiConversion';
 import { numberToWordsRo } from '@/lib/numberToWordsRo';
+import { paymentMethodLabel } from '@/lib/paymentMethods';
 import { safeFormatDate } from '@/lib/utils';
 
 /**
@@ -325,7 +326,8 @@ function buildResolver(
         // column is `discount` (NOT discount_amount)
         return formatContractPriceEUR(contract.discount ?? null);
       case 'sale.payment_method':
-        return contract.payment_method ?? null;
+        // Romanian label, not the stored slug — this chip prints in documents.
+        return paymentMethodLabel(contract.payment_method);
       // ── lei chips: resolved via the per-contract rate (chosen mode +
       // BNR feed for draft; frozen snapshot for non-draft contracts) —
       // without a resolvable rate the chips stay unresolved for manual editing.

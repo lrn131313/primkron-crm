@@ -20,17 +20,8 @@ import {
   type ContractAnnexSummary,
   getContractTypeInfo,
 } from '@/hooks/useContracts';
+import { paymentMethodLabel } from '@/lib/paymentMethods';
 import { cn, safeFormatDate } from '@/lib/utils';
-
-const PAYMENT_LABELS: Record<string, string> = {
-  cash: 'Numerar',
-  rate: 'Rate',
-  leasing: 'Leasing',
-  credit_bancar: 'Credit Bancar',
-  rate_dealer: 'Rate Dealer',
-  bank_transfer: 'Transfer Bancar',
-  financing: 'Finanțare',
-};
 
 interface ContractCustomerExtended {
   id: string;
@@ -236,7 +227,7 @@ export function DocumentIdentityCard({
           ? [
               {
                 label: 'Metodă Plată',
-                value: PAYMENT_LABELS[contract.payment_method] || contract.payment_method,
+                value: paymentMethodLabel(contract.payment_method),
               },
             ]
           : []),

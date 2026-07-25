@@ -22,6 +22,7 @@ import { useBnrRate } from '@/hooks/useBnrRate';
 import { useCarById } from '@/hooks/useCars';
 import { ANNEX_SHORT_LABELS, PARENT_CONTRACT_TYPE } from '@/lib/documentTypeGroups';
 import { effectiveLeiRate, type LeiRateMode, leiFromEur } from '@/lib/leiConversion';
+import { PAYMENT_METHOD_OPTIONS } from '@/lib/paymentMethods';
 
 /** Task 17 — package checkbox rows (Anexa 1 → 3 order). */
 const PACKAGE_OPTIONS = [
@@ -172,11 +173,13 @@ export function DateTab() {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="cash">Numerar</SelectItem>
-                          <SelectItem value="bank_transfer">Transfer bancar</SelectItem>
-                          <SelectItem value="leasing">Leasing</SelectItem>
-                          <SelectItem value="credit_bancar">Credit bancar</SelectItem>
-                          <SelectItem value="rate_dealer">Rate dealer</SelectItem>
+                          {/* Options come from the shared allowlist so they can no
+                              longer drift from the DB CHECK (2026-07-25 fix). */}
+                          {PAYMENT_METHOD_OPTIONS.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
                         </SelectContent>
                       </Select>
                       <FormMessage />

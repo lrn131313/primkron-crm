@@ -468,6 +468,25 @@ describe('documentVariablesContext resolver — sale lei chips (BNR)', () => {
     expect(noPm('sale', 'payment_method')).toBeNull();
   });
 
+  it('payment_method prints the Romanian label, not the stored slug', () => {
+    // The chip goes into documents (Oferta „CONDIȚII PLATĂ") — a raw
+    // `credit_bancar` in a client-facing PDF was the pre-2026-07-25 behaviour.
+    for (const [slug, label] of [
+      ['cash', 'Numerar'],
+      ['bank_transfer', 'Transfer bancar'],
+      ['leasing', 'Leasing'],
+      ['credit_bancar', 'Credit bancar'],
+      ['rate_dealer', 'Rate dealer'],
+      ['financing', 'Finanțare'],
+    ] as const) {
+      const resolve = resolveWith({ ...baseContract, payment_method: slug });
+      expect(resolve('sale', 'payment_method')).toBe(label);
+    }
+    // Unknown/legacy free text passes through instead of vanishing.
+    const legacy = resolveWith({ ...baseContract, payment_method: 'ceva vechi' });
+    expect(legacy('sale', 'payment_method')).toBe('ceva vechi');
+  });
+
   it('null discount degrades to the shared dash (plan semantics)', () => {
     const resolve = resolveWith({ ...baseContract, discount: null });
     expect(resolve('sale', 'discount')).toBe(formatContractPriceEUR(null));
