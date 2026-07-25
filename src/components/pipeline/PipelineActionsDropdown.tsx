@@ -22,6 +22,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { buildNewDocumentUrl } from '@/features/document-form/newDocumentUrl';
 import { PIPELINE_STAGES, type PipelineDeal } from '@/hooks/usePipeline';
 
 interface PipelineActionsDropdownProps {
@@ -59,7 +60,19 @@ export function PipelineActionsDropdown({
         <DropdownMenuItem
           onClick={(e) => {
             e.stopPropagation();
-            navigate(`/documente/nou?dealId=${deal.id}`);
+            // Until 2026-07-25 this sent `?dealId=`, which the document wizard
+            // never read (and `contracts` has no deal_id column to link) — so
+            // „Generează ofertă" opened an EMPTY form and the agent re-picked
+            // the client and car the lead already knows. `expected_price` is
+            // EUR, same unit as `contracts.sale_price`.
+            navigate(
+              buildNewDocumentUrl({
+                type: 'oferta',
+                customerId: deal.customer_id,
+                carId: deal.car_id,
+                salePrice: deal.expected_price,
+              })
+            );
           }}
         >
           <FileText className="h-4 w-4 mr-2" />
