@@ -33,10 +33,13 @@ export const FILL_IN_BLANK = '________';
  * Derives the detail from the rendered text instead of duplicating the resolver's
  * knowledge of which segments exist — one source of truth.
  *
- * Works per comma-separated segment rather than on a „label: ________" pattern,
- * because a blank is not always adjacent to its label: „C.I.: seria ________ nr.
- * ________" is ONE thing to fill in by hand, reported once as „C.I.". Segments of
- * a composed address („str. X, nr. 4, Oraș") carry no blank, so they never appear.
+ * Works per segment — newline OR comma — rather than on a „label: ________"
+ * pattern, because a blank is not always adjacent to its label: „C.I.: seria
+ * ________ nr. ________" is ONE thing to fill in by hand, reported once as
+ * „C.I.". Segments of a composed address („str. X, nr. 4, Oraș") carry no blank,
+ * so they never appear. Newlines because `customer.party_identity` prints one
+ * labelled line per field (the partner's layout); commas because other composed
+ * values still join that way.
  *
  * BEST-EFFORT by design: naming the part is a nicety, so a segment whose label
  * can't be derived is skipped here — `hasFillInBlank` is what decides whether the
@@ -44,7 +47,7 @@ export const FILL_IN_BLANK = '________';
  */
 export function fillInBlankLabels(resolved: string): string[] {
   const labels: string[] = [];
-  for (const segment of resolved.split(',')) {
+  for (const segment of resolved.split(/[\n,]/)) {
     if (!segment.includes(FILL_IN_BLANK)) continue;
     const colon = segment.indexOf(':');
     const label = (

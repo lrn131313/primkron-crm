@@ -125,6 +125,7 @@ export interface Contract {
     first_registration_date?: string | null;
     trim?: string | null;
     color_exterior?: string | null;
+    color_type?: string | null;
     engine?: string | null;
     engine_serial?: string | null;
     mileage?: number | null;

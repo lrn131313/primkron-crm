@@ -15,6 +15,17 @@
   vertical-align: top;
 }
 
+/* Document editor — chips whose value spans several lines
+   (`customer.party_identity` prints one labelled line per field, like the
+   partner's buyer block). prosemirror-view writes `white-space: normal` as an
+   INLINE style on every contenteditable=false node view, which no selector can
+   outrank — hence !important, the only lever left short of re-implementing the
+   chip as <br> elements. Harmless for single-line chips: pre-line differs from
+   normal only in that it keeps newlines. */
+.ProseMirror [contenteditable='false'][data-contract-variable] {
+  white-space: pre-line !important;
+}
+
 /* Preview dialog (DocumentPreviewDialog) — strip the amber chip styling so
    the cloned editor body reads like the final printed contract (the PDF
    prints resolved chips as plain text). Values stay, the highlight goes. */

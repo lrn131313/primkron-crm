@@ -77,6 +77,15 @@ function computeContractLeiRate(contract: Contract, bnr: BnrRate | null): number
   });
 }
 
+/** `cars.color_type` stochează cheia din formular (COLOR_TYPES); pe contract se
+ *  scrie ca finisaj, în forma din draft („Vopsea Metalizata"). */
+const COLOR_TYPE_LABELS: Record<string, string> = {
+  metallic: 'vopsea metalizată',
+  pearl: 'vopsea perlată',
+  matt: 'vopsea mată',
+  solid: 'vopsea uni',
+};
+
 function leiRateLabel(mode: LeiRateMode, date: string | null | undefined): string {
   const d = formatDateRo(date);
   if (mode === 'manual') return 'curs manual';
@@ -240,6 +249,21 @@ function buildResolver(
        * (phone, representative position) still drop silently: a contract without
        * a phone number is complete, one without a CNP is not.
        */
+      /**
+       * Blocul cumpărătorului, câte un rând etichetat per câmp — exact ca în
+       * draftul partenerului („Persoana Fizica: …" / „CNP: …" / „Serie si numar
+       * C.I.: …" / „Adresa: …" / „Telefon: …").
+       *
+       * Rămâne UN singur chip, nu cinci: un cumpărător persoană juridică are
+       * alte câmpuri (CUI, Reg. Com., sediu, reprezentant), iar un șablon static
+       * nu poate ascunde rânduri. Chip-ul alege setul după `customer_type`,
+       * deci același contract cadru servește ambele tipuri fără să tipărească
+       * vreodată „CNP:" unei firme. Rândurile sunt separate prin `\n`, redat de
+       * `white-space: pre-line` (chip în editor + CSS-ul PDF).
+       *
+       * Telefonul lipsă își pierde rândul — nu e identificator legal, deci nu
+       * primește spațiu de completat; restul câmpurilor da.
+       */
       case 'customer.party_identity': {
         const c = contract.customer;
         if (!c) return null;
@@ -248,30 +272,30 @@ function buildResolver(
           const representative = [c.representative_first_name, c.representative_last_name]
             .filter(Boolean)
             .join(' ');
-          const segs = [
-            c.company_name && `${c.company_name}`,
+          const lines = [
+            `Persoană juridică: ${c.company_name || FILL_IN_BLANK}`,
             `CUI: ${c.cui ? formatCui(c.cui) : FILL_IN_BLANK}`,
             `Nr. Reg. Com.: ${c.reg_commerce || FILL_IN_BLANK}`,
-            `sediul: ${address || FILL_IN_BLANK}`,
-            // Natural legal phrasing when present; a labelled blank when not, so
-            // the text stays readable AND `fillInBlankLabels` can name the part.
-            representative
-              ? `reprezentată prin ${representative}${
-                  c.representative_position ? `, în calitate de ${c.representative_position}` : ''
-                }`
-              : `reprezentant: ${FILL_IN_BLANK}`,
-            c.phone && `telefon: ${c.phone}`,
+            `Sediul social: ${address || FILL_IN_BLANK}`,
+            `Reprezentată prin: ${
+              representative
+                ? `${representative}${
+                    c.representative_position ? `, în calitate de ${c.representative_position}` : ''
+                  }`
+                : FILL_IN_BLANK
+            }`,
+            c.phone && `Telefon: ${c.phone}`,
           ];
-          return segs.filter(Boolean).join(', ') || null;
+          return lines.filter(Boolean).join('\n');
         }
-        const segs = [
-          [c.first_name, c.last_name].filter(Boolean).join(' '),
+        const lines = [
+          `Persoană fizică: ${[c.first_name, c.last_name].filter(Boolean).join(' ') || FILL_IN_BLANK}`,
           `CNP: ${c.cnp || FILL_IN_BLANK}`,
-          `C.I.: seria ${c.id_series || FILL_IN_BLANK} nr. ${c.id_number || FILL_IN_BLANK}`,
-          `domiciliul: ${address || FILL_IN_BLANK}`,
-          c.phone && `telefon: ${c.phone}`,
+          `Serie și număr C.I.: ${c.id_series || FILL_IN_BLANK} ${c.id_number || FILL_IN_BLANK}`,
+          `Adresa: ${address || FILL_IN_BLANK}`,
+          c.phone && `Telefon: ${c.phone}`,
         ];
-        return segs.filter(Boolean).join(', ') || null;
+        return lines.filter(Boolean).join('\n');
       }
 
       // ── car.* ─────────────────────────────────────────────────
@@ -300,8 +324,16 @@ function buildResolver(
       }
       case 'car.first_registration_date':
         return formatDateRo(contract.car?.first_registration_date);
-      case 'car.color':
-        return contract.car?.color_exterior ?? null;
+      /** Draftul partenerului scrie „Verde (Vopsea Metalizata)" cu ambele părți
+       *  marcate ca variabile — finisajul face parte din culoarea din acte, nu e
+       *  un câmp separat. Paranteza apare doar dacă tipul e completat, deci fără
+       *  „Verde ()". Valorile vechi/necunoscute trec neatinse. */
+      case 'car.color': {
+        const color = contract.car?.color_exterior;
+        if (!color) return null;
+        const type = contract.car?.color_type;
+        return type ? `${color} (${COLOR_TYPE_LABELS[type] ?? type})` : color;
+      }
       case 'car.engine_serial':
         return contract.car?.engine_serial ?? null;
       case 'car.mileage': {

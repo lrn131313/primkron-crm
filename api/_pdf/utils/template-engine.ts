@@ -251,6 +251,10 @@ export function renderBodyHtmlDocument(
       font-size: inherit !important;
       font-weight: inherit !important;
       display: inline !important;
+      /* customer.party_identity prints one labelled line per field (the
+         partner's buyer block); every other chip is single-line, for which
+         pre-line behaves exactly like normal. */
+      white-space: pre-line !important;
     }
     /* A chip authored bold (e.g. the offer price values) — higher specificity +
        !important beats the font-weight reset above so the value renders bold. */

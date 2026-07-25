@@ -97,7 +97,7 @@ export const ContractVariable = Node.create({
       mergeAttributes(HTMLAttributes, {
         'data-contract-variable': 'true',
         class:
-          'inline-flex items-center px-1.5 py-0.5 rounded-sm bg-amber-100 text-amber-900 ring-1 ring-amber-200 text-[0.95em] font-medium align-baseline',
+          'inline whitespace-pre-line px-1.5 py-0.5 rounded-sm bg-amber-100 text-amber-900 ring-1 ring-amber-200 text-[0.95em] font-medium align-baseline',
       }),
       typeof frozen === 'string' && frozen.length > 0 ? frozen : HTMLAttributes['data-label'] || '',
     ];

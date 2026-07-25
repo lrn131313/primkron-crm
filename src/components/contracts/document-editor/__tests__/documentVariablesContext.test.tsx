@@ -245,8 +245,8 @@ describe('resolver — customer.party_identity keeps required segments visible',
     const resolve = resolveWith(withCustomer({ customer_type: 'individual', phone: null }));
     const value = resolve('customer', 'party_identity') as string;
 
-    expect(value).not.toContain('telefon');
-    expect(value).not.toContain('telefon: ________');
+    expect(value).not.toContain('Telefon');
+    expect(value).not.toContain('Telefon: ________');
   });
 
   it('a company with no representative shows the blank instead of dropping the clause', () => {
@@ -260,11 +260,40 @@ describe('resolver — customer.party_identity keeps required segments visible',
     );
     const value = resolve('customer', 'party_identity') as string;
 
-    // Labelled blank, not the „reprezentată prin …" clause — a clause with an
-    // empty subject reads as a drafting error.
-    expect(value).toContain('reprezentant: ________');
+    // Labelled blank, not a „Reprezentată prin" line with an empty subject —
+    // that reads as a drafting error.
+    expect(value).toContain('Reprezentată prin: ________');
     // And no dangling „, în calitate de administrator" hanging off a blank name.
     expect(value).not.toContain('în calitate de');
+  });
+
+  it('prints one labelled line per field, as in the partner draft', () => {
+    // Motivul pentru care blocul rămâne UN chip, nu cinci rânduri de șablon: un
+    // cumpărător PJ are alt set de câmpuri, iar un șablon static nu poate ascunde
+    // rânduri. Chip-ul comută pe `customer_type` (decizie user 2026-07-25, care
+    // răstoarnă comasarea din Task 14c).
+    const pf = resolveWith(withCustomer({ customer_type: 'individual' }));
+    const pfLines = (pf('customer', 'party_identity') as string).split('\n');
+    expect(pfLines[0]).toMatch(/^Persoană fizică: /);
+    expect(pfLines.map((l) => l.split(':')[0])).toEqual([
+      'Persoană fizică',
+      'CNP',
+      'Serie și număr C.I.',
+      'Adresa',
+      'Telefon',
+    ]);
+
+    const pj = resolveWith(withCustomer({ customer_type: 'business' }));
+    const pjLines = (pj('customer', 'party_identity') as string).split('\n');
+    // Nicio firmă nu primește vreodată rând de „CNP".
+    expect(pjLines.map((l) => l.split(':')[0])).toEqual([
+      'Persoană juridică',
+      'CUI',
+      'Nr. Reg. Com.',
+      'Sediul social',
+      'Reprezentată prin',
+      'Telefon',
+    ]);
   });
 });
 
@@ -328,6 +357,24 @@ describe('documentVariablesContext resolver — car chips', () => {
     expect(resolve('car', 'emission_standard')).toBe('Euro 6');
     expect(resolve('car', 'civ_series')).toBe('K123456');
     expect(resolve('car', 'registration_number')).toBe('B-123-XYZ');
+  });
+
+  it('appends the paint finish to the colour, as in the partner draft', () => {
+    // Draftul scrie „Verde (Vopsea Metalizata)" — finisajul e parte din culoarea
+    // din acte (audit 2026-07-25), nu un rând separat.
+    const withType = resolveWith({
+      ...baseContract,
+      car: { ...fullCar, color_type: 'metallic' },
+    });
+    expect(withType('car', 'color')).toBe('Albastru (vopsea metalizată)');
+
+    // Fără tip nu apare paranteză goală; o valoare veche/necunoscută trece ca atare.
+    expect(resolveWith(baseContract)('car', 'color')).toBe('Albastru');
+    const legacy = resolveWith({
+      ...baseContract,
+      car: { ...fullCar, color_type: 'crom lucios' },
+    });
+    expect(legacy('car', 'color')).toBe('Albastru (crom lucios)');
   });
 
   it('formats numeric specs with Romanian separators and units', () => {
@@ -551,14 +598,16 @@ describe('documentVariablesContext resolver — customer chips', () => {
     expect(noRep('customer', 'representative')).toBeNull();
   });
 
-  it('party_identity — PF composes name, CNP, CI, domiciliu, telefon', () => {
+  it('party_identity — PF composes name, CNP, CI, adresă, telefon', () => {
     const resolve = resolveWith(baseContract);
     expect(resolve('customer', 'party_identity')).toBe(
-      // „C.I.:" carries a colon since 2026-07-25 so a blank inside it can be
-      // named by fillInBlankLabels; the values themselves are unchanged.
-      'Ion Popescu, CNP: 1900101123456, C.I.: seria RX nr. 123456, ' +
-        'domiciliul: str. Aviatorilor, nr. 10, bl. A2, sc. B, et. 3, ap. 12, ' +
-        'București, jud. Ilfov, cod poștal 010101, telefon: 0722000000'
+      // Câte un rând etichetat per câmp, ca în draftul partenerului (2026-07-25).
+      'Persoană fizică: Ion Popescu\n' +
+        'CNP: 1900101123456\n' +
+        'Serie și număr C.I.: RX 123456\n' +
+        'Adresa: str. Aviatorilor, nr. 10, bl. A2, sc. B, et. 3, ap. 12, ' +
+        'București, jud. Ilfov, cod poștal 010101\n' +
+        'Telefon: 0722000000'
     );
   });
 
@@ -586,18 +635,24 @@ describe('documentVariablesContext resolver — customer chips', () => {
       },
     });
     expect(resolve('customer', 'party_identity')).toBe(
-      'Ion Popescu, CNP: ________, C.I.: seria ________ nr. ________, ' +
-        'domiciliul: ________, telefon: 0722000000'
+      'Persoană fizică: Ion Popescu\n' +
+        'CNP: ________\n' +
+        'Serie și număr C.I.: ________ ________\n' +
+        'Adresa: ________\n' +
+        'Telefon: 0722000000'
     );
   });
 
   it('party_identity — PJ composes company, CUI, Reg. Com., sediu, reprezentant, telefon', () => {
     const resolve = resolveWith({ ...baseContract, customer: pjCustomer });
     expect(resolve('customer', 'party_identity')).toBe(
-      'Eco Mobility SRL, CUI: RO9876543, Nr. Reg. Com.: J12/345/2015, ' +
-        'sediul: str. Aviatorilor, nr. 10, bl. A2, sc. B, et. 3, ap. 12, ' +
-        'București, jud. Ilfov, cod poștal 010101, ' +
-        'reprezentată prin Ana Ionescu, în calitate de Director, telefon: 0722000000'
+      'Persoană juridică: Eco Mobility SRL\n' +
+        'CUI: RO9876543\n' +
+        'Nr. Reg. Com.: J12/345/2015\n' +
+        'Sediul social: str. Aviatorilor, nr. 10, bl. A2, sc. B, et. 3, ap. 12, ' +
+        'București, jud. Ilfov, cod poștal 010101\n' +
+        'Reprezentată prin: Ana Ionescu, în calitate de Director\n' +
+        'Telefon: 0722000000'
     );
   });
 

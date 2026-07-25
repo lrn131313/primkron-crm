@@ -41,7 +41,14 @@ export function VariableChip(props: ReactNodeViewProps) {
   return (
     <NodeViewWrapper
       as="span"
-      className={`inline-flex items-center px-1.5 py-0.5 rounded-sm bg-amber-100 text-amber-900 ring-1 ring-amber-200 text-[0.95em] ${bold ? 'font-bold' : 'font-medium'} align-baseline cursor-default select-text`}
+      // `inline` + `whitespace-pre-line`, nu `inline-flex`: valorile compuse pe
+      // mai multe rânduri (`customer.party_identity`) trebuie să se rupă la `\n`,
+      // iar un flex container nu se rupe deloc. Pentru chip-urile pe un singur
+      // rând — adică toate celelalte — randarea e neschimbată.
+      className={`inline whitespace-pre-line px-1.5 py-0.5 rounded-sm bg-amber-100 text-amber-900 ring-1 ring-amber-200 text-[0.95em] ${bold ? 'font-bold' : 'font-medium'} align-baseline cursor-default select-text`}
+      // Același marcaj ca serializarea statică din `variableNode.ts` — un singur
+      // cârlig pentru CSS, indiferent dacă randează node view-ul sau body_html.
+      data-contract-variable="true"
       data-source-table={sourceTable}
       data-source-field={sourceField}
       data-label={label}
