@@ -6,6 +6,11 @@ import { formatContractPriceEUR } from '@/lib/contractFieldFormat';
 import { effectiveLeiRate, type LeiRateMode, leiFromEur } from '@/lib/leiConversion';
 import { numberToWordsRo } from '@/lib/numberToWordsRo';
 import { paymentMethodLabel } from '@/lib/paymentMethods';
+import {
+  batteryIsInapplicable,
+  cylinderCapacityIsInapplicable,
+  NOT_APPLICABLE,
+} from '@/lib/propulsion';
 import { safeFormatDate } from '@/lib/utils';
 
 /**
@@ -283,14 +288,24 @@ function buildResolver(
         const m = contract.car?.mileage;
         return m != null ? `${formatNumberRo(m)} km` : null;
       }
+      // „Nu se aplică" vs „—" (2026-07-25). A dash claims „we don't know"; for a
+      // field the car structurally cannot have, that is false — and it also
+      // pollutes the completeness gate, which would list a diesel's missing
+      // battery as something to go fill in. So structural inapplicability is
+      // STATED, and the dash is reserved for data that is genuinely absent.
+      // Unknown/blank fuel types make no claim (classifyPropulsion → 'unknown').
       case 'car.engine_capacity': {
         const cc = contract.car?.engine_capacity_cc;
-        return cc != null ? `${formatNumberRo(cc)} cmc` : null;
+        if (cc != null) return `${formatNumberRo(cc)} cmc`;
+        return cylinderCapacityIsInapplicable(contract.car?.fuel_type) ? NOT_APPLICABLE : null;
       }
       case 'car.fuel_type':
         return contract.car?.fuel_type ?? null;
-      case 'car.battery':
-        return contract.car?.battery ?? null;
+      case 'car.battery': {
+        const battery = contract.car?.battery;
+        if (battery) return battery;
+        return batteryIsInapplicable(contract.car?.fuel_type) ? NOT_APPLICABLE : null;
+      }
       case 'car.horsepower': {
         const hp = contract.car?.horsepower;
         return hp != null ? `${hp} CP` : null;

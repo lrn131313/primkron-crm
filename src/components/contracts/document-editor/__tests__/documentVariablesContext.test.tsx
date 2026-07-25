@@ -184,6 +184,60 @@ function resolveWith(
 
 const nf = (n: number) => new Intl.NumberFormat('ro-RO').format(n);
 
+// =============================================================================
+// „Nu se aplică" vs „—" (2026-07-25). A dash claims „we don't know"; on a field
+// the car structurally cannot have (traction battery on a diesel, cylinder
+// capacity on a pure EV) that is a false claim, and it also makes the
+// pre-generation completeness gate demand data that does not exist. So
+// structural inapplicability is STATED and the dash is kept for data that is
+// genuinely absent — the case the gate must surface.
+// =============================================================================
+
+describe('resolver — structurally inapplicable vs genuinely missing', () => {
+  const withCar = (over: Partial<NonNullable<Contract['car']>>): Contract =>
+    ({ ...baseContract, car: { ...baseContract.car, ...over } }) as Contract;
+
+  it('battery: a diesel STATES „Nu se aplică" instead of a dash', () => {
+    const resolve = resolveWith(withCar({ fuel_type: 'Diesel', battery: null }));
+    expect(resolve('car', 'battery')).toBe('Nu se aplică');
+  });
+
+  it('battery: an EV with no data keeps the dash — it is missing, not inapplicable', () => {
+    const resolve = resolveWith(withCar({ fuel_type: 'Electric', battery: null }));
+    expect(resolve('car', 'battery')).toBeNull();
+  });
+
+  it('battery: a hybrid is NOT exempt — it has one, so empty means missing', () => {
+    const resolve = resolveWith(withCar({ fuel_type: 'Hibrid', battery: null }));
+    expect(resolve('car', 'battery')).toBeNull();
+  });
+
+  it('battery: a real value always wins over any classification', () => {
+    const resolve = resolveWith(withCar({ fuel_type: 'Diesel', battery: 'LFP 55 kWh' }));
+    expect(resolve('car', 'battery')).toBe('LFP 55 kWh');
+  });
+
+  it('cylinders: a pure EV STATES „Nu se aplică"', () => {
+    const resolve = resolveWith(withCar({ fuel_type: 'Electric', engine_capacity_cc: null }));
+    expect(resolve('car', 'engine_capacity')).toBe('Nu se aplică');
+  });
+
+  it('cylinders: a diesel with no data keeps the dash', () => {
+    const resolve = resolveWith(withCar({ fuel_type: 'Diesel', engine_capacity_cc: null }));
+    expect(resolve('car', 'engine_capacity')).toBeNull();
+  });
+
+  it('an unrecognized fuel type makes no claim — dash, never a false statement', () => {
+    const resolve = resolveWith(withCar({ fuel_type: 'Hidrogen', battery: null }));
+    expect(resolve('car', 'battery')).toBeNull();
+  });
+
+  it('a car with no fuel type at all makes no claim either', () => {
+    const resolve = resolveWith(withCar({ fuel_type: null, battery: null }));
+    expect(resolve('car', 'battery')).toBeNull();
+  });
+});
+
 describe('documentVariablesContext resolver — car chips', () => {
   it('resolves plain car identity fields', () => {
     const resolve = resolveWith(baseContract);
