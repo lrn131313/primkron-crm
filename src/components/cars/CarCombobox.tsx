@@ -14,6 +14,7 @@ import { FormControl, FormItem, FormLabel, FormMessage } from '@/components/ui/f
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useCarById, useCarSearch } from '@/hooks/useCars';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import type { ComboboxRowNotes } from '@/lib/comboboxRowNotes';
 import { cn } from '@/lib/utils';
 
 type CarLike = {
@@ -42,6 +43,12 @@ interface CarComboboxProps {
   clearable?: boolean;
   /** Status filter applied server-side. Default: ['available'] */
   statuses?: string[];
+  /**
+   * Optional per-row notes keyed by car id. `blocked` rows render disabled with
+   * the reason, so a dead-end pick is visible up front. Absent → the list
+   * behaves exactly as before (this component has 6 consumers).
+   */
+  rowNotes?: ComboboxRowNotes;
 }
 
 export function CarCombobox({
@@ -51,6 +58,7 @@ export function CarCombobox({
   placeholder = 'Selectează mașina',
   clearable = false,
   statuses = ['available'],
+  rowNotes,
 }: CarComboboxProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -147,32 +155,46 @@ export function CarCombobox({
                 <>
                   <CommandEmpty>Nu s-a găsit nicio mașină.</CommandEmpty>
                   <CommandGroup className="[&_[cmdk-item]+[cmdk-item]]:border-t [&_[cmdk-item]+[cmdk-item]]:border-border/40">
-                    {displayedCars.map((car) => (
-                      <CommandItem
-                        key={car.id}
-                        value={car.id}
-                        onSelect={() => {
-                          field.onChange(car.id);
-                          setOpen(false);
-                          setSearch('');
-                        }}
-                      >
-                        <Check
-                          className={cn(
-                            'mr-2 h-4 w-4 shrink-0',
-                            field.value === car.id ? 'opacity-100' : 'opacity-0'
-                          )}
-                        />
-                        <div className="flex flex-col min-w-0">
-                          <span className="font-medium truncate">{getCarLabel(car)}</span>
-                          {car.vin && (
-                            <span className="text-xs text-muted-foreground truncate">
-                              {car.vin}
-                            </span>
-                          )}
-                        </div>
-                      </CommandItem>
-                    ))}
+                    {displayedCars.map((car) => {
+                      const rowNote = rowNotes?.get(car.id);
+                      return (
+                        <CommandItem
+                          key={car.id}
+                          value={car.id}
+                          disabled={rowNote?.blocked}
+                          onSelect={() => {
+                            field.onChange(car.id);
+                            setOpen(false);
+                            setSearch('');
+                          }}
+                        >
+                          <Check
+                            className={cn(
+                              'mr-2 h-4 w-4 shrink-0',
+                              field.value === car.id ? 'opacity-100' : 'opacity-0'
+                            )}
+                          />
+                          <div className="flex flex-col min-w-0">
+                            <span className="font-medium truncate">{getCarLabel(car)}</span>
+                            {car.vin && (
+                              <span className="text-xs text-muted-foreground truncate">
+                                {car.vin}
+                              </span>
+                            )}
+                            {rowNote && (
+                              <span
+                                className={cn(
+                                  'text-xs truncate',
+                                  rowNote.blocked ? 'text-destructive' : 'text-muted-foreground'
+                                )}
+                              >
+                                {rowNote.note}
+                              </span>
+                            )}
+                          </div>
+                        </CommandItem>
+                      );
+                    })}
                   </CommandGroup>
                 </>
               )}

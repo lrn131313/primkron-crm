@@ -62,8 +62,78 @@ describe('documentFormSchema — document_type as registry slug', () => {
       document_type: 'oferta',
       customer_id: 'cust-1',
       car_id: 'car-1',
+      // Added 2026-07-25: `oferta` prints the sale price, so the schema now
+      // demands > 0. The parties alone no longer make a valid payload.
+      sale_price: 21900,
     });
 
+    expect(result.success).toBe(true);
+  });
+});
+
+// =============================================================================
+// Price > 0 (user 2026-07-25: „nu trebuie sa lasam 0 la pret").
+// `sale_price` was `.min(0).optional()`, so an empty or zero price passed and
+// the document then printed „0 EUR" to the client. Required only for the types
+// whose template prints it — PRICE_REQUIRED_DOC_TYPES.
+// =============================================================================
+
+describe('documentFormSchema — sale_price must be > 0 where it is printed', () => {
+  const parties = { customer_id: 'cust-1', car_id: 'car-1' };
+
+  const priceIssue = (data: Record<string, unknown>) => {
+    const result = documentFormSchema.safeParse(data);
+    if (result.success) return null;
+    return result.error.issues.find((i) => i.path[0] === 'sale_price') ?? null;
+  };
+
+  for (const type of ['oferta', 'cvc_cadru', 'cvc_national']) {
+    it(`${type}: a missing price is rejected in Romanian`, () => {
+      expect(priceIssue({ document_type: type, ...parties })?.message).toBe(
+        'Prețul trebuie să fie mai mare decât 0'
+      );
+    });
+
+    it(`${type}: an explicit 0 is rejected too`, () => {
+      expect(priceIssue({ document_type: type, ...parties, sale_price: 0 })).not.toBeNull();
+    });
+
+    it(`${type}: a positive price passes`, () => {
+      expect(priceIssue({ document_type: type, ...parties, sale_price: 1 })).toBeNull();
+    });
+  }
+
+  it('anexa_spec is exempt — it prints car.list_price, not sale_price', () => {
+    const result = documentFormSchema.safeParse({
+      document_type: 'anexa_spec',
+      ...parties,
+      sale_price: 0,
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it('test_drive is exempt — it carries no price at all', () => {
+    const result = documentFormSchema.safeParse({
+      document_type: 'test_drive',
+      ...parties,
+      test_drive_date: '2026-08-01T10:00',
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it('a custom dealer slug is exempt — the registry enforces its own rules', () => {
+    const result = documentFormSchema.safeParse({ document_type: 'custom_dealer_doc' });
+    expect(result.success).toBe(true);
+  });
+
+  it('avans and reducere legitimately stay 0', () => {
+    const result = documentFormSchema.safeParse({
+      document_type: 'oferta',
+      ...parties,
+      sale_price: 21900,
+      down_payment: 0,
+      discount: 0,
+    });
     expect(result.success).toBe(true);
   });
 });

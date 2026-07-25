@@ -14,6 +14,7 @@ import { FormControl, FormItem, FormLabel, FormMessage } from '@/components/ui/f
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useCustomerById, useCustomerSearch } from '@/hooks/useCustomers';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import type { ComboboxRowNotes } from '@/lib/comboboxRowNotes';
 import { cn } from '@/lib/utils';
 
 type CustomerLike = {
@@ -41,6 +42,12 @@ interface CustomerComboboxProps {
   placeholder?: string;
   /** Show an X clear button when a value is selected. Default: false */
   clearable?: boolean;
+  /**
+   * Optional per-row notes keyed by customer id. `blocked` rows render
+   * disabled with the reason, so a dead-end pick is visible up front. Absent →
+   * the list behaves exactly as before (this component has 6 consumers).
+   */
+  rowNotes?: ComboboxRowNotes;
 }
 
 export function CustomerCombobox({
@@ -49,6 +56,7 @@ export function CustomerCombobox({
   label = 'Client *',
   placeholder = 'Selectează clientul',
   clearable = false,
+  rowNotes,
 }: CustomerComboboxProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -142,25 +150,41 @@ export function CustomerCombobox({
                 <>
                   <CommandEmpty>Nu s-a găsit niciun client.</CommandEmpty>
                   <CommandGroup>
-                    {displayedCustomers.map((customer) => (
-                      <CommandItem
-                        key={customer.id}
-                        value={customer.id}
-                        onSelect={() => {
-                          field.onChange(customer.id);
-                          setOpen(false);
-                          setSearch('');
-                        }}
-                      >
-                        <Check
-                          className={cn(
-                            'mr-2 h-4 w-4',
-                            field.value === customer.id ? 'opacity-100' : 'opacity-0'
-                          )}
-                        />
-                        {getCustomerLabel(customer)}
-                      </CommandItem>
-                    ))}
+                    {displayedCustomers.map((customer) => {
+                      const rowNote = rowNotes?.get(customer.id);
+                      return (
+                        <CommandItem
+                          key={customer.id}
+                          value={customer.id}
+                          disabled={rowNote?.blocked}
+                          onSelect={() => {
+                            field.onChange(customer.id);
+                            setOpen(false);
+                            setSearch('');
+                          }}
+                        >
+                          <Check
+                            className={cn(
+                              'mr-2 h-4 w-4 shrink-0',
+                              field.value === customer.id ? 'opacity-100' : 'opacity-0'
+                            )}
+                          />
+                          <div className="flex flex-col min-w-0">
+                            <span className="truncate">{getCustomerLabel(customer)}</span>
+                            {rowNote && (
+                              <span
+                                className={cn(
+                                  'text-xs truncate',
+                                  rowNote.blocked ? 'text-destructive' : 'text-muted-foreground'
+                                )}
+                              >
+                                {rowNote.note}
+                              </span>
+                            )}
+                          </div>
+                        </CommandItem>
+                      );
+                    })}
                   </CommandGroup>
                 </>
               )}

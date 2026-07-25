@@ -107,6 +107,15 @@ async function pickFirstCar(page: Page) {
   await option.click();
 }
 
+/**
+ * Completează „Preț Vânzare (EUR) *". Obligatoriu > 0 din 2026-07-25 pentru
+ * tipurile care îl TIPĂRESC (oferta / cvc_cadru / cvc_national) — altfel
+ * documentul ajungea la client cu „0 EUR". Nu se aplică la test_drive.
+ */
+async function fillSalePrice(page: Page, value = '21900') {
+  await page.getByLabel('Preț Vânzare (EUR) *').fill(value);
+}
+
 /** Tab „Părți" → „Date" → submit → pagina de detaliu a documentului. */
 async function submitDocument(page: Page) {
   await page.getByRole('button', { name: 'Creează Document' }).click();
@@ -167,6 +176,7 @@ test.describe('Documente — șabloane default', () => {
     await pickFirstCustomer(page);
     await pickFirstCar(page);
     await page.getByRole('button', { name: 'Continuă', exact: true }).click();
+    await fillSalePrice(page);
     await submitDocument(page);
 
     const editor = await openEditorTab(page);
@@ -185,6 +195,7 @@ test.describe('Documente — șabloane default', () => {
     await pickFirstCustomer(page);
     await pickFirstCar(page);
     await page.getByRole('button', { name: 'Continuă', exact: true }).click();
+    await fillSalePrice(page);
     await submitDocument(page);
 
     const editor = await openEditorTab(page);
@@ -227,6 +238,7 @@ test.describe('Documente — șabloane default', () => {
     expect(packageCustomerName).not.toBe('');
     await pickFirstCar(page);
     await page.getByRole('button', { name: 'Continuă', exact: true }).click();
+    await fillSalePrice(page);
 
     // Bifează toate cele 3 anexe din secțiunea „Generează și:".
     await page
