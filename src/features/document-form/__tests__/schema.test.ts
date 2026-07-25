@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   documentFormSchema,
+  fieldsForTab,
+  getTabWithFirstError,
   isFinancialDocument,
   isTestDriveDocument,
+  TAB_BY_FIELD,
 } from '@/features/document-form/schema';
+import { CONTRACT_TYPES, getContractTypeInfo } from '@/hooks/useContracts';
 
 // =============================================================================
 // Extensibility fix (387eea8): document_type is a free registry slug, NOT the
@@ -150,5 +154,92 @@ describe('schema predicates accept arbitrary slugs (string, not ContractType)', 
     expect(isTestDriveDocument('test_drive')).toBe(true);
     expect(isTestDriveDocument('custom_dealer_doc')).toBe(false);
     expect(isTestDriveDocument(undefined)).toBe(false);
+  });
+});
+
+// =============================================================================
+// Error routing (2026-07-25). The submit button lives on the LAST step, so a
+// validation error on „Părți" used to do nothing visible: RHF set the error and
+// tried to focus a field that isn't mounted. `getTabWithFirstError` sends the
+// wizard to the step that owns the problem.
+// =============================================================================
+
+describe('getTabWithFirstError', () => {
+  it('routes a missing client to „Părți", not to the step the user is on', () => {
+    expect(getTabWithFirstError({ customer_id: { message: 'x' } })).toBe('parti');
+  });
+
+  it('routes a bad price to „Date"', () => {
+    expect(getTabWithFirstError({ sale_price: { message: 'x' } })).toBe('date');
+  });
+
+  it('routes a missing type to „Tip Document"', () => {
+    expect(getTabWithFirstError({ document_type: { message: 'x' } })).toBe('tip');
+  });
+
+  it('picks the EARLIEST step in wizard order when several have errors', () => {
+    expect(
+      getTabWithFirstError({
+        sale_price: { message: 'x' },
+        customer_id: { message: 'x' },
+        document_type: { message: 'x' },
+      })
+    ).toBe('tip');
+  });
+
+  it('returns null when there is nothing to route', () => {
+    expect(getTabWithFirstError({})).toBeNull();
+  });
+
+  it('ignores keys that are not form fields instead of guessing a step', () => {
+    expect(getTabWithFirstError({ root: { message: 'x' } })).toBeNull();
+  });
+});
+
+describe('TAB_BY_FIELD / fieldsForTab', () => {
+  it('every schema field is assigned to a step — none is unroutable', () => {
+    const schemaFields = Object.keys(documentFormSchema._def.schema.shape);
+    expect(Object.keys(TAB_BY_FIELD).sort()).toEqual(schemaFields.sort());
+  });
+
+  it('the three steps partition the fields — no field in two steps', () => {
+    const all = [...fieldsForTab('tip'), ...fieldsForTab('parti'), ...fieldsForTab('date')];
+    expect(new Set(all).size).toBe(all.length);
+    expect(all.length).toBe(Object.keys(TAB_BY_FIELD).length);
+  });
+
+  it('„Continuă" on Părți validates exactly the parties fields', () => {
+    expect(fieldsForTab('parti')).toEqual(['customer_id', 'car_id', 'assigned_agent_id']);
+  });
+});
+
+// =============================================================================
+// Label ⟷ validator agreement (2026-07-25). „Mașină" carried no `*` while 6 of
+// the 7 types require it, so the requirement only appeared as an error after
+// submit. PartiTab now derives the star from `getContractTypeInfo`, the SAME
+// source the refinement reads — these tests pin that the two agree for every
+// default type, so a future edit to one side can't drift from the other.
+// =============================================================================
+
+describe('requires-flags drive both the „*" and the validation', () => {
+  const issuePaths = (documentType: string): string[] => {
+    const result = documentFormSchema.safeParse({ document_type: documentType });
+    return result.success ? [] : result.error.issues.map((i) => String(i.path[0]));
+  };
+
+  for (const type of CONTRACT_TYPES) {
+    it(`${type.value}: car requirement matches requiresCar=${type.requiresCar}`, () => {
+      expect(issuePaths(type.value).includes('car_id')).toBe(type.requiresCar);
+    });
+
+    it(`${type.value}: client requirement matches requiresCustomer=${type.requiresCustomer}`, () => {
+      expect(issuePaths(type.value).includes('customer_id')).toBe(type.requiresCustomer);
+    });
+  }
+
+  it('an unknown slug requires neither client-side — so it gets no „*" either', () => {
+    expect(getContractTypeInfo('custom_dealer_doc').requiresCar).toBe(false);
+    expect(getContractTypeInfo('custom_dealer_doc').requiresCustomer).toBe(false);
+    expect(issuePaths('custom_dealer_doc')).toEqual([]);
   });
 });

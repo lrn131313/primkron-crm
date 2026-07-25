@@ -112,6 +112,52 @@ export function isTestDriveDocument(type: string | undefined): boolean {
 /** Tab order required for "Continuă" / "Înapoi" navigation. */
 export const TAB_ORDER: TabValue[] = STEPS.map((s) => s.value);
 
+/**
+ * Which step owns each field. Typed as `Record<keyof DocumentFormData, …>` on
+ * purpose: TypeScript then refuses to compile a new schema field that nobody
+ * assigned to a step, so error routing can't silently go stale.
+ */
+export const TAB_BY_FIELD: Record<keyof DocumentFormData, TabValue> = {
+  document_type: 'tip',
+  customer_id: 'parti',
+  car_id: 'parti',
+  assigned_agent_id: 'parti',
+  sale_price: 'date',
+  down_payment: 'date',
+  discount: 'date',
+  payment_method: 'date',
+  signed_date: 'date',
+  lei_rate_mode: 'date',
+  lei_manual_rate: 'date',
+  test_drive_date: 'date',
+  test_drive_route: 'date',
+  test_drive_duration: 'date',
+  test_drive_km_start: 'date',
+  test_drive_km_end: 'date',
+  generate_anexa_spec: 'date',
+  generate_gdpr: 'date',
+  generate_pvr: 'date',
+};
+
+export const fieldsForTab = (tab: TabValue): (keyof DocumentFormData)[] =>
+  (Object.keys(TAB_BY_FIELD) as (keyof DocumentFormData)[]).filter(
+    (field) => TAB_BY_FIELD[field] === tab
+  );
+
+/**
+ * Step holding the first validation error, so a failed submit can jump there
+ * instead of doing nothing visible — the wizard's submit lives on the last step,
+ * and an error on „Părți" left the button looking inert (2026-07-25). Same shape
+ * as the deal / car / service forms.
+ */
+export const getTabWithFirstError = (errors: Record<string, unknown>): TabValue | null => {
+  const errored = Object.keys(errors);
+  for (const tab of TAB_ORDER) {
+    if (fieldsForTab(tab).some((field) => errored.includes(field))) return tab;
+  }
+  return null;
+};
+
 export function nextTab(current: TabValue): TabValue | null {
   const idx = TAB_ORDER.indexOf(current);
   return idx < TAB_ORDER.length - 1 ? TAB_ORDER[idx + 1] : null;

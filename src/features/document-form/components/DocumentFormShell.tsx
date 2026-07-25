@@ -23,7 +23,7 @@ interface DocumentFormShellProps {
 }
 
 export function DocumentFormShell({ children }: DocumentFormShellProps) {
-  const { form, contract, isSubmitting, handleFormSubmit } = useDocumentFormInstance();
+  const { form, contract, isSubmitting, submitForm } = useDocumentFormInstance();
   const {
     activeTab,
     handleClose,
@@ -35,7 +35,9 @@ export function DocumentFormShell({ children }: DocumentFormShellProps) {
   } = useDocumentFormUi();
 
   const onClose = handleClose;
-  const onSubmit = () => form.handleSubmit(handleFormSubmit)();
+  // `submitForm` (not form.handleSubmit) so a validation error on another step
+  // jumps there instead of leaving the button looking inert.
+  const onSubmit = submitForm;
   const isLastTab = activeTab === 'date';
   const documentType = form.watch('document_type');
   const typeInfo = documentType ? getContractTypeInfo(documentType) : null;

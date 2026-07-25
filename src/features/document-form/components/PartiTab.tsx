@@ -17,6 +17,7 @@ import { DuplicateDocumentWarning } from '@/features/document-form/components/Du
 import { useDocumentFormInstance } from '@/features/document-form/context/DocumentFormContext';
 import { useDuplicateDocumentGuard } from '@/features/document-form/hooks/useDuplicateDocumentGuard';
 import { useDuplicatePickerNotes } from '@/features/document-form/hooks/useDuplicatePickerNotes';
+import { getContractTypeInfo } from '@/hooks/useContracts';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { cn } from '@/lib/utils';
 
@@ -48,6 +49,16 @@ export function PartiTab() {
     excludeId: contract?.id,
   });
 
+  // `*` derived from the SAME source the validator uses (CONTRACT_TYPES via
+  // getContractTypeInfo), so the label and the rule can't disagree. „Mașină" was
+  // unmarked while 6 of the 7 types require it, so the requirement only showed
+  // up as an error after submit (2026-07-25). A per-dealer custom slug resolves
+  // to requires* = false and gets no star — matching what the client-side schema
+  // actually enforces for it (the registry checks it server-side).
+  const typeInfo = documentType ? getContractTypeInfo(documentType) : null;
+  const customerLabel = typeInfo?.requiresCustomer ? 'Client *' : 'Client';
+  const carLabel = typeInfo?.requiresCar ? 'Mașină *' : 'Mașină';
+
   const filteredAgents = teamMembers.filter((m) => {
     const term = agentSearch.toLowerCase();
     return (
@@ -74,7 +85,7 @@ export function PartiTab() {
           control={form.control}
           name="customer_id"
           render={({ field }) => (
-            <CustomerCombobox field={field} label="Client *" rowNotes={customerNotes} />
+            <CustomerCombobox field={field} label={customerLabel} rowNotes={customerNotes} />
           )}
         />
 
@@ -85,7 +96,7 @@ export function PartiTab() {
           render={({ field }) => (
             <CarCombobox
               field={field}
-              label="Mașină"
+              label={carLabel}
               statuses={['available', 'reserved', 'sold_pending', 'sold']}
               clearable
               rowNotes={carNotes}

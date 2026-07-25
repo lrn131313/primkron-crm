@@ -10,6 +10,8 @@ import {
 import {
   type DocumentFormData,
   documentFormSchema,
+  fieldsForTab,
+  getTabWithFirstError,
   nextTab,
   prevTab,
   TAB_ORDER,
@@ -119,30 +121,29 @@ export function useDocumentForm(params: UseDocumentFormParams): DocumentFormCont
     [setActiveTab]
   );
 
+  /**
+   * Submit that says where the problem is. The button lives on the last step,
+   * so before 2026-07-25 an error on „Părți" (e.g. no client) made it look
+   * inert: RHF set the error and tried to focus a field that isn't mounted.
+   * Jumping to the owning step renders its inline message — same pattern as the
+   * deal / car / service forms.
+   */
+  const submitForm = useCallback(() => {
+    void form.handleSubmit(handleFormSubmit, (errors) => {
+      const tab = getTabWithFirstError(errors);
+      if (tab) setActiveTab(tab);
+    })();
+  }, [form, handleFormSubmit, setActiveTab]);
+
   const handleContinue = useCallback(async () => {
-    // Validate current tab fields before advancing.
-    const fieldsByTab: Record<TabValue, (keyof DocumentFormData)[]> = {
-      tip: ['document_type'],
-      parti: ['customer_id', 'car_id'],
-      date: [
-        'sale_price',
-        'down_payment',
-        'discount',
-        'payment_method',
-        'signed_date',
-        'test_drive_date',
-        'test_drive_route',
-        'test_drive_duration',
-        'test_drive_km_start',
-        'test_drive_km_end',
-      ],
-    };
-    const valid = await form.trigger(fieldsByTab[activeTabState]);
+    // Validate the current step before advancing. Field→step ownership comes
+    // from the shared map so it can't drift from the error routing above.
+    const valid = await form.trigger(fieldsForTab(activeTabState));
     if (!valid) return;
     const next = nextTab(activeTabState);
     if (next) setActiveTab(next);
-    else void form.handleSubmit(handleFormSubmit)();
-  }, [activeTabState, form, handleFormSubmit, setActiveTab]);
+    else submitForm();
+  }, [activeTabState, form, setActiveTab, submitForm]);
 
   const handleBack = useCallback(() => {
     const prev = prevTab(activeTabState);
@@ -167,6 +168,7 @@ export function useDocumentForm(params: UseDocumentFormParams): DocumentFormCont
     contract,
     isSubmitting,
     handleFormSubmit,
+    submitForm,
     activeTab: activeTabState,
     setActiveTab,
     handleTabChange,

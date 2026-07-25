@@ -169,6 +169,7 @@ const contractRow = (overrides: Partial<ContractRow> = {}): ContractRow =>
     sale_price: 9900,
     status: 'draft',
     parent_contract_id: null,
+    signed_date: '2026-07-25',
     ...overrides,
   }) as ContractRow;
 
@@ -216,6 +217,7 @@ describe('useCreateContractPackage — parent + annexes with inheritance', () =>
       customer_id: 'cust-1',
       car_id: 'car-1',
       sale_price: 9900,
+      signed_date: '2026-07-25',
       selection: { anexa_spec: true, gdpr: true, pvr: true },
     });
 
@@ -239,6 +241,13 @@ describe('useCreateContractPackage — parent + annexes with inheritance', () =>
     expect(inserts[2].parent_contract_id).toBe('parent-1');
     expect(inserts[3].document_type).toBe('pvr');
     expect(inserts[3].car_id).toBe('car-1');
+
+    // 2026-07-25: all three annex templates print a „Data:" line, and until now
+    // they were created WITHOUT a date — every annex showed „—" next to a
+    // contract that showed the real one. The date must come from the parent.
+    expect(inserts[1].signed_date).toBe('2026-07-25');
+    expect(inserts[2].signed_date).toBe('2026-07-25');
+    expect(inserts[3].signed_date).toBe('2026-07-25');
 
     expect(toast.success).toHaveBeenCalledWith('Pachet generat: contract + 3 anexe');
   });
