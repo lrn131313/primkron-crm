@@ -19,6 +19,7 @@ import {
 import {
   type ContractType,
   type CreateContractInput,
+  findExistingAnnex,
   findMostRecentAnnexParent,
   findUploadedTypedDoc,
   getContractTypeInfo,
@@ -135,12 +136,35 @@ export default function DocumentFormPage() {
             setPackageDialog({ triggeringAnnex: data.document_type, payload: data });
             return;
           }
-          const created = await createContract.mutateAsync({
-            ...data,
-            parent_contract_id: parent.id,
-          });
-          toast.info(`Anexa a fost legată de contractul ${parent.contract_number}`);
-          navigate(`/documente/${created.id}`);
+          try {
+            const created = await createContract.mutateAsync({
+              ...data,
+              parent_contract_id: parent.id,
+            });
+            toast.info(`Anexa a fost legată de contractul ${parent.contract_number}`);
+            navigate(`/documente/${created.id}`);
+          } catch (error) {
+            // `contracts_parent_annex_uniq` rejects a second annex of this type.
+            // The translated message („Există deja o anexă…") is true but a dead
+            // end — resolve the document it collided with so the agent can open
+            // it instead of hunting through the list.
+            const existing = await findExistingAnnex({
+              dealershipId: profile.dealership_id,
+              parentContractId: parent.id,
+              documentType: data.document_type,
+            }).catch(() => null);
+            if (!existing) throw error;
+            toast.error(
+              `Contractul ${parent.contract_number} are deja anexa „${getContractTypeInfo(data.document_type).label}" (${existing.contract_number}).`,
+              {
+                duration: 10000,
+                action: {
+                  label: 'Deschide',
+                  onClick: () => navigate(`/documente/${existing.id}`),
+                },
+              }
+            );
+          }
           return;
         }
 

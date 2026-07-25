@@ -600,6 +600,56 @@ export async function findMostRecentAnnexParent(params: {
   return data;
 }
 
+/**
+ * The annex of `documentType` that ALREADY hangs off this parent contract
+ * (2026-07-25).
+ *
+ * The unique index `contracts_parent_annex_uniq` rejects a second annex of the
+ * same type, and `translateDbError` turns that into „Există deja o anexă de
+ * acest tip pentru contractul selectat." — true, but a dead end: the agent is
+ * told the document exists and given no way to reach it. This resolves the one
+ * it collided with so the message can carry a link.
+ *
+ * Deliberately runs AFTER the write fails rather than as a pre-check: the DB
+ * constraint stays the single source of truth (a pre-check races), and this
+ * costs one query only on the error path.
+ *
+ * The filter MIRRORS the index predicate exactly — verified against
+ * `pg_indexes`, not assumed:
+ *
+ *   UNIQUE (parent_contract_id, document_type)
+ *   WHERE parent_contract_id IS NOT NULL AND status <> 'cancelled'
+ *
+ * So `reziliat` DOES collide (only `cancelled` is exempt), and there is NO
+ * `deleted_at` clause — a soft-deleted annex still blocks a new one. Filtering
+ * on either would make this return null for exactly the rows that caused the
+ * error, and the agent would get the old dead-end message. (That soft-deleted
+ * rows block at all looks like a constraint bug; out of scope here, but the
+ * lookup must describe reality, not the intent.)
+ *
+ * `.limit(1).maybeSingle()` is safe for the same reason as the siblings above —
+ * LIMIT 1 caps the result at one row.
+ */
+export async function findExistingAnnex(params: {
+  dealershipId: string;
+  parentContractId: string;
+  documentType: string;
+}): Promise<AnnexParentRef | null> {
+  const { data, error } = await supabase
+    .from('contracts')
+    .select('id, contract_number')
+    .eq('dealership_id', params.dealershipId)
+    .eq('parent_contract_id', params.parentContractId)
+    .eq('document_type', params.documentType)
+    .neq('status', 'cancelled')
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data;
+}
+
 export interface UploadedTypedDocRef {
   /** Which entity the tagged upload lives on — drives the block message. */
   source: 'customer' | 'car';

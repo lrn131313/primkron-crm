@@ -126,7 +126,11 @@ vi.mock('@/lib/activityLogger', () => ({
 // Imports MUST come after vi.mock calls
 import { toast } from 'sonner';
 import { ContractPackageError, useCreateContractPackage } from '@/hooks/useContractMutations';
-import { findMostRecentAnnexParent, findUploadedTypedDoc } from '@/hooks/useContracts';
+import {
+  findExistingAnnex,
+  findMostRecentAnnexParent,
+  findUploadedTypedDoc,
+} from '@/hooks/useContracts';
 
 const DEALERSHIP_ID = 'dealer-1';
 
@@ -525,5 +529,64 @@ describe('findUploadedTypedDoc — flexible-document generation gate (#2)', () =
 
     expect(hit).toBeNull();
     expect(ensure('car_documents').filters).toHaveLength(0);
+  });
+});
+
+describe('findExistingAnnex — resolving the annex a duplicate collided with', () => {
+  it('mirrors the unique index predicate: only `cancelled` is exempt', async () => {
+    // `contracts_parent_annex_uniq` is
+    //   UNIQUE (parent_contract_id, document_type)
+    //   WHERE parent_contract_id IS NOT NULL AND status <> 'cancelled'
+    // Filtering out `reziliat` too — as the sibling parent lookup does — would
+    // return null for a row that DID cause the error, dropping the agent back
+    // to the dead-end message. Verified against pg_indexes, not assumed.
+    queueResult('contracts', {
+      data: { id: 'annex-1', contract_number: 'GDPR-2026-0007' },
+      error: null,
+    });
+
+    const existing = await findExistingAnnex({
+      dealershipId: DEALERSHIP_ID,
+      parentContractId: 'parent-1',
+      documentType: 'gdpr',
+    });
+
+    expect(existing).toEqual({ id: 'annex-1', contract_number: 'GDPR-2026-0007' });
+    const filters = ensure('contracts').filters;
+    expect(filters).toContainEqual(['eq', 'parent_contract_id', 'parent-1']);
+    expect(filters).toContainEqual(['eq', 'document_type', 'gdpr']);
+    expect(filters).toContainEqual(['neq', 'status', 'cancelled']);
+    expect(filters).toContainEqual(['limit', 1]);
+  });
+
+  it('does NOT filter on deleted_at — the index has no such clause', async () => {
+    // A soft-deleted annex still blocks a new one (arguably a constraint bug),
+    // so excluding it here would hide the exact row that raised the error.
+    queueResult('contracts', {
+      data: { id: 'annex-2', contract_number: 'GDPR-2026-0008' },
+      error: null,
+    });
+
+    await findExistingAnnex({
+      dealershipId: DEALERSHIP_ID,
+      parentContractId: 'parent-1',
+      documentType: 'gdpr',
+    });
+
+    const deletedFilter = ensure('contracts').filters.find((f) => f[1] === 'deleted_at');
+    expect(deletedFilter).toBeUndefined();
+  });
+
+  it('stays tenant-scoped', async () => {
+    queueResult('contracts', { data: null, error: null });
+
+    const existing = await findExistingAnnex({
+      dealershipId: DEALERSHIP_ID,
+      parentContractId: 'parent-1',
+      documentType: 'pvr',
+    });
+
+    expect(existing).toBeNull();
+    expect(ensure('contracts').filters).toContainEqual(['eq', 'dealership_id', DEALERSHIP_ID]);
   });
 });
