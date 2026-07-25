@@ -363,8 +363,9 @@ describe('documentVariablesContext resolver — car chips', () => {
 
   it('names the VAT regime per car, and refuses to guess it', () => {
     // Partenerul a confirmat (2026-07-25) exact două variante, stabilite per
-    // mașină; a treia ipoteză (vânzător neplătitor) „nu mai există". Textele
-    // sunt cele aprobate de el, verbatim.
+    // mașină; a treia ipoteză (vânzător neplătitor) „nu mai există". Textele sunt
+    // cele îngroșate din mesajul trimis lui, verbatim — restul rândurilor de
+    // acolo erau explicații pentru el, nu text de contract.
     const withCar = (over: Partial<NonNullable<Contract['car']>>) =>
       resolveWith({ ...baseContract, car: { ...fullCar, ...over } });
 
@@ -372,7 +373,7 @@ describe('documentVariablesContext resolver — car chips', () => {
       'TVA inclus deductibil'
     );
     expect(withCar({ vat_deductible: false, tva_la_marja: true })('car', 'vat_regime')).toBe(
-      'regim special la marja de profit (nedeductibil)'
+      'regim special de taxare la marja de profit'
     );
 
     // Cele două coloane sunt bife independente. Nicio combinație ambiguă nu

@@ -379,10 +379,14 @@ function buildResolver(
        * Regimul fiscal al vânzării, care în draftul partenerului e câmp variabil,
        * nu text („TVA inclus deductibil" e marcat galben la 4.1).
        *
-       * Partenerul a confirmat (2026-07-25) DOUĂ variante — textele de mai jos
-       * sunt cele aprobate de el, verbatim — și că regimul se stabilește
-       * **per mașină**. A treia ipoteză (vânzător neplătitor de TVA) a fost
-       * respinsă: „nu mai există".
+       * Partenerul a confirmat (2026-07-25) DOUĂ variante — „Este perfect corect
+       * textul de la punctul 1 și 2" — și că regimul se stabilește **per mașină**.
+       * A treia ipoteză (vânzător neplătitor de TVA) a fost respinsă: „nu mai
+       * există". Textele sunt cele îngroșate din mesajul trimis lui, verbatim;
+       * restul rândurilor de acolo („— cazul frecvent la rulate", „(TVA
+       * nedeductibil pentru cumpărător)") erau explicații pentru el, nu text de
+       * contract. ⚠️ Dacă vrea paranteza tipărită, ea se adaugă AICI — întrebarea
+       * e încă deschisă. Inițiala e mică fiindcă fraza 4.1 continuă după virgulă.
        *
        * Cele două coloane sunt bife independente, deci pot fi ambele false (o
        * mașină la care nimeni n-a completat regimul) sau ambele true (bifate
@@ -396,9 +400,7 @@ function buildResolver(
         const deductible = car.vat_deductible === true;
         const margin = car.tva_la_marja === true;
         if (deductible === margin) return FILL_IN_BLANK;
-        return deductible
-          ? 'TVA inclus deductibil'
-          : 'regim special la marja de profit (nedeductibil)';
+        return deductible ? 'TVA inclus deductibil' : 'regim special de taxare la marja de profit';
       }
       case 'car.engine_serial':
         return contract.car?.engine_serial ?? null;
