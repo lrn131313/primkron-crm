@@ -7,6 +7,7 @@ import {
   isTestDriveDocument,
   TAB_BY_FIELD,
 } from '@/features/document-form/schema';
+import { CONTRACT_TYPES, getContractTypeInfo } from '@/hooks/useContracts';
 
 // =============================================================================
 // Extensibility fix (387eea8): document_type is a free registry slug, NOT the
@@ -209,5 +210,36 @@ describe('TAB_BY_FIELD / fieldsForTab', () => {
 
   it('„Continuă" on Părți validates exactly the parties fields', () => {
     expect(fieldsForTab('parti')).toEqual(['customer_id', 'car_id', 'assigned_agent_id']);
+  });
+});
+
+// =============================================================================
+// Label ⟷ validator agreement (2026-07-25). „Mașină" carried no `*` while 6 of
+// the 7 types require it, so the requirement only appeared as an error after
+// submit. PartiTab now derives the star from `getContractTypeInfo`, the SAME
+// source the refinement reads — these tests pin that the two agree for every
+// default type, so a future edit to one side can't drift from the other.
+// =============================================================================
+
+describe('requires-flags drive both the „*" and the validation', () => {
+  const issuePaths = (documentType: string): string[] => {
+    const result = documentFormSchema.safeParse({ document_type: documentType });
+    return result.success ? [] : result.error.issues.map((i) => String(i.path[0]));
+  };
+
+  for (const type of CONTRACT_TYPES) {
+    it(`${type.value}: car requirement matches requiresCar=${type.requiresCar}`, () => {
+      expect(issuePaths(type.value).includes('car_id')).toBe(type.requiresCar);
+    });
+
+    it(`${type.value}: client requirement matches requiresCustomer=${type.requiresCustomer}`, () => {
+      expect(issuePaths(type.value).includes('customer_id')).toBe(type.requiresCustomer);
+    });
+  }
+
+  it('an unknown slug requires neither client-side — so it gets no „*" either', () => {
+    expect(getContractTypeInfo('custom_dealer_doc').requiresCar).toBe(false);
+    expect(getContractTypeInfo('custom_dealer_doc').requiresCustomer).toBe(false);
+    expect(issuePaths('custom_dealer_doc')).toEqual([]);
   });
 });
