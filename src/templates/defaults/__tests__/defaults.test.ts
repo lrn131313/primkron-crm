@@ -82,3 +82,54 @@ describe('DEFAULT_TEMPLATES', () => {
     });
   }
 });
+
+/**
+ * Aliniatul (2026-07-26). În draftul partenerului proza NEnumerotată începe
+ * retrasă, clauzele numerotate nu — măsurat în OOXML: `w:ind w:firstLine="720"`
+ * twips = 1.27cm, pe exact 4 paragrafe cu text din „Draft Contract Cadru".
+ * Testul apără două lucruri deodată: că sunt exact acelea, și că atributul chiar
+ * ajunge în HTML — un atribut de nod pe care nicio extensie nu-l serializează ar
+ * arăta corect în JSON și n-ar face nimic pe hârtie.
+ */
+describe('aliniat — indentarea primei linii', () => {
+  const cadru = DEFAULT_TEMPLATES.find((t) => t.documentType === 'cvc_cadru');
+
+  it('contractul cadru indentează exact cele 4 paragrafe de proză din draft', () => {
+    if (!cadru) throw new Error('șablonul cvc_cadru lipsește din DEFAULT_TEMPLATES');
+    const indented = collectNodes(cadru.body, 'paragraph').filter(
+      (n) => n.attrs?.firstLineIndent === true
+    );
+    expect(indented).toHaveLength(4);
+
+    const inceputuri = indented.map((n) => String(n.content?.[0]?.text ?? '').slice(0, 28));
+    expect(inceputuri).toEqual([
+      'În ziua, luna și anul mențio',
+      'Vânzătorul este o societate ',
+      'Vânzătorul declară că este p',
+      'Obiectul contractului constă',
+    ]);
+  });
+
+  it('aliniatul ajunge în HTML, compus cu alinierea, nu în locul ei', () => {
+    if (!cadru) throw new Error('șablonul cvc_cadru lipsește din DEFAULT_TEMPLATES');
+    const html = generateHTML(cadru.body, buildEditorExtensions());
+    const cuAliniat = html.match(/<p[^>]*text-indent[^>]*>/g) ?? [];
+    expect(cuAliniat).toHaveLength(4);
+    // Ambele proprietăți pe același paragraf — `mergeAttributes` le concatenează.
+    for (const tag of cuAliniat) {
+      expect(tag).toContain('text-align: justify');
+      expect(tag).toContain('text-indent: 1.27cm');
+    }
+  });
+
+  it('clauzele numerotate NU sunt indentate — draftul le lasă la margine', () => {
+    if (!cadru) throw new Error('șablonul cvc_cadru lipsește din DEFAULT_TEMPLATES');
+    const numerotate = collectNodes(cadru.body, 'paragraph').filter((n) =>
+      /^\d+\.\d+\.?\s/.test(String(n.content?.[0]?.text ?? ''))
+    );
+    expect(numerotate.length).toBeGreaterThan(20);
+    for (const n of numerotate) {
+      expect(n.attrs?.firstLineIndent ?? false).toBe(false);
+    }
+  });
+});

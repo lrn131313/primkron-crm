@@ -1,4 +1,4 @@
-import { bold, boldUnderline, center, chip, h, jp, li, p, text, ul } from './builders';
+import { bold, boldUnderline, center, chip, h, ijp, jp, li, p, text, ul } from './builders';
 import { signatoryCols } from './specBlocks';
 import type { DefaultTemplate } from './types';
 
@@ -123,7 +123,7 @@ export const cvcCadruTemplate: DefaultTemplate = {
       // PVR-ul și formularul național o vor inline, în mijlocul unei fraze.
       p(chip('customer', 'party_identity_block', 'Identificare parte — bloc pe rânduri (PF/PJ)')),
       p(text('Cont IBAN: '), chip('customer', 'iban', 'IBAN client')),
-      jp(
+      ijp(
         text(
           'În ziua, luna și anul menționate în prezentul înscris, părțile au încheiat următorul Contract de Vânzare-Cumpărare (numit în cele ce urmează '
         ),
@@ -136,7 +136,7 @@ export const cvcCadruTemplate: DefaultTemplate = {
       ),
       h(2, text('Cap. I.')),
       p(text('Prevederi Inițiale:', boldUnderline)),
-      jp(
+      ijp(
         text(
           'Vânzătorul este o societate comercială română înregistrată la Oficiul Registrului Comerțului de pe lângă Tribunalul '
         ),
@@ -145,7 +145,7 @@ export const cvcCadruTemplate: DefaultTemplate = {
           ' având ca obiect principal de activitate comerțul cu autoturisme și autovehicule ușoare (sub 3,5 tone).'
         )
       ),
-      jp(
+      ijp(
         text(
           'Vânzătorul declară că este proprietarul exclusiv și necondiționat al autovehiculului descris în cele ce urmează:'
         )
@@ -163,7 +163,7 @@ export const cvcCadruTemplate: DefaultTemplate = {
       jp(text('(numit în cele ce urmează '), text('„Vehiculul”', bold), text(').')),
       h(2, text('Cap. II.')),
       p(text('Obiectul Contractului:', boldUnderline)),
-      jp(
+      ijp(
         text(
           'Obiectul contractului constă în transmiterea dreptului de proprietate asupra Vehiculului menționat în Cap. I de la Vânzător la Cumpărător în schimbul prețului stabilit conform cap. IV. Astfel, ambele părți convin că Vânzătorul vinde către Cumpărător, vehiculul specificat la Cap. I și a cărui specificație tehnică este prevăzută în Anexa nr. 1, inclusiv componentele adiacente și accesoriile, în schimbul prețului de vânzare negociat și convenit, iar Cumpărătorul cumpără vehiculul de la Vânzător și se obligă să-i plătească prețul stabilit prin contract, așa cum este prevăzut în cele ce urmează.'
         )

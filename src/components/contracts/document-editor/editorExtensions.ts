@@ -3,6 +3,7 @@ import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table
 import TextAlign from '@tiptap/extension-text-align';
 import StarterKit from '@tiptap/starter-kit';
 import { DealerSignature } from './dealerSignatureNode';
+import { FirstLineIndent } from './firstLineIndent';
 import { PageBreak } from './pageBreakNode';
 import { SignatureAnchor } from './signatureAnchorNode';
 import { ContractVariable } from './variableNode';
@@ -53,6 +54,9 @@ export const buildEditorExtensions = () => [
   // serialized by generateHTML to an inline `text-align` style so the PDF
   // honors it too. Restricted to block text nodes; tables/lists keep flow.
   TextAlign.configure({ types: ['heading', 'paragraph'] }),
+  // Aliniatul de primă linie. Se compune cu TextAlign de mai sus: un paragraf
+  // justificat cu aliniat serializează „text-align: justify; text-indent: 1.27cm".
+  FirstLineIndent,
   // Tables for legal templates (e.g. 4-column car spec table). Resizing
   // is intentionally off — column drag handles fight the fixed A4 paper
   // width and the PDF render ignores manual widths anyway.

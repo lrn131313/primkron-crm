@@ -74,6 +74,22 @@ export const center = (node: JSONContent): JSONContent => align('center', node);
  */
 export const jp = (...content: JSONContent[]): JSONContent => align('justify', p(...content));
 
+/**
+ * Aliniat — indentează prima linie a paragrafului cu 1.27cm.
+ *
+ * Regula din draftul partenerului, măsurată în OOXML (`w:ind w:firstLine="720"`):
+ * proza NEnumerotată începe retrasă, clauzele numerotate (3.1, 4.1, …) încep de
+ * la marginea din stânga. De aceea e un ajutor separat, nu parte din `jp` —
+ * majoritatea paragrafelor justificate NU poartă aliniat.
+ */
+export const indent = (node: JSONContent): JSONContent => ({
+  ...node,
+  attrs: { ...node.attrs, firstLineIndent: true },
+});
+
+/** Paragraf de proză justificat ȘI cu aliniat — combinația cea mai frecventă. */
+export const ijp = (...content: JSONContent[]): JSONContent => indent(jp(...content));
+
 /** A listItem wrapping its inline content in a single paragraph. */
 export const li = (...inline: JSONContent[]): JSONContent => ({
   type: 'listItem',
