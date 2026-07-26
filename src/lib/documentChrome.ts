@@ -1,5 +1,5 @@
 import type { DealershipChipData } from '@/hooks/useDocumentVariablesData';
-import { formatIban, resolveBankAccounts } from '@/lib/bankAccounts';
+import { formatIban, parseBankAccounts } from '@/lib/bankAccounts';
 
 /**
  * Client-side mirror of the PDF chrome logic in `api/_pdf/utils/footer.ts`.
@@ -62,7 +62,7 @@ export function buildDealershipFooterLines(dealership: DealershipChipData): stri
   // Un „Cont X: IBAN" per cont, separate prin același •, exact ca la partener.
   // IBAN-ul în grupe de 4, ca în footer1.xml — până pe 26 iulie ieșea lipit.
   const line2 = joinSegments(
-    resolveBankAccounts(dealership.bank_accounts, dealership).map(
+    parseBankAccounts(dealership.bank_accounts).map(
       (account) => `Cont ${segment(account.bank_name) ?? 'bancar'}: ${formatIban(account.iban)}`
     )
   );

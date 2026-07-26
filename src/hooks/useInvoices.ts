@@ -7,7 +7,7 @@ import {
   useServerPaginatedQuery,
 } from '@/hooks/useServerPaginatedQuery';
 import { supabase } from '@/integrations/supabase/client';
-import { primaryBankAccount, resolveBankAccounts } from '@/lib/bankAccounts';
+import { parseBankAccounts, primaryBankAccount } from '@/lib/bankAccounts';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuth } from './useAuth';
 
@@ -611,7 +611,7 @@ export async function createInvoiceDataFromSale(saleId: string, dealershipId: st
   const { data: dealership, error: dealershipError } = await supabase
     .from('dealerships')
     .select(
-      'id, company_name, cui, reg_commerce, address, city, county, phone, email, bank_accounts, iban, bank_name, bank_branch'
+      'id, company_name, cui, reg_commerce, address, city, county, phone, email, bank_accounts'
     )
     .eq('id', dealershipId)
     .single();
@@ -619,9 +619,7 @@ export async function createInvoiceDataFromSale(saleId: string, dealershipId: st
   if (dealershipError || !dealership)
     throw dealershipError || new Error('Dealership-ul nu a fost găsit');
 
-  const supplierAccount = primaryBankAccount(
-    resolveBankAccounts(dealership.bank_accounts, dealership)
-  );
+  const supplierAccount = primaryBankAccount(parseBankAccounts(dealership.bank_accounts));
 
   const customer = sale.customer as Record<string, string | null> | null;
   const car = sale.car as Record<string, string | number | null> | null;

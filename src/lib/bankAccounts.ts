@@ -84,53 +84,6 @@ export const parseBankAccounts = (value: unknown): BankAccount[] => {
   return accounts;
 };
 
-/**
- * Sursa unică pentru cititori, cât timp coloanele vechi mai există (faza 2).
- * Dacă lista nouă e goală — dealership neatins de la migrare, sau un rând scris
- * de un formular încă nemutat — cade înapoi pe cele trei coloane plate. Astfel
- * niciun cititor nu trebuie să știe în ce fază e migrarea.
- *
- * Dispare la faza 3, odată cu `iban` / `bank_name` / `bank_branch`.
- */
-export const resolveBankAccounts = (
-  stored: unknown,
-  legacy: { iban?: string | null; bank_name?: string | null; bank_branch?: string | null }
-): BankAccount[] => {
-  const accounts = parseBankAccounts(stored);
-  if (accounts.length > 0) return accounts;
-
-  const iban = normalizeIban(legacy.iban);
-  if (!IBAN_ENVELOPE.test(iban)) return [];
-  // Numele băncii NU e obligatoriu pe calea veche, spre deosebire de lista
-  // stocată (unde CHECK-ul îl cere). Cele trei coloane n-au avut niciodată vreo
-  // constrângere, deci există rânduri cu IBAN și fără bancă — iar subsolul le
-  // tipărea „Cont bancar: RO61…", ceea ce e perfect utilizabil: clientul are
-  // unde plăti, iar banca se citește oricum din IBAN. Le-am fi pierdut tăcut.
-  return [
-    {
-      iban,
-      bank_name: isNonEmptyString(legacy.bank_name) ? legacy.bank_name.trim() : '',
-      bank_branch: isNonEmptyString(legacy.bank_branch) ? legacy.bank_branch.trim() : null,
-      currency: 'RON',
-    },
-  ];
-};
-
 /** Contul de pe facturi, din e-Factura și din preambulul contractului cadru. */
 export const primaryBankAccount = (accounts: BankAccount[]): BankAccount | null =>
   accounts[0] ?? null;
-
-/**
- * Cele trei coloane vechi, derivate din contul principal. Formularele scriu ȘI
- * lista nouă, ȘI coloanele astea, în același UPDATE — altfel poarta de
- * finalizare a onboarding-ului (care verifică literal `dealerships.iban`) și
- * ceilalți cititori nemutați încă s-ar rupe tăcut la mijlocul migrării.
- */
-export const legacyColumnsFromAccounts = (accounts: BankAccount[]) => {
-  const primary = primaryBankAccount(accounts);
-  return {
-    iban: primary?.iban ?? null,
-    bank_name: primary?.bank_name ?? null,
-    bank_branch: primary?.bank_branch ?? null,
-  };
-};

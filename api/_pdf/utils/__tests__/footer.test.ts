@@ -17,23 +17,18 @@ const fullIdentity: DealershipChromeIdentity = {
   email: 'office@hardtechmotors.com',
   website: 'hardtech.ro',
   // Draftul partenerului are DOUA conturi pe rândul 2 — acesta e cazul de
-  // referință. Coloanele plate rămân goale: `resolveBankAccounts` preferă lista.
+  // referință.
   bank_accounts: [
     { iban: 'RO61BTRLRONCRT0CQ7161901', bank_name: 'BT' },
     { iban: 'RO86RZBR0000060029080609', bank_name: 'Raiffeisen' },
   ],
-  iban: null,
-  bank_name: null,
-  bank_branch: null,
   logo_base64: null,
 };
 
-/** Aceeași firmă, dar cu contul încă în cele trei coloane vechi (pre-migrare). */
-const legacyIdentity: DealershipChromeIdentity = {
+/** Un singur cont — cazul obișnuit al unui dealer mic. */
+const oneAccount: DealershipChromeIdentity = {
   ...fullIdentity,
-  bank_accounts: [],
-  iban: 'RO61 BTRL RONC RT0C Q716 1901',
-  bank_name: 'BT',
+  bank_accounts: [{ iban: 'RO61BTRLRONCRT0CQ7161901', bank_name: 'BT' }],
 };
 
 describe('buildDealershipFooterLines', () => {
@@ -48,39 +43,34 @@ describe('buildDealershipFooterLines', () => {
   });
 
   it('un singur cont dă exact rândul de dinainte', () => {
-    const lines = buildDealershipFooterLines({
-      ...fullIdentity,
-      bank_accounts: [{ iban: 'RO61BTRLRONCRT0CQ7161901', bank_name: 'BT' }],
-    });
-    expect(lines[1]).toBe('Cont BT: RO61 BTRL RONC RT0C Q716 1901');
-  });
-
-  it('citește coloanele vechi cât timp lista nouă e goală (faza 2 a migrării)', () => {
-    expect(buildDealershipFooterLines(legacyIdentity)[1]).toBe(
+    expect(buildDealershipFooterLines(oneAccount)[1]).toBe(
       'Cont BT: RO61 BTRL RONC RT0C Q716 1901'
     );
   });
 
-  it('grupează IBAN-ul în 4, chiar dacă în coloană e lipit', () => {
-    // Regresie: până pe 26.07.2026 rândul lua coloana brută și ieșea
+  it('grupează IBAN-ul în 4, chiar dacă în coloană e stocat lipit', () => {
+    // Regresie: până pe 26.07.2026 rândul lua valoarea brută și ieșea
     // „RO61BTRLRONCRT0CQ7161901", nicăieri așa în drafturile partenerului.
     const lines = buildDealershipFooterLines({
-      ...legacyIdentity,
-      iban: 'ro61btrlroncrt0cq7161901',
+      ...fullIdentity,
+      bank_accounts: [{ iban: 'ro61btrlroncrt0cq7161901', bank_name: 'BT' }],
     });
     expect(lines[1]).toBe('Cont BT: RO61 BTRL RONC RT0C Q716 1901');
   });
 
-  it('omits line 2 entirely when there is no IBAN', () => {
-    const lines = buildDealershipFooterLines({ ...legacyIdentity, iban: null });
+  it('omits line 2 entirely when there is no account', () => {
+    const lines = buildDealershipFooterLines({ ...fullIdentity, bank_accounts: [] });
     expect(lines).toHaveLength(2);
     expect(lines[0]).toContain('HardTech Motors SRL');
     expect(lines[1]).toBe('office@hardtechmotors.com • hardtech.ro • 0723114114');
   });
 
-  it("falls back to 'bancar' when the IBAN has no bank name", () => {
-    const lines = buildDealershipFooterLines({ ...legacyIdentity, bank_name: null });
-    expect(lines[1]).toBe('Cont bancar: RO61 BTRL RONC RT0C Q716 1901');
+  it('sare peste un cont stricat în loc să tipărească „Cont : "', () => {
+    const lines = buildDealershipFooterLines({
+      ...fullIdentity,
+      bank_accounts: [{ iban: 'RO61BTRLRONCRT0CQ7161901' }, { iban: 'gresit', bank_name: 'X' }],
+    });
+    expect(lines).toHaveLength(2);
   });
 
   it('skips a missing website without a dangling bullet', () => {

@@ -36,9 +36,6 @@ const identity: DealershipChipData = {
     { iban: 'RO61BTRLRONCRT0CQ7161901', bank_name: 'BT' },
     { iban: 'RO86RZBR0000060029080609', bank_name: 'Raiffeisen' },
   ],
-  iban: null,
-  bank_name: null,
-  bank_branch: null,
   vat_payer: true,
   representative_name: 'Ion Popescu',
   representative_title: 'Administrator',
@@ -55,12 +52,10 @@ describe('buildDealershipFooterLines (previzualizare)', () => {
     ]);
   });
 
-  it('cade pe coloanele vechi cât timp lista e goală', () => {
+  it('un singur cont dă un singur „Cont X: …"', () => {
     const lines = buildDealershipFooterLines({
       ...identity,
-      bank_accounts: [],
-      iban: 'RO61 BTRL RONC RT0C Q716 1901',
-      bank_name: 'BT',
+      bank_accounts: [{ iban: 'RO61BTRLRONCRT0CQ7161901', bank_name: 'BT' }],
     });
     expect(lines[1]).toBe('Cont BT: RO61 BTRL RONC RT0C Q716 1901');
   });
@@ -86,8 +81,8 @@ describe('paritate previzualizare ↔ PDF', () => {
     ['două conturi', {}],
     ['un cont', { bank_accounts: [{ iban: 'RO61BTRLRONCRT0CQ7161901', bank_name: 'BT' }] }],
     ['niciun cont', { bank_accounts: [] }],
-    ['coloane vechi', { bank_accounts: [], iban: 'RO61BTRLRONCRT0CQ7161901', bank_name: 'BT' }],
-    ['IBAN vechi fără bancă', { bank_accounts: [], iban: 'RO61BTRLRONCRT0CQ7161901' }],
+    ['cont stricat, sărit', { bank_accounts: [{ iban: 'RO61BTRLRONCRT0CQ7161901' }] }],
+    ['IBAN nevalid, sărit', { bank_accounts: [{ iban: 'gresit', bank_name: 'BT' }] }],
     ['fără website', { website: null }],
     ['fără oraș', { city: null }],
     ['fără adresă', { address: null }],

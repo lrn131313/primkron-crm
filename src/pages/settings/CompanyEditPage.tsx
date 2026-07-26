@@ -25,11 +25,10 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDealershipInfo, useUpdateDealership } from '@/hooks/useDealershipSettings';
 import {
-  legacyColumnsFromAccounts,
   MAX_BANK_ACCOUNTS,
   normalizeIban,
+  parseBankAccounts,
   ROMANIAN_IBAN,
-  resolveBankAccounts,
 } from '@/lib/bankAccounts';
 
 const ROMANIAN_COUNTIES = [
@@ -212,9 +211,7 @@ const CompanyEditPage = () => {
       county: dealership.county || '',
       country: dealership.country || 'Romania',
       postal_code: dealership.postal_code || '',
-      // Trece prin resolver, nu direct prin coloană: cât timp faza 2 e în curs,
-      // un dealership poate avea încă doar cele trei coloane vechi.
-      bank_accounts: resolveBankAccounts(dealership.bank_accounts, dealership).map((account) => ({
+      bank_accounts: parseBankAccounts(dealership.bank_accounts).map((account) => ({
         iban: account.iban,
         bank_name: account.bank_name,
         bank_branch: account.bank_branch ?? '',
@@ -238,11 +235,6 @@ const CompanyEditPage = () => {
         id: dealership.id,
         ...rest,
         bank_accounts: accounts,
-        // ȘI coloanele vechi, în același UPDATE: restul aplicației încă le
-        // citește (poarta de finalizare a onboarding-ului verifică literal
-        // `dealerships.iban`), iar un salvat care doar le-ar goli ar rupe tăcut
-        // subsolul, facturile și preambulul contractului.
-        ...legacyColumnsFromAccounts(accounts),
       },
       { onSuccess: onClose }
     );

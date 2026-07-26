@@ -1,5 +1,5 @@
 import type { PdfRenderChrome } from '../renderer.js';
-import { formatIban, resolveBankAccounts } from './bankAccounts.js';
+import { formatIban, parseBankAccounts } from './bankAccounts.js';
 
 /**
  * Per-dealership PDF footer + chrome policy.
@@ -50,16 +50,8 @@ export interface DealershipFooterIdentity {
   phone: string | null;
   email: string;
   website: string | null;
-  /**
-   * Conturile bancare, în ordinea de tipărire. Cele trei coloane plate de mai
-   * jos sunt succedate de coloana `bank_accounts` (migrarea 20260726080912) și
-   * dispar la faza 3; până atunci `resolveBankAccounts` cade pe ele când lista e
-   * goală, deci subsolul funcționează în ambele stări.
-   */
+  /** Conturile bancare, în ordinea de tipărire; [0] e principalul. */
   bank_accounts: unknown;
-  iban: string | null;
-  bank_name: string | null;
-  bank_branch: string | null;
 }
 
 export interface DealershipChromeIdentity extends DealershipFooterIdentity {
@@ -109,7 +101,7 @@ export function buildDealershipFooterLines(dealership: DealershipFooterIdentity)
   // `segment` escapează, deci numele băncii — câmp liber — nu poate injecta HTML
   // în footerTemplate-ul pe care renderer-ul îl concatenează verbatim.
   const line2 = joinSegments(
-    resolveBankAccounts(dealership.bank_accounts, dealership).map(
+    parseBankAccounts(dealership.bank_accounts).map(
       (account) => `Cont ${segment(account.bank_name) ?? 'bancar'}: ${formatIban(account.iban)}`
     )
   );

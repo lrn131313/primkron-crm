@@ -18,17 +18,10 @@ export interface DealershipInfo {
   phone: string | null;
   email: string;
   postal_code: string | null;
-  // Cele trei coloane plate sunt SUCCESORATE de `bank_accounts` (migrarea
-  // 20260726080912) și dispar la faza 3. Cât timp mai există, formularele scriu
-  // ambele forme în același UPDATE, iar cititorii trec prin `resolveBankAccounts`
-  // ca să nu le pese în ce fază e migrarea.
-  iban: string | null;
-  bank_name: string | null;
-  bank_branch: string | null;
   /**
    * Conturile bancare, în ordinea de tipărire; [0] e principalul. Tipul e
    * OPTIMIST — baza întoarce `Json` — de aceea citirea se face NUMAI prin
-   * `resolveBankAccounts`, care tolerează orice formă.
+   * `parseBankAccounts`, care tolerează orice formă.
    */
   bank_accounts: BankAccount[] | null;
   // Task 16bis — legal representative + website; feed the contract chips
@@ -72,7 +65,7 @@ export const useDealershipInfo = () => {
       const { data, error } = await supabase
         .from('dealerships')
         .select(
-          'id, company_name, cui, reg_commerce, address, city, county, country, phone, email, postal_code, iban, bank_name, bank_branch, bank_accounts, representative_name, representative_title, website'
+          'id, company_name, cui, reg_commerce, address, city, county, country, phone, email, postal_code, bank_accounts, representative_name, representative_title, website'
         )
         .eq('id', profile.dealership_id)
         .single();
@@ -121,7 +114,7 @@ export const useFullDealershipData = () => {
         supabase
           .from('dealerships')
           .select(
-            'id, company_name, cui, reg_commerce, address, city, county, country, phone, email, postal_code, iban, bank_name, bank_branch, bank_accounts, representative_name, representative_title, website'
+            'id, company_name, cui, reg_commerce, address, city, county, country, phone, email, postal_code, bank_accounts, representative_name, representative_title, website'
           )
           .eq('id', profile.dealership_id)
           .single(),

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { primaryBankAccount, resolveBankAccounts } from '@/lib/bankAccounts';
+import { parseBankAccounts, primaryBankAccount } from '@/lib/bankAccounts';
 import { generateInvoiceXml, type InvoiceXmlData } from '@/lib/efactura/generateInvoiceXml';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuth } from './useAuth';
@@ -304,9 +304,7 @@ function buildXmlDataFromInvoice(
 ): InvoiceXmlData {
   // Rezerva folosită doar dacă factura n-a fotografiat contul la emitere
   // (facturi vechi). Contul principal — [0] din listă.
-  const fallbackAccount = primaryBankAccount(
-    resolveBankAccounts(dealership.bank_accounts, dealership)
-  );
+  const fallbackAccount = primaryBankAccount(parseBankAccounts(dealership.bank_accounts));
   return {
     invoiceNumber: invoice.invoice_number,
     issueDate: invoice.issue_date,

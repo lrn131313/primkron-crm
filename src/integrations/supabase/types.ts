@@ -3031,8 +3031,6 @@ export type Database = {
         Row: {
           address: string | null
           bank_accounts: Json
-          bank_branch: string | null
-          bank_name: string | null
           city: string | null
           company_name: string
           country: string | null
@@ -3045,7 +3043,6 @@ export type Database = {
           email_status_at: string | null
           email_status_reason: string | null
           gamification_period: string
-          iban: string | null
           id: string
           is_active: boolean
           leaderboard_visible: boolean
@@ -3072,8 +3069,6 @@ export type Database = {
         Insert: {
           address?: string | null
           bank_accounts?: Json
-          bank_branch?: string | null
-          bank_name?: string | null
           city?: string | null
           company_name: string
           country?: string | null
@@ -3086,7 +3081,6 @@ export type Database = {
           email_status_at?: string | null
           email_status_reason?: string | null
           gamification_period?: string
-          iban?: string | null
           id?: string
           is_active?: boolean
           leaderboard_visible?: boolean
@@ -3113,8 +3107,6 @@ export type Database = {
         Update: {
           address?: string | null
           bank_accounts?: Json
-          bank_branch?: string | null
-          bank_name?: string | null
           city?: string | null
           company_name?: string
           country?: string | null
@@ -3127,7 +3119,6 @@ export type Database = {
           email_status_at?: string | null
           email_status_reason?: string | null
           gamification_period?: string
-          iban?: string | null
           id?: string
           is_active?: boolean
           leaderboard_visible?: boolean

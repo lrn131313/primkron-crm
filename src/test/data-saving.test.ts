@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import type { Database } from '@/integrations/supabase/types';
+import { MAX_BANK_ACCOUNTS, normalizeIban, ROMANIAN_IBAN } from '@/lib/bankAccounts';
 
 // ─── Type aliases for readability ───────────────────────────────────────────
 type CarRow = Database['public']['Tables']['cars']['Row'];
@@ -54,12 +55,17 @@ const customerFormSchema = z.object({
   representative_position: z.string().optional(),
 });
 
-// Dealership banking schema (matches CompanyEditPage.tsx)
+// Dealership banking schema (matches CompanyEditPage.tsx). Cele trei coloane
+// plate au fost ȘTERSE — contul e un element din `bank_accounts`, iar formularul
+// cere IBAN valid și bancă pe fiecare rând adăugat (înainte accepta orice șir).
+const bankAccountSchema = z.object({
+  iban: z.string().refine((v) => ROMANIAN_IBAN.test(normalizeIban(v))),
+  bank_name: z.string().trim().min(2),
+  bank_branch: z.string().optional(),
+});
 const bankingSchema = z.object({
   postal_code: z.string().optional().nullable(),
-  iban: z.string().optional().nullable(),
-  bank_name: z.string().optional().nullable(),
-  bank_branch: z.string().optional().nullable(),
+  bank_accounts: z.array(bankAccountSchema).max(MAX_BANK_ACCOUNTS),
 });
 
 // Dealership representative + website schema (Task 16bis — matches
@@ -307,62 +313,74 @@ describe('Customer form schema validation', () => {
   });
 });
 
-describe('Dealership banking fields - type compatibility', () => {
-  it('DealershipRow includes all 4 banking fields', () => {
+describe('Dealership banking — forma de după ștergerea coloanelor plate', () => {
+  it('DealershipRow expune `bank_accounts`, iar coloanele vechi NU mai există', () => {
     const checkRow = (row: DealershipRow) => {
       const _postal_code: string | null = row.postal_code;
-      const _iban: string | null = row.iban;
-      const _bank_name: string | null = row.bank_name;
-      const _bank_branch: string | null = row.bank_branch;
-      return [_postal_code, _iban, _bank_name, _bank_branch];
+      const _accounts = row.bank_accounts;
+      // @ts-expect-error — `iban` a fost ștearsă din dealerships (faza 3).
+      const _gone = row.iban;
+      return [_postal_code, _accounts, _gone];
     };
     expect(checkRow).toBeDefined();
   });
 
-  it('DealershipUpdate allows banking fields', () => {
+  it('DealershipUpdate acceptă lista de conturi', () => {
     const update: DealershipUpdate = {
       postal_code: '500449',
-      iban: 'RO61BTRLRONCRT0CQ7161901',
-      bank_name: 'Banca Transilvania',
-      bank_branch: 'Sucursala Brașov',
+      bank_accounts: [
+        {
+          iban: 'RO61BTRLRONCRT0CQ7161901',
+          bank_name: 'Banca Transilvania',
+          bank_branch: 'Sucursala Brașov',
+          currency: 'RON',
+        },
+      ],
     };
     expect(update.postal_code).toBe('500449');
-    expect(update.iban).toBe('RO61BTRLRONCRT0CQ7161901');
-    expect(update.bank_name).toBe('Banca Transilvania');
-    expect(update.bank_branch).toBe('Sucursala Brașov');
+    expect(Array.isArray(update.bank_accounts)).toBe(true);
   });
 });
 
 describe('Banking schema validation', () => {
-  it('accepts all banking fields', () => {
+  it('acceptă un cont complet', () => {
     const result = bankingSchema.safeParse({
       postal_code: '500449',
-      iban: 'RO61BTRLRONCRT0CQ7161901',
-      bank_name: 'Banca Transilvania',
-      bank_branch: 'Sucursala Brașov',
+      bank_accounts: [
+        {
+          iban: 'RO61BTRLRONCRT0CQ7161901',
+          bank_name: 'Banca Transilvania',
+          bank_branch: 'Sucursala Brașov',
+        },
+      ],
     });
     expect(result.success).toBe(true);
-    if (result.success) {
-      expect(result.data.postal_code).toBe('500449');
-      expect(result.data.iban).toBe('RO61BTRLRONCRT0CQ7161901');
-      expect(result.data.bank_name).toBe('Banca Transilvania');
-      expect(result.data.bank_branch).toBe('Sucursala Brașov');
-    }
   });
 
-  it('accepts null values for all fields', () => {
+  it('acceptă lista goală — firma poate exista fără cont trecut', () => {
+    expect(bankingSchema.safeParse({ postal_code: null, bank_accounts: [] }).success).toBe(true);
+  });
+
+  it('RESPINGE un IBAN nevalid — înainte se salva „asdf" și ajungea pe documente', () => {
     const result = bankingSchema.safeParse({
-      postal_code: null,
-      iban: null,
-      bank_name: null,
-      bank_branch: null,
+      bank_accounts: [{ iban: 'asdf', bank_name: 'Banca Transilvania' }],
     });
-    expect(result.success).toBe(true);
+    expect(result.success).toBe(false);
   });
 
-  it('accepts empty object (all fields optional)', () => {
-    const result = bankingSchema.safeParse({});
-    expect(result.success).toBe(true);
+  it('RESPINGE un cont fără bancă', () => {
+    const result = bankingSchema.safeParse({
+      bank_accounts: [{ iban: 'RO61BTRLRONCRT0CQ7161901', bank_name: '' }],
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it('RESPINGE mai multe conturi decât încap pe subsol', () => {
+    const account = { iban: 'RO61BTRLRONCRT0CQ7161901', bank_name: 'BT' };
+    const result = bankingSchema.safeParse({
+      bank_accounts: Array.from({ length: MAX_BANK_ACCOUNTS + 1 }, () => account),
+    });
+    expect(result.success).toBe(false);
   });
 });
 

@@ -32,7 +32,7 @@ import {
   useDetailPageTabs,
 } from '@/components/detail-pages';
 import { useAdminDealerDetail } from '@/hooks/useAdminDealerDetail';
-import { resolveBankAccounts } from '@/lib/bankAccounts';
+import { parseBankAccounts } from '@/lib/bankAccounts';
 import { safeFormatDate } from '@/lib/utils';
 
 /** Tab panels other than Overview carry no KPI strip, so they need their own
@@ -104,8 +104,7 @@ export default function AdminDealerDetail() {
     ? (() => {
         const { dealership: d, owner_profile, subscription, counts } = data;
         const onboarding = data.onboarding;
-        // Prin resolver: dealerii nemutați încă au contul doar în coloanele vechi.
-        const dealerBankAccounts = resolveBankAccounts(d.bank_accounts, d);
+        const dealerBankAccounts = parseBankAccounts(d.bank_accounts);
 
         const identity = (
           <div className="flex items-center gap-3 min-w-0">

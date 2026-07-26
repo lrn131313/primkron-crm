@@ -52,24 +52,3 @@ export const parseBankAccounts = (value: unknown): BankAccount[] => {
   }
   return accounts;
 };
-
-export const resolveBankAccounts = (
-  stored: unknown,
-  legacy: { iban?: string | null; bank_name?: string | null; bank_branch?: string | null }
-): BankAccount[] => {
-  const accounts = parseBankAccounts(stored);
-  if (accounts.length > 0) return accounts;
-
-  const iban = normalizeIban(legacy.iban);
-  if (!IBAN_ENVELOPE.test(iban)) return [];
-  // Numele băncii NU e obligatoriu pe calea veche (coloanele n-au constrângere);
-  // subsolul cade pe „Cont bancar: …". Vezi perechea din src/lib/bankAccounts.ts.
-  return [
-    {
-      iban,
-      bank_name: isNonEmptyString(legacy.bank_name) ? legacy.bank_name.trim() : '',
-      bank_branch: isNonEmptyString(legacy.bank_branch) ? legacy.bank_branch.trim() : null,
-      currency: 'RON',
-    },
-  ];
-};

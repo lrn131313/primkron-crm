@@ -12,6 +12,7 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import { type Contract, useContracts, useUpdateContract } from '@/hooks/useContracts';
 import { useDealershipInfo } from '@/hooks/useDealershipSettings';
+import { parseBankAccounts, primaryBankAccount } from '@/lib/bankAccounts';
 import {
   type DocumentTemplate,
   generateTemplateHtml,
@@ -73,6 +74,10 @@ export const ContractDocumentsDialog = ({
     setGeneratedHtml(null);
   };
 
+  // Contul principal — [0] din `bank_accounts`. Șablonul ăsta vechi tipărește
+  // „IBAN: … | Banca: …" pe un singur rând, deci un singur cont.
+  const dealerPrimaryAccount = primaryBankAccount(parseBankAccounts(dealership?.bank_accounts));
+
   const handleGenerate = async () => {
     if (!selectedTemplate || !selectedContract) return;
     setIsGenerating(true);
@@ -88,8 +93,8 @@ export const ContractDocumentsDialog = ({
           county: dealership?.county ?? null,
           phone: dealership?.phone ?? null,
           email: dealership?.email || profile?.email || '',
-          iban: dealership?.iban ?? null,
-          bank_name: dealership?.bank_name ?? null,
+          iban: dealerPrimaryAccount?.iban ?? null,
+          bank_name: dealerPrimaryAccount?.bank_name ?? null,
         },
         customer: {
           name: getCustomerName(selectedContract),

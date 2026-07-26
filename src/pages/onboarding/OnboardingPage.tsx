@@ -15,7 +15,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { useAuth } from '@/hooks/useAuth';
 import { useOnboarding } from '@/hooks/useOnboarding';
 import { supabase } from '@/integrations/supabase/client';
-import { legacyColumnsFromAccounts, normalizeIban, resolveBankAccounts } from '@/lib/bankAccounts';
+import { normalizeIban, parseBankAccounts } from '@/lib/bankAccounts';
 
 interface FormData {
   step1: Step1Data | null;
@@ -28,9 +28,9 @@ interface FormData {
  * the GENERATED DOCUMENTS (contracts, offers, GDPR, PV) — that is the whole
  * point of the flow, stated in the entry notice below.
  *   1. Company (ANAF lookup) → dealerships identity/contact columns
- *   2. Documents: bank + legal representative → the dealerships iban,
- *      bank_name/branch and representative columns — the SAME ones the
- *      document chips resolve from
+ *   2. Documents: bank + legal representative → `dealerships.bank_accounts`
+ *      and the representative columns — the SAME ones the document chips
+ *      resolve from
  *      (the old flow wrote the owner into a dead contract_template blob and
  *      contracts printed „Reprezentată prin — în calitate de —")
  *   3. Owner profile → profiles
@@ -81,7 +81,7 @@ export default function OnboardingPage() {
       supabase
         .from('dealerships')
         .select(
-          'company_name, cui, reg_commerce, vat_payer, phone, email, address, city, county, postal_code, website, bank_accounts, iban, bank_name, bank_branch, representative_name, representative_title'
+          'company_name, cui, reg_commerce, vat_payer, phone, email, address, city, county, postal_code, website, bank_accounts, representative_name, representative_title'
         )
         .eq('id', dealershipId)
         .single(),
@@ -109,7 +109,7 @@ export default function OnboardingPage() {
         // scrierile au trebuit să rămână duble în faza 2.
         const documentsDone = !!(
           data &&
-          resolveBankAccounts(data.bank_accounts, data).length > 0 &&
+          parseBankAccounts(data.bank_accounts).length > 0 &&
           data.representative_name
         );
 
@@ -131,9 +131,7 @@ export default function OnboardingPage() {
             },
             stepDocuments: documentsDone
               ? {
-                  // Prin resolver, nu direct din coloane: un dealership reluat
-                  // poate avea deja lista nouă, sau doar cele trei coloane vechi.
-                  bank_accounts: resolveBankAccounts(data.bank_accounts, data).map((account) => ({
+                  bank_accounts: parseBankAccounts(data.bank_accounts).map((account) => ({
                     iban: account.iban,
                     bank_name: account.bank_name,
                     bank_branch: account.bank_branch ?? '',
@@ -238,11 +236,6 @@ export default function OnboardingPage() {
         .from('dealerships')
         .update({
           bank_accounts: accounts,
-          // ȘI coloanele vechi, în ACELAȘI statement: poarta de finalizare de
-          // mai jos și `documentsDone` verifică literal `dealerships.iban`, la
-          // fel ca restul cititorilor nemutați încă. Un UPDATE care ar scrie
-          // doar lista ar bloca onboarding-ul chiar după ce a fost completat.
-          ...legacyColumnsFromAccounts(accounts),
           representative_name: data.representative_name,
           representative_title: data.representative_title,
         })
@@ -277,10 +270,7 @@ export default function OnboardingPage() {
     const { data: dealership, error: prefetchError } = await supabase
       .from('dealerships')
       .select(
-        // `iban`/`bank_name` rămân în select DOAR ca rezervă cât timp coloanele
-        // vechi există: dacă un rând ar fi scăpat de backfill, poarta l-ar
-        // bloca aici, chiar după ce a completat pasul. Dispar odată cu ele.
-        'company_name, cui, phone, email, address, city, county, bank_accounts, iban, bank_name, representative_name'
+        'company_name, cui, phone, email, address, city, county, bank_accounts, representative_name'
       )
       .eq('id', dealershipId)
       .single();
@@ -308,7 +298,7 @@ export default function OnboardingPage() {
 
     if (
       !dealership ||
-      resolveBankAccounts(dealership.bank_accounts, dealership).length === 0 ||
+      parseBankAccounts(dealership.bank_accounts).length === 0 ||
       !dealership.representative_name
     ) {
       toast.error('Te rugăm să completezi mai întâi datele bancare și reprezentantul legal.');

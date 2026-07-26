@@ -9,7 +9,7 @@ import { supabase } from '@/integrations/supabase/client';
  * `car.*`, `sale.*`, `contract.*`. To resolve `dealership.*` and
  * `agent.*` we need:
  *   - `dealerships(...)` for company_name, cui, reg_commerce, address,
- *     iban, bank_name, etc.
+ *     bank_accounts, etc.
  *   - `dealership_settings(logo_url, signature_url)` for logo/signature
  *     references (text-only chips for v1; image chips deferred).
  *   - `profiles(full_name, email, phone)` for the contract's
@@ -34,13 +34,9 @@ export interface DealershipChipData {
    * Conturile bancare, în ordinea de tipărire; [0] e principalul. Subsolul le
    * listează pe toate (`buildDealershipFooterLines`), iar preambulul
    * contractului cadru îl folosește pe principal. Tipat `unknown` fiindcă baza
-   * întoarce `Json` — citirea trece NUMAI prin `resolveBankAccounts`.
+   * întoarce `Json` — citirea trece NUMAI prin `parseBankAccounts`.
    */
   bank_accounts: unknown;
-  // Succedate de `bank_accounts`, dispar la faza 3 a migrării 20260726080912.
-  iban: string | null;
-  bank_name: string | null;
-  bank_branch: string | null;
   vat_payer: boolean | null;
   representative_name: string | null;
   representative_title: string | null;
@@ -83,7 +79,7 @@ export const useDocumentVariablesData = (contract: Contract | null | undefined) 
         supabase
           .from('dealerships')
           .select(
-            'company_name, cui, reg_commerce, address, city, county, postal_code, country, phone, email, bank_accounts, iban, bank_name, bank_branch, vat_payer, representative_name, representative_title, website'
+            'company_name, cui, reg_commerce, address, city, county, postal_code, country, phone, email, bank_accounts, vat_payer, representative_name, representative_title, website'
           )
           .eq('id', dealershipId)
           .maybeSingle(),
@@ -128,9 +124,6 @@ export const useDocumentVariablesData = (contract: Contract | null | undefined) 
             phone: dealershipRow.phone,
             email: dealershipRow.email,
             bank_accounts: dealershipRow.bank_accounts,
-            iban: dealershipRow.iban,
-            bank_name: dealershipRow.bank_name,
-            bank_branch: dealershipRow.bank_branch,
             vat_payer: dealershipRow.vat_payer,
             representative_name: dealershipRow.representative_name,
             representative_title: dealershipRow.representative_title,

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDealershipInfo } from '@/hooks/useDealershipSettings';
-import { formatIban, resolveBankAccounts } from '@/lib/bankAccounts';
+import { formatIban, parseBankAccounts } from '@/lib/bankAccounts';
 
 interface FieldDef {
   label: string;
@@ -83,7 +83,7 @@ export function CompanyInfoTab() {
   // exact cele dinainte („IBAN" / „Bancă" / „Sucursală"); al doilea le primește
   // sufixate, ca să fie limpede care e principalul — el e cel de pe facturi.
   // Fără niciun cont, tot trei câmpuri goale, ca înainte.
-  const accounts = resolveBankAccounts(dealership.bank_accounts, dealership);
+  const accounts = parseBankAccounts(dealership.bank_accounts);
   const bankFields: FieldDef[] =
     accounts.length === 0
       ? [

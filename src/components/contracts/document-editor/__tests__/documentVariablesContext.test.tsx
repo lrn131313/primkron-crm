@@ -151,13 +151,12 @@ const fullSideData: DocumentVariablesSideData = {
     country: 'România',
     phone: '0212220000',
     email: 'office@hardtech.ro',
-    // Chip-urile `dealership.iban/bank_name/bank_branch` citesc în continuare
-    // coloanele plate — preambulul contractului cadru vorbește despre UN cont,
-    // cel principal. Lista nouă privește subsolul, care le tipărește pe toate.
-    bank_accounts: [],
-    iban: 'RO49BBBB1B31007593840000',
-    bank_name: 'BCR',
-    bank_branch: 'Sucursala Unirii',
+    // Chip-urile `dealership.iban/bank_name/bank_branch` rezolvă din contul
+    // PRINCIPAL — preambulul contractului cadru vorbește despre un singur cont.
+    // Subsolul e cel care le tipărește pe toate.
+    bank_accounts: [
+      { iban: 'RO49BBBB1B31007593840000', bank_name: 'BCR', bank_branch: 'Sucursala Unirii' },
+    ],
     vat_payer: true,
     representative_name: 'Vasile Georgescu',
     representative_title: 'Administrator',

@@ -2,7 +2,7 @@ import { createContext, type ReactNode, useContext, useMemo } from 'react';
 import type { BnrRate } from '@/hooks/useBnrRate';
 import type { Contract } from '@/hooks/useContracts';
 import type { DocumentVariablesSideData } from '@/hooks/useDocumentVariablesData';
-import { formatIban, primaryBankAccount, resolveBankAccounts } from '@/lib/bankAccounts';
+import { formatIban, parseBankAccounts, primaryBankAccount } from '@/lib/bankAccounts';
 import { formatContractPriceEUR } from '@/lib/contractFieldFormat';
 import { FILL_IN_BLANK, NOT_APPLICABLE } from '@/lib/documentFieldMarkers';
 import { effectiveLeiRate, type LeiRateMode, leiFromEur } from '@/lib/leiConversion';
@@ -49,14 +49,13 @@ const DocumentVariablesContext = createContext<DocumentVariablesAPI | null>(null
 const formatBool = (v: boolean | null | undefined): string => (v ? 'Da' : 'Nu');
 
 /**
- * Contul principal al dealerului — `[0]` din `bank_accounts`. Trece prin
- * `resolveBankAccounts` ca să funcționeze și pentru dealerii care mai au contul
- * doar în cele trei coloane vechi (faza 2 a migrării 20260726080912).
+ * Contul principal al dealerului — `[0]` din `bank_accounts`. Preambulul
+ * contractului cadru vorbește despre UN cont; subsolul le tipărește pe toate.
  */
 const dealershipPrimaryAccount = (side: DocumentVariablesSideData | null | undefined) => {
   const dealership = side?.dealership;
   if (!dealership) return null;
-  return primaryBankAccount(resolveBankAccounts(dealership.bank_accounts, dealership));
+  return primaryBankAccount(parseBankAccounts(dealership.bank_accounts));
 };
 const formatCui = (raw: string | null | undefined): string => {
   if (!raw) return '';
