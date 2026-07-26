@@ -16,8 +16,12 @@ import type { DefaultTemplate } from './types';
  *   - Pachet Beneficii: bold header + one italic lorem-ipsum placeholder
  *     bullet (editable; dealer fills the real lines per car).
  *   - one blank line between Beneficii and Preț Final.
- *   - PREȚ FINAL: ONLY „Preț Listă Autoturism" by default; Reducere /
- *     Valoare plată removed — the dealer adds them manually if needed.
+ *   - PREȚ FINAL: all THREE draft lines — Preț Listă / Reducere comercială /
+ *     VALOARE PLATĂ (p014-p016), as bullets like the draft. (The June pass
+ *     kept only the first and told the dealer to add the rest by hand; that
+ *     left the client holding an annex with the car's LIST price instead of
+ *     what they pay. Reverted 2026-07-26 on the user's „facem cum e în
+ *     documentele din folder".)
  *   - one blank line between Preț Final and Dotări.
  *   - order: Dotări → Data → VÂNZĂTOR (left) / CUMPĂRĂTOR (right) → names.
  *   - seller signature anchor as a placeholder — the 3-mode signature
@@ -45,10 +49,32 @@ export const anexaSpecTemplate: DefaultTemplate = {
       ul(li(text('Lorem ipsum dolor sit amet.', italic))),
       p(),
       p(text('PREȚ FINAL TRANZACȚIE & CONDIȚII PLATĂ:', bold)),
-      p(
-        text('Preț Listă Autoturism: '),
-        chip('car', 'list_price', 'Preț de listă'),
-        text(' (TVA inclus);')
+      // Cele TREI linii ale draftului [p014-p016], repuse 2026-07-26 la cererea
+      // userului („facem cum e în documentele din folder"). Scoaterea lor în
+      // iunie lăsa clientul cu prețul de LISTĂ al mașinii pe anexă, nu cu suma
+      // pe care o plătește — aritmetica din draft se închide: 21.900 − 300 =
+      // 21.600. Bulete, nu paragrafe: în draft cele trei rânduri sunt
+      // `ListParagraph,list`, ca și cele de beneficii de mai sus.
+      ul(
+        li(
+          text('Preț Listă Autoturism: ', bold),
+          chip('car', 'list_price', 'Preț de listă', { bold: true }),
+          text(' (TVA inclus);', bold)
+        ),
+        li(
+          text('Reducere comercială: ', bold),
+          chip('sale', 'discount', 'Reducere', { bold: true }),
+          text(' (TVA inclus);', bold)
+        ),
+        li(
+          text('VALOARE PLATĂ (Pachet beneficii inclus): ', bold),
+          chip('sale', 'sale_price', 'Preț', { bold: true }),
+          // Regimul TVA e câmp și aici — tot sufixul e galben în draft [p016],
+          // exact ca la ofertă și la art. 4.1 din cadru.
+          text(' (', bold),
+          chip('car', 'vat_regime', 'Regim TVA', { bold: true }),
+          text(');', bold)
+        )
       ),
       p(),
       p(

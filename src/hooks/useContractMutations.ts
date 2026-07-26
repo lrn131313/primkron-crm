@@ -226,6 +226,19 @@ export interface PackageContractRef {
   sale_price: number;
   /** Inherited by the annexes — all three print a „Data:" line (2026-07-25). */
   signed_date: string | null;
+  /**
+   * Restul datelor pe care anexele le moștenesc de la contractul cadru
+   * (2026-07-26). Anexa 1 tipărește reducerea comercială de când i-am repus
+   * cele trei linii de preț din draft; fără moștenire ieșea „Reducere
+   * comercială: —" pe hârtia primită de client, deși cadrul o avea.
+   *
+   * Agentul atribuit se moștenește din același motiv pentru care se moștenește
+   * data: anexa aparține aceleiași vânzări.
+   */
+  discount: number | null;
+  down_payment: number | null;
+  payment_method: string | null;
+  assigned_agent_id: string | null;
 }
 
 export interface PackageAnnexFailure {
@@ -311,7 +324,7 @@ export const useCreateContractPackage = () => {
         const { data, error } = await supabase
           .from('contracts')
           .select(
-            'id, document_type, contract_number, customer_id, car_id, sale_price, signed_date'
+            'id, document_type, contract_number, customer_id, car_id, sale_price, signed_date, discount, down_payment, payment_method, assigned_agent_id'
           )
           .eq('id', input.parentId)
           .eq('dealership_id', ctx.dealershipId)
@@ -368,6 +381,15 @@ export const useCreateContractPackage = () => {
               // one, so every annex in a package showed „—" while the contract
               // it belongs to showed the real date.
               signed_date: parent.signed_date ?? undefined,
+              // Aceeași logică pentru restul datelor vânzării (2026-07-26).
+              // Anexa 1 tipărește reducerea de când i-am repus liniile de preț
+              // din draft — fără asta ieșea „Reducere comercială: —" pe anexă,
+              // deși cadrul avea cifra. A treia oară când o listă de câmpuri
+              // scrisă de mână rămâne în urmă față de ce tipăresc șabloanele.
+              discount: parent.discount ?? undefined,
+              down_payment: parent.down_payment ?? undefined,
+              payment_method: parent.payment_method ?? undefined,
+              assigned_agent_id: parent.assigned_agent_id ?? undefined,
             },
             ctx
           );

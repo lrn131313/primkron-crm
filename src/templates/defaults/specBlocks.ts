@@ -117,43 +117,39 @@ export const specBlocks = (): JSONContent[] => [
   // Pachet Beneficii → Preț Final → Dotări → Data → Semnături.
   p(),
   p(text('PREȚ FINAL TRANZACȚIE & CONDIȚII PLATĂ:', bold)),
-  // Price lines fully bold (label + value + suffix) to match the partner draft;
-  // the chip values carry `bold: true` because the PDF chip reset forces
-  // `font-weight: inherit`, so the surrounding `<strong>` runs alone wouldn't
-  // bold the number.
-  p(
-    text('Preț Listă Autoturism: ', bold),
-    chip('car', 'list_price', 'Preț de listă', { bold: true }),
-    text(' (TVA inclus);', bold)
-  ),
-  p(
-    text('Reducere comercială: ', bold),
-    chip('sale', 'discount', 'Reducere', { bold: true }),
-    text(' (TVA inclus);', bold)
-  ),
-  p(
-    text('VALOARE PLATĂ (Pachet beneficii inclus): ', bold),
-    chip('sale', 'sale_price', 'Preț', { bold: true }),
-    // Regimul TVA e câmp, nu text: în draft [p015] TOT sufixul „(TVA inclus
-    // deductibil);" e în zona galben+roșu, la fel ca la art. 4.1 din contractul
-    // cadru. Betonat pe „deductibil", oferta afirma un drept de deducere
-    // inexistent la mașinile în regim de marjă — aceeași expunere fiscală pe
-    // care am scos-o din cadru pe 25 iulie, rămasă aici.
-    text(' (', bold),
-    chip('car', 'vat_regime', 'Regim TVA', { bold: true }),
-    text(');', bold)
-  ),
-  // „CONDIȚII PLATĂ" half of the heading above was unbacked until 2026-07-25:
-  // the wizard collected Avans + Metodă Plată for every oferta but no line
-  // printed them (and no `sale.down_payment` chip even existed). These three
-  // lines close that gap — plain weight, since the bold above belongs to the
-  // price block proper; „Rest de plată" dashes when there is no advance.
-  p(text('Avans: '), chip('sale', 'down_payment', 'Avans', { bold: true }), text(' (TVA inclus);')),
-  p(text('Metodă de plată: '), chip('sale', 'payment_method', 'Metodă plată', { bold: true })),
-  p(
-    text('Rest de plată: '),
-    chip('sale', 'remaining_payment', 'Rest de plată', { bold: true }),
-    text(' (TVA inclus);')
+  // Exact cele TREI linii ale draftului [p013-p015], ca BULETE — acolo sunt
+  // `ListParagraph,list`, la fel ca liniile de beneficii de mai sus. Complet
+  // îngroșate (etichetă + valoare + sufix); valorile poartă `bold: true`
+  // fiindcă resetul de chip din PDF forțează `font-weight: inherit`, deci
+  // `<strong>`-ul din jur singur n-ar îngroșa cifra.
+  //
+  // Avans / Metodă de plată / Rest de plată AU EXISTAT aici între 2026-07-25 și
+  // 2026-07-26, ca să acopere jumătatea „CONDIȚII PLATĂ" a titlului. Scoase la
+  // cererea userului: niciunul nu apare în vreun draft din folder, iar titlul e
+  // nemarcat, deci nu putem deduce din el ce vrea partenerul dedesubt.
+  // Întrebarea i-a fost trimisă; dacă răspunde că le vrea, se repun de aici.
+  ul(
+    li(
+      text('Preț Listă Autoturism: ', bold),
+      chip('car', 'list_price', 'Preț de listă', { bold: true }),
+      text(' (TVA inclus);', bold)
+    ),
+    li(
+      text('Reducere comercială: ', bold),
+      chip('sale', 'discount', 'Reducere', { bold: true }),
+      text(' (TVA inclus);', bold)
+    ),
+    li(
+      text('VALOARE PLATĂ (Pachet beneficii inclus): ', bold),
+      chip('sale', 'sale_price', 'Preț', { bold: true }),
+      // Regimul TVA e câmp, nu text: în draft [p015] TOT sufixul „(TVA inclus
+      // deductibil);" e în zona galben+roșu, la fel ca la art. 4.1 din
+      // contractul cadru. Betonat pe „deductibil", oferta afirma un drept de
+      // deducere inexistent la mașinile în regim de marjă.
+      text(' (', bold),
+      chip('car', 'vat_regime', 'Regim TVA', { bold: true }),
+      text(');', bold)
+    )
   ),
   p(),
   p(text('Dotări (selecție) echipare – ', bold), chip('car', 'model', 'Model'), text(':', bold)),

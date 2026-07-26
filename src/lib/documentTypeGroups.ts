@@ -42,11 +42,16 @@ export const FINANCIAL_DOC_TYPES: ContractType[] = [
  *   cvc_national → `sale.price_lei` + `sale.price_lei_words`, both derived
  *                  from `sale_price` (they resolve to null without it)
  *
- * A SUBSET of FINANCIAL_DOC_TYPES on purpose: `anexa_spec` shows the price
- * input but prints only `car.list_price`, so requiring a sale price there
- * would block a legitimate document.
+ *   anexa_spec   → „VALOARE PLATĂ", repus 2026-07-26 din draft [p016]. Cât timp
+ *                  tipărea doar `car.list_price` nu cerea preț de vânzare; acum
+ *                  îl tipărește, deci fără el anexa iese cu „— ".
  */
-export const PRICE_REQUIRED_DOC_TYPES: ContractType[] = ['oferta', 'cvc_cadru', 'cvc_national'];
+export const PRICE_REQUIRED_DOC_TYPES: ContractType[] = [
+  'oferta',
+  'cvc_cadru',
+  'cvc_national',
+  'anexa_spec',
+];
 
 /** The only type that can be a parent of annexes. */
 export const PARENT_CONTRACT_TYPE: ContractType = 'cvc_cadru';

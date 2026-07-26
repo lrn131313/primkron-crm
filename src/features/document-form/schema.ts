@@ -86,6 +86,45 @@ export const documentFormSchema = z
       });
     }
 
+    // Aritmetica dintre cele trei sume (user 2026-07-26). În draftul
+    // partenerului se închide: preț listă 21.900 − reducere 300 = valoare plată
+    // 21.600. La noi prețul de vânzare e câmp independent, deci se putea emite
+    // o ofertă în care cele trei cifre tipărite nu se adună — clientul o vede
+    // pe hârtie, noi nu.
+    //
+    // Un avans mai mare decât prețul producea „Rest de plată: −5.000 EUR", iar
+    // cele două câmpuri stau unul lângă altul, deci o cifră în plus e banal de
+    // tastat. Zero rămâne valid la ambele: sunt opționale.
+    const pret = Number(data.sale_price);
+    if (pret > 0) {
+      const avans = Number(data.down_payment ?? 0);
+      if (avans > pret) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['down_payment'],
+          message: 'Avansul nu poate depăși prețul de vânzare',
+        });
+      }
+      const reducere = Number(data.discount ?? 0);
+      if (reducere > pret) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['discount'],
+          message: 'Reducerea nu poate depăși prețul de vânzare',
+        });
+      }
+    }
+
+    // Curs manual ales, dar fără cifră: art. 4.1 ieșea „cursul convenit de
+    // Părți." — fără să spună CARE curs, adică exact ce trebuia să precizeze.
+    if (data.lei_rate_mode === 'manual' && !(Number(data.lei_manual_rate) > 0)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['lei_manual_rate'],
+        message: 'Introdu cursul manual, altfel documentul nu spune la ce curs se facturează',
+      });
+    }
+
     // Test drive: date + route required
     if (data.document_type === 'test_drive') {
       if (!data.test_drive_date) {

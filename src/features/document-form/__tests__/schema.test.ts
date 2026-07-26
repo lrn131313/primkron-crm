@@ -107,13 +107,13 @@ describe('documentFormSchema — sale_price must be > 0 where it is printed', ()
     });
   }
 
-  it('anexa_spec is exempt — it prints car.list_price, not sale_price', () => {
-    const result = documentFormSchema.safeParse({
-      document_type: 'anexa_spec',
-      ...parties,
-      sale_price: 0,
-    });
-    expect(result.success).toBe(true);
+  it('anexa_spec cere preț de la 2026-07-26 — tipărește „VALOARE PLATĂ"', () => {
+    // Scutirea a picat odată cu repunerea celor trei linii de preț din draft
+    // [p014-p016]: cât timp anexa tipărea doar `car.list_price` un preț de
+    // vânzare lipsă era inofensiv; acum ar ieși „VALOARE PLATĂ: —" pe hârtia
+    // primită de client.
+    expect(priceIssue({ document_type: 'anexa_spec', ...parties, sale_price: 0 })).not.toBeNull();
+    expect(priceIssue({ document_type: 'anexa_spec', ...parties, sale_price: 1 })).toBeNull();
   });
 
   it('test_drive is exempt — it carries no price at all', () => {
@@ -241,5 +241,56 @@ describe('requires-flags drive both the „*" and the validation', () => {
     expect(getContractTypeInfo('custom_dealer_doc').requiresCar).toBe(false);
     expect(getContractTypeInfo('custom_dealer_doc').requiresCustomer).toBe(false);
     expect(issuePaths('custom_dealer_doc')).toEqual([]);
+  });
+});
+
+/**
+ * Coerența sumelor (2026-07-26). În draftul partenerului aritmetica se închide:
+ * preț listă 21.900 − reducere 300 = valoare plată 21.600 (Ofertă p013-p015).
+ * La noi prețul de vânzare e câmp independent, deci nimic nu împiedica o ofertă
+ * în care cele trei cifre TIPĂRITE nu se adună.
+ */
+describe('documentFormSchema — coerența dintre sume', () => {
+  const parti = { customer_id: 'c-1', car_id: 'm-1' };
+  const issue = (data: Record<string, unknown>, camp: string) => {
+    const r = documentFormSchema.safeParse(data);
+    if (r.success) return null;
+    return r.error.issues.find((i) => i.path[0] === camp) ?? null;
+  };
+
+  it('avansul nu poate depăși prețul — altfel „Rest de plată" iese negativ', () => {
+    const baza = { document_type: 'oferta', ...parti, sale_price: 15000 };
+    expect(issue({ ...baza, down_payment: 20000 }, 'down_payment')).not.toBeNull();
+    expect(issue({ ...baza, down_payment: 15000 }, 'down_payment')).toBeNull();
+    expect(issue({ ...baza, down_payment: 0 }, 'down_payment')).toBeNull();
+  });
+
+  it('reducerea nu poate depăși prețul', () => {
+    const baza = { document_type: 'oferta', ...parti, sale_price: 15000 };
+    expect(issue({ ...baza, discount: 20000 }, 'discount')).not.toBeNull();
+    expect(issue({ ...baza, discount: 500 }, 'discount')).toBeNull();
+  });
+
+  it('„Curs manual" fără cifră e respins — documentul n-ar spune la ce curs', () => {
+    const baza = { document_type: 'cvc_cadru', ...parti, sale_price: 15000 };
+    expect(issue({ ...baza, lei_rate_mode: 'manual' }, 'lei_manual_rate')).not.toBeNull();
+    expect(
+      issue({ ...baza, lei_rate_mode: 'manual', lei_manual_rate: 0 }, 'lei_manual_rate')
+    ).not.toBeNull();
+    expect(
+      issue({ ...baza, lei_rate_mode: 'manual', lei_manual_rate: 5.12 }, 'lei_manual_rate')
+    ).toBeNull();
+    // Modurile BNR nu cer cifră — o iau din feed.
+    expect(issue({ ...baza, lei_rate_mode: 'bnr_plus1' }, 'lei_manual_rate')).toBeNull();
+  });
+
+  it('fără preț nu se plânge de avans — n-are cu ce compara', () => {
+    const r = documentFormSchema.safeParse({
+      document_type: 'gdpr',
+      ...parti,
+      down_payment: 999,
+    });
+    const avansIssue = r.success ? null : r.error.issues.find((i) => i.path[0] === 'down_payment');
+    expect(avansIssue ?? null).toBeNull();
   });
 });
