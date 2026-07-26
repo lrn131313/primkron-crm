@@ -1,4 +1,5 @@
 import type { ContractType } from '@/hooks/useContracts';
+import type { PriceCurrencyStyle } from '@/lib/contractFieldFormat';
 
 /** Types that legally represent a sale contract (signed ⇒ car sold). */
 export const SALES_CONTRACT_TYPES: ContractType[] = ['cvc_cadru', 'cvc_national'];
@@ -65,6 +66,25 @@ export const PRICE_BREAKDOWN_DOC_TYPES: ContractType[] = ['oferta', 'anexa_spec'
 
 export const printsPriceBreakdown = (t: string | undefined): boolean =>
   !!t && PRICE_BREAKDOWN_DOC_TYPES.some((doc) => doc === t);
+
+/**
+ * Cum își scrie fiecare document moneda. Nu e stil, e fidelitate: verificat în
+ * toate cele 6 drafturi, «euro» apare DOAR în contractul cadru („17.950 euro",
+ * art. 4.1), «€» DOAR în ofertă și Anexa 1 („21.900€", lipit, pe cele trei linii
+ * de preț), iar „EUR" nu apare nicăieri.
+ *
+ * Implicit e `euro` (cuvântul): singurul tip care lipsește din listă și
+ * tipărește sume e cvc_national — dar el le tipărește în LEI, prin
+ * `sale.price_lei`. Un slug custom de dealer nimerește tot pe cuvânt, care se
+ * citește natural în frază („la suma de X euro").
+ */
+const PRICE_CURRENCY_STYLE_BY_DOC_TYPE: Partial<Record<string, PriceCurrencyStyle>> = {
+  oferta: 'symbol',
+  anexa_spec: 'symbol',
+};
+
+export const priceCurrencyStyleFor = (t: string | undefined): PriceCurrencyStyle =>
+  (t ? PRICE_CURRENCY_STYLE_BY_DOC_TYPE[t] : undefined) ?? 'euro';
 
 /** The only type that can be a parent of annexes. */
 export const PARENT_CONTRACT_TYPE: ContractType = 'cvc_cadru';

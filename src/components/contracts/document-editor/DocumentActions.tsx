@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ChevronDown,
   Download,
+  Info,
   Loader2,
   Mail,
   MessageCircle,
@@ -44,6 +45,7 @@ import { useContractPdfDownload, useServerPdfGenerate } from '@/hooks/useServerP
 import type { Json } from '@/integrations/supabase/types';
 import { CancelContractDialog } from './CancelContractDialog';
 import { collectEmptyChips } from './collectEmptyChips';
+import { collectFixedRates } from './collectFixedRates';
 import { readDealerSignatures } from './dealerSignatureContent';
 import { useDocumentVariables } from './documentVariablesContext';
 import { freezeChips } from './freezeChips';
@@ -117,6 +119,18 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
     () =>
       showGenerateConfirm && editor ? collectEmptyChips(editor.getJSON(), variables.resolve) : [],
     [showGenerateConfirm, editor, variables]
+  );
+
+  /**
+   * Procentele fixe pe care documentul le impune (user 2026-07-26). Contractul
+   * cadru obligă cumpărătorul la 5% daune-interese (art. 9.2) și 0,1%/zi
+   * penalități (art. 9.4) — cifre care nu vin din niciun câmp, aceleași pentru
+   * orice client, și care în editor arată ca text obișnuit. Citite DIN document,
+   * deci reflectă și o eventuală editare a dealerului.
+   */
+  const fixedRates = useMemo(
+    () => (showGenerateConfirm && editor ? collectFixedRates(editor.getJSON()) : []),
+    [showGenerateConfirm, editor]
   );
 
   // ── Action handlers ─────────────────────────────────────────────────
@@ -472,6 +486,48 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
                   Vor apărea ca „—", respectiv spațiu de completat de mână, pe documentul primit de
                   client. Completează-le în fișa clientului sau a mașinii dacă trebuie să apară —
                   sau continuă, dacă nu se aplică.
+                </p>
+              </div>
+            )}
+            {/* Informativ, NU o problemă — de aceea nu e chihlimbariu ca blocul
+                de mai sus. Nimic nu trebuie corectat; dealerul trebuie doar să
+                știe ce semnează clientul. */}
+            {fixedRates.length > 0 && (
+              <div className="space-y-1.5 rounded-md border border-border bg-muted/40 p-3 text-left">
+                <p className="flex items-start gap-2 text-sm font-semibold text-foreground">
+                  <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    {fixedRates.length === 1
+                      ? 'Documentul impune un procent fix:'
+                      : `Documentul impune ${fixedRates.length} procente fixe:`}
+                  </span>
+                </p>
+                <ul className="space-y-1 text-sm">
+                  {fixedRates.map((rate) => (
+                    <li
+                      key={`${rate.clause ?? ''}-${rate.rate}`}
+                      className="flex items-start gap-2"
+                    >
+                      <span
+                        className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-foreground"
+                        aria-hidden="true"
+                      />
+                      <span className="text-foreground">
+                        {rate.clause && (
+                          <span className="text-muted-foreground">{`Art. ${rate.clause} — `}</span>
+                        )}
+                        <strong>{rate.rate}</strong>
+                        {rate.context && (
+                          <span className="text-muted-foreground">{` ${rate.context}`}</span>
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="pt-1 text-xs text-muted-foreground">
+                  Sunt scrise în textul contractului, aceleași pentru orice client — nu se
+                  calculează din datele vânzării. Dacă vrei alte valori, modifică-le în editor
+                  înainte de a confirma.
                 </p>
               </div>
             )}

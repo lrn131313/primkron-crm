@@ -5,6 +5,7 @@ import type { DocumentVariablesSideData } from '@/hooks/useDocumentVariablesData
 import { formatIban, parseBankAccounts, primaryBankAccount } from '@/lib/bankAccounts';
 import { formatContractPriceEUR } from '@/lib/contractFieldFormat';
 import { FILL_IN_BLANK, NOT_APPLICABLE } from '@/lib/documentFieldMarkers';
+import { priceCurrencyStyleFor } from '@/lib/documentTypeGroups';
 import { effectiveLeiRate, type LeiRateMode, leiFromEur } from '@/lib/leiConversion';
 import { numberToWordsRo } from '@/lib/numberToWordsRo';
 import { paymentMethodLabel } from '@/lib/paymentMethods';
@@ -134,6 +135,13 @@ function buildResolver(
   bnr: BnrRate | null,
   leiRate: number | null
 ): (table: string, field: string) => string | null {
+  // Moneda se scrie diferit de la un document la altul, fiindcă așa o scriu
+  // drafturile partenerului: contractul cadru „17.950 euro", oferta și Anexa 1
+  // „21.900€". Se alege O SINGURĂ DATĂ, aici, ca să nu poată diverge între
+  // chip-urile aceluiași document.
+  const money = (value: number | null | undefined) =>
+    formatContractPriceEUR(value, priceCurrencyStyleFor(contract.document_type));
+
   return (table, field) => {
     const key = `${table}.${field}`;
     switch (key) {
@@ -457,27 +465,27 @@ function buildResolver(
         // `cars.features` is string[] | null in types.ts — join is definitive.
         return contract.car?.features?.length ? contract.car.features.join(', ') : null;
       case 'car.list_price':
-        return formatContractPriceEUR(contract.car?.list_price ?? null);
+        return money(contract.car?.list_price ?? null);
 
       // ── sale.* (sale fields live directly on the contract row) ────
       case 'sale.sale_price':
-        return formatContractPriceEUR(contract.sale_price);
+        return money(contract.sale_price);
       case 'sale.discount':
         // column is `discount` (NOT discount_amount)
-        return formatContractPriceEUR(contract.discount ?? null);
+        return money(contract.discount ?? null);
       case 'sale.payment_method':
         // Romanian label, not the stored slug — this chip prints in documents.
         return paymentMethodLabel(contract.payment_method);
       case 'sale.down_payment':
-        return formatContractPriceEUR(contract.down_payment ?? null);
+        return money(contract.down_payment ?? null);
       case 'sale.remaining_payment': {
         // „Rest de plată" = final price − advance. Only meaningful once an
         // advance exists (mirrors the FINANCIAR sidebar card, which hides the
         // row otherwise) — no advance means nothing is split, so the chip
         // dashes instead of restating the full price.
         const advance = contract.down_payment ?? 0;
-        if (advance <= 0 || !contract.sale_price) return formatContractPriceEUR(null);
-        return formatContractPriceEUR(contract.sale_price - advance);
+        if (advance <= 0 || !contract.sale_price) return money(null);
+        return money(contract.sale_price - advance);
       }
       // ── lei chips: resolved via the per-contract rate (chosen mode +
       // BNR feed for draft; frozen snapshot for non-draft contracts) —

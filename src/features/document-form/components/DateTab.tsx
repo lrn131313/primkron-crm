@@ -27,6 +27,7 @@ import { useCarById } from '@/hooks/useCars';
 import {
   ANNEX_SHORT_LABELS,
   PARENT_CONTRACT_TYPE,
+  priceCurrencyStyleFor,
   printsPriceBreakdown,
   requiresSalePrice,
 } from '@/lib/documentTypeGroups';
@@ -224,7 +225,10 @@ export function DateTab() {
                 />
               </div>
 
-              <PriceArithmeticWarning issue={priceIssue} />
+              <PriceArithmeticWarning
+                issue={priceIssue}
+                currencyStyle={priceCurrencyStyleFor(documentType)}
+              />
 
               {showConversion && (
                 <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/30 p-4">

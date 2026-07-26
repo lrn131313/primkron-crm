@@ -1,5 +1,5 @@
 import { AlertTriangle } from 'lucide-react';
-import { formatContractPriceEUR } from '@/lib/contractFieldFormat';
+import { formatContractPriceEUR, type PriceCurrencyStyle } from '@/lib/contractFieldFormat';
 
 export interface PriceArithmeticIssue {
   /**
@@ -60,9 +60,18 @@ export function checkPriceArithmetic(input: {
  * peste prețul de listă. Dealerul vede cifra care nu se potrivește și decide.
  * Stilul urmează convenția de notă chihlimbarie din formularele de documente.
  */
-export function PriceArithmeticWarning({ issue }: { issue: PriceArithmeticIssue | null }) {
+export function PriceArithmeticWarning({
+  issue,
+  currencyStyle,
+}: {
+  issue: PriceArithmeticIssue | null;
+  /** Aceeași monedă pe care o va tipări documentul — altfel avertizarea ar
+   * cita „21.500€" acolo unde pe hârtie scrie „21.500 euro". */
+  currencyStyle: PriceCurrencyStyle;
+}) {
   if (!issue) return null;
 
+  const money = (v: number) => formatContractPriceEUR(v, currencyStyle);
   const gap = Math.abs(issue.implied - issue.salePrice);
 
   return (
@@ -73,15 +82,14 @@ export function PriceArithmeticWarning({ issue }: { issue: PriceArithmeticIssue 
       </p>
       {issue.kind === 'missing-discount' ? (
         <p className="text-sm text-foreground">
-          Prețul de vânzare e cu {formatContractPriceEUR(gap)} sub prețul de listă al mașinii (
-          {formatContractPriceEUR(issue.listPrice)}), dar „Discount" e gol — pe document, linia
-          „Reducere comercială" iese „—", deci diferența rămâne neexplicată.
+          Prețul de vânzare e cu {money(gap)} sub prețul de listă al mașinii (
+          {money(issue.listPrice)}), dar „Discount" e gol — pe document, linia „Reducere comercială"
+          iese „—", deci diferența rămâne neexplicată.
         </p>
       ) : (
         <p className="text-sm text-foreground">
-          {formatContractPriceEUR(issue.listPrice)} − {formatContractPriceEUR(issue.discount)} ={' '}
-          {formatContractPriceEUR(issue.implied)}, dar prețul de vânzare e{' '}
-          {formatContractPriceEUR(issue.salePrice)}.
+          {money(issue.listPrice)} − {money(issue.discount)} = {money(issue.implied)}, dar prețul de
+          vânzare e {money(issue.salePrice)}.
         </p>
       )}
       <p className="pt-1 text-xs text-muted-foreground">

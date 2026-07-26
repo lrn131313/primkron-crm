@@ -41,6 +41,10 @@ function buildSaleSyncFieldChanges(
     typeof newPriceRaw === 'string' ? Number.parseFloat(newPriceRaw) : (newPriceRaw ?? null);
   const oldPriceNum = oldPriceRaw == null ? null : Number(oldPriceRaw);
   if (newPriceNum != null && newPriceNum !== oldPriceNum) {
+    // Fără stil ⇒ cuvântul „euro", forma contractului cadru. De când moneda se
+    // scrie diferit pe fiecare document („21.900€" pe ofertă și anexă), un
+    // singur șir nu mai poate fi identic cu toate; îl aliniem la contractul de
+    // vânzare, care e documentul pe care sincronizarea îl țintește.
     changes['sale.sale_price'] = formatContractPriceEUR(newPriceNum);
   }
   return changes;
