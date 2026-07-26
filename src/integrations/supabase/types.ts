@@ -3030,6 +3030,7 @@ export type Database = {
       dealerships: {
         Row: {
           address: string | null
+          bank_accounts: Json
           bank_branch: string | null
           bank_name: string | null
           city: string | null
@@ -3070,6 +3071,7 @@ export type Database = {
         }
         Insert: {
           address?: string | null
+          bank_accounts?: Json
           bank_branch?: string | null
           bank_name?: string | null
           city?: string | null
@@ -3110,6 +3112,7 @@ export type Database = {
         }
         Update: {
           address?: string | null
+          bank_accounts?: Json
           bank_branch?: string | null
           bank_name?: string | null
           city?: string | null
