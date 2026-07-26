@@ -134,7 +134,14 @@ export const specBlocks = (): JSONContent[] => [
   p(
     text('VALOARE PLATĂ (Pachet beneficii inclus): ', bold),
     chip('sale', 'sale_price', 'Preț', { bold: true }),
-    text(' (TVA inclus deductibil);', bold)
+    // Regimul TVA e câmp, nu text: în draft [p015] TOT sufixul „(TVA inclus
+    // deductibil);" e în zona galben+roșu, la fel ca la art. 4.1 din contractul
+    // cadru. Betonat pe „deductibil", oferta afirma un drept de deducere
+    // inexistent la mașinile în regim de marjă — aceeași expunere fiscală pe
+    // care am scos-o din cadru pe 25 iulie, rămasă aici.
+    text(' (', bold),
+    chip('car', 'vat_regime', 'Regim TVA', { bold: true }),
+    text(');', bold)
   ),
   // „CONDIȚII PLATĂ" half of the heading above was unbacked until 2026-07-25:
   // the wizard collected Avans + Metodă Plată for every oferta but no line
