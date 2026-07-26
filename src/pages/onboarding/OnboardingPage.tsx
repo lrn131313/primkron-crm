@@ -104,7 +104,14 @@ export default function OnboardingPage() {
           data?.cui &&
           !data.cui.startsWith('TEMP_')
         );
-        const documentsDone = !!(data?.iban && data?.representative_name);
+        // Poarta nu mai verifică o coloană, ci CE ARE dealerul: cel puțin un
+        // cont valid. Verificarea pe `data.iban` a fost motivul pentru care
+        // scrierile au trebuit să rămână duble în faza 2.
+        const documentsDone = !!(
+          data &&
+          resolveBankAccounts(data.bank_accounts, data).length > 0 &&
+          data.representative_name
+        );
 
         if (step1Done) {
           // Pre-populate saved data so Back navigation / refresh shows it
@@ -269,7 +276,12 @@ export default function OnboardingPage() {
     // Verify steps 1+2 were completed with actual data (preflight check)
     const { data: dealership, error: prefetchError } = await supabase
       .from('dealerships')
-      .select('company_name, cui, phone, email, address, city, county, iban, representative_name')
+      .select(
+        // `iban`/`bank_name` rămân în select DOAR ca rezervă cât timp coloanele
+        // vechi există: dacă un rând ar fi scăpat de backfill, poarta l-ar
+        // bloca aici, chiar după ce a completat pasul. Dispar odată cu ele.
+        'company_name, cui, phone, email, address, city, county, bank_accounts, iban, bank_name, representative_name'
+      )
       .eq('id', dealershipId)
       .single();
 
@@ -294,7 +306,11 @@ export default function OnboardingPage() {
       return;
     }
 
-    if (!dealership?.iban || !dealership?.representative_name) {
+    if (
+      !dealership ||
+      resolveBankAccounts(dealership.bank_accounts, dealership).length === 0 ||
+      !dealership.representative_name
+    ) {
       toast.error('Te rugăm să completezi mai întâi datele bancare și reprezentantul legal.');
       setCurrentStep(2);
       setIsLoading(false);

@@ -2,7 +2,7 @@ import { createContext, type ReactNode, useContext, useMemo } from 'react';
 import type { BnrRate } from '@/hooks/useBnrRate';
 import type { Contract } from '@/hooks/useContracts';
 import type { DocumentVariablesSideData } from '@/hooks/useDocumentVariablesData';
-import { formatIban } from '@/lib/bankAccounts';
+import { formatIban, primaryBankAccount, resolveBankAccounts } from '@/lib/bankAccounts';
 import { formatContractPriceEUR } from '@/lib/contractFieldFormat';
 import { FILL_IN_BLANK, NOT_APPLICABLE } from '@/lib/documentFieldMarkers';
 import { effectiveLeiRate, type LeiRateMode, leiFromEur } from '@/lib/leiConversion';
@@ -47,6 +47,17 @@ export interface ChipCatalogEntry {
 const DocumentVariablesContext = createContext<DocumentVariablesAPI | null>(null);
 
 const formatBool = (v: boolean | null | undefined): string => (v ? 'Da' : 'Nu');
+
+/**
+ * Contul principal al dealerului — `[0]` din `bank_accounts`. Trece prin
+ * `resolveBankAccounts` ca să funcționeze și pentru dealerii care mai au contul
+ * doar în cele trei coloane vechi (faza 2 a migrării 20260726080912).
+ */
+const dealershipPrimaryAccount = (side: DocumentVariablesSideData | null | undefined) => {
+  const dealership = side?.dealership;
+  if (!dealership) return null;
+  return primaryBankAccount(resolveBankAccounts(dealership.bank_accounts, dealership));
+};
 const formatCui = (raw: string | null | undefined): string => {
   if (!raw) return '';
   const trimmed = raw.trim();
@@ -551,12 +562,16 @@ function buildResolver(
         return side?.dealership?.phone ?? null;
       case 'dealership.email':
         return side?.dealership?.email ?? null;
-      case 'dealership.iban':
-        return side?.dealership?.iban ? formatIban(side.dealership.iban) : null;
+      // Preambulul contractului cadru vorbește despre UN cont — cel principal,
+      // adică primul din listă. Subsolul e cel care le tipărește pe toate.
+      case 'dealership.iban': {
+        const primary = dealershipPrimaryAccount(side);
+        return primary ? formatIban(primary.iban) : null;
+      }
       case 'dealership.bank_name':
-        return side?.dealership?.bank_name ?? null;
+        return dealershipPrimaryAccount(side)?.bank_name || null;
       case 'dealership.bank_branch':
-        return side?.dealership?.bank_branch ?? null;
+        return dealershipPrimaryAccount(side)?.bank_branch ?? null;
       case 'dealership.vat_payer':
         return side?.dealership ? formatBool(side.dealership.vat_payer) : null;
       case 'dealership.representative_name':

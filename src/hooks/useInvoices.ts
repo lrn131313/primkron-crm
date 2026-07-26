@@ -7,6 +7,7 @@ import {
   useServerPaginatedQuery,
 } from '@/hooks/useServerPaginatedQuery';
 import { supabase } from '@/integrations/supabase/client';
+import { primaryBankAccount, resolveBankAccounts } from '@/lib/bankAccounts';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuth } from './useAuth';
 
@@ -610,13 +611,17 @@ export async function createInvoiceDataFromSale(saleId: string, dealershipId: st
   const { data: dealership, error: dealershipError } = await supabase
     .from('dealerships')
     .select(
-      'id, company_name, cui, reg_commerce, address, city, county, phone, email, iban, bank_name'
+      'id, company_name, cui, reg_commerce, address, city, county, phone, email, bank_accounts, iban, bank_name, bank_branch'
     )
     .eq('id', dealershipId)
     .single();
 
   if (dealershipError || !dealership)
     throw dealershipError || new Error('Dealership-ul nu a fost găsit');
+
+  const supplierAccount = primaryBankAccount(
+    resolveBankAccounts(dealership.bank_accounts, dealership)
+  );
 
   const customer = sale.customer as Record<string, string | null> | null;
   const car = sale.car as Record<string, string | number | null> | null;
@@ -646,8 +651,11 @@ export async function createInvoiceDataFromSale(saleId: string, dealershipId: st
     supplier_address: dealership.address,
     supplier_city: dealership.city,
     supplier_county: dealership.county,
-    supplier_iban: dealership.iban,
-    supplier_bank: dealership.bank_name,
+    // Factura FOTOGRAFIAZĂ contul principal — [0] din listă. E un snapshot
+    // fiscal: rămâne cum a fost la emitere, chiar dacă dealerul își schimbă
+    // ulterior conturile. Selecția per factură nu există (și nu e cerută).
+    supplier_iban: supplierAccount?.iban ?? null,
+    supplier_bank: supplierAccount?.bank_name || null,
     supplier_phone: dealership.phone,
     supplier_email: dealership.email,
     customer_name: customerName,
