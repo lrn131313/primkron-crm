@@ -1,11 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, ArrowLeft, FileText, Loader2 } from 'lucide-react';
+import { AlertCircle, ArrowLeft, FileText, Loader2, Plus, Trash2 } from 'lucide-react';
 import { useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import { useFieldArray, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { MAX_BANK_ACCOUNTS, normalizeIban, ROMANIAN_IBAN } from '@/lib/bankAccounts';
 
 /**
  * Onboarding step 2 — „Date pentru documente" (bancă + reprezentant legal).
@@ -20,18 +21,42 @@ import { Label } from '@/components/ui/label';
  * „Reprezentată prin — în calitate de —".
  */
 
-const ROMANIAN_IBAN = /^RO\d{2}[A-Z]{4}[A-Z0-9]{16}$/;
-
 const stepDocumentsSchema = z.object({
-  iban: z
-    .string()
-    .min(1, 'IBAN-ul este obligatoriu')
-    .refine(
-      (val) => ROMANIAN_IBAN.test(val.replace(/\s/g, '').toUpperCase()),
-      'Format valid: RO49 AAAA 1B31 0075 9384 0000 (24 caractere)'
-    ),
-  bank_name: z.string().min(2, 'Banca este obligatorie'),
-  bank_branch: z.string().optional(),
+  // Cel puțin un cont — subsolul fiecărui document și facturile depind de el,
+  // iar poarta de finalizare a onboarding-ului îl cere. Al doilea e opțional;
+  // vezi MAX_BANK_ACCOUNTS pentru ce încape pe subsol.
+  bank_accounts: z
+    .array(
+      z.object({
+        iban: z
+          .string()
+          .min(1, 'IBAN-ul este obligatoriu')
+          .refine(
+            (val) => ROMANIAN_IBAN.test(normalizeIban(val)),
+            'Format valid: RO49 AAAA 1B31 0075 9384 0000 (24 caractere)'
+          ),
+        bank_name: z.string().trim().min(2, 'Banca este obligatorie'),
+        bank_branch: z.string().optional(),
+      })
+    )
+    .min(1, 'Adaugă cel puțin un cont bancar')
+    .max(MAX_BANK_ACCOUNTS)
+    .superRefine((accounts, ctx) => {
+      const seen = new Set<string>();
+      accounts.forEach((account, index) => {
+        const iban = normalizeIban(account.iban);
+        if (!iban) return;
+        if (seen.has(iban)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [index, 'iban'],
+            message: 'Contul acesta e deja adăugat mai sus',
+          });
+          return;
+        }
+        seen.add(iban);
+      });
+    }),
   representative_name: z.string().min(3, 'Numele reprezentantului este obligatoriu'),
   representative_title: z.string().min(2, 'Funcția reprezentantului este obligatorie'),
 });
@@ -56,6 +81,7 @@ export const OnboardingStepDocuments = ({
 }: OnboardingStepDocumentsProps) => {
   const {
     register,
+    control,
     handleSubmit,
     watch,
     getValues,
@@ -63,13 +89,17 @@ export const OnboardingStepDocuments = ({
   } = useForm<StepDocumentsData>({
     resolver: zodResolver(stepDocumentsSchema),
     defaultValues: {
-      iban: defaultValues?.iban || '',
-      bank_name: defaultValues?.bank_name || '',
-      bank_branch: defaultValues?.bank_branch || '',
+      // Un rând gol dacă nu vine nimic — altfel pasul s-ar deschide fără niciun
+      // câmp de completat, deși contul e obligatoriu.
+      bank_accounts: defaultValues?.bank_accounts?.length
+        ? defaultValues.bank_accounts
+        : [{ iban: '', bank_name: '', bank_branch: '' }],
       representative_name: defaultValues?.representative_name || '',
       representative_title: defaultValues?.representative_title || '',
     },
   });
+
+  const bankAccounts = useFieldArray({ control, name: 'bank_accounts' });
 
   // Lift current values to the parent on every keystroke so typed-but-unsaved
   // input survives Back / stepper navigation (which unmounts this step). Refresh
@@ -93,44 +123,87 @@ export const OnboardingStepDocuments = ({
       </div>
 
       <div className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="iban">Cont IBAN *</Label>
-          <Input
-            id="iban"
-            placeholder="RO49 AAAA 1B31 0075 9384 0000"
-            {...register('iban')}
+        {/* Conturile bancare. Primul e cel principal — apare pe facturi și în
+          preambulul contractului; subsolul le tipărește pe toate. */}
+        {bankAccounts.fields.map((row, index) => (
+          <div key={row.id} className="space-y-4">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2 min-h-8">
+                <Label htmlFor={`iban-${index}`}>
+                  {index === 0 ? 'Cont IBAN *' : 'Al doilea cont IBAN *'}
+                </Label>
+                {index > 0 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 text-destructive hover:text-destructive"
+                    disabled={isLoading}
+                    onClick={() => bankAccounts.remove(index)}
+                  >
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    Șterge
+                  </Button>
+                )}
+              </div>
+              <Input
+                id={`iban-${index}`}
+                placeholder="RO49 AAAA 1B31 0075 9384 0000"
+                {...register(`bank_accounts.${index}.iban`)}
+                disabled={isLoading}
+                className="h-8 text-sm"
+              />
+              {errors.bank_accounts?.[index]?.iban && (
+                <p className="text-sm text-destructive">
+                  {errors.bank_accounts[index]?.iban?.message}
+                </p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor={`bank_name-${index}`}>Banca *</Label>
+                <Input
+                  id={`bank_name-${index}`}
+                  placeholder="Banca Transilvania"
+                  {...register(`bank_accounts.${index}.bank_name`)}
+                  disabled={isLoading}
+                  className="h-8 text-sm"
+                />
+                {errors.bank_accounts?.[index]?.bank_name && (
+                  <p className="text-sm text-destructive">
+                    {errors.bank_accounts[index]?.bank_name?.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor={`bank_branch-${index}`}>Sucursala</Label>
+                <Input
+                  id={`bank_branch-${index}`}
+                  placeholder="Sucursala București"
+                  {...register(`bank_accounts.${index}.bank_branch`)}
+                  disabled={isLoading}
+                  className="h-8 text-sm"
+                />
+              </div>
+            </div>
+          </div>
+        ))}
+
+        {bankAccounts.fields.length < MAX_BANK_ACCOUNTS && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-8"
             disabled={isLoading}
-            className="h-8 text-sm"
-          />
-          {errors.iban && <p className="text-sm text-destructive">{errors.iban.message}</p>}
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="bank_name">Banca *</Label>
-            <Input
-              id="bank_name"
-              placeholder="Banca Transilvania"
-              {...register('bank_name')}
-              disabled={isLoading}
-              className="h-8 text-sm"
-            />
-            {errors.bank_name && (
-              <p className="text-sm text-destructive">{errors.bank_name.message}</p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="bank_branch">Sucursala</Label>
-            <Input
-              id="bank_branch"
-              placeholder="Sucursala București"
-              {...register('bank_branch')}
-              disabled={isLoading}
-              className="h-8 text-sm"
-            />
-          </div>
-        </div>
+            onClick={() => bankAccounts.append({ iban: '', bank_name: '', bank_branch: '' })}
+          >
+            <Plus className="mr-2 h-4 w-4" />
+            Adaugă al doilea cont
+          </Button>
+        )}
 
         {/* Separator */}
         <div className="relative py-2">

@@ -15,6 +15,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { useAuth } from '@/hooks/useAuth';
 import { useOnboarding } from '@/hooks/useOnboarding';
 import { supabase } from '@/integrations/supabase/client';
+import { legacyColumnsFromAccounts, normalizeIban, resolveBankAccounts } from '@/lib/bankAccounts';
 
 interface FormData {
   step1: Step1Data | null;
@@ -80,7 +81,7 @@ export default function OnboardingPage() {
       supabase
         .from('dealerships')
         .select(
-          'company_name, cui, reg_commerce, vat_payer, phone, email, address, city, county, postal_code, website, iban, bank_name, bank_branch, representative_name, representative_title'
+          'company_name, cui, reg_commerce, vat_payer, phone, email, address, city, county, postal_code, website, bank_accounts, iban, bank_name, bank_branch, representative_name, representative_title'
         )
         .eq('id', dealershipId)
         .single(),
@@ -123,9 +124,13 @@ export default function OnboardingPage() {
             },
             stepDocuments: documentsDone
               ? {
-                  iban: data.iban || '',
-                  bank_name: data.bank_name || '',
-                  bank_branch: data.bank_branch || '',
+                  // Prin resolver, nu direct din coloane: un dealership reluat
+                  // poate avea deja lista nouă, sau doar cele trei coloane vechi.
+                  bank_accounts: resolveBankAccounts(data.bank_accounts, data).map((account) => ({
+                    iban: account.iban,
+                    bank_name: account.bank_name,
+                    bank_branch: account.bank_branch ?? '',
+                  })),
                   representative_name: data.representative_name || '',
                   representative_title: data.representative_title || '',
                 }
@@ -215,12 +220,22 @@ export default function OnboardingPage() {
     setIsLoading(true);
 
     try {
+      const accounts = data.bank_accounts.map((account) => ({
+        iban: normalizeIban(account.iban),
+        bank_name: account.bank_name.trim(),
+        bank_branch: account.bank_branch?.trim() || null,
+        currency: 'RON',
+      }));
+
       const { error } = await supabase
         .from('dealerships')
         .update({
-          iban: data.iban.trim(),
-          bank_name: data.bank_name,
-          bank_branch: data.bank_branch || null,
+          bank_accounts: accounts,
+          // ȘI coloanele vechi, în ACELAȘI statement: poarta de finalizare de
+          // mai jos și `documentsDone` verifică literal `dealerships.iban`, la
+          // fel ca restul cititorilor nemutați încă. Un UPDATE care ar scrie
+          // doar lista ar bloca onboarding-ul chiar după ce a fost completat.
+          ...legacyColumnsFromAccounts(accounts),
           representative_name: data.representative_name,
           representative_title: data.representative_title,
         })

@@ -25,10 +25,12 @@ describe('OnboardingStepDocuments — persistence contract', () => {
       <OnboardingStepDocuments onNext={vi.fn()} onBack={vi.fn()} onValuesChange={onValuesChange} />
     );
 
-    await user.type(screen.getByLabelText(/Cont IBAN/i), 'RO49AAAA1B31007593840000');
+    await user.type(screen.getByLabelText(/^Cont IBAN/i), 'RO49AAAA1B31007593840000');
 
     expect(onValuesChange).toHaveBeenCalled();
-    expect(onValuesChange.mock.lastCall?.[0].iban).toBe('RO49AAAA1B31007593840000');
+    expect(onValuesChange.mock.lastCall?.[0].bank_accounts[0].iban).toBe(
+      'RO49AAAA1B31007593840000'
+    );
   });
 
   it('restores previously-typed values from defaultValues on remount', () => {
@@ -37,19 +39,45 @@ describe('OnboardingStepDocuments — persistence contract', () => {
         onNext={vi.fn()}
         onBack={vi.fn()}
         defaultValues={{
-          iban: 'RO49AAAA1B31007593840000',
-          bank_name: 'Banca Transilvania',
-          bank_branch: 'Sucursala Cluj-Napoca',
+          bank_accounts: [
+            {
+              iban: 'RO49AAAA1B31007593840000',
+              bank_name: 'Banca Transilvania',
+              bank_branch: 'Sucursala Cluj-Napoca',
+            },
+          ],
           representative_name: 'Ion Popescu',
           representative_title: 'Administrator',
         }}
       />
     );
 
-    expect(screen.getByLabelText(/Cont IBAN/i)).toHaveValue('RO49AAAA1B31007593840000');
+    expect(screen.getByLabelText(/^Cont IBAN/i)).toHaveValue('RO49AAAA1B31007593840000');
     expect(screen.getByLabelText(/Banca \*/i)).toHaveValue('Banca Transilvania');
     expect(screen.getByLabelText(/Nume complet/i)).toHaveValue('Ion Popescu');
     expect(screen.getByLabelText(/Funcție/i)).toHaveValue('Administrator');
+  });
+
+  // Al doilea cont trebuie să supraviețuiască la fel ca primul — el e motivul
+  // pentru care pasul a devenit listă (2026-07-26).
+  it('restaurează și al doilea cont, nu doar pe cel principal', () => {
+    render(
+      <OnboardingStepDocuments
+        onNext={vi.fn()}
+        onBack={vi.fn()}
+        defaultValues={{
+          bank_accounts: [
+            { iban: 'RO61BTRLRONCRT0CQ7161901', bank_name: 'BT', bank_branch: '' },
+            { iban: 'RO86RZBR0000060029080609', bank_name: 'Raiffeisen', bank_branch: '' },
+          ],
+          representative_name: 'Ion Popescu',
+          representative_title: 'Administrator',
+        }}
+      />
+    );
+
+    expect(screen.getByLabelText(/^Cont IBAN/i)).toHaveValue('RO61BTRLRONCRT0CQ7161901');
+    expect(screen.getByLabelText(/Al doilea cont IBAN/i)).toHaveValue('RO86RZBR0000060029080609');
   });
 });
 
