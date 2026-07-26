@@ -100,11 +100,16 @@ export const resolveBankAccounts = (
   if (accounts.length > 0) return accounts;
 
   const iban = normalizeIban(legacy.iban);
-  if (!IBAN_ENVELOPE.test(iban) || !isNonEmptyString(legacy.bank_name)) return [];
+  if (!IBAN_ENVELOPE.test(iban)) return [];
+  // Numele băncii NU e obligatoriu pe calea veche, spre deosebire de lista
+  // stocată (unde CHECK-ul îl cere). Cele trei coloane n-au avut niciodată vreo
+  // constrângere, deci există rânduri cu IBAN și fără bancă — iar subsolul le
+  // tipărea „Cont bancar: RO61…", ceea ce e perfect utilizabil: clientul are
+  // unde plăti, iar banca se citește oricum din IBAN. Le-am fi pierdut tăcut.
   return [
     {
       iban,
-      bank_name: legacy.bank_name.trim(),
+      bank_name: isNonEmptyString(legacy.bank_name) ? legacy.bank_name.trim() : '',
       bank_branch: isNonEmptyString(legacy.bank_branch) ? legacy.bank_branch.trim() : null,
       currency: 'RON',
     },

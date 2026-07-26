@@ -33,6 +33,8 @@ export interface ContractPdfData {
     phone: string | null;
     email: string;
     website: string | null;
+    /** Conturile bancare (jsonb). Vezi api/_pdf/utils/bankAccounts.ts. */
+    bank_accounts: unknown;
     iban: string | null;
     bank_name: string | null;
     bank_branch: string | null;
@@ -195,7 +197,7 @@ export async function fetchContractData(
     supabase
       .from('dealerships')
       .select(
-        'company_name, cui, reg_commerce, address, city, county, postal_code, phone, email, website, iban, bank_name, bank_branch'
+        'company_name, cui, reg_commerce, address, city, county, postal_code, phone, email, website, bank_accounts, iban, bank_name, bank_branch'
       )
       .eq('id', dealershipId)
       .single(),

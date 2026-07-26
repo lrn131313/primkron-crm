@@ -1,4 +1,5 @@
 import type { DealershipChipData } from '@/hooks/useDocumentVariablesData';
+import { formatIban, resolveBankAccounts } from '@/lib/bankAccounts';
 
 /**
  * Client-side mirror of the PDF chrome logic in `api/_pdf/utils/footer.ts`.
@@ -9,6 +10,14 @@ import type { DealershipChipData } from '@/hooks/useDocumentVariablesData';
  * deliberate, small duplication — keep the two in sync. The PDF render
  * stays the source of truth for the final document; this is presentation
  * parity for the on-screen preview.
+ *
+ * ⚠️ „Keep the two in sync" nu mai e doar o rugăminte:
+ * `src/lib/__tests__/documentChrome.test.ts` rulează ambele implementări pe
+ * aceleași intrări și cere ieșiri identice (mai puțin escaping-ul, pe care doar
+ * varianta de server îl face — React escapează singur). Până pe 26 iulie 2026
+ * fișierul ăsta n-avea NICIUN test, iar o modificare într-o singură copie trecea
+ * de typecheck, de suită și de ochiul liber: PDF-ul ieșea corect, previzualizarea
+ * rămânea pe formatul vechi.
  */
 
 /**
@@ -50,8 +59,13 @@ export function buildDealershipFooterLines(dealership: DealershipChipData): stri
     cui ? `CUI ${cui}` : null,
   ]);
 
-  const iban = segment(dealership.iban);
-  const line2 = iban ? `Cont ${segment(dealership.bank_name) ?? 'bancar'}: ${iban}` : '';
+  // Un „Cont X: IBAN" per cont, separate prin același •, exact ca la partener.
+  // IBAN-ul în grupe de 4, ca în footer1.xml — până pe 26 iulie ieșea lipit.
+  const line2 = joinSegments(
+    resolveBankAccounts(dealership.bank_accounts, dealership).map(
+      (account) => `Cont ${segment(account.bank_name) ?? 'bancar'}: ${formatIban(account.iban)}`
+    )
+  );
 
   const line3 = joinSegments([
     segment(dealership.email),

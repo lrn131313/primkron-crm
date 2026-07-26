@@ -1,4 +1,5 @@
 import type { PdfRenderChrome } from '../renderer.js';
+import { formatIban, resolveBankAccounts } from './bankAccounts.js';
 
 /**
  * Per-dealership PDF footer + chrome policy.
@@ -16,11 +17,17 @@ import type { PdfRenderChrome } from '../renderer.js';
  *   Cont BT: RO61 BTRL RONC RT0C Q716 1901 • Cont Raiffeisen: RO86 ...
  *   office@hardtechmotors.com • hardtech.ro • 0723114114
  *
- * Multi-tenant mapping (our schema holds ONE bank account, not two):
+ * Multi-tenant mapping:
  *   line 1 — {company_name} • {city}, {address} • {reg_commerce} • CUI {cui}
- *   line 2 — Cont {bank_name}: {iban}   (omitted entirely when no IBAN;
- *            bank_name falls back to the word 'bancar')
+ *   line 2 — Cont {bank_name}: {iban} • Cont {bank_name}: {iban}
+ *            (un rând per cont, separate prin același •; rândul lipsește de tot
+ *            când dealershipul n-are niciun cont)
  *   line 3 — {email} • {website} • {phone}
+ *
+ * IBAN-ul se tipărește ÎN GRUPE DE 4, ca în footer1.xml al partenerului. Până
+ * pe 26 iulie 2026 ieșea lipit („RO49AAAA1B31007593840000"), fiindcă rândul lua
+ * coloana brută; acum trece prin `formatIban`, aceeași funcție care formatează
+ * chip-urile.
  *
  * Missing segments are skipped along with their bullet separator (no
  * dangling •). All values are HTML-escaped — the renderer injects the
@@ -43,8 +50,16 @@ export interface DealershipFooterIdentity {
   phone: string | null;
   email: string;
   website: string | null;
+  /**
+   * Conturile bancare, în ordinea de tipărire. Cele trei coloane plate de mai
+   * jos sunt succedate de coloana `bank_accounts` (migrarea 20260726080912) și
+   * dispar la faza 3; până atunci `resolveBankAccounts` cade pe ele când lista e
+   * goală, deci subsolul funcționează în ambele stări.
+   */
+  bank_accounts: unknown;
   iban: string | null;
   bank_name: string | null;
+  bank_branch: string | null;
 }
 
 export interface DealershipChromeIdentity extends DealershipFooterIdentity {
@@ -90,8 +105,14 @@ export function buildDealershipFooterLines(dealership: DealershipFooterIdentity)
     cui ? `CUI ${cui}` : null,
   ]);
 
-  const iban = segment(dealership.iban);
-  const line2 = iban ? `Cont ${segment(dealership.bank_name) ?? 'bancar'}: ${iban}` : '';
+  // Un „Cont X: IBAN" per cont, separate prin același •, exact ca la partener.
+  // `segment` escapează, deci numele băncii — câmp liber — nu poate injecta HTML
+  // în footerTemplate-ul pe care renderer-ul îl concatenează verbatim.
+  const line2 = joinSegments(
+    resolveBankAccounts(dealership.bank_accounts, dealership).map(
+      (account) => `Cont ${segment(account.bank_name) ?? 'bancar'}: ${formatIban(account.iban)}`
+    )
+  );
 
   const line3 = joinSegments([
     segment(dealership.email),

@@ -30,6 +30,14 @@ export interface DealershipChipData {
   country: string | null;
   phone: string | null;
   email: string;
+  /**
+   * Conturile bancare, în ordinea de tipărire; [0] e principalul. Subsolul le
+   * listează pe toate (`buildDealershipFooterLines`), iar preambulul
+   * contractului cadru îl folosește pe principal. Tipat `unknown` fiindcă baza
+   * întoarce `Json` — citirea trece NUMAI prin `resolveBankAccounts`.
+   */
+  bank_accounts: unknown;
+  // Succedate de `bank_accounts`, dispar la faza 3 a migrării 20260726080912.
   iban: string | null;
   bank_name: string | null;
   bank_branch: string | null;
@@ -75,7 +83,7 @@ export const useDocumentVariablesData = (contract: Contract | null | undefined) 
         supabase
           .from('dealerships')
           .select(
-            'company_name, cui, reg_commerce, address, city, county, postal_code, country, phone, email, iban, bank_name, bank_branch, vat_payer, representative_name, representative_title, website'
+            'company_name, cui, reg_commerce, address, city, county, postal_code, country, phone, email, bank_accounts, iban, bank_name, bank_branch, vat_payer, representative_name, representative_title, website'
           )
           .eq('id', dealershipId)
           .maybeSingle(),
@@ -119,6 +127,7 @@ export const useDocumentVariablesData = (contract: Contract | null | undefined) 
             country: dealershipRow.country,
             phone: dealershipRow.phone,
             email: dealershipRow.email,
+            bank_accounts: dealershipRow.bank_accounts,
             iban: dealershipRow.iban,
             bank_name: dealershipRow.bank_name,
             bank_branch: dealershipRow.bank_branch,
