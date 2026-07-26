@@ -9,6 +9,7 @@ import {
   type DocumentFormContextValue,
   DocumentFormProvider,
 } from '@/features/document-form/context/DocumentFormContext';
+import { packageInputFromPayload } from '@/features/document-form/mappers/packageInputFromPayload';
 import type { DocumentFormData } from '@/features/document-form/schema';
 import { useAuth } from '@/hooks/useAuth';
 import {
@@ -57,17 +58,7 @@ export default function DocumentFormPage() {
   /** Creates cvc_cadru + selected annexes, then lands on the PARENT page. */
   const runPackage = useCallback(
     async (payload: CreateContractInput, selection: PackageSelection) => {
-      const result = await createPackage.mutateAsync({
-        customer_id: payload.customer_id,
-        car_id: payload.car_id,
-        sale_price: payload.sale_price,
-        down_payment: payload.down_payment,
-        payment_method: payload.payment_method,
-        signed_date: payload.signed_date,
-        assigned_agent_id: payload.assigned_agent_id,
-        contract_data: payload.contract_data,
-        selection,
-      });
+      const result = await createPackage.mutateAsync(packageInputFromPayload(payload, selection));
       navigate(`/documente/${result.parent.id}`);
     },
     [createPackage, navigate]

@@ -204,6 +204,14 @@ export interface CreateContractPackageInput {
   payment_method?: string;
   signed_date?: string;
   assigned_agent_id?: string;
+  /**
+   * Modul cursului de facturare. Contractul cadru îl TIPĂREȘTE la art. 4.1 prin
+   * chip-ul `sale.lei_rate_source`, deci lipsa lui de aici nu era o omisiune
+   * inofensivă: parentul se crea pe default-ul `bnr` și un contract încheiat pe
+   * „BNR +1%" ieșea semnat cu „cursul BNR euro din ziua efectuării plății".
+   */
+  lei_rate_mode?: 'bnr' | 'bnr_plus1' | 'manual';
+  lei_manual_rate?: number;
   contract_data?: Record<string, unknown>;
   selection: PackageSelection;
 }
@@ -327,6 +335,8 @@ export const useCreateContractPackage = () => {
             payment_method: input.payment_method,
             signed_date: input.signed_date,
             assigned_agent_id: input.assigned_agent_id,
+            lei_rate_mode: input.lei_rate_mode,
+            lei_manual_rate: input.lei_manual_rate,
             contract_data: input.contract_data,
           },
           ctx
