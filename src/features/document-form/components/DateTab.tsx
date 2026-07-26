@@ -16,6 +16,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  checkPriceArithmetic,
+  PriceArithmeticWarning,
+} from '@/features/document-form/components/PriceArithmeticWarning';
 import { useDocumentFormInstance } from '@/features/document-form/context/DocumentFormContext';
 import { isFinancialDocument, isTestDriveDocument } from '@/features/document-form/schema';
 import { useBnrRate } from '@/hooks/useBnrRate';
@@ -23,6 +27,7 @@ import { useCarById } from '@/hooks/useCars';
 import {
   ANNEX_SHORT_LABELS,
   PARENT_CONTRACT_TYPE,
+  printsPriceBreakdown,
   requiresSalePrice,
 } from '@/lib/documentTypeGroups';
 import { effectiveLeiRate, type LeiRateMode, leiFromEur } from '@/lib/leiConversion';
@@ -56,6 +61,8 @@ export function DateTab() {
   const carMileage = selectedCar?.mileage ?? null;
 
   const salePrice = useWatch({ control: form.control, name: 'sale_price' });
+  const discount = useWatch({ control: form.control, name: 'discount' });
+  const generateAnexaSpec = useWatch({ control: form.control, name: 'generate_anexa_spec' });
   const leiRateMode = useWatch({ control: form.control, name: 'lei_rate_mode' });
   const leiManualRate = useWatch({ control: form.control, name: 'lei_manual_rate' });
   // Și contractul cadru: art. 4.1 numește sursa cursului de facturare printr-un
@@ -63,6 +70,23 @@ export function DateTab() {
   // altfel fraza ar rămâne fixă pe BNR — exact ce am scos din șablon.
   const showConversion = documentType === 'cvc_national' || documentType === PARENT_CONTRACT_TYPE;
   const { data: bnr } = useBnrRate(showConversion);
+
+  // Verificarea aritmetică între cele trei sume tipărite. Prețul de listă nu e
+  // în formular — vine de pe mașină — deci gardul nu poate sta în schema Zod;
+  // aici avem deja mașina selectată prin `useCarById`. Contractul cadru intră în
+  // verificare doar când generează Anexa 1: el tipărește o singură cifră, dar
+  // anexa moștenește toate trei de la el.
+  const priceIssue = useMemo(() => {
+    const printsBreakdown =
+      printsPriceBreakdown(documentType) ||
+      (documentType === PARENT_CONTRACT_TYPE && generateAnexaSpec === true);
+    if (!printsBreakdown) return null;
+    return checkPriceArithmetic({
+      listPrice: selectedCar?.list_price,
+      discount,
+      salePrice,
+    });
+  }, [documentType, generateAnexaSpec, selectedCar?.list_price, discount, salePrice]);
 
   const conversionPreview = useMemo(() => {
     if (!showConversion || salePrice == null) return null;
@@ -199,6 +223,8 @@ export function DateTab() {
                   )}
                 />
               </div>
+
+              <PriceArithmeticWarning issue={priceIssue} />
 
               {showConversion && (
                 <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/30 p-4">

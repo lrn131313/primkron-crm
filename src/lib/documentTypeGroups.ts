@@ -53,6 +53,19 @@ export const PRICE_REQUIRED_DOC_TYPES: ContractType[] = [
   'anexa_spec',
 ];
 
+/**
+ * Types whose template prints the FULL price breakdown — preț de listă,
+ * reducere comercială și valoare de plată, una sub alta. Doar la ele are sens
+ * verificarea aritmetică între cele trei sume (2026-07-26): cvc_cadru tipărește
+ * o singură cifră, deci acolo o nepotrivire nu ajunge pe hârtie… decât prin
+ * Anexa 1, care moștenește sumele de la contractul cadru — de asta DateTab
+ * adaugă `cvc_cadru` la listă când e bifată generarea anexei.
+ */
+export const PRICE_BREAKDOWN_DOC_TYPES: ContractType[] = ['oferta', 'anexa_spec'];
+
+export const printsPriceBreakdown = (t: string | undefined): boolean =>
+  !!t && PRICE_BREAKDOWN_DOC_TYPES.some((doc) => doc === t);
+
 /** The only type that can be a parent of annexes. */
 export const PARENT_CONTRACT_TYPE: ContractType = 'cvc_cadru';
 
