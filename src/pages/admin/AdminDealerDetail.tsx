@@ -32,6 +32,7 @@ import {
   useDetailPageTabs,
 } from '@/components/detail-pages';
 import { useAdminDealerDetail } from '@/hooks/useAdminDealerDetail';
+import { resolveBankAccounts } from '@/lib/bankAccounts';
 import { safeFormatDate } from '@/lib/utils';
 
 /** Tab panels other than Overview carry no KPI strip, so they need their own
@@ -103,6 +104,8 @@ export default function AdminDealerDetail() {
     ? (() => {
         const { dealership: d, owner_profile, subscription, counts } = data;
         const onboarding = data.onboarding;
+        // Prin resolver: dealerii nemutați încă au contul doar în coloanele vechi.
+        const dealerBankAccounts = resolveBankAccounts(d.bank_accounts, d);
 
         const identity = (
           <div className="flex items-center gap-3 min-w-0">
@@ -198,9 +201,24 @@ export default function AdminDealerDetail() {
                   storageKey={`admin-dealer-fiscal:${d.id}`}
                   fields={[
                     { label: 'Plătitor TVA', value: d.vat_payer ? 'Da' : 'Nu' },
-                    { label: 'IBAN', value: d.iban, copyable: true },
-                    { label: 'Bancă', value: d.bank_name },
-                    { label: 'Sucursală', value: d.bank_branch },
+                    // Un rând de câmpuri per cont; cu unul singur etichetele
+                    // rămân exact cele dinainte. Fără niciun cont, tot trei
+                    // câmpuri goale. IBAN-ul se copiază NEFORMATAT — se lipește
+                    // într-un ordin de plată, nu într-un document.
+                    ...(dealerBankAccounts.length === 0
+                      ? [
+                          { label: 'IBAN', value: null },
+                          { label: 'Bancă', value: null },
+                          { label: 'Sucursală', value: null },
+                        ]
+                      : dealerBankAccounts.flatMap((account, index) => {
+                          const suffix = index === 0 ? '' : ` ${index + 1}`;
+                          return [
+                            { label: `IBAN${suffix}`, value: account.iban, copyable: true },
+                            { label: `Bancă${suffix}`, value: account.bank_name },
+                            { label: `Sucursală${suffix}`, value: account.bank_branch },
+                          ];
+                        })),
                   ]}
                 />
 

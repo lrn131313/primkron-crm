@@ -16,6 +16,13 @@ export interface AdminDealerDetail {
     county: string | null;
     country: string;
     postal_code: string | null;
+    /**
+     * Conturile bancare (jsonb). RPC-ul `admin_dealer_detail` compune cu
+     * `to_jsonb(d.*)`, deci coloana a apărut aici fără nicio modificare de SQL.
+     * Se citește NUMAI prin `resolveBankAccounts` — baza întoarce `Json`.
+     */
+    bank_accounts: unknown;
+    // Succedate de `bank_accounts`, dispar la faza 3 a migrării 20260726080912.
     iban: string | null;
     bank_name: string | null;
     bank_branch: string | null;
