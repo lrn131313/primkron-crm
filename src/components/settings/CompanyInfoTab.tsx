@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDealershipInfo } from '@/hooks/useDealershipSettings';
+import { formatIban, resolveBankAccounts } from '@/lib/bankAccounts';
 
 interface FieldDef {
   label: string;
@@ -78,6 +79,27 @@ export function CompanyInfoTab() {
     );
   }
 
+  // Un rând de câmpuri pentru fiecare cont. Cu un singur cont etichetele rămân
+  // exact cele dinainte („IBAN" / „Bancă" / „Sucursală"); al doilea le primește
+  // sufixate, ca să fie limpede care e principalul — el e cel de pe facturi.
+  // Fără niciun cont, tot trei câmpuri goale, ca înainte.
+  const accounts = resolveBankAccounts(dealership.bank_accounts, dealership);
+  const bankFields: FieldDef[] =
+    accounts.length === 0
+      ? [
+          { label: 'IBAN', value: null },
+          { label: 'Bancă', value: null },
+          { label: 'Sucursală', value: null },
+        ]
+      : accounts.flatMap((account, index) => {
+          const suffix = index === 0 ? '' : ` ${index + 1}`;
+          return [
+            { label: `IBAN${suffix}`, value: formatIban(account.iban) },
+            { label: `Bancă${suffix}`, value: account.bank_name },
+            { label: `Sucursală${suffix}`, value: account.bank_branch },
+          ];
+        });
+
   return (
     <div className="rounded-xl border border-border bg-card p-5">
       <div className="flex items-center justify-between mb-4 h-8">
@@ -127,12 +149,7 @@ export function CompanyInfoTab() {
       <Section
         title="Date Bancare"
         icon={Landmark}
-        fields={[
-          { label: 'Cod Poștal', value: dealership.postal_code },
-          { label: 'IBAN', value: dealership.iban },
-          { label: 'Bancă', value: dealership.bank_name },
-          { label: 'Sucursală', value: dealership.bank_branch },
-        ]}
+        fields={[{ label: 'Cod Poștal', value: dealership.postal_code }, ...bankFields]}
       />
     </div>
   );

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import type { BankAccount } from '@/lib/bankAccounts';
 import { validateFileMagicBytes } from '@/lib/fileValidation';
 import { queryKeys } from '@/lib/queryKeys';
 
@@ -17,9 +18,19 @@ export interface DealershipInfo {
   phone: string | null;
   email: string;
   postal_code: string | null;
+  // Cele trei coloane plate sunt SUCCESORATE de `bank_accounts` (migrarea
+  // 20260726080912) și dispar la faza 3. Cât timp mai există, formularele scriu
+  // ambele forme în același UPDATE, iar cititorii trec prin `resolveBankAccounts`
+  // ca să nu le pese în ce fază e migrarea.
   iban: string | null;
   bank_name: string | null;
   bank_branch: string | null;
+  /**
+   * Conturile bancare, în ordinea de tipărire; [0] e principalul. Tipul e
+   * OPTIMIST — baza întoarce `Json` — de aceea citirea se face NUMAI prin
+   * `resolveBankAccounts`, care tolerează orice formă.
+   */
+  bank_accounts: BankAccount[] | null;
   // Task 16bis — legal representative + website; feed the contract chips
   // `dealership.representative_*` / `dealership.website`.
   representative_name: string | null;
@@ -61,7 +72,7 @@ export const useDealershipInfo = () => {
       const { data, error } = await supabase
         .from('dealerships')
         .select(
-          'id, company_name, cui, reg_commerce, address, city, county, country, phone, email, postal_code, iban, bank_name, bank_branch, representative_name, representative_title, website'
+          'id, company_name, cui, reg_commerce, address, city, county, country, phone, email, postal_code, iban, bank_name, bank_branch, bank_accounts, representative_name, representative_title, website'
         )
         .eq('id', profile.dealership_id)
         .single();
@@ -110,7 +121,7 @@ export const useFullDealershipData = () => {
         supabase
           .from('dealerships')
           .select(
-            'id, company_name, cui, reg_commerce, address, city, county, country, phone, email, postal_code, iban, bank_name, bank_branch, representative_name, representative_title, website'
+            'id, company_name, cui, reg_commerce, address, city, county, country, phone, email, postal_code, iban, bank_name, bank_branch, bank_accounts, representative_name, representative_title, website'
           )
           .eq('id', profile.dealership_id)
           .single(),
@@ -144,9 +155,15 @@ export const useUpdateDealership = () => {
       const { error } = await supabase.from('dealerships').update(updateData).eq('id', id);
       if (error) throw error;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.dealership() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.fullDealershipData() });
+    // Invalidarea cerea `['dealership', undefined]`, dar interogările sunt
+    // înregistrate ca `['dealership', '<uuid>']`, iar potrivirea din React Query
+    // e pe prefix element-cu-element: `undefined` nu e `'<uuid>'`, deci NU se
+    // potrivea nimic. Efectul, văzut în browser: salvezi în „Editează", ești dus
+    // înapoi la vizualizare și vezi tot datele vechi până la un refresh.
+    // `variables.id` E dealership_id-ul cu care sunt cheiate ambele interogări.
+    onSuccess: (_result, variables) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.dealership(variables.id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.fullDealershipData(variables.id) });
       toast.success('Datele firmei au fost actualizate');
     },
     onError: () => {

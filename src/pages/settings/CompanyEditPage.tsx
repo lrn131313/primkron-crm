@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, Building2, Landmark, Mail, MapPin, X } from 'lucide-react';
+import { ArrowLeft, Building2, Landmark, Mail, MapPin, Plus, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useFieldArray, useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -24,6 +24,13 @@ import {
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDealershipInfo, useUpdateDealership } from '@/hooks/useDealershipSettings';
+import {
+  legacyColumnsFromAccounts,
+  MAX_BANK_ACCOUNTS,
+  normalizeIban,
+  ROMANIAN_IBAN,
+  resolveBankAccounts,
+} from '@/lib/bankAccounts';
 
 const ROMANIAN_COUNTIES = [
   'Alba',
@@ -77,6 +84,30 @@ const STEPS = [
   { value: 'banking', label: 'Date Bancare' },
 ];
 
+/**
+ * Ce pas deține fiecare câmp — folosit ca să sară pe pasul cu prima eroare când
+ * „Salvează" e apăsat de pe alt pas. Cheile sunt `keyof CompanyFormValues`
+ * INTENȚIONAT: TypeScript refuză atunci să compileze un câmp nou de schemă pe
+ * care nimeni nu l-a repartizat unui pas, deci rutarea erorilor nu poate rămâne
+ * tăcut în urmă. Aceeași formă ca `TAB_BY_FIELD` din formularul de documente.
+ */
+const STEP_BY_FIELD: Record<keyof CompanyFormValues, string> = {
+  company_name: 'legal',
+  cui: 'legal',
+  reg_commerce: 'legal',
+  representative_name: 'legal',
+  representative_title: 'legal',
+  email: 'contact',
+  phone: 'contact',
+  website: 'contact',
+  address: 'address',
+  city: 'address',
+  county: 'address',
+  country: 'address',
+  postal_code: 'address',
+  bank_accounts: 'banking',
+};
+
 const companyFormSchema = z.object({
   company_name: z.string().min(1, 'Denumirea firmei este obligatorie'),
   cui: z
@@ -94,9 +125,45 @@ const companyFormSchema = z.object({
   county: z.string().nullable().optional(),
   country: z.string().nullable().optional(),
   postal_code: z.string().nullable().optional(),
-  iban: z.string().nullable().optional(),
-  bank_name: z.string().nullable().optional(),
-  bank_branch: z.string().nullable().optional(),
+  // Conturile bancare. Până acum era UN cont în trei câmpuri fără NICIO
+  // validare — se putea salva „asdf" ca IBAN și ajungea pe subsolul fiecărui
+  // document. Acum e o listă, iar un rând început trebuie completat corect.
+  // Lista GOALĂ rămâne validă: firma poate exista fără cont trecut (onboarding-ul
+  // e cel care îl cere obligatoriu).
+  bank_accounts: z
+    .array(
+      z.object({
+        iban: z
+          .string()
+          .min(1, 'IBAN-ul este obligatoriu')
+          .refine(
+            (val) => ROMANIAN_IBAN.test(normalizeIban(val)),
+            'Format valid: RO49 AAAA 1B31 0075 9384 0000 (24 caractere)'
+          ),
+        bank_name: z.string().trim().min(2, 'Banca este obligatorie'),
+        bank_branch: z.string().optional(),
+      })
+    )
+    .max(MAX_BANK_ACCOUNTS)
+    .superRefine((accounts, ctx) => {
+      // Același IBAN de două ori ar tipări pe subsol „Cont BT: RO61… • Cont BT:
+      // RO61…". Baza nu poate prinde asta (ar cere subinterogare într-un CHECK),
+      // deci gardul stă aici.
+      const seen = new Set<string>();
+      accounts.forEach((account, index) => {
+        const iban = normalizeIban(account.iban);
+        if (!iban) return;
+        if (seen.has(iban)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [index, 'iban'],
+            message: 'Contul acesta e deja adăugat mai sus',
+          });
+          return;
+        }
+        seen.add(iban);
+      });
+    }),
 });
 
 type CompanyFormValues = z.infer<typeof companyFormSchema>;
@@ -123,11 +190,11 @@ const CompanyEditPage = () => {
       county: '',
       country: 'Romania',
       postal_code: '',
-      iban: '',
-      bank_name: '',
-      bank_branch: '',
+      bank_accounts: [],
     },
   });
+
+  const bankAccounts = useFieldArray({ control: form.control, name: 'bank_accounts' });
 
   useEffect(() => {
     if (!dealership) return;
@@ -145,9 +212,13 @@ const CompanyEditPage = () => {
       county: dealership.county || '',
       country: dealership.country || 'Romania',
       postal_code: dealership.postal_code || '',
-      iban: dealership.iban || '',
-      bank_name: dealership.bank_name || '',
-      bank_branch: dealership.bank_branch || '',
+      // Trece prin resolver, nu direct prin coloană: cât timp faza 2 e în curs,
+      // un dealership poate avea încă doar cele trei coloane vechi.
+      bank_accounts: resolveBankAccounts(dealership.bank_accounts, dealership).map((account) => ({
+        iban: account.iban,
+        bank_name: account.bank_name,
+        bank_branch: account.bank_branch ?? '',
+      })),
     });
   }, [dealership, form]);
 
@@ -155,7 +226,26 @@ const CompanyEditPage = () => {
 
   const onSubmit = (values: CompanyFormValues) => {
     if (!dealership) return;
-    updateDealership.mutate({ id: dealership.id, ...values }, { onSuccess: onClose });
+    const { bank_accounts, ...rest } = values;
+    const accounts = bank_accounts.map((account) => ({
+      iban: normalizeIban(account.iban),
+      bank_name: account.bank_name.trim(),
+      bank_branch: account.bank_branch?.trim() || null,
+      currency: 'RON',
+    }));
+    updateDealership.mutate(
+      {
+        id: dealership.id,
+        ...rest,
+        bank_accounts: accounts,
+        // ȘI coloanele vechi, în același UPDATE: restul aplicației încă le
+        // citește (poarta de finalizare a onboarding-ului verifică literal
+        // `dealerships.iban`), iar un salvat care doar le-ar goli ar rupe tăcut
+        // subsolul, facturile și preambulul contractului.
+        ...legacyColumnsFromAccounts(accounts),
+      },
+      { onSuccess: onClose }
+    );
   };
 
   const currentIdx = STEPS.findIndex((s) => s.value === activeStep);
@@ -167,7 +257,24 @@ const CompanyEditPage = () => {
   const onBack = () => {
     if (!isFirstStep) setActiveStep(STEPS[currentIdx - 1].value);
   };
-  const handleSave = () => form.handleSubmit(onSubmit)();
+  /**
+   * „Salvează" trăgea în gol când validarea pica pe un pas care nu era afișat:
+   * `handleSubmit` refuza, mesajul se randa într-un bloc nemontat, iar butonul
+   * părea mort. Până azi era teoretic — câmpurile bancare n-aveau nicio regulă.
+   * Odată cu IBAN-ul obligatoriu pe fiecare cont adăugat, devine calea normală.
+   * Aceeași soluție ca la formularul de documente: sari pe pasul cu prima
+   * eroare, ca utilizatorul să vadă ce-l oprește.
+   */
+  const handleSave = () =>
+    form.handleSubmit(onSubmit, (errors) => {
+      const erroredSteps = new Set(
+        Object.keys(errors).map((field) => STEP_BY_FIELD[field as keyof CompanyFormValues])
+      );
+      // În ordinea pașilor, nu în ordinea cheilor din `errors` — utilizatorul
+      // vrea prima problemă din formular, nu prima pe care o enumeră React.
+      const target = STEPS.find((step) => erroredSteps.has(step.value));
+      if (target) setActiveStep(target.value);
+    })();
 
   if (isLoading || !dealership) {
     return (
@@ -495,69 +602,124 @@ const CompanyEditPage = () => {
                 </div>
               )}
 
-              {/* Date Bancare */}
+              {/* Date Bancare — listă de conturi. Ordinea contează: primul e
+                contul principal (facturi, e-Factura, preambulul contractului
+                cadru); subsolul documentelor le tipărește pe toate. */}
               {activeStep === 'banking' && (
                 <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
-                  <h3 className="text-sm font-semibold flex items-center gap-2">
-                    <Landmark className="h-4 w-4 text-primary" />
-                    Date Bancare
-                  </h3>
-                  <FormField
-                    control={form.control}
-                    name="iban"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>IBAN</FormLabel>
-                        <FormControl>
-                          <Input
-                            {...field}
-                            value={field.value ?? ''}
-                            className="h-8 text-sm font-mono"
-                            placeholder="RO49AAAA1B31007593840000"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
+                  <div className="flex items-center justify-between h-8">
+                    <h3 className="text-sm font-semibold flex items-center gap-2">
+                      <Landmark className="h-4 w-4 text-primary" />
+                      Date Bancare
+                    </h3>
+                    {bankAccounts.fields.length < MAX_BANK_ACCOUNTS && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-8"
+                        onClick={() =>
+                          bankAccounts.append({ iban: '', bank_name: '', bank_branch: '' })
+                        }
+                      >
+                        <Plus className="mr-2 h-4 w-4" />
+                        Adaugă cont
+                      </Button>
                     )}
-                  />
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <FormField
-                      control={form.control}
-                      name="bank_name"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Banca</FormLabel>
-                          <FormControl>
-                            <Input
-                              {...field}
-                              value={field.value ?? ''}
-                              className="h-8 text-sm"
-                              placeholder="Banca Transilvania"
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="bank_branch"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Sucursală</FormLabel>
-                          <FormControl>
-                            <Input
-                              {...field}
-                              value={field.value ?? ''}
-                              className="h-8 text-sm"
-                              placeholder="Cluj-Napoca"
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
                   </div>
+
+                  {bankAccounts.fields.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                      Niciun cont bancar. Adaugă unul — se tipărește în subsolul fiecărui document
+                      și pe facturi.
+                    </p>
+                  ) : (
+                    bankAccounts.fields.map((row, index) => (
+                      <div
+                        key={row.id}
+                        className="flex flex-col gap-4 rounded-lg border border-border/60 bg-muted/20 p-4"
+                      >
+                        <div className="flex items-center justify-between h-8">
+                          <span className="text-sm font-medium">
+                            {index === 0 ? 'Cont principal' : `Cont ${index + 1}`}
+                          </span>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 text-destructive hover:text-destructive"
+                            onClick={() => bankAccounts.remove(index)}
+                          >
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Șterge
+                          </Button>
+                        </div>
+                        <FormField
+                          control={form.control}
+                          name={`bank_accounts.${index}.iban`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>IBAN *</FormLabel>
+                              <FormControl>
+                                <Input
+                                  {...field}
+                                  value={field.value ?? ''}
+                                  className="h-8 text-sm font-mono"
+                                  placeholder="RO49AAAA1B31007593840000"
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <FormField
+                            control={form.control}
+                            name={`bank_accounts.${index}.bank_name`}
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Banca *</FormLabel>
+                                <FormControl>
+                                  <Input
+                                    {...field}
+                                    value={field.value ?? ''}
+                                    className="h-8 text-sm"
+                                    placeholder="Banca Transilvania"
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <FormField
+                            control={form.control}
+                            name={`bank_accounts.${index}.bank_branch`}
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Sucursală</FormLabel>
+                                <FormControl>
+                                  <Input
+                                    {...field}
+                                    value={field.value ?? ''}
+                                    className="h-8 text-sm"
+                                    placeholder="Cluj-Napoca"
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+                      </div>
+                    ))
+                  )}
+
+                  {bankAccounts.fields.length >= MAX_BANK_ACCOUNTS && (
+                    <p className="text-xs text-muted-foreground">
+                      Maximum {MAX_BANK_ACCOUNTS} conturi — atâtea încap pe un rând în subsolul
+                      documentului. Al treilea l-ar împinge peste text.
+                    </p>
+                  )}
                 </div>
               )}
 

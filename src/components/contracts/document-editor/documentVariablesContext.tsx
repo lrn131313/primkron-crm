@@ -2,6 +2,7 @@ import { createContext, type ReactNode, useContext, useMemo } from 'react';
 import type { BnrRate } from '@/hooks/useBnrRate';
 import type { Contract } from '@/hooks/useContracts';
 import type { DocumentVariablesSideData } from '@/hooks/useDocumentVariablesData';
+import { formatIban } from '@/lib/bankAccounts';
 import { formatContractPriceEUR } from '@/lib/contractFieldFormat';
 import { FILL_IN_BLANK, NOT_APPLICABLE } from '@/lib/documentFieldMarkers';
 import { effectiveLeiRate, type LeiRateMode, leiFromEur } from '@/lib/leiConversion';
@@ -46,12 +47,6 @@ export interface ChipCatalogEntry {
 const DocumentVariablesContext = createContext<DocumentVariablesAPI | null>(null);
 
 const formatBool = (v: boolean | null | undefined): string => (v ? 'Da' : 'Nu');
-const formatIban = (raw: string | null | undefined): string => {
-  if (!raw) return '';
-  const trimmed = raw.replace(/\s+/g, '').toUpperCase();
-  // group of 4 with spaces — readable for legal docs
-  return trimmed.replace(/(.{4})/g, '$1 ').trim();
-};
 const formatCui = (raw: string | null | undefined): string => {
   if (!raw) return '';
   const trimmed = raw.trim();
