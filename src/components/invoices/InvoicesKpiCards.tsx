@@ -18,21 +18,26 @@ export function InvoicesKpiCards() {
   const cards = [
     {
       label: 'Total facturat',
-      value: data ? fmt(data.total_invoiced) : null,
+      // SUM(invoices.total_with_vat) în RPC-ul get_invoice_kpis — lei.
+      value: data ? fmt(data.total_invoiced, 'RON') : null,
       icon: FileText,
       color: 'text-slate-700 dark:text-slate-300',
       bg: 'bg-slate-100 dark:bg-slate-950',
     },
     {
       label: 'Total încasat',
-      value: data ? fmt(data.total_collected) : null,
+      // SUM(sale_payments.amount) în RPC — plățile pe vânzări sunt în EURO.
+      value: data ? fmt(data.total_collected, 'EUR') : null,
       icon: HandCoins,
       color: 'text-green-700 dark:text-green-300',
       bg: 'bg-green-100 dark:bg-green-950',
     },
     {
       label: 'De încasat',
-      value: data ? fmt(data.total_outstanding) : null,
+      // RPC-ul calculează total_invoiced (RON) − total_collected (EUR) fără
+      // conversie — cifra e nominal în lei, dar termenul scăzut e în euro.
+      // Amestecul se repară în RPC (cu curs explicit), nu prin etichetă.
+      value: data ? fmt(data.total_outstanding, 'RON') : null,
       icon: Receipt,
       color: 'text-amber-700 dark:text-amber-300',
       bg: 'bg-amber-100 dark:bg-amber-950',

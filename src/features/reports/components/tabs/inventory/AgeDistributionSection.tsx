@@ -52,7 +52,7 @@ export const AgeDistributionSection = ({ ageDistribution }: AgeDistributionSecti
               <TableRow key={row.range} className="hover:bg-muted/50">
                 <TableCell>{row.range}</TableCell>
                 <TableCell className="">{row.count}</TableCell>
-                <TableCell className="">{fmt(row.value)}</TableCell>
+                <TableCell className="">{fmt(row.value, 'RON')}</TableCell>
               </TableRow>
             ))}
           </TableBody>

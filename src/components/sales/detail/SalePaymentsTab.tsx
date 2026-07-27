@@ -61,7 +61,7 @@ export function SalePaymentsTab({
                       )}
                     >
                       {payment.type === 'refund' ? '- ' : '+ '}
-                      {fmt(payment.amount)}
+                      {fmt(payment.amount, 'EUR')}
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5 mt-1 flex-wrap text-xs text-muted-foreground">

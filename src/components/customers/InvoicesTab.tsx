@@ -159,7 +159,10 @@ export function InvoicesTab({ customerId, enabled }: InvoicesTabProps) {
                     {anafInfo.label}
                   </span>
                   <div className="ml-auto flex items-center gap-2">
-                    <span className="text-sm font-semibold">{fmt(inv.total_with_vat || 0)}</span>
+                    {/* invoices.total_with_vat — facturile se emit în lei */}
+                    <span className="text-sm font-semibold">
+                      {fmt(inv.total_with_vat || 0, 'RON')}
+                    </span>
                     <ChevronRight className="h-4 w-4 text-muted-foreground" />
                   </div>
                 </div>

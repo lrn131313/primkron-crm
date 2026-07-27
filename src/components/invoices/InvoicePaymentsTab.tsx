@@ -74,7 +74,7 @@ export function InvoicePaymentsTab({ saleId }: InvoicePaymentsTabProps) {
                   Total încasat
                 </p>
                 <p className="text-sm font-semibold text-foreground tabular-nums mt-0.5">
-                  {fmt(totalPaid)}
+                  {fmt(totalPaid, 'EUR')}
                 </p>
               </div>
               {totalRefunded > 0 && (
@@ -83,7 +83,7 @@ export function InvoicePaymentsTab({ saleId }: InvoicePaymentsTabProps) {
                     Total restituit
                   </p>
                   <p className="text-sm font-semibold text-destructive tabular-nums mt-0.5">
-                    -{fmt(totalRefunded)}
+                    -{fmt(totalRefunded, 'EUR')}
                   </p>
                 </div>
               )}
@@ -116,7 +116,7 @@ export function InvoicePaymentsTab({ saleId }: InvoicePaymentsTabProps) {
                         )}
                       >
                         {payment.type === 'refund' ? '- ' : '+ '}
-                        {fmt(payment.amount)}
+                        {fmt(payment.amount, 'EUR')}
                       </span>
                       <span className="text-xs text-muted-foreground">{methodLabel}</span>
                     </div>

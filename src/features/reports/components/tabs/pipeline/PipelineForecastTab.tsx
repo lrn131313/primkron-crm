@@ -70,11 +70,11 @@ export const PipelineForecastTab = ({ filters, exportSlotRef }: PipelineForecast
       subtitle: 'Primkron CRM',
       currency,
       kpis: [
-        { label: 'Valoare Pipeline', value: fmt(totalPipelineValue) },
-        { label: 'Valoare Ponderată', value: fmt(totalWeightedValue) },
+        { label: 'Valoare Pipeline', value: fmt(totalPipelineValue, 'EUR') },
+        { label: 'Valoare Ponderată', value: fmt(totalWeightedValue, 'EUR') },
         { label: 'Rată Câștig', value: `${winRate}%` },
         { label: 'Ciclu Mediu', value: `${avgCycleTimeDays} zile` },
-        { label: 'Deal Mediu', value: fmt(avgDealSize) },
+        { label: 'Deal Mediu', value: fmt(avgDealSize, 'EUR') },
       ],
       tables: [
         {
@@ -158,7 +158,7 @@ export const PipelineForecastTab = ({ filters, exportSlotRef }: PipelineForecast
             icon: Euro,
             iconColor: 'text-emerald-600',
             iconBg: 'bg-emerald-100 dark:bg-emerald-950',
-            value: fmt(totalWeightedValue),
+            value: fmt(totalWeightedValue, 'EUR'),
             label: 'Valoare așteptată',
           },
           {
@@ -240,9 +240,9 @@ export const PipelineForecastTab = ({ filters, exportSlotRef }: PipelineForecast
                     <TableRow key={m.stage} className="hover:bg-muted/50">
                       <TableCell className="font-medium">{m.label}</TableCell>
                       <TableCell className="">{m.dealCount}</TableCell>
-                      <TableCell className="">{fmt(m.totalValue)}</TableCell>
+                      <TableCell className="">{fmt(m.totalValue, 'EUR')}</TableCell>
                       <TableCell className="text-blue-600 dark:text-blue-400">
-                        {fmt(m.weightedValue)}
+                        {fmt(m.weightedValue, 'EUR')}
                       </TableCell>
                       <TableCell className="">{m.avgDaysInStage}</TableCell>
                       <TableCell className="">
@@ -256,9 +256,9 @@ export const PipelineForecastTab = ({ filters, exportSlotRef }: PipelineForecast
                     <TableRow className="font-semibold border-t-2">
                       <TableCell>Total</TableCell>
                       <TableCell className="">{totalActiveDeals}</TableCell>
-                      <TableCell className="">{fmt(totalPipelineValue)}</TableCell>
+                      <TableCell className="">{fmt(totalPipelineValue, 'EUR')}</TableCell>
                       <TableCell className="text-blue-600 dark:text-blue-400">
-                        {fmt(totalWeightedValue)}
+                        {fmt(totalWeightedValue, 'EUR')}
                       </TableCell>
                       <TableCell />
                       <TableCell />

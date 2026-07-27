@@ -3,10 +3,8 @@ import {
   CACHE_KEY_CURRENCY,
   CACHE_KEY_RATE,
   type CachedRate,
-  DEFAULT_EXCHANGE_RATE,
   formatPrice,
   getCachedRate,
-  isCacheValid,
 } from '@/lib/currency';
 
 interface CurrencyContextType {
@@ -112,15 +110,27 @@ export function useCurrency() {
 }
 
 /**
- * Convenience hook: returns a format function pre-configured with current currency + rate.
- * Usage: const fmt = useCurrencyFormat(); <span>{fmt(priceRon)}</span>
+ * Formatare cu moneda aleasă din comutator, convertind la cursul BNR curent.
+ *
+ * `sourceCurrency` este OBLIGATORIU și e al DOILEA argument, nu al treilea.
+ * Până pe 2026-07-27 era `= 'RON'` implicit, iar consecința nu era o etichetă
+ * greșită, ci o CIFRĂ greșită: o sumă în euro trecea prin ramura „RON → EUR" și
+ * se împărțea la curs. Dovedit pe date reale — o vânzare de 17.250 € s-a afișat
+ * „3.295 EUR" (17.250 ÷ 5,2348).
+ *
+ * Ordinea argumentelor s-a schimbat intenționat, ca fiecare formă veche de apel
+ * să nu compileze: `fmt(x)` cere un argument lipsă, `fmt(x, 2)` dă `number` unde
+ * se așteaptă `'RON' | 'EUR'`. Nicio chemare nu poate rămâne nemarcată în tăcere.
+ *
+ * Utilizare: `const fmt = useCurrencyFormat();` → `fmt(car.list_price, 'EUR')`
  */
 export function useCurrencyFormat() {
   const { currency, exchangeRate } = useCurrency();
   return (
     value: number | null | undefined,
-    decimals?: number,
-    sourceCurrency: 'RON' | 'EUR' = 'RON'
+    /** Moneda în care este STOCATĂ valoarea. Obligatoriu — vezi comentariul de mai sus. */
+    sourceCurrency: 'RON' | 'EUR',
+    decimals?: number
   ) => {
     return formatPrice(value, { sourceCurrency, currency, exchangeRate, decimals });
   };

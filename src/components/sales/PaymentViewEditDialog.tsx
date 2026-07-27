@@ -50,7 +50,7 @@ function PaymentViewContent({ payment, onClose }: { payment: SalePayment; onClos
           <Banknote className="h-4 w-4 text-muted-foreground shrink-0" />
           <span className="text-sm text-muted-foreground w-24 shrink-0">Sumă</span>
           <span className={`text-sm font-medium ${isRefund ? 'text-destructive' : ''}`}>
-            {isRefund ? `- ${fmt(payment.amount)}` : fmt(payment.amount)}
+            {isRefund ? `- ${fmt(payment.amount, 'EUR')}` : fmt(payment.amount, 'EUR')}
           </span>
         </div>
         <div className="flex items-center gap-3 py-2">

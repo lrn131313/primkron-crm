@@ -119,7 +119,8 @@ export function SalesKpiCards() {
     },
     {
       label: 'Neîncasat total',
-      value: fmt(unpaidTotal),
+      // sumă de sales.remaining_amount — euro
+      value: fmt(unpaidTotal, 'EUR'),
       icon: Banknote,
       color: 'text-amber-700 dark:text-amber-300',
       bg: 'bg-amber-100 dark:bg-amber-950',

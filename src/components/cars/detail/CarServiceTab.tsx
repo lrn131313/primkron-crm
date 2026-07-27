@@ -173,7 +173,9 @@ function ServiceCard({
               {order.total_amount > 0 && (
                 <>
                   <span className="text-muted-foreground/40">•</span>
-                  <span className="font-medium text-foreground">{fmt(order.total_amount)}</span>
+                  <span className="font-medium text-foreground">
+                    {fmt(order.total_amount, order.currency)}
+                  </span>
                 </>
               )}
               {!isActive && order.completed_at && (

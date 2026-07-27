@@ -149,7 +149,9 @@ export function CarSalesTab({ carId, enabled = true }: CarSalesTabProps) {
                   {!lost && <FinancialBadge financial={financial} />}
                   <div className="ml-auto flex items-center gap-2">
                     {!lost && (
-                      <span className="text-sm font-semibold">{fmt(sale.sale_price || 0)}</span>
+                      <span className="text-sm font-semibold">
+                        {fmt(sale.sale_price || 0, 'EUR')}
+                      </span>
                     )}
                     <ChevronRight className="h-4 w-4 text-muted-foreground" />
                   </div>

@@ -477,7 +477,7 @@ export default function InvoiceDetailPage() {
         default: [
           {
             label: 'Total cu TVA',
-            value: fmt(invoice.total_with_vat, 2),
+            value: fmt(invoice.total_with_vat, 'RON', 2),
             icon: DollarSign,
             iconBg: kpiColors.blue.bg,
             iconColor: kpiColors.blue.text,
@@ -491,7 +491,7 @@ export default function InvoiceDetailPage() {
           },
           {
             label: 'Rest de plată',
-            value: fmt(invoice.total_with_vat, 2),
+            value: fmt(invoice.total_with_vat, 'RON', 2),
             icon: CreditCard,
             iconBg: kpiColors.red.bg,
             iconColor: kpiColors.red.text,
@@ -716,11 +716,11 @@ export default function InvoiceDetailPage() {
                     defaultExpanded
                     storageKey={`crm:invoice_totals:${invoice.id}`}
                     fields={[
-                      { label: 'Total fără TVA', value: fmt(invoice.total_without_vat, 2) },
-                      { label: 'TVA', value: fmt(invoice.vat_total, 2) },
+                      { label: 'Total fără TVA', value: fmt(invoice.total_without_vat, 'RON', 2) },
+                      { label: 'TVA', value: fmt(invoice.vat_total, 'RON', 2) },
                       {
                         label: 'Total cu TVA',
-                        value: fmt(invoice.total_with_vat, 2),
+                        value: fmt(invoice.total_with_vat, 'RON', 2),
                         valueClassName: 'text-base font-bold',
                       },
                     ]}
@@ -786,11 +786,15 @@ export default function InvoiceDetailPage() {
                         </TableCell>
                         <TableCell className="text-right">{line.quantity}</TableCell>
                         <TableCell>{line.unit_code}</TableCell>
-                        <TableCell className="text-right">{fmt(line.unit_price, 2)}</TableCell>
+                        <TableCell className="text-right">
+                          {fmt(line.unit_price, 'RON', 2)}
+                        </TableCell>
                         <TableCell className="text-right">{line.vat_rate}%</TableCell>
-                        <TableCell className="text-right">{fmt(line.vat_amount, 2)}</TableCell>
+                        <TableCell className="text-right">
+                          {fmt(line.vat_amount, 'RON', 2)}
+                        </TableCell>
                         <TableCell className="text-right font-medium">
-                          {fmt(line.line_total, 2)}
+                          {fmt(line.line_total, 'RON', 2)}
                         </TableCell>
                       </TableRow>
                     ))}
@@ -801,7 +805,7 @@ export default function InvoiceDetailPage() {
                         Total fără TVA
                       </TableCell>
                       <TableCell className="text-right font-medium">
-                        {fmt(invoice.total_without_vat, 2)}
+                        {fmt(invoice.total_without_vat, 'RON', 2)}
                       </TableCell>
                     </TableRow>
                     <TableRow>
@@ -809,7 +813,7 @@ export default function InvoiceDetailPage() {
                         TVA
                       </TableCell>
                       <TableCell className="text-right font-medium">
-                        {fmt(invoice.vat_total, 2)}
+                        {fmt(invoice.vat_total, 'RON', 2)}
                       </TableCell>
                     </TableRow>
                     <TableRow>
@@ -817,7 +821,7 @@ export default function InvoiceDetailPage() {
                         Total cu TVA
                       </TableCell>
                       <TableCell className="text-right font-bold">
-                        {fmt(invoice.total_with_vat, 2)}
+                        {fmt(invoice.total_with_vat, 'RON', 2)}
                       </TableCell>
                     </TableRow>
                   </TableFooter>

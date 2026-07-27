@@ -273,11 +273,11 @@ export function CarDetailsSheet({
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <p className="text-xs text-muted-foreground">Cost Total</p>
-                  <p className="text-lg font-semibold">{fmt(car.total_cost)}</p>
+                  <p className="text-lg font-semibold">{fmt(car.total_cost, 'RON')}</p>
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">Preț Vânzare</p>
-                  <p className="text-lg font-semibold">{fmt(car.list_price, undefined, 'EUR')}</p>
+                  <p className="text-lg font-semibold">{fmt(car.list_price, 'EUR')}</p>
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">Profit Potențial</p>
@@ -290,7 +290,8 @@ export function CarDetailsSheet({
                           : 'text-destructive'
                     }`}
                   >
-                    {potentialProfit != null ? fmt(potentialProfit) : '—'}
+                    {/* Deja în lei: listPriceRon (EUR × curs) − total_cost (RON). */}
+                    {potentialProfit != null ? fmt(potentialProfit, 'RON') : '—'}
                   </p>
                 </div>
                 <div>
@@ -417,27 +418,27 @@ export function CarDetailsSheet({
             {/* Costs Breakdown */}
             <div className="space-y-1">
               <p className="text-sm font-medium mb-3">Detalii Costuri</p>
-              <DetailRow label="Preț RON" value={fmt(car.price_ron)} />
-              <DetailRow label="Transport" value={fmt(car.cost_transport)} />
-              <DetailRow label="Recondiționare" value={fmt(car.cost_reconditioning)} />
-              <DetailRow label="Detailing" value={fmt(car.cost_detailing)} />
-              <DetailRow label="Anvelope" value={fmt(car.cost_tires)} />
-              <DetailRow label="Mentenanță" value={fmt(car.cost_maintenance)} />
-              <DetailRow label="Alte costuri" value={fmt(car.cost_other)} />
-              <DetailRow label="Comision Achizitor" value={fmt(car.cost_buyer_commission)} />
-              <DetailRow label="Publicare Platformă" value={fmt(car.cost_ad_platform)} />
-              <DetailRow label="Cost T/V" value={fmt(car.cost_tv)} />
-              <DetailRow label="Activități RAR" value={fmt(car.cost_rar)} />
-              <DetailRow label="Numere Provizorii" value={fmt(car.cost_temp_plates)} />
-              <DetailRow label="Asigurare RCA" value={fmt(car.cost_rca)} />
-              <DetailRow label="Garanție Auto" value={fmt(car.cost_warranty)} />
-              <DetailRow label="Comision Vânzare" value={fmt(car.cost_sale_commission)} />
-              <DetailRow label="Alte Costuri 2" value={fmt(car.cost_other_2)} />
-              <DetailRow label="Alte Costuri 3" value={fmt(car.cost_other_3)} />
+              <DetailRow label="Preț RON" value={fmt(car.price_ron, 'RON')} />
+              <DetailRow label="Transport" value={fmt(car.cost_transport, 'RON')} />
+              <DetailRow label="Recondiționare" value={fmt(car.cost_reconditioning, 'RON')} />
+              <DetailRow label="Detailing" value={fmt(car.cost_detailing, 'RON')} />
+              <DetailRow label="Anvelope" value={fmt(car.cost_tires, 'RON')} />
+              <DetailRow label="Mentenanță" value={fmt(car.cost_maintenance, 'RON')} />
+              <DetailRow label="Alte costuri" value={fmt(car.cost_other, 'RON')} />
+              <DetailRow label="Comision Achizitor" value={fmt(car.cost_buyer_commission, 'RON')} />
+              <DetailRow label="Publicare Platformă" value={fmt(car.cost_ad_platform, 'RON')} />
+              <DetailRow label="Cost T/V" value={fmt(car.cost_tv, 'RON')} />
+              <DetailRow label="Activități RAR" value={fmt(car.cost_rar, 'RON')} />
+              <DetailRow label="Numere Provizorii" value={fmt(car.cost_temp_plates, 'RON')} />
+              <DetailRow label="Asigurare RCA" value={fmt(car.cost_rca, 'RON')} />
+              <DetailRow label="Garanție Auto" value={fmt(car.cost_warranty, 'RON')} />
+              <DetailRow label="Comision Vânzare" value={fmt(car.cost_sale_commission, 'RON')} />
+              <DetailRow label="Alte Costuri 2" value={fmt(car.cost_other_2, 'RON')} />
+              <DetailRow label="Alte Costuri 3" value={fmt(car.cost_other_3, 'RON')} />
               <div className="pt-2 border-t">
                 <DetailRow
                   label="COST TOTAL"
-                  value={<span className="font-bold">{fmt(car.total_cost)}</span>}
+                  value={<span className="font-bold">{fmt(car.total_cost, 'RON')}</span>}
                 />
               </div>
             </div>

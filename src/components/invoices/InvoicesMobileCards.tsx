@@ -61,7 +61,7 @@ export function InvoicesMobileCards({ invoices, onStorno, onDelete }: InvoicesMo
                   {format(new Date(invoice.issue_date), 'dd MMM yyyy', { locale: ro })}
                 </span>
                 <span className="text-sm font-semibold tabular-nums">
-                  {fmt(invoice.total_with_vat)}
+                  {fmt(invoice.total_with_vat, 'RON')}
                 </span>
               </div>
               <div

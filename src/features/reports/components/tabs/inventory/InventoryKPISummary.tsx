@@ -35,7 +35,7 @@ export const InventoryKPISummary = ({
           icon: Euro,
           iconBg: 'bg-emerald-100 dark:bg-emerald-950',
           iconColor: 'text-emerald-700 dark:text-emerald-300',
-          value: fmt(totalStockCost),
+          value: fmt(totalStockCost, 'RON'),
           label: 'Valoare stoc',
         },
         {

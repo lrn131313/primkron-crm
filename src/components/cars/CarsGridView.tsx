@@ -386,7 +386,7 @@ export const CarsGridView = ({
                     {car.make} {car.model}
                   </h3>
                   <span className="text-sm font-bold text-nowrap">
-                    {fmt(car.list_price, undefined, 'EUR')}
+                    {fmt(car.list_price, 'EUR')}
                   </span>
                 </div>
 

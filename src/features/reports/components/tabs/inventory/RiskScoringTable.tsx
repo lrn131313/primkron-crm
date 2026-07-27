@@ -84,7 +84,9 @@ export const RiskScoringTable = ({ carsAtRisk }: RiskScoringTableProps) => {
                           : 'text-red-600 dark:text-red-400'
                       }
                     >
-                      {fmt(row.margin)}
+                      {/* ⚠️ AMESTEC: margin = list_price (EUR) − total_cost (RON).
+                          `'RON'` = termenul dominant, NU o unitate onestă. */}
+                      {fmt(row.margin, 'RON')}
                     </span>
                   </TableCell>
                   <TableCell className="text-center">

@@ -116,7 +116,8 @@ export function SalesTrendChart() {
                             <div className="h-2.5 w-2.5 shrink-0 rounded-[2px] bg-emerald-500" />
                             <span className="text-muted-foreground">Venit:</span>
                             <span className="font-mono font-medium tabular-nums">
-                              {fmt(revenue)}
+                              {/* get_monthly_sales însumează contracts.sale_price — euro */}
+                              {fmt(revenue, 'EUR')}
                             </span>
                           </div>
                         )}

@@ -39,8 +39,8 @@ export function CarFinancialsTab({ car, onUpdateCar }: CarFinancialsTabProps) {
     }
   };
 
-  const fmtOrNull = (v: number | null | undefined): string | null =>
-    v != null && v > 0 ? fmt(v) : null;
+  const fmtOrNull = (v: number | null | undefined, sourceCurrency: 'RON' | 'EUR'): string | null =>
+    v != null && v > 0 ? fmt(v, sourceCurrency) : null;
 
   const hasOtherCosts =
     (car.cost_other && car.cost_other > 0) ||
@@ -84,13 +84,13 @@ export function CarFinancialsTab({ car, onUpdateCar }: CarFinancialsTabProps) {
               defaultExpanded
               storageKey={`crm:car_section_achizitie:${car.id}`}
               fields={[
-                { label: 'Preț Achiziție', value: fmtOrNull(car.price_ron) },
+                { label: 'Preț Achiziție', value: fmtOrNull(car.price_ron, 'RON') },
                 { label: 'Nr. Factură', value: car.invoice_number, copyable: true },
                 {
                   label: 'Data Factură',
                   value: safeFormatDate(car.invoice_date, 'dd MMM yyyy'),
                 },
-                { label: 'MSRP', value: fmtOrNull(car.msrp) },
+                { label: 'MSRP', value: fmtOrNull(car.msrp, 'EUR') },
               ]}
             />
 
@@ -102,10 +102,10 @@ export function CarFinancialsTab({ car, onUpdateCar }: CarFinancialsTabProps) {
               defaultExpanded
               storageKey={`crm:car_section_pregatire:${car.id}`}
               fields={[
-                { label: 'Recondiționare', value: fmtOrNull(car.cost_reconditioning) },
-                { label: 'Detailing', value: fmtOrNull(car.cost_detailing) },
-                { label: 'Anvelope', value: fmtOrNull(car.cost_tires) },
-                { label: 'Mentenanță', value: fmtOrNull(car.cost_maintenance) },
+                { label: 'Recondiționare', value: fmtOrNull(car.cost_reconditioning, 'RON') },
+                { label: 'Detailing', value: fmtOrNull(car.cost_detailing, 'RON') },
+                { label: 'Anvelope', value: fmtOrNull(car.cost_tires, 'RON') },
+                { label: 'Mentenanță', value: fmtOrNull(car.cost_maintenance, 'RON') },
               ]}
             />
 
@@ -117,12 +117,12 @@ export function CarFinancialsTab({ car, onUpdateCar }: CarFinancialsTabProps) {
               defaultExpanded
               storageKey={`crm:car_section_logistica:${car.id}`}
               fields={[
-                { label: 'Transport', value: fmtOrNull(car.cost_transport) },
-                { label: 'Activități RAR', value: fmtOrNull(car.cost_rar) },
-                { label: 'Cost T/V', value: fmtOrNull(car.cost_tv) },
-                { label: 'Numere Provizorii', value: fmtOrNull(car.cost_temp_plates) },
-                { label: 'Asigurare RCA', value: fmtOrNull(car.cost_rca) },
-                { label: 'Garanție Auto', value: fmtOrNull(car.cost_warranty) },
+                { label: 'Transport', value: fmtOrNull(car.cost_transport, 'RON') },
+                { label: 'Activități RAR', value: fmtOrNull(car.cost_rar, 'RON') },
+                { label: 'Cost T/V', value: fmtOrNull(car.cost_tv, 'RON') },
+                { label: 'Numere Provizorii', value: fmtOrNull(car.cost_temp_plates, 'RON') },
+                { label: 'Asigurare RCA', value: fmtOrNull(car.cost_rca, 'RON') },
+                { label: 'Garanție Auto', value: fmtOrNull(car.cost_warranty, 'RON') },
               ]}
             />
 
@@ -134,9 +134,9 @@ export function CarFinancialsTab({ car, onUpdateCar }: CarFinancialsTabProps) {
               defaultExpanded
               storageKey={`crm:car_section_comisioane:${car.id}`}
               fields={[
-                { label: 'Comision Achizitor', value: fmtOrNull(car.cost_buyer_commission) },
-                { label: 'Comision Vânzare', value: fmtOrNull(car.cost_sale_commission) },
-                { label: 'Publicare Platformă', value: fmtOrNull(car.cost_ad_platform) },
+                { label: 'Comision Achizitor', value: fmtOrNull(car.cost_buyer_commission, 'RON') },
+                { label: 'Comision Vânzare', value: fmtOrNull(car.cost_sale_commission, 'RON') },
+                { label: 'Publicare Platformă', value: fmtOrNull(car.cost_ad_platform, 'RON') },
               ]}
             />
 
@@ -154,7 +154,9 @@ export function CarFinancialsTab({ car, onUpdateCar }: CarFinancialsTabProps) {
                       <span className="text-xs text-muted-foreground uppercase tracking-wide">
                         {car.cost_other_label || 'Cost suplimentar 1'}
                       </span>
-                      <span className="text-sm font-medium truncate">{fmt(car.cost_other)}</span>
+                      <span className="text-sm font-medium truncate">
+                        {fmt(car.cost_other, 'RON')}
+                      </span>
                       <button
                         type="button"
                         className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity p-1 text-muted-foreground hover:text-destructive"
@@ -188,7 +190,9 @@ export function CarFinancialsTab({ car, onUpdateCar }: CarFinancialsTabProps) {
                       <span className="text-xs text-muted-foreground uppercase tracking-wide">
                         {car.cost_other_2_label || 'Cost suplimentar 2'}
                       </span>
-                      <span className="text-sm font-medium truncate">{fmt(car.cost_other_2)}</span>
+                      <span className="text-sm font-medium truncate">
+                        {fmt(car.cost_other_2, 'RON')}
+                      </span>
                       <button
                         type="button"
                         className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity p-1 text-muted-foreground hover:text-destructive"
@@ -220,7 +224,9 @@ export function CarFinancialsTab({ car, onUpdateCar }: CarFinancialsTabProps) {
                       <span className="text-xs text-muted-foreground uppercase tracking-wide">
                         {car.cost_other_3_label || 'Cost suplimentar 3'}
                       </span>
-                      <span className="text-sm font-medium truncate">{fmt(car.cost_other_3)}</span>
+                      <span className="text-sm font-medium truncate">
+                        {fmt(car.cost_other_3, 'RON')}
+                      </span>
                       <button
                         type="button"
                         className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity p-1 text-muted-foreground hover:text-destructive"
@@ -249,7 +255,7 @@ export function CarFinancialsTab({ car, onUpdateCar }: CarFinancialsTabProps) {
             <span className="text-xs font-bold uppercase tracking-wide text-foreground/80">
               Cost Total
             </span>
-            <span className="text-base font-bold">{fmt(car.total_cost)}</span>
+            <span className="text-base font-bold">{fmt(car.total_cost, 'RON')}</span>
           </div>
         </div>
       </div>
@@ -282,7 +288,7 @@ export function CarFinancialsTab({ car, onUpdateCar }: CarFinancialsTabProps) {
             <Separator className="my-2" />
             <DetailRow
               label="Preț de listă"
-              value={sale.list_price != null ? fmt(sale.list_price, undefined, 'EUR') : '—'}
+              value={sale.list_price != null ? fmt(sale.list_price, 'EUR') : '—'}
             />
             <div className="flex items-center justify-between">
               <span className="text-sm text-muted-foreground">Reducere acordată</span>
@@ -293,7 +299,7 @@ export function CarFinancialsTab({ car, onUpdateCar }: CarFinancialsTabProps) {
                 )}
               >
                 {sale.discount != null && sale.discount > 0
-                  ? `−${fmt(sale.discount, undefined, 'EUR')}`
+                  ? `−${fmt(sale.discount, 'EUR')}`
                   : 'Fără reducere'}
               </span>
             </div>
@@ -301,7 +307,7 @@ export function CarFinancialsTab({ car, onUpdateCar }: CarFinancialsTabProps) {
             <div className="flex items-center justify-between">
               <span className="text-sm font-semibold">Preț final</span>
               <span className="text-base font-bold">
-                {sale.sale_price != null ? fmt(sale.sale_price, undefined, 'EUR') : '—'}
+                {sale.sale_price != null ? fmt(sale.sale_price, 'EUR') : '—'}
               </span>
             </div>
             {/* Marja e cifra pe care o urmărește dealerul, iar aici avem ambii
@@ -315,7 +321,7 @@ export function CarFinancialsTab({ car, onUpdateCar }: CarFinancialsTabProps) {
                     sale.sale_price - car.total_cost >= 0 ? 'text-green-600' : 'text-destructive'
                   )}
                 >
-                  {fmt(sale.sale_price - car.total_cost, undefined, 'EUR')}
+                  {fmt(sale.sale_price - car.total_cost, 'EUR')}
                 </span>
               </div>
             )}
@@ -333,8 +339,8 @@ export function CarFinancialsTab({ car, onUpdateCar }: CarFinancialsTabProps) {
             </h3>
           </div>
           <div className="space-y-2">
-            <DetailRow label="MSRP" value={fmt(car.msrp, undefined, 'EUR')} />
-            <DetailRow label="Preț Vânzare" value={fmt(car.list_price, undefined, 'EUR')} />
+            <DetailRow label="MSRP" value={fmt(car.msrp, 'EUR')} />
+            <DetailRow label="Preț Vânzare" value={fmt(car.list_price, 'EUR')} />
             <Separator className="my-2" />
             <div className="flex items-center justify-between">
               <span className="text-sm text-muted-foreground">Diferență</span>

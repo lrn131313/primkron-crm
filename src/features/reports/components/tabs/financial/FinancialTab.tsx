@@ -65,9 +65,9 @@ export const FinancialTab = ({ filters, exportSlotRef }: FinancialTabProps) => {
       subtitle: 'Primkron CRM',
       currency,
       kpis: [
-        { label: 'Venit Total', value: fmt(totalRevenue) },
-        { label: 'Cost Total', value: fmt(totalCosts) },
-        { label: 'Profit Net', value: fmt(totalProfit) },
+        { label: 'Venit Total', value: fmt(totalRevenue, 'EUR') },
+        { label: 'Cost Total', value: fmt(totalCosts, 'RON') },
+        { label: 'Profit Net', value: fmt(totalProfit, 'RON') },
         { label: 'Marjă Profit', value: `${profitMarginPct}%` },
         { label: 'Nr. Tranzacții', value: String(totalDeals) },
       ],
@@ -160,21 +160,21 @@ export const FinancialTab = ({ filters, exportSlotRef }: FinancialTabProps) => {
             icon: Euro,
             iconColor: 'text-emerald-600',
             iconBg: 'bg-emerald-100 dark:bg-emerald-950',
-            value: fmt(totalRevenue),
+            value: fmt(totalRevenue, 'EUR'),
             label: `Venit Total${revenueChange !== 0 ? ` (${revenueChange >= 0 ? '+' : ''}${revenueChange}%)` : ''}`,
           },
           {
             icon: Wallet,
             iconColor: 'text-red-600',
             iconBg: 'bg-red-100 dark:bg-red-950',
-            value: fmt(totalCosts),
+            value: fmt(totalCosts, 'RON'),
             label: 'Cost Total',
           },
           {
             icon: TrendingUp,
             iconColor: 'text-blue-600',
             iconBg: 'bg-blue-100 dark:bg-blue-950',
-            value: fmt(totalProfit),
+            value: fmt(totalProfit, 'RON'),
             label: `Profit Net${profitChange !== 0 ? ` (${profitChange >= 0 ? '+' : ''}${profitChange}%)` : ''}`,
           },
           {
@@ -188,7 +188,7 @@ export const FinancialTab = ({ filters, exportSlotRef }: FinancialTabProps) => {
             icon: BarChart3,
             iconColor: 'text-violet-600',
             iconBg: 'bg-violet-100 dark:bg-violet-950',
-            value: fmt(avgDealSize),
+            value: fmt(avgDealSize, 'EUR'),
             label: 'Deal Size Mediu',
           },
         ]}
@@ -201,14 +201,14 @@ export const FinancialTab = ({ filters, exportSlotRef }: FinancialTabProps) => {
           cards={[
             {
               label: 'Venit lunar',
-              value: lastMonth ? fmt(lastMonth.revenue) : '—',
+              value: lastMonth ? fmt(lastMonth.revenue, 'EUR') : '—',
               deltaPct: revDelta,
               sparkline: monthlyData.map((m) => m.revenue),
               sparkColor: REPORT_CHART_PALETTE[0],
             },
             {
               label: 'Profit lunar',
-              value: lastMonth ? fmt(lastMonth.profit) : '—',
+              value: lastMonth ? fmt(lastMonth.profit, 'RON') : '—',
               deltaPct: profDelta,
               sparkline: monthlyData.map((m) => m.profit),
               sparkColor: REPORT_CHART_PALETTE[2],
@@ -297,8 +297,8 @@ export const FinancialTab = ({ filters, exportSlotRef }: FinancialTabProps) => {
                 return (
                   <TableRow key={row.month} className="hover:bg-muted/50">
                     <TableCell className="font-medium">{row.month}</TableCell>
-                    <TableCell className="">{fmt(row.revenue)}</TableCell>
-                    <TableCell className="">{fmt(row.costs)}</TableCell>
+                    <TableCell className="">{fmt(row.revenue, 'EUR')}</TableCell>
+                    <TableCell className="">{fmt(row.costs, 'RON')}</TableCell>
                     <TableCell className="">
                       <span
                         className={
@@ -307,7 +307,7 @@ export const FinancialTab = ({ filters, exportSlotRef }: FinancialTabProps) => {
                             : 'text-red-600 dark:text-red-400'
                         }
                       >
-                        {fmt(row.profit)}
+                        {fmt(row.profit, 'RON')}
                       </span>
                     </TableCell>
                     <TableCell className="">
@@ -332,8 +332,8 @@ export const FinancialTab = ({ filters, exportSlotRef }: FinancialTabProps) => {
               {monthlyData.length > 0 && (
                 <TableRow className="border-t-2 font-bold hover:bg-muted/50">
                   <TableCell>Total</TableCell>
-                  <TableCell className="">{fmt(totals.revenue)}</TableCell>
-                  <TableCell className="">{fmt(totals.costs)}</TableCell>
+                  <TableCell className="">{fmt(totals.revenue, 'EUR')}</TableCell>
+                  <TableCell className="">{fmt(totals.costs, 'RON')}</TableCell>
                   <TableCell className="">
                     <span
                       className={
@@ -342,7 +342,7 @@ export const FinancialTab = ({ filters, exportSlotRef }: FinancialTabProps) => {
                           : 'text-red-600 dark:text-red-400'
                       }
                     >
-                      {fmt(totals.profit)}
+                      {fmt(totals.profit, 'RON')}
                     </span>
                   </TableCell>
                   <TableCell className="">

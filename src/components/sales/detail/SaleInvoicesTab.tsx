@@ -102,7 +102,10 @@ export function SaleInvoicesTab({ saleId, invoices }: SaleInvoicesTabProps) {
                   </div>
                 </div>
                 <div className="shrink-0">
-                  <span className="text-sm font-medium">{fmt(invoice.total_with_vat || 0)}</span>
+                  {/* invoices.total_with_vat — facturile se emit în lei */}
+                  <span className="text-sm font-medium">
+                    {fmt(invoice.total_with_vat || 0, 'RON')}
+                  </span>
                 </div>
               </button>
             );

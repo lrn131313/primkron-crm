@@ -57,12 +57,12 @@ export const DashboardTab = () => {
       subtitle: 'Primkron CRM',
       currency,
       kpis: [
-        { label: 'Valoare Stoc', value: fmt(totalStockValue) },
-        { label: 'Cost Total Stoc', value: fmt(totalStockCost) },
-        { label: 'Cash Blocat >90 Zile', value: fmt(cashBlocked90) },
-        { label: 'Marjă Medie', value: fmt(avgMargin) },
+        { label: 'Valoare Stoc', value: fmt(totalStockValue, 'EUR') },
+        { label: 'Cost Total Stoc', value: fmt(totalStockCost, 'RON') },
+        { label: 'Cash Blocat >90 Zile', value: fmt(cashBlocked90, 'RON') },
+        { label: 'Marjă Medie', value: fmt(avgMargin, 'RON') },
         { label: 'Rată Conversie', value: `${conversionRate}%` },
-        { label: 'Profit Luna Curentă', value: fmt(monthProfit) },
+        { label: 'Profit Luna Curentă', value: fmt(monthProfit, 'RON') },
         { label: 'Mașini cu Risc', value: String(carsAtRisk) },
       ],
       tables: [],
@@ -127,14 +127,14 @@ export const DashboardTab = () => {
             icon: TrendingUp,
             iconColor: 'text-blue-600',
             iconBg: 'bg-blue-100 dark:bg-blue-950',
-            value: fmt(totalStockValue),
+            value: fmt(totalStockValue, 'EUR'),
             label: `Valoare Stoc · ${availableCount}/${totalCars} disp.`,
           },
           {
             icon: Euro,
             iconColor: 'text-emerald-600',
             iconBg: 'bg-emerald-100 dark:bg-emerald-950',
-            value: fmt(monthRevenue),
+            value: fmt(monthRevenue, 'EUR'),
             label: `Venit luna · ${monthSalesCount} vânzări`,
           },
           {
@@ -148,7 +148,7 @@ export const DashboardTab = () => {
             icon: Clock,
             iconColor: 'text-violet-600',
             iconBg: 'bg-violet-100 dark:bg-violet-950',
-            value: fmt(cashBlocked90),
+            value: fmt(cashBlocked90, 'RON'),
             label: `Cash blocat >90 zile · ${carsAtRisk} mașini`,
           },
           {
@@ -163,7 +163,7 @@ export const DashboardTab = () => {
             iconColor: 'text-orange-600',
             iconBg: 'bg-orange-100 dark:bg-orange-950',
             value: String(activeDeals),
-            label: `Deal-uri active · pipeline ${fmt(pipelineValue)}`,
+            label: `Deal-uri active · pipeline ${fmt(pipelineValue, 'EUR')}`,
           },
         ]}
       />
@@ -182,7 +182,7 @@ export const DashboardTab = () => {
             },
             {
               label: 'Profit luna curentă',
-              value: fmt(monthProfit),
+              value: fmt(monthProfit, 'RON'),
               deltaPct: monthProfitChange,
               sparkline: salesSparkline, // best available proxy; profit series not in RPC
               sparkColor: REPORT_CHART_PALETTE[3],
@@ -210,7 +210,7 @@ export const DashboardTab = () => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
               <p className="text-xs text-muted-foreground">Marjă potențială stoc</p>
-              <p className="text-lg font-bold">{fmt(stockMargin)}</p>
+              <p className="text-lg font-bold">{fmt(stockMargin, 'RON')}</p>
             </div>
             <div className="rounded-lg border bg-card px-3 py-2 shadow-sm">
               <p className="text-xs text-muted-foreground">% stoc cu risc</p>

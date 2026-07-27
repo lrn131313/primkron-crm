@@ -1,12 +1,23 @@
 /**
- * Format a price value for display, with optional currency conversion.
- * The source currency of the stored value defaults to 'RON' for backward compatibility.
- * Cars are stored in EUR — pass sourceCurrency: 'EUR' for correct display under both toggle states.
+ * Formatează o sumă pentru afișare, convertind între monede la nevoie.
+ *
+ * `sourceCurrency` este OBLIGATORIU. Până pe 2026-07-27 avea implicitul `'RON'`
+ * „pentru compatibilitate", iar asta a fost cauza unei familii întregi de bug-uri:
+ * o valoare în euro afișată printr-un apel care uita argumentul era ÎMPĂRȚITĂ la
+ * curs. Dovedit live — o vânzare de 17.250 € s-a afișat „3.295 EUR"
+ * (17.250 ÷ 5,2348), iar restul de plată 18.500 € s-a afișat „3.534 EUR".
+ *
+ * Un implicit care produce un NUMĂR GREȘIT e mai rău decât un argument
+ * obligatoriu: nu se vede nici la citirea codului, nici la typecheck, doar pe
+ * ecran, de către cineva care nu are cum să știe. Făcându-l obligatoriu,
+ * compilatorul enumeră exhaustiv fiecare loc care trebuie să se decidă — ceea ce
+ * niciun grep nu poate garanta.
  */
 export function formatPrice(
   value: number | null | undefined,
-  options?: {
-    sourceCurrency?: 'RON' | 'EUR';
+  options: {
+    /** Moneda în care este STOCATĂ valoarea. Obligatoriu — vezi comentariul de mai sus. */
+    sourceCurrency: 'RON' | 'EUR';
     currency?: 'RON' | 'EUR';
     exchangeRate?: number;
     decimals?: number;
@@ -16,12 +27,12 @@ export function formatPrice(
   if (value == null || value === 0) return '—';
 
   const {
-    sourceCurrency = 'RON',
+    sourceCurrency,
     currency = 'RON',
     exchangeRate,
     decimals = 0,
     showSymbol = true,
-  } = options || {};
+  } = options;
 
   let displayValue = value;
   if (sourceCurrency !== currency) {

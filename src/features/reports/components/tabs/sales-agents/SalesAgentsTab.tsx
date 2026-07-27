@@ -68,10 +68,13 @@ export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) 
       subtitle: 'Primkron CRM',
       currency,
       kpis: [
-        { label: 'Venit Total', value: fmt(totalRevenue) },
-        { label: 'Marjă Totală', value: fmt(totalMargin) },
+        { label: 'Venit Total', value: fmt(totalRevenue, 'EUR') },
+        { label: 'Marjă Totală', value: fmt(totalMargin, 'RON') },
         { label: 'Contracte Semnate', value: String(totalSales) },
-        { label: 'Marjă Medie', value: totalSales > 0 ? fmt(totalMargin / totalSales) : '0' },
+        {
+          label: 'Marjă Medie',
+          value: totalSales > 0 ? fmt(totalMargin / totalSales, 'RON') : '0',
+        },
       ],
       tables: [
         {
@@ -143,7 +146,7 @@ export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) 
             icon: Euro,
             iconColor: 'text-emerald-600',
             iconBg: 'bg-emerald-100 dark:bg-emerald-950',
-            value: fmt(totalRevenue),
+            value: fmt(totalRevenue, 'EUR'),
             label: 'Venit total',
           },
           {
@@ -168,7 +171,7 @@ export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) 
             icon: BarChart2,
             iconColor: 'text-cyan-600',
             iconBg: 'bg-cyan-100 dark:bg-cyan-950',
-            value: totalSales > 0 ? fmt(totalRevenue / totalSales) : fmt(0),
+            value: totalSales > 0 ? fmt(totalRevenue / totalSales, 'EUR') : fmt(0, 'EUR'),
             label: 'Avg deal size',
           },
         ]}
@@ -213,8 +216,8 @@ export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) 
               {marginRows.slice(0, 20).map((row) => (
                 <TableRow key={row.contractId} className="hover:bg-muted/50">
                   <TableCell className="font-medium truncate">{row.carLabel}</TableCell>
-                  <TableCell className="">{fmt(row.salePrice)}</TableCell>
-                  <TableCell className="">{fmt(row.totalCost)}</TableCell>
+                  <TableCell className="">{fmt(row.salePrice, 'EUR')}</TableCell>
+                  <TableCell className="">{fmt(row.totalCost, 'RON')}</TableCell>
                   <TableCell className="">
                     <span
                       className={
@@ -223,7 +226,7 @@ export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) 
                           : 'text-red-600 dark:text-red-400'
                       }
                     >
-                      {fmt(row.margin)}
+                      {fmt(row.margin, 'RON')}
                     </span>
                   </TableCell>
                   <TableCell className="">
@@ -297,7 +300,7 @@ export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) 
                 <TableRow key={agent.agentId} className="hover:bg-muted/50">
                   <TableCell className="font-medium">{agent.agentName}</TableCell>
                   <TableCell className="">{agent.salesCount}</TableCell>
-                  <TableCell className="">{fmt(agent.totalRevenue)}</TableCell>
+                  <TableCell className="">{fmt(agent.totalRevenue, 'EUR')}</TableCell>
                   <TableCell className="">
                     <span
                       className={
@@ -306,10 +309,10 @@ export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) 
                           : 'text-red-600 dark:text-red-400'
                       }
                     >
-                      {fmt(agent.totalMargin)}
+                      {fmt(agent.totalMargin, 'RON')}
                     </span>
                   </TableCell>
-                  <TableCell className="">{fmt(agent.avgMargin)}</TableCell>
+                  <TableCell className="">{fmt(agent.avgMargin, 'RON')}</TableCell>
                   <TableCell className="">
                     <Badge
                       variant="outline"
@@ -351,7 +354,7 @@ export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) 
               {agentSales.map((agent) => (
                 <TableRow key={agent.agentId} className="hover:bg-muted/50">
                   <TableCell className="font-medium">{agent.agentName}</TableCell>
-                  <TableCell className="">{fmt(agent.avgDiscount)}</TableCell>
+                  <TableCell className="">{fmt(agent.avgDiscount, 'EUR')}</TableCell>
                   <TableCell className="">
                     <Badge
                       variant="outline"
@@ -361,7 +364,9 @@ export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) 
                     </Badge>
                   </TableCell>
                   <TableCell className="text-red-600 dark:text-red-400">
-                    {agent.discountImpact > 0 ? `-${fmt(agent.discountImpact)}` : fmt(0)}
+                    {agent.discountImpact > 0
+                      ? `-${fmt(agent.discountImpact, 'EUR')}`
+                      : fmt(0, 'EUR')}
                   </TableCell>
                 </TableRow>
               ))}

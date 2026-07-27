@@ -24,6 +24,7 @@ import {
   type StatusOption,
 } from '@/components/detail-pages';
 import { Button } from '@/components/ui/button';
+import type { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useAllowedFeatures } from '@/hooks/useAllowedFeatures';
 import { canTransitionSaleStatus, disabledReasonFor } from '@/hooks/useSaleStatus';
 import { SALE_STATUSES, type SaleWithRelations } from '@/hooks/useSales';
@@ -31,7 +32,7 @@ import type { Database } from '@/integrations/supabase/types';
 
 type AppRole = Database['public']['Enums']['app_role'];
 
-type CurrencyFormatter = (ronValue: number | null | undefined, decimals?: number) => string;
+type CurrencyFormatter = ReturnType<typeof useCurrencyFormat>;
 
 interface UseSaleDetailPageHeaderInput {
   sale: SaleWithRelations | null;
@@ -300,21 +301,21 @@ export function useSaleDetailPageHeader({
     default: [
       {
         label: 'Preț total',
-        value: sale ? fmt(sale.sale_price) : '—',
+        value: sale ? fmt(sale.sale_price, 'EUR') : '—',
         icon: Banknote,
         iconBg: kpiColors.blue.bg,
         iconColor: kpiColors.blue.text,
       },
       {
         label: 'Achitat',
-        value: sale ? fmt(sale.total_paid) : '—',
+        value: sale ? fmt(sale.total_paid, 'EUR') : '—',
         icon: Banknote,
         iconBg: kpiColors.emerald.bg,
         iconColor: kpiColors.emerald.text,
       },
       {
         label: 'Rest de plată',
-        value: sale ? fmt(sale.remaining_amount || 0) : '—',
+        value: sale ? fmt(sale.remaining_amount || 0, 'EUR') : '—',
         icon: Banknote,
         iconBg: (sale?.remaining_amount || 0) > 0 ? kpiColors.red.bg : kpiColors.green.bg,
         iconColor: (sale?.remaining_amount || 0) > 0 ? kpiColors.red.text : kpiColors.green.text,

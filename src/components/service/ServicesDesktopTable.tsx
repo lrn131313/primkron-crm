@@ -116,7 +116,7 @@ export function ServicesDesktopTable({
             const carName = getCarName(order.car);
             const formattedTotal = formatPrice(
               toRon(Number(order.total_amount || 0), order.currency || 'RON', order.exchange_rate),
-              { currency: 'RON', decimals: 0 }
+              { sourceCurrency: 'RON', currency: 'RON', decimals: 0 }
             );
             const formattedDate = safeFormatDate(order.reception_date, 'dd MMM yyyy');
 

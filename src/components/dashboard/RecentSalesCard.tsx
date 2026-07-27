@@ -140,7 +140,7 @@ export function RecentSalesCard() {
                   </p>
                 </div>
                 <span className="text-[13px] font-semibold text-emerald-600 dark:text-emerald-400 shrink-0 ml-3">
-                  {fmt(sale.sale_price)}
+                  {fmt(sale.sale_price, 'EUR')}
                 </span>
               </div>
             );

@@ -239,7 +239,7 @@ export function InvoiceFromSaleDialog({ open, onOpenChange }: InvoiceFromSaleDia
                         )}
                       </div>
                       <span className="text-xs text-muted-foreground tabular-nums">
-                        {sale.sale_price ? fmt(sale.sale_price) : '—'}
+                        {sale.sale_price ? fmt(sale.sale_price, 'EUR') : '—'}
                       </span>
                     </div>
                   </button>

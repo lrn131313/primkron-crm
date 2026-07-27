@@ -500,7 +500,7 @@ export default function InvoicesPage() {
                             {format(new Date(invoice.issue_date), 'dd MMM yyyy', { locale: ro })}
                           </TableCell>
                           <TableCell className="text-xs font-medium tabular-nums">
-                            {fmt(invoice.total_with_vat)}
+                            {fmt(invoice.total_with_vat, 'RON')}
                           </TableCell>
                           <TableCell>
                             <div

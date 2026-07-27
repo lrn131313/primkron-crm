@@ -910,10 +910,10 @@ export function useSaleStatusFlow() {
                 <AlertDialogTitle>Livrare cu rest de plată</AlertDialogTitle>
                 <AlertDialogDescription>
                   Această vânzare are{' '}
-                  <strong>{fmt(securedState.sale.remaining_amount || 0)}</strong> rest de plată.
-                  Confirmi că finanțarea este securizată sau plata este garantată post-livrare? La
-                  confirm vom marca <em>Finanțare securizată</em> pe vânzare și vom trece statusul
-                  pe livrat.
+                  <strong>{fmt(securedState.sale.remaining_amount || 0, 'EUR')}</strong> rest de
+                  plată. Confirmi că finanțarea este securizată sau plata este garantată
+                  post-livrare? La confirm vom marca <em>Finanțare securizată</em> pe vânzare și vom
+                  trece statusul pe livrat.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

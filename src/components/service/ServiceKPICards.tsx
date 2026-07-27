@@ -98,7 +98,7 @@ export const ServiceKPICards = () => {
     },
     {
       label: 'Valoare Luna Asta',
-      value: formatPrice(valueRon, { currency: 'RON', decimals: 0 }),
+      value: formatPrice(valueRon, { sourceCurrency: 'RON', currency: 'RON', decimals: 0 }),
       icon: Banknote,
       color: 'text-emerald-700 dark:text-emerald-300',
       bg: 'bg-emerald-100 dark:bg-emerald-950',

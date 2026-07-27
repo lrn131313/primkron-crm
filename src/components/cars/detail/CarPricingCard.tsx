@@ -33,12 +33,14 @@ export function CarPricingCard({ car }: CarPricingCardProps) {
         <div className="flex items-center justify-between py-1.5">
           <span className="text-sm text-muted-foreground">Preț Listat</span>
           <span className="text-sm font-bold">
-            {listPrice != null ? fmt(listPrice, undefined, 'EUR') : '—'}
+            {listPrice != null ? fmt(listPrice, 'EUR') : '—'}
           </span>
         </div>
         <div className="flex items-center justify-between py-1.5">
           <span className="text-sm text-muted-foreground">Cost Total</span>
-          <span className="text-sm font-medium">{totalCost != null ? fmt(totalCost) : '—'}</span>
+          <span className="text-sm font-medium">
+            {totalCost != null ? fmt(totalCost, 'RON') : '—'}
+          </span>
         </div>
 
         {margin != null && (
@@ -54,7 +56,8 @@ export function CarPricingCard({ car }: CarPricingCardProps) {
                     : 'text-red-600 dark:text-red-400'
                 )}
               >
-                {fmt(margin)}
+                {/* `margin` e deja în lei: listPriceRon (EUR × curs) − totalCost (RON). */}
+                {fmt(margin, 'RON')}
                 {marginPct != null && (
                   <span className="text-xs ml-1">({marginPct.toFixed(1)}%)</span>
                 )}
@@ -66,7 +69,7 @@ export function CarPricingCard({ car }: CarPricingCardProps) {
         {car.msrp != null && (
           <div className="flex items-center justify-between py-1.5">
             <span className="text-sm text-muted-foreground">MSRP</span>
-            <span className="text-sm font-medium">{fmt(car.msrp, undefined, 'EUR')}</span>
+            <span className="text-sm font-medium">{fmt(car.msrp, 'EUR')}</span>
           </div>
         )}
       </div>

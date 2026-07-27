@@ -110,7 +110,7 @@ export function useSalePayments(saleId: string | undefined) {
           entityId: saleId,
           customerId: data.sale?.customer_id || undefined,
           carId: data.sale?.car_id || undefined,
-          description: `Plată înregistrată: ${fmt(Number(data.amount))}`,
+          description: `Plată înregistrată: ${fmt(Number(data.amount), 'EUR')}`,
           metadata: { sale_id: saleId, payment_id: data.id },
         }).catch(() => {});
       }
@@ -146,7 +146,7 @@ export function useSalePayments(saleId: string | undefined) {
           entityId: saleId,
           customerId: data.sale?.customer_id || undefined,
           carId: data.sale?.car_id || undefined,
-          description: `Plată editată: ${fmt(Number(data.amount))}`,
+          description: `Plată editată: ${fmt(Number(data.amount), 'EUR')}`,
           metadata: { sale_id: saleId, payment_id: data.id },
         }).catch(() => {});
       }
@@ -188,7 +188,7 @@ export function useSalePayments(saleId: string | undefined) {
           entityId: saleId,
           customerId: data.sale?.customer_id || undefined,
           carId: data.sale?.car_id || undefined,
-          description: `Plată ștearsă: ${fmt(Number(data.amount))}`,
+          description: `Plată ștearsă: ${fmt(Number(data.amount), 'EUR')}`,
           metadata: { sale_id: saleId, payment_id: data.id },
         }).catch(() => {});
       }

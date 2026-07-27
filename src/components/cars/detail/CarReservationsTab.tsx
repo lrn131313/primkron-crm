@@ -213,7 +213,7 @@ function ReservationCard({
             {res.reservation_type === 'deposit' && res.deposit_amount != null && (
               <>
                 <span className="text-muted-foreground/40">•</span>
-                <span>Avans: {fmt(res.deposit_amount)}</span>
+                <span>Avans: {fmt(res.deposit_amount, 'EUR')}</span>
               </>
             )}
           </div>

@@ -65,13 +65,6 @@ export type Database = {
             foreignKeyName: "activity_log_car_id_fkey"
             columns: ["car_id"]
             isOneToOne: false
-            referencedRelation: "active_inventory_with_profit"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "activity_log_car_id_fkey"
-            columns: ["car_id"]
-            isOneToOne: false
             referencedRelation: "cars"
             referencedColumns: ["id"]
           },
@@ -578,13 +571,6 @@ export type Database = {
             foreignKeyName: "car_documents_car_id_fkey"
             columns: ["car_id"]
             isOneToOne: false
-            referencedRelation: "active_inventory_with_profit"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "car_documents_car_id_fkey"
-            columns: ["car_id"]
-            isOneToOne: false
             referencedRelation: "cars"
             referencedColumns: ["id"]
           },
@@ -644,13 +630,6 @@ export type Database = {
             foreignKeyName: "car_images_car_id_fkey"
             columns: ["car_id"]
             isOneToOne: false
-            referencedRelation: "active_inventory_with_profit"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "car_images_car_id_fkey"
-            columns: ["car_id"]
-            isOneToOne: false
             referencedRelation: "cars"
             referencedColumns: ["id"]
           },
@@ -706,13 +685,6 @@ export type Database = {
           updated_at?: string | null
         }
         Relationships: [
-          {
-            foreignKeyName: "car_notes_car_id_fkey"
-            columns: ["car_id"]
-            isOneToOne: false
-            referencedRelation: "active_inventory_with_profit"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "car_notes_car_id_fkey"
             columns: ["car_id"]
@@ -792,13 +764,6 @@ export type Database = {
           price_field?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "car_price_history_car_id_fkey"
-            columns: ["car_id"]
-            isOneToOne: false
-            referencedRelation: "active_inventory_with_profit"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "car_price_history_car_id_fkey"
             columns: ["car_id"]
@@ -891,13 +856,6 @@ export type Database = {
             foreignKeyName: "car_reservations_car_id_fkey"
             columns: ["car_id"]
             isOneToOne: false
-            referencedRelation: "active_inventory_with_profit"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "car_reservations_car_id_fkey"
-            columns: ["car_id"]
-            isOneToOne: false
             referencedRelation: "cars"
             referencedColumns: ["id"]
           },
@@ -956,13 +914,6 @@ export type Database = {
           views_count?: number
         }
         Relationships: [
-          {
-            foreignKeyName: "car_shares_car_id_fkey"
-            columns: ["car_id"]
-            isOneToOne: false
-            referencedRelation: "active_inventory_with_profit"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "car_shares_car_id_fkey"
             columns: ["car_id"]
@@ -2028,13 +1979,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "user_task_workload"
             referencedColumns: ["user_id"]
-          },
-          {
-            foreignKeyName: "contracts_car_id_fkey"
-            columns: ["car_id"]
-            isOneToOne: false
-            referencedRelation: "active_inventory_with_profit"
-            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "contracts_car_id_fkey"
@@ -4882,21 +4826,7 @@ export type Database = {
             foreignKeyName: "fk_sale_trade_in_car"
             columns: ["trade_in_car_id"]
             isOneToOne: false
-            referencedRelation: "active_inventory_with_profit"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "fk_sale_trade_in_car"
-            columns: ["trade_in_car_id"]
-            isOneToOne: false
             referencedRelation: "cars"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "sales_car_id_fkey"
-            columns: ["car_id"]
-            isOneToOne: false
-            referencedRelation: "active_inventory_with_profit"
             referencedColumns: ["id"]
           },
           {
@@ -5044,13 +4974,6 @@ export type Database = {
             columns: ["branch_id"]
             isOneToOne: false
             referencedRelation: "branches"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "sales_pipeline_car_id_fkey"
-            columns: ["car_id"]
-            isOneToOne: false
-            referencedRelation: "active_inventory_with_profit"
             referencedColumns: ["id"]
           },
           {
@@ -5380,13 +5303,6 @@ export type Database = {
             columns: ["branch_id"]
             isOneToOne: false
             referencedRelation: "branches"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "service_orders_car_id_fkey"
-            columns: ["car_id"]
-            isOneToOne: false
-            referencedRelation: "active_inventory_with_profit"
             referencedColumns: ["id"]
           },
           {
@@ -6319,13 +6235,6 @@ export type Database = {
             foreignKeyName: "tasks_related_car_id_fkey"
             columns: ["related_car_id"]
             isOneToOne: false
-            referencedRelation: "active_inventory_with_profit"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "tasks_related_car_id_fkey"
-            columns: ["related_car_id"]
-            isOneToOne: false
             referencedRelation: "cars"
             referencedColumns: ["id"]
           },
@@ -6662,13 +6571,6 @@ export type Database = {
             foreignKeyName: "test_drive_incidents_car_id_fkey"
             columns: ["car_id"]
             isOneToOne: false
-            referencedRelation: "active_inventory_with_profit"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "test_drive_incidents_car_id_fkey"
-            columns: ["car_id"]
-            isOneToOne: false
             referencedRelation: "cars"
             referencedColumns: ["id"]
           },
@@ -6888,13 +6790,6 @@ export type Database = {
             foreignKeyName: "test_drives_car_id_fkey"
             columns: ["car_id"]
             isOneToOne: false
-            referencedRelation: "active_inventory_with_profit"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "test_drives_car_id_fkey"
-            columns: ["car_id"]
-            isOneToOne: false
             referencedRelation: "cars"
             referencedColumns: ["id"]
           },
@@ -6958,79 +6853,6 @@ export type Database = {
       }
     }
     Views: {
-      active_inventory_with_profit: {
-        Row: {
-          created_at: string | null
-          days_in_inventory: number | null
-          dealership_id: string | null
-          id: string | null
-          list_price: number | null
-          make: string | null
-          model: string | null
-          potential_profit: number | null
-          profit_margin_percentage: number | null
-          status: string | null
-          stock_number: string | null
-          total_cost: number | null
-          vin: string | null
-          year: number | null
-        }
-        Insert: {
-          created_at?: string | null
-          days_in_inventory?: never
-          dealership_id?: string | null
-          id?: string | null
-          list_price?: number | null
-          make?: string | null
-          model?: string | null
-          potential_profit?: never
-          profit_margin_percentage?: never
-          status?: string | null
-          stock_number?: string | null
-          total_cost?: number | null
-          vin?: string | null
-          year?: number | null
-        }
-        Update: {
-          created_at?: string | null
-          days_in_inventory?: never
-          dealership_id?: string | null
-          id?: string | null
-          list_price?: number | null
-          make?: string | null
-          model?: string | null
-          potential_profit?: never
-          profit_margin_percentage?: never
-          status?: string | null
-          stock_number?: string | null
-          total_cost?: number | null
-          vin?: string | null
-          year?: number | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "cars_dealership_id_fkey"
-            columns: ["dealership_id"]
-            isOneToOne: false
-            referencedRelation: "dealerships"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "cars_dealership_id_fkey"
-            columns: ["dealership_id"]
-            isOneToOne: false
-            referencedRelation: "saas_dealers_overview"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "cars_dealership_id_fkey"
-            columns: ["dealership_id"]
-            isOneToOne: false
-            referencedRelation: "saas_pending_approvals"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       customer_pipeline_summary: {
         Row: {
           contacted_last_week: number | null
@@ -7852,6 +7674,15 @@ export type Database = {
       promote_waitlist: {
         Args: { p_waitlist_entry_id: string }
         Returns: undefined
+      }
+      provision_self_serve_dealership: {
+        Args: {
+          p_company_name?: string
+          p_email: string
+          p_plan: string
+          p_user_id: string
+        }
+        Returns: string
       }
       prune_old_notifications: { Args: never; Returns: Json }
       reconcile_dealership_active_status: { Args: never; Returns: undefined }

@@ -168,7 +168,8 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
       },
       {
         label: 'Restant',
-        value: fmt(totalUnpaid),
+        // sales.remaining_amount — vânzările sunt în euro
+        value: fmt(totalUnpaid, 'EUR'),
         icon: CreditCard,
         iconBg: colors.amber.bg,
         iconColor: colors.amber.text,
@@ -177,7 +178,8 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
     vanzari: [
       {
         label: 'Pipeline activ €',
-        value: fmt(pipelineValue),
+        // sumă de sales.sale_price pe deal-urile active — euro
+        value: fmt(pipelineValue, 'EUR'),
         icon: TrendingUp,
         iconBg: colors.blue.bg,
         iconColor: colors.blue.text,
@@ -237,21 +239,25 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
     facturi: [
       {
         label: 'Total facturat',
-        value: fmt(totalInvoiced),
+        // invoices.total_with_vat — facturile se emit în lei
+        value: fmt(totalInvoiced, 'RON'),
         icon: Receipt,
         iconBg: colors.blue.bg,
         iconColor: colors.blue.text,
       },
       {
         label: 'Plătit',
-        value: fmt(totalPaid),
+        // invoices.total_with_vat (acceptate ANAF) — lei
+        value: fmt(totalPaid, 'RON'),
         icon: CheckCircle,
         iconBg: colors.green.bg,
         iconColor: colors.green.text,
       },
       {
         label: 'Restant',
-        value: fmt(totalOutstanding),
+        // totalOutstanding = totalUnpaid = sales.remaining_amount — euro,
+        // deși stă lângă totaluri de facturi în lei
+        value: fmt(totalOutstanding, 'EUR'),
         icon: AlertTriangle,
         iconBg: colors.red.bg,
         iconColor: colors.red.text,
@@ -318,7 +324,8 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
       },
       {
         label: 'Total avans',
-        value: fmt(totalDepositValue),
+        // car_reservations.deposit_amount — avans din prețul de vânzare (euro)
+        value: fmt(totalDepositValue, 'EUR'),
         icon: Receipt,
         iconBg: colors.emerald.bg,
         iconColor: colors.emerald.text,

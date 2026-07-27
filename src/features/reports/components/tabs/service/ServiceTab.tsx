@@ -51,6 +51,14 @@ export const ServiceTab = ({ filters, exportSlotRef }: ServiceTabProps) => {
 
   const fmt = useCurrencyFormat();
 
+  // ⚠️ MONEDĂ AMESTECATĂ — toate sumele de mai jos vin din `useServiceReport`,
+  // care adună `service_orders.total_amount` / `labor_total` / `parts_total`
+  // FĂRĂ să citească `service_orders.currency`. Coloanele sunt declarate
+  // `{ perRow: 'currency' }` în `currencyRegistry`, iar baza chiar are ambele
+  // monede (măsurat 2026-07-27: 15 comenzi RON + 2 comenzi EUR), deci
+  // agregatele sunt lei adunați cu euro. `'RON'` de mai jos descrie termenul
+  // dominant, NU o unitate onestă. Reparația cere ca hook-ul să convertească
+  // pe rând, la `exchange_rate`, înainte de însumare.
   if (isLoading) {
     return (
       <div className="space-y-4">
@@ -84,8 +92,8 @@ export const ServiceTab = ({ filters, exportSlotRef }: ServiceTabProps) => {
         { label: 'Total Comenzi', value: String(totalOrders) },
         { label: 'Finalizate', value: String(completedOrders) },
         { label: 'Active', value: String(activeOrders) },
-        { label: 'Venit Total', value: fmt(totalRevenue) },
-        { label: 'Valoare Medie Comandă', value: fmt(avgOrderValue) },
+        { label: 'Venit Total', value: fmt(totalRevenue, 'RON') },
+        { label: 'Valoare Medie Comandă', value: fmt(avgOrderValue, 'RON') },
       ],
       tables: [
         {
@@ -160,14 +168,14 @@ export const ServiceTab = ({ filters, exportSlotRef }: ServiceTabProps) => {
             icon: Euro,
             iconBg: 'bg-violet-100 dark:bg-violet-950',
             iconColor: 'text-violet-700 dark:text-violet-300',
-            value: fmt(totalRevenue),
+            value: fmt(totalRevenue, 'RON'),
             label: 'Venit service',
           },
           {
             icon: TrendingUp,
             iconBg: 'bg-cyan-100 dark:bg-cyan-950',
             iconColor: 'text-cyan-700 dark:text-cyan-300',
-            value: fmt(avgOrderValue),
+            value: fmt(avgOrderValue, 'RON'),
             label: 'Valoare medie comandă',
           },
         ]}
@@ -252,7 +260,7 @@ export const ServiceTab = ({ filters, exportSlotRef }: ServiceTabProps) => {
                 <div className="space-y-4 pt-4">
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-muted-foreground">Manoperă</span>
-                    <span className="font-semibold">{fmt(totalLaborCost)}</span>
+                    <span className="font-semibold">{fmt(totalLaborCost, 'RON')}</span>
                   </div>
                   <div className="w-full bg-muted rounded-md h-2">
                     <div
@@ -265,7 +273,7 @@ export const ServiceTab = ({ filters, exportSlotRef }: ServiceTabProps) => {
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-muted-foreground">Piese</span>
-                    <span className="font-semibold">{fmt(totalPartsCost)}</span>
+                    <span className="font-semibold">{fmt(totalPartsCost, 'RON')}</span>
                   </div>
                   <div className="w-full bg-muted rounded-md h-2">
                     <div
@@ -279,7 +287,7 @@ export const ServiceTab = ({ filters, exportSlotRef }: ServiceTabProps) => {
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-muted-foreground">Alte Costuri</span>
                     <span className="font-semibold">
-                      {fmt(Math.max(0, totalRevenue - totalLaborCost - totalPartsCost))}
+                      {fmt(Math.max(0, totalRevenue - totalLaborCost - totalPartsCost), 'RON')}
                     </span>
                   </div>
                   <div className="w-full bg-muted rounded-md h-2">
@@ -350,8 +358,8 @@ export const ServiceTab = ({ filters, exportSlotRef }: ServiceTabProps) => {
                       <TableCell className="font-medium">{m.mechanicName}</TableCell>
                       <TableCell className="">{m.totalOrders}</TableCell>
                       <TableCell className="">{m.completedOrders}</TableCell>
-                      <TableCell className="">{fmt(m.totalRevenue)}</TableCell>
-                      <TableCell className="">{fmt(m.avgOrderValue)}</TableCell>
+                      <TableCell className="">{fmt(m.totalRevenue, 'RON')}</TableCell>
+                      <TableCell className="">{fmt(m.avgOrderValue, 'RON')}</TableCell>
                     </TableRow>
                   ))}
                   {mechanicStats.length === 0 && (
@@ -385,7 +393,7 @@ export const ServiceTab = ({ filters, exportSlotRef }: ServiceTabProps) => {
                     <TableRow key={t.type} className="hover:bg-muted/50">
                       <TableCell className="font-medium">{t.type}</TableCell>
                       <TableCell className="">{t.count}</TableCell>
-                      <TableCell className="">{fmt(t.revenue)}</TableCell>
+                      <TableCell className="">{fmt(t.revenue, 'RON')}</TableCell>
                     </TableRow>
                   ))}
                   {serviceTypeStats.length === 0 && (

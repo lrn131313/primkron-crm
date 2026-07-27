@@ -193,7 +193,8 @@ export const StatsCards = () => {
       bgColor: 'bg-rose-100 dark:bg-rose-950',
     },
     {
-      value: fmt(stats?.revenueThisMonth ?? 0),
+      // sumă de contracts.sale_price — contractele de vânzare sunt în euro
+      value: fmt(stats?.revenueThisMonth ?? 0, 'EUR'),
       label: 'Vânzări Luna',
       description: `${stats?.soldThisMonth ?? 0} contracte semnate`,
       icon: Banknote,
@@ -211,7 +212,8 @@ export const StatsCards = () => {
       bgColor: 'bg-blue-100 dark:bg-blue-950',
     },
     {
-      value: fmt(stats?.uncollectedAmount ?? 0),
+      // sumă de sales.remaining_amount — euro
+      value: fmt(stats?.uncollectedAmount ?? 0, 'EUR'),
       label: 'Sold neîncasat',
       description: 'resturi de plată active',
       icon: Banknote,

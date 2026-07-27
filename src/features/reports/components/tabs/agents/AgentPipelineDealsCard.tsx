@@ -48,7 +48,7 @@ export const AgentPipelineDealsCard = ({ deals }: AgentPipelineDealsCardProps) =
                   </TableCell>
                   <TableCell className="text-sm">{d.stage}</TableCell>
                   <TableCell className="text-sm">
-                    {d.expected_price ? fmt(d.expected_price) : '—'}
+                    {d.expected_price ? fmt(d.expected_price, 'EUR') : '—'}
                   </TableCell>
                   <TableCell className="text-sm">
                     {d.probability_percentage != null ? `${d.probability_percentage}%` : '—'}

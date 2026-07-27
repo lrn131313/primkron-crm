@@ -25,7 +25,7 @@ export const CostBreakdownSection = ({
     <Card>
       <CardHeader className="pb-3">
         <CardTitle className="text-base">
-          Breakdown Costuri Stoc Total: {fmt(totalStockCost)}
+          Breakdown Costuri Stoc Total: {fmt(totalStockCost, 'RON')}
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -60,7 +60,7 @@ export const CostBreakdownSection = ({
                       <div className="rounded-md border bg-background px-3 py-2 shadow-sm">
                         <p className="text-sm font-medium">{entry.name}</p>
                         <p className="text-sm text-muted-foreground">
-                          {fmt(entry.value as number)} ({pct}%)
+                          {fmt(entry.value as number, 'RON')} ({pct}%)
                         </p>
                       </div>
                     );
@@ -80,7 +80,7 @@ export const CostBreakdownSection = ({
                     />
                     <span className="text-foreground font-medium">{item.name}</span>
                     <span className="text-muted-foreground">
-                      {fmt(item.value)} ({pct}%)
+                      {fmt(item.value, 'RON')} ({pct}%)
                     </span>
                   </div>
                 );

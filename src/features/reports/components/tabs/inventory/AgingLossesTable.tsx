@@ -64,10 +64,13 @@ export const AgingLossesTable = ({ agingCars }: AgingLossesTableProps) => {
                       {row.daysInStock}
                     </Badge>
                   </TableCell>
-                  <TableCell className="">{fmt(row.totalCost)}</TableCell>
-                  <TableCell className="">{fmt(row.initialMargin)}</TableCell>
+                  <TableCell className="">{fmt(row.totalCost, 'RON')}</TableCell>
+                  {/* ⚠️ AMESTEC: initialMargin = list_price (EUR) − total_cost (RON).
+                      `'RON'` = termenul dominant (măsurat: 106.244 lei cost vs
+                      86.209 € listare), NU o unitate onestă. */}
+                  <TableCell className="">{fmt(row.initialMargin, 'RON')}</TableCell>
                   <TableCell className="text-muted-foreground">
-                    {fmt(row.currentEstimatedValue)}
+                    {fmt(row.currentEstimatedValue, 'EUR')}
                   </TableCell>
                   <TableCell className="">
                     <span
@@ -77,11 +80,14 @@ export const AgingLossesTable = ({ agingCars }: AgingLossesTableProps) => {
                           : 'text-red-600 dark:text-red-400'
                       }
                     >
-                      {fmt(row.currentMargin)}
+                      {/* ⚠️ AMESTEC: currentMargin = preț depreciat (EUR) − total_cost (RON). */}
+                      {fmt(row.currentMargin, 'RON')}
                     </span>
                   </TableCell>
+                  {/* Curat EUR: marginLoss = initialMargin − currentMargin, iar
+                      total_cost se simplifică → list_price − preț depreciat. */}
                   <TableCell className="text-red-600 dark:text-red-400 font-medium">
-                    {fmt(row.marginLoss)}
+                    {fmt(row.marginLoss, 'EUR')}
                   </TableCell>
                   <TableCell className="">
                     <Badge

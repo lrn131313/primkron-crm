@@ -41,6 +41,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useListPagination } from '@/hooks/useListPagination';
 import { SALE_STATUSES, type SaleWithRelations } from '@/hooks/useSales';
 import { getSaleCarLabel, getSaleCustomerName, getSaleTypeLabel } from '@/lib/saleLabel';
@@ -175,6 +176,7 @@ export function SalesList({
 }: SalesListProps) {
   const listRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
+  const fmt = useCurrencyFormat();
 
   const {
     page,
@@ -287,9 +289,7 @@ export function SalesList({
                   </span>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm font-medium">
-                    {sale.sale_price.toLocaleString('ro-RO')} RON
-                  </span>
+                  <span className="text-sm font-medium">{fmt(sale.sale_price, 'EUR')}</span>
                   <span
                     className={cn(
                       'text-sm',
@@ -298,7 +298,7 @@ export function SalesList({
                         : 'text-muted-foreground'
                     )}
                   >
-                    Rest: {(sale.remaining_amount || 0).toLocaleString('ro-RO')} RON
+                    Rest: {fmt(sale.remaining_amount || 0, 'EUR')}
                   </span>
                 </div>
               </div>
@@ -449,9 +449,7 @@ export function SalesList({
                 <TableCell className="text-muted-foreground text-xs truncate">
                   {sale.agent?.full_name || '—'}
                 </TableCell>
-                <TableCell className="text-xs font-medium">
-                  {sale.sale_price.toLocaleString('ro-RO')} RON
-                </TableCell>
+                <TableCell className="text-xs font-medium">{fmt(sale.sale_price, 'EUR')}</TableCell>
                 <TableCell
                   className={cn(
                     'text-xs',

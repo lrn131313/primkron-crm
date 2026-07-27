@@ -154,10 +154,7 @@ export function SaleInfoTab({
                     },
                     {
                       label: 'Preț Listat',
-                      value:
-                        sale.car?.list_price != null
-                          ? fmt(sale.car.list_price, undefined, 'EUR')
-                          : null,
+                      value: sale.car?.list_price != null ? fmt(sale.car.list_price, 'EUR') : null,
                     },
                   ]}
                 />
@@ -194,15 +191,15 @@ export function SaleInfoTab({
                   defaultExpanded
                   storageKey={`crm:sale_section_financiar:${sale.id}`}
                   fields={[
-                    { label: 'Preț vânzare', value: fmt(sale.sale_price) },
+                    { label: 'Preț vânzare', value: fmt(sale.sale_price, 'EUR') },
                     {
                       label: 'Discount',
-                      value: sale.discount_amount > 0 ? fmt(sale.discount_amount) : null,
+                      value: sale.discount_amount > 0 ? fmt(sale.discount_amount, 'EUR') : null,
                     },
-                    { label: 'Achitat', value: fmt(sale.total_paid) },
+                    { label: 'Achitat', value: fmt(sale.total_paid, 'EUR') },
                     {
                       label: 'Rest de plată',
-                      value: fmt(sale.remaining_amount || 0),
+                      value: fmt(sale.remaining_amount || 0, 'EUR'),
                       valueClassName: (() => {
                         const remaining = sale.remaining_amount || 0;
                         if (remaining <= 0) return undefined;
@@ -259,7 +256,7 @@ export function SaleInfoTab({
                 )}
                 <InfoRow
                   label="Valoare"
-                  value={sale.trade_in_value ? fmt(sale.trade_in_value) : null}
+                  value={sale.trade_in_value ? fmt(sale.trade_in_value, 'EUR') : null}
                 />
                 {sale.trade_in_car?.vin && (
                   <InfoRow label="VIN" value={sale.trade_in_car.vin} mono />

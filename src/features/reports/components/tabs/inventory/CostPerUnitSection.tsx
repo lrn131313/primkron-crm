@@ -133,8 +133,8 @@ export const CostPerUnitSection = ({ costRows }: CostPerUnitSectionProps) => {
                   {row.make} {row.model} {row.year}
                 </TableCell>
                 <TableCell>{row.stockNumber}</TableCell>
-                <TableCell className="">{fmt(row.totalCost)}</TableCell>
-                <TableCell className="">{fmt(row.listPrice)}</TableCell>
+                <TableCell className="">{fmt(row.totalCost, 'RON')}</TableCell>
+                <TableCell className="">{fmt(row.listPrice, 'EUR')}</TableCell>
                 <TableCell className="">
                   <span
                     className={
@@ -143,7 +143,9 @@ export const CostPerUnitSection = ({ costRows }: CostPerUnitSectionProps) => {
                         : 'text-red-600 dark:text-red-400'
                     }
                   >
-                    {fmt(row.margin)}
+                    {/* ⚠️ AMESTEC: margin = list_price (EUR) − total_cost (RON).
+                        `'RON'` = termenul dominant, NU o unitate onestă. */}
+                    {fmt(row.margin, 'RON')}
                   </span>
                 </TableCell>
                 <TableCell className="">

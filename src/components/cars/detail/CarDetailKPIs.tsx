@@ -162,7 +162,7 @@ export function CarDetailKPIs(props: CarDetailKPIsProps) {
     info: [
       {
         label: 'Preț Vânzare',
-        value: hasListPrice ? fmt(car.list_price, undefined, 'EUR') : '—',
+        value: hasListPrice ? fmt(car.list_price, 'EUR') : '—',
         icon: DollarSign,
         iconBg: colors.blue.bg,
         iconColor: colors.blue.text,
@@ -170,7 +170,7 @@ export function CarDetailKPIs(props: CarDetailKPIsProps) {
       },
       {
         label: 'Cost Total',
-        value: hasTotalCost ? fmt(car.total_cost) : '—',
+        value: hasTotalCost ? fmt(car.total_cost, 'RON') : '—',
         icon: CreditCard,
         iconBg: colors.rose.bg,
         iconColor: colors.rose.text,
@@ -195,21 +195,22 @@ export function CarDetailKPIs(props: CarDetailKPIsProps) {
     financiar: [
       {
         label: 'Cost Total',
-        value: hasTotalCost ? fmt(car.total_cost) : '—',
+        value: hasTotalCost ? fmt(car.total_cost, 'RON') : '—',
         icon: CreditCard,
         iconBg: colors.blue.bg,
         iconColor: colors.blue.text,
       },
       {
         label: 'Preț Vânzare',
-        value: hasListPrice ? fmt(car.list_price, undefined, 'EUR') : '—',
+        value: hasListPrice ? fmt(car.list_price, 'EUR') : '—',
         icon: DollarSign,
         iconBg: colors.emerald.bg,
         iconColor: colors.emerald.text,
       },
       {
+        // `potentialProfit` e deja în lei: listPriceRon (EUR × curs) − total_cost (RON).
         label: 'Profit Potențial',
-        value: potentialProfit != null ? fmt(potentialProfit) : '—',
+        value: potentialProfit != null ? fmt(potentialProfit, 'RON') : '—',
         icon: TrendingUp,
         iconBg: profitColor.bg,
         iconColor: profitColor.text,
@@ -246,7 +247,7 @@ export function CarDetailKPIs(props: CarDetailKPIsProps) {
       },
       {
         label: 'Total avans',
-        value: fmt(totalDepositValue),
+        value: fmt(totalDepositValue, 'EUR'),
         icon: DollarSign,
         iconBg: colors.emerald.bg,
         iconColor: colors.emerald.text,
@@ -329,7 +330,7 @@ export function CarDetailKPIs(props: CarDetailKPIsProps) {
       },
       {
         label: 'Cost Service',
-        value: fmt(totalServiceCost),
+        value: fmt(totalServiceCost, 'RON'),
         icon: CreditCard,
         iconBg: colors.amber.bg,
         iconColor: colors.amber.text,
