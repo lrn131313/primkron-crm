@@ -16,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { PropagateListPriceButton } from '@/features/document-form/components/PropagateListPriceButton';
 import { useDocumentFormInstance } from '@/features/document-form/context/DocumentFormContext';
 import { isFinancialDocument, isTestDriveDocument } from '@/features/document-form/schema';
 import { useBnrRate } from '@/hooks/useBnrRate';
@@ -100,6 +101,10 @@ export function DateTab() {
    * consumatorii din aval lucrează în continuare cu un singur câmp, exact ca
    * înainte. Doar cine îl completează s-a schimbat.
    */
+  /** Agentul a corectat prețul de listă pe document față de ce știe mașina. */
+  const listaDiferaDeMasina =
+    carListPrice != null && Number(listPrice) > 0 && Number(listPrice) !== carListPrice;
+
   const finalPrice = useMemo(() => {
     const lista = Number(listPrice);
     if (!(lista > 0)) return null;
@@ -186,6 +191,19 @@ export function DateTab() {
                           ? `De pe mașină: ${formatContractPriceEUR(carListPrice, 'symbol')}. Modificarea rămâne pe document.`
                           : 'Mașina nu are preț de listă — completează-l aici.'}
                       </p>
+                      {/* Propagarea către mașină e o acțiune SEPARATĂ, cerută
+                          explicit. Automat ar fi greșit: prețul de listă al
+                          mașinii alimentează inventarul, filtrele, rapoartele de
+                          stoc și anunțul public — un preț negociat pentru un
+                          client n-are voie să devină prețul pentru toți. */}
+                      {carId && carListPrice != null && listaDiferaDeMasina && (
+                        <PropagateListPriceButton
+                          carId={carId}
+                          documentPrice={Number(listPrice)}
+                          carPrice={carListPrice}
+                          carUpdatedAt={selectedCar?.updated_at}
+                        />
+                      )}
                       <FormMessage />
                     </FormItem>
                   )}
