@@ -1,7 +1,8 @@
 import type { InvoiceWithLines } from '@/hooks/useInvoices';
 import { esteNumarProvizoriu } from '@/lib/invoices/numarFactura';
 import { cuiAreCifraDeControlValida, parseCui } from './cui';
-import { codJudet, codSector } from './judete';
+import { verificaIdentitateaFurnizorului } from './identitateFurnizor';
+import { codJudet } from './judete';
 import { esteTransmisibila } from './mapInvoiceToXmlData';
 
 export interface ValidationError {
@@ -66,42 +67,16 @@ export function validateInvoiceForAnaf(invoice: InvoiceWithLines): ValidationErr
   // ── Furnizor ──────────────────────────────────────────────────────────────
   if (!invoice.supplier_name) eroare('supplier_name', 'Numele furnizorului este obligatoriu.');
 
-  const cuiFurnizor = parseCui(invoice.supplier_cui);
-  if (cuiFurnizor.numeric == null) {
-    eroare('supplier_cui', 'CUI-ul furnizorului lipsește sau nu este un CUI.', 'BR-CO-09');
-  } else if (!cuiAreCifraDeControlValida(invoice.supplier_cui)) {
-    eroare(
-      'supplier_cui',
-      `CUI-ul furnizorului (${cuiFurnizor.numeric}) are cifra de control greșită. ` +
-        'ANAF respinge factura cu „CUI incorect".',
-      'ERRIdentif'
-    );
-  }
-
-  if (!invoice.supplier_address) {
-    eroare('supplier_address', 'Adresa furnizorului este obligatorie.', 'BR-RO-070');
-  }
-  const judetFurnizor = codJudet(invoice.supplier_county);
-  if (invoice.supplier_county && judetFurnizor == null) {
-    eroare(
-      'supplier_county',
-      `Județul furnizorului („${invoice.supplier_county}") nu poate fi tradus într-un cod ISO 3166-2:RO.`,
-      'BR-RO-060'
-    );
-  }
-  if (!invoice.supplier_city) {
-    eroare('supplier_city', 'Localitatea furnizorului este obligatorie.', 'BR-RO-070');
-  } else if (
-    judetFurnizor === 'RO-B' &&
-    codSector(invoice.supplier_city) == null &&
-    codSector(invoice.supplier_address) == null
-  ) {
-    eroare(
-      'supplier_city',
-      'Pentru București, localitatea trebuie să fie sectorul (Sector 1…6). ' +
-        'Completează sectorul în oraș sau în adresă.',
-      'BR-RO-100'
-    );
+  // Aceleaşi reguli rulează şi în Setări → Firmă, unde se şi REPARĂ. Erau
+  // scrise aici, deci apăreau doar la trimiterea fiecărei facturi — de N ori,
+  // pentru o problemă care se rezolvă o dată, în profilul firmei.
+  for (const e of verificaIdentitateaFurnizorului({
+    cui: invoice.supplier_cui,
+    address: invoice.supplier_address,
+    city: invoice.supplier_city,
+    county: invoice.supplier_county,
+  })) {
+    errors.push({ ...e, field: `supplier_${e.field}` });
   }
 
   // ── Cumpărător ────────────────────────────────────────────────────────────

@@ -1,6 +1,7 @@
 import { ExternalLink } from 'lucide-react';
 import { BrandingTab } from '@/components/settings/BrandingTab';
 import { CompanyInfoTab } from '@/components/settings/CompanyInfoTab';
+import { IdentitateFiscalaCard } from '@/components/settings/IdentitateFiscalaCard';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/hooks/useAuth';
@@ -10,6 +11,7 @@ const CompanySection = () => {
   return (
     <div className="space-y-6">
       <CompanyInfoTab />
+      <IdentitateFiscalaCard />
       <BrandingTab />
 
       {role === 'saas_admin' && (
