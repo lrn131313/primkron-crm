@@ -116,7 +116,10 @@ export function DealInfoTab({
             href: deal.car ? `/masini/${deal.car.id}` : undefined,
             hrefTarget: '_blank',
           },
-          { label: 'Preț listă', value: deal.car ? fmt(deal.car.list_price, 'EUR') : '—' },
+          {
+            label: 'Preț listă',
+            value: deal.car ? fmt(deal.car.list_price, 'EUR', { zeroCaLiniuta: true }) : '—',
+          },
         ]}
       />
 

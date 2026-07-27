@@ -277,7 +277,9 @@ export function CarDetailsSheet({
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">Preț Vânzare</p>
-                  <p className="text-lg font-semibold">{fmt(car.list_price, 'EUR')}</p>
+                  <p className="text-lg font-semibold">
+                    {fmt(car.list_price, 'EUR', { zeroCaLiniuta: true })}
+                  </p>
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">Profit Potențial</p>

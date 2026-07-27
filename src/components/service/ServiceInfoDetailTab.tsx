@@ -6,6 +6,7 @@ import { type FieldDef, FieldGrid } from '@/components/customers/FieldGrid';
 import { Button } from '@/components/ui/button';
 import { SERVICE_PRIORITIES, type ServiceOrderWithRelations } from '@/hooks/useServiceOrders';
 import { useServiceTestDriveIncident } from '@/hooks/useServiceTestDriveIncident';
+import { arePretDeVanzare } from '@/lib/cars/pretVanzare';
 
 const EMPTY = '—';
 
@@ -114,8 +115,9 @@ function getCarFields(order: ServiceOrderWithRelations): FieldDef[] {
     },
     {
       label: 'Preț listă',
-      value:
-        order.car.list_price != null ? `${order.car.list_price.toLocaleString('ro-RO')} €` : null,
+      value: arePretDeVanzare(order.car.list_price)
+        ? `${order.car.list_price.toLocaleString('ro-RO')} €`
+        : null,
     },
   ];
 }

@@ -378,7 +378,7 @@ export const CarsList = ({
                   />
                 </TableCell>
                 <TableCell className="font-medium text-xs truncate">
-                  {fmt(car.list_price, 'EUR')}
+                  {fmt(car.list_price, 'EUR', { zeroCaLiniuta: true })}
                 </TableCell>
                 <TableCell onClick={(e) => e.stopPropagation()}>
                   {onStatusChange ? (

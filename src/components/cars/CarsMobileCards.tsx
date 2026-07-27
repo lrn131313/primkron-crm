@@ -125,7 +125,9 @@ export const CarsMobileCards = ({
                   ) : (
                     <CarStatusBadge status={car.status} />
                   )}
-                  <span className="font-medium">{fmt(car.list_price, 'EUR')}</span>
+                  <span className="font-medium">
+                    {fmt(car.list_price, 'EUR', { zeroCaLiniuta: true })}
+                  </span>
                 </div>
                 <ItpRcaAlerts
                   itpExpiryDate={car.itp_expiry_date}

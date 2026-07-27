@@ -7,6 +7,7 @@ import { FieldGrid } from '@/components/customers/FieldGrid';
 import { Button } from '@/components/ui/button';
 import type { TestDriveDetail } from '@/features/test-drives/hooks/useTestDriveById';
 import { parseChecklist } from '@/features/test-drives/hooks/useTestDriveExtras';
+import { arePretDeVanzare } from '@/lib/cars/pretVanzare';
 import { cn } from '@/lib/utils';
 import { TestDriveChecklistCard } from './TestDriveChecklist';
 
@@ -262,10 +263,9 @@ export function TestDriveInfoTab({
                     },
                     {
                       label: 'Preț Listat',
-                      value:
-                        td.car?.list_price != null
-                          ? `${td.car.list_price.toLocaleString('ro-RO')} €`
-                          : null,
+                      value: arePretDeVanzare(td.car?.list_price)
+                        ? `${td.car.list_price.toLocaleString('ro-RO')} €`
+                        : null,
                     },
                   ]}
                 />

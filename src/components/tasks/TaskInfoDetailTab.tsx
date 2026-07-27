@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { formatAssigneeNames } from '@/hooks/useTasks';
+import { arePretDeVanzare } from '@/lib/cars/pretVanzare';
 import { cn } from '@/lib/utils';
 
 // ---------------------------------------------------------------------------
@@ -227,7 +228,7 @@ export function TaskInfoDetailTab({ task, isOverdue }: TaskInfoDetailTabProps) {
             {car.mileage != null && (
               <DetailRow label="KM" value={`${car.mileage.toLocaleString('ro-RO')} km`} />
             )}
-            {car.list_price != null && (
+            {arePretDeVanzare(car.list_price) && (
               <DetailRow label="Preț" value={eurFormatter.format(car.list_price)} />
             )}
           </Section>

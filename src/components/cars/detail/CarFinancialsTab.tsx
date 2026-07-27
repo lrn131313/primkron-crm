@@ -351,8 +351,11 @@ export function CarFinancialsTab({ car, onUpdateCar }: CarFinancialsTabProps) {
             </h3>
           </div>
           <div className="space-y-2">
-            <DetailRow label="MSRP" value={fmt(car.msrp, 'EUR')} />
-            <DetailRow label="Preț Vânzare" value={fmt(car.list_price, 'EUR')} />
+            <DetailRow label="MSRP" value={fmt(car.msrp, 'EUR', { zeroCaLiniuta: true })} />
+            <DetailRow
+              label="Preț Vânzare"
+              value={fmt(car.list_price, 'EUR', { zeroCaLiniuta: true })}
+            />
             <Separator className="my-2" />
             <div className="flex items-center justify-between">
               <span className="text-sm text-muted-foreground">Diferență</span>

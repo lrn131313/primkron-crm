@@ -23,6 +23,7 @@ import {
   CarouselPrevious,
 } from '@/components/ui/carousel';
 import { supabase } from '@/integrations/supabase/client';
+import { arePretDeVanzare } from '@/lib/cars/pretVanzare';
 
 interface SharedCarData {
   car: {
@@ -336,7 +337,7 @@ export default function SharedCarPage() {
                 cumpărător, care vedea astfel marja înainte să negocieze.
                 Scos și din RPC-ul `get_shared_car`, nu doar de aici: altfel
                 rămânea în răspunsul de rețea. */}
-            {car.list_price != null && (
+            {arePretDeVanzare(car.list_price) && (
               <span className="rounded-md bg-[#FF4500] px-4 py-2 text-xl font-bold text-white shadow-sm">
                 {formatPrice(car.list_price)} EUR
               </span>
