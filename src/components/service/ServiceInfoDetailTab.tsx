@@ -16,10 +16,16 @@ const safeFormat = (dateStr: string | null | undefined, fmt: string): string => 
   return format(d, fmt, { locale: ro });
 };
 
-const formatCurrency = (value: number) =>
+/**
+ * Comenzile de service își poartă moneda pe rând, în `service_orders.currency` —
+ * singurul modul care a modelat-o corect de la început. Formatterul o ignora și
+ * scria „RON" fix, deci o comandă în euro afișa „Monedă: EUR" chiar deasupra
+ * unor sume etichetate RON, pe același ecran.
+ */
+const formatCurrency = (value: number, currency: 'RON' | 'EUR') =>
   new Intl.NumberFormat('ro-RO', {
     style: 'currency',
-    currency: 'RON',
+    currency,
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(value);
@@ -120,16 +126,18 @@ function getFinancialFields(
   partCount: number,
   computedTotal: number
 ): FieldDef[] {
+  // Moneda vine de pe comandă, nu e presupusă. `'RON'` doar când rândul n-o are.
+  const monedaComenzii: 'RON' | 'EUR' = order.currency === 'EUR' ? 'EUR' : 'RON';
   return [
     {
       label: `Manoperă (${itemCount} lucrări)`,
-      value: formatCurrency(order.labor_total || 0),
+      value: formatCurrency(order.labor_total || 0, monedaComenzii),
     },
     {
       label: `Piese (${partCount} piese)`,
-      value: formatCurrency(order.parts_total || 0),
+      value: formatCurrency(order.parts_total || 0, monedaComenzii),
     },
-    { label: 'Total', value: formatCurrency(computedTotal || 0) },
+    { label: 'Total', value: formatCurrency(computedTotal || 0, monedaComenzii) },
   ];
 }
 

@@ -27,10 +27,15 @@ import { safeFormatDate } from '@/lib/utils';
 
 // --- Helpers ---
 
-const formatCurrency = (price: number) =>
+/**
+ * `car_reservations.deposit_amount` e în EURO — e un avans din prețul de
+ * vânzare, care se introduce în euro. Formatterul scria „RON" fix, deci un
+ * avans de 5.000 € apărea drept „5.000 RON".
+ */
+const formatDeposit = (price: number) =>
   new Intl.NumberFormat('ro-RO', {
     style: 'currency',
-    currency: 'RON',
+    currency: 'EUR',
     minimumFractionDigits: 0,
   }).format(price);
 
@@ -212,7 +217,7 @@ export function ReservationViewDialog({
           {/* Deposit amount (only for deposit type) */}
           <MetadataRow icon={Banknote} label="Avans">
             {res.reservation_type === 'deposit' && res.deposit_amount != null
-              ? formatCurrency(res.deposit_amount)
+              ? formatDeposit(res.deposit_amount)
               : null}
           </MetadataRow>
 

@@ -32,7 +32,9 @@ interface SharedCarData {
     year: number;
     trim: string | null;
     list_price: number | null;
-    price_ron: number | null;
+    // `price_ron` NU se declară aici intenționat: e prețul de achiziție și a
+    // fost scos din `get_shared_car`. Tipul e contractul cu payload-ul public —
+    // dacă nu poate fi cerut, nu poate fi afișat din greșeală.
     mileage: number | null;
     fuel_type: string | null;
     fuel_economy: string | null;
@@ -328,13 +330,16 @@ export default function SharedCarPage() {
             {car.trim && <p className="mt-1 text-sm text-gray-500">{car.trim}</p>}
           </div>
           <div className="flex flex-col items-start gap-1 sm:items-end">
+            {/* Doar prețul de vânzare. Sub el se afișa `price_ron`, ca și cum ar
+                fi fost echivalentul în lei — dar `price_ron` e „Preț Achiziție
+                (RON)", cât a plătit dealerul pe mașină. Linkul ăsta ajunge la
+                cumpărător, care vedea astfel marja înainte să negocieze.
+                Scos și din RPC-ul `get_shared_car`, nu doar de aici: altfel
+                rămânea în răspunsul de rețea. */}
             {car.list_price != null && (
               <span className="rounded-md bg-[#FF4500] px-4 py-2 text-xl font-bold text-white shadow-sm">
                 {formatPrice(car.list_price)} EUR
               </span>
-            )}
-            {car.price_ron != null && (
-              <span className="text-sm text-gray-500">{formatPrice(car.price_ron)} RON</span>
             )}
           </div>
         </div>

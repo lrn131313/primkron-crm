@@ -12,10 +12,15 @@ import {
 } from '@/components/ui/table';
 import { SERVICE_ITEM_TYPES, type ServiceOrderWithRelations } from '@/hooks/useServiceOrders';
 
-const formatCurrency = (value: number) =>
+/**
+ * Pozițiile de service (`service_items`, `service_parts`) sunt în moneda
+ * COMENZII — `service_orders.currency`. Formatterul scria „RON" fix, deci o
+ * comandă în euro își afișa toate liniile și subtotalurile ca lei.
+ */
+const formatCurrency = (value: number, currency: 'RON' | 'EUR') =>
   new Intl.NumberFormat('ro-RO', {
     style: 'currency',
-    currency: 'RON',
+    currency,
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(value);
@@ -34,6 +39,8 @@ export function ServiceLucrariDetailTab({
   computedTotal,
 }: ServiceLucrariDetailTabProps) {
   const navigate = useNavigate();
+  // Moneda vine de pe comandă, nu e presupusă. `'RON'` doar când rândul n-o are.
+  const monedaComenzii: 'RON' | 'EUR' = order.currency === 'EUR' ? 'EUR' : 'RON';
 
   return (
     <div className="space-y-5">
@@ -77,10 +84,10 @@ export function ServiceLucrariDetailTab({
                     </TableCell>
                     <TableCell className="text-right text-xs">{item.quantity}</TableCell>
                     <TableCell className="text-right text-xs">
-                      {formatCurrency(item.unit_price)}
+                      {formatCurrency(item.unit_price, monedaComenzii)}
                     </TableCell>
                     <TableCell className="text-right text-xs font-medium">
-                      {formatCurrency(item.total_price)}
+                      {formatCurrency(item.total_price, monedaComenzii)}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -94,7 +101,7 @@ export function ServiceLucrariDetailTab({
           </div>
         )}
         <div className="flex justify-end pt-3 text-sm font-semibold">
-          Subtotal Manoperă: {formatCurrency(order.labor_total || 0)}
+          Subtotal Manoperă: {formatCurrency(order.labor_total || 0, monedaComenzii)}
         </div>
       </div>
 
@@ -133,10 +140,10 @@ export function ServiceLucrariDetailTab({
                     <TableCell className="text-xs font-medium">{part.part_name}</TableCell>
                     <TableCell className="text-right text-xs">{part.quantity}</TableCell>
                     <TableCell className="text-right text-xs">
-                      {formatCurrency(part.unit_price)}
+                      {formatCurrency(part.unit_price, monedaComenzii)}
                     </TableCell>
                     <TableCell className="text-right text-xs font-medium">
-                      {formatCurrency(part.total_price)}
+                      {formatCurrency(part.total_price, monedaComenzii)}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -150,13 +157,13 @@ export function ServiceLucrariDetailTab({
           </div>
         )}
         <div className="flex justify-end pt-3 text-sm font-semibold">
-          Subtotal Piese: {formatCurrency(order.parts_total || 0)}
+          Subtotal Piese: {formatCurrency(order.parts_total || 0, monedaComenzii)}
         </div>
       </div>
 
       <Separator />
       <div className="flex justify-end text-lg font-bold">
-        Total: {formatCurrency(computedTotal || 0)}
+        Total: {formatCurrency(computedTotal || 0, monedaComenzii)}
       </div>
     </div>
   );

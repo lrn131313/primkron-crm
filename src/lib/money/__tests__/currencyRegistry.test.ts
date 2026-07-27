@@ -15,8 +15,12 @@ import { columnCurrency, MONEY_COLUMNS } from '../currencyRegistry';
  * Sursa e fișierul generat, nu baza: testul rămâne determinist și fără rețea.
  */
 
+// `buget` și `avans` sunt aici pentru că schema amestecă engleza cu româna:
+// `customers.buget` a scăpat versiunii anterioare a tiparului, care căuta doar
+// „budget". O gardă care nu prinde jumătate din convenția de denumire dă o
+// siguranță falsă — mai rău decât lipsa ei.
 const NUME_DE_BANI =
-  /(price|cost|amount|value|total|fee|paid|discount|revenue|margin|profit|commission|budget|rate|msrp)/i;
+  /(price|cost|amount|value|total|fee|paid|discount|revenue|margin|profit|commission|budget|buget|avans|payment|rate|msrp)/i;
 
 /**
  * Nu sunt sume, deși numele le prinde: numărători, procente și CURSURI.
@@ -35,6 +39,8 @@ const NU_SUNT_SUME = new Set([
   'lei_rate_used',
   'price_alert_threshold',
   'target_count',
+  'deal_probability',
+  'payment_terms_days',
 ]);
 
 function citesteColoaneleDeBaniDinSchema(): Array<{ table: string; column: string }> {

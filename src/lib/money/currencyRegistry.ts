@@ -112,6 +112,7 @@ export const MONEY_COLUMNS: Readonly<Record<string, Readonly<Record<string, Colu
         currency: 'RON',
         evidence: 'poza lui cars.total_cost (RON) — comentariu pe coloană',
       },
+      down_payment: { currency: 'EUR', evidence: 'avans din sale_price, pe același contract' },
       // `lei_manual_rate` și `lei_rate_used` NU intră aici: sunt cursuri
       // (lei-pentru-un-euro), nu sume. Le declarasem greșit ca bani în lei, iar
       // testul registrului a prins-o.
@@ -132,6 +133,12 @@ export const MONEY_COLUMNS: Readonly<Record<string, Readonly<Record<string, Colu
 
     car_reservations: {
       deposit_amount: { currency: 'EUR', evidence: 'avans din prețul de vânzare (EUR)' },
+    },
+
+    customers: {
+      // Numele e în română, deci a scăpat tiparului englezesc al gărzii — exact
+      // felul de coloană pentru care există registrul.
+      buget: { currency: 'RON', evidence: 'VehicleInterestSection: „Buget (RON)"' },
     },
 
     sales_pipeline: {

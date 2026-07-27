@@ -3,9 +3,10 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FieldGrid } from '@/components/customers/FieldGrid';
 import { Separator } from '@/components/ui/separator';
-import { useCurrencyFormat } from '@/contexts/CurrencyContext';
+import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useCarSaleSummary } from '@/hooks/useCarSaleSummary';
 import type { Car } from '@/hooks/useCars';
+import { marginRon } from '@/lib/money';
 import { cn, safeFormatDate } from '@/lib/utils';
 import { DetailRow } from './DetailRow';
 
@@ -18,7 +19,15 @@ const STORAGE_KEY_PREFIX = 'crm:car_financials_expanded:';
 
 export function CarFinancialsTab({ car, onUpdateCar }: CarFinancialsTabProps) {
   const fmt = useCurrencyFormat();
+  const { exchangeRate } = useCurrency();
   const { data: sale } = useCarSaleSummary(car.id, car.status);
+
+  // `contracts.sale_price` e în euro, `cars.total_cost` în lei.
+  const marjaRealizataRon = marginRon({
+    salePriceEur: sale?.sale_price,
+    totalCostRon: car.total_cost,
+    rate: exchangeRate,
+  });
 
   const [detailsExpanded, setDetailsExpanded] = useState(() => {
     try {
@@ -311,17 +320,20 @@ export function CarFinancialsTab({ car, onUpdateCar }: CarFinancialsTabProps) {
               </span>
             </div>
             {/* Marja e cifra pe care o urmărește dealerul, iar aici avem ambii
-                termeni: prețul chiar obținut și costul mașinii. */}
-            {sale.sale_price != null && car.total_cost != null && (
+                termeni: prețul chiar obținut (EURO) și costul mașinii (LEI).
+                Scăderea directă dintre ei — cum era scrisă până acum — dădea o
+                cifră fără sens; `marginRon` convertește întâi, la cursul zilei,
+                și întoarce `null` dacă lipsește cursul, în loc să inventeze. */}
+            {marjaRealizataRon != null && (
               <div className="flex items-center justify-between pt-1">
                 <span className="text-sm text-muted-foreground">Marjă realizată</span>
                 <span
                   className={cn(
                     'text-sm font-bold',
-                    sale.sale_price - car.total_cost >= 0 ? 'text-green-600' : 'text-destructive'
+                    marjaRealizataRon >= 0 ? 'text-green-600' : 'text-destructive'
                   )}
                 >
-                  {fmt(sale.sale_price - car.total_cost, 'EUR')}
+                  {fmt(marjaRealizataRon, 'RON')}
                 </span>
               </div>
             )}

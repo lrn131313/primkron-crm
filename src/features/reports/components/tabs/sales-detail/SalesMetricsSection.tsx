@@ -8,11 +8,12 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { DataBar } from '@/features/reports/components/_shared/DataBar';
 import { EmptyState } from '@/features/reports/components/_shared/EmptyState';
 import { KpiStrip } from '@/features/reports/components/_shared/KpiStrip';
 import { getStatusLabel } from '@/hooks/useSales';
-import { formatRON, STATUS_BAR_COLORS } from './utils';
+import { STATUS_BAR_COLORS } from './utils';
 
 interface AgentSalesRow {
   agentId: string;
@@ -48,6 +49,7 @@ export const SalesMetricsSection = ({
   agentSales,
   salesByStatus,
 }: SalesMetricsSectionProps) => {
+  const fmt = useCurrencyFormat();
   const maxAgentValue = Math.max(...agentSales.map((a) => a.totalValue), 1);
   const maxStatusCount = Math.max(...salesByStatus.map((s) => s.count), 1);
 
@@ -71,7 +73,7 @@ export const SalesMetricsSection = ({
             icon: TrendingUp,
             iconColor: 'text-emerald-600',
             iconBg: 'bg-emerald-100 dark:bg-emerald-950',
-            value: formatRON(totalValue),
+            value: fmt(totalValue, 'EUR'),
             label: 'Valoare totală',
           },
           {
@@ -133,8 +135,8 @@ export const SalesMetricsSection = ({
                       <TableRow key={agent.agentId} className="hover:bg-muted/50">
                         <TableCell className="font-medium">{agent.agentName}</TableCell>
                         <TableCell className="">{agent.count}</TableCell>
-                        <TableCell className="">{formatRON(agent.totalValue)}</TableCell>
-                        <TableCell className="">{formatRON(agent.avgValue)}</TableCell>
+                        <TableCell className="">{fmt(agent.totalValue, 'EUR')}</TableCell>
+                        <TableCell className="">{fmt(agent.avgValue, 'EUR')}</TableCell>
                         <TableCell>
                           <div className="flex items-center gap-2">
                             <div className="h-2.5 flex-1 rounded-md bg-muted overflow-hidden">

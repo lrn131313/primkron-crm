@@ -9,11 +9,12 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { DataBar } from '@/features/reports/components/_shared/DataBar';
 import { EmptyState } from '@/features/reports/components/_shared/EmptyState';
 import { KpiStrip } from '@/features/reports/components/_shared/KpiStrip';
 import { getStatusLabel } from '@/hooks/useSales';
-import { formatRON, getMethodLabel, getStatusColor, METHOD_BAR_COLORS } from './utils';
+import { getMethodLabel, getStatusColor, METHOD_BAR_COLORS } from './utils';
 
 interface PaymentMethodRow {
   method: string;
@@ -41,6 +42,7 @@ export const FinancialMetricsSection = ({
   paymentsByMethod,
   top5Sales,
 }: FinancialMetricsSectionProps) => {
+  const fmt = useCurrencyFormat();
   const maxPaymentTotal = Math.max(...paymentsByMethod.map((p) => p.total), 1);
   const collectionRate =
     totalPaid + totalRemaining > 0
@@ -60,14 +62,14 @@ export const FinancialMetricsSection = ({
             icon: Banknote,
             iconColor: 'text-emerald-600',
             iconBg: 'bg-emerald-100 dark:bg-emerald-950',
-            value: formatRON(totalPaid),
+            value: fmt(totalPaid, 'EUR'),
             label: 'Total încasat',
           },
           {
             icon: HandCoins,
             iconColor: 'text-amber-600',
             iconBg: 'bg-amber-100 dark:bg-amber-950',
-            value: formatRON(totalRemaining),
+            value: fmt(totalRemaining, 'EUR'),
             label: 'Total de încasat',
           },
           {
@@ -97,7 +99,7 @@ export const FinancialMetricsSection = ({
                   max={maxPaymentTotal}
                   color={METHOD_BAR_COLORS[item.method] ?? 'bg-gray-500'}
                   label={getMethodLabel(item.method)}
-                  subLabel={formatRON(item.total)}
+                  subLabel={fmt(item.total, 'EUR')}
                 />
               ))}
             </div>
@@ -133,7 +135,7 @@ export const FinancialMetricsSection = ({
                       <TableCell className="font-bold text-muted-foreground">{idx + 1}</TableCell>
                       <TableCell className="font-medium truncate">{sale.customerName}</TableCell>
                       <TableCell className="truncate">{sale.carName}</TableCell>
-                      <TableCell className="font-semibold">{formatRON(sale.salePrice)}</TableCell>
+                      <TableCell className="font-semibold">{fmt(sale.salePrice, 'EUR')}</TableCell>
                       <TableCell>
                         <Badge
                           variant="outline"
