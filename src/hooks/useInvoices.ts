@@ -394,9 +394,15 @@ export function useInvoices() {
       if (error) throw error;
       return data as Invoice;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       toast.success('Factura a fost actualizată.');
+      // Cheia SINGULARĂ e cea citită de pagina de detaliu (`useInvoice`).
+      // Lipsea, deci orice actualizare — status ANAF, scadență, termen de plată
+      // — arăta un mesaj de succes deasupra unor cifre nemodificate. Exact
+      // bug-ul prins la schimbarea cotei de TVA, în aceeaşi familie de mutaţii.
+      queryClient.invalidateQueries({ queryKey: ['invoice', data.id] });
       queryClient.invalidateQueries({ queryKey: queryKeys.invoices() });
+      queryClient.invalidateQueries({ queryKey: ['invoices-by-customer'] });
       // anaf_status change to/from "cancelled" on a storno row flips the gate.
       queryClient.invalidateQueries({ queryKey: ['invoices', 'storno-refs'] });
       queryClient.invalidateQueries({ queryKey: ['invoice-kpis'] });

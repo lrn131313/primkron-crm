@@ -218,6 +218,9 @@ export default function InvoiceDetailPage() {
   const [indexIncarcare, setIndexIncarcare] = useState('');
   /** Seria aleasă manual — necesară doar când dealerul are mai multe active. */
   const [seriaSelectata, setSeriaSelectata] = useState<string | undefined>(undefined);
+  /** Completarea scadenței/termenului direct din panoul de conformitate. */
+  const [scadentaNoua, setScadentaNoua] = useState('');
+  const [termenNou, setTermenNou] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [validationErrors, setValidationErrors] = useState<ValidationError[]>([]);
 
@@ -407,6 +410,21 @@ export default function InvoiceDetailPage() {
   // ciornă abandonată să nu consume un număr dintr-o secvență care trebuie să
   // rămână fără goluri.
   const numarEsteSubstituent = esteNumarProvizoriu(invoice?.invoice_number);
+
+  // ── BR-CO-25: scadență SAU termen de plată ───────────────────────────────
+  //
+  // Regula: dacă factura are sumă de plată, unul dintre cele două trebuie să
+  // existe. Măsurat pe bază: 15 din 15 facturi cu sumă n-aveau NICIUNUL, deci
+  // ANAF le-ar fi respins pe toate. Cauza nu era neglijența dealerului —
+  // câmpurile erau AFIȘATE peste tot, dar nicăieri editabile.
+  //
+  // Se completează cât timp factura se mai poate corecta; după trimitere,
+  // cifrele ei sunt îngheţate și se stornează, nu se ajustează.
+  const lipsesteScadentaSiTermenul =
+    invoice != null &&
+    (invoice.total_with_vat ?? 0) > 0 &&
+    !invoice.due_date &&
+    !(invoice.payment_terms ?? '').trim();
   const seriiActive = (invoiceSeries ?? []).filter((s) => s.is_active);
   const seriaAleasa = seriaSelectata ?? (seriiActive.length === 1 ? seriiActive[0].id : undefined);
   const poateEmite =
@@ -960,6 +978,53 @@ export default function InvoiceDetailPage() {
 
                   {/* Action buttons */}
                   <div className="space-y-2">
+                    {lipsesteScadentaSiTermenul && liniiEditabile && (
+                      <div className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-2.5 dark:border-amber-800 dark:bg-amber-950/40">
+                        <p className="text-xs leading-relaxed text-amber-900 dark:text-amber-200">
+                          Factura are sumă de plată, deci ANAF cere scadența sau termenul de plată
+                          (BR-CO-25). Completează unul dintre ele.
+                        </p>
+                        <div className="space-y-1">
+                          <Label className="text-xs">Scadență</Label>
+                          <Input
+                            type="date"
+                            className="h-8 text-sm"
+                            value={scadentaNoua}
+                            min={invoice.issue_date}
+                            onChange={(e) => setScadentaNoua(e.target.value)}
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs">sau termen de plată</Label>
+                          <Input
+                            className="h-8 text-sm"
+                            placeholder="ex: Plata la livrare"
+                            value={termenNou}
+                            onChange={(e) => setTermenNou(e.target.value)}
+                          />
+                        </div>
+                        <Button
+                          size="sm"
+                          className="w-full justify-start gap-2"
+                          disabled={(!scadentaNoua && !termenNou.trim()) || updateInvoice.isPending}
+                          onClick={() => {
+                            updateInvoice.mutate({
+                              id: invoice.id,
+                              ...(scadentaNoua ? { due_date: scadentaNoua } : {}),
+                              ...(termenNou.trim() ? { payment_terms: termenNou.trim() } : {}),
+                            });
+                          }}
+                        >
+                          {updateInvoice.isPending ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Calendar className="h-4 w-4" />
+                          )}
+                          Salvează
+                        </Button>
+                      </div>
+                    )}
+
                     {numarEsteSubstituent && invoice.invoice_type !== 'proforma' && (
                       <div className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-2.5 dark:border-amber-800 dark:bg-amber-950/40">
                         <p className="text-xs leading-relaxed text-amber-900 dark:text-amber-200">
