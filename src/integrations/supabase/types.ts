@@ -1840,6 +1840,7 @@ export type Database = {
           document_type: string
           docx_url: string | null
           down_payment: number | null
+          fx_rate_at_signing: number | null
           id: string
           lei_manual_rate: number | null
           lei_rate_mode: string
@@ -1890,6 +1891,7 @@ export type Database = {
           document_type?: string
           docx_url?: string | null
           down_payment?: number | null
+          fx_rate_at_signing?: number | null
           id?: string
           lei_manual_rate?: number | null
           lei_rate_mode?: string
@@ -1940,6 +1942,7 @@ export type Database = {
           document_type?: string
           docx_url?: string | null
           down_payment?: number | null
+          fx_rate_at_signing?: number | null
           id?: string
           lei_manual_rate?: number | null
           lei_rate_mode?: string
@@ -7413,6 +7416,7 @@ export type Database = {
       get_invoice_kpis: {
         Args: {
           p_dealership_id: string
+          p_exchange_rate?: number
           p_period_end: string
           p_period_start: string
         }

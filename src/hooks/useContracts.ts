@@ -56,6 +56,11 @@ export interface Contract {
   lei_rate_mode: string | null;
   lei_manual_rate: number | null;
   lei_rate_used: number | null;
+  /**
+   * Curs BNR îngheţat la generare, pentru RAPORTARE. Diferit de
+   * `lei_rate_used`, care e cursul comercial tipărit pe contract.
+   */
+  fx_rate_at_signing: number | null;
   contract_data: Record<string, unknown> | null;
   // D-U6 Slice 4b — Tiptap editor payload. `body_json` is the source of
   // truth for the editor; `body_html` is the rendered HTML used by the PDF

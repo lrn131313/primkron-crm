@@ -127,6 +127,7 @@ const baseContract: Contract = {
   lei_rate_mode: null,
   lei_manual_rate: null,
   lei_rate_used: null,
+  fx_rate_at_signing: null,
   contract_data: null,
   body_json: null,
   body_html: null,

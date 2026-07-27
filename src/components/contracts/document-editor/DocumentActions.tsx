@@ -35,6 +35,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Label } from '@/components/ui/label';
+import { useBnrRate } from '@/hooks/useBnrRate';
 import {
   useRevertContractToDraft,
   useUpdateContract,
@@ -89,6 +90,7 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
   const pdfGenerator = useServerPdfGenerate();
   const pdfDownload = useContractPdfDownload();
   const variables = useDocumentVariables();
+  const { data: bnr } = useBnrRate();
 
   const [showGenerateConfirm, setShowGenerateConfirm] = useState(false);
   const [showSignedDialog, setShowSignedDialog] = useState(false);
@@ -185,8 +187,19 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
         id: contract.id,
         status: 'generated',
         expected_status: contract.status,
+        // Cursul COMERCIAL, cel tipărit pe hârtie. Doar contractul național
+        // afișează prețul în lei, deci doar el are ce îngheța aici.
         ...(contract.document_type === 'cvc_national' && variables.leiRate != null
           ? { lei_rate_used: variables.leiRate }
+          : {}),
+        // Cursul de REFERINȚĂ (BNR), pentru raportare, pe ORICE document.
+        // Marja unei vânzări se calcula cu cursul de azi, fiindcă nu se păstra
+        // niciunul de la semnare — aceeași vânzare raporta altă marjă de la o
+        // zi la alta. Cele două cursuri diferă intenționat: `lei_rate_used`
+        // poate fi BNR+1% sau negociat, iar adaosul comercial n-are ce căuta
+        // în marja contabilă.
+        ...(contract.fx_rate_at_signing == null && bnr?.rate != null
+          ? { fx_rate_at_signing: bnr.rate }
           : {}),
       });
       if (pdfReady) {

@@ -47,6 +47,30 @@ import { daysAgo, daysBetween, fmt, inDateRange, LIMIT_CAP, warnIfCapped } from 
  * Aceeași alegere o face deja `useFinancialReport` (RAPO-Q12), care scoate din
  * cohortă contractele fără cost calculabil în loc să le treacă drept profit.
  */
+/**
+ * Cursul la care se raportează un contract: cel ÎNGHEȚAT la generare, dacă
+ * există, altfel cel de azi.
+ *
+ * Fără el, aceeași vânzare încheiată acum șase luni raporta altă marjă în
+ * fiecare zi, pe măsură ce se mișca cursul — deși în realitate nu se schimbase
+ * nimic. `fx_rate_at_signing` e cursul BNR de la data documentului; NU se
+ * folosește `lei_rate_used`, care e cursul comercial tipărit pe hârtie și poate
+ * conține adaos (BNR+1%) sau o valoare negociată.
+ *
+ * Contractele de dinaintea coloanei (2026-07-27) n-au curs îngheţat și cad pe
+ * cel curent — comportamentul de până acum, nu o regresie.
+ */
+function cursulContractului(
+  // Câmpul e OBLIGATORIU în tip, nu opțional: altfel semnătura ar accepta și un
+  // obiect care nu-l are, iar `undefined` ar cădea tăcut pe cursul de azi
+  // pentru toate contractele. Așa, compilatorul verifică efectiv că
+  // interogarea îl aduce.
+  contract: { fx_rate_at_signing: number | null },
+  cursAzi: number
+): number {
+  return contract.fx_rate_at_signing ?? cursAzi;
+}
+
 function marjaSauNimic(listPriceRon: number | null, totalCostRon: number): number | null {
   if (listPriceRon == null) return null;
   if (!(totalCostRon > 0)) return null;
@@ -845,7 +869,7 @@ export const useSalesReport = (filters: ReportFilters = EMPTY_FILTERS) => {
       .map((c) => {
         // `sale_price` e în EURO, `cost_at_signing` e poza lui `total_cost`,
         // deci în LEI. Se aduc în aceeași unitate înainte de scădere.
-        const salePriceRon = toRon(c.sale_price, 'EUR', exchangeRate);
+        const salePriceRon = toRon(c.sale_price, 'EUR', cursulContractului(c, exchangeRate));
         const totalCostRon = c.cost_at_signing ?? c.car?.total_cost ?? 0;
         const marginRon = salePriceRon == null ? null : salePriceRon - totalCostRon;
         return {
@@ -888,7 +912,7 @@ export const useSalesReport = (filters: ReportFilters = EMPTY_FILTERS) => {
         totalListPriceAtDiscount: 0,
       };
       entry.sales++;
-      const salePriceRon = toRon(c.sale_price, 'EUR', exchangeRate);
+      const salePriceRon = toRon(c.sale_price, 'EUR', cursulContractului(c, exchangeRate));
       const costRon = c.cost_at_signing ?? c.car?.total_cost ?? 0;
       // Vânzarea fără curs nu poate intra în rulaj: ar aduna euro peste lei.
       if (salePriceRon != null) {
@@ -1362,7 +1386,7 @@ export const useLeadFunnel = (filters: ReportFilters = EMPTY_FILTERS) => {
       if (!entry) return;
       // Rulajul și marja pe sursă de lead: prețul e în euro, costul în lei.
       // Fără curs, contractul nu intră deloc — ar aduna euro peste lei.
-      const venitRon = toRon(c.sale_price, 'EUR', exchangeRate);
+      const venitRon = toRon(c.sale_price, 'EUR', cursulContractului(c, exchangeRate));
       if (venitRon == null) return;
       entry.revenue += venitRon;
       entry.margin += venitRon - (c.cost_at_signing ?? c.car?.total_cost ?? 0);
@@ -1480,7 +1504,7 @@ export const useFinancialReport = (filters: ReportFilters = EMPTY_FILTERS) => {
       list
         .map((c) => ({
           contract: c,
-          revenueRon: toRon(c.sale_price, 'EUR', exchangeRate),
+          revenueRon: toRon(c.sale_price, 'EUR', cursulContractului(c, exchangeRate)),
           costRon: c.cost_at_signing ?? c.car?.total_cost ?? 0,
         }))
         .filter((r): r is typeof r & { revenueRon: number } => r.revenueRon != null);
@@ -1697,7 +1721,7 @@ export const useEntrepreneurDashboard = () => {
     const rulajSiProfit = (list: typeof contracts) =>
       list.reduce(
         (acc, c) => {
-          const venitRon = toRon(c.sale_price, 'EUR', exchangeRate);
+          const venitRon = toRon(c.sale_price, 'EUR', cursulContractului(c, exchangeRate));
           if (venitRon == null) return acc;
           const costRon = c.cost_at_signing ?? c.car?.total_cost ?? 0;
           return { venit: acc.venit + venitRon, profit: acc.profit + (venitRon - costRon) };
