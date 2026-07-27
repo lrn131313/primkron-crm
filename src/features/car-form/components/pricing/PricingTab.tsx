@@ -10,10 +10,13 @@ import { TabsContent } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useCarFormInstance, useCarFormPricing } from '@/features/car-form/context/CarFormContext';
 import type { CarFormValues } from '@/hooks/useCarForm';
+import { AvertismentMonedaPret } from './AvertismentMonedaPret';
 
 export function PricingTab() {
   const { form } = useCarFormInstance();
   const { visibleOtherCosts, setVisibleOtherCosts } = useCarFormPricing();
+  const listPriceEur = form.watch('list_price');
+  const priceRon = form.watch('price_ron');
 
   return (
     <TabsContent value="pret" className="flex flex-col gap-5 mt-0 data-[state=inactive]:hidden">
@@ -404,6 +407,7 @@ export function PricingTab() {
                     EUR
                   </span>
                 </div>
+                <AvertismentMonedaPret listPriceEur={listPriceEur} priceRon={priceRon} />
                 <FormMessage />
               </FormItem>
             )}
