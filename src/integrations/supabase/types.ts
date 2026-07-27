@@ -7235,6 +7235,7 @@ export type Database = {
           p_contract_ids: string[]
           p_field_changes: Json
           p_sale_id: string
+          p_sale_price?: number
         }
         Returns: Json
       }

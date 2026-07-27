@@ -33,21 +33,26 @@ import { formatContractPriceEUR } from '@/lib/contractFieldFormat';
 function buildSaleSyncFieldChanges(
   values: { sale_price?: number | string | null | undefined },
   saleSnapshot: { sale_price?: number | null } | null
-): Record<string, string> {
+): { changes: Record<string, string>; salePrice?: number } {
   const changes: Record<string, string> = {};
+  let salePrice: number | undefined;
   const newPriceRaw = values.sale_price;
   const oldPriceRaw = saleSnapshot?.sale_price;
   const newPriceNum =
     typeof newPriceRaw === 'string' ? Number.parseFloat(newPriceRaw) : (newPriceRaw ?? null);
   const oldPriceNum = oldPriceRaw == null ? null : Number(oldPriceRaw);
   if (newPriceNum != null && newPriceNum !== oldPriceNum) {
+    // Numărul, pe lângă text: chip-ul se schimbă din `changes`, coloana din
+    // `salePrice`. Cât timp exista doar textul, PDF-ul arăta cifra nouă și
+    // rapoartele pe cea veche, permanent.
+    salePrice = newPriceNum;
     // Fără stil ⇒ cuvântul „euro", forma contractului cadru. De când moneda se
     // scrie diferit pe fiecare document („21.900€" pe ofertă și anexă), un
     // singur șir nu mai poate fi identic cu toate; îl aliniem la contractul de
     // vânzare, care e documentul pe care sincronizarea îl țintește.
     changes['sale.sale_price'] = formatContractPriceEUR(newPriceNum);
   }
-  return changes;
+  return { changes, salePrice };
 }
 
 export default function SaleFormPage() {
@@ -111,6 +116,13 @@ export default function SaleFormPage() {
   // ── D-U6 Slice 5 — Sale → Contract sync popup state ───────────────────
   const [syncPopup, setSyncPopup] = useState<{
     fieldChanges: Record<string, string>;
+    /**
+     * Prețul ca NUMĂR, pe lângă textul formatat din `fieldChanges`. Serverul
+     * are nevoie de el ca să scrie coloana `contracts.sale_price`, nu doar
+     * textul înghețat al chip-urilor — până pe 2026-07-27 rapoartele financiare
+     * rămâneau pe cifra veche după orice sincronizare.
+     */
+    salePrice?: number;
     pendingValues: Parameters<typeof formValuesToSalePayload>[0];
   } | null>(null);
 
@@ -144,9 +156,9 @@ export default function SaleFormPage() {
         // SaleContractSyncDialog owns the save flow (so it can run
         // `applyContractSync` after `updateSale` atomically). If no
         // chip-bound field changed, save directly.
-        const fieldChanges = buildSaleSyncFieldChanges(values, sale);
+        const { changes: fieldChanges, salePrice } = buildSaleSyncFieldChanges(values, sale);
         if (Object.keys(fieldChanges).length > 0) {
-          setSyncPopup({ fieldChanges, pendingValues: values });
+          setSyncPopup({ fieldChanges, salePrice, pendingValues: values });
           return;
         }
 
@@ -246,6 +258,7 @@ export default function SaleFormPage() {
           }}
           saleId={id}
           fieldChanges={syncPopup.fieldChanges}
+          salePrice={syncPopup.salePrice}
           saveSale={async () => persistSale(syncPopup.pendingValues)}
           onSuccess={(savedId) => {
             setSyncPopup(null);

@@ -51,6 +51,26 @@ export interface ApplyContractSyncInput {
   saleId: string;
   fieldChanges: Record<string, string>;
   contractIds: string[];
+  /**
+   * Noul preț ca NUMĂR, nu ca text formatat. Trimis separat fiindcă serverul
+   * trebuie să scrie și coloana `contracts.sale_price` — până pe 2026-07-27
+   * sincroniza doar textul înghețat al chip-urilor, iar rapoartele financiare,
+   * care citesc coloana, rămâneau pe cifra veche pentru totdeauna (măsurat: o
+   * vânzare de 18.500 cu contractul ei generat pe 16.900).
+   *
+   * Nu se parsează din `fieldChanges`: „21.600 euro" are separator de mii „.",
+   * spațiu insecabil și cuvânt de monedă, deci un parser în SQL ar fi un al
+   * doilea formatter, liber să difere de cel din TypeScript.
+   */
+  salePrice?: number;
+}
+
+/** Document refuzat la sincronizarea de preț, cu motivul. */
+export interface ContractSyncBlocked {
+  contract_id: string;
+  contract_number: string;
+  document_type: string;
+  reason: string;
 }
 
 /**
@@ -163,9 +183,27 @@ export const useApplyContractSync = () => {
         p_sale_id: input.saleId,
         p_field_changes: input.fieldChanges as unknown as Json,
         p_contract_ids: input.contractIds,
+        p_sale_price: input.salePrice ?? undefined,
       });
       if (error) throw error;
-      const result = data as unknown as { updated: string[]; skipped: string[] };
+      const result = data as unknown as {
+        updated: string[];
+        skipped: string[];
+        blocked?: ContractSyncBlocked[];
+      };
+
+      // Refuzate, nu eșuate: oferta și Anexa 1 tipăresc TREI cifre (preț de
+      // listă, reducere, valoare de plată), iar prețul de listă e înghețat pe un
+      // document generat. Rescriind doar valoarea de plată, hârtia primită de
+      // client ar rămâne cu 21.500 − 300 = 20.000. Tăcerea aici ar fi mai rea
+      // decât refuzul.
+      const blocked = result.blocked ?? [];
+      if (blocked.length > 0) {
+        toast.warning(
+          `Prețul nu s-a schimbat pe ${blocked.map((b) => b.contract_number).join(', ')}: ${blocked[0].reason}`,
+          { duration: 12_000 }
+        );
+      }
 
       // The content write already committed, so a failure here must NOT roll the
       // sync back — it has to be reported. Left unrefreshed, the document keeps

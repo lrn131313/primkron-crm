@@ -47,6 +47,15 @@ import { cn } from '@/lib/utils';
 interface SaleContractSyncDialogProps {
   saleId: string;
   fieldChanges: Record<string, string>;
+  /**
+   * Noul preț ca NUMĂR. `fieldChanges` poartă doar textul formatat, care
+   * actualiza exclusiv chip-urile din document; coloana `contracts.sale_price`
+   * — citită de toate rapoartele financiare — rămânea pe cifra veche. Măsurat
+   * pe date reale înainte de reparare: vânzarea de 18.500 avea contractul ei
+   * generat pe 16.900, iar tabul „Vânzări" și tabul „Financiar" raportau la
+   * infinit două cifre diferite pentru aceeași tranzacție.
+   */
+  salePrice?: number;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Caller-provided save fn — runs the actual updateSale.mutateAsync. */
@@ -64,6 +73,7 @@ interface SaleContractSyncDialogProps {
 export function SaleContractSyncDialog({
   saleId,
   fieldChanges,
+  salePrice,
   open,
   onOpenChange,
   saveSale,
@@ -134,6 +144,7 @@ export function SaleContractSyncDialog({
         saleId,
         fieldChanges,
         contractIds: Array.from(pickedIds),
+        salePrice,
       });
       onOpenChange(false);
       onSuccess(updated.id);
