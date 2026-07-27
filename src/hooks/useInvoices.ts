@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { toast } from 'sonner';
+import { useCurrency } from '@/contexts/CurrencyContext';
 import {
   type ServerFilter,
   type ServerPaginatedResult,
@@ -8,6 +9,7 @@ import {
 } from '@/hooks/useServerPaginatedQuery';
 import { supabase } from '@/integrations/supabase/client';
 import { parseBankAccounts, primaryBankAccount } from '@/lib/bankAccounts';
+import { toRon } from '@/lib/money';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuth } from './useAuth';
 
@@ -57,6 +59,8 @@ export interface Invoice {
   total_without_vat: number;
   vat_total: number;
   total_with_vat: number;
+  /** Cursul EUR→RON folosit la creare. NULL când nu s-a convertit nimic. */
+  exchange_rate_used: number | null;
   payment_method: string | null;
   payment_terms: string | null;
   anaf_status: AnafStatus;
@@ -132,6 +136,7 @@ export interface InvoiceInsert {
   total_without_vat?: number;
   vat_total?: number;
   total_with_vat?: number;
+  exchange_rate_used?: number | null;
   payment_method?: string | null;
   payment_terms?: string | null;
   notes?: string | null;
@@ -585,8 +590,27 @@ export function useInvoicesPaginated(filters: InvoicesFilters = {}): UseInvoices
 /**
  * Pre-fill invoice data from a sale record.
  * Fetches dealership info (supplier) and customer info, plus car as line item.
+ *
+ * ## Conversia EUR → RON
+ *
+ * `sales.sale_price` e în EURO (copiat din `cars.list_price`, câmpul etichetat
+ * „Preț Vânzare (EUR)"). `invoices.currency` are implicitul `'RON'`, iar
+ * `total_with_vat` / `total_without_vat` / `vat_total` sunt în moneda facturii.
+ * Până pe 2026-07-27 suma se copia BRUT: raportul factură/vânzare era 1,000 pe
+ * toate facturile generate din vânzări, adică o vânzare de 45.000 € devenea o
+ * factură de 45.000 lei — de ~5,2 ori sub valoare, pe un document care pleacă
+ * la ANAF prin e-Factura.
+ *
+ * `exchangeRate` e OBLIGATORIU și funcția ARUNCĂ dacă lipsește. Pentru un
+ * document fiscal, „nu pot calcula" e singurul răspuns acceptabil: o factură cu
+ * suma greșită nu se distinge de una corectă până n-o vede contabilul sau ANAF.
  */
-export async function createInvoiceDataFromSale(saleId: string, dealershipId: string) {
+export async function createInvoiceDataFromSale(
+  saleId: string,
+  dealershipId: string,
+  /** Curs BNR, lei pentru un euro. Vine din `useCurrency()`. */
+  exchangeRate: number
+) {
   // Fetch sale with relations
   const { data: sale, error: saleError } = await supabase
     .from('sales')
@@ -631,8 +655,16 @@ export async function createInvoiceDataFromSale(saleId: string, dealershipId: st
       : [customer.first_name, customer.last_name].filter(Boolean).join(' ')
     : '';
 
-  // Sale price
-  const salePrice = (sale.sale_price as number) || (car?.list_price as number) || 0;
+  // Prețul vânzării e în EURO; factura se emite în LEI. Se convertește ÎNAINTE
+  // de a calcula TVA-ul, ca baza și taxa să fie în aceeași monedă cu totalul.
+  const salePriceEur = (sale.sale_price as number) || (car?.list_price as number) || 0;
+  const salePrice = toRon(salePriceEur, 'EUR', exchangeRate);
+  if (salePrice == null) {
+    throw new Error(
+      'Cursul BNR nu este disponibil, iar prețul vânzării este în euro. ' +
+        'Factura nu poate fi generată fără curs — suma ar fi greșită.'
+    );
+  }
   const vatRate = 19;
   const totalWithoutVat = Math.round((salePrice / (1 + vatRate / 100)) * 100) / 100;
   const vatTotal = Math.round((salePrice - totalWithoutVat) * 100) / 100;
@@ -670,6 +702,9 @@ export async function createInvoiceDataFromSale(saleId: string, dealershipId: st
     total_without_vat: totalWithoutVat,
     vat_total: vatTotal,
     total_with_vat: salePrice,
+    // Cursul se înghețață pe factură: un document fiscal trebuie să poată fi
+    // refăcut peste ani, iar cursul zilei respective nu-l mai are nimeni.
+    exchange_rate_used: exchangeRate,
   };
 
   const line: Omit<InvoiceLineInsert, 'invoice_id'> = {
@@ -694,9 +729,17 @@ export async function createInvoiceDataFromSale(saleId: string, dealershipId: st
 // ============================================================================
 
 export interface InvoiceKpis {
+  /** LEI — Σ invoices.total_with_vat. */
   total_invoiced: number;
+  /** LEI — Σ sale_payments.amount (euro), convertite în RPC. */
   total_collected: number;
+  /** LEI — facturat minus încasat, ambele în aceeași unitate. */
   total_outstanding: number;
+  /**
+   * Plăți excluse din total fiindcă n-au avut niciun curs disponibil. Zero e
+   * cazul normal; altceva înseamnă că „De încasat" e mai mare decât realitatea.
+   */
+  plati_fara_curs: number;
   sent_to_anaf: number;
   period_start: string;
   period_end: string;
@@ -710,6 +753,9 @@ export interface InvoiceKpis {
 export function useInvoiceKpis(period?: { start: string; end: string }) {
   const { profile } = useAuth();
   const dealershipId = profile?.dealership_id;
+  // Facturile sunt în lei, încasările în euro. RPC-ul convertea nimic și scădea
+  // direct; acum primește cursul, folosit doar unde factura n-are unul înghețat.
+  const { exchangeRate } = useCurrency();
 
   // Default period: current month → today (yyyy-mm-dd, local clock).
   const now = new Date();
@@ -720,7 +766,7 @@ export function useInvoiceKpis(period?: { start: string; end: string }) {
   const periodEnd = period?.end ?? defaultEnd;
 
   return useQuery({
-    queryKey: ['invoice-kpis', dealershipId, periodStart, periodEnd],
+    queryKey: ['invoice-kpis', dealershipId, periodStart, periodEnd, exchangeRate],
     enabled: !!dealershipId,
     staleTime: 60_000,
     queryFn: async (): Promise<InvoiceKpis> => {
@@ -729,6 +775,7 @@ export function useInvoiceKpis(period?: { start: string; end: string }) {
         p_dealership_id: dealershipId,
         p_period_start: periodStart,
         p_period_end: periodEnd,
+        p_exchange_rate: exchangeRate > 0 ? exchangeRate : undefined,
       });
       if (error) throw error;
       return data as unknown as InvoiceKpis;

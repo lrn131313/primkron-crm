@@ -26,21 +26,27 @@ export function InvoicesKpiCards() {
     },
     {
       label: 'Total încasat',
-      // SUM(sale_payments.amount) în RPC — plățile pe vânzări sunt în EURO.
-      value: data ? fmt(data.total_collected, 'EUR') : null,
+      // `sale_payments.amount` e în EURO, dar RPC-ul îl aduce în LEI cu cursul
+      // înghețat pe factură, ca să poată sta lângă „Total facturat".
+      value: data ? fmt(data.total_collected, 'RON') : null,
       icon: HandCoins,
       color: 'text-green-700 dark:text-green-300',
       bg: 'bg-green-100 dark:bg-green-950',
     },
     {
       label: 'De încasat',
-      // RPC-ul calculează total_invoiced (RON) − total_collected (EUR) fără
-      // conversie — cifra e nominal în lei, dar termenul scăzut e în euro.
-      // Amestecul se repară în RPC (cu curs explicit), nu prin etichetă.
+      // Ambii termeni în lei de pe 2026-07-27. Înainte era facturat (lei) minus
+      // încasat (euro), deci restul de încasat ieșea sistematic prea mare.
       value: data ? fmt(data.total_outstanding, 'RON') : null,
       icon: Receipt,
       color: 'text-amber-700 dark:text-amber-300',
       bg: 'bg-amber-100 dark:bg-amber-950',
+      // Când o plată n-a putut fi convertită, ea lipsește din „încasat", deci
+      // restul de încasat e mai mare decât în realitate. Se spune, nu se ascunde.
+      nota:
+        data && data.plati_fara_curs > 0
+          ? `${data.plati_fara_curs} ${data.plati_fara_curs === 1 ? 'plată necontabilizată' : 'plăți necontabilizate'} (curs indisponibil)`
+          : null,
     },
     {
       label: 'Trimise la ANAF',
@@ -67,6 +73,11 @@ export function InvoicesKpiCards() {
                   <p className="text-base font-bold leading-tight tabular-nums">{card.value}</p>
                 )}
                 <p className="text-xs text-muted-foreground leading-tight">{card.label}</p>
+                {'nota' in card && card.nota ? (
+                  <p className="text-[11px] leading-tight text-amber-700 dark:text-amber-400">
+                    {card.nota}
+                  </p>
+                ) : null}
               </div>
             </div>
           </CardContent>

@@ -3592,6 +3592,7 @@ export type Database = {
           dealership_id: string
           deleted_at: string | null
           due_date: string | null
+          exchange_rate_used: number | null
           id: string
           invoice_number: string
           invoice_type: string
@@ -3641,6 +3642,7 @@ export type Database = {
           dealership_id: string
           deleted_at?: string | null
           due_date?: string | null
+          exchange_rate_used?: number | null
           id?: string
           invoice_number: string
           invoice_type?: string
@@ -3690,6 +3692,7 @@ export type Database = {
           dealership_id?: string
           deleted_at?: string | null
           due_date?: string | null
+          exchange_rate_used?: number | null
           id?: string
           invoice_number?: string
           invoice_type?: string

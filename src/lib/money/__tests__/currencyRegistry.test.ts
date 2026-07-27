@@ -37,6 +37,7 @@ const NU_SUNT_SUME = new Set([
   'exchange_rate',
   'lei_manual_rate',
   'lei_rate_used',
+  'exchange_rate_used',
   'price_alert_threshold',
   'target_count',
   'deal_probability',

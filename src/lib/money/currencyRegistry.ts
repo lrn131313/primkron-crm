@@ -145,24 +145,25 @@ export const MONEY_COLUMNS: Readonly<Record<string, Readonly<Record<string, Colu
       expected_price: { currency: 'EUR', evidence: 'preț de vânzare așteptat, aceeași unitate' },
     },
 
+    // Facturile își poartă moneda pe rând, ca `service_orders` — declarasem
+    // greșit „RON fix" în prima versiune a registrului. Implicitul coloanei e
+    // 'RON' și toate facturile existente sunt RON, dar schema permite altceva,
+    // iar `exchange_rate_used` păstrează cursul folosit la conversia din euro.
     invoices: {
-      total_without_vat: { currency: 'RON', evidence: 'e-Factura ANAF — intern se emite în lei' },
-      vat_total: { currency: 'RON', evidence: 'e-Factura ANAF — intern se emite în lei' },
-      total_with_vat: { currency: 'RON', evidence: 'e-Factura ANAF — intern se emite în lei' },
+      total_without_vat: { currency: { perRow: 'currency' }, evidence: 'invoices.currency' },
+      vat_total: { currency: { perRow: 'currency' }, evidence: 'invoices.currency' },
+      total_with_vat: { currency: { perRow: 'currency' }, evidence: 'invoices.currency' },
     },
     received_invoices: {
-      total_without_vat: { currency: 'RON', evidence: 'e-Factura ANAF' },
-      vat_total: { currency: 'RON', evidence: 'e-Factura ANAF' },
-      total_with_vat: { currency: 'RON', evidence: 'e-Factura ANAF' },
+      total_without_vat: { currency: 'RON', evidence: 'e-Factura ANAF — facturi primite, în lei' },
+      vat_total: { currency: 'RON', evidence: 'e-Factura ANAF — facturi primite, în lei' },
+      total_with_vat: { currency: 'RON', evidence: 'e-Factura ANAF — facturi primite, în lei' },
     },
     invoice_lines: {
-      unit_price: { currency: 'RON', evidence: 'linie de factură, aceeași unitate cu totalul' },
-      line_total: { currency: 'RON', evidence: 'linie de factură, aceeași unitate cu totalul' },
-      discount_amount: {
-        currency: 'RON',
-        evidence: 'linie de factură, aceeași unitate cu totalul',
-      },
-      vat_amount: { currency: 'RON', evidence: 'linie de factură, aceeași unitate cu totalul' },
+      unit_price: { currency: { perRow: 'currency' }, evidence: 'moneda facturii părinte' },
+      line_total: { currency: { perRow: 'currency' }, evidence: 'moneda facturii părinte' },
+      discount_amount: { currency: { perRow: 'currency' }, evidence: 'moneda facturii părinte' },
+      vat_amount: { currency: { perRow: 'currency' }, evidence: 'moneda facturii părinte' },
     },
 
     service_orders: {

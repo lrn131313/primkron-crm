@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useCurrencyFormat } from '@/contexts/CurrencyContext';
+import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useAuth } from '@/hooks/useAuth';
 import { createInvoiceDataFromSale, useInvoices } from '@/hooks/useInvoices';
 import { supabase } from '@/integrations/supabase/client';
@@ -65,6 +65,8 @@ export function InvoiceFromSaleDialog({ open, onOpenChange }: InvoiceFromSaleDia
   const dealershipId = profile?.dealership_id;
   const navigate = useNavigate();
   const fmt = useCurrencyFormat();
+  // Vânzarea e în euro, factura se emite în lei — conversia cere cursul BNR.
+  const { exchangeRate } = useCurrency();
   const { createInvoice } = useInvoices();
   const [search, setSearch] = useState('');
   const [selectedSaleId, setSelectedSaleId] = useState<string | null>(null);
@@ -146,7 +148,11 @@ export function InvoiceFromSaleDialog({ open, onOpenChange }: InvoiceFromSaleDia
     if (!selectedSaleId || !dealershipId) return;
     setIsSubmitting(true);
     try {
-      const { invoiceData, lines } = await createInvoiceDataFromSale(selectedSaleId, dealershipId);
+      const { invoiceData, lines } = await createInvoiceDataFromSale(
+        selectedSaleId,
+        dealershipId,
+        exchangeRate
+      );
       const created = await createInvoice.mutateAsync({ invoice: invoiceData, lines });
       onOpenChange(false);
       navigate(`/facturi/${created.id}`);
