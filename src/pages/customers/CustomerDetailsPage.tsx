@@ -27,6 +27,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { useCurrency } from '@/contexts/CurrencyContext';
 import { TestDriveAddDialog } from '@/features/test-drives/components/TestDriveAddDialog';
 import { useAllTestDrives } from '@/features/test-drives/hooks/useTestDrives';
 import { useCarReservations } from '@/hooks/useCarReservations';
@@ -90,6 +91,9 @@ const CustomerDetailsPage = () => {
 
   const { data: customerSales = [] } = useCustomerSales(id);
 
+  // Cursul de azi — folosit doar pentru facturile în euro care n-au înghețat unul.
+  const { exchangeRate } = useCurrency();
+
   // Filter reserved cars for this customer
   const reservedCars = allCars.filter((c) => c.status === 'reserved' && c.sold_to === id);
 
@@ -102,6 +106,9 @@ const CustomerDetailsPage = () => {
     wonDeals,
     kpiConversionRate,
     totalUnpaid,
+    totalIncasat,
+    totalFacturatRon,
+    facturiFaraCurs,
     daysSinceContact,
     completedTds,
     tdInterestRate,
@@ -112,6 +119,7 @@ const CustomerDetailsPage = () => {
     customerInvoices,
     customerSales,
     allTestDrives,
+    exchangeRate,
   });
 
   const handleDelete = async () => {
@@ -327,13 +335,9 @@ const CustomerDetailsPage = () => {
             pipelineValue={activeDeals.reduce((sum, s) => sum + (s.sale_price || 0), 0)}
             wonDealsCount={wonDeals.length}
             conversionRate={kpiConversionRate}
-            totalInvoiced={customerInvoices.reduce(
-              (sum, inv) => sum + (inv.total_with_vat || 0),
-              0
-            )}
-            totalPaid={customerInvoices
-              .filter((i) => i.anaf_status === 'accepted')
-              .reduce((sum, inv) => sum + (inv.total_with_vat || 0), 0)}
+            totalFacturatRon={totalFacturatRon}
+            facturiFaraCurs={facturiFaraCurs}
+            totalIncasat={totalIncasat}
             anafPending={
               customerInvoices.filter((i) =>
                 ['draft', 'xml_generated', 'sent'].includes(i.anaf_status || '')

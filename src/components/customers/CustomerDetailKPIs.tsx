@@ -60,8 +60,12 @@ export interface CustomerDetailKPIsProps {
   completedCount?: number;
   overdueCount?: number;
   // Facturi KPI data
-  totalInvoiced?: number;
-  totalPaid?: number;
+  /** LEI — doar documente fiscale, monedele deja convertite. */
+  totalFacturatRon?: number;
+  /** Facturi în euro lăsate în afara totalului fiindcă n-aveau curs. */
+  facturiFaraCurs?: number;
+  /** EURO — rulajul plăților. */
+  totalIncasat?: number;
   anafPending?: number;
   // Test Drive KPI data
   scheduledTdCount?: number;
@@ -128,8 +132,9 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
     inProgressCount,
     completedCount,
     overdueCount,
-    totalInvoiced,
-    totalPaid,
+    totalFacturatRon,
+    facturiFaraCurs,
+    totalIncasat,
     anafPending,
     scheduledTdCount,
     completedTdCount,
@@ -236,29 +241,34 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
     ],
     facturi: [
       {
-        label: 'Total facturat',
-        // invoices.total_with_vat — facturile se emit în lei
-        value: fmt(totalInvoiced, 'RON'),
+        // Când o factură în euro n-are curs, totalul e incomplet — și o spune,
+        // în loc să treacă lipsa drept zero.
+        label: facturiFaraCurs ? `Total facturat (${facturiFaraCurs} fără curs)` : 'Total facturat',
+        // Deja în LEI: `sumaFacturilorRon` a exclus proformele și a convertit euro.
+        value: fmt(totalFacturatRon, 'RON'),
         icon: Receipt,
         iconBg: colors.blue.bg,
         iconColor: colors.blue.text,
       },
       {
-        label: 'Plătit',
-        // invoices.total_with_vat (acceptate ANAF) — lei
-        value: fmt(totalPaid, 'RON'),
+        label: 'Încasat',
+        // sales.total_paid — rulajul din sale_payments (EURO). Cardul aduna
+        // înainte facturile cu `anaf_status='accepted'`, adică o stare de
+        // transmitere la ANAF, care nu spune nimic despre plată.
+        value: fmt(totalIncasat, 'EUR'),
         icon: CheckCircle,
         iconBg: colors.green.bg,
         iconColor: colors.green.text,
       },
       {
         label: 'Restant',
-        // Cardul citea `totalOutstanding`, care vine din
-        // `sales.remaining_amount` (EURO) — pe o filă de FACTURI, lângă două
-        // totaluri din `invoices` (LEI). Trei carduri, două tabele, două
-        // monede, unul lângă altul. Restul de încasat al facturilor e
-        // facturat − plătit, ambele deja aici și ambele în lei.
-        value: fmt((totalInvoiced ?? 0) - (totalPaid ?? 0), 'RON'),
+        // `sales.remaining_amount` (EURO) — exact numărul arătat și pe fila
+        // „Prezentare". Un singur concept, un singur număr, în ambele locuri.
+        //
+        // Nu „facturat − încasat": facturatul e în LEI (convertit din facturi),
+        // încasatul în EURO (rulaj din sale_payments). Scăderea directă ar fi
+        // adunat două unități, exact greșeala pe care o repară commit-ul ăsta.
+        value: fmt(totalUnpaid, 'EUR'),
         icon: AlertTriangle,
         iconBg: colors.red.bg,
         iconColor: colors.red.text,

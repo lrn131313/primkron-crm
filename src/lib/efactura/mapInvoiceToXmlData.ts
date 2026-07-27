@@ -21,6 +21,7 @@
 // Import relativ, nu prin alias `@/`: modulul trebuie să poată fi rulat și de
 // `scripts/validate-efactura-xml.ts` sub tsx, în afara Vite.
 import { parseBankAccounts, primaryBankAccount } from '../bankAccounts';
+import { esteDocumentFiscal, type TipFiscal } from '../invoices/tipDocument';
 import { cuiVatId } from './cui';
 import type { InvoiceXmlData } from './generateInvoiceXml';
 import { codJudet, codSector } from './judete';
@@ -101,9 +102,13 @@ export interface InvoiceForXml {
  * `cac:BillingReference` către factura originală.
  *
  * `proforma` NU are cod aici: proforma nu e document fiscal și nu se transmite
- * prin e-Factura. Vezi `esteTransmisibila()`.
+ * prin e-Factura. Vezi `esteDocumentFiscal()`.
+ *
+ * Tipul `Record<TipFiscal, string>` nu e decorativ: dacă cineva adaugă un tip
+ * fiscal în `TIPURI_FISCALE`, compilatorul cere codul lui aici. Fără asta,
+ * tipul nou ar pleca la ANAF cu `undefined` în locul codului UNTDID.
  */
-const COD_TIP_DOCUMENT: Record<string, string> = {
+const COD_TIP_DOCUMENT: Record<TipFiscal, string> = {
   standard: '380',
   advance: '386',
   storno: '381',
@@ -121,10 +126,12 @@ const COD_MODALITATE_PLATA: Record<string, string> = {
  * Doar documentele fiscale pleacă la ANAF. Proforma e o ofertă de plată, nu o
  * factură — nu se raportează, iar codul 325 pe care îl punea pagina ar fi trecut
  * un document neefectuat drept unul fiscal.
+ *
+ * Delegare, nu a doua definiție: „se transmite la ANAF" și „intră în Total
+ * facturat" sunt două consecințe ale aceluiași fapt, ținut în
+ * `lib/invoices/tipDocument`.
  */
-export function esteTransmisibila(invoiceType: string): boolean {
-  return invoiceType in COD_TIP_DOCUMENT;
-}
+export const esteTransmisibila = esteDocumentFiscal;
 
 export function mapInvoiceToXmlData(
   invoice: InvoiceForXml,

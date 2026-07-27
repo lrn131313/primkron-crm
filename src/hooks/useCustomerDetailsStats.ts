@@ -5,10 +5,14 @@ import type { Contract } from '@/hooks/useContracts';
 import type { Customer } from '@/hooks/useCustomers';
 import type { Invoice } from '@/hooks/useInvoices';
 import type { TaskWithRelations } from '@/hooks/useTasks';
+import { sumaFacturilorRon } from '@/lib/money/invoiceTotals';
 
 export interface CustomerDetailsStatsSale {
   status: string;
+  /** EURO — `sale_price − total_paid`. */
   remaining_amount: number | null;
+  /** EURO — rulajul plăților din `sale_payments`. */
+  total_paid: number | null;
 }
 
 export interface CustomerDetailsStats<
@@ -22,7 +26,14 @@ export interface CustomerDetailsStats<
   activeDeals: S[];
   wonDeals: S[];
   kpiConversionRate: number | undefined;
+  /** EURO. */
   totalUnpaid: number;
+  /** LEI — doar documente fiscale, monedele convertite. Vezi `sumaFacturilorRon`. */
+  totalFacturatRon: number;
+  /** Câte facturi în euro au rămas în afara totalului fiindcă n-aveau curs. */
+  facturiFaraCurs: number;
+  /** EURO — rulajul real al plăților, nu facturile acceptate de ANAF. */
+  totalIncasat: number;
   daysSinceContact: number | null;
   completedTds: TestDriveWithRelations[];
   tdInterestRate: number | undefined;
@@ -37,12 +48,22 @@ export interface UseCustomerDetailsStatsInput<
   customerInvoices: Invoice[];
   customerSales: S[];
   allTestDrives: TestDriveWithRelations[];
+  /** Cursul BNR de azi, folosit doar pentru facturile care n-au înghețat unul. */
+  exchangeRate: number | null;
 }
 
 export function useCustomerDetailsStats<S extends CustomerDetailsStatsSale>(
   input: UseCustomerDetailsStatsInput<S>
 ): CustomerDetailsStats<S> {
-  const { customer, tasks, contracts, customerInvoices, customerSales, allTestDrives } = input;
+  const {
+    customer,
+    tasks,
+    contracts,
+    customerInvoices,
+    customerSales,
+    allTestDrives,
+    exchangeRate,
+  } = input;
 
   const missingFields = useMemo(() => (customer ? getMissingFields(customer) : []), [customer]);
 
@@ -64,9 +85,17 @@ export function useCustomerDetailsStats<S extends CustomerDetailsStatsSale>(
     const wonDeals = customerSales.filter((s) => WON_STATUSES.includes(s.status));
     const kpiConversionRate =
       customerSales.length > 0 ? (wonDeals.length / customerSales.length) * 100 : undefined;
-    const totalUnpaid = customerSales
-      .filter((s) => s.status !== 'cancelled')
-      .reduce((sum, s) => sum + (s.remaining_amount || 0), 0);
+    const vanzariValide = customerSales.filter((s) => s.status !== 'cancelled');
+    const totalUnpaid = vanzariValide.reduce((sum, s) => sum + (s.remaining_amount || 0), 0);
+    const totalIncasat = vanzariValide.reduce((sum, s) => sum + (s.total_paid || 0), 0);
+
+    // Proformele NU se adună, iar euro se convertește înainte. Pagina le aduna
+    // pe toate ca lei: pe un client cu 2 facturi (45.000 + 119) și o proformă de
+    // 45.000, „Total facturat" arăta 90.119 în loc de 45.119.
+    const { totalRon: totalFacturatRon, faraCurs: facturiFaraCurs } = sumaFacturilorRon(
+      customerInvoices,
+      exchangeRate
+    );
 
     return {
       openTasks,
@@ -77,8 +106,11 @@ export function useCustomerDetailsStats<S extends CustomerDetailsStatsSale>(
       wonDeals,
       kpiConversionRate,
       totalUnpaid,
+      totalIncasat,
+      totalFacturatRon,
+      facturiFaraCurs,
     };
-  }, [tasks, contracts, customerInvoices, customerSales]);
+  }, [tasks, contracts, customerInvoices, customerSales, exchangeRate]);
 
   const daysSinceContact = useMemo(() => {
     const d = customer?.last_contact_date;

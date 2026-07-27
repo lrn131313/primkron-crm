@@ -26,7 +26,10 @@ export const useCustomerSales = (customerId?: string) => {
       const { data, error } = await supabase
         .from('sales')
         .select(
-          'id, status, sale_price, remaining_amount, substatus, created_at, car:cars!car_id(make, model, year, vin)'
+          // `total_paid` = rulajul din sale_payments (EURO). E singura sursă
+          // reală de „încasat"; fila de facturi însuma înainte facturile
+          // acceptate de ANAF, ceea ce e o stare de transmitere, nu o plată.
+          'id, status, sale_price, remaining_amount, total_paid, substatus, created_at, car:cars!car_id(make, model, year, vin)'
         )
         .eq('customer_id', customerId)
         .eq('dealership_id', dealershipId)
