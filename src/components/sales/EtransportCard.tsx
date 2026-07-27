@@ -136,10 +136,22 @@ export function EtransportCard({
             OPANAF 802/2022, indiferent de valoarea vânzării.
           </p>
           <p className="text-xs text-muted-foreground leading-relaxed mt-2">
-            Obligația apare la <span className="font-medium">transportul internațional</span> — de
-            exemplu când aduci o mașină din alt stat UE: acolo, ca beneficiar al achiziției
-            intracomunitare, ai nevoie de cod UIT înainte de plecarea transportului. Fluxul acela nu
-            e acoperit de ecranul de față, care ține de vânzare.
+            Obligația apare la <span className="font-medium">transportul internațional</span>, care
+            se declară indiferent de categoria de risc — de exemplu când aduci o mașină din alt stat
+            UE. Acolo obligația e a ta, ca beneficiar al achiziției intracomunitare, iar codul UIT
+            trebuie obținut înainte de plecarea transportului.
+          </p>
+          <p className="text-xs text-muted-foreground leading-relaxed mt-2">
+            Contează <span className="font-medium">cum</span> vine mașina. Pe platformă (camion de
+            minimum 2,5 t, marfă peste 500 kg sau peste 10.000 lei) —{' '}
+            <span className="font-medium">se declară</span>. Adusă pe roți proprii, nu e marfă
+            încărcată pe un vehicul monitorizat — <span className="font-medium">nu se declară</span>
+            . Nedeclararea costă 20.000–100.000 lei, iar la repetare se confiscă 15%, apoi 50% din
+            valoarea bunurilor.
+          </p>
+          <p className="text-xs text-muted-foreground leading-relaxed mt-2">
+            Fluxul de achiziție intracomunitară nu e acoperit de ecranul de față, care ține de
+            vânzare.
           </p>
         </div>
       )}

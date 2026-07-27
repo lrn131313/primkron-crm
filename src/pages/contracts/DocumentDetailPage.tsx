@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import {
+  AlertTriangle,
   Banknote,
   Calendar,
   FileOutput,
@@ -64,6 +65,7 @@ import {
   useUpdateContract,
 } from '@/hooks/useContracts';
 import { supabase } from '@/integrations/supabase/client';
+import { pretFinalAsteptat, preturileSeContrazic } from '@/lib/documents/coerentaPreturilor';
 import { safeFormatDate } from '@/lib/utils';
 
 // --- Valid tabs ---
@@ -444,6 +446,14 @@ const DocumentDetailPage = () => {
         ]
       : [];
 
+  // ── Documente vechi ale căror prețuri nu se leagă ────────────────────────
+  //
+  // Nu le rescriem: sunt istorie, iar un document deja trimis clientului nu se
+  // schimbă retroactiv. Dar nu-l lăsăm nici să plece a doua oară în tăcere.
+  // Regula și motivele ei stau în `lib/documents/coerentaPreturilor`.
+  const preturiIncoerente = preturileSeContrazic(contract);
+  const asteptatDinListaMinusReducere = contract ? pretFinalAsteptat(contract) : null;
+
   // ── Tab content panels ──
   const tabs = contract
     ? [
@@ -451,6 +461,24 @@ const DocumentDetailPage = () => {
           id: 'info',
           content: (
             <div className="flex flex-col gap-5">
+              {preturiIncoerente && showFinancial && (
+                <div className="p-3 rounded-md border border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/40 flex items-start gap-2">
+                  <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                  <div className="text-sm">
+                    <p className="font-medium text-amber-900 dark:text-amber-200">
+                      Prețurile tipărite pe acest document nu se leagă.
+                    </p>
+                    <p className="text-xs text-amber-800 dark:text-amber-300 mt-0.5 leading-relaxed">
+                      Scrie {formatCurrency(contract.list_price_at_signing)} preț de listă minus{' '}
+                      {formatCurrency(contract.discount ?? 0)} reducere, ceea ce dă{' '}
+                      {formatCurrency(asteptatDinListaMinusReducere)}, dar prețul final tipărit este{' '}
+                      {formatCurrency(contract.sale_price)}. Documentul a fost generat înainte de
+                      verificarea de coerență, iar textul lui e îngheţat la creare — verifică-l
+                      înainte să-l retrimiți clientului.
+                    </p>
+                  </div>
+                </div>
+              )}
               {nextDoc && contract.status === 'signed' && (
                 <div className="p-3 rounded-md border border-primary/30 bg-primary/5 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2 text-sm">
