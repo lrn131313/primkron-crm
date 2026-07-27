@@ -36,7 +36,11 @@ export const InventoryKPISummary = ({
           iconBg: 'bg-emerald-100 dark:bg-emerald-950',
           iconColor: 'text-emerald-700 dark:text-emerald-300',
           value: fmt(totalStockCost, 'RON'),
-          label: 'Valoare stoc',
+          // Cifra e `totalStockCost` — cât a COSTAT stocul, nu cât valorează.
+          // Eticheta spunea „Valoare stoc", deci dealerul citea prețul de
+          // vânzare al inventarului și vedea prețul de achiziție. Exportul CSV
+          // al aceleiași cifre o numea deja corect „Valoare Cost Stoc".
+          label: 'Cost stoc',
         },
         {
           icon: AlertCircle,

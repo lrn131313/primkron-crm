@@ -29,7 +29,7 @@ interface FinancialTabProps {
 }
 
 export const FinancialTab = ({ filters, exportSlotRef }: FinancialTabProps) => {
-  const { currency } = useCurrency();
+  const { currency, exchangeRate } = useCurrency();
   const {
     totalRevenue,
     totalCosts,
@@ -50,9 +50,9 @@ export const FinancialTab = ({ filters, exportSlotRef }: FinancialTabProps) => {
       monthlyData,
       [
         { header: 'Luna', accessor: (r) => r.month },
-        { header: 'Venit', accessor: (r) => currencyVal(r.revenue, currency) },
-        { header: 'Costuri', accessor: (r) => currencyVal(r.costs, currency) },
-        { header: 'Profit', accessor: (r) => currencyVal(r.profit, currency) },
+        { header: 'Venit', accessor: (r) => currencyVal(r.revenue, 'RON', currency, exchangeRate) },
+        { header: 'Costuri', accessor: (r) => currencyVal(r.costs, 'RON', currency, exchangeRate) },
+        { header: 'Profit', accessor: (r) => currencyVal(r.profit, 'RON', currency, exchangeRate) },
         { header: 'Tranzacții', accessor: (r) => r.count },
       ],
       'raport_financiar'
@@ -77,9 +77,9 @@ export const FinancialTab = ({ filters, exportSlotRef }: FinancialTabProps) => {
           headers: ['Lună', 'Venit', 'Costuri', 'Profit', 'Tranzacții'],
           rows: monthlyData.map((r) => [
             r.month,
-            fmtNum(currencyVal(r.revenue, currency)),
-            fmtNum(currencyVal(r.costs, currency)),
-            fmtNum(currencyVal(r.profit, currency)),
+            fmtNum(currencyVal(r.revenue, 'RON', currency, exchangeRate)),
+            fmtNum(currencyVal(r.costs, 'RON', currency, exchangeRate)),
+            fmtNum(currencyVal(r.profit, 'RON', currency, exchangeRate)),
             r.count,
           ]),
         },

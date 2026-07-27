@@ -31,7 +31,7 @@ interface AgentsTabProps {
 }
 
 export const AgentsTab = ({ filters, exportSlotRef }: AgentsTabProps) => {
-  const { currency } = useCurrency();
+  const { currency, exchangeRate } = useCurrency();
   const { profile } = useAuth();
   const dealershipId = profile?.dealership_id;
   const profilesQ = useProfiles();
@@ -430,14 +430,25 @@ export const AgentsTab = ({ filters, exportSlotRef }: AgentsTabProps) => {
       [
         { header: 'Agent', accessor: (r) => r.agentName },
         { header: 'Vânzări', accessor: (r) => r.salesCount },
-        { header: 'Venituri', accessor: (r) => currencyVal(r.totalRevenue, currency) },
-        { header: 'Marjă', accessor: (r) => currencyVal(r.totalMargin, currency) },
+        {
+          header: 'Venituri',
+          accessor: (r) => currencyVal(r.totalRevenue, 'RON', currency, exchangeRate),
+        },
+        {
+          header: 'Marjă',
+          accessor: (r) => currencyVal(r.totalMargin, 'RON', currency, exchangeRate),
+        },
         { header: 'Deals deschise', accessor: (r) => r.dealsOpen },
         { header: 'Rată conversie %', accessor: (r) => r.conversionRate },
         { header: 'Test drives', accessor: (r) => r.testDriveCount },
         { header: 'Tasks finalizate', accessor: (r) => r.tasksCompleted },
         { header: 'Tasks total', accessor: (r) => r.tasksTotal },
-        { header: 'Pipeline ponderat', accessor: (r) => currencyVal(r.weightedPipeline, currency) },
+        // `weightedPipeline` vine din `sales_pipeline.expected_price` (EURO), spre
+        // deosebire de venit/marjă, care vin din rapoartele aduse în lei.
+        {
+          header: 'Pipeline ponderat',
+          accessor: (r) => currencyVal(r.weightedPipeline, 'EUR', currency, exchangeRate),
+        },
         { header: 'Viteză închidere (zile)', accessor: (r) => r.avgCloseDays },
         { header: 'Tasks la termen %', accessor: (r) => r.tasksOnTimeRate },
         { header: 'Clienți adăugați', accessor: (r) => r.customersAdded },

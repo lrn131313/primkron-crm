@@ -1776,6 +1776,11 @@ interface ServiceOrderRow {
   labor_total: number | null;
   parts_total: number | null;
   total_amount: number | null;
+  // Interogarea face `select('*')`, deci coloanele astea veneau deja în date —
+  // lipseau doar din tipul scris de mână, așa că raportul le-a ignorat ani
+  // întregi și a adunat comenzi în euro peste comenzi în lei.
+  currency: string | null;
+  exchange_rate: number | null;
   reception_date: string | null;
   estimated_completion: string | null;
   completed_at: string | null;
@@ -1845,11 +1850,37 @@ export const useServiceReport = (filters: ReportFilters = EMPTY_FILTERS) => {
   const effectiveFilters = useRoleScopedFilters(filters);
   const ordersQ = useServiceOrders();
   const profilesQ = useProfiles();
+  const { exchangeRate } = useCurrency();
   const allOrders = ordersQ.data || [];
   const profiles = profilesQ.data || [];
 
   const data = useMemo(() => {
     const profileMap = new Map(profiles.map((p) => [p.id, p.full_name || 'Mecanic']));
+
+    /**
+     * Service-ul e singurul modul care își ține moneda pe rând
+     * (`service_orders.currency` + `exchange_rate`) — și tocmai el o ignora la
+     * agregare. Măsurat: 15 comenzi în lei (42.696) și 2 în euro (385) se
+     * adunau ca 43.081, adică 385 € numărați ca 385 lei.
+     *
+     * Fiecare comandă se aduce în lei cu propria monedă înainte de însumare.
+     * Cursul comenzii (înghețat la emitere) are prioritate față de cel de azi:
+     * o comandă din trecut se raportează la cursul ei, nu la cel curent.
+     */
+    const inLei = (o: ServiceOrderRow, camp: 'total_amount' | 'labor_total' | 'parts_total') => {
+      const moneda = o.currency === 'EUR' ? 'EUR' : 'RON';
+      // Comenzile în lei nu au nevoie de curs, deci nu pot rămâne necalculabile.
+      return toRon(o[camp] || 0, moneda, o.exchange_rate || exchangeRate);
+    };
+    /** Suma în lei a comenzilor convertibile. O comandă fără curs nu intră. */
+    const sumaInLei = (
+      list: ServiceOrderRow[],
+      camp: 'total_amount' | 'labor_total' | 'parts_total'
+    ) =>
+      list.reduce((s, o) => {
+        const valoare = inLei(o, camp);
+        return valoare == null ? s : s + valoare;
+      }, 0);
 
     let orders = allOrders;
     if (effectiveFilters.from || effectiveFilters.to) {
@@ -1878,15 +1909,10 @@ export const useServiceReport = (filters: ReportFilters = EMPTY_FILTERS) => {
       ['scheduled', 'in_service'].includes(o.status)
     ).length;
     const cancelledOrders = orders.filter((o) => o.status === 'cancelled').length;
-    const totalRevenue = orders
-      .filter((o) => o.status === 'completed')
-      .reduce((s, o) => s + (o.total_amount || 0), 0);
-    const totalLaborCost = orders
-      .filter((o) => o.status === 'completed')
-      .reduce((s, o) => s + (o.labor_total || 0), 0);
-    const totalPartsCost = orders
-      .filter((o) => o.status === 'completed')
-      .reduce((s, o) => s + (o.parts_total || 0), 0);
+    const finalizate = orders.filter((o) => o.status === 'completed');
+    const totalRevenue = sumaInLei(finalizate, 'total_amount');
+    const totalLaborCost = sumaInLei(finalizate, 'labor_total');
+    const totalPartsCost = sumaInLei(finalizate, 'parts_total');
     const avgOrderValue = completedOrders > 0 ? fmt(totalRevenue / completedOrders) : 0;
 
     // Per mechanic
@@ -1897,7 +1923,8 @@ export const useServiceReport = (filters: ReportFilters = EMPTY_FILTERS) => {
       entry.total++;
       if (o.status === 'completed') {
         entry.completed++;
-        entry.revenue += o.total_amount || 0;
+        const venitRon = inLei(o, 'total_amount');
+        if (venitRon != null) entry.revenue += venitRon;
       }
       mechMap.set(mechId, entry);
     });
@@ -1927,7 +1954,8 @@ export const useServiceReport = (filters: ReportFilters = EMPTY_FILTERS) => {
       entry.count++;
       if (o.status === 'completed') {
         entry.completed++;
-        entry.revenue += o.total_amount || 0;
+        const venitRon = inLei(o, 'total_amount');
+        if (venitRon != null) entry.revenue += venitRon;
       }
       typeMap.set(key, entry);
     });
@@ -1979,9 +2007,10 @@ export const useServiceReport = (filters: ReportFilters = EMPTY_FILTERS) => {
       return {
         month: monthLabel,
         orders: monthOrders.length,
-        revenue: monthOrders
-          .filter((o) => o.status === 'completed')
-          .reduce((s, o) => s + (o.total_amount || 0), 0),
+        revenue: sumaInLei(
+          monthOrders.filter((o) => o.status === 'completed'),
+          'total_amount'
+        ),
       };
     });
 
@@ -1999,7 +2028,14 @@ export const useServiceReport = (filters: ReportFilters = EMPTY_FILTERS) => {
       statusPie,
       monthlyServiceData,
     };
-  }, [allOrders, profiles, effectiveFilters.from, effectiveFilters.to, effectiveFilters.agentIds]);
+  }, [
+    allOrders,
+    profiles,
+    effectiveFilters.from,
+    effectiveFilters.to,
+    effectiveFilters.agentIds,
+    exchangeRate,
+  ]);
 
   return { ...data, isLoading: ordersQ.isLoading || profilesQ.isLoading };
 };

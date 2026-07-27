@@ -28,7 +28,7 @@ interface SalesAgentsTabProps {
 }
 
 export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) => {
-  const { currency } = useCurrency();
+  const { currency, exchangeRate } = useCurrency();
   const { marginRows, agentSales, isLoading } = useSalesReport(filters);
   const fmt = useCurrencyFormat();
 
@@ -52,9 +52,18 @@ export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) 
       [
         { header: 'Agent', accessor: (r) => r.agentName },
         { header: 'Vânzări', accessor: (r) => r.salesCount },
-        { header: 'Venit Total', accessor: (r) => currencyVal(r.totalRevenue, currency) },
-        { header: 'Marjă Totală', accessor: (r) => currencyVal(r.totalMargin, currency) },
-        { header: 'Marjă Medie', accessor: (r) => currencyVal(r.avgMargin, currency) },
+        {
+          header: 'Venit Total',
+          accessor: (r) => currencyVal(r.totalRevenue, 'RON', currency, exchangeRate),
+        },
+        {
+          header: 'Marjă Totală',
+          accessor: (r) => currencyVal(r.totalMargin, 'RON', currency, exchangeRate),
+        },
+        {
+          header: 'Marjă Medie',
+          accessor: (r) => currencyVal(r.avgMargin, 'RON', currency, exchangeRate),
+        },
         { header: 'Marjă %', accessor: (r) => r.marginPct },
         { header: 'Discount Mediu %', accessor: (r) => r.avgDiscountPct },
       ],
@@ -68,7 +77,7 @@ export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) 
       subtitle: 'Primkron CRM',
       currency,
       kpis: [
-        { label: 'Venit Total', value: fmt(totalRevenue, 'EUR') },
+        { label: 'Venit Total', value: fmt(totalRevenue, 'RON') },
         { label: 'Marjă Totală', value: fmt(totalMargin, 'RON') },
         { label: 'Contracte Semnate', value: String(totalSales) },
         {
@@ -83,8 +92,8 @@ export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) 
           rows: agentSales.map((a) => [
             a.agentName,
             a.salesCount,
-            fmtNum(currencyVal(a.totalRevenue, currency)),
-            fmtNum(currencyVal(a.totalMargin, currency)),
+            fmtNum(currencyVal(a.totalRevenue, 'RON', currency, exchangeRate)),
+            fmtNum(currencyVal(a.totalMargin, 'RON', currency, exchangeRate)),
             `${a.marginPct}%`,
           ]),
         },
@@ -95,9 +104,9 @@ export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) 
             .slice(0, 50)
             .map((r) => [
               r.carLabel,
-              fmtNum(currencyVal(r.salePriceRon, currency)),
-              fmtNum(currencyVal(r.totalCostRon, currency)),
-              fmtNum(currencyVal(r.marginRon, currency)),
+              fmtNum(currencyVal(r.salePriceRon, 'RON', currency, exchangeRate)),
+              fmtNum(currencyVal(r.totalCostRon, 'RON', currency, exchangeRate)),
+              fmtNum(currencyVal(r.marginRon, 'RON', currency, exchangeRate)),
               r.marginPct == null ? '—' : `${r.marginPct}%`,
             ]),
         },
@@ -146,7 +155,7 @@ export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) 
             icon: Euro,
             iconColor: 'text-emerald-600',
             iconBg: 'bg-emerald-100 dark:bg-emerald-950',
-            value: fmt(totalRevenue, 'EUR'),
+            value: fmt(totalRevenue, 'RON'),
             label: 'Venit total',
           },
           {
@@ -171,7 +180,7 @@ export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) 
             icon: BarChart2,
             iconColor: 'text-cyan-600',
             iconBg: 'bg-cyan-100 dark:bg-cyan-950',
-            value: totalSales > 0 ? fmt(totalRevenue / totalSales, 'EUR') : fmt(0, 'EUR'),
+            value: totalSales > 0 ? fmt(totalRevenue / totalSales, 'RON') : fmt(0, 'RON'),
             label: 'Avg deal size',
           },
         ]}
@@ -196,7 +205,7 @@ export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) 
                 />
                 <YAxis />
                 <ChartTooltip content={<ChartTooltipContent />} />
-                <Bar dataKey="margin" fill={REPORT_SEMANTIC.won} radius={[4, 4, 0, 0]} />
+                <Bar dataKey="marginRon" fill={REPORT_SEMANTIC.won} radius={[4, 4, 0, 0]} />
               </BarChart>
             </ChartContainer>
           ) : (
@@ -302,7 +311,7 @@ export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) 
                 <TableRow key={agent.agentId} className="hover:bg-muted/50">
                   <TableCell className="font-medium">{agent.agentName}</TableCell>
                   <TableCell className="">{agent.salesCount}</TableCell>
-                  <TableCell className="">{fmt(agent.totalRevenue, 'EUR')}</TableCell>
+                  <TableCell className="">{fmt(agent.totalRevenue, 'RON')}</TableCell>
                   <TableCell className="">
                     <span
                       className={
@@ -356,7 +365,7 @@ export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) 
               {agentSales.map((agent) => (
                 <TableRow key={agent.agentId} className="hover:bg-muted/50">
                   <TableCell className="font-medium">{agent.agentName}</TableCell>
-                  <TableCell className="">{fmt(agent.avgDiscount, 'EUR')}</TableCell>
+                  <TableCell className="">{fmt(agent.avgDiscount, 'RON')}</TableCell>
                   <TableCell className="">
                     <Badge
                       variant="outline"
@@ -367,8 +376,8 @@ export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) 
                   </TableCell>
                   <TableCell className="text-red-600 dark:text-red-400">
                     {agent.discountImpact > 0
-                      ? `-${fmt(agent.discountImpact, 'EUR')}`
-                      : fmt(0, 'EUR')}
+                      ? `-${fmt(agent.discountImpact, 'RON')}`
+                      : fmt(0, 'RON')}
                   </TableCell>
                 </TableRow>
               ))}

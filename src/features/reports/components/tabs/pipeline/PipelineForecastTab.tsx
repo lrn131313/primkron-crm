@@ -37,7 +37,7 @@ interface PipelineForecastTabProps {
 }
 
 export const PipelineForecastTab = ({ filters, exportSlotRef }: PipelineForecastTabProps) => {
-  const { currency } = useCurrency();
+  const { currency, exchangeRate } = useCurrency();
   const {
     stageMetrics,
     conversions,
@@ -83,8 +83,8 @@ export const PipelineForecastTab = ({ filters, exportSlotRef }: PipelineForecast
           rows: stageMetrics.map((m) => [
             m.label,
             m.dealCount,
-            fmtNum(currencyVal(m.totalValue, currency)),
-            fmtNum(currencyVal(m.weightedValue, currency)),
+            fmtNum(currencyVal(m.totalValue, 'EUR', currency, exchangeRate)),
+            fmtNum(currencyVal(m.weightedValue, 'EUR', currency, exchangeRate)),
             m.avgDaysInStage,
             `${m.probability}%`,
           ]),
@@ -119,7 +119,7 @@ export const PipelineForecastTab = ({ filters, exportSlotRef }: PipelineForecast
   };
 
   // Currency-converted datasets for charts
-  const cv = (v: number) => currencyVal(v, currency);
+  const cv = (v: number) => currencyVal(v, 'EUR', currency, exchangeRate);
   const stageChartData = stageMetrics.map((m) => ({
     ...m,
     totalValue: cv(m.totalValue),

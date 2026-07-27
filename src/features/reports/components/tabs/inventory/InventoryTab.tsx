@@ -21,7 +21,7 @@ interface InventoryTabProps {
 }
 
 export const InventoryTab = ({ filters, exportSlotRef }: InventoryTabProps) => {
-  const { currency } = useCurrency();
+  const { currency, exchangeRate } = useCurrency();
   const {
     ageDistribution,
     costRows,
@@ -55,9 +55,18 @@ export const InventoryTab = ({ filters, exportSlotRef }: InventoryTabProps) => {
       [
         { header: 'Mașină', accessor: (r) => `${r.make} ${r.model} ${r.year}` },
         { header: 'Nr. Stoc', accessor: (r) => r.stockNumber },
-        { header: 'Cost Total', accessor: (r) => currencyVal(r.totalCostRon, currency) },
-        { header: 'Preț Listare', accessor: (r) => currencyVal(r.listPriceRon, currency) },
-        { header: 'Marjă', accessor: (r) => currencyVal(r.marginRon, currency) },
+        {
+          header: 'Cost Total',
+          accessor: (r) => currencyVal(r.totalCostRon, 'RON', currency, exchangeRate),
+        },
+        {
+          header: 'Preț Listare',
+          accessor: (r) => currencyVal(r.listPriceRon, 'RON', currency, exchangeRate),
+        },
+        {
+          header: 'Marjă',
+          accessor: (r) => currencyVal(r.marginRon, 'RON', currency, exchangeRate),
+        },
         { header: 'Marjă %', accessor: (r) => r.marginPct },
         { header: 'Zile în Stoc', accessor: (r) => r.daysInStock },
       ],
@@ -75,7 +84,8 @@ export const InventoryTab = ({ filters, exportSlotRef }: InventoryTabProps) => {
         {
           label: 'Valoare Cost Stoc',
           value:
-            fmtNum(currencyVal(totalStockCost, currency)) + (currency === 'RON' ? ' RON' : ' €'),
+            fmtNum(currencyVal(totalStockCost, 'RON', currency, exchangeRate)) +
+            (currency === 'RON' ? ' RON' : ' €'),
         },
         { label: 'Zile Medii Vânzare', value: `${avgDaysToSell} zile` },
         { label: 'Mașini Vândute', value: String(soldCount) },
@@ -89,9 +99,9 @@ export const InventoryTab = ({ filters, exportSlotRef }: InventoryTabProps) => {
             .map((r) => [
               `${r.make} ${r.model} ${r.year}`,
               r.stockNumber,
-              fmtNum(currencyVal(r.totalCostRon, currency)),
-              fmtNum(currencyVal(r.listPriceRon, currency)),
-              fmtNum(currencyVal(r.marginRon, currency)),
+              fmtNum(currencyVal(r.totalCostRon, 'RON', currency, exchangeRate)),
+              fmtNum(currencyVal(r.listPriceRon, 'RON', currency, exchangeRate)),
+              fmtNum(currencyVal(r.marginRon, 'RON', currency, exchangeRate)),
               `${r.marginPct}%`,
               r.daysInStock,
             ]),

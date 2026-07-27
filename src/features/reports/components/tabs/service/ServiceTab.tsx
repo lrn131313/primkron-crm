@@ -32,7 +32,7 @@ const revenueChartConfig = {
 };
 
 export const ServiceTab = ({ filters, exportSlotRef }: ServiceTabProps) => {
-  const { currency } = useCurrency();
+  const { currency, exchangeRate } = useCurrency();
   const {
     totalOrders,
     completedOrders,
@@ -76,8 +76,14 @@ export const ServiceTab = ({ filters, exportSlotRef }: ServiceTabProps) => {
         { header: 'Mecanic', accessor: (r) => r.mechanicName },
         { header: 'Total Comenzi', accessor: (r) => r.totalOrders },
         { header: 'Finalizate', accessor: (r) => r.completedOrders },
-        { header: 'Venit Total', accessor: (r) => currencyVal(r.totalRevenue, currency) },
-        { header: 'Valoare Medie', accessor: (r) => currencyVal(r.avgOrderValue, currency) },
+        {
+          header: 'Venit Total',
+          accessor: (r) => currencyVal(r.totalRevenue, 'RON', currency, exchangeRate),
+        },
+        {
+          header: 'Valoare Medie',
+          accessor: (r) => currencyVal(r.avgOrderValue, 'RON', currency, exchangeRate),
+        },
       ],
       'raport_service'
     );
@@ -103,8 +109,8 @@ export const ServiceTab = ({ filters, exportSlotRef }: ServiceTabProps) => {
             m.mechanicName,
             m.totalOrders,
             m.completedOrders,
-            fmtNum(currencyVal(m.totalRevenue, currency)),
-            fmtNum(currencyVal(m.avgOrderValue, currency)),
+            fmtNum(currencyVal(m.totalRevenue, 'RON', currency, exchangeRate)),
+            fmtNum(currencyVal(m.avgOrderValue, 'RON', currency, exchangeRate)),
           ]),
         },
         {
@@ -113,7 +119,7 @@ export const ServiceTab = ({ filters, exportSlotRef }: ServiceTabProps) => {
           rows: serviceTypeStats.map((t) => [
             t.type,
             t.count,
-            fmtNum(currencyVal(t.revenue, currency)),
+            fmtNum(currencyVal(t.revenue, 'RON', currency, exchangeRate)),
           ]),
         },
       ],

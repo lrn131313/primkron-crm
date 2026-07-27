@@ -80,8 +80,17 @@ describe('rapoartele nu scad lei din euro', () => {
   it('conversia trece prin toRon cu moneda sursă scrisă explicit', () => {
     const conversii = COD.match(/toRon\(/g) ?? [];
     expect(conversii.length, 'nicio conversie — formulele au rămas nereparate').toBeGreaterThan(5);
-    // Fiecare apel îşi declară moneda de plecare; niciunul nu presupune.
-    const cuMonedaExplicita = COD.match(/toRon\([^)]*,\s*'EUR',/g) ?? [];
-    expect(cuMonedaExplicita.length).toBe(conversii.length);
+
+    // Moneda de plecare e fie un literal (`'EUR'` / `'RON'`), fie o variabilă
+    // care o poartă de pe rând — cazul comenzilor de service, unde moneda stă
+    // în `service_orders.currency` și diferă de la o comandă la alta. A doua
+    // formă e mai corectă decât un literal, nu mai puțin: prima versiune a
+    // testului cerea literal `'EUR'` și respingea tocmai singurul loc care
+    // citește moneda din date.
+    const declarate = COD.match(/toRon\([^,]+,\s*(?:'(?:EUR|RON)'|moneda\w*)\s*,/g) ?? [];
+    expect(
+      declarate.length,
+      'un apel toRon fără monedă sursă recognoscibilă — scrie literalul sau o variabilă `moneda…`'
+    ).toBe(conversii.length);
   });
 });
