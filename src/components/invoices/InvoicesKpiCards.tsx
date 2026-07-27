@@ -18,11 +18,16 @@ export function InvoicesKpiCards() {
   const cards = [
     {
       label: 'Total facturat',
-      // SUM(invoices.total_with_vat) în RPC-ul get_invoice_kpis — lei.
+      // RPC-ul aduce în LEI și facturile emise în euro (cele generate automat
+      // din vânzări), cu cursul înghețat pe factură. Înainte le aduna orb.
       value: data ? fmt(data.total_invoiced, 'RON') : null,
       icon: FileText,
       color: 'text-slate-700 dark:text-slate-300',
       bg: 'bg-slate-100 dark:bg-slate-950',
+      nota:
+        data && data.facturi_fara_curs > 0
+          ? `${data.facturi_fara_curs} ${data.facturi_fara_curs === 1 ? 'factură necontabilizată' : 'facturi necontabilizate'} (curs indisponibil)`
+          : null,
     },
     {
       label: 'Total încasat',

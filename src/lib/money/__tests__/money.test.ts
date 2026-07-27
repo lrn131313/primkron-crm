@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { convertAmount, eur, marginPercent, marginRon, ron, toEur, toRon } from '../index';
+import {
+  convertAmount,
+  eur,
+  invoiceCurrency,
+  marginPercent,
+  marginRon,
+  ron,
+  toEur,
+  toRon,
+} from '../index';
 
 /** Cursul BNR real din ziua în care s-a descoperit bug-ul. */
 const CURS = 5.2348;
@@ -106,6 +115,21 @@ describe('marginPercent', () => {
 
   it('fără curs, null', () => {
     expect(marginPercent({ salePriceEur: 15500, totalCostRon: 70000, rate: null })).toBeNull();
+  });
+});
+
+describe('invoiceCurrency', () => {
+  it('acceptă cele două monede permise de CHECK', () => {
+    expect(invoiceCurrency('RON')).toBe('RON');
+    expect(invoiceCurrency('EUR')).toBe('EUR');
+  });
+
+  it('ARUNCĂ la orice altceva, în loc să presupună lei', () => {
+    // Presupunerea „lei" e exact bug-ul reparat: o factură de 17.250 € afișată
+    // ca 17.250 lei arată perfect normal — nimic pe ecran n-o dă de gol.
+    expect(() => invoiceCurrency('USD')).toThrow(/Monedă necunoscută/);
+    expect(() => invoiceCurrency('ron')).toThrow(/Monedă necunoscută/);
+    expect(() => invoiceCurrency('')).toThrow(/Monedă necunoscută/);
   });
 });
 

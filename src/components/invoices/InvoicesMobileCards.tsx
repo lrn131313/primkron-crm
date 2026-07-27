@@ -13,6 +13,7 @@ import {
   type Invoice,
   type InvoiceMaybeStorno,
 } from '@/hooks/useInvoices';
+import { invoiceCurrency } from '@/lib/money';
 import { InvoiceActionsDropdown } from './InvoiceActionsDropdown';
 
 interface InvoicesMobileCardsProps {
@@ -61,7 +62,7 @@ export function InvoicesMobileCards({ invoices, onStorno, onDelete }: InvoicesMo
                   {format(new Date(invoice.issue_date), 'dd MMM yyyy', { locale: ro })}
                 </span>
                 <span className="text-sm font-semibold tabular-nums">
-                  {fmt(invoice.total_with_vat, 'RON')}
+                  {fmt(invoice.total_with_vat, invoiceCurrency(invoice.currency))}
                 </span>
               </div>
               <div

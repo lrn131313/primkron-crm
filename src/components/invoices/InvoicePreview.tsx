@@ -6,6 +6,7 @@ import {
   getInvoiceTypeLabel,
   type InvoiceWithLines,
 } from '@/hooks/useInvoices';
+import { invoiceCurrency } from '@/lib/money';
 
 interface InvoicePreviewProps {
   invoice: InvoiceWithLines;
@@ -17,6 +18,9 @@ interface InvoicePreviewProps {
  *  download the PDF or open the XML. */
 export function InvoicePreview({ invoice }: InvoicePreviewProps) {
   const fmt = useCurrencyFormat();
+  // Toate sumele de pe factură sunt exprimate în moneda FACTURII, nu în lei:
+  // cele generate automat din vânzări sunt în euro (`sales.sale_price`).
+  const moneda = invoiceCurrency(invoice.currency);
   const lines = invoice.invoice_lines || [];
 
   // VAT breakdown per rate (same logic as XML generation)
@@ -144,11 +148,11 @@ export function InvoicePreview({ invoice }: InvoicePreviewProps) {
                     <td className="px-3 py-2 text-right tabular-nums">{line.quantity}</td>
                     <td className="px-3 py-2">{line.unit_code}</td>
                     <td className="px-3 py-2 text-right tabular-nums">
-                      {fmt(line.unit_price, 'RON', 2)}
+                      {fmt(line.unit_price, moneda, 2)}
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums">{line.vat_rate}%</td>
                     <td className="px-3 py-2 text-right tabular-nums font-medium">
-                      {fmt(line.line_total, 'RON', 2)}
+                      {fmt(line.line_total, moneda, 2)}
                     </td>
                   </tr>
                 ))
@@ -189,25 +193,25 @@ export function InvoicePreview({ invoice }: InvoicePreviewProps) {
           <div className="md:w-[280px] rounded-md border border-border bg-muted/20 px-4 py-3 text-sm space-y-1">
             <div className="flex justify-between">
               <span className="text-muted-foreground">Total fără TVA</span>
-              <span className="tabular-nums">{fmt(invoice.total_without_vat, 'RON', 2)}</span>
+              <span className="tabular-nums">{fmt(invoice.total_without_vat, moneda, 2)}</span>
             </div>
             {vatBreakdown.map(([rate, amounts]) => (
               <div key={rate} className="flex justify-between text-xs text-muted-foreground">
                 <span>
-                  TVA {rate}% pe {fmt(amounts.taxable, 'RON', 2)}
+                  TVA {rate}% pe {fmt(amounts.taxable, moneda, 2)}
                 </span>
-                <span className="tabular-nums">{fmt(amounts.tax, 'RON', 2)}</span>
+                <span className="tabular-nums">{fmt(amounts.tax, moneda, 2)}</span>
               </div>
             ))}
             {vatBreakdown.length > 0 && (
               <div className="flex justify-between pt-0.5">
                 <span className="text-muted-foreground">TVA total</span>
-                <span className="tabular-nums">{fmt(invoice.vat_total, 'RON', 2)}</span>
+                <span className="tabular-nums">{fmt(invoice.vat_total, moneda, 2)}</span>
               </div>
             )}
             <div className="flex justify-between pt-2 mt-1 border-t border-border font-bold text-base">
               <span>Total cu TVA</span>
-              <span className="tabular-nums">{fmt(invoice.total_with_vat, 'RON', 2)}</span>
+              <span className="tabular-nums">{fmt(invoice.total_with_vat, moneda, 2)}</span>
             </div>
           </div>
         </div>

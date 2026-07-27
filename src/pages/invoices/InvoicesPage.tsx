@@ -62,6 +62,7 @@ import {
   useSyncSpvInbox,
 } from '@/hooks/useReceivedInvoices';
 import { exportInvoicesCsv } from '@/lib/exportInvoicesCsv';
+import { invoiceCurrency } from '@/lib/money';
 
 function ReceivedInvoicesTab() {
   const { receivedInvoices, isLoading } = useReceivedInvoices();
@@ -500,7 +501,7 @@ export default function InvoicesPage() {
                             {format(new Date(invoice.issue_date), 'dd MMM yyyy', { locale: ro })}
                           </TableCell>
                           <TableCell className="text-xs font-medium tabular-nums">
-                            {fmt(invoice.total_with_vat, 'RON')}
+                            {fmt(invoice.total_with_vat, invoiceCurrency(invoice.currency))}
                           </TableCell>
                           <TableCell>
                             <div

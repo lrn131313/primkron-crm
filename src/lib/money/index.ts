@@ -25,6 +25,23 @@ export { columnCurrency, MONEY_COLUMNS } from './currencyRegistry';
 /** Moneda în care se fac toate agregările. Vezi registrul pentru justificare. */
 export const CANONICAL_CURRENCY: Currency = 'RON';
 
+/**
+ * Îngustează `invoices.currency` (coloană `text`) la tipul `Currency`.
+ *
+ * Coloana are `CHECK (currency in ('RON','EUR'))` din migrarea
+ * `invoices_trigger_declare_euro_currency`, deci altă valoare nu poate ajunge
+ * în bază. Funcția ARUNCĂ în loc să presupună lei: dacă execuția ajunge aici,
+ * constrângerea a fost scoasă — iar o factură în euro afișată ca lei e exact
+ * bug-ul pentru care există toată familia asta de funcții.
+ */
+export function invoiceCurrency(value: string): Currency {
+  if (value === 'RON' || value === 'EUR') return value;
+  throw new Error(
+    `Monedă necunoscută pe factură: „${value}". ` +
+      'Coloana invoices.currency are CHECK (RON|EUR) — lipsește constrângerea?'
+  );
+}
+
 /** O sumă care își poartă unitatea. Există ca să nu mai existe „un număr". */
 export interface Money {
   readonly amount: number;

@@ -729,8 +729,16 @@ export async function createInvoiceDataFromSale(
 // ============================================================================
 
 export interface InvoiceKpis {
-  /** LEI — Σ invoices.total_with_vat. */
+  /**
+   * LEI — Σ invoices.total_with_vat, cu rândurile `currency='EUR'` convertite
+   * în RPC. Facturile create de trigger din vânzări sunt în euro.
+   */
   total_invoiced: number;
+  /**
+   * Facturi excluse din total fiindcă n-au avut niciun curs disponibil.
+   * Zero e cazul normal; altceva înseamnă că „Total facturat" e incomplet.
+   */
+  facturi_fara_curs: number;
   /** LEI — Σ sale_payments.amount (euro), convertite în RPC. */
   total_collected: number;
   /** LEI — facturat minus încasat, ambele în aceeași unitate. */
