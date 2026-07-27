@@ -1,4 +1,5 @@
 import type { InvoiceWithLines } from '@/hooks/useInvoices';
+import { esteNumarProvizoriu } from '@/lib/invoices/numarFactura';
 import { cuiAreCifraDeControlValida, parseCui } from './cui';
 import { codJudet, codSector } from './judete';
 import { esteTransmisibila } from './mapInvoiceToXmlData';
@@ -52,11 +53,12 @@ export function validateInvoiceForAnaf(invoice: InvoiceWithLines): ValidationErr
   const numar = (invoice.invoice_number ?? '').trim();
   if (numar === '') {
     eroare('invoice_number', 'Numărul facturii este obligatoriu.', 'BR-02');
-  } else if (/^(DRAFT|TEST-LIVE)-/i.test(numar)) {
+  } else if (esteNumarProvizoriu(numar)) {
     eroare(
       'invoice_number',
       `„${numar}" este un substituent generat automat, nu un număr de factură. ` +
-        'Configurează o serie în Setări → Serii facturi.',
+        'Apasă „Emite factura" ca să primească numărul din seria fiscală ' +
+        '(seriile se configurează în Setări → Documente → Serii numerotare).',
       'BR-RO-010'
     );
   }

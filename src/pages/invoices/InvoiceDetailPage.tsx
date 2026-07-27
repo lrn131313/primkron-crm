@@ -16,6 +16,7 @@ import {
   List,
   Loader2,
   MessageSquare,
+  ReceiptText,
   RotateCcw,
   Send,
   Trash2,
@@ -72,7 +73,9 @@ import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useAuth } from '@/hooks/useAuth';
 import { useDealershipInfo } from '@/hooks/useDealershipSettings';
 import { useDownloadStoredXml, useStoreAuditXml } from '@/hooks/useEfactura';
+import { useEmiteFactura } from '@/hooks/useEmiteFactura';
 import { useInvoiceNotes } from '@/hooks/useInvoiceNotes';
+import { useInvoiceSeries } from '@/hooks/useInvoiceSeries';
 import {
   type AnafStatus,
   getAnafStatusLabel,
@@ -88,6 +91,7 @@ import {
   mapInvoiceToXmlData,
 } from '@/lib/efactura/mapInvoiceToXmlData';
 import { type ValidationError, validateInvoiceForAnaf } from '@/lib/efactura/validateInvoice';
+import { esteNumarProvizoriu } from '@/lib/invoices/numarFactura';
 import { convertAmount, invoiceCurrency } from '@/lib/money';
 import { canStorno } from '@/lib/stornoValidation';
 
@@ -212,12 +216,16 @@ export default function InvoiceDetailPage() {
   const [stornoDialogOpen, setStornoDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [indexIncarcare, setIndexIncarcare] = useState('');
+  /** Seria aleasă manual — necesară doar când dealerul are mai multe active. */
+  const [seriaSelectata, setSeriaSelectata] = useState<string | undefined>(undefined);
   const [errorMessage, setErrorMessage] = useState('');
   const [validationErrors, setValidationErrors] = useState<ValidationError[]>([]);
 
   const fmt = useCurrencyFormat();
   const { exchangeRate } = useCurrency();
   const { payments } = useSalePayments(invoice?.sale_id ?? undefined);
+  const { data: invoiceSeries } = useInvoiceSeries();
+  const emiteFactura = useEmiteFactura();
 
   // --- Validation helper ---
   const runValidation = (inv: InvoiceWithLines): { hasErrors: boolean; hasWarnings: boolean } => {
@@ -389,6 +397,23 @@ export default function InvoiceDetailPage() {
   const liniiEditabile =
     invoice?.anaf_status === 'draft' || invoice?.anaf_status === 'xml_generated';
   const lines = invoice?.invoice_lines || [];
+
+  // ── Numărul legal ────────────────────────────────────────────────────────
+  //
+  // `auto_generate_deal_drafts` scrie `DRAFT-<uuid>` — un substituent, nu un
+  // număr de factură. ANAF îl respinge (BR-02 / BR-RO-010), deci o factură
+  // rămasă aşa nu poate fi transmisă. Numărul real vine din seria fiscală,
+  // atribuit de RPC-ul `emite_factura` la EMITERE — nu la crearea ciornei, ca o
+  // ciornă abandonată să nu consume un număr dintr-o secvență care trebuie să
+  // rămână fără goluri.
+  const numarEsteSubstituent = esteNumarProvizoriu(invoice?.invoice_number);
+  const seriiActive = (invoiceSeries ?? []).filter((s) => s.is_active);
+  const seriaAleasa = seriaSelectata ?? (seriiActive.length === 1 ? seriiActive[0].id : undefined);
+  const poateEmite =
+    invoice != null &&
+    numarEsteSubstituent &&
+    invoice.invoice_type !== 'proforma' &&
+    seriaAleasa != null;
   const isOverdue =
     invoice?.due_date &&
     new Date(invoice.due_date) < new Date() &&
@@ -935,6 +960,58 @@ export default function InvoiceDetailPage() {
 
                   {/* Action buttons */}
                   <div className="space-y-2">
+                    {numarEsteSubstituent && invoice.invoice_type !== 'proforma' && (
+                      <div className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-2.5 dark:border-amber-800 dark:bg-amber-950/40">
+                        <p className="text-xs leading-relaxed text-amber-900 dark:text-amber-200">
+                          Factura are un număr provizoriu. ANAF îl respinge — dă-i numărul din seria
+                          fiscală înainte de transmitere.
+                        </p>
+                        {seriiActive.length === 0 && (
+                          <p className="text-xs text-amber-800 dark:text-amber-300">
+                            Nu ai nicio serie activă. Adaugă una în{' '}
+                            <button
+                              type="button"
+                              className="underline underline-offset-2"
+                              onClick={() => navigate('/setari/documente')}
+                            >
+                              Setări → Documente
+                            </button>
+                            .
+                          </p>
+                        )}
+                        {seriiActive.length > 1 && (
+                          <select
+                            className="h-8 w-full rounded-md border border-input bg-background px-2 text-sm"
+                            value={seriaSelectata ?? ''}
+                            onChange={(e) => setSeriaSelectata(e.target.value || undefined)}
+                          >
+                            <option value="">Alege seria…</option>
+                            {seriiActive.map((s) => (
+                              <option key={s.id} value={s.id}>
+                                {s.prefix}
+                                {s.description ? ` — ${s.description}` : ''}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                        <Button
+                          size="sm"
+                          className="w-full justify-start gap-2"
+                          disabled={!poateEmite || emiteFactura.isPending}
+                          onClick={() =>
+                            emiteFactura.mutate({ invoiceId: invoice.id, seriesId: seriaAleasa })
+                          }
+                        >
+                          {emiteFactura.isPending ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <ReceiptText className="h-4 w-4" />
+                          )}
+                          Emite factura
+                        </Button>
+                      </div>
+                    )}
+
                     {invoice.anaf_status === 'draft' && (
                       <Button
                         variant="outline"

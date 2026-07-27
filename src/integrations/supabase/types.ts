@@ -6981,6 +6981,10 @@ export type Database = {
         Args: { p_dealership_id: string; p_test_drive_id: string }
         Returns: undefined
       }
+      _atribuie_numar_din_serie: {
+        Args: { p_issue_date: string; p_series_id: string }
+        Returns: string
+      }
       _is_founder: { Args: { uid: string }; Returns: boolean }
       _sales_allow_status_bypass: { Args: never; Returns: undefined }
       _update_chip_frozen_text: {
@@ -7205,6 +7209,7 @@ export type Database = {
         }
         Returns: Json
       }
+      cota_tva_standard: { Args: never; Returns: number }
       create_or_replace_test_drive: {
         Args: {
           p_assigned_agent_id?: string
@@ -7301,6 +7306,10 @@ export type Database = {
       edit_team_message: {
         Args: { p_content: string; p_message_id: string }
         Returns: undefined
+      }
+      emite_factura: {
+        Args: { p_invoice_id: string; p_series_id?: string }
+        Returns: string
       }
       expire_car_reservations: { Args: never; Returns: number }
       expire_trials_to_target_plan: { Args: never; Returns: undefined }
