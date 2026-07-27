@@ -80,7 +80,11 @@ import {
   useInvoice,
   useInvoices,
 } from '@/hooks/useInvoices';
-import { generateInvoiceXml, type InvoiceXmlData } from '@/lib/efactura/generateInvoiceXml';
+import { generateInvoiceXml } from '@/lib/efactura/generateInvoiceXml';
+import {
+  type DealershipXmlFallback,
+  mapInvoiceToXmlData,
+} from '@/lib/efactura/mapInvoiceToXmlData';
 import { type ValidationError, validateInvoiceForAnaf } from '@/lib/efactura/validateInvoice';
 import { canStorno } from '@/lib/stornoValidation';
 
@@ -90,99 +94,8 @@ import { canStorno } from '@/lib/stornoValidation';
 
 const ANAF_FLOW: AnafStatus[] = ['draft', 'xml_generated', 'sent', 'accepted'];
 
-const INVOICE_TYPE_CODE_MAP: Record<string, string> = {
-  standard: '380',
-  advance: '386',
-  storno: '380', // ANAF Ghid v2.9 — cod 380 for storno (negative values)
-  proforma: '325',
-};
-
-const PAYMENT_MEANS_CODE_MAP: Record<string, string> = {
-  transfer: '42',
-  cash: '10',
-  card: '48',
-  cec: '20',
-};
-
-function mapInvoiceToXmlData(invoice: InvoiceWithLines): InvoiceXmlData {
-  const lines = (invoice.invoice_lines || []).map((line) => ({
-    id: line.line_no,
-    description: line.description,
-    quantity: line.quantity,
-    unitCode: line.unit_code,
-    unitPrice: line.unit_price,
-    vatRate: line.vat_rate,
-    vatCategoryCode: line.vat_rate > 0 ? 'S' : 'E',
-    lineTotal: line.line_total,
-    vatAmount: line.vat_amount,
-    vin: line.vin || undefined,
-  }));
-
-  const vatMap = new Map<number, { taxable: number; tax: number }>();
-  for (const line of invoice.invoice_lines || []) {
-    const existing = vatMap.get(line.vat_rate) || { taxable: 0, tax: 0 };
-    existing.taxable += line.line_total;
-    existing.tax += line.vat_amount;
-    vatMap.set(line.vat_rate, existing);
-  }
-
-  const vatBreakdown = Array.from(vatMap.entries()).map(([rate, amounts]) => ({
-    taxableAmount: amounts.taxable,
-    taxAmount: amounts.tax,
-    vatRate: rate,
-    vatCategoryCode: rate > 0 ? 'S' : 'E',
-  }));
-
-  const paymentMeansCode = invoice.payment_method
-    ? PAYMENT_MEANS_CODE_MAP[invoice.payment_method.toLowerCase()] || undefined
-    : undefined;
-
-  return {
-    invoiceNumber: invoice.invoice_number,
-    issueDate: invoice.issue_date,
-    dueDate: invoice.due_date || undefined,
-    currencyCode: invoice.currency,
-    invoiceTypeCode: INVOICE_TYPE_CODE_MAP[invoice.invoice_type] || '380',
-    supplier: {
-      name: invoice.supplier_name,
-      cui: invoice.supplier_cui,
-      regCom: invoice.supplier_reg_com || undefined,
-      address: invoice.supplier_address || '',
-      city: invoice.supplier_city || '',
-      county: invoice.supplier_county || '',
-      countryCode: 'RO',
-      phone: invoice.supplier_phone || undefined,
-      email: invoice.supplier_email || undefined,
-      iban: invoice.supplier_iban || undefined,
-      bank: invoice.supplier_bank || undefined,
-    },
-    customer: {
-      name: invoice.customer_name,
-      cui: invoice.customer_cui || undefined,
-      cnp: invoice.customer_cnp || undefined,
-      address: invoice.customer_address || undefined,
-      city: invoice.customer_city || undefined,
-      county: invoice.customer_county || undefined,
-      countryCode: 'RO',
-      phone: invoice.customer_phone || undefined,
-      email: invoice.customer_email || undefined,
-    },
-    lines,
-    totals: {
-      lineExtensionAmount: invoice.total_without_vat,
-      taxExclusiveAmount: invoice.total_without_vat,
-      taxInclusiveAmount: invoice.total_with_vat,
-      payableAmount: invoice.total_with_vat,
-    },
-    vatBreakdown,
-    paymentMeansCode,
-    paymentNote: invoice.payment_terms || undefined,
-    note: invoice.notes || undefined,
-  };
-}
-
-function buildXmlAndDownload(invoice: InvoiceWithLines) {
-  const xmlData = mapInvoiceToXmlData(invoice);
+function buildXmlAndDownload(invoice: InvoiceWithLines, dealership: DealershipXmlFallback | null) {
+  const xmlData = mapInvoiceToXmlData(invoice, dealership);
   const xmlString = generateInvoiceXml(xmlData);
   const blob = new Blob([xmlString], { type: 'application/xml;charset=utf-8' });
   const url = URL.createObjectURL(blob);
@@ -319,7 +232,7 @@ export default function InvoiceDetailPage() {
       return;
     }
     try {
-      buildXmlAndDownload(invoice);
+      buildXmlAndDownload(invoice, dealershipInfo ?? null);
       updateInvoice.mutate({ id: invoice.id, anaf_status: 'xml_generated' });
       toast.success('XML generat cu succes');
     } catch (err) {
@@ -332,7 +245,7 @@ export default function InvoiceDetailPage() {
   const handleDownloadXml = () => {
     if (!invoice) return;
     try {
-      buildXmlAndDownload(invoice);
+      buildXmlAndDownload(invoice, dealershipInfo ?? null);
       toast.success('XML descărcat');
     } catch (err) {
       toast.error('Eroare la descărcarea XML-ului');

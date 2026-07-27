@@ -166,18 +166,32 @@ function buildCustomer(c: InvoiceXmlData['customer']): string {
 
 function buildPaymentMeans(invoice: InvoiceXmlData): string {
   if (!invoice.paymentMeansCode) return '';
+  // `cbc:PaymentNote` NU face parte din cac:PaymentMeans în UBL 2.1 — validatorul
+  // ANAF respinge fișierul cu cvc-complex-type.2.4.a. Termenul de plată e BT-20
+  // și se emite ca `cac:PaymentTerms/cbc:Note`, mai jos.
   let xml = `<cac:PaymentMeans>
-    ${tag('cbc:PaymentMeansCode', invoice.paymentMeansCode)}
-    ${optTag('cbc:PaymentNote', invoice.paymentNote)}`;
+    ${tag('cbc:PaymentMeansCode', invoice.paymentMeansCode)}`;
 
   if (invoice.supplier.iban && invoice.paymentMeansCode === '42') {
+    // Numele băncii NU se emite: UBL-CR-429 interzice explicit
+    // PaymentMeans/PayeeFinancialAccount/FinancialInstitutionBranch/Name.
+    // IBAN-ul e suficient pentru identificarea contului.
     xml += `<cac:PayeeFinancialAccount>
       ${tag('cbc:ID', invoice.supplier.iban)}
-      ${invoice.supplier.bank ? `<cac:FinancialInstitutionBranch>${tag('cbc:Name', invoice.supplier.bank)}</cac:FinancialInstitutionBranch>` : ''}
     </cac:PayeeFinancialAccount>`;
   }
   xml += '</cac:PaymentMeans>';
   return xml;
+}
+
+/**
+ * BT-20 „Payment terms". Regula BR-CO-25 cere ca, atunci când suma de plată e
+ * pozitivă, factura să aibă fie scadență (BT-9), fie termen de plată (BT-20).
+ * Termenul se emite aici, nu în `PaymentMeans` — acolo schema îl respinge.
+ */
+function buildPaymentTerms(invoice: InvoiceXmlData): string {
+  if (!invoice.paymentNote) return '';
+  return `<cac:PaymentTerms>${tag('cbc:Note', invoice.paymentNote)}</cac:PaymentTerms>`;
 }
 
 function buildTaxTotal(invoice: InvoiceXmlData): string {
@@ -242,6 +256,7 @@ export function generateInvoiceXml(invoice: InvoiceXmlData): string {
   ${buildSupplier(invoice.supplier)}
   ${buildCustomer(invoice.customer)}
   ${buildPaymentMeans(invoice)}
+  ${buildPaymentTerms(invoice)}
   ${buildTaxTotal(invoice)}
   <cac:LegalMonetaryTotal>
     ${amtTag('cbc:LineExtensionAmount', t.lineExtensionAmount, c)}

@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { parseBankAccounts, primaryBankAccount } from '@/lib/bankAccounts';
-import { generateInvoiceXml, type InvoiceXmlData } from '@/lib/efactura/generateInvoiceXml';
+import { generateInvoiceXml } from '@/lib/efactura/generateInvoiceXml';
+import { mapInvoiceToXmlData } from '@/lib/efactura/mapInvoiceToXmlData';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuth } from './useAuth';
 import type { DealershipInfo } from './useDealershipSettings';
@@ -298,97 +299,14 @@ export const useRefreshAnafToken = () => {
 // Invoice XML Generation (MVP - download XML file)
 // ============================================================================
 
-function buildXmlDataFromInvoice(
-  invoice: InvoiceWithLines,
-  dealership: DealershipInfo
-): InvoiceXmlData {
-  // Rezerva folosită doar dacă factura n-a fotografiat contul la emitere
-  // (facturi vechi). Contul principal — [0] din listă.
-  const fallbackAccount = primaryBankAccount(parseBankAccounts(dealership.bank_accounts));
-  return {
-    invoiceNumber: invoice.invoice_number,
-    issueDate: invoice.issue_date,
-    dueDate: invoice.due_date ?? undefined,
-    currencyCode: invoice.currency ?? 'RON',
-    invoiceTypeCode: invoice.invoice_type === 'storno' ? '381' : '380',
-
-    supplier: {
-      name: invoice.supplier_name || dealership.company_name,
-      cui: invoice.supplier_cui || dealership.cui,
-      regCom: invoice.supplier_reg_com ?? dealership.reg_commerce ?? undefined,
-      address: invoice.supplier_address || dealership.address || '',
-      city: invoice.supplier_city || dealership.city || '',
-      county: invoice.supplier_county || dealership.county || '',
-      countryCode: 'RO',
-      postalCode: dealership.postal_code ?? undefined,
-      phone: invoice.supplier_phone ?? dealership.phone ?? undefined,
-      email: invoice.supplier_email ?? dealership.email ?? undefined,
-      iban: invoice.supplier_iban ?? fallbackAccount?.iban ?? undefined,
-      bank: invoice.supplier_bank ?? fallbackAccount?.bank_name ?? undefined,
-    },
-
-    customer: {
-      name: invoice.customer_name,
-      cui: invoice.customer_cui ?? undefined,
-      cnp: invoice.customer_cnp ?? undefined,
-      address: invoice.customer_address ?? undefined,
-      city: invoice.customer_city ?? undefined,
-      county: invoice.customer_county ?? undefined,
-      countryCode: 'RO',
-      phone: invoice.customer_phone ?? undefined,
-      email: invoice.customer_email ?? undefined,
-    },
-
-    lines: invoice.invoice_lines.map((line) => ({
-      id: line.line_no,
-      description: line.description,
-      quantity: line.quantity,
-      unitCode: line.unit_code || 'C62',
-      unitPrice: line.unit_price,
-      vatRate: line.vat_rate,
-      vatCategoryCode: line.vat_rate === 0 ? 'O' : 'S',
-      lineTotal: line.line_total,
-      vatAmount: line.vat_amount,
-      vin: line.vin ?? undefined,
-    })),
-
-    totals: {
-      lineExtensionAmount: invoice.total_without_vat,
-      taxExclusiveAmount: invoice.total_without_vat,
-      taxInclusiveAmount: invoice.total_with_vat,
-      payableAmount: invoice.total_with_vat,
-    },
-
-    vatBreakdown: buildVatBreakdown(invoice.invoice_lines),
-
-    paymentMeansCode: invoice.payment_method === 'transfer' ? '42' : '10',
-    paymentNote: invoice.payment_terms ?? undefined,
-    note: invoice.notes ?? undefined,
-  };
-}
-
-function buildVatBreakdown(
-  lines: InvoiceWithLines['invoice_lines']
-): InvoiceXmlData['vatBreakdown'] {
-  const grouped = new Map<number, { taxableAmount: number; taxAmount: number }>();
-
-  for (const line of lines) {
-    const existing = grouped.get(line.vat_rate) || {
-      taxableAmount: 0,
-      taxAmount: 0,
-    };
-    existing.taxableAmount += line.line_total;
-    existing.taxAmount += line.vat_amount;
-    grouped.set(line.vat_rate, existing);
-  }
-
-  return Array.from(grouped.entries()).map(([vatRate, amounts]) => ({
-    taxableAmount: amounts.taxableAmount,
-    taxAmount: amounts.taxAmount,
-    vatRate,
-    vatCategoryCode: vatRate === 0 ? 'O' : 'S',
-  }));
-}
+/**
+ * Traducerea factură → XML e ACUM UNA SINGURĂ, în `@/lib/efactura/mapInvoiceToXmlData`.
+ *
+ * Aici exista o a doua copie, care producea alt document decât cea din
+ * `InvoiceDetailPage`: storno 381 vs 380, proformă 380 vs 325, TVA 0% `O` vs
+ * `E`, altă unitate de măsură, alt cod de plată. Arhiva „de audit" descria deci
+ * un act diferit de cel descărcat de utilizator.
+ */
 
 // ============================================================================
 // XML Storage helpers
@@ -434,7 +352,7 @@ export const useGenerateInvoiceXml = () => {
     }) => {
       if (!profile?.dealership_id) throw new Error('No dealership');
 
-      const xmlData = buildXmlDataFromInvoice(invoice, dealership);
+      const xmlData = mapInvoiceToXmlData(invoice, dealership);
       const xml = generateInvoiceXml(xmlData);
 
       // Upload to Supabase Storage for audit trail
@@ -533,7 +451,7 @@ export const useStoreAuditXml = () => {
     }) => {
       if (!profile?.dealership_id) throw new Error('No dealership');
 
-      const xmlData = buildXmlDataFromInvoice(invoice, dealership);
+      const xmlData = mapInvoiceToXmlData(invoice, dealership);
       const xml = generateInvoiceXml(xmlData);
 
       // Upload immutable audit copy with "_sent" suffix
