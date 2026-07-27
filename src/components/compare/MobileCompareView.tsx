@@ -156,7 +156,7 @@ export const MobileCompareView = ({
                           const displayValue =
                             typeof value === 'string' && !isBoolean
                               ? getTranslatedValue(row.key, value)
-                              : formatValue(value, row.format);
+                              : formatValue(value, row.format, row.zeroEsteRezultat);
                           const isWinnerCell =
                             row.highlight &&
                             isWinner(numericValues[index], numericValues, row.highlight);

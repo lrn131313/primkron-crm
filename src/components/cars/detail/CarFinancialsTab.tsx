@@ -264,7 +264,9 @@ export function CarFinancialsTab({ car, onUpdateCar }: CarFinancialsTabProps) {
             <span className="text-xs font-bold uppercase tracking-wide text-foreground/80">
               Cost Total
             </span>
-            <span className="text-base font-bold">{fmt(car.total_cost, 'RON')}</span>
+            <span className="text-base font-bold">
+              {fmt(car.total_cost, 'RON', { zeroCaLiniuta: true })}
+            </span>
           </div>
         </div>
       </div>

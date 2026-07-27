@@ -19,6 +19,19 @@ export interface ComparisonRow {
   highlight?: 'max' | 'min';
   agentOnly?: boolean;
   /**
+   * Pentru un rând cu sumă, zero înseamnă implicit „nu s-a completat" și se
+   * afișează „—" — la fel ca în restul modulului mașini (vezi
+   * `lib/cars/pretVanzare.ts`). Excepția o marchezi aici: la un rezultat
+   * CALCULAT, zero e un răspuns, nu o lipsă. Un profit de exact zero înseamnă
+   * „ieși pe zero" și trebuie tipărit; ascuns sub „—" ar arăta ca o eroare de
+   * date.
+   *
+   * Marcăm excepția, nu regula: azi e un singur rând calculat şi şase de
+   * intrare, iar o listă de un element se ține la zi mai uşor decât una de
+   * şase.
+   */
+  zeroEsteRezultat?: boolean;
+  /**
    * Cursul e al DOILEA parametru fiindcă unele rânduri compară o sumă în euro
    * cu una în lei (profit, marjă) și nu pot fi calculate fără el.
    */
@@ -66,6 +79,8 @@ export const COMPARISON_SECTIONS: ComparisonSection[] = [
         label: 'Profit Potențial',
         // Rezultatul e în LEI: prețul (euro) se aduce în lei înainte de scădere.
         format: 'currency_ron',
+        // Zero aici înseamnă „ieși pe zero", nu „nu s-a completat".
+        zeroEsteRezultat: true,
         highlight: 'max',
         getValue: (car, exchangeRate) => {
           // `list_price` e în EURO, `total_cost` în LEI. Scăderea directă —
@@ -172,11 +187,18 @@ const fmtNum = new Intl.NumberFormat('ro-RO');
 
 export const formatValue = (
   value: string | number | boolean | null | undefined,
-  format?: ComparisonRow['format']
+  format?: ComparisonRow['format'],
+  zeroEsteRezultat?: ComparisonRow['zeroEsteRezultat']
 ): string => {
   if (value === null || value === undefined || value === '') return '—';
 
   const numValue = Number(value);
+
+  // Zero pe o SUMĂ înseamnă „necompletat", nu „costă zero" — aceeaşi regulă ca
+  // în restul modulului. Se aplică doar sumelor: `0 km` (maşină nouă) şi
+  // `0 zile pe stoc` (intrată azi) sunt cifre reale şi trebuie tipărite.
+  const esteSuma = format === 'currency' || format === 'currency_ron';
+  if (esteSuma && numValue === 0 && !zeroEsteRezultat) return '—';
 
   switch (format) {
     case 'currency':
