@@ -1,3 +1,5 @@
+import { cuiNumeric, cuiVatId } from './cui';
+
 export interface InvoiceXmlData {
   invoiceNumber: string;
   issueDate: string;
@@ -107,6 +109,20 @@ function buildContact(phone?: string, email?: string): string {
 }
 
 function buildSupplier(s: InvoiceXmlData['supplier']): string {
+  // `cuiVatId` în loc de `RO${s.cui}`: în bază CUI-urile au DEJA prefixul, deci
+  // concatenarea producea `RORO12345678` şi ANAF respingea factura cu BR-CO-09.
+  // Datele sunt inconsistente în ambele sensuri („RO12345678", „49548767",
+  // „\tRO5509723", „ro34254632"), aşa că ştergerea lui `RO` ar fi fost la fel
+  // de greşită ca adăugarea lui — trebuie normalizare, iar aceea exista deja
+  // scrisă şi testată în `cui.ts`, doar că generatorul n-o folosea.
+  const vatId = cuiVatId(s.cui);
+  const taxScheme = vatId
+    ? `<cac:PartyTaxScheme>
+      ${tag('cbc:CompanyID', vatId)}
+      <cac:TaxScheme>${tag('cbc:ID', 'VAT')}</cac:TaxScheme>
+    </cac:PartyTaxScheme>`
+    : '';
+
   return `<cac:AccountingSupplierParty>
   <cac:Party>
     <cac:PartyName>${tag('cbc:Name', s.name)}</cac:PartyName>
@@ -117,10 +133,7 @@ function buildSupplier(s: InvoiceXmlData['supplier']): string {
       ${tag('cbc:CountrySubentity', s.county)}
       <cac:Country>${tag('cbc:IdentificationCode', s.countryCode)}</cac:Country>
     </cac:PostalAddress>
-    <cac:PartyTaxScheme>
-      ${tag('cbc:CompanyID', `RO${s.cui}`)}
-      <cac:TaxScheme>${tag('cbc:ID', 'VAT')}</cac:TaxScheme>
-    </cac:PartyTaxScheme>
+    ${taxScheme}
     <cac:PartyLegalEntity>
       ${tag('cbc:RegistrationName', s.name)}
       ${optTag('cbc:CompanyID', s.regCom)}
@@ -141,14 +154,25 @@ function buildCustomer(c: InvoiceXmlData['customer']): string {
     </cac:PostalAddress>`
       : '';
 
-  const taxScheme = c.cui
+  // Aceeaşi normalizare ca la furnizor. Garda era pe `c.cui` (truthy), deci un
+  // câmp completat cu text care nu e CUI trecea şi emitea `ROceva`.
+  const vatId = cuiVatId(c.cui);
+  const taxScheme = vatId
     ? `<cac:PartyTaxScheme>
-      ${tag('cbc:CompanyID', `RO${c.cui}`)}
+      ${tag('cbc:CompanyID', vatId)}
       <cac:TaxScheme>${tag('cbc:ID', 'VAT')}</cac:TaxScheme>
     </cac:PartyTaxScheme>`
     : '';
 
-  const companyId = c.cui ? tag('cbc:CompanyID', c.cui) : c.cnp ? tag('cbc:CompanyID', c.cnp) : '';
+  // `PartyLegalEntity/CompanyID` poartă cifrele, fără prefix de ţară. Semantica
+  // rămâne cea de dinainte; se schimbă doar faptul că valoarea e curăţată —
+  // altfel un `'\tRO5509723'` din bază ajungea cu tab-ul cu tot în XML.
+  const numeric = cuiNumeric(c.cui);
+  const companyId = numeric
+    ? tag('cbc:CompanyID', numeric)
+    : c.cnp
+      ? tag('cbc:CompanyID', c.cnp)
+      : '';
 
   return `<cac:AccountingCustomerParty>
   <cac:Party>
