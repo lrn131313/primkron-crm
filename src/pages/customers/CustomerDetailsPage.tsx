@@ -334,7 +334,6 @@ const CustomerDetailsPage = () => {
             totalPaid={customerInvoices
               .filter((i) => i.anaf_status === 'accepted')
               .reduce((sum, inv) => sum + (inv.total_with_vat || 0), 0)}
-            totalOutstanding={totalUnpaid}
             anafPending={
               customerInvoices.filter((i) =>
                 ['draft', 'xml_generated', 'sent'].includes(i.anaf_status || '')

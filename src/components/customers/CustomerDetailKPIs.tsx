@@ -62,7 +62,6 @@ export interface CustomerDetailKPIsProps {
   // Facturi KPI data
   totalInvoiced?: number;
   totalPaid?: number;
-  totalOutstanding?: number;
   anafPending?: number;
   // Test Drive KPI data
   scheduledTdCount?: number;
@@ -131,7 +130,6 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
     overdueCount,
     totalInvoiced,
     totalPaid,
-    totalOutstanding,
     anafPending,
     scheduledTdCount,
     completedTdCount,
@@ -255,9 +253,12 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
       },
       {
         label: 'Restant',
-        // totalOutstanding = totalUnpaid = sales.remaining_amount — euro,
-        // deși stă lângă totaluri de facturi în lei
-        value: fmt(totalOutstanding, 'EUR'),
+        // Cardul citea `totalOutstanding`, care vine din
+        // `sales.remaining_amount` (EURO) — pe o filă de FACTURI, lângă două
+        // totaluri din `invoices` (LEI). Trei carduri, două tabele, două
+        // monede, unul lângă altul. Restul de încasat al facturilor e
+        // facturat − plătit, ambele deja aici și ambele în lei.
+        value: fmt((totalInvoiced ?? 0) - (totalPaid ?? 0), 'RON'),
         icon: AlertTriangle,
         iconBg: colors.red.bg,
         iconColor: colors.red.text,

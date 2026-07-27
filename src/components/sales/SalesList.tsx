@@ -458,9 +458,15 @@ export function SalesList({
                       : 'text-muted-foreground'
                   )}
                 >
-                  {(sale.remaining_amount || 0) > 0
-                    ? (sale.remaining_amount || 0).toLocaleString('ro-RO')
-                    : '0'}
+                  {/* Coloana afișa un număr gol, fără monedă. După ce „Sumă" a
+                      trecut prin comutator, „Rest" ar fi rămas în euro pe un
+                      rând afișat în lei — două unități pe același rând.
+
+                      Zero rămâne „0", nu „—": pentru o vânzare achitată
+                      integral, zero e un răspuns, nu o valoare lipsă.
+                      `formatPrice` întoarce „—" și pentru 0, deci cazul ăsta
+                      ocolește intenționat formatterul. */}
+                  {(sale.remaining_amount || 0) > 0 ? fmt(sale.remaining_amount, 'EUR') : '0'}
                 </TableCell>
                 <TableCell className="text-muted-foreground text-xs truncate">
                   {(() => {
