@@ -1,8 +1,10 @@
-import { BarChart3, ChevronDown, DollarSign, X } from 'lucide-react';
+import { BarChart3, ChevronDown, DollarSign, Receipt, X } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { FieldGrid } from '@/components/customers/FieldGrid';
 import { Separator } from '@/components/ui/separator';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
+import { useCarSaleSummary } from '@/hooks/useCarSaleSummary';
 import type { Car } from '@/hooks/useCars';
 import { cn, safeFormatDate } from '@/lib/utils';
 import { DetailRow } from './DetailRow';
@@ -16,6 +18,7 @@ const STORAGE_KEY_PREFIX = 'crm:car_financials_expanded:';
 
 export function CarFinancialsTab({ car, onUpdateCar }: CarFinancialsTabProps) {
   const fmt = useCurrencyFormat();
+  const { data: sale } = useCarSaleSummary(car.id, car.status);
 
   const [detailsExpanded, setDetailsExpanded] = useState(() => {
     try {
@@ -250,6 +253,75 @@ export function CarFinancialsTab({ car, onUpdateCar }: CarFinancialsTabProps) {
           </div>
         </div>
       </div>
+
+      {/* Cu cât s-a vândut, și cui — DOAR după vânzare. Înainte de ea, mașina
+          are oferte către mai mulți prospecți cu prețuri diferite, deci un
+          singur „discount" pe fișă ar minți (decizie user 2026-07-27). */}
+      {sale && (
+        <div className="rounded-xl border border-border bg-card p-5">
+          <div className="flex items-center justify-between mb-4 h-8">
+            <h3 className="text-sm font-semibold flex items-center gap-2">
+              <Receipt className="h-4 w-4 text-primary" />
+              Vândută
+            </h3>
+            <Link
+              to={`/documente/${sale.contract_id}`}
+              className="text-xs text-muted-foreground hover:text-foreground hover:underline"
+            >
+              {sale.contract_number}
+            </Link>
+          </div>
+          <div className="space-y-2">
+            <DetailRow label="Cumpărător" value={sale.customer_name ?? '—'} />
+            {sale.signed_date && (
+              <DetailRow
+                label="Data semnării"
+                value={safeFormatDate(sale.signed_date, 'dd MMM yyyy')}
+              />
+            )}
+            <Separator className="my-2" />
+            <DetailRow
+              label="Preț de listă"
+              value={sale.list_price != null ? fmt(sale.list_price, undefined, 'EUR') : '—'}
+            />
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-muted-foreground">Reducere acordată</span>
+              <span
+                className={cn(
+                  'text-sm font-medium',
+                  sale.discount != null && sale.discount > 0 ? 'text-destructive' : ''
+                )}
+              >
+                {sale.discount != null && sale.discount > 0
+                  ? `−${fmt(sale.discount, undefined, 'EUR')}`
+                  : 'Fără reducere'}
+              </span>
+            </div>
+            <Separator className="my-2" />
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-semibold">Preț final</span>
+              <span className="text-base font-bold">
+                {sale.sale_price != null ? fmt(sale.sale_price, undefined, 'EUR') : '—'}
+              </span>
+            </div>
+            {/* Marja e cifra pe care o urmărește dealerul, iar aici avem ambii
+                termeni: prețul chiar obținut și costul mașinii. */}
+            {sale.sale_price != null && car.total_cost != null && (
+              <div className="flex items-center justify-between pt-1">
+                <span className="text-sm text-muted-foreground">Marjă realizată</span>
+                <span
+                  className={cn(
+                    'text-sm font-bold',
+                    sale.sale_price - car.total_cost >= 0 ? 'text-green-600' : 'text-destructive'
+                  )}
+                >
+                  {fmt(sale.sale_price - car.total_cost, undefined, 'EUR')}
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* vs MSRP comparison — separate card, only when both MSRP and list_price set */}
       {car.msrp != null && car.msrp > 0 && car.list_price != null && (
