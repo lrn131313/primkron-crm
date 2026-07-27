@@ -1,8 +1,7 @@
 import type { InvoiceWithLines } from '@/hooks/useInvoices';
 import { esteNumarProvizoriu } from '@/lib/invoices/numarFactura';
-import { cuiAreCifraDeControlValida, parseCui } from './cui';
+import { verificaIdentitateaCumparatorului } from './identitateCumparator';
 import { verificaIdentitateaFurnizorului } from './identitateFurnizor';
-import { codJudet } from './judete';
 import { esteTransmisibila } from './mapInvoiceToXmlData';
 
 export interface ValidationError {
@@ -82,41 +81,18 @@ export function validateInvoiceForAnaf(invoice: InvoiceWithLines): ValidationErr
   // ── Cumpărător ────────────────────────────────────────────────────────────
   if (!invoice.customer_name) eroare('customer_name', 'Numele clientului este obligatoriu.');
 
-  if (!invoice.customer_address) {
-    eroare('customer_address', 'Adresa clientului (strada) este obligatorie.', 'BR-RO-080');
-  }
-  if (!invoice.customer_city) {
-    eroare('customer_city', 'Localitatea clientului este obligatorie.', 'BR-RO-090');
-  }
-
-  // Persoană juridică → CUI; persoană fizică → CNP. Unul dintre ele e obligatoriu.
-  const cuiClient = parseCui(invoice.customer_cui);
-  if (!invoice.customer_cui && !invoice.customer_cnp) {
-    eroare(
-      'customer_cui',
-      'Clientul are nevoie de CUI (persoană juridică) sau CNP (persoană fizică).',
-      'BR-RO-120'
-    );
-  } else if (invoice.customer_cui) {
-    if (cuiClient.numeric == null) {
-      eroare('customer_cui', 'CUI-ul clientului nu este un CUI valid.', 'BR-CO-09');
-    } else if (!cuiAreCifraDeControlValida(invoice.customer_cui)) {
-      eroare(
-        'customer_cui',
-        `CUI-ul clientului (${cuiClient.numeric}) are cifra de control greșită. ` +
-          'ANAF respinge factura cu „CUI cumparator incorect".',
-        'ERRIdentif'
-      );
-    }
-  }
-
-  const judetClient = codJudet(invoice.customer_county);
-  if (invoice.customer_county && judetClient == null) {
-    eroare(
-      'customer_county',
-      `Județul clientului („${invoice.customer_county}") nu poate fi tradus într-un cod ISO 3166-2:RO.`,
-      'BR-RO-110'
-    );
+  // Aceleaşi reguli rulează şi pe fişa clientului, unde se şi repară.
+  // `customer_type: null` — factura poartă ambele coloane fără să spună ce tip
+  // a fost clientul, deci regula slăbeşte exact cât spune BR-RO-120.
+  for (const e of verificaIdentitateaCumparatorului({
+    customer_type: null,
+    cui: invoice.customer_cui,
+    cnp: invoice.customer_cnp,
+    street: invoice.customer_address,
+    city: invoice.customer_city,
+    county: invoice.customer_county,
+  })) {
+    errors.push({ ...e, field: `customer_${e.field}` });
   }
 
   // ── Scadență sau termen de plată (BR-CO-25) ───────────────────────────────
