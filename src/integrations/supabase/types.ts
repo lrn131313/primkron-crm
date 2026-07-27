@@ -1031,6 +1031,7 @@ export type Database = {
           dealership_id: string
           deleted_at: string | null
           delivery_conditions: string | null
+          documents: string[] | null
           doors: number | null
           drivetrain: string | null
           emission_standard: string | null
@@ -1145,6 +1146,7 @@ export type Database = {
           dealership_id: string
           deleted_at?: string | null
           delivery_conditions?: string | null
+          documents?: string[] | null
           doors?: number | null
           drivetrain?: string | null
           emission_standard?: string | null
@@ -1259,6 +1261,7 @@ export type Database = {
           dealership_id?: string
           deleted_at?: string | null
           delivery_conditions?: string | null
+          documents?: string[] | null
           doors?: number | null
           drivetrain?: string | null
           emission_standard?: string | null
