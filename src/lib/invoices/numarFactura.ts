@@ -24,3 +24,21 @@ const NUMAR_PROVIZORIU = /^(DRAFT|TEST-LIVE)-/i;
 export function esteNumarProvizoriu(numar: string | null | undefined): boolean {
   return NUMAR_PROVIZORIU.test((numar ?? '').trim());
 }
+
+/**
+ * `true` când factura ARE deja un număr din seria fiscală.
+ *
+ * Predicatul pozitiv există separat fiindcă întrebarea „trebuie emisă?" adună
+ * cele două stări pe care validarea le desparte: numărul GOL și cel PROVIZORIU
+ * au mesaje diferite (BR-02 vs BR-RO-010), dar amândouă înseamnă acelaşi lucru
+ * pentru butonul de emitere — lipseşte numărul legal.
+ *
+ * Prima versiune a butonului folosea direct `esteNumarProvizoriu`, aşa că nu
+ * apărea deloc pe factura cu numărul gol: singura din bază aflată exact în
+ * starea aia rămânea fără nicio cale de a fi emisă din interfaţă. RPC-ul o
+ * accepta; poarta din UI o refuza.
+ */
+export function areNumarFiscal(numar: string | null | undefined): boolean {
+  const curatat = (numar ?? '').trim();
+  return curatat !== '' && !esteNumarProvizoriu(curatat);
+}

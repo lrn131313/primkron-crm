@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { esteNumarProvizoriu } from '../numarFactura';
+import { areNumarFiscal, esteNumarProvizoriu } from '../numarFactura';
 
 describe('substituenții generați automat', () => {
   it('recunoaște ce scrie `auto_generate_deal_drafts`', () => {
@@ -43,5 +43,35 @@ describe('lipsa numărului e altă stare', () => {
     expect(esteNumarProvizoriu(undefined)).toBe(false);
     expect(esteNumarProvizoriu('')).toBe(false);
     expect(esteNumarProvizoriu('   ')).toBe(false);
+  });
+});
+
+describe('`areNumarFiscal` — poarta butonului de emitere', () => {
+  it('numărul emis din serie E fiscal', () => {
+    expect(areNumarFiscal('PKR-2026-0001')).toBe(true);
+  });
+
+  it('substituentul NU e', () => {
+    expect(areNumarFiscal('DRAFT-aa2a5d2a')).toBe(false);
+    expect(areNumarFiscal('TEST-LIVE-d9885181')).toBe(false);
+  });
+
+  it('numărul GOL nu e — cazul care lipsea din butonul de emitere', () => {
+    // Prima versiune folosea `esteNumarProvizoriu`, care întoarce `false` pentru
+    // gol. Rezultat: singura factură din bază cu numărul gol nu putea fi emisă
+    // din interfață, deși RPC-ul o accepta.
+    expect(areNumarFiscal('')).toBe(false);
+    expect(areNumarFiscal('   ')).toBe(false);
+    expect(areNumarFiscal(null)).toBe(false);
+    expect(areNumarFiscal(undefined)).toBe(false);
+  });
+
+  it('e complementul exact al celor două stări „fără număr legal"', () => {
+    for (const n of ['', '   ', null, undefined, 'DRAFT-1', 'TEST-LIVE-1']) {
+      expect(areNumarFiscal(n)).toBe(false);
+    }
+    for (const n of ['PKR-2026-0001', 'REDRAFT-2026-0001', 'A1']) {
+      expect(areNumarFiscal(n)).toBe(true);
+    }
   });
 });

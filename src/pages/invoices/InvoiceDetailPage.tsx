@@ -91,7 +91,7 @@ import {
   mapInvoiceToXmlData,
 } from '@/lib/efactura/mapInvoiceToXmlData';
 import { type ValidationError, validateInvoiceForAnaf } from '@/lib/efactura/validateInvoice';
-import { esteNumarProvizoriu } from '@/lib/invoices/numarFactura';
+import { areNumarFiscal } from '@/lib/invoices/numarFactura';
 import { convertAmount, invoiceCurrency } from '@/lib/money';
 import { canStorno } from '@/lib/stornoValidation';
 
@@ -409,7 +409,8 @@ export default function InvoiceDetailPage() {
   // atribuit de RPC-ul `emite_factura` la EMITERE — nu la crearea ciornei, ca o
   // ciornă abandonată să nu consume un număr dintr-o secvență care trebuie să
   // rămână fără goluri.
-  const numarEsteSubstituent = esteNumarProvizoriu(invoice?.invoice_number);
+  // Gol SAU provizoriu — pentru butonul de emitere sunt aceeaşi stare.
+  const numarEsteSubstituent = invoice != null && !areNumarFiscal(invoice.invoice_number);
 
   // ── BR-CO-25: scadență SAU termen de plată ───────────────────────────────
   //
