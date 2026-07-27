@@ -16,12 +16,14 @@ interface AgingLossesTableProps {
   agingCars: AgingLoss[];
 }
 
-const lossPctBadgeClass = (pct: number) =>
-  pct >= 50
-    ? 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800'
-    : pct >= 20
-      ? 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800'
-      : 'bg-muted text-muted-foreground border-border';
+const lossPctBadgeClass = (pct: number | null) =>
+  pct == null
+    ? 'bg-muted text-muted-foreground border-border'
+    : pct >= 50
+      ? 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800'
+      : pct >= 20
+        ? 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800'
+        : 'bg-muted text-muted-foreground border-border';
 
 export const AgingLossesTable = ({ agingCars }: AgingLossesTableProps) => {
   const fmt = useCurrencyFormat();
@@ -64,37 +66,34 @@ export const AgingLossesTable = ({ agingCars }: AgingLossesTableProps) => {
                       {row.daysInStock}
                     </Badge>
                   </TableCell>
-                  <TableCell className="">{fmt(row.totalCost, 'RON')}</TableCell>
-                  {/* ⚠️ AMESTEC: initialMargin = list_price (EUR) − total_cost (RON).
-                      `'RON'` = termenul dominant (măsurat: 106.244 lei cost vs
-                      86.209 € listare), NU o unitate onestă. */}
-                  <TableCell className="">{fmt(row.initialMargin, 'RON')}</TableCell>
+                  <TableCell className="">{fmt(row.totalCostRon, 'RON')}</TableCell>
+                  {/* Toate sumele rândului sunt în LEI: `useInventoryReport` aduce
+                      prețul de listă din euro în lei înainte de scădere. Unde
+                      lipsește cursul, valoarea e `null` și se afișează „—". */}
+                  <TableCell className="">{fmt(row.initialMarginRon, 'RON')}</TableCell>
                   <TableCell className="text-muted-foreground">
-                    {fmt(row.currentEstimatedValue, 'EUR')}
+                    {fmt(row.currentEstimatedValueRon, 'RON')}
                   </TableCell>
                   <TableCell className="">
                     <span
                       className={
-                        row.currentMargin >= 0
+                        (row.currentMarginRon ?? 0) >= 0
                           ? 'text-green-600 dark:text-green-400'
                           : 'text-red-600 dark:text-red-400'
                       }
                     >
-                      {/* ⚠️ AMESTEC: currentMargin = preț depreciat (EUR) − total_cost (RON). */}
-                      {fmt(row.currentMargin, 'RON')}
+                      {fmt(row.currentMarginRon, 'RON')}
                     </span>
                   </TableCell>
-                  {/* Curat EUR: marginLoss = initialMargin − currentMargin, iar
-                      total_cost se simplifică → list_price − preț depreciat. */}
                   <TableCell className="text-red-600 dark:text-red-400 font-medium">
-                    {fmt(row.marginLoss, 'EUR')}
+                    {fmt(row.marginLossRon, 'RON')}
                   </TableCell>
                   <TableCell className="">
                     <Badge
                       variant="outline"
                       className={`rounded-md ${lossPctBadgeClass(row.marginLossPct)}`}
                     >
-                      {row.marginLossPct}%
+                      {row.marginLossPct == null ? '—' : `${row.marginLossPct}%`}
                     </Badge>
                   </TableCell>
                 </TableRow>

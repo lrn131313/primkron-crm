@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
+import { useCurrency } from '@/contexts/CurrencyContext';
 import { EMPTY_FILTERS, type ReportFilters } from '@/features/reports/schema';
 import { useAuth } from '@/hooks/useAuth';
 import type { Car } from '@/hooks/useCars';
@@ -8,8 +9,49 @@ import type { Customer } from '@/hooks/useCustomers';
 import { PIPELINE_STAGES } from '@/hooks/usePipeline';
 import { supabase } from '@/integrations/supabase/client';
 import { SALES_CONTRACT_TYPES } from '@/lib/documentTypeGroups';
+import { toRon } from '@/lib/money';
 import { queryKeys } from '@/lib/queryKeys';
 import { daysAgo, daysBetween, fmt, inDateRange, LIMIT_CAP, warnIfCapped } from '@/lib/reportUtils';
+
+/**
+ * TOATE sumele din rapoartele de mai jos sunt în LEI.
+ *
+ * Motivul e că se amestecau. Costurile mașinii se introduc în lei
+ * (`cars.price_ron` + `cost_*` → `total_cost`, coloană GENERATED), iar prețul de
+ * vânzare în euro (`cars.list_price`, eticheta din formular: „Preț Vânzare
+ * (EUR)"). Marja se calcula ca `list_price - total_cost` — o scădere între două
+ * unități — în nouă locuri din fișierul ăsta. Cel mai costisitor era scorul de
+ * risc: `margin < 0` dădea punctaj maxim de risc, așa că o mașină de 18.500 €
+ * cu 90.000 lei cost ieșea „risc critic" deși marja ei reală era pozitivă
+ * (18.500 € ≈ 96.844 lei ⇒ +6.844 lei).
+ *
+ * Hook-ul nici nu avea acces la curs — niciun `useCurrency` — deci era
+ * STRUCTURAL incapabil să convertească. Acum îl are, iar euro se aduce în lei
+ * înainte de orice scădere.
+ *
+ * Câmpurile în lei poartă sufixul `Ron` în nume, ca unitatea să nu mai depindă
+ * de memoria cuiva. Unde cursul lipsește, marja e `null` și se afișează „—",
+ * nu zero: o marjă calculată cu curs greșit arată exact ca una corectă.
+ */
+
+/**
+ * Marja unei mașini, sau `null` când nu se poate ști.
+ *
+ * `cars.total_cost` e GENERATED cu `COALESCE(price_ron, 0) + …`, deci o mașină
+ * căreia nu i s-a completat prețul de achiziție are cost **zero**, nu „lipsă".
+ * Scăzând zero, raportul arăta marjă egală cu prețul întreg și „100%" — adică
+ * profit total pe o mașină al cărei cost pur și simplu nu fusese introdus.
+ * Prețul de achiziție e câmp obligatoriu în formular, deci zero înseamnă date
+ * incomplete, nu o mașină primită gratis.
+ *
+ * Aceeași alegere o face deja `useFinancialReport` (RAPO-Q12), care scoate din
+ * cohortă contractele fără cost calculabil în loc să le treacă drept profit.
+ */
+function marjaSauNimic(listPriceRon: number | null, totalCostRon: number): number | null {
+  if (listPriceRon == null) return null;
+  if (!(totalCostRon > 0)) return null;
+  return listPriceRon - totalCostRon;
+}
 
 // Re-export the types so existing consumers (`@/hooks/useReportData`) keep
 // working — schema.ts is the source of truth, this file is the data layer.
@@ -266,10 +308,12 @@ export interface CarCostRow {
   model: string;
   year: number;
   stockNumber: string;
-  totalCost: number;
-  listPrice: number;
-  margin: number;
-  marginPct: number;
+  totalCostRon: number;
+  /** `cars.list_price` (euro) adus în lei la cursul zilei. */
+  listPriceRon: number | null;
+  /** `null` când lipsește prețul sau cursul — se afișează „—", nu zero. */
+  marginRon: number | null;
+  marginPct: number | null;
   daysInStock: number;
   costTransport: number;
   costReconditioning: number;
@@ -301,14 +345,14 @@ export interface AgingLoss {
   year: number;
   stockNumber: string;
   daysInStock: number;
-  totalCost: number;
-  listPrice: number;
-  initialMargin: number;
-  currentEstimatedValue: number;
-  currentMargin: number;
-  marginLoss: number;
-  marginLossPct: number;
-  loss: number;
+  totalCostRon: number;
+  listPriceRon: number | null;
+  initialMarginRon: number | null;
+  currentEstimatedValueRon: number | null;
+  currentMarginRon: number | null;
+  marginLossRon: number | null;
+  marginLossPct: number | null;
+  lossRon: number | null;
 }
 
 export type RiskLevel = 'low' | 'medium' | 'high' | 'critical';
@@ -322,9 +366,9 @@ export interface CarAtRisk {
   priceScore: number;
   marginScore: number;
   daysInStock: number;
-  listPrice: number;
-  totalCost: number;
-  margin: number;
+  listPriceRon: number | null;
+  totalCostRon: number;
+  marginRon: number | null;
 }
 
 export interface RotationBySource {
@@ -337,6 +381,7 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
   const effectiveFilters = useRoleScopedFilters(filters);
   const carsQ = useAllCars();
   const customersQ = useAllCustomers();
+  const { exchangeRate } = useCurrency();
   const allCars = carsQ.data || [];
   const allCustomers = customersQ.data || [];
 
@@ -378,19 +423,24 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
 
     // 2. Cost per unit (all filtered cars)
     const costRows: CarCostRow[] = cars.map((c) => {
-      const totalCost = c.total_cost || 0;
-      const listPrice = c.list_price || 0;
-      const margin = listPrice - totalCost;
+      const totalCostRon = c.total_cost || 0;
+      // `list_price` e în EURO, `total_cost` în LEI. Conversia trebuie să se
+      // întâmple ÎNAINTE de scădere, altfel „marja" e diferența dintre unități.
+      const listPriceRon = toRon(c.list_price, 'EUR', exchangeRate);
+      const marginRon = marjaSauNimic(listPriceRon, totalCostRon);
       return {
         id: c.id,
         make: c.make || '',
         model: c.model || '',
         year: c.year || 0,
         stockNumber: c.stock_number || '',
-        totalCost,
-        listPrice,
-        margin,
-        marginPct: listPrice > 0 ? fmt((margin / listPrice) * 100) : 0,
+        totalCostRon,
+        listPriceRon,
+        marginRon,
+        marginPct:
+          marginRon != null && listPriceRon != null && listPriceRon > 0
+            ? fmt((marginRon / listPriceRon) * 100)
+            : null,
         daysInStock: c.invoice_date
           ? c.sold_at
             ? daysBetween(c.invoice_date!, c.sold_at)
@@ -594,14 +644,18 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
       .filter((c) => c.invoice_date && daysAgo(c.invoice_date!) > 120)
       .map((c) => {
         const days = daysAgo(c.invoice_date!);
-        const totalCost = c.total_cost || 0;
-        const listPrice = c.list_price || 0;
-        const initialMargin = listPrice - totalCost;
+        const totalCostRon = c.total_cost || 0;
+        // Prețul vine în euro, costul în lei — se aduc în aceeași unitate întâi.
+        const listPriceRon = toRon(c.list_price, 'EUR', exchangeRate);
         const monthsOver4 = Math.max(0, (days - 120) / 30);
-        const depreciatedPrice = listPrice * 0.95 ** monthsOver4;
-        const currentMargin = depreciatedPrice - totalCost;
-        const marginLoss = initialMargin - currentMargin;
-        const marginLossPct = initialMargin > 0 ? fmt((marginLoss / initialMargin) * 100) : 0;
+        const depreciatedPriceRon =
+          listPriceRon == null ? null : listPriceRon * 0.95 ** monthsOver4;
+        const initialMarginRon = marjaSauNimic(listPriceRon, totalCostRon);
+        const currentMarginRon = marjaSauNimic(depreciatedPriceRon, totalCostRon);
+        const marginLossRon =
+          initialMarginRon == null || currentMarginRon == null
+            ? null
+            : initialMarginRon - currentMarginRon;
         return {
           id: c.id,
           make: c.make || '',
@@ -609,14 +663,17 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
           year: c.year || 0,
           stockNumber: c.stock_number || '',
           daysInStock: days,
-          totalCost,
-          listPrice,
-          initialMargin: fmt(initialMargin),
-          currentEstimatedValue: fmt(depreciatedPrice),
-          currentMargin: fmt(currentMargin),
-          marginLoss: fmt(marginLoss),
-          marginLossPct,
-          loss: fmt(initialMargin - currentMargin),
+          totalCostRon,
+          listPriceRon: listPriceRon == null ? null : fmt(listPriceRon),
+          initialMarginRon: initialMarginRon == null ? null : fmt(initialMarginRon),
+          currentEstimatedValueRon: depreciatedPriceRon == null ? null : fmt(depreciatedPriceRon),
+          currentMarginRon: currentMarginRon == null ? null : fmt(currentMarginRon),
+          marginLossRon: marginLossRon == null ? null : fmt(marginLossRon),
+          marginLossPct:
+            marginLossRon != null && initialMarginRon != null && initialMarginRon > 0
+              ? fmt((marginLossRon / initialMarginRon) * 100)
+              : null,
+          lossRon: marginLossRon == null ? null : fmt(marginLossRon),
         };
       })
       .sort((a, b) => b.daysInStock - a.daysInStock);
@@ -625,10 +682,17 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
     const carsAtRisk: CarAtRisk[] = available
       .map((c) => {
         const days = c.invoice_date ? daysAgo(c.invoice_date!) : 0;
-        const totalCost = c.total_cost || 0;
-        const listPrice = c.list_price || 0;
-        const margin = listPrice - totalCost;
-        const marginPct = listPrice > 0 ? (margin / listPrice) * 100 : 0;
+        const totalCostRon = c.total_cost || 0;
+        // Prețul rămâne și în euro: comparația cu MSRP e euro-cu-euro, deci un
+        // raport fără unitate. Dacă s-ar converti doar unul dintre termeni, un
+        // scor care e corect azi s-ar strica.
+        const listPriceEur = c.list_price || 0;
+        const listPriceRon = toRon(c.list_price, 'EUR', exchangeRate);
+        const marginRon = marjaSauNimic(listPriceRon, totalCostRon);
+        const marginPct =
+          marginRon != null && listPriceRon != null && listPriceRon > 0
+            ? (marginRon / listPriceRon) * 100
+            : null;
 
         // Age score (40% weight): 0-30=0, 31-60=15, 61-90=30, 91-120=60, 120+=100
         let ageScore = 0;
@@ -637,22 +701,29 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
         else if (days > 60) ageScore = 30;
         else if (days > 30) ageScore = 15;
 
-        // Price vs Market score (30% weight)
+        // Price vs Market score (30% weight) — ambele în EURO, raport fără unitate
         let priceScore = 40; // default when no msrp
         const msrp = (c as Record<string, unknown>).msrp as number | null; // TODO: add msrp to Car type
         if (msrp && msrp > 0) {
-          if (listPrice > msrp * 1.1) priceScore = 80;
+          if (listPriceEur > msrp * 1.1) priceScore = 80;
           else
             priceScore = Math.round(
-              Math.max(0, Math.min(80, ((listPrice / msrp - 0.9) / 0.2) * 80))
+              Math.max(0, Math.min(80, ((listPriceEur / msrp - 0.9) / 0.2) * 80))
             );
         }
 
         // Margin pressure score (30% weight)
-        // Unpriced cars (listPrice === 0) get neutral score — no data to penalize
+        //
+        // Aici se vedea cel mai scump amestecul de unități: `margin < 0` dădea
+        // punctaj MAXIM de risc, iar marja era euro minus lei, deci aproape
+        // orice mașină cu costuri normale ieșea „sub zero". Mașini profitabile
+        // erau raportate drept risc critic. Acum ambii termeni sunt în lei.
+        //
+        // Fără preț sau fără curs nu se penalizează nimic — lipsa unei date nu e
+        // o veste proastă despre mașină.
         let marginScore = 0;
-        if (listPrice === 0) marginScore = 0;
-        else if (margin < 0) marginScore = 100;
+        if (marginRon == null || marginPct == null) marginScore = 0;
+        else if (marginRon < 0) marginScore = 100;
         else if (marginPct < 5) marginScore = 70;
         else if (marginPct < 10) marginScore = 40;
 
@@ -675,9 +746,9 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
           priceScore,
           marginScore,
           daysInStock: days,
-          listPrice,
-          totalCost,
-          margin: fmt(margin),
+          listPriceRon: listPriceRon == null ? null : fmt(listPriceRon),
+          totalCostRon,
+          marginRon: marginRon == null ? null : fmt(marginRon),
         };
       })
       .filter((c) => c.riskScore >= 30)
@@ -698,7 +769,14 @@ export const useInventoryReport = (filters: ReportFilters = EMPTY_FILTERS) => {
       availableCount: available.length,
       soldCount: filteredSold.length,
     };
-  }, [allCars, allCustomers, effectiveFilters.from, effectiveFilters.to, effectiveFilters.brands]);
+  }, [
+    allCars,
+    allCustomers,
+    effectiveFilters.from,
+    effectiveFilters.to,
+    effectiveFilters.brands,
+    exchangeRate,
+  ]);
 
   return { ...data, isLoading: carsQ.isLoading || customersQ.isLoading };
 };
@@ -721,16 +799,19 @@ export interface AgentSales {
 export interface SaleMarginRow {
   contractId: string;
   carLabel: string;
-  salePrice: number;
-  totalCost: number;
-  margin: number;
-  marginPct: number;
+  /** `contracts.sale_price` (euro) adus în lei. */
+  salePriceRon: number | null;
+  /** `contracts.cost_at_signing` — deja în lei. */
+  totalCostRon: number;
+  marginRon: number | null;
+  marginPct: number | null;
 }
 
 export const useSalesReport = (filters: ReportFilters = EMPTY_FILTERS) => {
   const effectiveFilters = useRoleScopedFilters(filters);
   const contractsQ = useSignedContracts();
   const profilesQ = useProfiles();
+  const { exchangeRate } = useCurrency();
   const allContracts = contractsQ.data || [];
   const profiles = profilesQ.data || [];
 
@@ -762,19 +843,29 @@ export const useSalesReport = (filters: ReportFilters = EMPTY_FILTERS) => {
     // Margin per sold car
     const marginRows: SaleMarginRow[] = contracts
       .map((c) => {
-        const salePrice = c.sale_price || 0;
-        const totalCost = c.cost_at_signing ?? c.car?.total_cost ?? 0;
-        const margin = salePrice - totalCost;
+        // `sale_price` e în EURO, `cost_at_signing` e poza lui `total_cost`,
+        // deci în LEI. Se aduc în aceeași unitate înainte de scădere.
+        const salePriceRon = toRon(c.sale_price, 'EUR', exchangeRate);
+        const totalCostRon = c.cost_at_signing ?? c.car?.total_cost ?? 0;
+        const marginRon = salePriceRon == null ? null : salePriceRon - totalCostRon;
         return {
           contractId: c.id,
           carLabel: `${c.car?.make} ${c.car?.model} ${c.car?.year}`,
-          salePrice,
-          totalCost,
-          margin,
-          marginPct: salePrice > 0 ? fmt((margin / salePrice) * 100) : 0,
+          salePriceRon,
+          totalCostRon,
+          marginRon,
+          marginPct:
+            marginRon != null && salePriceRon != null && salePriceRon > 0
+              ? fmt((marginRon / salePriceRon) * 100)
+              : null,
         };
       })
-      .sort((a, b) => b.margin - a.margin);
+      // Rândurile fără marjă calculabilă merg la coadă, nu se amestecă printre
+      // cele reale ca și cum ar avea marjă zero.
+      .sort(
+        (a, b) =>
+          (b.marginRon ?? Number.NEGATIVE_INFINITY) - (a.marginRon ?? Number.NEGATIVE_INFINITY)
+      );
 
     // Per-agent stats
     const agentMap = new Map<
@@ -797,14 +888,27 @@ export const useSalesReport = (filters: ReportFilters = EMPTY_FILTERS) => {
         totalListPriceAtDiscount: 0,
       };
       entry.sales++;
-      entry.revenue += c.sale_price || 0;
-      const cost = c.cost_at_signing ?? c.car?.total_cost ?? 0;
-      const listPrice = c.list_price_at_signing ?? c.car?.list_price ?? 0;
-      entry.margin += (c.sale_price || 0) - cost;
-      if (listPrice > 0 && c.sale_price && c.sale_price < listPrice) {
-        const discount = listPrice - c.sale_price;
-        entry.discounts.push(discount);
-        entry.totalListPriceAtDiscount += listPrice;
+      const salePriceRon = toRon(c.sale_price, 'EUR', exchangeRate);
+      const costRon = c.cost_at_signing ?? c.car?.total_cost ?? 0;
+      // Vânzarea fără curs nu poate intra în rulaj: ar aduna euro peste lei.
+      if (salePriceRon != null) {
+        entry.revenue += salePriceRon;
+        entry.margin += salePriceRon - costRon;
+      }
+
+      // Reducerea se calculează în EURO, unde e definită: preț de listă și preț
+      // de vânzare sunt ambele în euro, deci scăderea e corectă fără conversie.
+      // Se aduce în lei doar la final, ca să stea lângă rulaj și marjă.
+      const listPriceEur = c.list_price_at_signing ?? c.car?.list_price ?? 0;
+      if (listPriceEur > 0 && c.sale_price && c.sale_price < listPriceEur) {
+        const discountRon = toRon(listPriceEur - c.sale_price, 'EUR', exchangeRate);
+        const listPriceRon = toRon(listPriceEur, 'EUR', exchangeRate);
+        // Amândoi termenii în lei: `avgDiscountPct` e Σreducere / Σpreț-listă,
+        // iar un raport între unități diferite ar fi la fel de fals ca scăderea.
+        if (discountRon != null && listPriceRon != null) {
+          entry.discounts.push(discountRon);
+          entry.totalListPriceAtDiscount += listPriceRon;
+        }
       }
       agentMap.set(agentId, entry);
     });
@@ -839,6 +943,7 @@ export const useSalesReport = (filters: ReportFilters = EMPTY_FILTERS) => {
     effectiveFilters.to,
     effectiveFilters.agentIds,
     effectiveFilters.brands,
+    exchangeRate,
   ]);
 
   return { ...data, isLoading: contractsQ.isLoading || profilesQ.isLoading };
@@ -1050,6 +1155,7 @@ export const useLeadFunnel = (filters: ReportFilters = EMPTY_FILTERS) => {
   const contractsQ = useSignedContracts();
   const activityQ = useCustomerActivity();
   const testDrivesQ = useTestDriveCustomerIds();
+  const { exchangeRate } = useCurrency();
   const allCustomers = customersQ.data || [];
   const allContracts = contractsQ.data || [];
   const activityData = activityQ.data || [];
@@ -1254,9 +1360,12 @@ export const useLeadFunnel = (filters: ReportFilters = EMPTY_FILTERS) => {
       if (!source) return;
       const entry = sourceMap.get(source);
       if (!entry) return;
-      entry.revenue += c.sale_price || 0;
-      const cost = c.cost_at_signing ?? c.car?.total_cost ?? 0;
-      entry.margin += (c.sale_price || 0) - cost;
+      // Rulajul și marja pe sursă de lead: prețul e în euro, costul în lei.
+      // Fără curs, contractul nu intră deloc — ar aduna euro peste lei.
+      const venitRon = toRon(c.sale_price, 'EUR', exchangeRate);
+      if (venitRon == null) return;
+      entry.revenue += venitRon;
+      entry.margin += venitRon - (c.cost_at_signing ?? c.car?.total_cost ?? 0);
     });
 
     const sourceConversion = Array.from(sourceMap.entries())
@@ -1295,6 +1404,7 @@ export const useLeadFunnel = (filters: ReportFilters = EMPTY_FILTERS) => {
     effectiveFilters.from,
     effectiveFilters.to,
     effectiveFilters.agentIds,
+    exchangeRate,
   ]);
 
   return {
@@ -1332,6 +1442,7 @@ export const useFinancialReport = (filters: ReportFilters = EMPTY_FILTERS) => {
   const effectiveFilters = useRoleScopedFilters(filters);
   const contractsQ = useSignedContracts();
   const profilesQ = useProfiles();
+  const { exchangeRate } = useCurrency();
   const allContracts = contractsQ.data || [];
 
   const data = useMemo((): FinancialSummary => {
@@ -1358,13 +1469,28 @@ export const useFinancialReport = (filters: ReportFilters = EMPTY_FILTERS) => {
     // (which already filters `c.car`) so cross-tab totals reconcile.
     contracts = contracts.filter((c) => c.cost_at_signing != null || c.car?.total_cost != null);
 
-    const totalRevenue = contracts.reduce((s, c) => s + (c.sale_price || 0), 0);
-    const totalCosts = contracts.reduce(
-      (s, c) => s + (c.cost_at_signing ?? c.car?.total_cost ?? 0),
-      0
-    );
+    // Prețul de vânzare e în EURO, costul în LEI. Se aduc o singură dată în lei,
+    // aici, ca toate însumările de mai jos să lucreze într-o singură unitate —
+    // înainte, `totalProfit` era literalmente venit-în-euro minus cost-în-lei.
+    //
+    // Un contract al cărui preț nu se poate converti (lipsește cursul) iese din
+    // cohortă, exact cum ies deja cele fără cost calculabil (RAPO-Q12): mai bine
+    // lipsește din raport decât să tragă totalul într-o direcție inventată.
+    const inLei = (list: typeof allContracts) =>
+      list
+        .map((c) => ({
+          contract: c,
+          revenueRon: toRon(c.sale_price, 'EUR', exchangeRate),
+          costRon: c.cost_at_signing ?? c.car?.total_cost ?? 0,
+        }))
+        .filter((r): r is typeof r & { revenueRon: number } => r.revenueRon != null);
+
+    const rows = inLei(contracts);
+
+    const totalRevenue = rows.reduce((s, r) => s + r.revenueRon, 0);
+    const totalCosts = rows.reduce((s, r) => s + r.costRon, 0);
     const totalProfit = totalRevenue - totalCosts;
-    const totalDeals = contracts.length;
+    const totalDeals = rows.length;
     const profitMarginPct = totalRevenue > 0 ? fmt((totalProfit / totalRevenue) * 100) : 0;
     const avgDealSize = totalDeals > 0 ? fmt(totalRevenue / totalDeals) : 0;
 
@@ -1382,22 +1508,19 @@ export const useFinancialReport = (filters: ReportFilters = EMPTY_FILTERS) => {
         999
       );
       const monthLabel = month.toLocaleDateString('ro-RO', { month: 'short', year: '2-digit' });
-      const monthContracts = contracts.filter((c) => {
-        if (!c.signed_date) return false;
-        const d = new Date(c.signed_date);
+      const monthRows = rows.filter((r) => {
+        if (!r.contract.signed_date) return false;
+        const d = new Date(r.contract.signed_date);
         return d >= month && d <= monthEnd;
       });
-      const revenue = monthContracts.reduce((s, c) => s + (c.sale_price || 0), 0);
-      const costs = monthContracts.reduce(
-        (s, c) => s + (c.cost_at_signing ?? c.car?.total_cost ?? 0),
-        0
-      );
+      const revenue = monthRows.reduce((s, r) => s + r.revenueRon, 0);
+      const costs = monthRows.reduce((s, r) => s + r.costRon, 0);
       return {
         month: monthLabel,
         revenue,
         costs,
         profit: revenue - costs,
-        count: monthContracts.length,
+        count: monthRows.length,
       };
     });
 
@@ -1425,12 +1548,9 @@ export const useFinancialReport = (filters: ReportFilters = EMPTY_FILTERS) => {
           return false;
         return inDateRange(c.signed_date, prevFrom, prevTo);
       });
-      prevPeriodRevenue = prevContracts.reduce((s, c) => s + (c.sale_price || 0), 0);
-      const prevCosts = prevContracts.reduce(
-        (s, c) => s + (c.cost_at_signing ?? c.car?.total_cost ?? 0),
-        0
-      );
-      prevPeriodProfit = prevPeriodRevenue - prevCosts;
+      const prevRows = inLei(prevContracts);
+      prevPeriodRevenue = prevRows.reduce((s, r) => s + r.revenueRon, 0);
+      prevPeriodProfit = prevPeriodRevenue - prevRows.reduce((s, r) => s + r.costRon, 0);
     } else {
       // Default: compare current month vs previous month
       const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -1458,18 +1578,12 @@ export const useFinancialReport = (filters: ReportFilters = EMPTY_FILTERS) => {
         return d >= prevMonth && d < thisMonth;
       });
       // Current period = this month (not all-time)
-      currentPeriodRevenue = thisMonthContracts.reduce((s, c) => s + (c.sale_price || 0), 0);
-      const currentCosts = thisMonthContracts.reduce(
-        (s, c) => s + (c.cost_at_signing ?? c.car?.total_cost ?? 0),
-        0
-      );
-      currentPeriodProfit = currentPeriodRevenue - currentCosts;
-      prevPeriodRevenue = prevMonthContracts.reduce((s, c) => s + (c.sale_price || 0), 0);
-      const prevCosts = prevMonthContracts.reduce(
-        (s, c) => s + (c.cost_at_signing ?? c.car?.total_cost ?? 0),
-        0
-      );
-      prevPeriodProfit = prevPeriodRevenue - prevCosts;
+      const thisMonthRows = inLei(thisMonthContracts);
+      const prevMonthRows = inLei(prevMonthContracts);
+      currentPeriodRevenue = thisMonthRows.reduce((s, r) => s + r.revenueRon, 0);
+      currentPeriodProfit = currentPeriodRevenue - thisMonthRows.reduce((s, r) => s + r.costRon, 0);
+      prevPeriodRevenue = prevMonthRows.reduce((s, r) => s + r.revenueRon, 0);
+      prevPeriodProfit = prevPeriodRevenue - prevMonthRows.reduce((s, r) => s + r.costRon, 0);
     }
 
     const revenueChange =
@@ -1509,6 +1623,7 @@ export const useFinancialReport = (filters: ReportFilters = EMPTY_FILTERS) => {
     effectiveFilters.to,
     effectiveFilters.agentIds,
     effectiveFilters.brands,
+    exchangeRate,
   ]);
 
   return { ...data, isLoading: contractsQ.isLoading || profilesQ.isLoading };
@@ -1520,6 +1635,7 @@ export const useEntrepreneurDashboard = () => {
   const carsQ = useAllCars();
   const contractsQ = useSignedContracts();
   const customersQ = useAllCustomers();
+  const { exchangeRate } = useCurrency();
   const pipelineQ = usePipelineDeals();
 
   const cars = carsQ.data || [];
@@ -1541,19 +1657,24 @@ export const useEntrepreneurDashboard = () => {
 
   const data = useMemo(() => {
     const available = cars.filter((c) => c.status === 'available');
-    const totalStockValue = available.reduce((s, c) => s + (c.list_price || 0), 0);
+    // Valoarea stocului e suma prețurilor de vânzare (EURO), costul e în LEI.
+    // Se aduc amândouă în lei, ca `totalStockValue` și `totalStockCost` să fie
+    // comparabile pe același ecran — și ca marja de mai jos să fie o marjă.
+    const totalStockValue = available.reduce((s, c) => {
+      const ron = toRon(c.list_price, 'EUR', exchangeRate);
+      return ron == null ? s : s + ron;
+    }, 0);
     const totalStockCost = available.reduce((s, c) => s + (c.total_cost || 0), 0);
 
     const carsOver90 = available.filter((c) => c.invoice_date && daysAgo(c.invoice_date!) > 90);
     const cashBlocked90 = carsOver90.reduce((s, c) => s + (c.total_cost || 0), 0);
 
-    const pricedCars = available.filter((c) => (c.list_price || 0) > 0);
+    const marginePeMasina = available
+      .map((c) => marjaSauNimic(toRon(c.list_price, 'EUR', exchangeRate), c.total_cost || 0))
+      .filter((m): m is number => m != null);
     const avgMargin =
-      pricedCars.length > 0
-        ? fmt(
-            pricedCars.reduce((s, c) => s + ((c.list_price || 0) - (c.total_cost || 0)), 0) /
-              pricedCars.length
-          )
+      marginePeMasina.length > 0
+        ? fmt(marginePeMasina.reduce((s, m) => s + m, 0) / marginePeMasina.length)
         : 0;
 
     // Conversion rate
@@ -1572,11 +1693,21 @@ export const useEntrepreneurDashboard = () => {
       const d = new Date(c.signed_date);
       return d >= monthStartDate && d < nextMonthStartDate;
     });
-    const monthProfit = monthContracts.reduce((s, c) => {
-      const cost = c.cost_at_signing ?? c.car?.total_cost ?? 0;
-      return s + ((c.sale_price || 0) - cost);
-    }, 0);
-    const monthRevenue = monthContracts.reduce((s, c) => s + (c.sale_price || 0), 0);
+    // `sale_price` e în EURO, `cost_at_signing` în LEI — se convertește întâi.
+    const rulajSiProfit = (list: typeof contracts) =>
+      list.reduce(
+        (acc, c) => {
+          const venitRon = toRon(c.sale_price, 'EUR', exchangeRate);
+          if (venitRon == null) return acc;
+          const costRon = c.cost_at_signing ?? c.car?.total_cost ?? 0;
+          return { venit: acc.venit + venitRon, profit: acc.profit + (venitRon - costRon) };
+        },
+        { venit: 0, profit: 0 }
+      );
+
+    const luna = rulajSiProfit(monthContracts);
+    const monthProfit = luna.profit;
+    const monthRevenue = luna.venit;
     const monthSalesCount = monthContracts.length;
 
     // Previous month for comparison
@@ -1585,11 +1716,9 @@ export const useEntrepreneurDashboard = () => {
       const d = new Date(c.signed_date);
       return d >= prevMonthStartDate && d < monthStartDate;
     });
-    const prevMonthProfit = prevMonthContracts.reduce((s, c) => {
-      const cost = c.cost_at_signing ?? c.car?.total_cost ?? 0;
-      return s + ((c.sale_price || 0) - cost);
-    }, 0);
-    const prevMonthRevenue = prevMonthContracts.reduce((s, c) => s + (c.sale_price || 0), 0);
+    const lunaTrecuta = rulajSiProfit(prevMonthContracts);
+    const prevMonthProfit = lunaTrecuta.profit;
+    const prevMonthRevenue = lunaTrecuta.venit;
     const prevMonthSalesCount = prevMonthContracts.length;
 
     // Active leads (not closed/inactive/refused)
@@ -1624,7 +1753,7 @@ export const useEntrepreneurDashboard = () => {
       availableCount: available.length,
       totalCars: cars.length,
     };
-  }, [cars, contracts, customers, deals, nowTs]);
+  }, [cars, contracts, customers, deals, nowTs, exchangeRate]);
 
   const isLoading =
     carsQ.isLoading || contractsQ.isLoading || customersQ.isLoading || pipelineQ.isLoading;

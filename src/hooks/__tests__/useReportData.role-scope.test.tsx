@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { CurrencyProvider } from '@/contexts/CurrencyContext';
 import * as Auth from '@/hooks/useAuth';
 import { useSalesReport } from '@/hooks/useReportData';
 
@@ -27,9 +28,16 @@ vi.mock('@/integrations/supabase/client', () => {
   };
 });
 
+// `CurrencyProvider` e obligatoriu de când rapoartele convertesc euro în lei
+// înainte de a calcula marje: fără curs, hook-ul n-are cum să scadă corect.
+// Aceeași cerință o are și aplicația reală, unde providerul înconjoară tot.
 const wrap = ({ children }: { children: ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={qc}>
+      <CurrencyProvider>{children}</CurrencyProvider>
+    </QueryClientProvider>
+  );
 };
 
 const authBase = {

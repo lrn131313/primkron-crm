@@ -12,18 +12,27 @@ import {
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import type { CarCostRow } from '@/hooks/useReportData';
 
-type SortKey = 'make' | 'totalCost' | 'margin' | 'marginPct' | 'daysInStock';
+// Cheile trebuie să existe pe `CarCostRow`: `keyof` le leagă de tip, ca o
+// redenumire de câmp să pice la compilare. Scrise de mână, au supraviețuit
+// redenumirii `totalCost`→`totalCostRon` și butoanele de sortare ar fi citit
+// `undefined` pe fiecare rând — tăcut, fiindcă nimic nu s-ar fi aruncat.
+type SortKey = Extract<
+  keyof CarCostRow,
+  'make' | 'totalCostRon' | 'marginRon' | 'marginPct' | 'daysInStock'
+>;
 
 interface CostPerUnitSectionProps {
   costRows: CarCostRow[];
 }
 
-const marginPctBadgeClass = (pct: number) =>
-  pct >= 10
-    ? 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800'
-    : pct >= 0
-      ? 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800'
-      : 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800';
+const marginPctBadgeClass = (pct: number | null) =>
+  pct == null
+    ? 'bg-muted text-muted-foreground border-border'
+    : pct >= 10
+      ? 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800'
+      : pct >= 0
+        ? 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800'
+        : 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800';
 
 interface SortableHeaderProps {
   active: boolean;
@@ -96,17 +105,17 @@ export const CostPerUnitSection = ({ costRows }: CostPerUnitSectionProps) => {
               </SortableHeader>
               <TableHead>Nr. Stoc</TableHead>
               <SortableHeader
-                active={sortKey === 'totalCost'}
+                active={sortKey === 'totalCostRon'}
                 dir={sortDir}
-                onSort={() => handleSort('totalCost')}
+                onSort={() => handleSort('totalCostRon')}
               >
                 Cost Total
               </SortableHeader>
               <TableHead className="">Preț Listare</TableHead>
               <SortableHeader
-                active={sortKey === 'margin'}
+                active={sortKey === 'marginRon'}
                 dir={sortDir}
-                onSort={() => handleSort('margin')}
+                onSort={() => handleSort('marginRon')}
               >
                 Marjă
               </SortableHeader>
@@ -133,19 +142,19 @@ export const CostPerUnitSection = ({ costRows }: CostPerUnitSectionProps) => {
                   {row.make} {row.model} {row.year}
                 </TableCell>
                 <TableCell>{row.stockNumber}</TableCell>
-                <TableCell className="">{fmt(row.totalCost, 'RON')}</TableCell>
-                <TableCell className="">{fmt(row.listPrice, 'EUR')}</TableCell>
+                <TableCell className="">{fmt(row.totalCostRon, 'RON')}</TableCell>
+                {/* Prețul de listă e stocat în euro, dar rândul e adus în lei de
+                    `useInventoryReport`, ca să poată fi scăzut din cost. */}
+                <TableCell className="">{fmt(row.listPriceRon, 'RON')}</TableCell>
                 <TableCell className="">
                   <span
                     className={
-                      row.margin >= 0
+                      (row.marginRon ?? 0) >= 0
                         ? 'text-green-600 dark:text-green-400'
                         : 'text-red-600 dark:text-red-400'
                     }
                   >
-                    {/* ⚠️ AMESTEC: margin = list_price (EUR) − total_cost (RON).
-                        `'RON'` = termenul dominant, NU o unitate onestă. */}
-                    {fmt(row.margin, 'RON')}
+                    {fmt(row.marginRon, 'RON')}
                   </span>
                 </TableCell>
                 <TableCell className="">
@@ -153,7 +162,7 @@ export const CostPerUnitSection = ({ costRows }: CostPerUnitSectionProps) => {
                     variant="outline"
                     className={`rounded-md ${marginPctBadgeClass(row.marginPct)}`}
                   >
-                    {row.marginPct}%
+                    {row.marginPct == null ? '—' : `${row.marginPct}%`}
                   </Badge>
                 </TableCell>
                 <TableCell className="">{row.daysInStock}</TableCell>

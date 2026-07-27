@@ -95,10 +95,10 @@ export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) 
             .slice(0, 50)
             .map((r) => [
               r.carLabel,
-              fmtNum(currencyVal(r.salePrice, currency)),
-              fmtNum(currencyVal(r.totalCost, currency)),
-              fmtNum(currencyVal(r.margin, currency)),
-              `${r.marginPct}%`,
+              fmtNum(currencyVal(r.salePriceRon, currency)),
+              fmtNum(currencyVal(r.totalCostRon, currency)),
+              fmtNum(currencyVal(r.marginRon, currency)),
+              r.marginPct == null ? '—' : `${r.marginPct}%`,
             ]),
         },
       ],
@@ -216,25 +216,27 @@ export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) 
               {marginRows.slice(0, 20).map((row) => (
                 <TableRow key={row.contractId} className="hover:bg-muted/50">
                   <TableCell className="font-medium truncate">{row.carLabel}</TableCell>
-                  <TableCell className="">{fmt(row.salePrice, 'EUR')}</TableCell>
-                  <TableCell className="">{fmt(row.totalCost, 'RON')}</TableCell>
+                  {/* Ambele în LEI: `useSalesReport` aduce `sale_price` din euro în lei,
+                      ca să poată fi scăzut din `cost_at_signing`, care e deja în lei. */}
+                  <TableCell className="">{fmt(row.salePriceRon, 'RON')}</TableCell>
+                  <TableCell className="">{fmt(row.totalCostRon, 'RON')}</TableCell>
                   <TableCell className="">
                     <span
                       className={
-                        row.margin >= 0
+                        (row.marginRon ?? 0) >= 0
                           ? 'text-green-600 dark:text-green-400'
                           : 'text-red-600 dark:text-red-400'
                       }
                     >
-                      {fmt(row.margin, 'RON')}
+                      {fmt(row.marginRon, 'RON')}
                     </span>
                   </TableCell>
                   <TableCell className="">
                     <Badge
                       variant="outline"
-                      className={`rounded-md ${row.marginPct >= 10 ? 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800' : row.marginPct >= 0 ? 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800' : 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800'}`}
+                      className={`rounded-md ${row.marginPct == null ? 'bg-muted text-muted-foreground border-border' : row.marginPct >= 10 ? 'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800' : row.marginPct >= 0 ? 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800' : 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800'}`}
                     >
-                      {row.marginPct}%
+                      {row.marginPct == null ? '—' : `${row.marginPct}%`}
                     </Badge>
                   </TableCell>
                 </TableRow>
