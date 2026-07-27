@@ -27,6 +27,18 @@ export const documentFormSchema = z
     assigned_agent_id: z.string().optional(),
 
     // Date — financial (conditionally required for sales documents)
+    /**
+     * Prețul de listă TIPĂRIT pe acest document → `contracts.list_price_at_signing`.
+     * Moștenit de pe mașină la deschiderea formularului, editabil (o mașină se
+     * poate vinde peste listă — extraopțiuni montate; măsurat: 66 din 287 de
+     * documente au prețul final peste cel de listă).
+     */
+    list_price: z.coerce.number().min(0).optional(),
+    /**
+     * Prețul final = listă − reducere. NU se tastează: se calculează în DateTab
+     * și se scrie aici, ca restul schemei (avans, conversie în lei, cerința de
+     * preț pe tipurile de vânzare) să continue să lucreze cu un singur câmp.
+     */
     sale_price: z.coerce.number().min(0).optional(),
     down_payment: z.coerce.number().min(0).optional(),
     discount: z.coerce.number().min(0).optional(),
@@ -105,14 +117,20 @@ export const documentFormSchema = z
           message: 'Avansul nu poate depăși prețul de vânzare',
         });
       }
-      const reducere = Number(data.discount ?? 0);
-      if (reducere > pret) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['discount'],
-          message: 'Reducerea nu poate depăși prețul de vânzare',
-        });
-      }
+    }
+
+    // Reducerea se măsoară față de prețul de LISTĂ, nu de cel final: finalul e
+    // acum rezultatul scăderii (listă − reducere), deci a-l compara cu reducerea
+    // ar fi circular și ar lăsa să treacă o reducere mai mare decât lista, care
+    // dă preț final negativ.
+    const listaPret = Number(data.list_price);
+    const reducere = Number(data.discount ?? 0);
+    if (listaPret > 0 && reducere > listaPret) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['discount'],
+        message: 'Reducerea nu poate depăși prețul de listă',
+      });
     }
 
     // Curs manual ales, dar fără cifră: art. 4.1 ieșea „cursul convenit de
@@ -161,6 +179,7 @@ export const TAB_BY_FIELD: Record<keyof DocumentFormData, TabValue> = {
   customer_id: 'parti',
   car_id: 'parti',
   assigned_agent_id: 'parti',
+  list_price: 'date',
   sale_price: 'date',
   down_payment: 'date',
   discount: 'date',

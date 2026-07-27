@@ -17,6 +17,7 @@ const formData: DocumentFormData = {
   customer_id: 'cust-1',
   car_id: 'car-1',
   assigned_agent_id: 'agent-1',
+  list_price: 15500,
   sale_price: 15000,
   down_payment: 3000,
   discount: 500,
@@ -54,19 +55,29 @@ describe('packageInputFromPayload', () => {
     const fara = formValuesToInsert(formData);
     const cu = packageInputFromPayload(fara, selection);
 
-    for (const camp of [
-      'customer_id',
-      'car_id',
-      'sale_price',
-      'down_payment',
-      'discount',
-      'payment_method',
-      'signed_date',
-      'assigned_agent_id',
-      'lei_rate_mode',
-      'lei_manual_rate',
-    ] as const) {
-      expect(cu[camp], `câmpul „${camp}" se pierde pe calea cu anexe`).toEqual(fara[camp]);
+    // Lista de câmpuri se DERIVĂ din payload, nu se scrie de mână. Varianta
+    // scrisă de mână a fost exact bug-ul pe care testul ăsta îl păzește: ea
+    // însăși rămâne în urmă când apare un câmp nou, iar testul continuă să
+    // treacă verde. Așa, un câmp nou e verificat din oficiu; ca să fie scutit,
+    // cineva trebuie să vină aici și să scrie de ce.
+    const SCUTITE = new Set([
+      // Pachetul creează parentul cu tipul lui fix (PARENT_CONTRACT_TYPE) și
+      // anexele cu tipul lor — de asta nu se propagă.
+      'document_type',
+      // Legătura părinte-anexă se face de mutație, cu id-ul parentului real.
+      'parent_contract_id',
+    ]);
+
+    const campuri = (Object.keys(fara) as Array<keyof typeof fara>).filter(
+      (camp) => !SCUTITE.has(camp as string)
+    );
+    expect(campuri.length, 'payload gol — testul nu verifică nimic').toBeGreaterThan(5);
+
+    for (const camp of campuri) {
+      expect(
+        cu[camp as keyof typeof cu],
+        `câmpul „${String(camp)}" se pierde pe calea cu anexe`
+      ).toEqual(fara[camp]);
     }
   });
 

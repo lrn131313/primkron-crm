@@ -270,6 +270,13 @@ export interface CreateContractInput {
   customer_id?: string;
   car_id?: string;
   signed_date?: string;
+  /**
+   * Prețul de listă tipărit pe acest document (chip `car.list_price`). Trimis
+   * explicit din formular; trigger-ul `snapshot_car_costs_on_contract` îl umple
+   * din mașină doar când lipsește, iar `prevent_snapshot_overwrite` îl îngheață
+   * după generare.
+   */
+  list_price_at_signing?: number;
   sale_price?: number;
   down_payment?: number;
   /**

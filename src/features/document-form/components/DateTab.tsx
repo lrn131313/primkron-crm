@@ -1,5 +1,5 @@
 import { RefreshCw } from 'lucide-react';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useWatch } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -16,19 +16,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  checkPriceArithmetic,
-  PriceArithmeticWarning,
-} from '@/features/document-form/components/PriceArithmeticWarning';
 import { useDocumentFormInstance } from '@/features/document-form/context/DocumentFormContext';
 import { isFinancialDocument, isTestDriveDocument } from '@/features/document-form/schema';
 import { useBnrRate } from '@/hooks/useBnrRate';
 import { useCarById } from '@/hooks/useCars';
+import { formatContractPriceEUR } from '@/lib/contractFieldFormat';
 import {
   ANNEX_SHORT_LABELS,
   PARENT_CONTRACT_TYPE,
   priceCurrencyStyleFor,
-  printsPriceBreakdown,
   requiresSalePrice,
 } from '@/lib/documentTypeGroups';
 import { effectiveLeiRate, type LeiRateMode, leiFromEur } from '@/lib/leiConversion';
@@ -62,8 +58,8 @@ export function DateTab() {
   const carMileage = selectedCar?.mileage ?? null;
 
   const salePrice = useWatch({ control: form.control, name: 'sale_price' });
+  const listPrice = useWatch({ control: form.control, name: 'list_price' });
   const discount = useWatch({ control: form.control, name: 'discount' });
-  const generateAnexaSpec = useWatch({ control: form.control, name: 'generate_anexa_spec' });
   const leiRateMode = useWatch({ control: form.control, name: 'lei_rate_mode' });
   const leiManualRate = useWatch({ control: form.control, name: 'lei_manual_rate' });
   // Și contractul cadru: art. 4.1 numește sursa cursului de facturare printr-un
@@ -72,22 +68,50 @@ export function DateTab() {
   const showConversion = documentType === 'cvc_national' || documentType === PARENT_CONTRACT_TYPE;
   const { data: bnr } = useBnrRate(showConversion);
 
-  // Verificarea aritmetică între cele trei sume tipărite. Prețul de listă nu e
-  // în formular — vine de pe mașină — deci gardul nu poate sta în schema Zod;
-  // aici avem deja mașina selectată prin `useCarById`. Contractul cadru intră în
-  // verificare doar când generează Anexa 1: el tipărește o singură cifră, dar
-  // anexa moștenește toate trei de la el.
-  const priceIssue = useMemo(() => {
-    const printsBreakdown =
-      printsPriceBreakdown(documentType) ||
-      (documentType === PARENT_CONTRACT_TYPE && generateAnexaSpec === true);
-    if (!printsBreakdown) return null;
-    return checkPriceArithmetic({
-      listPrice: selectedCar?.list_price,
-      discount,
-      salePrice,
-    });
-  }, [documentType, generateAnexaSpec, selectedCar?.list_price, discount, salePrice]);
+  // ── Preț listă − discount = preț final ───────────────────────────────────
+  const carListPrice = selectedCar?.list_price ?? null;
+  const currencyStyle = priceCurrencyStyleFor(documentType);
+
+  /**
+   * Moștenirea de pe mașină. O singură dată, la prima mașină care aduce un preț:
+   * `hydratedCarRef` reține pentru ce mașină am completat deja, ca o refetch-uire
+   * în fundal să nu rescrie cifra pe care agentul tocmai a corectat-o (INV-22,
+   * același motiv ca `hydratedRef` din formularul de mașină). Schimbarea mașinii
+   * din pasul „Părți" moștenește din nou — e altă mașină, alt preț.
+   */
+  const hydratedCarRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!carId) {
+      hydratedCarRef.current = null;
+      return;
+    }
+    if (hydratedCarRef.current === carId) return;
+    if (carListPrice == null) return;
+    hydratedCarRef.current = carId;
+    // Documentul existent își păstrează prețul: `contractToFormValues` l-a pus
+    // deja din poza lui, iar poza e adevărul pentru ce s-a tipărit.
+    if (form.getValues('list_price') != null) return;
+    form.setValue('list_price', carListPrice, { shouldDirty: false });
+  }, [carId, carListPrice, form]);
+
+  /**
+   * Finalul e derivat, dar se SCRIE în `sale_price` — restul schemei (avansul,
+   * conversia în lei, cerința de preț pe tipurile de vânzare) și toți
+   * consumatorii din aval lucrează în continuare cu un singur câmp, exact ca
+   * înainte. Doar cine îl completează s-a schimbat.
+   */
+  const finalPrice = useMemo(() => {
+    const lista = Number(listPrice);
+    if (!(lista > 0)) return null;
+    const reducere = Number(discount) || 0;
+    return Math.max(0, lista - reducere);
+  }, [listPrice, discount]);
+
+  useEffect(() => {
+    if (finalPrice == null) return;
+    if (Number(salePrice) === finalPrice) return;
+    form.setValue('sale_price', finalPrice, { shouldDirty: true, shouldValidate: true });
+  }, [finalPrice, salePrice, form]);
 
   const conversionPreview = useMemo(() => {
     if (!showConversion || salePrice == null) return null;
@@ -134,15 +158,44 @@ export function DateTab() {
           {/* Financial — for sales documents */}
           {showFinancial && (
             <>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Preț listă − Discount = Preț final. Finalul nu se tastează:
+                  cât timp erau două câmpuri independente, nimic nu împiedica
+                  emiterea unui document în care cele trei cifre tipărite una
+                  sub alta nu se adunau. Acum greșeala e imposibilă, nu doar
+                  semnalată. */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <FormField
                   control={form.control}
-                  name="sale_price"
+                  name="list_price"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>
-                        {priceRequired ? 'Preț Vânzare (EUR) *' : 'Preț Vânzare (EUR)'}
+                        {priceRequired ? 'Preț Listă (EUR) *' : 'Preț Listă (EUR)'}
                       </FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          placeholder="0"
+                          {...field}
+                          value={field.value ?? ''}
+                          className="h-8 text-sm"
+                        />
+                      </FormControl>
+                      <p className="text-xs text-muted-foreground">
+                        {carListPrice != null
+                          ? `De pe mașină: ${formatContractPriceEUR(carListPrice, 'symbol')}. Modificarea rămâne pe document.`
+                          : 'Mașina nu are preț de listă — completează-l aici.'}
+                      </p>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="discount"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Discount (EUR)</FormLabel>
                       <FormControl>
                         <Input
                           type="number"
@@ -156,6 +209,25 @@ export function DateTab() {
                     </FormItem>
                   )}
                 />
+                <FormItem>
+                  <FormLabel>Preț Final (EUR)</FormLabel>
+                  <Input
+                    readOnly
+                    tabIndex={-1}
+                    aria-readonly="true"
+                    value={
+                      finalPrice != null ? formatContractPriceEUR(finalPrice, currencyStyle) : ''
+                    }
+                    placeholder="—"
+                    className="h-8 text-sm font-semibold bg-muted/50 cursor-default"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Cifra care apare pe document. Se calculează: listă − discount.
+                  </p>
+                </FormItem>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
                   name="down_payment"
@@ -178,25 +250,6 @@ export function DateTab() {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="discount"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Discount (EUR)</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="number"
-                          placeholder="0"
-                          {...field}
-                          value={field.value ?? ''}
-                          className="h-8 text-sm"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
                 <FormField
                   control={form.control}
                   name="payment_method"
@@ -224,11 +277,6 @@ export function DateTab() {
                   )}
                 />
               </div>
-
-              <PriceArithmeticWarning
-                issue={priceIssue}
-                currencyStyle={priceCurrencyStyleFor(documentType)}
-              />
 
               {showConversion && (
                 <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/30 p-4">

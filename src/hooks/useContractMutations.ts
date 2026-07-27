@@ -101,6 +101,9 @@ async function createContractRow(input: CreateContractInput, ctx: CreateContract
       parent_contract_id: input.parent_contract_id ?? null,
       customer_id: input.customer_id ?? null,
       car_id: input.car_id ?? null,
+      // Lăsat NULL, trigger-ul de poză îl umple din mașină. Trimis explicit,
+      // câștigă valoarea din formular (prețul de listă corectat pe document).
+      list_price_at_signing: input.list_price_at_signing ?? null,
       sale_price: input.sale_price ?? 0,
       down_payment: input.down_payment ?? null,
       discount: input.discount ?? null,
@@ -198,6 +201,8 @@ export interface CreateContractPackageInput {
   parentId?: string;
   customer_id?: string;
   car_id?: string;
+  /** Prețul de listă tipărit — se moștenește de la cadru la fiecare anexă. */
+  list_price_at_signing?: number;
   sale_price?: number;
   down_payment?: number;
   discount?: number;
@@ -239,6 +244,13 @@ export interface PackageContractRef {
   down_payment: number | null;
   payment_method: string | null;
   assigned_agent_id: string | null;
+  /**
+   * Prețul de listă tipărit. Anexa 1 îl scrie la „Preț Listă Autoturism" prin
+   * chip-ul `car.list_price`, care de pe 2026-07-27 citește poza documentului.
+   * Fără moștenire, anexa ar cădea pe prețul mașinii, iar cadrul ar avea cel
+   * corectat pe document — două cifre diferite în același pachet.
+   */
+  list_price_at_signing: number | null;
 }
 
 export interface PackageAnnexFailure {
@@ -324,7 +336,7 @@ export const useCreateContractPackage = () => {
         const { data, error } = await supabase
           .from('contracts')
           .select(
-            'id, document_type, contract_number, customer_id, car_id, sale_price, signed_date, discount, down_payment, payment_method, assigned_agent_id'
+            'id, document_type, contract_number, customer_id, car_id, sale_price, signed_date, discount, down_payment, payment_method, assigned_agent_id, list_price_at_signing'
           )
           .eq('id', input.parentId)
           .eq('dealership_id', ctx.dealershipId)
@@ -342,6 +354,7 @@ export const useCreateContractPackage = () => {
             document_type: PARENT_CONTRACT_TYPE,
             customer_id: input.customer_id,
             car_id: input.car_id,
+            list_price_at_signing: input.list_price_at_signing,
             sale_price: input.sale_price,
             down_payment: input.down_payment,
             discount: input.discount,
@@ -390,6 +403,10 @@ export const useCreateContractPackage = () => {
               down_payment: parent.down_payment ?? undefined,
               payment_method: parent.payment_method ?? undefined,
               assigned_agent_id: parent.assigned_agent_id ?? undefined,
+              // A patra oară aceeași listă. Anexa 1 tipărește „Preț Listă
+              // Autoturism"; fără asta ar lua prețul mașinii, iar cadrul pe cel
+              // corectat pe document — pachetul s-ar contrazice pe hârtie.
+              list_price_at_signing: parent.list_price_at_signing ?? undefined,
             },
             ctx
           );

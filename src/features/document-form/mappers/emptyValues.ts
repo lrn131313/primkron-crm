@@ -13,6 +13,9 @@ export function emptyValues(defaults?: {
     customer_id: defaults?.customer_id ?? '',
     car_id: defaults?.car_id ?? '',
     assigned_agent_id: '',
+    // Prețul de listă se moștenește de pe mașină în DateTab, când mașina e
+    // selectată — aici nu avem încă rândul ei.
+    list_price: undefined,
     sale_price: defaults?.sale_price,
     down_payment: undefined,
     discount: undefined,

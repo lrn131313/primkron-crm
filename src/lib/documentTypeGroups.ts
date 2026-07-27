@@ -54,18 +54,12 @@ export const PRICE_REQUIRED_DOC_TYPES: ContractType[] = [
   'anexa_spec',
 ];
 
-/**
- * Types whose template prints the FULL price breakdown — preț de listă,
- * reducere comercială și valoare de plată, una sub alta. Doar la ele are sens
- * verificarea aritmetică între cele trei sume (2026-07-26): cvc_cadru tipărește
- * o singură cifră, deci acolo o nepotrivire nu ajunge pe hârtie… decât prin
- * Anexa 1, care moștenește sumele de la contractul cadru — de asta DateTab
- * adaugă `cvc_cadru` la listă când e bifată generarea anexei.
- */
-export const PRICE_BREAKDOWN_DOC_TYPES: ContractType[] = ['oferta', 'anexa_spec'];
-
-export const printsPriceBreakdown = (t: string | undefined): boolean =>
-  !!t && PRICE_BREAKDOWN_DOC_TYPES.some((doc) => doc === t);
+// `PRICE_BREAKDOWN_DOC_TYPES` / `printsPriceBreakdown` au existat aici între
+// 26 și 27 iulie 2026, ca să știm pe ce tipuri are sens verificarea aritmetică
+// între preț de listă, reducere și valoare de plată. Au dispărut odată cu
+// verificarea: de când prețul final se CALCULEAZĂ în formular (listă − reducere,
+// câmp read-only), cele trei sume nu mai pot să nu se adune, indiferent de tip.
+// O eroare făcută imposibilă nu mai are nevoie de un avertisment.
 
 /**
  * Cum își scrie fiecare document moneda. Nu e stil, e fidelitate: verificat în

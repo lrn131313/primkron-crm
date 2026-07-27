@@ -7,6 +7,11 @@ export function formValuesToInsert(data: DocumentFormData): CreateContractInput 
     customer_id: data.customer_id || undefined,
     car_id: data.car_id || undefined,
     assigned_agent_id: data.assigned_agent_id || undefined,
+    // Prețul de listă tipărit pe ACEST document. Trigger-ul de poză îl pune din
+    // mașină doar când vine NULL, deci trimițându-l explicit câștigă valoarea
+    // din formular; după generare, orice schimbare e respinsă de
+    // `prevent_snapshot_overwrite` (migrarea 20260727015906).
+    list_price_at_signing: data.list_price ?? undefined,
     sale_price: data.sale_price ?? undefined,
     down_payment: data.down_payment ?? undefined,
     discount: data.discount ?? undefined,

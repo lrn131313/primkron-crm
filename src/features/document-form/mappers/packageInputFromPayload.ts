@@ -24,6 +24,7 @@ export function packageInputFromPayload(
   return {
     customer_id: payload.customer_id,
     car_id: payload.car_id,
+    list_price_at_signing: payload.list_price_at_signing,
     sale_price: payload.sale_price,
     down_payment: payload.down_payment,
     discount: payload.discount,

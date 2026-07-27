@@ -265,10 +265,22 @@ describe('documentFormSchema — coerența dintre sume', () => {
     expect(issue({ ...baza, down_payment: 0 }, 'down_payment')).toBeNull();
   });
 
-  it('reducerea nu poate depăși prețul', () => {
-    const baza = { document_type: 'oferta', ...parti, sale_price: 15000 };
+  it('reducerea se măsoară față de prețul de LISTĂ, nu de cel final', () => {
+    // Regula s-a mutat pe 2026-07-27, odată cu cele trei câmpuri din formular:
+    // prețul final e acum REZULTATUL scăderii (listă − reducere, read-only),
+    // deci a compara reducerea cu el ar fi circular — o reducere de 20.000 pe o
+    // listă de 15.000 ar da final 0, iar 0 ≥ 20.000 e fals, deci ar trece.
+    const baza = { document_type: 'oferta', ...parti, list_price: 15000, sale_price: 15000 };
     expect(issue({ ...baza, discount: 20000 }, 'discount')).not.toBeNull();
+    expect(issue({ ...baza, discount: 15000 }, 'discount')).toBeNull();
     expect(issue({ ...baza, discount: 500 }, 'discount')).toBeNull();
+  });
+
+  it('fără preț de listă reducerea nu e verificată — n-are față de ce', () => {
+    // Documentele fără mașină (sau cu o mașină fără preț) completează lista de
+    // mână; până atunci nu există al doilea termen de comparat.
+    const baza = { document_type: 'oferta', ...parti, sale_price: 15000 };
+    expect(issue({ ...baza, discount: 20000 }, 'discount')).toBeNull();
   });
 
   it('„Curs manual" fără cifră e respins — documentul n-ar spune la ce curs', () => {
