@@ -157,7 +157,7 @@ export default function SaleDetailPage() {
       if (!id || !profile?.dealership_id) return [];
       const { data, error } = await supabase
         .from('invoices')
-        .select('id, invoice_number, total_with_vat, anaf_status, issue_date, due_date')
+        .select('id, invoice_number, total_with_vat, currency, anaf_status, issue_date, due_date')
         .eq('sale_id', id)
         .eq('dealership_id', profile.dealership_id)
         .is('deleted_at', null)

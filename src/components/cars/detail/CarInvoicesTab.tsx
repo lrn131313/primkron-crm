@@ -6,7 +6,9 @@ import { useNavigate } from 'react-router-dom';
 
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { supabase } from '@/integrations/supabase/client';
+import { invoiceCurrency } from '@/lib/money';
 import { queryKeys } from '@/lib/queryKeys';
 
 interface CarInvoicesTabProps {
@@ -54,15 +56,9 @@ const ANAF_STATUS_STYLES: Record<string, { label: string; color: string }> = {
   },
 };
 
-const formatCurrency = (amount: number, currency = 'RON') =>
-  new Intl.NumberFormat('ro-RO', {
-    style: 'currency',
-    currency,
-    minimumFractionDigits: 0,
-  }).format(amount);
-
 export function CarInvoicesTab({ carId, enabled = true }: CarInvoicesTabProps) {
   const navigate = useNavigate();
+  const fmt = useCurrencyFormat();
   const {
     data: invoices = [],
     isLoading,
@@ -188,7 +184,7 @@ export function CarInvoicesTab({ carId, enabled = true }: CarInvoicesTabProps) {
                   </span>
                   <div className="ml-auto flex items-center gap-2">
                     <span className="text-sm font-semibold">
-                      {formatCurrency(inv.total_with_vat || 0, inv.currency || 'RON')}
+                      {fmt(inv.total_with_vat || 0, invoiceCurrency(inv.currency))}
                     </span>
                     <ChevronRight className="h-4 w-4 text-muted-foreground" />
                   </div>

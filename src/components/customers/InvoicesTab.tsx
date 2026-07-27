@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useInvoicesByCustomer } from '@/hooks/useInvoices';
+import { invoiceCurrency } from '@/lib/money';
 
 interface InvoicesTabProps {
   customerId: string;
@@ -159,9 +160,9 @@ export function InvoicesTab({ customerId, enabled }: InvoicesTabProps) {
                     {anafInfo.label}
                   </span>
                   <div className="ml-auto flex items-center gap-2">
-                    {/* invoices.total_with_vat — facturile se emit în lei */}
+                    {/* Moneda e PE RÂND (invoices.currency): cele din vânzări sunt în euro. */}
                     <span className="text-sm font-semibold">
-                      {fmt(inv.total_with_vat || 0, 'RON')}
+                      {fmt(inv.total_with_vat || 0, invoiceCurrency(inv.currency))}
                     </span>
                     <ChevronRight className="h-4 w-4 text-muted-foreground" />
                   </div>

@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
+import { invoiceCurrency } from '@/lib/money';
 import { cn, safeFormatDate } from '@/lib/utils';
 import { EmptyTabState } from './SaleDetailFields';
 
@@ -12,6 +13,8 @@ export interface SaleRelatedInvoice {
   id: string;
   invoice_number: string | null;
   total_with_vat: number | null;
+  /** `invoices.currency` — NOT NULL cu CHECK (RON|EUR). Moneda e pe rând. */
+  currency: string;
   anaf_status: string | null;
   issue_date: string | null;
   due_date: string | null;
@@ -102,9 +105,9 @@ export function SaleInvoicesTab({ saleId, invoices }: SaleInvoicesTabProps) {
                   </div>
                 </div>
                 <div className="shrink-0">
-                  {/* invoices.total_with_vat — facturile se emit în lei */}
+                  {/* Moneda e PE RÂND (invoices.currency): cele din vânzări sunt în euro. */}
                   <span className="text-sm font-medium">
-                    {fmt(invoice.total_with_vat || 0, 'RON')}
+                    {fmt(invoice.total_with_vat || 0, invoiceCurrency(invoice.currency))}
                   </span>
                 </div>
               </button>
