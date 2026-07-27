@@ -95,6 +95,7 @@ const fullCar: NonNullable<Contract['car']> = {
   civ_series: 'K123456',
   registration_number: 'B-123-XYZ',
   features: ['Climatronic', 'Scaune încălzite'],
+  documents: ['Cartea de identitate a vehiculului (C.I.V.)', 'Certificatul de înmatriculare'],
   list_price: 16500,
 };
 
@@ -452,6 +453,22 @@ describe('documentVariablesContext resolver — car chips', () => {
     expect(resolve('car', 'features')).toBe('Climatronic, Scaune încălzite');
     const empty = resolveWith({ ...baseContract, car: { ...fullCar, features: [] } });
     expect(empty('car', 'features')).toBeNull();
+  });
+
+  it('scrie actele unul pe rând, prefixate cu liniuță', () => {
+    // Chip-ul e un atom inline și nu poate emite `<li>`-uri; rândurile ajung pe
+    // hârtie prin `\n` + `white-space: pre-wrap`, la fel în editor și în PDF.
+    const resolve = resolveWith(baseContract);
+    expect(resolve('car', 'documents')).toBe(
+      '– Cartea de identitate a vehiculului (C.I.V.);\n– Certificatul de înmatriculare;'
+    );
+  });
+
+  it('mașina fără acte bifate lasă chip-ul gol, ca să pornească avertizarea', () => {
+    // Nu „—" tăcut: `collectEmptyChips` trebuie să-l prindă înainte de generare,
+    // altfel art. 3.3 iese cu o listă goală fără ca nimeni să afle.
+    const empty = resolveWith({ ...baseContract, car: { ...fullCar, documents: [] } });
+    expect(empty('car', 'documents')).toBeNull();
   });
 
   it('formats list_price as EUR', () => {

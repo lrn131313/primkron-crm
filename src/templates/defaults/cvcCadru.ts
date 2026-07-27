@@ -186,18 +186,23 @@ export const cvcCadruTemplate: DefaultTemplate = {
         )
       ),
       // Draftul partenerului lasă trei rânduri punctate de completat de mână.
-      // Decizie user 2026-07-25: lista uzuală vine prepopulată (agentul o
-      // editează liber în editor — sunt rânduri de text obișnuit, fără chip-uri,
-      // deci se șterg/rescriu ca oricare altele). Ultimul rând rămâne punctat ca
-      // să păstreze afordanța „mai adaugă unul” din draft.
-      ul(
-        li(text('Cartea de identitate a vehiculului (C.I.V.);')),
-        li(text('Certificatul de înmatriculare;')),
-        li(text('Fișa de înmatriculare completată și semnată de Vânzător;')),
-        li(text('Un exemplar semnat al prezentului contract de vânzare-cumpărare;')),
-        li(text('Factura fiscală;')),
-        li(text('Dovada inspecției tehnice periodice (I.T.P.), dacă este cazul;')),
-        li(text('..........................................;'))
+      // Până pe 2026-07-27 aveam în loc șase rânduri prepopulate IDENTIC pentru
+      // orice mașină, iar Anexa 3 (PV predare-primire) șase rânduri punctate
+      // goale: contractul promitea șase documente, procesul-verbal nu consemna
+      // niciunul. Acum ambele citesc aceeași sursă — `cars.documents`, bifat în
+      // fila „Dotări și acte" a mașinii.
+      //
+      // Un singur paragraf, nu `ul`: chip-ul e un atom inline și nu poate emite
+      // `<li>`-uri, iar paragrafele au `white-space: pre-wrap` și în editor și
+      // în PDF, deci `\n` rupe rândul în ambele. Liniuțe peste tot, ca să nu se
+      // amestece două stiluri de listă în aceeași clauză.
+      //
+      // Exemplarul de contract și factura rămân text fix: sunt artefacte ale
+      // TRANZACȚIEI, nu ale mașinii, deci n-au ce căuta ca bife pe fișa ei.
+      p(
+        chip('car', 'documents', 'Acte mașină'),
+        text('\n– Un exemplar semnat al prezentului contract de vânzare-cumpărare;'),
+        text('\n– Factura fiscală;')
       ),
       jp(
         text(

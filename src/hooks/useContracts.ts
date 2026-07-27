@@ -144,6 +144,7 @@ export interface Contract {
     civ_series?: string | null;
     registration_number?: string | null;
     features?: string[] | null;
+    documents?: string[] | null;
     list_price?: number | null;
   };
   creator?: {
@@ -459,7 +460,7 @@ export const useContract = (id: string) => {
             id, make, model, year, vin, stock_number, color_exterior, color_type, engine,
             transmission, mileage, list_price, horsepower, drivetrain, fuel_type, body_type, battery,
             engine_serial, engine_capacity_cc, emission_standard, co2_emissions,
-            civ_series, features, num_keys, trim, doors, generation,
+            civ_series, features, documents, num_keys, trim, doors, generation,
             fabrication_date, first_registration_date, itp_expiry_date, registration_number,
             vat_deductible, tva_la_marja, registered_in_romania,
             certificat_autenticitate_seria, certificat_autenticitate_numar

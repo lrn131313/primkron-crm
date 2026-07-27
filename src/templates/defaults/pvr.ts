@@ -88,20 +88,19 @@ export const pvrTemplate: DefaultTemplate = {
         text('.')
       ),
       jp(text('Odată cu predarea autoturismului au fost predate și următoarele documente:', bold)),
-      // editable dotted list — dealer fills in per delivery
-      {
-        type: 'bulletList',
-        content: Array.from({ length: 6 }, () => ({
-          type: 'listItem',
-          content: [
-            p(
-              text(
-                '.....................................................................................;'
-              )
-            ),
-          ],
-        })),
-      },
+      // Aceeași listă ca la art. 3.3 din contractul cadru, din aceeași sursă
+      // (`cars.documents`) — contractul spune ce SE VA preda, procesul-verbal
+      // consemnează ce S-A predat, deci implicit trebuie să coincidă. Până pe
+      // 2026-07-27 aici erau șase rânduri punctate goale, iar contractul
+      // promitea șase documente: un pachet generat se contrazicea singur.
+      //
+      // Rămâne editabil: dacă la predare un act lipsește (I.T.P. care vine
+      // ulterior), agentul șterge rândul din editor înainte de generare.
+      p(
+        chip('car', 'documents', 'Acte mașină'),
+        text('\n– Un exemplar semnat al contractului de vânzare-cumpărare;'),
+        text('\n– Factura fiscală;')
+      ),
       jp(
         text(
           'Clientul preia bunul fiind conștient de faptul că este rulat și a acceptat viciile estetice și numărul de km exprimați în scris la data semnării prezentului document.'

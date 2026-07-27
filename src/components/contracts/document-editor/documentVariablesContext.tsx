@@ -1,4 +1,5 @@
 import { createContext, type ReactNode, useContext, useMemo } from 'react';
+import { formatCarDocumentsForPrint } from '@/constants/carDocuments';
 import type { BnrRate } from '@/hooks/useBnrRate';
 import type { Contract } from '@/hooks/useContracts';
 import type { DocumentVariablesSideData } from '@/hooks/useDocumentVariablesData';
@@ -464,6 +465,19 @@ function buildResolver(
       case 'car.features':
         // `cars.features` is string[] | null in types.ts — join is definitive.
         return contract.car?.features?.length ? contract.car.features.join(', ') : null;
+      /**
+       * Actele predate odată cu mașina — un act pe rând, prefixat cu „– ".
+       * Chip-ul e un atom INLINE, deci nu poate emite `<ul><li>`; rândurile se
+       * separă cu `\n`, redat la fel în editor și în PDF (vezi
+       * `formatCarDocumentsForPrint`). Aceeași soluție ca la
+       * `customer.party_identity_block`.
+       *
+       * Apare în DOUĂ documente — cadru art. 3.3 și Anexa 3 (PV predare-primire)
+       * — și de aceea există: până acum fiecare își scria propria listă, iar
+       * cele două nu se potriveau.
+       */
+      case 'car.documents':
+        return formatCarDocumentsForPrint(contract.car?.documents ?? []);
       case 'car.list_price':
         return money(contract.car?.list_price ?? null);
 
@@ -733,6 +747,7 @@ export const CHIP_CATALOG: ChipCatalogEntry[] = [
     label: 'Nr. înmatriculare',
   },
   { group: 'Mașină', sourceTable: 'car', sourceField: 'features', label: 'Dotări' },
+  { group: 'Mașină', sourceTable: 'car', sourceField: 'documents', label: 'Acte mașină' },
   { group: 'Mașină', sourceTable: 'car', sourceField: 'list_price', label: 'Preț de listă' },
 
   { group: 'Vânzare', sourceTable: 'sale', sourceField: 'sale_price', label: 'Preț' },
