@@ -13,14 +13,34 @@ import type { InvoiceWithLines } from './useInvoices';
 // SPV Settings
 // ============================================================================
 
+/**
+ * Starea conexiunii la SPV — DACĂ există credenţiale, nu care sunt.
+ *
+ * Interfaţa nu s-a uitat niciodată la valoarea lor: `anaf_client_secret` şi
+ * `anaf_client_id` nu erau citite deloc din rezultat, iar `spv_token` şi
+ * `anaf_refresh_token` doar ca `!!valoare`. Cu toate astea, interogarea le
+ * cerea pe toate, aşa că orice utilizator care deschidea Setări sau pagina
+ * Facturi îşi descărca în browser token-ul SPV şi secretul OAuth ale firmei.
+ *
+ * Politica de SELECT pe `dealership_settings` e „Users see own dealership
+ * settings" — TOŢI membrii dealerului, nu doar proprietarul. Dovedit prin
+ * impersonare în baza reală: un agent non-owner a citit `anaf_client_secret`
+ * şi `spv_token`. Cu un dealer conectat efectiv la ANAF, asta înseamnă că un
+ * angajat de vânzări poate depune sau descărca documente fiscale în numele
+ * firmei, din afara aplicaţiei.
+ *
+ * Booleenele se calculează pe server (vederea `spv_connection_status`), fiindcă
+ * PostgREST nu poate calcula unul într-un `select` — dacă întrebam „există?"
+ * din client, valoarea tot ar fi călătorit.
+ */
 export interface SpvSettings {
-  spv_token: string | null;
+  are_token: boolean;
   spv_token_saved_at: string | null;
   spv_token_expires_at: string | null;
   spv_test_mode: boolean;
-  anaf_client_id: string | null;
-  anaf_client_secret: string | null;
-  anaf_refresh_token: string | null;
+  are_client_id: boolean;
+  are_client_secret: boolean;
+  are_refresh_token: boolean;
   anaf_token_type: 'manual' | 'oauth2';
 }
 
@@ -33,9 +53,9 @@ export const useSpvSettings = () => {
       if (!profile?.dealership_id) return null;
 
       const { data, error } = await supabase
-        .from('dealership_settings')
+        .from('spv_connection_status')
         .select(
-          'spv_token, spv_token_saved_at, spv_token_expires_at, spv_test_mode, anaf_client_id, anaf_client_secret, anaf_refresh_token, anaf_token_type'
+          'are_token, spv_token_saved_at, spv_token_expires_at, spv_test_mode, are_client_id, are_client_secret, are_refresh_token, anaf_token_type'
         )
         .eq('dealership_id', profile.dealership_id)
         .single();

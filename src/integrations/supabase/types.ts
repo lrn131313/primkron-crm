@@ -6933,6 +6933,64 @@ export type Database = {
         }
         Relationships: []
       }
+      spv_connection_status: {
+        Row: {
+          anaf_token_type: string | null
+          are_client_id: boolean | null
+          are_client_secret: boolean | null
+          are_refresh_token: boolean | null
+          are_token: boolean | null
+          dealership_id: string | null
+          spv_test_mode: boolean | null
+          spv_token_expires_at: string | null
+          spv_token_saved_at: string | null
+        }
+        Insert: {
+          anaf_token_type?: string | null
+          are_client_id?: never
+          are_client_secret?: never
+          are_refresh_token?: never
+          are_token?: never
+          dealership_id?: string | null
+          spv_test_mode?: boolean | null
+          spv_token_expires_at?: string | null
+          spv_token_saved_at?: string | null
+        }
+        Update: {
+          anaf_token_type?: string | null
+          are_client_id?: never
+          are_client_secret?: never
+          are_refresh_token?: never
+          are_token?: never
+          dealership_id?: string | null
+          spv_test_mode?: boolean | null
+          spv_token_expires_at?: string | null
+          spv_token_saved_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dealership_settings_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: true
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dealership_settings_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: true
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dealership_settings_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: true
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_task_workload: {
         Row: {
           completed_tasks: number | null

@@ -60,7 +60,7 @@ export function EfacturaSettingsTab() {
   }, []);
 
   const isConnected =
-    !!spvSettings?.spv_token &&
+    !!spvSettings?.are_token &&
     !!spvSettings.spv_token_expires_at &&
     new Date(spvSettings.spv_token_expires_at) > new Date();
 
@@ -226,7 +226,7 @@ export function EfacturaSettingsTab() {
                 Testează conexiunea
               </Button>
             )}
-            {isOAuth2 && spvSettings?.anaf_refresh_token && (isExpired || isConnected) && (
+            {isOAuth2 && spvSettings?.are_refresh_token && (isExpired || isConnected) && (
               <Button
                 variant="outline"
                 size="sm"

@@ -325,7 +325,7 @@ export default function InvoicesPage() {
   }, [hasMore, isFetchingNextPage, loadMore]);
 
   const isConnected =
-    !!spvSettings?.spv_token &&
+    !!spvSettings?.are_token &&
     !!spvSettings.spv_token_expires_at &&
     new Date(spvSettings.spv_token_expires_at) > new Date();
 
