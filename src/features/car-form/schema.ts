@@ -238,7 +238,7 @@ export const STEPS: { value: TabValue; label: string }[] = [
   { value: 'tehnic', label: 'Tehnic' },
   { value: 'detalii', label: 'Detalii' },
   { value: 'pret', label: 'Prețuri' },
-  { value: 'echipament', label: 'Dotări' },
+  { value: 'echipament', label: 'Dotări și acte' },
   { value: 'imagini', label: 'Imagini' },
 ];
 

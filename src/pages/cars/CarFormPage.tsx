@@ -32,7 +32,10 @@ const CarFormPage = () => {
   // CARS-FP1/2/3: typed payload, no console.error, narrow catch.
   const handleSubmit = useCallback(
     async (
-      data: Omit<CarFormValues, 'features' | 'total_cost'> & { features: string[] | null }
+      data: Omit<CarFormValues, 'features' | 'total_cost'> & {
+        features: string[] | null;
+        documents: string[];
+      }
     ): Promise<string | null> => {
       try {
         const newCar = await addCar(data as Parameters<typeof addCar>[0]);
@@ -198,6 +201,10 @@ const CarFormPage = () => {
             setSelectedEquipment: hook.setSelectedEquipment,
             customFeaturesText: hook.customFeaturesText,
             setCustomFeaturesText: hook.setCustomFeaturesText,
+            selectedDocuments: hook.selectedDocuments,
+            setSelectedDocuments: hook.setSelectedDocuments,
+            customDocumentsText: hook.customDocumentsText,
+            setCustomDocumentsText: hook.setCustomDocumentsText,
             generateStock: hook.generateStock,
             imageProps,
           }}

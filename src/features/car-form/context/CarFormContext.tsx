@@ -63,11 +63,21 @@ export interface CarFormPricingValue {
   setVisibleOtherCosts: (n: number) => void;
 }
 
+/**
+ * Fila „Dotări și acte" — două liste independente, aceeași formă (bife dintr-un
+ * catalog + text liber separat prin virgulă). Stau în aceeași felie de context
+ * fiindcă se randează în aceeași filă și se schimbă împreună; despărțite ar
+ * însemna un al doilea provider fără niciun consumator în plus.
+ */
 export interface CarFormEquipmentValue {
   selectedEquipment: string[];
   setSelectedEquipment: (e: string[]) => void;
   customFeaturesText: string;
   setCustomFeaturesText: (t: string) => void;
+  selectedDocuments: string[];
+  setSelectedDocuments: (d: string[]) => void;
+  customDocumentsText: string;
+  setCustomDocumentsText: (t: string) => void;
 }
 
 export interface CarFormImagesValue {
@@ -132,12 +142,20 @@ export function CarFormProvider({
       setSelectedEquipment: value.setSelectedEquipment,
       customFeaturesText: value.customFeaturesText,
       setCustomFeaturesText: value.setCustomFeaturesText,
+      selectedDocuments: value.selectedDocuments,
+      setSelectedDocuments: value.setSelectedDocuments,
+      customDocumentsText: value.customDocumentsText,
+      setCustomDocumentsText: value.setCustomDocumentsText,
     }),
     [
       value.selectedEquipment,
       value.setSelectedEquipment,
       value.customFeaturesText,
       value.setCustomFeaturesText,
+      value.selectedDocuments,
+      value.setSelectedDocuments,
+      value.customDocumentsText,
+      value.setCustomDocumentsText,
     ]
   );
 

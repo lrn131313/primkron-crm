@@ -2,6 +2,11 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
+import {
+  DEFAULT_CAR_DOCUMENTS,
+  mergeCarDocuments,
+  parseCarDocuments,
+} from '@/constants/carDocuments';
 import { mergeFeatures, parseFeatures } from '@/constants/carEquipment';
 import { carToFormValues } from '@/features/car-form/mappers/carToFormValues';
 import { EMPTY_CAR_FORM_VALUES } from '@/features/car-form/mappers/emptyValues';
@@ -46,7 +51,10 @@ interface UseCarFormParams {
   // post-normalization CarFormValues with `features` swapped from a free-text
   // textarea to the merged `string[]` the DB expects.
   onSubmit: (
-    data: Omit<CarFormValues, 'features' | 'total_cost'> & { features: string[] | null }
+    data: Omit<CarFormValues, 'features' | 'total_cost'> & {
+      features: string[] | null;
+      documents: string[];
+    }
   ) => Promise<string | null>;
   onClose: () => void;
   defaultTab?: string;
@@ -86,6 +94,14 @@ export function useCarForm({
   const [visibleOtherCosts, setVisibleOtherCosts] = useState(0);
   const [selectedEquipment, setSelectedEquipment] = useState<string[]>([]);
   const [customFeaturesText, setCustomFeaturesText] = useState('');
+
+  // ── Actele mașinii ──
+  // Aceeași pereche bife + text liber ca la dotări, dar mașina NOUĂ pornește cu
+  // cele patru acte pe care șablonul cadru le scria hardcodat până acum (art.
+  // 3.3), nu goală: altfel fiecare mașină adăugată ar tipări „—" acolo unde azi
+  // tipărește o listă.
+  const [selectedDocuments, setSelectedDocuments] = useState<string[]>(DEFAULT_CAR_DOCUMENTS);
+  const [customDocumentsText, setCustomDocumentsText] = useState('');
 
   // ── Close confirmation ──
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
@@ -131,6 +147,12 @@ export function useCarForm({
         : { selectedEquipment: [], customFeatures: [] };
       setSelectedEquipment(parsed.selectedEquipment);
       setCustomFeaturesText(parsed.customFeatures.join(', '));
+
+      // La EDIT ia ce e pe mașină, inclusiv lista goală — o mașină la care
+      // dealerul a debifat tot nu are voie să reapară cu cele patru implicite.
+      const parsedDocs = parseCarDocuments(car.documents ?? []);
+      setSelectedDocuments(parsedDocs.selected);
+      setCustomDocumentsText(parsedDocs.custom.join(', '));
 
       form.reset(carToFormValues(car));
 
@@ -308,16 +330,22 @@ export function useCarForm({
       // 5. Merge equipment
       const featuresArray = mergeFeatures(selectedEquipment, customFeaturesText);
 
+      // 5b. Merge acte. Lista goală se salvează ca `[]`, NU `null`: „dealerul a
+      // debifat tot" și „mașina n-a fost niciodată completată" sunt lucruri
+      // diferite, iar la reîncărcare doar `[]` se hidratează gol.
+      const documentsArray = mergeCarDocuments(selectedDocuments, customDocumentsText);
+
       // 6. Prepare and submit
       const submitData = {
         ...data,
         features: featuresArray.length > 0 ? featuresArray : null,
+        documents: documentsArray,
       };
 
       const carId = await onSubmit(submitData);
       return carId;
     },
-    [selectedEquipment, customFeaturesText, onSubmit]
+    [selectedEquipment, customFeaturesText, selectedDocuments, customDocumentsText, onSubmit]
   );
 
   // ── Return ──
@@ -333,6 +361,11 @@ export function useCarForm({
     setSelectedEquipment,
     customFeaturesText,
     setCustomFeaturesText,
+    // Acte mașină
+    selectedDocuments,
+    setSelectedDocuments,
+    customDocumentsText,
+    setCustomDocumentsText,
     // Stock generation
     generateStock: {
       mutateAsync: generateStock.mutateAsync,

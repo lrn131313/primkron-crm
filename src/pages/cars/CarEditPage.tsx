@@ -36,7 +36,10 @@ const CarEditPage = () => {
   // CARS-EP1/2/3: typed payload, no console.error, narrow catch.
   const handleSubmit = useCallback(
     async (
-      data: Omit<CarFormValues, 'features' | 'total_cost'> & { features: string[] | null }
+      data: Omit<CarFormValues, 'features' | 'total_cost'> & {
+        features: string[] | null;
+        documents: string[];
+      }
     ): Promise<string | null> => {
       if (!id || !car) {
         toast.error('Mașina nu a fost găsită. Reîncarcă pagina.');
@@ -232,6 +235,10 @@ const CarEditPage = () => {
             setSelectedEquipment: hook.setSelectedEquipment,
             customFeaturesText: hook.customFeaturesText,
             setCustomFeaturesText: hook.setCustomFeaturesText,
+            selectedDocuments: hook.selectedDocuments,
+            setSelectedDocuments: hook.setSelectedDocuments,
+            customDocumentsText: hook.customDocumentsText,
+            setCustomDocumentsText: hook.setCustomDocumentsText,
             imageProps,
           }}
         >
