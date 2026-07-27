@@ -1,5 +1,6 @@
 import { differenceInDays, isValid, parseISO } from 'date-fns';
 import type { Car } from '@/hooks/useCars';
+import { toRon } from '@/lib/money';
 
 export interface ComparisonRow {
   key: string;
@@ -17,7 +18,11 @@ export interface ComparisonRow {
     | 'percent';
   highlight?: 'max' | 'min';
   agentOnly?: boolean;
-  getValue?: (car: Car) => string | number | boolean | null;
+  /**
+   * Cursul e al DOILEA parametru fiindcă unele rânduri compară o sumă în euro
+   * cu una în lei (profit, marjă) și nu pot fi calculate fără el.
+   */
+  getValue?: (car: Car, exchangeRate: number) => string | number | boolean | null;
 }
 
 export interface ComparisonSection {
@@ -48,32 +53,36 @@ export const COMPARISON_SECTIONS: ComparisonSection[] = [
     title: 'Costuri & Profit',
     agentOnly: true,
     rows: [
-      { key: 'total_cost', label: 'Cost Total', format: 'currency' },
-      { key: 'cost_transport', label: 'Transport', format: 'currency' },
-      { key: 'cost_reconditioning', label: 'Recondiționare', format: 'currency' },
-      { key: 'cost_rca', label: 'RCA', format: 'currency' },
-      { key: 'cost_rar', label: 'RAR', format: 'currency' },
+      // Toate costurile mașinii sunt în LEI (`price_ron` + `cost_*` → `total_cost`),
+      // dar erau formatate ca `'currency'`, adică EURO: un cost de 77.500 lei
+      // se afișa „77.500 €". Doar `price_ron` folosea formatul corect.
+      { key: 'total_cost', label: 'Cost Total', format: 'currency_ron' },
+      { key: 'cost_transport', label: 'Transport', format: 'currency_ron' },
+      { key: 'cost_reconditioning', label: 'Recondiționare', format: 'currency_ron' },
+      { key: 'cost_rca', label: 'RCA', format: 'currency_ron' },
+      { key: 'cost_rar', label: 'RAR', format: 'currency_ron' },
       {
         key: 'profit',
         label: 'Profit Potențial',
-        format: 'currency',
+        // Rezultatul e în LEI: prețul (euro) se aduce în lei înainte de scădere.
+        format: 'currency_ron',
         highlight: 'max',
-        getValue: (car) => {
-          if (car.list_price != null && car.total_cost != null) {
-            return car.list_price - car.total_cost;
-          }
-          return null;
+        getValue: (car, exchangeRate) => {
+          // `list_price` e în EURO, `total_cost` în LEI. Scăderea directă —
+          // cum era scrisă — dădea un „profit" care nu însemna nimic.
+          const listPriceRon = toRon(car.list_price, 'EUR', exchangeRate);
+          if (listPriceRon == null || car.total_cost == null) return null;
+          return Math.round(listPriceRon - car.total_cost);
         },
       },
       {
         key: 'margin_pct',
         label: 'Marjă',
         format: 'percent',
-        getValue: (car) => {
-          if (car.list_price != null && car.total_cost != null && car.list_price > 0) {
-            return Math.round(((car.list_price - car.total_cost) / car.list_price) * 100);
-          }
-          return null;
+        getValue: (car, exchangeRate) => {
+          const listPriceRon = toRon(car.list_price, 'EUR', exchangeRate);
+          if (listPriceRon == null || car.total_cost == null || listPriceRon <= 0) return null;
+          return Math.round(((listPriceRon - car.total_cost) / listPriceRon) * 100);
         },
         highlight: 'max',
       },
@@ -287,9 +296,13 @@ export const JARGON_TOOLTIPS: Record<string, string> = {
   Cabrio: 'Decapotabilă — plafon retractabil',
 };
 
-export const getCarValue = (car: Car, row: ComparisonRow): string | number | boolean | null => {
+export const getCarValue = (
+  car: Car,
+  row: ComparisonRow,
+  exchangeRate: number
+): string | number | boolean | null => {
   if (row.getValue) {
-    return row.getValue(car);
+    return row.getValue(car, exchangeRate);
   }
   return (car as Record<string, unknown>)[row.key] as string | number | boolean | null;
 };

@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import type { PipelineDeal } from '@/hooks/usePipeline';
 import { getDealTitle } from '@/lib/pipelineDealLabel';
 import { cn } from '@/lib/utils';
@@ -60,15 +61,12 @@ const PRIORITY_DOT_COLORS: Record<string, string> = {
   medium: 'bg-yellow-500',
   low: 'bg-gray-400',
 };
-
-const formatCurrency = (amount: number) => {
-  return new Intl.NumberFormat('ro-RO', {
-    style: 'currency',
-    currency: 'EUR',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(amount);
-};
+/*
+ * Aici era un `formatCurrency` local cu `currency: 'EUR'` fix. Unitatea era
+ * CORECTĂ, dar scris de mână ocolea comutatorul de monedă: pe același ecran,
+ * unele sume se converteau la apăsarea „RON" și astea rămâneau în euro, fără
+ * nimic care s-o spună. Consumatorii folosesc acum `useCurrencyFormat(v, 'EUR')`.
+ */
 
 interface MobileDealCardProps {
   deal: PipelineDeal;
@@ -87,6 +85,7 @@ const MobileDealCard = ({
   onStageChange,
   onPrefetch,
 }: MobileDealCardProps) => {
+  const fmt = useCurrencyFormat();
   const customerName = deal.customer
     ? deal.customer.customer_type === 'business'
       ? deal.customer.company_name
@@ -103,7 +102,7 @@ const MobileDealCard = ({
       .toUpperCase()
       .slice(0, 2) || '?';
 
-  const formattedPrice = deal.expected_price ? formatCurrency(deal.expected_price) : null;
+  const formattedPrice = deal.expected_price ? fmt(deal.expected_price, 'EUR') : null;
 
   const priorityDotColor = deal.priority ? PRIORITY_DOT_COLORS[deal.priority] : null;
 
@@ -186,6 +185,7 @@ export const MobilePipelineView = ({
   onAddDeal,
   onPrefetch,
 }: MobilePipelineViewProps) => {
+  const fmt = useCurrencyFormat();
   const currentStage = stages.find((s) => s.value === selectedStage);
   const deals = dealsByStage[selectedStage] || [];
 
@@ -235,7 +235,7 @@ export const MobilePipelineView = ({
           </div>
 
           <div className="text-sm text-muted-foreground mt-2">
-            {deals.length} {deals.length === 1 ? 'lead' : 'lead-uri'} • {formatCurrency(totalValue)}
+            {deals.length} {deals.length === 1 ? 'lead' : 'lead-uri'} • {fmt(totalValue, 'EUR')}
           </div>
         </CardContent>
       </Card>

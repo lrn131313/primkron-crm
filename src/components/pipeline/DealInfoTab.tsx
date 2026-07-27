@@ -1,5 +1,6 @@
 import { Info } from 'lucide-react';
 import { FieldGrid } from '@/components/customers/FieldGrid';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import {
   DEAL_PRIORITIES,
   LEAD_SOURCES,
@@ -26,14 +27,12 @@ function getCarLabel(deal: PipelineDeal) {
   return `${deal.car.make} ${deal.car.model} (${deal.car.year})`;
 }
 
-function formatCurrency(value: number | null | undefined) {
-  if (value == null) return '—';
-  return new Intl.NumberFormat('ro-RO', {
-    style: 'currency',
-    currency: 'EUR',
-    maximumFractionDigits: 0,
-  }).format(value);
-}
+/*
+ * Aici era un `formatCurrency` local cu `currency: 'EUR'` fix. Unitatea era
+ * CORECTĂ, dar scris de mână ocolea comutatorul de monedă: pe același ecran,
+ * unele sume se converteau la apăsarea „RON" și astea rămâneau în euro, fără
+ * nimic care s-o spună. Consumatorii folosesc acum `useCurrencyFormat(v, 'EUR')`.
+ */
 
 export function DealInfoTab({
   deal,
@@ -41,6 +40,7 @@ export function DealInfoTab({
   daysInStage,
   isFollowUpOverdue,
 }: DealInfoTabProps) {
+  const fmt = useCurrencyFormat();
   const sourceLabel = LEAD_SOURCES.find((source) => source.value === deal.source)?.label || '—';
   const priorityLabel =
     DEAL_PRIORITIES.find((priority) => priority.value === deal.priority)?.label || '—';
@@ -63,9 +63,9 @@ export function DealInfoTab({
           { label: 'Sursă', value: sourceLabel },
           { label: 'Prioritate', value: priorityLabel },
           { label: 'Agent', value: deal.assigned?.full_name || '—' },
-          { label: 'Valoare așteptată', value: formatCurrency(deal.expected_price) },
+          { label: 'Valoare așteptată', value: fmt(deal.expected_price, 'EUR') },
           { label: 'Probabilitate', value: `${deal.probability_percentage ?? 0}%` },
-          { label: 'Valoare ponderată', value: formatCurrency(weightedValue) },
+          { label: 'Valoare ponderată', value: fmt(weightedValue, 'EUR') },
           { label: 'Timp în etapă', value: daysInStage == null ? '—' : `${daysInStage} zile` },
         ]}
       />
@@ -82,7 +82,7 @@ export function DealInfoTab({
               ? `${safeFormatDate(deal.follow_up_date, 'dd MMM yyyy')}${isFollowUpOverdue ? ' (restant)' : ''}`
               : '—',
           },
-          { label: 'Preț', value: formatCurrency(deal.expected_price) },
+          { label: 'Preț', value: fmt(deal.expected_price, 'EUR') },
         ]}
       />
 
@@ -116,7 +116,7 @@ export function DealInfoTab({
             href: deal.car ? `/masini/${deal.car.id}` : undefined,
             hrefTarget: '_blank',
           },
-          { label: 'Preț listă', value: deal.car ? formatCurrency(deal.car.list_price) : '—' },
+          { label: 'Preț listă', value: deal.car ? fmt(deal.car.list_price, 'EUR') : '—' },
         ]}
       />
 

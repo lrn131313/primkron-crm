@@ -21,6 +21,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useAuth } from '@/hooks/useAuth';
 import { useDealActivityLog } from '@/hooks/useDealActivityLog';
 import { useDealDetailsStats } from '@/hooks/useDealDetailsStats';
@@ -31,16 +32,15 @@ import { useDealDetailPageHeader } from './useDealDetailPageHeader';
 
 const VALID_TABS = ['info', 'note', 'activitate'];
 
-function formatCurrency(value: number | null | undefined) {
-  if (value == null) return '—';
-  return new Intl.NumberFormat('ro-RO', {
-    style: 'currency',
-    currency: 'EUR',
-    maximumFractionDigits: 0,
-  }).format(value);
-}
+/*
+ * Aici era un `formatCurrency` local cu `currency: 'EUR'` fix. Unitatea era
+ * CORECTĂ, dar scris de mână ocolea comutatorul de monedă: pe același ecran,
+ * unele sume se converteau la apăsarea „RON" și astea rămâneau în euro, fără
+ * nimic care s-o spună. Consumatorii folosesc acum `useCurrencyFormat(v, 'EUR')`.
+ */
 
 const DealDetailPage = () => {
+  const fmt = useCurrencyFormat();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { activeTab, changeTab } = useDetailPageTabs({ validTabs: VALID_TABS });
@@ -92,7 +92,7 @@ const DealDetailPage = () => {
         default: [
           {
             label: 'Valoare',
-            value: formatCurrency(deal.expected_price),
+            value: fmt(deal.expected_price, 'EUR'),
             icon: Euro,
             iconBg: kpiColors.emerald.bg,
             iconColor: kpiColors.emerald.text,
@@ -106,7 +106,7 @@ const DealDetailPage = () => {
           },
           {
             label: 'Valoare ponderată',
-            value: weightedValue > 0 ? formatCurrency(weightedValue) : '—',
+            value: weightedValue > 0 ? fmt(weightedValue, 'EUR') : '—',
             icon: CalendarClock,
             iconBg: kpiColors.purple.bg,
             iconColor: kpiColors.purple.text,

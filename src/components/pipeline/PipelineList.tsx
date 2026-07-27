@@ -25,6 +25,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useListPagination } from '@/hooks/useListPagination';
 import { PIPELINE_STAGES, type PipelineDeal } from '@/hooks/usePipeline';
 import { useStagnationThresholds } from '@/hooks/useStagnationThresholds';
@@ -145,14 +146,10 @@ export const PipelineList = ({
     }
   };
 
-  const formatCurrency = (value: number | null | undefined) => {
-    if (value === null || value === undefined) return '—';
-    return new Intl.NumberFormat('ro-RO', {
-      style: 'currency',
-      currency: 'EUR',
-      minimumFractionDigits: 0,
-    }).format(value);
-  };
+  // Era un `Intl.NumberFormat` local cu `currency: 'EUR'` fix, definit ÎN
+  // interiorul componentei — de asta a scăpat și primei treceri automate.
+  // Unitatea era corectă, dar ocolea comutatorul de monedă.
+  const fmt = useCurrencyFormat();
 
   // Pipeline deal label helpers — shared with MobilePipelineView via
   // src/lib/pipelineDealLabel.ts so a deal with a null deal_name renders
@@ -213,7 +210,7 @@ export const PipelineList = ({
                 </div>
 
                 <div className="flex flex-col gap-1 text-sm text-muted-foreground">
-                  <span>{formatCurrency(deal.expected_price)}</span>
+                  <span>{fmt(deal.expected_price, 'EUR')}</span>
                   <span className="truncate">{deal.assigned?.full_name || '—'}</span>
                 </div>
 
@@ -396,7 +393,7 @@ export const PipelineList = ({
                   </button>
                 </TableCell>
                 <TableCell className="text-foreground text-xs truncate">
-                  {formatCurrency(deal.expected_price)}
+                  {fmt(deal.expected_price, 'EUR')}
                 </TableCell>
                 <TableCell className="text-muted-foreground text-xs truncate">
                   {deal.probability_percentage != null ? `${deal.probability_percentage}%` : '—'}

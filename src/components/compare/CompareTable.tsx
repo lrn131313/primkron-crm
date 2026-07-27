@@ -1,6 +1,7 @@
 import { Check, X as XIcon } from 'lucide-react';
 import { Fragment, useCallback, useMemo, useRef } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
+import { useCurrency } from '@/contexts/CurrencyContext';
 import { useIsMobile } from '@/hooks/use-mobile';
 import type { Car } from '@/hooks/useCars';
 import { cn } from '@/lib/utils';
@@ -90,6 +91,7 @@ export const CompareTable = ({
   showOnlyDifferences,
   pageScroll = false,
 }: CompareTableProps) => {
+  const { exchangeRate } = useCurrency();
   const isMobile = useIsMobile();
 
   const sections = useMemo(() => getVisibleSections(COMPARISON_SECTIONS, clientMode), [clientMode]);
@@ -106,7 +108,7 @@ export const CompareTable = ({
   // Check if a row has different values across cars
   const rowHasDifference = (row: ComparisonRow): boolean => {
     const values = cars.map((car) => {
-      const v = getCarValue(car, row);
+      const v = getCarValue(car, row, exchangeRate);
       return v === null || v === undefined ? '' : String(v);
     });
     return !values.every((v) => v === values[0]);
@@ -223,7 +225,7 @@ export const CompareTable = ({
                         </th>
                       </tr>
                       {visibleRows.map((row) => {
-                        const values = cars.map((car) => getCarValue(car, row));
+                        const values = cars.map((car) => getCarValue(car, row, exchangeRate));
                         const numericValues = values.map((v) => (typeof v === 'number' ? v : null));
 
                         return (

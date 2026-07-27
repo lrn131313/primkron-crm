@@ -1,6 +1,7 @@
 import { Car as CarIcon, Check, X as XIcon } from 'lucide-react';
 import { Fragment, useMemo } from 'react';
 import { CarStatusBadge } from '@/components/cars/CarStatusBadge';
+import { useCurrency } from '@/contexts/CurrencyContext';
 import type { Car } from '@/hooks/useCars';
 import { cn } from '@/lib/utils';
 import {
@@ -46,6 +47,7 @@ export const MobileCompareView = ({
   showOnlyDifferences,
   pageScroll = false,
 }: MobileCompareViewProps) => {
+  const { exchangeRate } = useCurrency();
   const sections = useMemo(() => getVisibleSections(COMPARISON_SECTIONS, clientMode), [clientMode]);
 
   const allFeatures = useMemo(() => {
@@ -66,7 +68,7 @@ export const MobileCompareView = ({
 
   const rowHasDifference = (row: ComparisonRow): boolean => {
     const values = cars.map((car) => {
-      const v = getCarValue(car, row);
+      const v = getCarValue(car, row, exchangeRate);
       return v === null || v === undefined ? '' : String(v);
     });
     return !values.every((v) => v === values[0]);
@@ -131,7 +133,7 @@ export const MobileCompareView = ({
                     </td>
                   </tr>
                   {visibleRows.map((row) => {
-                    const values = cars.map((car) => getCarValue(car, row));
+                    const values = cars.map((car) => getCarValue(car, row, exchangeRate));
                     const numericValues = values.map((v) => {
                       if (v === null || v === undefined || v === '') return null;
                       const n = Number(v);

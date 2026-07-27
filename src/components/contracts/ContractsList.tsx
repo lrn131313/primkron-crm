@@ -44,6 +44,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import {
   CONTRACT_STATUSES,
   type Contract,
@@ -58,10 +59,12 @@ import { ContractStatusBadge } from './ContractStatusBadge';
 import { ContractTypeBadge } from './ContractTypeBadge';
 
 const ITEMS_PER_PAGE = 20;
-
-const formatCurrency = (value: number) => {
-  return new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'EUR' }).format(value);
-};
+/*
+ * Aici era un `formatCurrency` local cu `currency: 'EUR'` fix. Unitatea era
+ * CORECTĂ, dar scris de mână ocolea comutatorul de monedă: pe același ecran,
+ * unele sume se converteau la apăsarea „RON" și astea rămâneau în euro, fără
+ * nimic care s-o spună. Consumatorii folosesc acum `useCurrencyFormat(v, 'EUR')`.
+ */
 
 const contractStatusTriggerClass = (status: ContractStatus) => {
   switch (status) {
@@ -122,6 +125,7 @@ export const ContractsList = ({
   onBatchDelete,
   onBatchExport,
 }: ContractsListProps) => {
+  const fmt = useCurrencyFormat();
   const [currentPage, setCurrentPage] = useState(1);
   const [generatingId, setGeneratingId] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -241,7 +245,7 @@ export const ContractsList = ({
                 </div>
                 <div className="flex items-center gap-2 flex-wrap text-sm">
                   {contract.sale_price > 0 && (
-                    <span className="font-medium">{formatCurrency(contract.sale_price)}</span>
+                    <span className="font-medium">{fmt(contract.sale_price, 'EUR')}</span>
                   )}
                   {contract.payment_method && (
                     <span className="text-muted-foreground">
@@ -546,7 +550,7 @@ export const ContractsList = ({
                   {contract.creator?.full_name || '—'}
                 </TableCell>
                 <TableCell className="text-xs font-medium">
-                  {contract.sale_price ? formatCurrency(contract.sale_price) : '—'}
+                  {contract.sale_price ? fmt(contract.sale_price, 'EUR') : '—'}
                 </TableCell>
                 <TableCell onClick={(e) => e.stopPropagation()}>
                   {onStatusChange ? (
