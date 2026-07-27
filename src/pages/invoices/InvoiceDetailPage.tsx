@@ -39,6 +39,7 @@ import {
   useDetailPageTabs,
 } from '@/components/detail-pages';
 import { DeleteInvoiceDialog } from '@/components/invoices/DeleteInvoiceDialog';
+import { InvoiceLineVatSelect } from '@/components/invoices/InvoiceLineVatSelect';
 import { InvoiceNotesTab } from '@/components/invoices/InvoiceNotesTab';
 import { InvoicePaymentsTab } from '@/components/invoices/InvoicePaymentsTab';
 import { InvoicePreview } from '@/components/invoices/InvoicePreview';
@@ -86,6 +87,7 @@ import {
   mapInvoiceToXmlData,
 } from '@/lib/efactura/mapInvoiceToXmlData';
 import { type ValidationError, validateInvoiceForAnaf } from '@/lib/efactura/validateInvoice';
+import { invoiceCurrency } from '@/lib/money';
 import { canStorno } from '@/lib/stornoValidation';
 
 // ============================================================================
@@ -378,6 +380,11 @@ export default function InvoiceDetailPage() {
   const statusIndex = invoice ? ANAF_FLOW.indexOf(invoice.anaf_status as AnafStatus) : -1;
   const isRejected = invoice?.anaf_status === 'rejected' || invoice?.anaf_status === 'error';
   const isXmlReady = statusIndex >= ANAF_FLOW.indexOf('xml_generated') || isRejected;
+  // Ciornele se corectează; ce a plecat la ANAF se stornează. Aceeași regulă e
+  // impusă și în bază de trigger-ul `_invoice_lines_block_after_send` —
+  // ascunderea unui control nu e o protecție.
+  const liniiEditabile =
+    invoice?.anaf_status === 'draft' || invoice?.anaf_status === 'xml_generated';
   const lines = invoice?.invoice_lines || [];
   const isOverdue =
     invoice?.due_date &&
@@ -390,7 +397,7 @@ export default function InvoiceDetailPage() {
         default: [
           {
             label: 'Total cu TVA',
-            value: fmt(invoice.total_with_vat, 'RON', 2),
+            value: fmt(invoice.total_with_vat, invoiceCurrency(invoice.currency), 2),
             icon: DollarSign,
             iconBg: kpiColors.blue.bg,
             iconColor: kpiColors.blue.text,
@@ -404,7 +411,7 @@ export default function InvoiceDetailPage() {
           },
           {
             label: 'Rest de plată',
-            value: fmt(invoice.total_with_vat, 'RON', 2),
+            value: fmt(invoice.total_with_vat, invoiceCurrency(invoice.currency), 2),
             icon: CreditCard,
             iconBg: kpiColors.red.bg,
             iconColor: kpiColors.red.text,
@@ -629,11 +636,17 @@ export default function InvoiceDetailPage() {
                     defaultExpanded
                     storageKey={`crm:invoice_totals:${invoice.id}`}
                     fields={[
-                      { label: 'Total fără TVA', value: fmt(invoice.total_without_vat, 'RON', 2) },
-                      { label: 'TVA', value: fmt(invoice.vat_total, 'RON', 2) },
+                      {
+                        label: 'Total fără TVA',
+                        value: fmt(invoice.total_without_vat, invoiceCurrency(invoice.currency), 2),
+                      },
+                      {
+                        label: 'TVA',
+                        value: fmt(invoice.vat_total, invoiceCurrency(invoice.currency), 2),
+                      },
                       {
                         label: 'Total cu TVA',
-                        value: fmt(invoice.total_with_vat, 'RON', 2),
+                        value: fmt(invoice.total_with_vat, invoiceCurrency(invoice.currency), 2),
                         valueClassName: 'text-base font-bold',
                       },
                     ]}
@@ -700,14 +713,26 @@ export default function InvoiceDetailPage() {
                         <TableCell className="text-right">{line.quantity}</TableCell>
                         <TableCell>{line.unit_code}</TableCell>
                         <TableCell className="text-right">
-                          {fmt(line.unit_price, 'RON', 2)}
+                          {fmt(line.unit_price, invoiceCurrency(invoice.currency), 2)}
                         </TableCell>
-                        <TableCell className="text-right">{line.vat_rate}%</TableCell>
                         <TableCell className="text-right">
-                          {fmt(line.vat_amount, 'RON', 2)}
+                          <InvoiceLineVatSelect
+                            invoiceId={invoice.id}
+                            lineId={line.id}
+                            cota={line.vat_rate}
+                            editabil={liniiEditabile}
+                            motivBlocare={
+                              liniiEditabile
+                                ? undefined
+                                : 'Factura a plecat la ANAF — corectura se face prin stornare, nu prin rescriere.'
+                            }
+                          />
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {fmt(line.vat_amount, invoiceCurrency(invoice.currency), 2)}
                         </TableCell>
                         <TableCell className="text-right font-medium">
-                          {fmt(line.line_total, 'RON', 2)}
+                          {fmt(line.line_total, invoiceCurrency(invoice.currency), 2)}
                         </TableCell>
                       </TableRow>
                     ))}
@@ -718,7 +743,7 @@ export default function InvoiceDetailPage() {
                         Total fără TVA
                       </TableCell>
                       <TableCell className="text-right font-medium">
-                        {fmt(invoice.total_without_vat, 'RON', 2)}
+                        {fmt(invoice.total_without_vat, invoiceCurrency(invoice.currency), 2)}
                       </TableCell>
                     </TableRow>
                     <TableRow>
@@ -726,7 +751,7 @@ export default function InvoiceDetailPage() {
                         TVA
                       </TableCell>
                       <TableCell className="text-right font-medium">
-                        {fmt(invoice.vat_total, 'RON', 2)}
+                        {fmt(invoice.vat_total, invoiceCurrency(invoice.currency), 2)}
                       </TableCell>
                     </TableRow>
                     <TableRow>
@@ -734,7 +759,7 @@ export default function InvoiceDetailPage() {
                         Total cu TVA
                       </TableCell>
                       <TableCell className="text-right font-bold">
-                        {fmt(invoice.total_with_vat, 'RON', 2)}
+                        {fmt(invoice.total_with_vat, invoiceCurrency(invoice.currency), 2)}
                       </TableCell>
                     </TableRow>
                   </TableFooter>

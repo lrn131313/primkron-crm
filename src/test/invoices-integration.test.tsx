@@ -14,6 +14,7 @@ import {
   RECEIVED_STATUS_LABELS,
   type ReceivedInvoice,
 } from '@/hooks/useReceivedInvoices';
+import { COTA_TVA_STANDARD, descompuneDinTotal } from '@/lib/fiscal/cotaTva';
 
 // =============================================================================
 // 1. Invoice status labels and colors (ANAF_STATUSES)
@@ -440,35 +441,35 @@ describe('Batch query logic for .in() queries', () => {
 // =============================================================================
 
 describe('Invoice VAT calculation', () => {
-  it('computes 19% VAT correctly', () => {
-    const salePrice = 119000;
-    const vatRate = 19;
-    const totalWithoutVat = Math.round((salePrice / (1 + vatRate / 100)) * 100) / 100;
-    const vatTotal = Math.round((salePrice - totalWithoutVat) * 100) / 100;
+  // Testul de dinainte REIMPLEMENTA formula în corpul lui, deci ar fi trecut și
+  // dacă funcția de producție dispărea. Acum o importă — dacă `descompuneDinTotal`
+  // se strică, aici se vede.
 
-    expect(totalWithoutVat).toBe(100000);
-    expect(vatTotal).toBe(19000);
-    expect(totalWithoutVat + vatTotal).toBe(salePrice);
+  it('cota standard e 21% (L. 141/2025), nu 19%', () => {
+    expect(COTA_TVA_STANDARD).toBe(21);
   });
 
-  it('handles small sale prices', () => {
-    const salePrice = 100;
-    const vatRate = 19;
-    const totalWithoutVat = Math.round((salePrice / (1 + vatRate / 100)) * 100) / 100;
-    const vatTotal = Math.round((salePrice - totalWithoutVat) * 100) / 100;
-
-    expect(totalWithoutVat).toBeCloseTo(84.03, 2);
-    expect(vatTotal).toBeCloseTo(15.97, 2);
-    expect(totalWithoutVat + vatTotal).toBe(salePrice);
+  it('descompune un total cu TVA la cota standard', () => {
+    const r = descompuneDinTotal(121000, COTA_TVA_STANDARD);
+    expect(r.baza).toBe(100000);
+    expect(r.tva).toBe(21000);
+    expect(r.baza + r.tva).toBe(r.total);
   });
 
-  it('handles zero price', () => {
-    const salePrice = 0;
-    const vatRate = 19;
-    const totalWithoutVat = Math.round((salePrice / (1 + vatRate / 100)) * 100) / 100;
-    const vatTotal = Math.round((salePrice - totalWithoutVat) * 100) / 100;
+  it('păstrează cota istorică 19% pentru facturi dinainte de 01.08.2025', () => {
+    const r = descompuneDinTotal(119000, 19);
+    expect(r.baza).toBe(100000);
+    expect(r.tva).toBe(19000);
+  });
 
-    expect(totalWithoutVat).toBe(0);
-    expect(vatTotal).toBe(0);
+  it('sume mici — baza + taxa închid exact', () => {
+    const r = descompuneDinTotal(100, COTA_TVA_STANDARD);
+    expect(r.baza).toBeCloseTo(82.64, 2);
+    expect(r.tva).toBeCloseTo(17.36, 2);
+    expect(r.baza + r.tva).toBe(100);
+  });
+
+  it('preț zero', () => {
+    expect(descompuneDinTotal(0, COTA_TVA_STANDARD)).toEqual({ baza: 0, tva: 0, total: 0 });
   });
 });

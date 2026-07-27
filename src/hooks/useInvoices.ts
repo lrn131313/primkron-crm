@@ -9,6 +9,13 @@ import {
 } from '@/hooks/useServerPaginatedQuery';
 import { supabase } from '@/integrations/supabase/client';
 import { parseBankAccounts, primaryBankAccount } from '@/lib/bankAccounts';
+import {
+  COTA_TVA_STANDARD,
+  descompuneDinTotal,
+  esteCotaTvaValida,
+  recalculeazaLinieLaCotaNoua,
+  totaluriDinLinii,
+} from '@/lib/fiscal/cotaTva';
 import { toRon } from '@/lib/money';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuth } from './useAuth';
@@ -665,9 +672,10 @@ export async function createInvoiceDataFromSale(
         'Factura nu poate fi generată fără curs — suma ar fi greșită.'
     );
   }
-  const vatRate = 19;
-  const totalWithoutVat = Math.round((salePrice / (1 + vatRate / 100)) * 100) / 100;
-  const vatTotal = Math.round((salePrice - totalWithoutVat) * 100) / 100;
+  // Cota vine din `@/lib/fiscal/cotaTva`, nu scrisă aici: era `19` în trei
+  // locuri independente, care trebuiau schimbate împreună și nu erau.
+  const vatRate = COTA_TVA_STANDARD;
+  const { baza: totalWithoutVat, tva: vatTotal } = descompuneDinTotal(salePrice, vatRate);
 
   const invoiceData: InvoiceInsert = {
     dealership_id: dealershipId,
@@ -722,6 +730,85 @@ export async function createInvoiceDataFromSale(
   };
 
   return { invoiceData, lines: [line] };
+}
+
+// ============================================================================
+// COTA TVA PE LINIE — editabilă cât factura e ciornă
+// ============================================================================
+
+/**
+ * Schimbă cota de TVA a unei linii și readuce totalurile facturii în acord cu
+ * liniile ei.
+ *
+ * Antetul facturii NU e o valoare independentă: regulile BR-CO-10 și BR-CO-15
+ * ale ANAF cer ca `total_without_vat` să fie suma liniilor și ca
+ * `total_with_vat` să fie suma dintre bază și taxă. Dacă s-ar schimba doar
+ * linia, factura ar deveni nevalidă tăcut — arată bine pe ecran și e respinsă
+ * la trimitere.
+ *
+ * Totalul CU TVA al liniei rămâne neatins; se mișcă doar împărțirea între bază
+ * și taxă. Vezi `recalculeazaLinieLaCotaNoua` pentru de ce.
+ *
+ * Facturile deja trimise sunt refuzate de un trigger din bază
+ * (`_invoice_lines_block_after_send`), nu doar de interfață.
+ */
+export function useUpdateInvoiceLineVatRate() {
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      invoiceId,
+      lineId,
+      cotaNoua,
+    }: {
+      invoiceId: string;
+      lineId: string;
+      cotaNoua: number;
+    }) => {
+      if (!profile?.dealership_id) throw new Error('Dealership invalid');
+      if (!esteCotaTvaValida(cotaNoua)) {
+        throw new Error(`Cota ${cotaNoua}% nu este o cotă de TVA validă în România.`);
+      }
+
+      const { data: linii, error: eroareLinii } = await supabase
+        .from('invoice_lines')
+        .select('*')
+        .eq('invoice_id', invoiceId);
+      if (eroareLinii) throw eroareLinii;
+
+      const linia = linii?.find((l) => l.id === lineId);
+      if (!linia) throw new Error('Linia nu a fost găsită.');
+
+      const recalculata = recalculeazaLinieLaCotaNoua(linia, cotaNoua);
+
+      const { error: eroareUpdate } = await supabase
+        .from('invoice_lines')
+        .update({ ...recalculata, vat_rate: cotaNoua })
+        .eq('id', lineId)
+        .eq('invoice_id', invoiceId);
+      if (eroareUpdate) throw eroareUpdate;
+
+      const dupaSchimbare = linii.map((l) =>
+        l.id === lineId ? { ...l, ...recalculata, vat_rate: cotaNoua } : l
+      );
+
+      const { error: eroareTotaluri } = await supabase
+        .from('invoices')
+        .update(totaluriDinLinii(dupaSchimbare))
+        .eq('id', invoiceId)
+        .eq('dealership_id', profile.dealership_id);
+      if (eroareTotaluri) throw eroareTotaluri;
+    },
+    onSuccess: () => {
+      toast.success('Cota de TVA a fost actualizată, iar totalurile recalculate.');
+      queryClient.invalidateQueries({ queryKey: queryKeys.invoices() });
+      queryClient.invalidateQueries({ queryKey: ['invoice-kpis'] });
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || 'Nu s-a putut schimba cota de TVA.');
+    },
+  });
 }
 
 // ============================================================================
