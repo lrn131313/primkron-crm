@@ -24,10 +24,6 @@ import {
 
 interface EtransportCardProps {
   saleId: string;
-  salePrice: number;
-  carMake?: string;
-  carModel?: string;
-  carVin?: string;
   etransportStatus: string;
   etransportUit: string | null;
   etransportUploadId: string | null;
@@ -55,7 +51,6 @@ const EMPTY_DATA: EtransportData = {
 
 export function EtransportCard({
   saleId,
-  salePrice,
   etransportStatus,
   etransportUit,
   etransportUploadId,
@@ -84,7 +79,6 @@ export function EtransportCard({
     etransportStatus !== 'not_required' && etransportStatus !== 'confirmed'
   );
 
-  const needsTransport = salePrice > 10000;
   const statusLabel = ETRANSPORT_STATUS_LABELS[etransportStatus] || etransportStatus;
   const statusColor = ETRANSPORT_STATUS_COLORS[etransportStatus] || '';
 
@@ -132,11 +126,22 @@ export function EtransportCard({
           </Badge>
         </div>
       </div>
-      {needsTransport && etransportStatus === 'not_required' && (
-        <p className="text-xs text-amber-600 mb-4">
-          Vânzare &gt;10.000 RON — poate necesita declarație e-Transport dacă livrarea se face cu
-          transport rutier.
-        </p>
+      {etransportStatus === 'not_required' && (
+        <div className="rounded-md border border-border bg-muted/30 p-3 mb-4">
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            <span className="font-medium text-foreground">
+              Vânzarea internă a unei mașini nu se declară în e-Transport.
+            </span>{' '}
+            Autoturismele (cod NC 8703) nu figurează pe lista bunurilor cu risc fiscal ridicat din
+            OPANAF 802/2022, indiferent de valoarea vânzării.
+          </p>
+          <p className="text-xs text-muted-foreground leading-relaxed mt-2">
+            Obligația apare la <span className="font-medium">transportul internațional</span> — de
+            exemplu când aduci o mașină din alt stat UE: acolo, ca beneficiar al achiziției
+            intracomunitare, ai nevoie de cod UIT înainte de plecarea transportului. Fluxul acela nu
+            e acoperit de ecranul de față, care ține de vânzare.
+          </p>
+        </div>
       )}
 
       {/* Error display */}

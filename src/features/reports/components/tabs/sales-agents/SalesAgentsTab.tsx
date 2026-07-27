@@ -82,7 +82,7 @@ export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) 
         { label: 'Contracte Semnate', value: String(totalSales) },
         {
           label: 'Marjă Medie',
-          value: totalSales > 0 ? fmt(totalMargin / totalSales, 'RON') : '0',
+          value: fmt(totalSales > 0 ? totalMargin / totalSales : 0, 'RON'),
         },
       ],
       tables: [
@@ -180,7 +180,7 @@ export const SalesAgentsTab = ({ filters, exportSlotRef }: SalesAgentsTabProps) 
             icon: BarChart2,
             iconColor: 'text-cyan-600',
             iconBg: 'bg-cyan-100 dark:bg-cyan-950',
-            value: totalSales > 0 ? fmt(totalRevenue / totalSales, 'RON') : fmt(0, 'RON'),
+            value: fmt(totalSales > 0 ? totalRevenue / totalSales : 0, 'RON'),
             label: 'Avg deal size',
           },
         ]}

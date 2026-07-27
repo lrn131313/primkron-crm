@@ -103,6 +103,13 @@ export function toEur(
  *
  * Ambele sume ajung în lei înainte de scădere. Fără curs, rezultatul e `null` —
  * raportul afișează „—", nu o pierdere inventată.
+ *
+ * **Costul zero NU e cost.** `cars.total_cost` e GENERATED din `price_ron` plus
+ * costurile opționale, iar prețul de achiziție e obligatoriu — deci zero
+ * înseamnă „nu s-a completat nimic", nu „mașina a fost gratis". Fără regula
+ * asta, o mașină cu fișa necompletată raportează marjă egală cu întregul preț
+ * de vânzare, adică profit curat. Regula trăia doar în `useReportData`; acum e
+ * aici, unde o văd toți apelanții.
  */
 export function marginRon(input: {
   /** Preț de vânzare sau de listă, în EURO (`cars.list_price`, `sales.sale_price`). */
@@ -114,6 +121,7 @@ export function marginRon(input: {
 }): number | null {
   const { salePriceEur, totalCostRon, rate } = input;
   if (totalCostRon == null || !Number.isFinite(totalCostRon)) return null;
+  if (totalCostRon <= 0) return null;
   const saleRon = toRon(salePriceEur, 'EUR', rate);
   if (saleRon == null) return null;
   return saleRon - totalCostRon;

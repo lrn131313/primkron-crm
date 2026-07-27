@@ -563,10 +563,6 @@ export default function SaleDetailPage() {
             sale.delivery_type === 'transport' ? (
               <EtransportCard
                 saleId={sale.id}
-                salePrice={sale.sale_price || 0}
-                carMake={sale.car?.make}
-                carModel={sale.car?.model}
-                carVin={sale.car?.vin}
                 etransportStatus={sale.etransport_status || 'not_required'}
                 etransportUit={sale.etransport_uit ?? null}
                 etransportUploadId={sale.etransport_upload_id ?? null}

@@ -899,7 +899,20 @@ describe('SalesList — edge cases', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getAllByText('0').length).toBeGreaterThan(0);
+    // Aserta „0" gol, ceea ce mergea DOAR fiindcă lista ocolea formatterul cu
+    // string-ul literal '0' — o ocolire scrisă fiindcă `formatPrice` întorcea
+    // „—" și pentru zero. Ocolirea a dispărut; intenția testului rămâne aceeași:
+    // pentru o vânzare achitată integral, restul e zero, NU o valoare lipsă.
+    //
+    // Se caută o sumă zero FORMATATĂ CA MONEDĂ, pe un nod frunză. Comparația e
+    // pe cifre, nu pe șir: `Intl` desparte cu spațiu neîntrerupt (U+00A0), iar
+    // o potrivire textuală ar pica din motive care n-au legătură cu zero.
+    const zeroCaSuma = screen.getAllByText((_, el) => {
+      if (!el || el.children.length > 0) return false;
+      const text = el.textContent ?? '';
+      return /RON|EUR|€/.test(text) && text.replace(/\D/g, '') === '0';
+    });
+    expect(zeroCaSuma.length).toBeGreaterThan(0);
   });
 
   it('renders agent name when available', () => {

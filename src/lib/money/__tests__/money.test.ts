@@ -139,3 +139,18 @@ describe('constructorii marchează unitatea', () => {
     expect(eur(100)).toEqual({ amount: 100, currency: 'EUR' });
   });
 });
+
+describe('costul zero nu e cost', () => {
+  it('marja e null când total_cost = 0 — fișă necompletată, nu mașină gratis', () => {
+    expect(marginRon({ salePriceEur: 39500, totalCostRon: 0, rate: 5.2348 })).toBeNull();
+    expect(marginPercent({ salePriceEur: 39500, totalCostRon: 0, rate: 5.2348 })).toBeNull();
+  });
+
+  it('cost negativ e tot date invalide', () => {
+    expect(marginRon({ salePriceEur: 39500, totalCostRon: -1, rate: 5.2348 })).toBeNull();
+  });
+
+  it('un cost real, oricât de mic, produce marjă', () => {
+    expect(marginRon({ salePriceEur: 100, totalCostRon: 1, rate: 5 })).toBe(499);
+  });
+});

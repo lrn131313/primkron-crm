@@ -415,30 +415,88 @@ export function CarDetailsSheet({
 
             <Separator className="my-6" />
 
-            {/* Costs Breakdown */}
+            {/* Costs Breakdown — singurul loc unde zero înseamnă „n-a existat", nu
+                „e zero": „Transport 0 RON" pe șaisprezece rânduri e zgomot, iar
+                DetailRow ascunde rândul când textul e „—". În rest (KPI-uri,
+                totaluri, solduri) zero e un rezultat și se tipărește. */}
             <div className="space-y-1">
               <p className="text-sm font-medium mb-3">Detalii Costuri</p>
-              <DetailRow label="Preț RON" value={fmt(car.price_ron, 'RON')} />
-              <DetailRow label="Transport" value={fmt(car.cost_transport, 'RON')} />
-              <DetailRow label="Recondiționare" value={fmt(car.cost_reconditioning, 'RON')} />
-              <DetailRow label="Detailing" value={fmt(car.cost_detailing, 'RON')} />
-              <DetailRow label="Anvelope" value={fmt(car.cost_tires, 'RON')} />
-              <DetailRow label="Mentenanță" value={fmt(car.cost_maintenance, 'RON')} />
-              <DetailRow label="Alte costuri" value={fmt(car.cost_other, 'RON')} />
-              <DetailRow label="Comision Achizitor" value={fmt(car.cost_buyer_commission, 'RON')} />
-              <DetailRow label="Publicare Platformă" value={fmt(car.cost_ad_platform, 'RON')} />
-              <DetailRow label="Cost T/V" value={fmt(car.cost_tv, 'RON')} />
-              <DetailRow label="Activități RAR" value={fmt(car.cost_rar, 'RON')} />
-              <DetailRow label="Numere Provizorii" value={fmt(car.cost_temp_plates, 'RON')} />
-              <DetailRow label="Asigurare RCA" value={fmt(car.cost_rca, 'RON')} />
-              <DetailRow label="Garanție Auto" value={fmt(car.cost_warranty, 'RON')} />
-              <DetailRow label="Comision Vânzare" value={fmt(car.cost_sale_commission, 'RON')} />
-              <DetailRow label="Alte Costuri 2" value={fmt(car.cost_other_2, 'RON')} />
-              <DetailRow label="Alte Costuri 3" value={fmt(car.cost_other_3, 'RON')} />
+              <DetailRow
+                label="Preț RON"
+                value={fmt(car.price_ron, 'RON', { zeroCaLiniuta: true })}
+              />
+              <DetailRow
+                label="Transport"
+                value={fmt(car.cost_transport, 'RON', { zeroCaLiniuta: true })}
+              />
+              <DetailRow
+                label="Recondiționare"
+                value={fmt(car.cost_reconditioning, 'RON', { zeroCaLiniuta: true })}
+              />
+              <DetailRow
+                label="Detailing"
+                value={fmt(car.cost_detailing, 'RON', { zeroCaLiniuta: true })}
+              />
+              <DetailRow
+                label="Anvelope"
+                value={fmt(car.cost_tires, 'RON', { zeroCaLiniuta: true })}
+              />
+              <DetailRow
+                label="Mentenanță"
+                value={fmt(car.cost_maintenance, 'RON', { zeroCaLiniuta: true })}
+              />
+              <DetailRow
+                label="Alte costuri"
+                value={fmt(car.cost_other, 'RON', { zeroCaLiniuta: true })}
+              />
+              <DetailRow
+                label="Comision Achizitor"
+                value={fmt(car.cost_buyer_commission, 'RON', { zeroCaLiniuta: true })}
+              />
+              <DetailRow
+                label="Publicare Platformă"
+                value={fmt(car.cost_ad_platform, 'RON', { zeroCaLiniuta: true })}
+              />
+              <DetailRow
+                label="Cost T/V"
+                value={fmt(car.cost_tv, 'RON', { zeroCaLiniuta: true })}
+              />
+              <DetailRow
+                label="Activități RAR"
+                value={fmt(car.cost_rar, 'RON', { zeroCaLiniuta: true })}
+              />
+              <DetailRow
+                label="Numere Provizorii"
+                value={fmt(car.cost_temp_plates, 'RON', { zeroCaLiniuta: true })}
+              />
+              <DetailRow
+                label="Asigurare RCA"
+                value={fmt(car.cost_rca, 'RON', { zeroCaLiniuta: true })}
+              />
+              <DetailRow
+                label="Garanție Auto"
+                value={fmt(car.cost_warranty, 'RON', { zeroCaLiniuta: true })}
+              />
+              <DetailRow
+                label="Comision Vânzare"
+                value={fmt(car.cost_sale_commission, 'RON', { zeroCaLiniuta: true })}
+              />
+              <DetailRow
+                label="Alte Costuri 2"
+                value={fmt(car.cost_other_2, 'RON', { zeroCaLiniuta: true })}
+              />
+              <DetailRow
+                label="Alte Costuri 3"
+                value={fmt(car.cost_other_3, 'RON', { zeroCaLiniuta: true })}
+              />
               <div className="pt-2 border-t">
                 <DetailRow
                   label="COST TOTAL"
-                  value={<span className="font-bold">{fmt(car.total_cost, 'RON')}</span>}
+                  value={
+                    <span className="font-bold">
+                      {fmt(car.total_cost, 'RON', { zeroCaLiniuta: true })}
+                    </span>
+                  }
                 />
               </div>
             </div>

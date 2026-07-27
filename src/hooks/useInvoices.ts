@@ -800,8 +800,13 @@ export function useUpdateInvoiceLineVatRate() {
         .eq('dealership_id', profile.dealership_id);
       if (eroareTotaluri) throw eroareTotaluri;
     },
-    onSuccess: () => {
+    onSuccess: (_data, { invoiceId }) => {
       toast.success('Cota de TVA a fost actualizată, iar totalurile recalculate.');
+      // `useInvoice` citește pe cheia SINGULARĂ `['invoice', id]`, care e alta
+      // decât lista `['invoices', dealershipId]`. Fără invalidarea ei, scrierea
+      // reușea în bază iar ecranul rămânea pe cifrele vechi — cu un mesaj de
+      // succes deasupra, ceea ce e mai rău decât o eroare.
+      queryClient.invalidateQueries({ queryKey: ['invoice', invoiceId] });
       queryClient.invalidateQueries({ queryKey: queryKeys.invoices() });
       queryClient.invalidateQueries({ queryKey: ['invoice-kpis'] });
     },

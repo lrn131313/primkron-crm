@@ -2,7 +2,14 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const ANAF_ETRANSPORT_PROD = 'https://api.anaf.ro/prod/ETRANSPORT/ws/v1';
-const ANAF_ETRANSPORT_TEST = 'https://webserviceapl.anaf.ro/test/ETRANSPORT/ws/v1';
+// `webserviceapl.anaf.ro` e profilul mTLS al ANAF: serverul cere certificat de
+// client în handshake, deci un `Authorization: Bearer` nu ajunge niciodată la
+// aplicație — conexiunea pică la TLS, cu o eroare care nu spune de ce.
+// Măsurat: openssl arată CertificateRequest pe webserviceapl și NU pe api.anaf.ro;
+// un POST cu Bearer dă „000" (fără răspuns) pe primul și 401 pe al doilea.
+// Profilul OAuth2 — cel folosit aici — stă pe api.anaf.ro, ca și PROD-ul de
+// deasupra, care era deja corect.
+const ANAF_ETRANSPORT_TEST = 'https://api.anaf.ro/test/ETRANSPORT/ws/v1';
 const ANAF_TOKEN_URL = 'https://logincert.anaf.ro/anaf-oauth2/v1/token';
 
 const ALLOWED_ORIGINS = [

@@ -462,11 +462,9 @@ export function SalesList({
                       trecut prin comutator, „Rest" ar fi rămas în euro pe un
                       rând afișat în lei — două unități pe același rând.
 
-                      Zero rămâne „0", nu „—": pentru o vânzare achitată
-                      integral, zero e un răspuns, nu o valoare lipsă.
-                      `formatPrice` întoarce „—" și pentru 0, deci cazul ăsta
-                      ocolește intenționat formatterul. */}
-                  {(sale.remaining_amount || 0) > 0 ? fmt(sale.remaining_amount, 'EUR') : '0'}
+                      Ocolirea formatterului („: '0'") a dispărut: `formatPrice`
+                      nu mai confundă zero cu valoare lipsă. */}
+                  {fmt(sale.remaining_amount, 'EUR')}
                 </TableCell>
                 <TableCell className="text-muted-foreground text-xs truncate">
                   {(() => {

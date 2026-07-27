@@ -123,6 +123,10 @@ export function useCurrency() {
  * se așteaptă `'RON' | 'EUR'`. Nicio chemare nu poate rămâne nemarcată în tăcere.
  *
  * Utilizare: `const fmt = useCurrencyFormat();` → `fmt(car.list_price, 'EUR')`
+ *
+ * Al treilea argument acceptă fie numărul de zecimale (forma scurtă, folosită
+ * peste tot), fie un obiect, pentru cazurile rare care vor „—" la zero:
+ * `fmt(car.cost_transport, 'RON', { zeroCaLiniuta: true })`.
  */
 export function useCurrencyFormat() {
   const { currency, exchangeRate } = useCurrency();
@@ -130,8 +134,12 @@ export function useCurrencyFormat() {
     value: number | null | undefined,
     /** Moneda în care este STOCATĂ valoarea. Obligatoriu — vezi comentariul de mai sus. */
     sourceCurrency: 'RON' | 'EUR',
-    decimals?: number
+    zecimaleSauOptiuni?: number | { decimals?: number; zeroCaLiniuta?: boolean }
   ) => {
-    return formatPrice(value, { sourceCurrency, currency, exchangeRate, decimals });
+    const optiuni =
+      typeof zecimaleSauOptiuni === 'number'
+        ? { decimals: zecimaleSauOptiuni }
+        : (zecimaleSauOptiuni ?? {});
+    return formatPrice(value, { sourceCurrency, currency, exchangeRate, ...optiuni });
   };
 }

@@ -12,6 +12,27 @@
  * ecran, de către cineva care nu are cum să știe. Făcându-l obligatoriu,
  * compilatorul enumeră exhaustiv fiecare loc care trebuie să se decidă — ceea ce
  * niciun grep nu poate garanta.
+ *
+ * ## Zero e un răspuns, nu o valoare lipsă
+ *
+ * Funcția întorcea `'—'` și pentru `0`. O lună fără facturi arăta „—" în loc de
+ * „0 RON"; o vânzare achitată integral arăta „—" la restul de plată. Măsurat:
+ * din 214 apeluri, **120 erau greșite** din cauza asta (KPI-uri, totaluri,
+ * solduri), iar 16 aveau nevoie legitimă de liniuță (costurile opționale ale
+ * unei mașini, unde „Transport 0 RON" pe șaisprezece rânduri e zgomot).
+ *
+ * Doi autori diferiți au lovit bug-ul și l-au ocolit local, scriind `: '0'`
+ * lângă un comentariu care descrie problema — semnul cel mai clar că implicitul
+ * era greșit.
+ *
+ * Și propriul design system e de acord: `'—'` e definit acolo drept GOL
+ * (`isEmpty`), iar două componente de rând ȘTERG rândul când textul e `'—'`.
+ * Un zero real care ajunge în clasa „gol" nu e o preferință de stil, e o
+ * contradicție internă.
+ *
+ * Așa că implicitul se inversează, iar cazurile care chiar vor liniuță o cer
+ * explicit prin `zeroCaLiniuta`. Raportul 120:16 arată în ce direcție trebuie
+ * să fie efortul.
  */
 export function formatPrice(
   value: number | null | undefined,
@@ -22,17 +43,26 @@ export function formatPrice(
     exchangeRate?: number;
     decimals?: number;
     showSymbol?: boolean;
+    /**
+     * Afișează `'—'` în loc de „0" pentru suma zero. Se folosește DOAR acolo
+     * unde zero înseamnă „nu există", nu „e zero" — de exemplu costurile
+     * opționale ale unei mașini. Pentru totaluri, KPI-uri și solduri, zero e
+     * un rezultat și trebuie tipărit.
+     */
+    zeroCaLiniuta?: boolean;
   }
 ): string {
-  if (value == null || value === 0) return '—';
-
   const {
     sourceCurrency,
     currency = 'RON',
     exchangeRate,
     decimals = 0,
     showSymbol = true,
+    zeroCaLiniuta = false,
   } = options;
+
+  if (value == null) return '—';
+  if (value === 0 && zeroCaLiniuta) return '—';
 
   let displayValue = value;
   if (sourceCurrency !== currency) {

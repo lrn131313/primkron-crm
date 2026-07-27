@@ -43,3 +43,37 @@ describe('formatPrice sourceCurrency', () => {
     expect(formatPrice(15500, { sourceCurrency: 'EUR', currency: 'RON' })).toBe('—');
   });
 });
+
+describe('zero e un răspuns, nu o valoare lipsă', () => {
+  // Schimbarea asta NU e vizibilă compilatorului — spre deosebire de
+  // `sourceCurrency`, unde tipul a enumerat 195 de apeluri. Singura plasă e aici.
+
+  it('tipărește zero, nu „—"', () => {
+    const r = formatPrice(0, { sourceCurrency: 'RON' });
+    expect(r).not.toBe('—');
+    expect(r.replace(/\D/g, '')).toBe('0');
+  });
+
+  it('„—" rămâne pentru valoarea care chiar LIPSEȘTE', () => {
+    expect(formatPrice(null, { sourceCurrency: 'RON' })).toBe('—');
+    expect(formatPrice(undefined, { sourceCurrency: 'RON' })).toBe('—');
+  });
+
+  it('zeroCaLiniuta cere explicit liniuța — pentru costuri opționale', () => {
+    expect(formatPrice(0, { sourceCurrency: 'RON', zeroCaLiniuta: true })).toBe('—');
+  });
+
+  it('zeroCaLiniuta NU afectează valorile nenule', () => {
+    const r = formatPrice(1500, { sourceCurrency: 'RON', zeroCaLiniuta: true });
+    expect(r.replace(/\D/g, '')).toBe('1500');
+  });
+
+  it('zero se convertește tot în zero, în orice monedă', () => {
+    const r = formatPrice(0, { sourceCurrency: 'EUR', currency: 'RON', exchangeRate: 5.2348 });
+    expect(r.replace(/\D/g, '')).toBe('0');
+  });
+
+  it('fără curs rămâne „—", chiar și acum — nu inventăm o cifră', () => {
+    expect(formatPrice(100, { sourceCurrency: 'EUR', currency: 'RON', exchangeRate: 0 })).toBe('—');
+  });
+});

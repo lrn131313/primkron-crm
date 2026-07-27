@@ -68,7 +68,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
-import { useCurrencyFormat } from '@/contexts/CurrencyContext';
+import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useAuth } from '@/hooks/useAuth';
 import { useDealershipInfo } from '@/hooks/useDealershipSettings';
 import { useDownloadStoredXml, useStoreAuditXml } from '@/hooks/useEfactura';
@@ -81,13 +81,14 @@ import {
   useInvoice,
   useInvoices,
 } from '@/hooks/useInvoices';
+import { useSalePayments } from '@/hooks/useSalePayments';
 import { generateInvoiceXml } from '@/lib/efactura/generateInvoiceXml';
 import {
   type DealershipXmlFallback,
   mapInvoiceToXmlData,
 } from '@/lib/efactura/mapInvoiceToXmlData';
 import { type ValidationError, validateInvoiceForAnaf } from '@/lib/efactura/validateInvoice';
-import { invoiceCurrency } from '@/lib/money';
+import { convertAmount, invoiceCurrency } from '@/lib/money';
 import { canStorno } from '@/lib/stornoValidation';
 
 // ============================================================================
@@ -215,6 +216,8 @@ export default function InvoiceDetailPage() {
   const [validationErrors, setValidationErrors] = useState<ValidationError[]>([]);
 
   const fmt = useCurrencyFormat();
+  const { exchangeRate } = useCurrency();
+  const { payments } = useSalePayments(invoice?.sale_id ?? undefined);
 
   // --- Validation helper ---
   const runValidation = (inv: InvoiceWithLines): { hasErrors: boolean; hasWarnings: boolean } => {
@@ -391,27 +394,45 @@ export default function InvoiceDetailPage() {
     new Date(invoice.due_date) < new Date() &&
     (invoice.total_with_vat ?? 0) > 0;
 
+  // „Achitat" era scris de mână `'—'`, iar „Rest de plată" repeta pur și simplu
+  // totalul facturii. Amândouă susțineau că nu s-a plătit nimic, indiferent de
+  // realitate — deși plățile există și se vedeau în fila alăturată.
+  //
+  // `sale_payments.amount` e în EURO, iar factura poate fi în lei: suma cere
+  // conversie, cu cursul ÎNGHEȚAT pe factură (altfel cel curent). Fără curs nu
+  // există răspuns, deci „—" — dar acum „—" înseamnă doar asta, nu și zero.
+  const monedaFactura = invoice ? invoiceCurrency(invoice.currency) : 'RON';
+  const achitat = invoice
+    ? convertAmount(
+        payments.reduce((s, p) => s + (p.type === 'refund' ? -1 : 1) * (p.amount ?? 0), 0),
+        'EUR',
+        monedaFactura,
+        invoice.exchange_rate_used ?? exchangeRate
+      )
+    : null;
+  const restDePlata = invoice && achitat != null ? invoice.total_with_vat - achitat : null;
+
   // KPI configs
   const kpiConfigs: Record<string, KPICardConfig[]> = invoice
     ? {
         default: [
           {
             label: 'Total cu TVA',
-            value: fmt(invoice.total_with_vat, invoiceCurrency(invoice.currency), 2),
+            value: fmt(invoice.total_with_vat, monedaFactura, 2),
             icon: DollarSign,
             iconBg: kpiColors.blue.bg,
             iconColor: kpiColors.blue.text,
           },
           {
             label: 'Achitat',
-            value: '—',
+            value: fmt(achitat, monedaFactura, 2),
             icon: CheckCircle,
             iconBg: kpiColors.green.bg,
             iconColor: kpiColors.green.text,
           },
           {
             label: 'Rest de plată',
-            value: fmt(invoice.total_with_vat, invoiceCurrency(invoice.currency), 2),
+            value: fmt(restDePlata, monedaFactura, 2),
             icon: CreditCard,
             iconBg: kpiColors.red.bg,
             iconColor: kpiColors.red.text,
