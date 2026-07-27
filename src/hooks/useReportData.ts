@@ -7,6 +7,7 @@ import type { Contract } from '@/hooks/useContracts';
 import type { Customer } from '@/hooks/useCustomers';
 import { PIPELINE_STAGES } from '@/hooks/usePipeline';
 import { supabase } from '@/integrations/supabase/client';
+import { SALES_CONTRACT_TYPES } from '@/lib/documentTypeGroups';
 import { queryKeys } from '@/lib/queryKeys';
 import { daysAgo, daysBetween, fmt, inDateRange, LIMIT_CAP, warnIfCapped } from '@/lib/reportUtils';
 
@@ -82,6 +83,23 @@ const useSignedContracts = () => {
         `)
         .eq('dealership_id', dealershipId)
         .eq('status', 'signed')
+        // Doar documentele care SUNT o vânzare. Fără filtrul ăsta, orice
+        // document marcat „Semnat" intra în venit cu prețul lui întreg — iar
+        // un pachet cadru + Anexa 1 numără aceeași tranzacție de DOUĂ ori,
+        // fiindcă anexa moștenește prețul contractului.
+        //
+        // Măsurat pe date reale (2026-07-27, într-o tranzacție dată apoi
+        // rollback): o singură vânzare de 21.900 se raporta ca 58.800 — anexa
+        // ei plus o ofertă nelegată — și ca 3 „vânzări" în loc de 1, deci și
+        // `avgDealSize` ieșea greșit.
+        //
+        // Expunerea la momentul reparării: ZERO contracte semnate în bază. De
+        // asta se repară acum — peste șase luni ar fi fost pe date murdare.
+        // Aceeași listă o folosesc deja `useCars` și `useSaleStatusFlow`, iar
+        // RPC-ul `get_monthly_sales` filtrează pe aceleași două tipuri, deci
+        // graficul lunar și tabelele client-side ajung în sfârșit pe aceeași
+        // cohortă.
+        .in('document_type', SALES_CONTRACT_TYPES)
         .is('deleted_at', null)
         .limit(LIMIT_CAP);
       if (error) throw error;
