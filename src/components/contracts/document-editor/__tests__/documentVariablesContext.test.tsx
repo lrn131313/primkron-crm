@@ -472,8 +472,19 @@ describe('documentVariablesContext resolver — car chips', () => {
   });
 
   it('formats list_price as EUR', () => {
+    // `baseContract.list_price_at_signing` e null aici, deci se testează exact
+    // calea de revenire pe mașină — documentele create înainte de trigger-ul de
+    // poză (41 din 328) trec pe acolo.
     const resolve = resolveWith(baseContract);
     expect(resolve('car', 'list_price')).toBe(formatContractPriceEUR(16500));
+  });
+
+  it('prețul de listă vine din poza documentului, nu din mașina live', () => {
+    // Scurgerea reparată: chip-urile îngheață abia la generare, deci cât timp
+    // chip-ul citea `cars.list_price`, o modificare a prețului mașinii schimba
+    // prețul tipărit pe ofertele-ciornă ale TUTUROR celorlalți clienți.
+    const resolve = resolveWith({ ...baseContract, list_price_at_signing: 21500 });
+    expect(resolve('car', 'list_price')).toBe(formatContractPriceEUR(21500));
   });
 
   it('is null-safe without a car (list_price degrades to the shared dash)', () => {

@@ -478,8 +478,24 @@ function buildResolver(
        */
       case 'car.documents':
         return formatCarDocumentsForPrint(contract.car?.documents ?? []);
+      /**
+       * Prețul de listă TIPĂRIT pe acest document — citit din poza lui
+       * (`list_price_at_signing`), nu din mașina live.
+       *
+       * Până pe 2026-07-27 citea `contract.car.list_price`, adică rândul viu din
+       * `cars`. Consecința, măsurată: aceeași mașină are documente pentru clienți
+       * diferiți (8 mașini în bază, până la 4 clienți distincți), iar chip-urile
+       * îngheață abia la generare — deci o modificare a prețului mașinii schimba
+       * instantaneu prețul de listă tipărit pe ofertele-ciornă ale TUTUROR
+       * celorlalți clienți. Poza se pune la crearea documentului și e corectabilă
+       * doar cât e ciornă (migrarea `20260727015906`).
+       *
+       * Revenirea la mașină acoperă documentele create înainte de trigger-ul de
+       * poză (41 din 328 n-au snapshot) — fără ea, art. „Preț Listă" ar ieși „—"
+       * pe documentele vechi.
+       */
       case 'car.list_price':
-        return money(contract.car?.list_price ?? null);
+        return money(contract.list_price_at_signing ?? contract.car?.list_price ?? null);
 
       // ── sale.* (sale fields live directly on the contract row) ────
       case 'sale.sale_price':
