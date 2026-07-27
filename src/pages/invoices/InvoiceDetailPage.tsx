@@ -890,7 +890,17 @@ export default function InvoiceDetailPage() {
                               {validationErrors
                                 .filter((e) => e.severity === 'error')
                                 .map((e) => (
-                                  <li key={e.field}>{e.message}</li>
+                                  // Cheia include mesajul: același câmp poate
+                                  // avea mai multe erori (ex. CUI lipsă vs CUI
+                                  // cu cifra de control greșită).
+                                  <li key={`${e.field}-${e.message}`}>
+                                    {e.message}
+                                    {e.regula && (
+                                      <span className="ml-1.5 font-mono text-[11px] opacity-70">
+                                        [{e.regula}]
+                                      </span>
+                                    )}
+                                  </li>
                                 ))}
                             </ul>
                           </AlertDescription>
@@ -905,7 +915,14 @@ export default function InvoiceDetailPage() {
                               {validationErrors
                                 .filter((e) => e.severity === 'warning')
                                 .map((e) => (
-                                  <li key={e.field}>{e.message}</li>
+                                  <li key={`${e.field}-${e.message}`}>
+                                    {e.message}
+                                    {e.regula && (
+                                      <span className="ml-1.5 font-mono text-[11px] opacity-70">
+                                        [{e.regula}]
+                                      </span>
+                                    )}
+                                  </li>
                                 ))}
                             </ul>
                           </AlertDescription>
