@@ -130,7 +130,18 @@ function composeCustomerAddress(c: JoinedCustomer): string | null {
   return parts.length > 0 ? parts.join(', ') : null;
 }
 
-function buildResolver(
+/**
+ * Exportată pentru teste. E o funcție PURĂ — primeşte tot ce-i trebuie ca
+ * argumente — deci se poate acoperi în întregime fără React.
+ *
+ * Ce testează testul: că fiecare dintre cele 84 de chip-uri din catalog
+ * întoarce o valoare pentru un set de date COMPLET. Un chip care se rezolvă la
+ * `null` nu crapă nimic; lasă o gaură în document, iar gaura se vede abia la
+ * client. Tipurile de document folosesc chip-uri diferite (CVC naţional 15 pe
+ * care contractul cadru nu le atinge deloc), deci „a mers pe cadru" nu spune
+ * nimic despre celelalte.
+ */
+export function buildResolver(
   contract: Contract,
   side: DocumentVariablesSideData | null,
   bnr: BnrRate | null,
