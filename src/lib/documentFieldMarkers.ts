@@ -51,6 +51,24 @@ export const ETICHETA_EXEMPLU_DE_INLOCUIT =
 export const FILL_IN_BLANK = '________';
 
 /**
+ * Rubrică dintr-un formular tipizat care nu se aplică părții de față.
+ *
+ * Formularele oficiale (ITL 054) au rubrici pereche pentru cele două feluri de
+ * parte — „Subsemnatul(a)" pentru persoana fizică, „Subscrisa" pentru firmă — și
+ * se completează doar cea care se potrivește. Cealaltă rămâne punctată, exact
+ * cum e tipărită.
+ *
+ * De ce nu `—`: `freezeChips` îngheață un chip nerezolvat ca liniuță, iar
+ * „Subscrisa — cu sediul în…" afirmă că nu știm denumirea firmei, când de fapt
+ * cumpărătorul e o persoană fizică și rubrica n-are ce conține. De ce nu
+ * `NOT_APPLICABLE`: „Nu se aplică" e o propoziție, potrivită într-o celulă de
+ * tabel („Baterie: Nu se aplică"), nu în mijlocul unei fraze de formular.
+ *
+ * Nu e semnalat de poarta de pre-generare, deliberat: nu lipsește nimic.
+ */
+export const RUBRICA_NEAPLICABILA = '.....................';
+
+/**
  * Labels of the segments left blank inside a composed value, e.g.
  * „Ion Popescu, CNP: ________, telefon: 07…" → ['CNP'].
  *

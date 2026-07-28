@@ -10,7 +10,7 @@ import type { BnrRate } from '@/hooks/useBnrRate';
 import type { Contract } from '@/hooks/useContracts';
 import type { DocumentVariablesSideData } from '@/hooks/useDocumentVariablesData';
 import { formatContractPriceEUR } from '@/lib/contractFieldFormat';
-import { FILL_IN_BLANK } from '@/lib/documentFieldMarkers';
+import { FILL_IN_BLANK, RUBRICA_NEAPLICABILA } from '@/lib/documentFieldMarkers';
 
 /**
  * Resolver unit tests for the chip catalog (Tasks 8–10 of the default
@@ -863,22 +863,79 @@ describe('documentVariablesContext resolver — sale lei chips (BNR)', () => {
 });
 
 describe('CHIP_CATALOG ↔ resolver alignment', () => {
-  it('every catalog entry resolves to a value on a fully-populated contract', () => {
-    const wrapper = ({ children }: { children: ReactNode }) => (
-      <DocumentVariablesProvider contract={baseContract} sideData={fullSideData} bnr={fullBnr}>
-        {children}
-      </DocumentVariablesProvider>
-    );
-    const { result } = renderHook(() => useDocumentVariables(), { wrapper });
-    const { catalog, resolve } = result.current;
+  /**
+   * Unele chip-uri sunt goale PRIN PROIECTARE la un tip de client:
+   * `customer.company_name` n-are ce întoarce pentru o persoană fizică, fiindcă
+   * formularul ITL are două rubrici distincte („Subsemnatul(a)" / „Subscrisa")
+   * și exact asta le ține separate. De-aia cerința e „se rezolvă pe CEL PUȚIN
+   * un tip de client", nu „se rezolvă pe fixture-ul PF" — altfel testul ar
+   * împinge spre chip-uri care umplu ambele rubrici cu ce se nimerește, adică
+   * spre bug-ul pe care tocmai l-am scos.
+   */
+  const contractPJ = {
+    ...baseContract,
+    customer: {
+      ...baseContract.customer,
+      customer_type: 'business',
+      company_name: 'Exemplu Auto SRL',
+    },
+  } as Contract;
+
+  it('every catalog entry resolves for at least one customer type', () => {
+    const wrapperFor = (contract: Contract) =>
+      function Wrapper({ children }: { children: ReactNode }) {
+        return (
+          <DocumentVariablesProvider contract={contract} sideData={fullSideData} bnr={fullBnr}>
+            {children}
+          </DocumentVariablesProvider>
+        );
+      };
+    const pf = renderHook(() => useDocumentVariables(), { wrapper: wrapperFor(baseContract) });
+    const pj = renderHook(() => useDocumentVariables(), { wrapper: wrapperFor(contractPJ) });
+
+    const { catalog } = pf.result.current;
     expect(catalog.length).toBeGreaterThan(0);
     for (const entry of catalog) {
+      const laPF = pf.result.current.resolve(entry.sourceTable, entry.sourceField);
+      const laPJ = pj.result.current.resolve(entry.sourceTable, entry.sourceField);
       expect
         .soft(
-          resolve(entry.sourceTable, entry.sourceField),
-          `${entry.sourceTable}.${entry.sourceField} (${entry.label}) must resolve`
+          laPF ?? laPJ,
+          `${entry.sourceTable}.${entry.sourceField} (${entry.label}) must resolve for PF or PJ`
         )
         .not.toBeNull();
+    }
+  });
+
+  it('rubricile de persoană fizică și de firmă nu se calcă una pe alta', () => {
+    // Bug-ul reparat: firma se tipărea după „Subsemnatul(a)", iar „Subscrisa"
+    // rămânea cu puncte. Cele două chip-uri trebuie să fie complementare.
+    const wrapperFor = (contract: Contract) =>
+      function Wrapper({ children }: { children: ReactNode }) {
+        return (
+          <DocumentVariablesProvider contract={contract} sideData={fullSideData}>
+            {children}
+          </DocumentVariablesProvider>
+        );
+      };
+    const pf = renderHook(() => useDocumentVariables(), { wrapper: wrapperFor(baseContract) });
+    const pj = renderHook(() => useDocumentVariables(), { wrapper: wrapperFor(contractPJ) });
+
+    // La PF rubrica firmei se tipărește punctată, ca pe formularul tipărit —
+    // NU ca „—", care ar susține că nu știm denumirea unei firme inexistente.
+    expect(pf.result.current.resolve('customer', 'company_name')).toBe(RUBRICA_NEAPLICABILA);
+    expect(pf.result.current.resolve('customer', 'representative_name')).toBe(RUBRICA_NEAPLICABILA);
+    expect(pj.result.current.resolve('customer', 'company_name')).toBe('Exemplu Auto SRL');
+    // Fără sufixul de funcție: formularul îl cere singur imediat după.
+    expect(pj.result.current.resolve('customer', 'representative_name')).not.toMatch(
+      /în calitate de/
+    );
+    // „Subsemnatul(a)" rămâne o persoană fizică în ambele cazuri — la un PJ e
+    // reprezentantul legal, niciodată firma.
+    for (const h of [pf, pj]) {
+      const semnatar = h.result.current.resolve('customer', 'signatory_name');
+      expect(semnatar).not.toBeNull();
+      expect(semnatar).not.toContain('SRL');
     }
   });
 

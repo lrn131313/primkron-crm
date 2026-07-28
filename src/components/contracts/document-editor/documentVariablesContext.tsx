@@ -5,7 +5,7 @@ import type { Contract } from '@/hooks/useContracts';
 import type { DocumentVariablesSideData } from '@/hooks/useDocumentVariablesData';
 import { formatIban, parseBankAccounts, primaryBankAccount } from '@/lib/bankAccounts';
 import { formatContractPriceEUR } from '@/lib/contractFieldFormat';
-import { FILL_IN_BLANK, NOT_APPLICABLE } from '@/lib/documentFieldMarkers';
+import { FILL_IN_BLANK, NOT_APPLICABLE, RUBRICA_NEAPLICABILA } from '@/lib/documentFieldMarkers';
 import { priceCurrencyStyleFor } from '@/lib/documentTypeGroups';
 import { effectiveLeiRate, type LeiRateMode, leiFromEur } from '@/lib/leiConversion';
 import { numberToWordsRo } from '@/lib/numberToWordsRo';
@@ -198,6 +198,49 @@ export function buildResolver(
         return contract.customer?.phone ?? null;
       case 'customer.address':
         return contract.customer ? composeCustomerAddress(contract.customer) : null;
+      /**
+       * Adresa spartă pe rubrici, pentru formularele tipizate.
+       *
+       * `customer.address` compune o frază („str. X, nr. 4, bl. A, Oraș, jud.
+       * Y") — potrivită într-un paragraf de contract, inutilizabilă pe un
+       * formular ITL, unde fiecare bucată are căsuța ei. Contractul național
+       * avea de asta 10 rubrici lăsate cu puncte deși coloanele existau și erau
+       * completate: nu lipseau datele, lipseau chip-urile.
+       */
+      case 'customer.county':
+        return contract.customer?.county ?? null;
+      case 'customer.city':
+        return contract.customer?.city ?? null;
+      case 'customer.postal_code':
+        return contract.customer?.postal_code ?? null;
+      case 'customer.street':
+        return contract.customer?.street ?? null;
+      case 'customer.street_number':
+        return contract.customer?.street_number ?? null;
+      case 'customer.building':
+        return contract.customer?.building ?? null;
+      case 'customer.staircase':
+        return contract.customer?.staircase ?? null;
+      case 'customer.floor':
+        return contract.customer?.floor ?? null;
+      case 'customer.apartment':
+        return contract.customer?.apartment ?? null;
+      /**
+       * Denumirea firmei, `null` la persoană fizică — deliberat.
+       *
+       * `customer.full_name` întoarce firma pentru un PJ și persoana pentru un
+       * PF, fiindcă amândouă sunt „partea contractantă". Pe formularul ITL însă
+       * rubricile sunt DOUĂ, cu înțelesuri juridice diferite: „Subsemnatul(a)"
+       * e persoana fizică, „Subscrisa" e persoana juridică. Un chip care umple
+       * oricare dintre ele cu ce se nimerește pune firma în rubrica pentru
+       * persoane fizice — exact ce făcea contractul național.
+       */
+      case 'customer.company_name': {
+        const c = contract.customer;
+        if (!c) return null;
+        if (c.customer_type !== 'business') return RUBRICA_NEAPLICABILA;
+        return c.company_name ?? null;
+      }
       case 'customer.id_full': {
         // A company has no identity card — use the representative's C.I.
         const c = contract.customer;
@@ -256,6 +299,27 @@ export function buildResolver(
         if (!name) return null;
         const pos = c?.representative_position;
         return pos ? `${name}, în calitate de ${pos}` : name;
+      }
+      /**
+       * Reprezentantul FĂRĂ sufixul de funcție, `null` la persoană fizică.
+       *
+       * `customer.representative` e gândit pentru fraza de contract, unde poartă
+       * și „, în calitate de Administrator". Formularul ITL însă tipărește
+       * singur lista de calități de bifat („în calitate de proprietar/
+       * coproprietar/…/administrator/împuternicit") imediat după nume, așa că
+       * varianta cu sufix producea „în calitate de Administrator, în calitate de
+       * proprietar/…" — de două ori aceeași formulă, una peste alta.
+       */
+      case 'customer.representative_name': {
+        const c = contract.customer;
+        if (!c) return null;
+        if (c.customer_type !== 'business') return RUBRICA_NEAPLICABILA;
+        return (
+          [c.representative_first_name, c.representative_last_name]
+            .filter(Boolean)
+            .join(' ')
+            .trim() || null
+        );
       }
       // ── Adaptive PF/PJ party block — the load-bearing chip for
       // cvc_cadru / pvr / cvc_national.
@@ -670,6 +734,28 @@ export const CHIP_CATALOG: ChipCatalogEntry[] = [
   { group: 'Client', sourceTable: 'customer', sourceField: 'email', label: 'Email client' },
   { group: 'Client', sourceTable: 'customer', sourceField: 'phone', label: 'Telefon client' },
   { group: 'Client', sourceTable: 'customer', sourceField: 'address', label: 'Adresă completă' },
+  // Adresa pe rubrici — pentru formularele tipizate, unde fiecare bucată are
+  // căsuța ei și fraza compusă de `address` n-are unde încăpea.
+  { group: 'Client', sourceTable: 'customer', sourceField: 'county', label: 'Județ client' },
+  { group: 'Client', sourceTable: 'customer', sourceField: 'city', label: 'Localitate client' },
+  {
+    group: 'Client',
+    sourceTable: 'customer',
+    sourceField: 'postal_code',
+    label: 'Cod poștal client',
+  },
+  { group: 'Client', sourceTable: 'customer', sourceField: 'street', label: 'Strada' },
+  { group: 'Client', sourceTable: 'customer', sourceField: 'street_number', label: 'Număr' },
+  { group: 'Client', sourceTable: 'customer', sourceField: 'building', label: 'Bloc' },
+  { group: 'Client', sourceTable: 'customer', sourceField: 'staircase', label: 'Scara' },
+  { group: 'Client', sourceTable: 'customer', sourceField: 'floor', label: 'Etaj' },
+  { group: 'Client', sourceTable: 'customer', sourceField: 'apartment', label: 'Apartament' },
+  {
+    group: 'Client',
+    sourceTable: 'customer',
+    sourceField: 'company_name',
+    label: 'Denumire firmă (gol la PF)',
+  },
   {
     group: 'Client',
     sourceTable: 'customer',
@@ -709,6 +795,12 @@ export const CHIP_CATALOG: ChipCatalogEntry[] = [
     sourceTable: 'customer',
     sourceField: 'representative',
     label: 'Reprezentant client',
+  },
+  {
+    group: 'Client',
+    sourceTable: 'customer',
+    sourceField: 'representative_name',
+    label: 'Reprezentant client (doar numele)',
   },
   {
     group: 'Client',

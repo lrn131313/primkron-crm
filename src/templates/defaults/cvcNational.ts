@@ -129,13 +129,44 @@ export const cvcNationalTemplate: DefaultTemplate = {
           '____________________________________________________________________________________________________'
         )
       ),
+      /* Rubricile formularului ITL au înțelesuri juridice distincte, iar
+         șablonul le încurca. `customer.party_identity` — care compune TOT blocul
+         (nume, CNP, C.I., adresă, telefon) — stătea după „Subsemnatul(a)", deci
+         o firmă se tipărea în rubrica pentru persoană fizică, iar „Subscrisa"
+         rămânea cu puncte. Pe deasupra, CNP-ul, C.I. și telefonul ieșeau A DOUA
+         oară mai jos, unde formularul le cere separat.
+
+         Acum fiecare rubrică are chip-ul ei: „Subsemnatul(a)" = persoana fizică
+         (`signatory_name` — la un PJ, reprezentantul legal), „Subscrisa" =
+         firma (`company_name`, gol la PF), iar adresa e spartă pe cele nouă
+         căsuțe ale ei. „satul/sectorul" rămâne cu puncte: nu există coloană
+         nici la client, nici la dealer — e o lipsă de model de date, notată în
+         audit, nu ceva ce pot rezolva aici. */
       jp(
         text('(2) PERSOANA CARE DOBÂNDEȘTE ', bold),
         text('Subsemnatul(a)3: '),
-        chip('customer', 'party_identity', 'Identificare parte (PF/PJ)'),
-        text(
-          ', Subscrisa ..................................... cu sediul în ROMÂNIA/...................., județul: ...................., codul poștal: ..........., municipiul/orașul/comuna: ......................., satul/sectorul ....................., str. ..........................., nr. ...., bl. ........, sc. ..., et. ..., ap. ..., identificat prin B.I./C.I./C.I.P./Pașaport '
-        ),
+        chip('customer', 'signatory_name', 'Semnatar (persoană fizică)'),
+        text(', Subscrisa '),
+        chip('customer', 'company_name', 'Denumire firmă (gol la PF)'),
+        text(' cu sediul în ROMÂNIA/...................., județul: '),
+        chip('customer', 'county', 'Județ client'),
+        text(', codul poștal: '),
+        chip('customer', 'postal_code', 'Cod poștal client'),
+        text(', municipiul/orașul/comuna: '),
+        chip('customer', 'city', 'Localitate client'),
+        text(', satul/sectorul ....................., str. '),
+        chip('customer', 'street', 'Strada'),
+        text(', nr. '),
+        chip('customer', 'street_number', 'Număr'),
+        text(', bl. '),
+        chip('customer', 'building', 'Bloc'),
+        text(', sc. '),
+        chip('customer', 'staircase', 'Scara'),
+        text(', et. '),
+        chip('customer', 'floor', 'Etaj'),
+        text(', ap. '),
+        chip('customer', 'apartment', 'Apartament'),
+        text(', identificat prin B.I./C.I./C.I.P./Pașaport '),
         chip('customer', 'id_full', 'C.I. (serie + număr)'),
         text(', C.N.P/C.I.F4 '),
         chip('customer', 'fiscal_id', 'CNP / CIF'),
@@ -143,8 +174,12 @@ export const cvcNationalTemplate: DefaultTemplate = {
         chip('customer', 'phone', 'Telefon client'),
         text(', e-mail: '),
         chip('customer', 'email', 'Email client'),
+        text(', reprezentată prin5) '),
+        // Fără sufixul de funcție: formularul îl cere singur imediat după, în
+        // lista de calități de bifat.
+        chip('customer', 'representative_name', 'Reprezentant client (doar numele)'),
         text(
-          ', reprezentată prin5), în calitate de proprietar/coproprietar/moștenitor6)/mandatar/acționar unic/asociat/administrator/împuternicit cu domiciliul fiscal în ROMÂNIA/............., județul .................., codul poștal ....................., municipiul/orașul/comuna, satul/sectorul ..........................., str. ............................., nr. .., bl. .. , sc. .., et. .., ap. .., identificat prin B.I./C.I./C.I.P./Pașaport seria ..., nr. ...., C.I.F. ............................, tel./fax ..............................., e-mail: ...........................'
+          ', în calitate de proprietar/coproprietar/moștenitor6)/mandatar/acționar unic/asociat/administrator/împuternicit cu domiciliul fiscal în ROMÂNIA/............., județul .................., codul poștal ....................., municipiul/orașul/comuna, satul/sectorul ..........................., str. ............................., nr. .., bl. .. , sc. .., et. .., ap. .., identificat prin B.I./C.I./C.I.P./Pașaport seria ..., nr. ...., C.I.F. ............................, tel./fax ..............................., e-mail: ...........................'
         )
       ),
       p(
