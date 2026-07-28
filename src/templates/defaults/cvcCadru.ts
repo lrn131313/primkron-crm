@@ -49,8 +49,13 @@ import type { DefaultTemplate } from './types';
  *     „CNP:", „Serie si numar C.I.:", „Adresa:", „Telefon:") collapse
  *     into the single adaptive `customer.party_identity` chip (plan
  *     14c); only „Cont IBAN:" stays a separate line → `customer.iban`
- *   - „Nr. ...................../......................." kept as
- *     literal dots (plan maps no chip here; dealers fill on issue)
+ *   - „Nr. ...................../......................." era păstrat ca
+ *     puncte literale („dealers fill on issue"). Revenit pe 2026-07-28:
+ *     CRM-ul aloca deja numărul la creare — toate cele 336 de documente
+ *     din bază au unul — deci punctele cereau de mână o informație pe
+ *     care aplicația o știa, iar Anexa 1 o tipărea deja. Devenit
+ *     `contract.contract_number` + `contract.created_at`, aceleași
+ *     chip-uri pe care anexa le folosea prin varianta lor „parent_".
  *   - presentation: chapter lines („Cap. N.") as level-2 headings
  *     (PDF h2 = 11pt vs the docx's uniform 10pt — house heading scale,
  *     see template-engine.ts); the 3.3 dotted document lines and the
@@ -88,7 +93,24 @@ export const cvcCadruTemplate: DefaultTemplate = {
     type: 'doc',
     content: [
       center(h(1, text('CONTRACT DE VÂNZARE-CUMPĂRARE A UNUI AUTOVEHICUL RULAT'))),
-      center(p(text('Nr. ...................../.......................', bold))),
+      // Numărul e alocat de bază la INSERT (trigger `generate_contract_number`,
+      // „CC-<an>-<6 cifre>", sub advisory-lock pe dealership+tip+an) şi era
+      // tipărit DOAR în numele fişierului PDF (api/generate-pdf.ts:56). Pe
+      // hârtie rămâneau punctele din draftul partenerului, deşi Anexa 1 tipărea
+      // numărul CADRULUI de la bun început (`contract.parent_number`) — un
+      // pachet generat se autocontrazicea: anexa spunea „Contract:
+      // CC-2026-000057", contractul „Nr. ...../.....".
+      // A doua poziţie e data EMITERII, nu a semnării: `signed_date` e goală pe
+      // 37 din cele 57 de cadre măsurate, iar un cadru se înregistrează când e
+      // emis. Cine vrea data semnării schimbă chip-ul aici, nu adaugă un rând.
+      center(
+        p(
+          text('Nr. ', bold),
+          chip('contract', 'contract_number', 'Nr. contract', { bold: true }),
+          text('/', bold),
+          chip('contract', 'created_at', 'Data emiterii', { bold: true })
+        )
+      ),
       center(h(2, text('Preambul'))),
       p(
         text('Societatea Comercială: '),
