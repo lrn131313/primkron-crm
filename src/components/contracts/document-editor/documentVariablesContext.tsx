@@ -42,6 +42,17 @@ export interface DocumentVariablesAPI {
   catalog: ChipCatalogEntry[];
   /** Effective EUR→RON rate for the lei chips (null when unresolved). */
   leiRate: number | null;
+  /**
+   * Au sosit datele dealerului?
+   *
+   * Nu stau pe rândul documentului — se aduc cu o interogare separată
+   * (`useDocumentVariablesData`). Până vine răspunsul, cele ~20 de chip-uri de
+   * dealer se rezolvă goale, iar „Marchează generat" le-ar îngheța „—" pe
+   * hârtie, definitiv. Steagul ăsta e ce ține butonul dezactivat până atunci.
+   *
+   * Fail-closed: fără provider (sau fără date) e `false`, adică „nu îngheța".
+   */
+  dateleDealeruluiGata: boolean;
 }
 
 export interface ChipCatalogEntry {
@@ -1151,7 +1162,12 @@ export function DocumentVariablesProvider({
   const value = useMemo<DocumentVariablesAPI>(() => {
     const leiRate = computeContractLeiRate(contract, bnr ?? null);
     const resolver = buildResolver(contract, sideData ?? null, bnr ?? null, leiRate);
-    return { resolve: resolver, catalog: CHIP_CATALOG, leiRate };
+    return {
+      resolve: resolver,
+      catalog: CHIP_CATALOG,
+      leiRate,
+      dateleDealeruluiGata: sideData?.dealership != null,
+    };
   }, [contract, sideData, bnr]);
   return (
     <DocumentVariablesContext.Provider value={value}>{children}</DocumentVariablesContext.Provider>
@@ -1161,7 +1177,7 @@ export function DocumentVariablesProvider({
 export function useDocumentVariables(): DocumentVariablesAPI {
   const ctx = useContext(DocumentVariablesContext);
   if (!ctx) {
-    return { resolve: () => null, catalog: [], leiRate: null };
+    return { resolve: () => null, catalog: [], leiRate: null, dateleDealeruluiGata: false };
   }
   return ctx;
 }

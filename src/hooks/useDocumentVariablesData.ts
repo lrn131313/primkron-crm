@@ -72,6 +72,23 @@ export const useDocumentVariablesData = (contract: Contract | null | undefined) 
     queryKey: ['document-variables-data', dealershipId, agentId, parentContractId],
     enabled: !!dealershipId,
     staleTime: 5 * 60 * 1000,
+    /**
+     * Ține răspunsul vechi cât timp vine cel nou.
+     *
+     * `parent_contract_id` e ÎN CHEIA interogării, deci orice schimbare de
+     * contract-părinte pornește o interogare nouă — iar TanStack Query tratează
+     * o cheie nouă ca pe o interogare care n-a rulat niciodată: `data` devine
+     * `undefined`. În fereastra aia, resolverul nu mai are datele DEALERULUI —
+     * denumire, CUI, reg. comerț, adresă, conturi, semnatar — și toate se
+     * rezolvă gol. Dacă cineva apasă „Marchează generat" atunci, tot antetul
+     * se îngheață „—" pe hârtia care pleacă la client (dovedit în
+     * `inghetareFaraDateleDealerului.test.ts`).
+     *
+     * Datele dealerului nu depind de contractul-părinte; doar cheia le leagă.
+     * Păstrându-le, singurul lucru care rămâne o clipă vechi e numărul
+     * contractului-părinte — care oricum tocmai se schimbă.
+     */
+    placeholderData: (anterior) => anterior,
     queryFn: async (): Promise<DocumentVariablesSideData> => {
       if (!dealershipId) return { dealership: null, agent: null, parentContract: null };
 

@@ -139,6 +139,10 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
 
   async function handleGenerate() {
     if (!editor) return;
+    // Ultima poartă, dublând butonul dezactivat: dacă antetul dealerului n-a
+    // sosit încă, înghețarea l-ar fixa „—" pe hârtie, definitiv. Vezi
+    // `dateleDealeruluiGata` și testul `inghetareFaraDateleDealerului`.
+    if (!variables.dateleDealeruluiGata) return;
     // Marking is the FINAL commitment (chips freeze, the PDF renders) — so any
     // placed-but-unconfirmed (✓) dealer signature is auto-confirmed here.
     // Without this, a signature the dealer placed but forgot to tick rendered
@@ -550,6 +554,21 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
               </div>
             )}
           </AlertDialogHeader>
+          {/* Datele dealerului se aduc separat de document. Cât timp nu-s
+              aici, TOT antetul (denumire, CUI, reg. comerț, sediu, conturi,
+              semnatar) s-ar îngheța „—" pe hârtia care pleacă la client — și
+              nu se mai poate desface. Nu e o avertizare ca blocul chihlimbariu
+              de mai sus: acolo lipsesc date care poate nici nu se aplică; aici
+              lipsește tot antetul nostru, ceea ce nu e niciodată corect. */}
+          {!variables.dateleDealeruluiGata && (
+            <p className="flex items-start gap-2 rounded-md border border-border bg-muted/40 p-3 text-left text-sm text-muted-foreground">
+              <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+              <span>
+                Se încarcă datele firmei. Mai așteaptă o clipă — până sosesc, antetul s-ar tipări
+                gol.
+              </span>
+            </p>
+          )}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={busy}>Anulează</AlertDialogCancel>
             {/* preventDefault keeps the (modal) dialog OPEN while the freeze +
@@ -563,7 +582,7 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
                 e.preventDefault();
                 void handleGenerate();
               }}
-              disabled={busy}
+              disabled={busy || !variables.dateleDealeruluiGata}
             >
               {busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
               Confirmă
