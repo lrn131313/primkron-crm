@@ -55,7 +55,10 @@ import { useContractRealtime } from '@/hooks/useContractRealtime';
 import {
   CONTRACT_STATUSES,
   type ContractStatus,
+  EDITOR_ONLY_TRANSITION_REASON,
   getContractStatusInfo,
+  getPickerStatusTransitions,
+  isEditorOnlyTransition,
   useContract,
   useContractAnnexes,
   useContractParent,
@@ -301,25 +304,23 @@ const DocumentDetailPage = () => {
   };
 
   // ── Status options for DetailPageHeader ──
-  // Disable transitions that the strict canonical state machine
-  // (migration 20260509150000) would reject. Mirrors the DB allowlist.
-  const allowedTransitions: Record<ContractStatus, ContractStatus[]> = {
-    draft: ['generated', 'cancelled'],
-    generated: ['draft', 'trimis', 'cancelled'],
-    trimis: ['signed', 'cancelled', 'reziliat'],
-    signed: ['cancelled', 'reziliat'],
-    cancelled: [],
-    reziliat: [],
-  };
+  // Oglinda maşinii de stări trăieşte într-un singur loc (`useContracts`). Aici
+  // era o a DOUA hartă, scrisă de mână — două liste care puteau diverge tăcut;
+  // a fost ştearsă. `getPickerStatusTransitions` scoate în plus `draft →
+  // generated`: aceea nu e o schimbare de status, ci operaţia din editor care
+  // îngheaţă chip-urile şi randează PDF-ul.
   const currentStatus = contract?.status ?? 'draft';
-  const validNextStatuses = new Set(allowedTransitions[currentStatus] ?? []);
+  const offerableStatuses = new Set(getPickerStatusTransitions(currentStatus));
   const statusOptions: StatusOption[] = CONTRACT_STATUSES.map((s) => ({
     value: s.value,
     label: s.label,
     triggerClass: statusTriggerColors[s.color] || statusTriggerColors.gray,
-    // Same status stays selectable (no-op); other statuses must be in
-    // the allowlist for the current state.
-    disabled: s.value !== currentStatus && !validNextStatuses.has(s.value),
+    // Same status stays selectable (no-op); other statuses must be offerable
+    // from the current state.
+    disabled: s.value !== currentStatus && !offerableStatuses.has(s.value),
+    ...(isEditorOnlyTransition(currentStatus, s.value)
+      ? { disabledReason: EDITOR_ONLY_TRANSITION_REASON }
+      : {}),
   }));
 
   // ── Primary action: Editează ──

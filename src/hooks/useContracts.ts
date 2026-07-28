@@ -349,6 +349,41 @@ export function isValidStatusTransition(from: ContractStatus, to: ContractStatus
   return ALLOWED_STATUS_TRANSITIONS[from]?.includes(to) ?? false;
 }
 
+/**
+ * Tranziţiile pe care le poate face DOAR ecranul lor, nu un selector generic de
+ * status (lista de documente, antetul paginii de detaliu).
+ *
+ * `draft → generated` nu e o schimbare de coloană: îngheaţă valorile chip-urilor
+ * în `body_json`/`body_html` şi randează PDF-ul — `DocumentActions.handleGenerate`
+ * (DocumentActions.tsx:153, singurul apelant al lui `freezeChips`). Un selector
+ * generic n-are rezolvatorul de chip-uri (`DocumentVariablesProvider` trăieşte
+ * doar în editor), deci ar comuta doar statusul; `contractVariable.renderHTML`
+ * (variableNode.ts:88-103) cade atunci pe ETICHETĂ, iar `api/generate-pdf.ts`
+ * tipăreşte `body_html` verbatim. Pe hârtia clientului: „Marca", „Model" în loc
+ * de „BMW", „X5".
+ *
+ * Derivată din `ALLOWED_STATUS_TRANSITIONS` — nu o a doua listă scrisă de mână,
+ * ci aceeaşi listă minus tranziţiile cu efecte laterale. Trigger-ul
+ * `trg_contracts_chipuri_inghetate` (migrarea 20260728025452) respinge oricum
+ * scrierea; asta e doar partea de UI care nu o mai propune.
+ */
+const EDITOR_ONLY_TRANSITIONS: ReadonlySet<string> = new Set(['draft→generated']);
+
+/** Sub-linie scurtă, în opţiunea dezactivată din selector. */
+export const EDITOR_ONLY_TRANSITION_HINT = 'Se face din editor';
+
+/** Explicaţia completă, afişată o singură dată sub selectorul de status. */
+export const EDITOR_ONLY_TRANSITION_REASON =
+  'Deschide documentul și apasă „Marchează generat" în editor: abia acolo valorile se fixează în text și se creează PDF-ul.';
+
+export function isEditorOnlyTransition(from: ContractStatus, to: ContractStatus): boolean {
+  return EDITOR_ONLY_TRANSITIONS.has(`${from}→${to}`);
+}
+
+export function getPickerStatusTransitions(current: ContractStatus): ContractStatus[] {
+  return getAllowedStatusTransitions(current).filter((to) => !isEditorOnlyTransition(current, to));
+}
+
 // Helper functions
 
 /** `getContractTypeInfo` result — `value` widens to `string` because the

@@ -49,7 +49,9 @@ import {
   CONTRACT_STATUSES,
   type Contract,
   type ContractStatus,
+  EDITOR_ONLY_TRANSITION_HINT,
   getContractTypeInfo,
+  isEditorOnlyTransition,
   isValidStatusTransition,
 } from '@/hooks/useContracts';
 import { useContractPdfDownload, useServerPdfGenerate } from '@/hooks/useServerPdf';
@@ -108,6 +110,24 @@ const getCustomerName = (contract: Contract): string => {
 const getCarLabel = (contract: Contract): string => {
   if (!contract.car) return '—';
   return `${contract.car.make} ${contract.car.model} (${contract.car.year})`;
+};
+
+/**
+ * Starea unei opţiuni de status într-un selector din listă. Două motive de
+ * blocare, ambele explicite: tranziţia e invalidă în maşina de stări, sau e una
+ * pe care doar editorul o poate face. Calculat aici o dată fiindcă lista îl
+ * foloseşte în patru locuri — (card + tabel) × (Select + submeniu) — iar patru
+ * copii ale aceleiaşi condiţii sunt exact felul în care se strecoară diferenţele.
+ */
+const statusOptionState = (
+  current: ContractStatus,
+  target: ContractStatus
+): { disabled: boolean; hint?: string } => {
+  if (target === current) return { disabled: false };
+  if (isEditorOnlyTransition(current, target)) {
+    return { disabled: true, hint: EDITOR_ONLY_TRANSITION_HINT };
+  }
+  return { disabled: !isValidStatusTransition(current, target) };
 };
 
 export const ContractsList = ({
@@ -274,18 +294,19 @@ export const ContractsList = ({
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {CONTRACT_STATUSES.map((o) => (
-                            <SelectItem
-                              key={o.value}
-                              value={o.value}
-                              disabled={
-                                o.value !== contract.status &&
-                                !isValidStatusTransition(contract.status, o.value)
-                              }
-                            >
-                              {o.label}
-                            </SelectItem>
-                          ))}
+                          {CONTRACT_STATUSES.map((o) => {
+                            const state = statusOptionState(contract.status, o.value);
+                            return (
+                              <SelectItem key={o.value} value={o.value} disabled={state.disabled}>
+                                {o.label}
+                                {state.hint && (
+                                  <span className="block text-xs text-muted-foreground">
+                                    {state.hint}
+                                  </span>
+                                )}
+                              </SelectItem>
+                            );
+                          })}
                         </SelectContent>
                       </Select>
                     </div>
@@ -369,16 +390,25 @@ export const ContractsList = ({
                             (status) =>
                               status.value !== contract.status &&
                               isValidStatusTransition(contract.status, status.value)
-                          ).map((status) => (
-                            <DropdownMenuItem
-                              key={status.value}
-                              onSelect={() =>
-                                onStatusChange(contract, status.value as ContractStatus)
-                              }
-                            >
-                              {status.label}
-                            </DropdownMenuItem>
-                          ))}
+                          ).map((status) => {
+                            const state = statusOptionState(contract.status, status.value);
+                            return (
+                              <DropdownMenuItem
+                                key={status.value}
+                                disabled={state.disabled}
+                                onSelect={() => onStatusChange(contract, status.value)}
+                              >
+                                <span className="flex flex-col">
+                                  <span>{status.label}</span>
+                                  {state.hint && (
+                                    <span className="text-xs text-muted-foreground">
+                                      {state.hint}
+                                    </span>
+                                  )}
+                                </span>
+                              </DropdownMenuItem>
+                            );
+                          })}
                         </DropdownMenuSubContent>
                       </DropdownMenuPortal>
                     </DropdownMenuSub>
@@ -441,15 +471,30 @@ export const ContractsList = ({
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="start" className="text-xs">
-                          {CONTRACT_STATUSES.map((status) => (
-                            <DropdownMenuItem
-                              key={status.value}
-                              className="text-xs"
-                              onSelect={() => onBatchStatusChange(status.value)}
-                            >
-                              {status.label}
-                            </DropdownMenuItem>
-                          ))}
+                          {/* În masă nu există un „status curent" unic, deci
+                              `statusOptionState` nu se aplică. Dar „Generat" e
+                              editor-only indiferent de sursă: singura tranziţie
+                              care duce acolo e `draft → generated`. */}
+                          {CONTRACT_STATUSES.map((status) => {
+                            const doarDinEditor = isEditorOnlyTransition('draft', status.value);
+                            return (
+                              <DropdownMenuItem
+                                key={status.value}
+                                className="text-xs"
+                                disabled={doarDinEditor}
+                                onSelect={() => onBatchStatusChange(status.value)}
+                              >
+                                <span className="flex flex-col">
+                                  <span>{status.label}</span>
+                                  {doarDinEditor && (
+                                    <span className="text-xs text-muted-foreground">
+                                      {EDITOR_ONLY_TRANSITION_HINT}
+                                    </span>
+                                  )}
+                                </span>
+                              </DropdownMenuItem>
+                            );
+                          })}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     )}
@@ -567,19 +612,24 @@ export const ContractsList = ({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent className="[&_*]:!text-xs">
-                        {CONTRACT_STATUSES.map((status) => (
-                          <SelectItem
-                            key={status.value}
-                            value={status.value}
-                            className="text-xs py-1 pl-6"
-                            disabled={
-                              status.value !== contract.status &&
-                              !isValidStatusTransition(contract.status, status.value)
-                            }
-                          >
-                            {status.label}
-                          </SelectItem>
-                        ))}
+                        {CONTRACT_STATUSES.map((status) => {
+                          const state = statusOptionState(contract.status, status.value);
+                          return (
+                            <SelectItem
+                              key={status.value}
+                              value={status.value}
+                              className="text-xs py-1 pl-6"
+                              disabled={state.disabled}
+                            >
+                              {status.label}
+                              {state.hint && (
+                                <span className="block text-xs text-muted-foreground">
+                                  {state.hint}
+                                </span>
+                              )}
+                            </SelectItem>
+                          );
+                        })}
                       </SelectContent>
                     </Select>
                   ) : (
@@ -673,16 +723,25 @@ export const ContractsList = ({
                                   (status) =>
                                     status.value !== contract.status &&
                                     isValidStatusTransition(contract.status, status.value)
-                                ).map((status) => (
-                                  <DropdownMenuItem
-                                    key={status.value}
-                                    onSelect={() =>
-                                      onStatusChange(contract, status.value as ContractStatus)
-                                    }
-                                  >
-                                    {status.label}
-                                  </DropdownMenuItem>
-                                ))}
+                                ).map((status) => {
+                                  const state = statusOptionState(contract.status, status.value);
+                                  return (
+                                    <DropdownMenuItem
+                                      key={status.value}
+                                      disabled={state.disabled}
+                                      onSelect={() => onStatusChange(contract, status.value)}
+                                    >
+                                      <span className="flex flex-col">
+                                        <span>{status.label}</span>
+                                        {state.hint && (
+                                          <span className="text-xs text-muted-foreground">
+                                            {state.hint}
+                                          </span>
+                                        )}
+                                      </span>
+                                    </DropdownMenuItem>
+                                  );
+                                })}
                               </DropdownMenuSubContent>
                             </DropdownMenuPortal>
                           </DropdownMenuSub>
