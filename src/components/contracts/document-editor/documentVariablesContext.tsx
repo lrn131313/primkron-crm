@@ -3,7 +3,7 @@ import { formatCarDocumentsForPrint } from '@/constants/carDocuments';
 import type { BnrRate } from '@/hooks/useBnrRate';
 import type { Contract } from '@/hooks/useContracts';
 import type { DocumentVariablesSideData } from '@/hooks/useDocumentVariablesData';
-import { numeArtera } from '@/lib/adresaRo';
+import { numeArtera, randAdresa } from '@/lib/adresaRo';
 import { formatIban, parseBankAccounts, primaryBankAccount } from '@/lib/bankAccounts';
 import { formatContractPriceEUR } from '@/lib/contractFieldFormat';
 import {
@@ -114,20 +114,9 @@ type JoinedCustomer = NonNullable<Contract['customer']>;
  * ap. C, Oraș, jud. Județ, cod poștal 000000" — every segment optional.
  */
 function composeCustomerAddress(c: JoinedCustomer): string | null {
-  // `numeArtera` adaugă „str." doar dacă omul nu a numit el artera. Altfel
-  // ieșea „str. Strada Aviatorilor", iar pentru cei 14 clienți care stau pe
-  // bulevard sau pe cale, „str. Bd. Mamaia" — o denumire greșită pe un act.
-  const street = [numeArtera(c.street), c.street_number && `nr. ${c.street_number}`]
-    .filter(Boolean)
-    .join(', ');
-  const detail = [
-    c.building && `bl. ${c.building}`,
-    c.staircase && `sc. ${c.staircase}`,
-    c.floor && `et. ${c.floor}`,
-    c.apartment && `ap. ${c.apartment}`,
-  ]
-    .filter(Boolean)
-    .join(', ');
+  // Strada, numărul, blocul, scara, etajul și apartamentul — cu bucățile
+  // inexistente sărite, nu punctate. Vezi `randAdresa`.
+  const streetLine = randAdresa(c);
   const locality = [
     c.city,
     c.county && `jud. ${c.county}`,
@@ -135,7 +124,7 @@ function composeCustomerAddress(c: JoinedCustomer): string | null {
   ]
     .filter(Boolean)
     .join(', ');
-  const parts = [street, detail, locality].filter((s) => s && String(s).length > 0);
+  const parts = [streetLine, locality].filter((s) => s && String(s).length > 0);
   return parts.length > 0 ? parts.join(', ') : null;
 }
 
@@ -231,6 +220,19 @@ export function buildResolver(
        */
       case 'customer.street':
         return numeArtera(contract.customer?.street);
+      /**
+       * Rândul de adresă întreg — stradă, număr, bloc, scară, etaj, apartament
+       * — fără bucățile care nu există.
+       *
+       * Ăsta e câmpul de pus pe formularele tipizate, nu cele șase separate.
+       * Un act se tipărește COMPLET, nu se dă clientului să-l completeze de
+       * mână; deci pentru cine stă la casă, „bl. ....., sc. ....., et. .....,
+       * ap. ....." nu e fidelitate față de formular, ci patru rubrici de nimic
+       * în mijlocul adresei. Iar „bl. —" ar fi de-a dreptul fals: nu că n-am
+       * ști blocul, ci că omul n-are bloc.
+       */
+      case 'customer.street_line':
+        return contract.customer ? randAdresa(contract.customer) : null;
       case 'customer.street_number':
         return contract.customer?.street_number ?? null;
       /**
@@ -283,6 +285,41 @@ export function buildResolver(
        * ar fi doi dobânditori, iar actul ăsta se depune la fisc pentru
        * înmatriculare și pentru impozitul auto.
        */
+      /**
+       * Partea + cine semnează pentru ea, pentru rândul de semnătură.
+       *
+       * La o persoană fizică e doar numele — identic cu `full_name`, deci
+       * documentele pentru persoane fizice nu se schimbă cu nimic.
+       *
+       * La o firmă, `full_name` scria doar denumirea, și atât: de pe ofertă, de
+       * pe Anexa 1 și de pe procesul-verbal de predare lipsea complet omul care
+       * semnează, iar CUI-ul nu apărea nicăieri. Contabilul primea o hârtie pe
+       * care n-avea cum s-o lege de firmă, iar din act nu reieșea cine a semnat.
+       * Acum linia spune tot: „Firma SRL, CUI …, J…/…, prin Ion Popescu, în
+       * calitate de Administrator".
+       */
+      case 'customer.party_signature': {
+        const c = contract.customer;
+        if (!c) return null;
+        if (c.customer_type !== 'business') {
+          return [c.first_name, c.last_name].filter(Boolean).join(' ').trim() || null;
+        }
+        const reprezentant = [c.representative_first_name, c.representative_last_name]
+          .filter(Boolean)
+          .join(' ')
+          .trim();
+        return (
+          [
+            c.company_name,
+            c.cui && `CUI ${formatCui(c.cui)}`,
+            c.reg_commerce,
+            reprezentant &&
+              `prin ${reprezentant}${c.representative_position ? `, în calitate de ${c.representative_position}` : ''}`,
+          ]
+            .filter(Boolean)
+            .join(', ') || null
+        );
+      }
       case 'customer.individual_name': {
         const c = contract.customer;
         if (!c) return null;
@@ -798,6 +835,12 @@ export const CHIP_CATALOG: ChipCatalogEntry[] = [
     sourceField: 'street',
     label: 'Artera (stradă/bulevard/cale)',
   },
+  {
+    group: 'Client',
+    sourceTable: 'customer',
+    sourceField: 'street_line',
+    label: 'Adresa pe un rând (stradă, nr., bloc…)',
+  },
   { group: 'Client', sourceTable: 'customer', sourceField: 'street_number', label: 'Număr' },
   { group: 'Client', sourceTable: 'customer', sourceField: 'building', label: 'Bloc' },
   { group: 'Client', sourceTable: 'customer', sourceField: 'staircase', label: 'Scara' },
@@ -814,6 +857,12 @@ export const CHIP_CATALOG: ChipCatalogEntry[] = [
     sourceTable: 'customer',
     sourceField: 'individual_name',
     label: 'Cumpărător persoană fizică (gol la firmă)',
+  },
+  {
+    group: 'Client',
+    sourceTable: 'customer',
+    sourceField: 'party_signature',
+    label: 'Parte + semnatar (rând de semnătură)',
   },
   {
     group: 'Client',

@@ -1,6 +1,6 @@
 import { EXEMPLU_DE_INLOCUIT } from '@/lib/documentFieldMarkers';
 import { bold, center, chip, h, italic, li, p, text, ul } from './builders';
-import { specTable } from './specBlocks';
+import { signatoryCols, specTable } from './specBlocks';
 import type { DefaultTemplate } from './types';
 
 /**
@@ -88,16 +88,13 @@ export const anexaSpecTemplate: DefaultTemplate = {
       ),
       p(chip('car', 'features', 'Dotări')),
       p(text('Data: '), chip('contract', 'signed_date', 'Data semnării')),
-      p(
-        text('VÂNZĂTOR:', bold),
-        text('                                                                              '),
-        text('CUMPĂRĂTOR:', bold)
-      ),
-      p(
-        chip('dealership', 'company_name', 'Firma'),
-        text('                                                           '),
-        chip('customer', 'full_name', 'Nume client')
-      ),
+      // Coloane, nu spații. Era ultimul șablon aliniat cu spații: numele
+      // dealerului e mai lat decât „VÂNZĂTOR:", așa că numele clientului
+      // aluneca de sub „CUMPĂRĂTOR:" — un font proporțional nu se aliniază cu
+      // spații. Aceeași tabelă fără chenar ca pe celelalte documente, care
+      // aduce și `party_signature`: la o firmă, rândul spune și CUI-ul, și
+      // omul care semnează.
+      signatoryCols(),
       // No baked signature (#5, user 2026-06-17): the dealer PLACES their own
       // signature manually via the toolbar SignaturePicker BEFORE generating
       // (insertDealerSignature → a `dealerSignature` node the PDF renders).

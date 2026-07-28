@@ -71,3 +71,38 @@ export function numeArtera(strada: string | null | undefined): string | null {
   if (!curatat) return null;
   return numesteDejaArtera(curatat) ? curatat : `str. ${curatat}`;
 }
+
+/** Bucățile unei adrese de stradă, așa cum stau în coloanele bazei. */
+export interface BucatiAdresa {
+  street?: string | null;
+  street_number?: string | null;
+  building?: string | null;
+  staircase?: string | null;
+  floor?: string | null;
+  apartment?: string | null;
+}
+
+/**
+ * Rândul de adresă gata de tipărit — „str. Aviatorilor, nr. 12, bl. A, sc. 2,
+ * et. 3, ap. 15" — din care lipsesc bucățile care nu există.
+ *
+ * Cine stă la casă primește „str. Nicolae Bălcescu, nr. 118", atât. Nu „bl. —"
+ * (o minciună: nu că n-am ști blocul, ci că nu există), și nici „bl. ....."
+ * repetat de patru ori, care umple rândul cu nimic. Pe un act tipărit complet,
+ * o rubrică goală nu are cui să-i mai fie completată.
+ *
+ * Localitatea, județul și codul poștal NU intră aici: pe formularele tipizate
+ * au rubricile lor, dinaintea străzii.
+ */
+export function randAdresa(bucati: BucatiAdresa | null | undefined): string | null {
+  if (!bucati) return null;
+  const segmente = [
+    numeArtera(bucati.street),
+    bucati.street_number && `nr. ${bucati.street_number}`,
+    bucati.building && `bl. ${bucati.building}`,
+    bucati.staircase && `sc. ${bucati.staircase}`,
+    bucati.floor && `et. ${bucati.floor}`,
+    bucati.apartment && `ap. ${bucati.apartment}`,
+  ].filter(Boolean);
+  return segmente.length > 0 ? segmente.join(', ') : null;
+}

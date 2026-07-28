@@ -195,7 +195,11 @@ export const signatoryCols = (opts?: {
   const [sellerLabel, buyerLabel] = opts?.labels ?? ['VÂNZĂTOR:', 'CUMPĂRĂTOR:'];
   const [sellerName, buyerName] = opts?.names ?? [
     chip('dealership', 'company_name', 'Firma', { bold: opts?.boldNames }),
-    chip('customer', 'full_name', 'Nume client', { bold: opts?.boldNames }),
+    // `party_signature`, nu `full_name`: la o firmă, `full_name` scria doar
+    // denumirea, iar de pe hârtie lipseau CUI-ul și omul care semnează. La o
+    // persoană fizică cele două întorc exact același lucru, deci documentele
+    // pentru persoane fizice rămân neschimbate.
+    chip('customer', 'party_signature', 'Parte + semnatar', { bold: opts?.boldNames }),
   ];
   return {
     type: 'table',

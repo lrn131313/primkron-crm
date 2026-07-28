@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { numeArtera, numesteDejaArtera } from '@/lib/adresaRo';
+import { numeArtera, numesteDejaArtera, randAdresa } from '@/lib/adresaRo';
 
 /**
  * Pe acte scria „str. Strada Aviatorilor" — de două ori același cuvânt — pentru
@@ -59,5 +59,76 @@ describe('numeArtera', () => {
     // Nu e o adresă, dar nici nu trebuie să devină „str. calea" — rămâne cum e,
     // ca omul să vadă că trebuie completat.
     expect(numeArtera('calea')).toBe('str. calea');
+  });
+});
+
+describe('randAdresa', () => {
+  it('la bloc, iese tot — stradă, număr, bloc, scară, etaj, apartament', () => {
+    // Elena Radu din datele de test: Bd. Mamaia 204, bl. B2, sc. 3, et. 5, ap. 48.
+    expect(
+      randAdresa({
+        street: 'Bd. Mamaia',
+        street_number: '204',
+        building: 'B2',
+        staircase: '3',
+        floor: '5',
+        apartment: '48',
+      })
+    ).toBe('Bd. Mamaia, nr. 204, bl. B2, sc. 3, et. 5, ap. 48');
+  });
+
+  it('la casă, se opreşte după număr — fără liniuţe, fără puncte', () => {
+    // Vasile Marin din datele de test: casă în Floreşti. Regula cerută de
+    // utilizator: adresa se afişează CORECT, nu completată cu „—".
+    expect(
+      randAdresa({
+        street: 'Nicolae Bălcescu',
+        street_number: '118',
+        building: null,
+        staircase: null,
+        floor: null,
+        apartment: null,
+      })
+    ).toBe('str. Nicolae Bălcescu, nr. 118');
+  });
+
+  it('nu inventează prefixul pentru cine stă pe cale sau pe bulevard', () => {
+    // Ion Dobre: Calea Victoriei 87, casă.
+    expect(randAdresa({ street: 'Calea Victoriei', street_number: '87' })).toBe(
+      'Calea Victoriei, nr. 87'
+    );
+  });
+
+  it('sare doar bucăţile lipsă, nu şi pe cele de după ele', () => {
+    // Bloc fără scară: scara dispare, etajul rămâne.
+    expect(
+      randAdresa({
+        street: 'Aviatorilor',
+        street_number: '12',
+        building: 'A',
+        staircase: null,
+        floor: '3',
+        apartment: '15',
+      })
+    ).toBe('str. Aviatorilor, nr. 12, bl. A, et. 3, ap. 15');
+  });
+
+  it('fără nimic completat, nu tipăreşte un rând gol', () => {
+    expect(randAdresa({})).toBeNull();
+    expect(randAdresa(null)).toBeNull();
+    expect(randAdresa({ street: '  ', street_number: null })).toBeNull();
+  });
+
+  it('niciodată nu produce liniuţă sau puncte', () => {
+    // Garda cerută explicit: adresa nu se completează cu marcaje de lipsă.
+    for (const bucati of [
+      { street: 'Aviatorilor', street_number: '12' },
+      { street: 'Calea Victoriei', street_number: '87', floor: '2' },
+      { street: 'Bd. Mamaia' },
+    ]) {
+      const rand = randAdresa(bucati);
+      expect(rand).not.toMatch(/—/);
+      expect(rand).not.toMatch(/\.{3}/);
+    }
   });
 });

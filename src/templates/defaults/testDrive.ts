@@ -44,7 +44,15 @@ export const testDriveTemplate: DefaultTemplate = {
         chip('dealership', 'company_name', 'Firma'),
         text(', cu ocazia efectuării unui test de conducere (test drive).')
       ),
+      // Clientul e PARTEA (firma, când mașina o încearcă un angajat), iar
+      // conducătorul auto e omul de la volan. Înainte exista un singur rând,
+      // „Client: «semnatar»", deci la o firmă hârtia nu pomenea firma nicăieri
+      // — procesul-verbal nu se putea lega de clientul din CRM. La o persoană
+      // fizică cele două sunt același om, și e normal să apară în ambele
+      // calități: el e și clientul, și cel care conduce.
       p(text('Client:', bold)),
+      p(text('Denumire / nume: '), chip('customer', 'full_name', 'Nume client', { bold: true })),
+      p(text('Conducător auto:', bold)),
       p(text('Nume și prenume: '), chip('customer', 'signatory_name', 'Semnatar', { bold: true })),
       p(text('CNP: '), chip('customer', 'cnp', 'CNP', { bold: true })),
       p(
@@ -103,8 +111,9 @@ export const testDriveTemplate: DefaultTemplate = {
         chip('agent', 'full_name', 'Nume agent'),
         text('.')
       ),
+      // Semnează cine a condus, nu firma — de asta `signatory_name` și aici.
       signatoryCols({
-        labels: ['Reprezentant:', 'Client:'],
+        labels: ['Reprezentant:', 'Conducător auto:'],
         names: [
           chip('agent', 'full_name', 'Nume agent', { bold: true }),
           chip('customer', 'signatory_name', 'Semnatar', { bold: true }),

@@ -158,20 +158,14 @@ export const cvcNationalTemplate: DefaultTemplate = {
         chip('customer', 'postal_code', 'Cod poștal client'),
         text(', municipiul/orașul/comuna: '),
         chip('customer', 'city', 'Localitate client'),
-        // Fără „str." tipărit înainte: chip-ul poartă tipul arterei, ca să nu
-        // iasă „str. Calea Victoriei" pentru cine nu stă pe stradă.
+        // UN singur câmp pentru tot rândul de adresă, nu șase rubrici. Actul se
+        // tipărește complet, nu se dă clientului să-l completeze de mână — deci
+        // pentru cine stă la casă nu are rost să iasă „bl. ....., sc. .....,
+        // et. ....., ap. .....". Câmpul sare peste ce nu există și păstrează
+        // tipul arterei scris de om („Calea Victoriei", nu „str. Calea
+        // Victoriei").
         text(', satul/sectorul ....................., '),
-        chip('customer', 'street', 'Artera (stradă/bulevard/cale)'),
-        text(', nr. '),
-        chip('customer', 'street_number', 'Număr'),
-        text(', bl. '),
-        chip('customer', 'building', 'Bloc'),
-        text(', sc. '),
-        chip('customer', 'staircase', 'Scara'),
-        text(', et. '),
-        chip('customer', 'floor', 'Etaj'),
-        text(', ap. '),
-        chip('customer', 'apartment', 'Apartament'),
+        chip('customer', 'street_line', 'Adresa pe un rând (stradă, nr., bloc…)'),
         text(', identificat prin B.I./C.I./C.I.P./Pașaport '),
         chip('customer', 'id_full', 'C.I. (serie + număr)'),
         text(', C.N.P/C.I.F4 '),

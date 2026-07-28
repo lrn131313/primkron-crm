@@ -117,3 +117,40 @@ describe('căsuțele înguste de adresă', () => {
     expect(r('customer', 'street_number')).toBeNull();
   });
 });
+
+describe('rândul de semnătură — partea și cine semnează pentru ea', () => {
+  it('la persoană fizică e doar numele, identic cu înainte', () => {
+    // Proprietatea care ţine documentele pentru persoane fizice neschimbate:
+    // `party_signature` şi `full_name` întorc exact acelaşi lucru.
+    const r = rezolva(CLIENT_PF);
+    expect(r('customer', 'party_signature')).toBe('Andrei Ionescu');
+    expect(r('customer', 'party_signature')).toBe(r('customer', 'full_name'));
+  });
+
+  it('la firmă spune şi CUI-ul, şi omul care semnează', () => {
+    // Înainte scria doar denumirea: contabilul primea o hârtie pe care n-avea
+    // cum s-o lege de firmă, iar din act nu reieşea cine a semnat.
+    const cuActe = {
+      ...CLIENT_PJ,
+      cui: 'RO45123208',
+      reg_commerce: 'J40/1234/2019',
+      representative_position: 'Administrator',
+    } as NonNullable<Contract['customer']>;
+    expect(rezolva(cuActe)('customer', 'party_signature')).toBe(
+      'Control Pozitiv Auto SRL, CUI RO45123208, J40/1234/2019, prin Maria Georgescu, în calitate de Administrator'
+    );
+  });
+
+  it('firma fără reprezentant completat nu tipăreşte un „prin" gol', () => {
+    const faraReprezentant = {
+      ...CLIENT_PJ,
+      cui: 'RO45123208',
+      reg_commerce: null,
+      representative_first_name: null,
+      representative_last_name: null,
+    } as NonNullable<Contract['customer']>;
+    const linie = rezolva(faraReprezentant)('customer', 'party_signature');
+    expect(linie).toBe('Control Pozitiv Auto SRL, CUI RO45123208');
+    expect(linie).not.toMatch(/prin\s*$/);
+  });
+});
