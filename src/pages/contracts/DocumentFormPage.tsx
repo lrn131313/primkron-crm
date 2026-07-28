@@ -12,6 +12,7 @@ import {
 } from '@/features/document-form/context/DocumentFormContext';
 import { packageInputFromPayload } from '@/features/document-form/mappers/packageInputFromPayload';
 import type { DocumentFormData } from '@/features/document-form/schema';
+import { useAdoptaOrfanii } from '@/hooks/useAnnexLinking';
 import { useAuth } from '@/hooks/useAuth';
 import {
   ContractPackageError,
@@ -44,6 +45,8 @@ export default function DocumentFormPage() {
 
   const createContract = useCreateContract();
   const createPackage = useCreateContractPackage();
+  // Contractul nou își ia singur anexele care așteptau. Vezi `useAdoptaOrfanii`.
+  const adoptaOrfanii = useAdoptaOrfanii();
 
   // Task 17 — annex submitted with NO active cvc_cadru parent: the payload
   // is parked here while DocumentPackageDialog asks about the full package.
@@ -69,9 +72,15 @@ export default function DocumentFormPage() {
   const runPackage = useCallback(
     async (payload: CreateContractInput, selection: PackageSelection) => {
       const result = await createPackage.mutateAsync(packageInputFromPayload(payload, selection));
+      // După pachet, contractul mai poate avea anexe VECHI care așteptau —
+      // pachetul creează doar tipurile bifate acum. Rulat după ce anexele
+      // pachetului există deja, ca locurile ocupate de ele să se vadă.
+      await adoptaOrfanii
+        .mutateAsync({ id: result.parent.id, customer_id: payload.customer_id ?? null })
+        .catch(() => undefined);
       navigate(`/documente/${result.parent.id}`);
     },
-    [createPackage, navigate]
+    [adoptaOrfanii, createPackage, navigate]
   );
 
   /**
@@ -194,6 +203,14 @@ export default function DocumentFormPage() {
         }
 
         const created = await createContract.mutateAsync(data);
+        if (created.document_type === PARENT_CONTRACT_TYPE) {
+          // Contract cadru creat fără bife: dacă clientul are anexe care
+          // așteptau, le ia acum. `.catch` fiindcă legarea e un plus — un
+          // eșec aici n-are voie să pară că n-a mers crearea.
+          await adoptaOrfanii
+            .mutateAsync({ id: created.id, customer_id: created.customer_id })
+            .catch(() => undefined);
+        }
         navigate(`/documente/${created.id}`);
       } catch (error) {
         if (error instanceof ContractPackageError) {
@@ -204,7 +221,14 @@ export default function DocumentFormPage() {
         throw error;
       }
     },
-    [createContract, handlePartialPackage, navigate, profile?.dealership_id, runPackage]
+    [
+      adoptaOrfanii,
+      createContract,
+      handlePartialPackage,
+      navigate,
+      profile?.dealership_id,
+      runPackage,
+    ]
   );
 
   const handlePackageConfirm = useCallback(

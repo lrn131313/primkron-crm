@@ -153,4 +153,89 @@ export const useLeagaAnexe = () => {
   });
 };
 
+/**
+ * Contractul cadru tocmai creat își ia SINGUR anexele rămase fără părinte.
+ *
+ * Asta e „să se sincronizeze și link-eze automat" din cerință, luat literal:
+ * agentul face anexa azi, contractul mâine, și nu apasă nimic — legătura se
+ * face la crearea contractului.
+ *
+ * Se leagă doar cele fără dubiu (regula din `planificaAdoptia`: ciornă,
+ * candidat unic, loc liber, niciun alt orfan de același tip). Restul rămân în
+ * panoul „Anexe fără contract", unde agentul alege — acolo alegerea e o
+ * decizie, nu o deducție, și n-avem dreptul s-o luăm noi.
+ *
+ * STRICT ADITIV, rulat DUPĂ ce contractul e deja salvat: dacă pică, contractul
+ * rămâne creat și anexele rămân în panou. Crearea nu se poate strica din cauza
+ * legării.
+ */
+export const useAdoptaOrfanii = () => {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async (parinte: {
+      id: string;
+      customer_id: string | null;
+    }): Promise<{ legate: number; ramase: number }> => {
+      const dealershipId = profile?.dealership_id;
+      if (!dealershipId || !parinte.customer_id) return { legate: 0, ramase: 0 };
+
+      const [orfani, candidati] = await Promise.all([
+        fetchAnexeOrfaneAleClientului({ dealershipId, customerId: parinte.customer_id }),
+        fetchCandidatiParinte({ dealershipId, customerId: parinte.customer_id }),
+      ]);
+      if (orfani.length === 0) return { legate: 0, ramase: 0 };
+
+      const eu = candidati.find((c) => c.id === parinte.id);
+      if (!eu) return { legate: 0, ramase: orfani.length };
+
+      const plan = planificaAdoptia(
+        eu,
+        orfani.map((o) => ({
+          anexa: {
+            id: o.id,
+            status: o.status,
+            contract_number: o.contract_number,
+            document_type: o.document_type,
+            customer_id: o.customer_id,
+            car_id: o.car_id,
+            cereMasina: getContractTypeInfo(o.document_type).requiresCar,
+          },
+          candidati,
+        }))
+      );
+      if (plan.deAdoptat.length === 0) {
+        return { legate: 0, ramase: plan.deIntrebat.length };
+      }
+
+      const { error } = await supabase
+        .from('contracts')
+        .update({ parent_contract_id: parinte.id })
+        .in(
+          'id',
+          plan.deAdoptat.map((a) => a.anexaId)
+        )
+        .eq('dealership_id', dealershipId);
+      if (error) throw error;
+
+      return { legate: plan.deAdoptat.length, ramase: plan.deIntrebat.length };
+    },
+    onSuccess: (rezultat) => {
+      if (rezultat.legate === 0) return;
+      void queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.contractAnnexesPrefix });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.contractParentPrefix });
+      void queryClient.invalidateQueries({ queryKey: ['anexe-de-legat'] });
+      toast.info(
+        rezultat.legate === 1
+          ? 'Am legat de contract o anexă care aștepta'
+          : `Am legat de contract ${rezultat.legate} anexe care așteptau`
+      );
+    },
+    // Fără toast de eroare: adopția e un plus, nu ceva ce agentul a cerut.
+    // Dacă pică, anexele rămân în panoul „Anexe fără contract", cu buton.
+  });
+};
+
 export type { CandidatParinte };
