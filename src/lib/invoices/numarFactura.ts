@@ -42,3 +42,36 @@ export function areNumarFiscal(numar: string | null | undefined): boolean {
   const curatat = (numar ?? '').trim();
   return curatat !== '' && !esteNumarProvizoriu(curatat);
 }
+
+/**
+ * Ce scrie pe ecran în locul unui număr care încă nu există.
+ *
+ * NU „Ciornă (fără număr)": pe acelaşi rând din listă există deja o coloană de
+ * status ANAF care scrie „Ciornă", deci eticheta ar fi repetat cuvântul lângă
+ * el însuşi. Şi ar fi fost şi inexactă pe rândurile unde statusul e „Anulată"
+ * sau „Trimisă" dar numărul tot lipseşte.
+ */
+export const ETICHETA_FARA_NUMAR = 'Fără număr';
+
+/**
+ * Numărul aşa cum îl vede omul.
+ *
+ * Până acum modulul exporta doar PREDICATE — de validare şi de gating — iar
+ * randarea numărului era peste tot `{invoice.invoice_number}` brut. Aşa a ajuns
+ * lista de facturi să afişeze 17 rânduri de forma
+ * `DRAFT-aa2a5d2a-2ba7-4870-9084-ef8c0fde9f74`, tăiate de `truncate` la
+ * „DRAFT-aa2a5d2a-2b…", deci indistincte între ele; iar pagina de detaliu să se
+ * contrazică singură: în titlu „Factura #DRAFT-aa2a…", lateral „numărul e
+ * provizoriu".
+ *
+ * Substituentul nu e o informaţie utilă nimănui: `auto_generate_deal_drafts` îl
+ * pune ca să satisfacă `NOT NULL`. Singurul lucru pe care îl comunică e chiar
+ * absenţa numărului, deci asta se scrie.
+ *
+ * Regula e aceeaşi cu „zero pe bani = nesetat": o valoare tehnică pusă ca să
+ * umple o coloană nu se tipăreşte ca dată reală.
+ */
+export function numarAfisat(numar: string | null | undefined): string {
+  const curatat = (numar ?? '').trim();
+  return areNumarFiscal(curatat) ? curatat : ETICHETA_FARA_NUMAR;
+}

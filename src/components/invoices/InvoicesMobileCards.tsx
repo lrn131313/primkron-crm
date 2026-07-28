@@ -13,6 +13,7 @@ import {
   type Invoice,
   type InvoiceMaybeStorno,
 } from '@/hooks/useInvoices';
+import { numarAfisat } from '@/lib/invoices/numarFactura';
 import { invoiceCurrency } from '@/lib/money';
 import { InvoiceActionsDropdown } from './InvoiceActionsDropdown';
 
@@ -47,7 +48,7 @@ export function InvoicesMobileCards({ invoices, onStorno, onDelete }: InvoicesMo
                   navigate(`/facturi/${invoice.id}`);
                 }}
               >
-                {invoice.invoice_number}
+                {numarAfisat(invoice.invoice_number)}
               </button>
               <div className="flex items-center gap-2 flex-wrap">
                 <Badge variant="outline" className="text-[10px] uppercase tracking-wider">

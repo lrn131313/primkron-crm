@@ -62,6 +62,7 @@ import {
   useSyncSpvInbox,
 } from '@/hooks/useReceivedInvoices';
 import { exportInvoicesCsv } from '@/lib/exportInvoicesCsv';
+import { areNumarFiscal, ETICHETA_FARA_NUMAR } from '@/lib/invoices/numarFactura';
 import { invoiceCurrency } from '@/lib/money';
 
 function ReceivedInvoicesTab() {
@@ -489,7 +490,13 @@ export default function InvoicesPage() {
                           onClick={() => navigate(`/facturi/${invoice.id}`)}
                         >
                           <TableCell className="text-xs font-medium truncate">
-                            {invoice.invoice_number}
+                            {areNumarFiscal(invoice.invoice_number) ? (
+                              invoice.invoice_number
+                            ) : (
+                              <span className="text-muted-foreground italic">
+                                {ETICHETA_FARA_NUMAR}
+                              </span>
+                            )}
                           </TableCell>
                           <TableCell className="text-xs">
                             {getInvoiceTypeLabel(invoice.invoice_type)}

@@ -91,7 +91,7 @@ import {
   mapInvoiceToXmlData,
 } from '@/lib/efactura/mapInvoiceToXmlData';
 import { type ValidationError, validateInvoiceForAnaf } from '@/lib/efactura/validateInvoice';
-import { areNumarFiscal } from '@/lib/invoices/numarFactura';
+import { areNumarFiscal, ETICHETA_FARA_NUMAR, numarAfisat } from '@/lib/invoices/numarFactura';
 import { convertAmount, invoiceCurrency } from '@/lib/money';
 import { canStorno } from '@/lib/stornoValidation';
 
@@ -593,7 +593,13 @@ export default function InvoiceDetailPage() {
                     defaultExpanded
                     storageKey={`crm:invoice_details:${invoice.id}`}
                     fields={[
-                      { label: 'Nr. factură', value: invoice.invoice_number, copyable: true },
+                      // `copyable` doar când e un număr adevărat: altfel agentul
+                      // copiază substituentul şi îl lipeşte în e-mailul către client.
+                      {
+                        label: 'Nr. factură',
+                        value: numarAfisat(invoice.invoice_number),
+                        copyable: areNumarFiscal(invoice.invoice_number),
+                      },
                       { label: 'Tip', value: getInvoiceTypeLabel(invoice.invoice_type) },
                       {
                         label: 'Data emitere',
@@ -1274,7 +1280,13 @@ export default function InvoiceDetailPage() {
               backLabel="Înapoi la facturi"
               identity={
                 <div className="flex items-center gap-2 min-w-0">
-                  <h1 className="text-xl font-bold truncate">Factura #{invoice.invoice_number}</h1>
+                  {/* Fără „#" când nu există număr: „Factura #Ciornă (fără număr)" ar
+                      fi la fel de rău ca substituentul brut pe care îl înlocuieşte. */}
+                  <h1 className="text-xl font-bold truncate">
+                    {areNumarFiscal(invoice.invoice_number)
+                      ? `Factura #${invoice.invoice_number}`
+                      : `Factura — ${ETICHETA_FARA_NUMAR}`}
+                  </h1>
                   <Badge variant="outline" className="text-xs shrink-0">
                     {getInvoiceTypeLabel(invoice.invoice_type)}
                   </Badge>
