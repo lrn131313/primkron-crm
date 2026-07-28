@@ -3,6 +3,7 @@ import { formatCarDocumentsForPrint } from '@/constants/carDocuments';
 import type { BnrRate } from '@/hooks/useBnrRate';
 import type { Contract } from '@/hooks/useContracts';
 import type { DocumentVariablesSideData } from '@/hooks/useDocumentVariablesData';
+import { numeArtera } from '@/lib/adresaRo';
 import { formatIban, parseBankAccounts, primaryBankAccount } from '@/lib/bankAccounts';
 import { formatContractPriceEUR } from '@/lib/contractFieldFormat';
 import {
@@ -113,7 +114,10 @@ type JoinedCustomer = NonNullable<Contract['customer']>;
  * ap. C, Oraș, jud. Județ, cod poștal 000000" — every segment optional.
  */
 function composeCustomerAddress(c: JoinedCustomer): string | null {
-  const street = [c.street && `str. ${c.street}`, c.street_number && `nr. ${c.street_number}`]
+  // `numeArtera` adaugă „str." doar dacă omul nu a numit el artera. Altfel
+  // ieșea „str. Strada Aviatorilor", iar pentru cei 14 clienți care stau pe
+  // bulevard sau pe cale, „str. Bd. Mamaia" — o denumire greșită pe un act.
+  const street = [numeArtera(c.street), c.street_number && `nr. ${c.street_number}`]
     .filter(Boolean)
     .join(', ');
   const detail = [
@@ -218,8 +222,15 @@ export function buildResolver(
         return contract.customer?.city ?? null;
       case 'customer.postal_code':
         return contract.customer?.postal_code ?? null;
+      /**
+       * Numele arterei GATA de tipărit — „str. Aviatorilor", dar „Calea
+       * Victoriei" neatins. Vezi `numeArtera`: cine stă pe bulevard nu stă pe
+       * stradă, iar actul se depune la primărie.
+       *
+       * De aceea șablonul nu mai tipărește el „str." înaintea rubricii.
+       */
       case 'customer.street':
-        return contract.customer?.street ?? null;
+        return numeArtera(contract.customer?.street);
       case 'customer.street_number':
         return contract.customer?.street_number ?? null;
       /**
@@ -781,7 +792,12 @@ export const CHIP_CATALOG: ChipCatalogEntry[] = [
     sourceField: 'postal_code',
     label: 'Cod poștal client',
   },
-  { group: 'Client', sourceTable: 'customer', sourceField: 'street', label: 'Strada' },
+  {
+    group: 'Client',
+    sourceTable: 'customer',
+    sourceField: 'street',
+    label: 'Artera (stradă/bulevard/cale)',
+  },
   { group: 'Client', sourceTable: 'customer', sourceField: 'street_number', label: 'Număr' },
   { group: 'Client', sourceTable: 'customer', sourceField: 'building', label: 'Bloc' },
   { group: 'Client', sourceTable: 'customer', sourceField: 'staircase', label: 'Scara' },

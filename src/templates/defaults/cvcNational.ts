@@ -158,8 +158,10 @@ export const cvcNationalTemplate: DefaultTemplate = {
         chip('customer', 'postal_code', 'Cod poștal client'),
         text(', municipiul/orașul/comuna: '),
         chip('customer', 'city', 'Localitate client'),
-        text(', satul/sectorul ....................., str. '),
-        chip('customer', 'street', 'Strada'),
+        // Fără „str." tipărit înainte: chip-ul poartă tipul arterei, ca să nu
+        // iasă „str. Calea Victoriei" pentru cine nu stă pe stradă.
+        text(', satul/sectorul ....................., '),
+        chip('customer', 'street', 'Artera (stradă/bulevard/cale)'),
         text(', nr. '),
         chip('customer', 'street_number', 'Număr'),
         text(', bl. '),
