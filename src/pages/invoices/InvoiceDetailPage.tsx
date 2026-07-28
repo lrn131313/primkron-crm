@@ -363,16 +363,22 @@ export default function InvoiceDetailPage() {
         </div>
         <div>
           <p className="text-base font-medium">Configurare necesară</p>
+          {/* Conexiunea SPV nu mai e o condiție ca să facturezi (vezi
+              InvoicesPage), iar cât timp `CONEXIUNE_SPV_ACTIVA` e stins nici
+              nu se poate face — deci textul cere doar ce chiar lipsește. */}
           <p className="text-sm text-muted-foreground mt-1">
             {isOwner
-              ? 'Pentru a crea facturi, configurează mai întâi datele companiei (CUI, serie factură, adresă) și conectează-te la ANAF SPV din pagina de setări.'
-              : 'Pentru a crea facturi, proprietarul dealership-ului trebuie să configureze datele companiei și conexiunea la ANAF SPV din setări. Contactează managerul sau proprietarul.'}
+              ? 'Pentru a crea facturi, configurează mai întâi datele companiei: CUI, serie factură și adresă, din pagina de setări.'
+              : 'Pentru a crea facturi, proprietarul dealership-ului trebuie să configureze datele companiei — CUI, serie factură și adresă — din setări. Contactează managerul sau proprietarul.'}
           </p>
         </div>
         <div className="flex flex-col sm:flex-row gap-2 justify-center">
+          {/* Trimitea la Integrări, care nu conține niciunul dintre câmpurile
+              cerute mai sus. CUI-ul și adresa se completează la Firmă, unde
+              cardul de conformitate le și verifică cu regulile ANAF. */}
           {isOwner && (
-            <Button variant="default" onClick={() => navigate('/setari/integrari')}>
-              Mergi la Setări e-Factura
+            <Button variant="default" onClick={() => navigate('/setari/firma')}>
+              Mergi la datele firmei
             </Button>
           )}
           <Button variant="outline" onClick={() => navigate('/facturi')}>

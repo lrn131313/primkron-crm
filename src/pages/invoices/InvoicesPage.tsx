@@ -62,6 +62,7 @@ import {
   useSyncSpvInbox,
 } from '@/hooks/useReceivedInvoices';
 import { exportInvoicesCsv } from '@/lib/exportInvoicesCsv';
+import { CONEXIUNE_SPV_ACTIVA } from '@/lib/features/launchScope';
 import { areNumarFiscal, ETICHETA_FARA_NUMAR } from '@/lib/invoices/numarFactura';
 import { invoiceCurrency } from '@/lib/money';
 
@@ -380,16 +381,21 @@ export default function InvoicesPage() {
       <InvoicesKpiCards />
 
       <Tabs defaultValue="emise">
-        <TabsList>
-          <TabsTrigger value="emise" className="gap-1.5">
-            <FileText className="h-4 w-4" />
-            Emise
-          </TabsTrigger>
-          <TabsTrigger value="primite" className="gap-1.5">
-            <Inbox className="h-4 w-4" />
-            Primite
-          </TabsTrigger>
-        </TabsList>
+        {/* Cu SPV-ul ascuns rămâne o singură filă, iar un rând de file cu un
+            singur element arată a ecran neterminat — deci dispare tot rândul,
+            nu doar fila „Primite". */}
+        {CONEXIUNE_SPV_ACTIVA && (
+          <TabsList>
+            <TabsTrigger value="emise" className="gap-1.5">
+              <FileText className="h-4 w-4" />
+              Emise
+            </TabsTrigger>
+            <TabsTrigger value="primite" className="gap-1.5">
+              <Inbox className="h-4 w-4" />
+              Primite
+            </TabsTrigger>
+          </TabsList>
+        )}
 
         {/* ============================================================ */}
         {/* TAB: Emise (issued invoices — existing list)                  */}
@@ -562,33 +568,35 @@ export default function InvoicesPage() {
         {/* ============================================================ */}
         {/* TAB: Primite (received invoices from SPV)                     */}
         {/* ============================================================ */}
-        <TabsContent value="primite">
-          {!isConnected ? (
-            <Card>
-              <CardContent className="p-0">
-                <div className="flex flex-col items-center justify-center py-16 text-center px-6">
-                  <div className="p-4 bg-muted/50 rounded-full mb-4">
-                    <CloudOff className="h-10 w-10 text-muted-foreground/50" />
+        {CONEXIUNE_SPV_ACTIVA && (
+          <TabsContent value="primite">
+            {!isConnected ? (
+              <Card>
+                <CardContent className="p-0">
+                  <div className="flex flex-col items-center justify-center py-16 text-center px-6">
+                    <div className="p-4 bg-muted/50 rounded-full mb-4">
+                      <CloudOff className="h-10 w-10 text-muted-foreground/50" />
+                    </div>
+                    <h3 className="text-base font-semibold mb-2">e-Factura nu este conectat</h3>
+                    <p className="text-sm text-muted-foreground max-w-md mb-4">
+                      Conectează-te la ANAF SPV pentru a sincroniza facturile primite.
+                    </p>
+                    <Button
+                      variant="outline"
+                      onClick={() => navigate('/setari/integrari')}
+                      className="gap-2"
+                    >
+                      <Settings className="h-4 w-4" />
+                      Mergi la Setări e-Factura
+                    </Button>
                   </div>
-                  <h3 className="text-base font-semibold mb-2">e-Factura nu este conectat</h3>
-                  <p className="text-sm text-muted-foreground max-w-md mb-4">
-                    Conectează-te la ANAF SPV pentru a sincroniza facturile primite.
-                  </p>
-                  <Button
-                    variant="outline"
-                    onClick={() => navigate('/setari/integrari')}
-                    className="gap-2"
-                  >
-                    <Settings className="h-4 w-4" />
-                    Mergi la Setări e-Factura
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ) : (
-            <ReceivedInvoicesTab />
-          )}
-        </TabsContent>
+                </CardContent>
+              </Card>
+            ) : (
+              <ReceivedInvoicesTab />
+            )}
+          </TabsContent>
+        )}
       </Tabs>
 
       <InvoiceFromSaleDialog open={salePickerOpen} onOpenChange={setSalePickerOpen} />

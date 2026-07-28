@@ -52,6 +52,8 @@ describe('e-Transport ascuns', () => {
   });
 
   it('setările nu trimit utilizatorul într-o filă care nu există', () => {
+    // Vezi mai jos aceeași grijă pentru e-Factura: un card care indică un
+    // ecran ascuns e mai rău decât un card care lipsește.
     // Regresia pe care o păzim: cardul din Setări spunea „se completează din
     // fila «e-Transport» a vânzării respective". Cu fila ascunsă, propoziția
     // devine o indicație către nicăieri. Are voie să existe, dar numai în
@@ -63,5 +65,42 @@ describe('e-Transport ascuns', () => {
 
     const [inainteDeComutator] = setari.split('ETRANSPORT_ACTIV ?');
     expect(inainteDeComutator).not.toMatch(trimitereLaFila);
+  });
+});
+
+describe('conexiunea SPV ascunsă, XML-ul păstrat', () => {
+  it('ecranul de conectare la SPV trece prin comutator', () => {
+    const setari = sursa('src/pages/settings/sections/IntegrationsSection.tsx');
+    expect(setari).toMatch(/CONEXIUNE_SPV_ACTIVA \?[\s\S]{0,60}<EfacturaSettingsTab \/>/);
+  });
+
+  it('fila „Primite" dispare odată cu rândul de file', () => {
+    // Nu doar fila: cu una singură rămasă, un rând de file arată a ecran
+    // neterminat. Ambele trebuie să atârne de același comutator.
+    const facturi = sursa('src/pages/invoices/InvoicesPage.tsx');
+    expect(facturi).toMatch(/CONEXIUNE_SPV_ACTIVA && \(\s*<TabsList>/);
+    expect(facturi).toMatch(/CONEXIUNE_SPV_ACTIVA && \(\s*<TabsContent value="primite"/);
+  });
+
+  it('generarea și descărcarea XML-ului NU sunt atinse de comutator', () => {
+    // Partea asta rămâne aprinsă intenționat: e singura verificată contra
+    // validatorului public ANAF și singura cale de conformare a dealerului.
+    // Dacă cineva o stinge „ca să fie curat", pică aici.
+    const detaliu = sursa('src/pages/invoices/InvoiceDetailPage.tsx');
+    expect(detaliu).not.toMatch(/CONEXIUNE_SPV_ACTIVA/);
+    expect(detaliu).toMatch(/xml_generated/);
+  });
+
+  it('niciun text rămas nu cere conectarea la SPV ca să poți factura', () => {
+    // Regresia păzită: „conectează-te la ANAF SPV din pagina de setări",
+    // afișat pe un ecran de unde conectarea nu mai e posibilă.
+    for (const cale of [
+      'src/pages/invoices/InvoicesPage.tsx',
+      'src/pages/invoices/InvoiceDetailPage.tsx',
+    ] as const) {
+      const [inainteDeFilaPrimite] = sursa(cale).split('value="primite"');
+      expect(inainteDeFilaPrimite, cale).not.toMatch(/conectează-te la ANAF SPV/i);
+      expect(inainteDeFilaPrimite, cale).not.toMatch(/conexiunea la ANAF SPV/i);
+    }
   });
 });
