@@ -384,6 +384,51 @@ export function getPickerStatusTransitions(current: ContractStatus): ContractSta
   return getAllowedStatusTransitions(current).filter((to) => !isEditorOnlyTransition(current, to));
 }
 
+/**
+ * Formularul de DATE (`/documente/:id/editare`) scrie doar pe ciorne.
+ *
+ * Pe un document ne-ciornă textul e deja îngheţat în `body_json`; formularul
+ * schimbă coloanele (`sale_price`, `discount`, `down_payment`, `payment_method`,
+ * clientul, maşina) fără să poată rescrie corpul. Rezultatul trecea tăcut:
+ * aplicaţia arăta o cifră, hârtia semnată alta. Iar RLS-ul e agnostic la status
+ * (politica „Users can update contracts" filtrează doar dealership + plan), deci
+ * nici măcar un contract SEMNAT nu era apărat.
+ *
+ * De ce nu „permitem şi re-îngheţăm": ar fi a doua implementare a îngheţării, în
+ * afara editorului. Şi ar fi incoerentă — `prevent_snapshot_overwrite` refuză
+ * deja modificarea lui `list_price_at_signing` după ciornă, iar
+ * `prevent_fx_rate_overwrite` pe `fx_rate_at_signing`. O re-îngheţare parţială
+ * ar produce un document cu preţul de listă vechi şi preţul final nou.
+ *
+ * Uşa înapoi există şi e atomică: `revert_contract_to_draft` (dezgheaţă
+ * chip-urile, şterge PDF-ul, bumpează `version`). Mesajele de mai jos spun unde
+ * e butonul, fiindcă stă în meniul „Trimite ▾" şi nu se vede de la sine.
+ *
+ * `Record<ContractStatus, …>` intenţionat, NU un `switch`: proiectul are
+ * `strict: false`, deci un `switch` neexhaustiv ar returna tăcut `undefined` la
+ * adăugarea unui status nou. Cu `Record`, compilatorul cere cheia.
+ */
+const DOCUMENT_DATA_EDIT_BLOCK_REASONS: Record<ContractStatus, string | null> = {
+  draft: null,
+  generated:
+    'Documentul e generat: textul lui e deja fixat, așa că o modificare aici ar schimba doar cifrele din aplicație, nu și hârtia primită de client. Deschide documentul și apasă „Editează din nou" (în meniul „Trimite") ca să-l readuci la ciornă, modifică, apoi marchează-l din nou generat.',
+  trimis:
+    'Documentul a fost trimis cumpărătorului și nu mai poate fi modificat. Dacă e nevoie de altceva, anulează-l și creează unul nou.',
+  signed:
+    'Documentul este semnat și nu poate fi modificat. Modificarea cifrelor aici nu ar schimba hârtia semnată de client.',
+  cancelled: 'Documentul este anulat și nu mai poate fi editat. Creează unul nou dacă e necesar.',
+  reziliat: 'Documentul este reziliat și nu mai poate fi editat. Creează unul nou dacă e necesar.',
+};
+
+export function isDocumentDataEditable(status: ContractStatus): boolean {
+  return DOCUMENT_DATA_EDIT_BLOCK_REASONS[status] === null;
+}
+
+/** `null` din tabel devine `undefined` la graniţă — prop-urile de UI cer `string | undefined`. */
+export function documentDataEditBlockedReason(status: ContractStatus): string | undefined {
+  return DOCUMENT_DATA_EDIT_BLOCK_REASONS[status] ?? undefined;
+}
+
 // Helper functions
 
 /** `getContractTypeInfo` result — `value` widens to `string` because the

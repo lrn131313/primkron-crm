@@ -55,9 +55,11 @@ import { useContractRealtime } from '@/hooks/useContractRealtime';
 import {
   CONTRACT_STATUSES,
   type ContractStatus,
+  documentDataEditBlockedReason,
   EDITOR_ONLY_TRANSITION_REASON,
   getContractStatusInfo,
   getPickerStatusTransitions,
+  isDocumentDataEditable,
   isEditorOnlyTransition,
   useContract,
   useContractAnnexes,
@@ -324,28 +326,13 @@ const DocumentDetailPage = () => {
   }));
 
   // ── Primary action: Editează ──
-  // Slice 4 (B1): the Edit button is enabled only on `draft` and `generated`.
-  // Once a contract is in `trimis` / `signed` / `cancelled` / `reziliat`,
-  // editing is forbidden — the dealer must cancel + recreate (or use the
-  // generated→draft revert flow from Slice 5). The disabled tooltip
-  // explains why.
-  const editableStatuses: ContractStatus[] = ['draft', 'generated'];
-  const isEditable = contract ? editableStatuses.includes(contract.status) : false;
-  const editTooltip = (() => {
-    if (!contract || isEditable) return undefined;
-    switch (contract.status) {
-      case 'trimis':
-        return 'Documentul a fost trimis cumpărătorului și nu mai poate fi editat. Anulează contractul și creează unul nou dacă e necesar.';
-      case 'signed':
-        return 'Documentul este semnat și nu poate fi modificat.';
-      case 'cancelled':
-        return 'Documentul este anulat și nu mai poate fi editat. Creează un document nou dacă e necesar.';
-      case 'reziliat':
-        return 'Documentul este reziliat și nu mai poate fi editat. Creează un document nou dacă e necesar.';
-      default:
-        return 'Documentul nu mai poate fi editat în acest status.';
-    }
-  })();
+  // Slice 4 (B1), restrâns 2026-07-28: formularul de DATE scrie doar pe ciorne.
+  // Pe „generat" schimba coloanele fără să atingă textul deja îngheţat — CRM-ul
+  // arăta o cifră, hârtia clientului alta. Motivele şi uşa înapoi stau într-un
+  // singur loc, `DOCUMENT_DATA_EDIT_BLOCK_REASONS`; `switch`-ul local de aici a
+  // fost şters, ca să nu existe două texte care pot diverge.
+  const isEditable = contract ? isDocumentDataEditable(contract.status) : false;
+  const editTooltip = contract ? documentDataEditBlockedReason(contract.status) : undefined;
   const primaryAction = contract
     ? {
         label: 'Editează',

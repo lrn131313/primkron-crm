@@ -51,6 +51,7 @@ import {
   type ContractStatus,
   EDITOR_ONLY_TRANSITION_HINT,
   getContractTypeInfo,
+  isDocumentDataEditable,
   isEditorOnlyTransition,
   isValidStatusTransition,
 } from '@/hooks/useContracts';
@@ -370,13 +371,21 @@ export const ContractsList = ({
                     Detalii
                   </DropdownMenuItem>
                   <DropdownMenuItem
+                    disabled={!isDocumentDataEditable(contract.status)}
                     onClick={(e) => {
                       e.stopPropagation();
                       onEdit(contract);
                     }}
                   >
                     <Pencil className="mr-2 h-4 w-4" />
-                    Editează
+                    <span className="flex flex-col">
+                      <span>Editează</span>
+                      {!isDocumentDataEditable(contract.status) && (
+                        <span className="text-xs text-muted-foreground">
+                          Doar ciornele se editează
+                        </span>
+                      )}
+                    </span>
                   </DropdownMenuItem>
                   {onStatusChange && (
                     <DropdownMenuSub>
@@ -703,13 +712,21 @@ export const ContractsList = ({
                           Detalii
                         </DropdownMenuItem>
                         <DropdownMenuItem
+                          disabled={!isDocumentDataEditable(contract.status)}
                           onClick={(e) => {
                             e.stopPropagation();
                             onEdit(contract);
                           }}
                         >
                           <Pencil className="mr-2 h-4 w-4" />
-                          Editează
+                          <span className="flex flex-col">
+                            <span>Editează</span>
+                            {!isDocumentDataEditable(contract.status) && (
+                              <span className="text-xs text-muted-foreground">
+                                Doar ciornele se editează
+                              </span>
+                            )}
+                          </span>
                         </DropdownMenuItem>
                         {onStatusChange && (
                           <DropdownMenuSub>

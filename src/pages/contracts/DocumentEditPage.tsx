@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DocumentFormContent } from '@/features/document-form/components/DocumentFormContent';
@@ -9,7 +10,12 @@ import {
   type DocumentFormContextValue,
   DocumentFormProvider,
 } from '@/features/document-form/context/DocumentFormContext';
-import { useContract, useUpdateContract } from '@/hooks/useContracts';
+import {
+  documentDataEditBlockedReason,
+  isDocumentDataEditable,
+  useContract,
+  useUpdateContract,
+} from '@/hooks/useContracts';
 import { useDocumentForm } from '@/hooks/useDocumentForm';
 
 export default function DocumentEditPage() {
@@ -86,6 +92,26 @@ export default function DocumentEditPage() {
           >
             Înapoi la Documente
           </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Uşa, nu fereastra. Butoanele „Editează" din listă şi din antet sunt acum
+  // dezactivate pe non-ciornă, dar URL-ul rămâne tastabil şi trăieşte în istoric
+  // şi în bookmark-uri. Pe un document ne-ciornă textul e deja îngheţat:
+  // formularul i-ar schimba coloanele fără să atingă hârtia primită de client.
+  if (!isDocumentDataEditable(contract.status)) {
+    return (
+      <div className="flex items-center justify-center min-h-[50vh]">
+        <div className="max-w-md space-y-3 text-center">
+          <p className="font-medium">Documentul nu mai poate fi editat din formular.</p>
+          <p className="text-sm text-muted-foreground">
+            {documentDataEditBlockedReason(contract.status)}
+          </p>
+          <Button size="sm" onClick={() => navigate(`/documente/${contract.id}`)}>
+            Deschide documentul
+          </Button>
         </div>
       </div>
     );
