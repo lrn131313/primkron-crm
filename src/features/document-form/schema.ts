@@ -90,12 +90,41 @@ export const documentFormSchema = z
     // 2026-07-25). Enforced only for the types whose template actually prints
     // the sale price; see PRICE_REQUIRED_DOC_TYPES for why `anexa_spec` is out.
     // Avans and Reducere legitimately stay 0 and are NOT covered here.
-    if (requiresSalePrice(data.document_type) && !(Number(data.sale_price) > 0)) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['sale_price'],
-        message: 'Prețul trebuie să fie mai mare decât 0',
-      });
+    //
+    // 2026-07-28 — se verifică SURSELE, nu rezultatul.
+    //
+    // Verificarea stătea pe `sale_price`, dar de pe 27 iulie preţul final nu mai
+    // e un câmp: se CALCULEAZĂ (`listă − reducere`) în `DateTab` şi se scrie cu
+    // `form.setValue`. Nu există niciun `<input name="sale_price">`, deci o
+    // eroare pusă acolo n-avea unde să apară — formularul se muta pe pasul
+    // „Date", nu evidenţia nimic, iar butonul „Creează Document" părea mort.
+    // Se declanşa exact când maşina n-are preţ de listă (`finalPrice` rămâne
+    // `null`, `sale_price` nu se scrie niciodată): 16 din 78 de maşini,
+    // măsurat.
+    //
+    // Acum eroarea aterizează pe câmpul pe care omul îl poate CORECTA şi spune
+    // ce să facă. Efect secundar intenţionat: cele 3 ciorne cu preţ dar fără
+    // listă (măsurate) sunt blocate până se completează — ele ar tipări un bloc
+    // de preţuri care nu se adună.
+    if (requiresSalePrice(data.document_type)) {
+      const listaCeruta = Number(data.list_price);
+      const reducereCeruta = Number(data.discount ?? 0);
+      if (!(listaCeruta > 0)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['list_price'],
+          message:
+            'Completează prețul de listă — fără el documentul ar tipări „0 EUR" pe hârtia primită de client.',
+        });
+      } else if (reducereCeruta === listaCeruta) {
+        // O reducere MAI MARE decât lista are regula ei, mai jos, pe acelaşi
+        // câmp; aici prindem doar egalitatea, care lasă finalul exact la 0.
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['discount'],
+          message: 'Reducerea lasă prețul final la 0. Micșoreaz-o sau mărește prețul de listă.',
+        });
+      }
     }
 
     // Aritmetica dintre cele trei sume (user 2026-07-26). În draftul

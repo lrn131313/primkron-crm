@@ -68,6 +68,9 @@ describe('documentFormSchema — document_type as registry slug', () => {
       car_id: 'car-1',
       // Added 2026-07-25: `oferta` prints the sale price, so the schema now
       // demands > 0. The parties alone no longer make a valid payload.
+      // 2026-07-28: preţul final e derivat, deci SURSA lui — preţul de listă —
+      // e cea cerută. Fără ea documentul ar tipări „0 EUR".
+      list_price: 21900,
       sale_price: 21900,
     });
 
@@ -85,25 +88,40 @@ describe('documentFormSchema — document_type as registry slug', () => {
 describe('documentFormSchema — sale_price must be > 0 where it is printed', () => {
   const parties = { customer_id: 'cust-1', car_id: 'car-1' };
 
+  /**
+   * Ce verifică helper-ul: „documentul nu poate ieşi cu preţ 0".
+   *
+   * Câmpul pe care se raportează s-a mutat pe 2026-07-28 de pe `sale_price` (nerandat,
+   * calculat) pe SURSELE lui — `list_price` / `discount`. Intenţia testelor de
+   * mai jos e neschimbată; ce anume alege ruta e fixat separat, în
+   * „preţul lipsă se raportează pe câmpul pe care omul îl poate corecta".
+   */
   const priceIssue = (data: Record<string, unknown>) => {
     const result = documentFormSchema.safeParse(data);
     if (result.success) return null;
-    return result.error.issues.find((i) => i.path[0] === 'sale_price') ?? null;
+    return (
+      result.error.issues.find((i) => i.path[0] === 'list_price' || i.path[0] === 'discount') ??
+      null
+    );
   };
 
   for (const type of ['oferta', 'cvc_cadru', 'cvc_national']) {
     it(`${type}: a missing price is rejected in Romanian`, () => {
       expect(priceIssue({ document_type: type, ...parties })?.message).toBe(
-        'Prețul trebuie să fie mai mare decât 0'
+        'Completează prețul de listă — fără el documentul ar tipări „0 EUR" pe hârtia primită de client.'
       );
     });
 
     it(`${type}: an explicit 0 is rejected too`, () => {
-      expect(priceIssue({ document_type: type, ...parties, sale_price: 0 })).not.toBeNull();
+      expect(
+        priceIssue({ document_type: type, ...parties, list_price: 0, sale_price: 0 })
+      ).not.toBeNull();
     });
 
     it(`${type}: a positive price passes`, () => {
-      expect(priceIssue({ document_type: type, ...parties, sale_price: 1 })).toBeNull();
+      expect(
+        priceIssue({ document_type: type, ...parties, list_price: 1, sale_price: 1 })
+      ).toBeNull();
     });
   }
 
@@ -112,8 +130,12 @@ describe('documentFormSchema — sale_price must be > 0 where it is printed', ()
     // [p014-p016]: cât timp anexa tipărea doar `car.list_price` un preț de
     // vânzare lipsă era inofensiv; acum ar ieși „VALOARE PLATĂ: —" pe hârtia
     // primită de client.
-    expect(priceIssue({ document_type: 'anexa_spec', ...parties, sale_price: 0 })).not.toBeNull();
-    expect(priceIssue({ document_type: 'anexa_spec', ...parties, sale_price: 1 })).toBeNull();
+    expect(
+      priceIssue({ document_type: 'anexa_spec', ...parties, list_price: 0, sale_price: 0 })
+    ).not.toBeNull();
+    expect(
+      priceIssue({ document_type: 'anexa_spec', ...parties, list_price: 1, sale_price: 1 })
+    ).toBeNull();
   });
 
   it('test_drive is exempt — it carries no price at all', () => {
@@ -134,6 +156,7 @@ describe('documentFormSchema — sale_price must be > 0 where it is printed', ()
     const result = documentFormSchema.safeParse({
       document_type: 'oferta',
       ...parties,
+      list_price: 21900,
       sale_price: 21900,
       down_payment: 0,
       discount: 0,
@@ -272,8 +295,17 @@ describe('documentFormSchema — coerența dintre sume', () => {
     // listă de 15.000 ar da final 0, iar 0 ≥ 20.000 e fals, deci ar trece.
     const baza = { document_type: 'oferta', ...parti, list_price: 15000, sale_price: 15000 };
     expect(issue({ ...baza, discount: 20000 }, 'discount')).not.toBeNull();
-    expect(issue({ ...baza, discount: 15000 }, 'discount')).toBeNull();
     expect(issue({ ...baza, discount: 500 }, 'discount')).toBeNull();
+  });
+
+  it('reducerea EGALĂ cu lista e respinsă — ar lăsa prețul final la 0', () => {
+    // Schimbare de comportament, 2026-07-28. Înainte trecea: verificarea „prețul
+    // > 0" stătea pe `sale_price`, iar sarcina de test îl punea pe 15.000, deşi
+    // `listă − reducere` dădea 0 — nimic nu compara cele două. De când finalul se
+    // CALCULEAZĂ, cazul ăsta tipăreşte „0 EUR" pe hârtia clientului, exact ce
+    // regula voia să prevină.
+    const baza = { document_type: 'oferta', ...parti, list_price: 15000 };
+    expect(issue({ ...baza, discount: 15000 }, 'discount')).not.toBeNull();
   });
 
   it('fără preț de listă reducerea nu e verificată — n-are față de ce', () => {
@@ -304,5 +336,85 @@ describe('documentFormSchema — coerența dintre sume', () => {
     });
     const avansIssue = r.success ? null : r.error.issues.find((i) => i.path[0] === 'down_payment');
     expect(avansIssue ?? null).toBeNull();
+  });
+});
+
+/**
+ * Eroarea de preţ trebuie să aterizeze pe un câmp CARE EXISTĂ pe ecran.
+ *
+ * `sale_price` nu e un câmp: de pe 27 iulie 2026 preţul final se CALCULEAZĂ
+ * (`listă − reducere`) în `DateTab` şi se scrie cu `form.setValue`. Nu există
+ * niciun `<input name="sale_price">`. O eroare pusă acolo n-avea deci unde să
+ * apară: formularul refuza să trimită, se muta pe pasul „Date", şi nimic nu se
+ * evidenţia — butonul „Creează Document" părea pur şi simplu mort.
+ *
+ * Se declanşa exact când maşina n-are preţ de listă: `finalPrice` rămâne `null`,
+ * `sale_price` nu se scrie niciodată. Măsurat 2026-07-28: 16 din 78 de maşini
+ * n-au preţ de listă, deci cazul e frecvent, nu teoretic.
+ */
+describe('preţul lipsă se raportează pe câmpul pe care omul îl poate corecta', () => {
+  const bazaOferta = {
+    document_type: 'oferta',
+    customer_id: '11111111-1111-4111-8111-111111111111',
+    car_id: '22222222-2222-4222-8222-222222222222',
+  };
+
+  it('fără preţ de listă, eroarea e pe `list_price`, nu pe `sale_price`', () => {
+    const rezultat = documentFormSchema.safeParse(bazaOferta);
+    expect(rezultat.success).toBe(false);
+    if (rezultat.success) return;
+
+    const caiErori = rezultat.error.issues.map((i) => i.path.join('.'));
+    expect(caiErori).toContain('list_price');
+    expect(caiErori).not.toContain('sale_price');
+  });
+
+  it('mesajul spune ce să facă, nu doar că e greşit', () => {
+    const rezultat = documentFormSchema.safeParse(bazaOferta);
+    if (rezultat.success) throw new Error('trebuia să pice');
+    const eroare = rezultat.error.issues.find((i) => i.path.join('.') === 'list_price');
+    expect(String(eroare?.message)).toMatch(/preţul de listă|prețul de listă/i);
+  });
+
+  it('când reducerea înghite tot preţul, eroarea e pe `discount`', () => {
+    const rezultat = documentFormSchema.safeParse({
+      ...bazaOferta,
+      list_price: 10000,
+      discount: 10000,
+      sale_price: 0,
+    });
+    expect(rezultat.success).toBe(false);
+    if (rezultat.success) return;
+    const caiErori = rezultat.error.issues.map((i) => i.path.join('.'));
+    expect(caiErori).toContain('discount');
+    expect(caiErori).not.toContain('sale_price');
+  });
+
+  it('un document valid trece în continuare', () => {
+    const rezultat = documentFormSchema.safeParse({
+      ...bazaOferta,
+      list_price: 10000,
+      discount: 1000,
+      sale_price: 9000,
+    });
+    expect(rezultat.success).toBe(true);
+  });
+
+  it('nicio eroare din schemă nu ţinteşte un câmp nerandat', () => {
+    // `sale_price` e singurul câmp din schemă fără input propriu. Testul e o
+    // plasă generală: dacă cineva adaugă mâine o validare pe el, cade aici, nu
+    // în producţie pe un buton mut.
+    const cazuri = [
+      bazaOferta,
+      { ...bazaOferta, list_price: 10000, discount: 10000 },
+      { ...bazaOferta, list_price: 10000, discount: 99999 },
+      { ...bazaOferta, list_price: 10000, sale_price: 9000, down_payment: 99999 },
+    ];
+    for (const caz of cazuri) {
+      const rezultat = documentFormSchema.safeParse(caz);
+      if (rezultat.success) continue;
+      const caiErori = rezultat.error.issues.map((i) => i.path.join('.'));
+      expect(caiErori, `caz: ${JSON.stringify(caz)}`).not.toContain('sale_price');
+    }
   });
 });
