@@ -22,6 +22,12 @@ interface AnnexParentPickerDialogProps {
   /** Toți candidații, inclusiv cei cu locul ocupat (marcați, nu ascunși). */
   candidati: CandidatEvaluat[];
   isPending: boolean;
+  /**
+   * Explicația de sub titlu. Are un implicit pentru drumul de creare („ai mai
+   * multe contracte"); de pe fișa unei anexe deja existente propoziția aia ar
+   * fi falsă, fiindcă acolo selectorul se deschide și când e unul singur.
+   */
+  descriere?: string;
   onConfirm: (parentId: string) => void;
   /** „Fără contract cadru" — anexa se creează singură, ca înainte. */
   onFaraParinte: () => void;
@@ -55,6 +61,7 @@ export function AnnexParentPickerDialog({
   documentType,
   candidati,
   isPending,
+  descriere,
   onConfirm,
   onFaraParinte,
   onCancel,
@@ -73,8 +80,8 @@ export function AnnexParentPickerDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>La ce contract se atașează?</AlertDialogTitle>
           <AlertDialogDescription>
-            Clientul are mai multe contracte cadru care s-ar potrivi pentru „{eticheta}". Alege tu —
-            noi nu ghicim, fiindcă numărul contractului se tipărește pe document.
+            {descriere ??
+              `Clientul are mai multe contracte cadru care s-ar potrivi pentru „${eticheta}". Alege tu — noi nu ghicim, fiindcă numărul contractului se tipărește pe document.`}
           </AlertDialogDescription>
         </AlertDialogHeader>
 

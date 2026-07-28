@@ -12,6 +12,7 @@ import {
 import { Link } from 'react-router-dom';
 import { ContractStatusBadge } from '@/components/contracts/ContractStatusBadge';
 import { ContractTypeBadge } from '@/components/contracts/ContractTypeBadge';
+import { AnnexParentRow } from '@/components/contracts/linking/AnnexParentRow';
 import { UnlinkedAnnexesPanel } from '@/components/contracts/linking/UnlinkedAnnexesPanel';
 import { type FieldDef, FieldGrid } from '@/components/customers/FieldGrid';
 import { Button } from '@/components/ui/button';
@@ -410,6 +411,11 @@ export function DocumentIdentityCard({
               </div>
             </div>
           )}
+
+          {/* LEGĂTURA, DE PE ANEXĂ — pune / schimbă / desface. Se ascunde
+              singură pe documentele care nu sunt anexe. Fără ea, legarea ar fi
+              rămas o decizie luată o singură dată, în milisecunda creării. */}
+          <AnnexParentRow contract={contract} />
 
           {/* ANEXE — copii legați prin parent_contract_id (Task 17) */}
           {annexes.length > 0 && (
