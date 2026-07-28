@@ -144,8 +144,12 @@ export const cvcNationalTemplate: DefaultTemplate = {
          audit, nu ceva ce pot rezolva aici. */
       jp(
         text('(2) PERSOANA CARE DOBÂNDEȘTE ', bold),
+        // Cumpărătorul persoană fizică — NU semnatarul. Când mașina o cumpără
+        // firma, rubrica rămâne punctată: reprezentanta nu e dobânditoare, iar
+        // actul se depune la fisc pentru înmatriculare și impozit, unde contează
+        // exact cine dobândește.
         text('Subsemnatul(a)3: '),
-        chip('customer', 'signatory_name', 'Semnatar (persoană fizică)'),
+        chip('customer', 'individual_name', 'Cumpărător persoană fizică'),
         text(', Subscrisa '),
         chip('customer', 'company_name', 'Denumire firmă (gol la PF)'),
         text(' cu sediul în ROMÂNIA/...................., județul: '),

@@ -69,6 +69,16 @@ export const FILL_IN_BLANK = '________';
 export const RUBRICA_NEAPLICABILA = '.....................';
 
 /**
+ * Aceeași idee, pentru căsuțele înguste — bloc, scară, etaj, apartament.
+ *
+ * Lungimea nu e cosmetică: pe formular fiecare rubrică are runul ei de puncte,
+ * potrivit cu ce încape („bl. ....., sc. ......, et. ..., ap. ..."). Un run de
+ * douăzeci de puncte la fiecare dintre cele patru ar umple rândul și ar face
+ * adresa ilizibilă.
+ */
+export const RUBRICA_NEAPLICABILA_SCURTA = '.....';
+
+/**
  * Labels of the segments left blank inside a composed value, e.g.
  * „Ion Popescu, CNP: ________, telefon: 07…" → ['CNP'].
  *

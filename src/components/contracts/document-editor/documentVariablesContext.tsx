@@ -5,7 +5,12 @@ import type { Contract } from '@/hooks/useContracts';
 import type { DocumentVariablesSideData } from '@/hooks/useDocumentVariablesData';
 import { formatIban, parseBankAccounts, primaryBankAccount } from '@/lib/bankAccounts';
 import { formatContractPriceEUR } from '@/lib/contractFieldFormat';
-import { FILL_IN_BLANK, NOT_APPLICABLE, RUBRICA_NEAPLICABILA } from '@/lib/documentFieldMarkers';
+import {
+  FILL_IN_BLANK,
+  NOT_APPLICABLE,
+  RUBRICA_NEAPLICABILA,
+  RUBRICA_NEAPLICABILA_SCURTA,
+} from '@/lib/documentFieldMarkers';
 import { priceCurrencyStyleFor } from '@/lib/documentTypeGroups';
 import { effectiveLeiRate, type LeiRateMode, leiFromEur } from '@/lib/leiConversion';
 import { numberToWordsRo } from '@/lib/numberToWordsRo';
@@ -217,14 +222,26 @@ export function buildResolver(
         return contract.customer?.street ?? null;
       case 'customer.street_number':
         return contract.customer?.street_number ?? null;
+      /**
+       * Bloc / scară / etaj / apartament — punctate când lipsesc, nu „—".
+       *
+       * Cine stă la casă nu are bloc. O liniuță ar spune „nu știm blocul", ceea
+       * ce e fals, iar poarta de dinaintea generării ar cere să fie completat
+       * ceva care nu există. Măsurat în baza de test: 34 de clienți au strada
+       * completată și niciun bloc, 33 niciun apartament — deci starea asta e
+       * regula, nu excepția.
+       *
+       * Strada, numărul, localitatea, județul și codul poștal NU intră aici: ele
+       * chiar lipsesc când sunt goale, și trebuie semnalate înainte de generare.
+       */
       case 'customer.building':
-        return contract.customer?.building ?? null;
+        return contract.customer?.building || RUBRICA_NEAPLICABILA_SCURTA;
       case 'customer.staircase':
-        return contract.customer?.staircase ?? null;
+        return contract.customer?.staircase || RUBRICA_NEAPLICABILA_SCURTA;
       case 'customer.floor':
-        return contract.customer?.floor ?? null;
+        return contract.customer?.floor || RUBRICA_NEAPLICABILA_SCURTA;
       case 'customer.apartment':
-        return contract.customer?.apartment ?? null;
+        return contract.customer?.apartment || RUBRICA_NEAPLICABILA_SCURTA;
       /**
        * Denumirea firmei, `null` la persoană fizică — deliberat.
        *
@@ -240,6 +257,26 @@ export function buildResolver(
         if (!c) return null;
         if (c.customer_type !== 'business') return RUBRICA_NEAPLICABILA;
         return c.company_name ?? null;
+      }
+      /**
+       * Numele cumpărătorului CÂND cumpără în nume propriu; puncte când cumpără
+       * o firmă. Perechea lui `customer.company_name` — una se completează,
+       * cealaltă rămâne punctată, exact ca pe formularul tipărit.
+       *
+       * De ce nu `signatory_name`: acela întoarce reprezentantul la o firmă,
+       * ceea ce e corect pe procesul-verbal de test drive și pe acordul GDPR
+       * (acolo chiar persoana aceea conduce mașina, respectiv își dă datele).
+       * Pe formularul ITL însă rubrica „Subsemnatul(a)" înseamnă
+       * DOBÂNDITORUL persoană fizică — iar dacă mașina o cumpără firma,
+       * reprezentanta nu e cumpărătoare. Scrisă acolo, actul ar arăta ca și cum
+       * ar fi doi dobânditori, iar actul ăsta se depune la fisc pentru
+       * înmatriculare și pentru impozitul auto.
+       */
+      case 'customer.individual_name': {
+        const c = contract.customer;
+        if (!c) return null;
+        if (c.customer_type === 'business') return RUBRICA_NEAPLICABILA;
+        return [c.first_name, c.last_name].filter(Boolean).join(' ').trim() || null;
       }
       case 'customer.id_full': {
         // A company has no identity card — use the representative's C.I.
@@ -755,6 +792,12 @@ export const CHIP_CATALOG: ChipCatalogEntry[] = [
     sourceTable: 'customer',
     sourceField: 'company_name',
     label: 'Denumire firmă (gol la PF)',
+  },
+  {
+    group: 'Client',
+    sourceTable: 'customer',
+    sourceField: 'individual_name',
+    label: 'Cumpărător persoană fizică (gol la firmă)',
   },
   {
     group: 'Client',
