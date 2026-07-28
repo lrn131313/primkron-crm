@@ -13,6 +13,7 @@ import {
   RUBRICA_NEAPLICABILA_SCURTA,
 } from '@/lib/documentFieldMarkers';
 import { priceCurrencyStyleFor } from '@/lib/documentTypeGroups';
+import { formatDurataMinute } from '@/lib/durataTestDrive';
 import { effectiveLeiRate, type LeiRateMode, leiFromEur } from '@/lib/leiConversion';
 import { numberToWordsRo } from '@/lib/numberToWordsRo';
 import { paymentMethodLabel } from '@/lib/paymentMethods';
@@ -723,9 +724,41 @@ export function buildResolver(
       }
       case 'contract.today':
         return safeFormatDate(new Date().toISOString(), 'dd.MM.yyyy');
+      /**
+       * Data ȘI ORA testului.
+       *
+       * Formularul cere „Data și Ora *" cu un selector de oră, o salvează, o
+       * arată în aplicație — iar hârtia tipărea doar ziua. Pe formularul care
+       * spune când a plecat mașina de pe platformă cu un străin la volan, ora
+       * e jumătate din informație: dacă apare o amendă sau o zgârietură, „pe
+       * 20 iulie" nu deosebește testul de dimineață de cel de după-amiază.
+       */
       case 'contract.test_drive_date':
         return contract.test_drive_date
-          ? safeFormatDate(contract.test_drive_date, 'dd MMMM yyyy')
+          ? // „ora" între apostrofi: în date-fns `o` şi `a` sunt simboluri de
+            // format (ordinal, AM/PM), nu litere. Nescăpate, formatul crapă și
+            // chip-ul se rezolvă la nimic — exact ce a prins testul.
+            safeFormatDate(contract.test_drive_date, "dd MMMM yyyy, 'ora' HH:mm")
+          : null;
+      /**
+       * Traseul, durata și kilometrajul la plecare.
+       *
+       * Erau trei rânduri de puncte tipărite în șablon, cu explicația „nu
+       * există chip-uri pentru ele în v1". Între timp formularul de document
+       * le cere (Traseu, Durată, Km start), baza le păstrează în coloane
+       * proprii, iar aplicația le afișează în fișa documentului — doar hârtia
+       * dată clientului rămăsese cu punctele. Nu lipseau datele, lipseau
+       * chip-urile.
+       */
+      case 'contract.test_drive_route':
+        return contract.test_drive_route || null;
+      case 'contract.test_drive_duration':
+        return contract.test_drive_duration != null
+          ? formatDurataMinute(contract.test_drive_duration)
+          : null;
+      case 'contract.test_drive_km_start':
+        return contract.test_drive_km_start != null
+          ? `${formatNumberRo(contract.test_drive_km_start)} km`
           : null;
 
       // ── dealership.* (T1.4) ───────────────────────────────────
@@ -1043,7 +1076,25 @@ export const CHIP_CATALOG: ChipCatalogEntry[] = [
     group: 'Contract',
     sourceTable: 'contract',
     sourceField: 'test_drive_date',
-    label: 'Data test drive',
+    label: 'Data și ora test drive',
+  },
+  {
+    group: 'Contract',
+    sourceTable: 'contract',
+    sourceField: 'test_drive_route',
+    label: 'Traseu test drive',
+  },
+  {
+    group: 'Contract',
+    sourceTable: 'contract',
+    sourceField: 'test_drive_duration',
+    label: 'Durată test drive',
+  },
+  {
+    group: 'Contract',
+    sourceTable: 'contract',
+    sourceField: 'test_drive_km_start',
+    label: 'Kilometraj la plecare',
   },
 
   { group: 'Dealer', sourceTable: 'dealership', sourceField: 'company_name', label: 'Firma' },

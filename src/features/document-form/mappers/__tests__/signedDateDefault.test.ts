@@ -41,3 +41,27 @@ describe('signed_date default', () => {
     expect(values.signed_date).toBe('');
   });
 });
+
+/**
+ * Agentul implicit pe un document NOU.
+ *
+ * Formularul tipărit de test drive spune „în prezența reprezentantului
+ * societății: «agent»" și are o coloană de semnătură „Reprezentant:". Fără
+ * agent, amândouă ieșeau „—" — o hârtie care declară că nu știm cine de la noi
+ * a fost de față când a plecat mașina cu un străin la volan.
+ */
+describe('agentul implicit', () => {
+  it('e cel logat, ca la formularul de test drive', () => {
+    expect(emptyValues({ profile_id: 'profil-7' }).assigned_agent_id).toBe('profil-7');
+  });
+
+  it('rămâne gol dacă nu știm cine e logat', () => {
+    expect(emptyValues().assigned_agent_id).toBe('');
+  });
+
+  it('ajunge în payload-ul de inserare, nu se pierde pe drum', () => {
+    expect(formValuesToInsert(emptyValues({ profile_id: 'profil-7' })).assigned_agent_id).toBe(
+      'profil-7'
+    );
+  });
+});

@@ -17,6 +17,7 @@ import {
   TAB_ORDER,
   type TabValue,
 } from '@/features/document-form/schema';
+import { useAuth } from '@/hooks/useAuth';
 import type { Contract, ContractType, CreateContractInput } from '@/hooks/useContracts';
 
 interface UseDocumentFormParams {
@@ -52,6 +53,12 @@ export function useDocumentForm(params: UseDocumentFormParams): DocumentFormCont
     onTabChangeExternal,
   } = params;
 
+  // Doar pentru documentele NOI. La editare păstrăm agentul care e deja pe
+  // document: dacă l-am completa cu cel logat, un coleg care doar deschide
+  // documentul altcuiva ca să-l corecteze i-ar lua locul pe hârtie, fără să
+  // ceară nimeni asta.
+  const { profile } = useAuth();
+
   const form = useForm<DocumentFormData>({
     resolver: zodResolver(documentFormSchema),
     defaultValues: contract
@@ -61,6 +68,7 @@ export function useDocumentForm(params: UseDocumentFormParams): DocumentFormCont
           customer_id: defaultCustomerId,
           car_id: defaultCarId,
           sale_price: defaultSalePrice,
+          profile_id: profile?.id,
         }),
     mode: 'onChange',
   });

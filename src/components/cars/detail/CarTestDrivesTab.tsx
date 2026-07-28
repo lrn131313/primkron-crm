@@ -37,6 +37,7 @@ import {
   type TestDriveWithRelations,
   useTestDrivesByCar,
 } from '@/features/test-drives/hooks/useTestDrives';
+import { formatDurataMinute } from '@/lib/durataTestDrive';
 
 // --- Types & Constants ---
 
@@ -82,14 +83,6 @@ function formatTdDate(dateStr: string | null): string {
   } catch {
     return '—';
   }
-}
-
-function formatDuration(minutes: number | null): string | null {
-  if (minutes == null) return null;
-  if (minutes < 60) return `${minutes} min`;
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return m > 0 ? `${h}h ${m}min` : `${h}h`;
 }
 
 function getKmDriven(td: TestDriveWithRelations): number | null {
@@ -193,7 +186,7 @@ function TestDriveCard({
   onComplete?: () => void;
 }) {
   const statusCfg = STATUS_CONFIG[td.status ?? ''] ?? STATUS_CONFIG.scheduled;
-  const duration = formatDuration(td.test_drive_duration);
+  const duration = formatDurataMinute(td.test_drive_duration);
   const kmDriven = getKmDriven(td);
   const isScheduled = td.status === 'scheduled' || td.status === 'in_progress';
   const isCompleted = td.status === 'completed';

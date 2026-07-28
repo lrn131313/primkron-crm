@@ -64,7 +64,12 @@ function contractComplet(peste: Partial<Contract> = {}): Contract {
     car_id: 'm-1',
     created_at: '2026-07-27T08:00:00Z',
     signed_date: '2026-07-27',
-    test_drive_date: '2026-07-26',
+    // Formularul cere data ȘI ORA (câmp obligatoriu), plus traseu, durată și
+    // kilometrajul de la plecare — deci „date complete" le include pe toate.
+    test_drive_date: '2026-07-26T14:30:00.000Z',
+    test_drive_route: 'București — Otopeni — București',
+    test_drive_duration: 90,
+    test_drive_km_start: 68400,
     sale_price: 26000,
     list_price_at_signing: 31000,
     discount: 5000,
@@ -200,6 +205,9 @@ describe('chip-urile specifice tipurilor mai puțin folosite', () => {
     'agent.full_name',
     'car.registration_number',
     'contract.test_drive_date',
+    'contract.test_drive_route',
+    'contract.test_drive_duration',
+    'contract.test_drive_km_start',
     'customer.cnp',
     'customer.driving_license',
     'customer.id_full',

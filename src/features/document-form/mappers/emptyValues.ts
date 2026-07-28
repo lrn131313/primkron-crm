@@ -7,12 +7,19 @@ export function emptyValues(defaults?: {
   customer_id?: string;
   car_id?: string;
   sale_price?: number;
+  /** Profilul celui logat — devine agentul implicit. Vezi mai jos. */
+  profile_id?: string;
 }): DocumentFormData {
   return {
     document_type: defaults?.document_type ?? 'oferta',
     customer_id: defaults?.customer_id ?? '',
     car_id: defaults?.car_id ?? '',
-    assigned_agent_id: '',
+    // Agentul implicit e cel care face documentul. Modulul de test drive
+    // făcea deja asta; formularul de documente lăsa câmpul gol, iar formularul
+    // de test drive tipărit ieșea cu „Reprezentant: —" și cu „în prezența
+    // reprezentantului societății: —" — o hârtie care spune că nu știm cine
+    // de la noi a fost de față. Rămâne schimbabil din listă.
+    assigned_agent_id: defaults?.profile_id ?? '',
     // Prețul de listă se moștenește de pe mașină în DateTab, când mașina e
     // selectată — aici nu avem încă rândul ei.
     list_price: undefined,

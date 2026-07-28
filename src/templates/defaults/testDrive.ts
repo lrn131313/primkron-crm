@@ -79,9 +79,19 @@ export const testDriveTemplate: DefaultTemplate = {
       ),
       p(text('Kilometraj curent: '), chip('car', 'mileage', 'Rulaj', { bold: true })),
       p(text('Detalii test drive:', bold)),
-      p(text('Traseu: ....................................................................')),
-      p(text('Durată estimată: ...........................................................')),
-      p(text('Kilometraj la începutul testului: ..........................................')),
+      // Cele trei rânduri erau puncte tipărite, cu explicaţia „nu există
+      // chip-uri pentru ele în v1". Între timp formularul de document le cere
+      // (Traseu, Durată, Km start), baza le ţine în coloane proprii şi fişa
+      // documentului le afişează — doar hârtia dată clientului rămăsese goală.
+      p(text('Traseu: '), chip('contract', 'test_drive_route', 'Traseu', { bold: true })),
+      p(
+        text('Durată estimată: '),
+        chip('contract', 'test_drive_duration', 'Durată', { bold: true })
+      ),
+      p(
+        text('Kilometraj la începutul testului: '),
+        chip('contract', 'test_drive_km_start', 'Km la plecare', { bold: true })
+      ),
       p(text('Declarație de răspundere', bold)),
       jp(text('Subsemnatul, în calitate de client, declar pe propria răspundere că:')),
       ul(
