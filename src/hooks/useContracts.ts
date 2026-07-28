@@ -711,17 +711,23 @@ export async function findMostRecentAnnexParent(params: {
  * costs one query only on the error path.
  *
  * The filter MIRRORS the index predicate exactly — verified against
- * `pg_indexes`, not assumed:
+ * `pg_indexes`, not assumed. Predicatul de azi (migrația
+ * `20260728203000_contracte_garda_parinte`):
  *
  *   UNIQUE (parent_contract_id, document_type)
- *   WHERE parent_contract_id IS NOT NULL AND status <> 'cancelled'
+ *   WHERE parent_contract_id IS NOT NULL
+ *     AND deleted_at IS NULL
+ *     AND status NOT IN ('cancelled', 'reziliat')
  *
- * So `reziliat` DOES collide (only `cancelled` is exempt), and there is NO
- * `deleted_at` clause — a soft-deleted annex still blocks a new one. Filtering
- * on either would make this return null for exactly the rows that caused the
- * error, and the agent would get the old dead-end message. (That soft-deleted
- * rows block at all looks like a constraint bug; out of scope here, but the
- * lookup must describe reality, not the intent.)
+ * Până la migrația aia, predicatul era doar `status <> 'cancelled'`: o anexă
+ * ștearsă ținea locul ocupat PENTRU TOTDEAUNA (ștergerea din aplicație e
+ * moale — `delete_contract_with_cascade` face `SET deleted_at = now()`), iar
+ * `reziliat` bloca deși e la fel de terminal ca `cancelled`. Comentariul de
+ * aici o spunea onest și o numea „looks like a constraint bug"; acum e
+ * reparată în bază, deci filtrul de mai jos o urmează.
+ *
+ * Dacă cele două divergează, funcția întoarce `null` exact pentru rândurile
+ * care au provocat eroarea, iar agentul primește iar mesajul fără ieșire.
  *
  * `.limit(1).maybeSingle()` is safe for the same reason as the siblings above —
  * LIMIT 1 caps the result at one row.
@@ -737,7 +743,8 @@ export async function findExistingAnnex(params: {
     .eq('dealership_id', params.dealershipId)
     .eq('parent_contract_id', params.parentContractId)
     .eq('document_type', params.documentType)
-    .neq('status', 'cancelled')
+    .is('deleted_at', null)
+    .not('status', 'in', '(cancelled,reziliat)')
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();

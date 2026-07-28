@@ -533,13 +533,16 @@ describe('findUploadedTypedDoc — flexible-document generation gate (#2)', () =
 });
 
 describe('findExistingAnnex — resolving the annex a duplicate collided with', () => {
-  it('mirrors the unique index predicate: only `cancelled` is exempt', async () => {
-    // `contracts_parent_annex_uniq` is
+  it('mirrors the unique index predicate: cancelled AND reziliat are exempt', async () => {
+    // `contracts_parent_annex_uniq`, după migrația 20260728203000:
     //   UNIQUE (parent_contract_id, document_type)
-    //   WHERE parent_contract_id IS NOT NULL AND status <> 'cancelled'
-    // Filtering out `reziliat` too — as the sibling parent lookup does — would
-    // return null for a row that DID cause the error, dropping the agent back
-    // to the dead-end message. Verified against pg_indexes, not assumed.
+    //   WHERE parent_contract_id IS NOT NULL
+    //     AND deleted_at IS NULL
+    //     AND status NOT IN ('cancelled', 'reziliat')
+    // Filtrul de aici trebuie să descrie EXACT indexul: dacă filtrează mai
+    // mult, întoarce null pentru rândul care chiar a provocat eroarea și
+    // agentul rămâne cu mesajul fără ieșire; dacă filtrează mai puțin,
+    // trimite agentul spre un document care nu blochează nimic.
     queueResult('contracts', {
       data: { id: 'annex-1', contract_number: 'GDPR-2026-0007' },
       error: null,
@@ -555,13 +558,15 @@ describe('findExistingAnnex — resolving the annex a duplicate collided with', 
     const filters = ensure('contracts').filters;
     expect(filters).toContainEqual(['eq', 'parent_contract_id', 'parent-1']);
     expect(filters).toContainEqual(['eq', 'document_type', 'gdpr']);
-    expect(filters).toContainEqual(['neq', 'status', 'cancelled']);
+    expect(filters).toContainEqual(['not', 'status', 'in', '(cancelled,reziliat)']);
     expect(filters).toContainEqual(['limit', 1]);
   });
 
-  it('does NOT filter on deleted_at — the index has no such clause', async () => {
-    // A soft-deleted annex still blocks a new one (arguably a constraint bug),
-    // so excluding it here would hide the exact row that raised the error.
+  it('filtrează pe deleted_at — o anexă ștearsă nu mai ține locul ocupat', async () => {
+    // Înainte de 20260728203000 indexul n-avea clauză `deleted_at`, deci o
+    // anexă ștearsă bloca recrearea la nesfârșit: ștergerea din aplicație e
+    // MOALE (`delete_contract_with_cascade` face `SET deleted_at = now()`),
+    // deci rândul rămânea în index deși dispăruse de pe toate ecranele.
     queueResult('contracts', {
       data: { id: 'annex-2', contract_number: 'GDPR-2026-0008' },
       error: null,
@@ -573,8 +578,7 @@ describe('findExistingAnnex — resolving the annex a duplicate collided with', 
       documentType: 'gdpr',
     });
 
-    const deletedFilter = ensure('contracts').filters.find((f) => f[1] === 'deleted_at');
-    expect(deletedFilter).toBeUndefined();
+    expect(ensure('contracts').filters).toContainEqual(['is', 'deleted_at', null]);
   });
 
   it('stays tenant-scoped', async () => {
