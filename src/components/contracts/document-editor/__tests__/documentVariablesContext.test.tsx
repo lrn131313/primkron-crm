@@ -64,6 +64,14 @@ const pjCustomer: NonNullable<Contract['customer']> = {
   company_name: 'Eco Mobility SRL',
   cui: 'ro9876543',
   reg_commerce: 'J12/345/2015',
+  // Actele reprezentantului legal, nu decor: la o firmă, chip-urile de persoană
+  // fizică (CNP, C.I., permis) cad pe reprezentant. Fără ele, fixture-ul „PJ
+  // complet" nu era complet, iar testul de aliniere nu putea cere ca fiecare
+  // chip să se rezolve și la firme.
+  representative_cnp: '2900321123456',
+  representative_id_series: 'RD',
+  representative_id_number: '112233',
+  representative_driving_license: 'B998877',
 };
 
 const fullCar: NonNullable<Contract['car']> = {
@@ -872,16 +880,14 @@ describe('CHIP_CATALOG ↔ resolver alignment', () => {
    * împinge spre chip-uri care umplu ambele rubrici cu ce se nimerește, adică
    * spre bug-ul pe care tocmai l-am scos.
    */
-  const contractPJ = {
-    ...baseContract,
-    customer: {
-      ...baseContract.customer,
-      customer_type: 'business',
-      company_name: 'Exemplu Auto SRL',
-    },
-  } as Contract;
+  const contractPJ: Contract = { ...baseContract, customer: pjCustomer };
 
-  it('every catalog entry resolves for at least one customer type', () => {
+  it('every catalog entry resolves for BOTH customer types', () => {
+    // Cerința e „și PF, ȘI PJ" — nu „măcar unul". Varianta slabă ar lăsa o
+    // gaură exact cât o lipsă care se vede doar la un fel de client: o căsuță
+    // stricată pentru persoane fizice ar trece nesemnalată fiindcă merge la
+    // firme. Rubricile care nu se aplică unei părți nu au nevoie de scutire —
+    // întorc `RUBRICA_NEAPLICABILA` (puncte), adică o valoare, nu un gol.
     const wrapperFor = (contract: Contract) =>
       function Wrapper({ children }: { children: ReactNode }) {
         return (
@@ -890,20 +896,22 @@ describe('CHIP_CATALOG ↔ resolver alignment', () => {
           </DocumentVariablesProvider>
         );
       };
-    const pf = renderHook(() => useDocumentVariables(), { wrapper: wrapperFor(baseContract) });
-    const pj = renderHook(() => useDocumentVariables(), { wrapper: wrapperFor(contractPJ) });
+    const perTip = {
+      PF: renderHook(() => useDocumentVariables(), { wrapper: wrapperFor(baseContract) }),
+      PJ: renderHook(() => useDocumentVariables(), { wrapper: wrapperFor(contractPJ) }),
+    };
 
-    const { catalog } = pf.result.current;
+    const { catalog } = perTip.PF.result.current;
     expect(catalog.length).toBeGreaterThan(0);
     for (const entry of catalog) {
-      const laPF = pf.result.current.resolve(entry.sourceTable, entry.sourceField);
-      const laPJ = pj.result.current.resolve(entry.sourceTable, entry.sourceField);
-      expect
-        .soft(
-          laPF ?? laPJ,
-          `${entry.sourceTable}.${entry.sourceField} (${entry.label}) must resolve for PF or PJ`
-        )
-        .not.toBeNull();
+      for (const [tip, hook] of Object.entries(perTip)) {
+        expect
+          .soft(
+            hook.result.current.resolve(entry.sourceTable, entry.sourceField),
+            `${entry.sourceTable}.${entry.sourceField} (${entry.label}) must resolve for ${tip}`
+          )
+          .not.toBeNull();
+      }
     }
   });
 
@@ -925,7 +933,7 @@ describe('CHIP_CATALOG ↔ resolver alignment', () => {
     // NU ca „—", care ar susține că nu știm denumirea unei firme inexistente.
     expect(pf.result.current.resolve('customer', 'company_name')).toBe(RUBRICA_NEAPLICABILA);
     expect(pf.result.current.resolve('customer', 'representative_name')).toBe(RUBRICA_NEAPLICABILA);
-    expect(pj.result.current.resolve('customer', 'company_name')).toBe('Exemplu Auto SRL');
+    expect(pj.result.current.resolve('customer', 'company_name')).toBe('Eco Mobility SRL');
     // Fără sufixul de funcție: formularul îl cere singur imediat după.
     expect(pj.result.current.resolve('customer', 'representative_name')).not.toMatch(
       /în calitate de/
