@@ -23,6 +23,30 @@
 
 export const NOT_APPLICABLE = 'Nu se aplică';
 
+/**
+ * Rândul-exemplu seedat sub „Pachet Beneficii incluse în preț", pe ofertă și pe
+ * Anexa 1.
+ *
+ * Lista aia n-are sursă în CRM — beneficiile depind de mașină (garanția de
+ * baterie e doar la electrice), așa că șablonul seedează un singur rând care
+ * arată formatul, iar dealerul îl înlocuiește. Intenția era bună; forma era
+ * „Lorem ipsum dolor sit amet.", care se tipărea ca atare. Măsurat la 28 iul:
+ * 42 din 48 de anexe și 51 din 61 de oferte îl purtau, iar TREI oferte îl
+ * înghețaseră deja la generare.
+ *
+ * Două schimbări, fiindcă una singură n-ajungea. Textul e acum o instrucțiune
+ * în română: dacă tot scapă pe hârtie, clientul citește că dealerul a uitat să
+ * completeze, nu un text latinesc care arată a aplicație stricată. Și e o
+ * CONSTANTĂ, nu un literal, fiindcă poarta de pre-generare o caută — vezi
+ * `collectEmptyChips`. Un exemplu pe care nimeni nu-l vede rămâne un exemplu;
+ * unul semnalat înainte de generare devine o sarcină.
+ */
+export const EXEMPLU_DE_INLOCUIT = '«Înlocuiește cu beneficiile incluse în preț»';
+
+/** Eticheta sub care poarta de pre-generare raportează exemplul necompletat. */
+export const ETICHETA_EXEMPLU_DE_INLOCUIT =
+  'Pachet Beneficii incluse în preț — rândul de exemplu nu a fost înlocuit';
+
 /** Underscores, not an empty string: a blank must be visible and writable on paper. */
 export const FILL_IN_BLANK = '________';
 

@@ -495,10 +495,15 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
                     </li>
                   ))}
                 </ul>
+                {/* Fraza acoperă toate trei felurile raportate de
+                    `collectEmptyChips`: chip nerezolvat, chip compus cu părți
+                    goale, și rândul-exemplu de la beneficii — ultimul nu se
+                    tipărește ca „—", ci ca text de exemplu, deci n-avea ce
+                    căuta sub vechea formulare. */}
                 <p className="pt-1 text-xs text-muted-foreground">
-                  Vor apărea ca „—", respectiv spațiu de completat de mână, pe documentul primit de
-                  client. Completează-le în fișa clientului sau a mașinii dacă trebuie să apară —
-                  sau continuă, dacă nu se aplică.
+                  Vor apărea pe documentul primit de client ca „—", ca spațiu de completat de mână,
+                  sau ca text de exemplu. Completează-le în fișa clientului, a mașinii sau direct în
+                  document — sau continuă, dacă nu se aplică.
                 </p>
               </div>
             )}

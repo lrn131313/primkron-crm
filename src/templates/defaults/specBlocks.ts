@@ -1,4 +1,5 @@
 import type { JSONContent } from '@tiptap/core';
+import { EXEMPLU_DE_INLOCUIT } from '@/lib/documentFieldMarkers';
 import { bold, chip, italic, li, p, table, td, text, tr, ul } from './builders';
 
 /**
@@ -33,9 +34,10 @@ import { bold, chip, italic, li, p, table, td, text, tr, ul } from './builders';
  *     car-dependent (line 1 — battery + drive-unit warranty — is EV-only)
  *     so a fixed default would be wrong on most used cars. Instead the
  *     section keeps its bold „Pachet Beneficii…" header + ONE italic
- *     lorem-ipsum placeholder bullet (decision 2026-06-16) that shows the
- *     editable list format; the dealer replaces it / adds the real lines
- *     per car.
+ *     example bullet (decision 2026-06-16) that shows the editable list
+ *     format; the dealer replaces it / adds the real lines per car. Textul
+ *     e `EXEMPLU_DE_INLOCUIT` — o instrucțiune în română, semnalată de
+ *     poarta de pre-generare dacă rămâne neînlocuită.
  *   - hardcoded „Data: 18.05.2026" → `contract.signed_date` chip (data
  *     selectată la generare; mutată sub nume, deasupra semnăturii
  *     vânzătorului); signature row „HardTech Motors SRL" →
@@ -107,12 +109,15 @@ export const specBlocks = (): JSONContent[] => [
   p(text('Detalii Autoturism:')),
   specTable(),
   p(text('Pachet Beneficii incluse în preț:', bold)),
-  // Listă editabilă cu UN singur element placeholder (lorem ipsum, italic)
-  // care arată formatul; dealerul îl înlocuiește / adaugă liniile reale per
-  // mașină (decizie 2026-06-16). Nu seedăm un default real fiindcă liniile
-  // sunt dependente de mașină (prima — garanție baterie — e doar pentru EV).
-  // Partajat cu `oferta` prin acest fișier.
-  ul(li(text('Lorem ipsum dolor sit amet.', italic))),
+  // Listă editabilă cu UN singur rând-exemplu (italic) care arată formatul;
+  // dealerul îl înlocuiește / adaugă liniile reale per mașină (decizie
+  // 2026-06-16). Nu seedăm un default real fiindcă liniile sunt dependente de
+  // mașină (prima — garanție baterie — e doar pentru EV). Partajat cu `oferta`
+  // prin acest fișier.
+  //
+  // Textul e o constantă, nu un literal: poarta de pre-generare o caută și
+  // semnalează exemplul rămas neînlocuit. Vezi `documentFieldMarkers`.
+  ul(li(text(EXEMPLU_DE_INLOCUIT, italic))),
   // One blank line between each major closing section (user 2026-06-27):
   // Pachet Beneficii → Preț Final → Dotări → Data → Semnături.
   p(),

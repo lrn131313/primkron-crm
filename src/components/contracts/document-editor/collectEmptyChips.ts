@@ -1,5 +1,10 @@
 import type { JSONContent } from '@tiptap/react';
-import { fillInBlankLabels, hasFillInBlank } from '@/lib/documentFieldMarkers';
+import {
+  ETICHETA_EXEMPLU_DE_INLOCUIT,
+  EXEMPLU_DE_INLOCUIT,
+  fillInBlankLabels,
+  hasFillInBlank,
+} from '@/lib/documentFieldMarkers';
 
 export interface EmptyChip {
   sourceTable: string;
@@ -28,10 +33,12 @@ export interface EmptyChip {
  * function reports is therefore precisely what freezeChips will write (pinned by
  * a test), never an approximation of it.
  *
- * Reports BOTH kinds of incompleteness: a chip that resolves to nothing (frozen
- * as „—"), and a composed chip whose required parts are blank (`FILL_IN_BLANK`) —
+ * Reports THREE kinds of incompleteness: a chip that resolves to nothing (frozen
+ * as „—"); a composed chip whose required parts are blank (`FILL_IN_BLANK`) —
  * `customer.party_identity` returns a non-null string while quietly missing the
- * buyer's CNP, so a null check alone would have declared it fine.
+ * buyer's CNP, so a null check alone would have declared it fine; and the seeded
+ * example bullet under „Pachet Beneficii incluse în preț", which is plain text
+ * rather than a chip and was therefore invisible here until 2026-07-28.
  *
  * Pure. Deduplicates by `table.field`, keeping document order — the same value
  * bound twice (e.g. the price in two places) is one thing to fix, not two.
@@ -68,6 +75,24 @@ export function collectEmptyChips(
             ...(missingParts.length > 0 ? { missingParts } : {}),
           });
         }
+      }
+      return;
+    }
+
+    // Nu tot ce lipsește dintr-un document e un chip. Rândul-exemplu de sub
+    // „Pachet Beneficii incluse în preț" e text simplu — invizibil pentru
+    // parcurgerea de mai sus, care intră doar pe `contractVariable`. De asta
+    // „Lorem ipsum dolor sit amet." a ajuns pe 42 din 48 de anexe și pe 51 din
+    // 61 de oferte, iar trei oferte l-au înghețat: poarta n-avea cum să-l vadă.
+    if (node.type === 'text' && (node.text ?? '').includes(EXEMPLU_DE_INLOCUIT)) {
+      const key = 'document.beneficii';
+      if (!seen.has(key)) {
+        seen.add(key);
+        found.push({
+          sourceTable: 'document',
+          sourceField: 'beneficii',
+          label: ETICHETA_EXEMPLU_DE_INLOCUIT,
+        });
       }
       return;
     }
