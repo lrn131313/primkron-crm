@@ -104,6 +104,18 @@ export function validateInvoiceForAnaf(invoice: InvoiceWithLines): ValidationErr
     );
   }
 
+  // ── Cursul de schimb pe facturile în altă monedă (BR-RO-030) ──────────────
+  // ANAF cere TVA-ul raportat și în lei pe orice factură non-RON. Fără cursul
+  // înghețat la emitere, suma aia nu se poate calcula onest, iar XML-ul iese
+  // respins de Schematron — verificat contra validatorului public.
+  if (invoice.currency !== 'RON' && invoice.exchange_rate_used == null) {
+    eroare(
+      'exchange_rate_used',
+      `Factura e în ${invoice.currency}, deci ANAF cere și TVA-ul în lei. Lipsește cursul de la data emiterii.`,
+      'BR-RO-030'
+    );
+  }
+
   // ── Linii ─────────────────────────────────────────────────────────────────
   if (linii.length === 0) {
     eroare(

@@ -5,6 +5,17 @@ export interface InvoiceXmlData {
   issueDate: string;
   dueDate?: string;
   currencyCode: string;
+  /**
+   * TVA-ul total convertit în lei (BT-111). Se completează DOAR când
+   * `currencyCode` nu e RON.
+   *
+   * ANAF cere ca orice factură într-altă monedă să declare și moneda de
+   * raportare a taxei (BT-6 = RON) plus suma TVA în lei; fără ele Schematron-ul
+   * respinge factura cu `BR-RO-030`, oricât de complete ar fi restul datelor.
+   * Măsurat contra validatorului public: EUR fără BT-6 → nok BR-RO-030; cu BT-6
+   * dar fără suma în lei → nok BR-53; cu amândouă → ok.
+   */
+  taxAmountRon?: number;
   invoiceTypeCode: string;
 
   supplier: {
@@ -67,6 +78,9 @@ export interface InvoiceXmlData {
 }
 
 const CUSTOMIZATION_ID = 'urn:cen.eu:en16931:2017#compliant#urn:efactura.mfinante.ro:CIUS-RO:1.0.1';
+
+/** Moneda în care ANAF vrea raportată taxa, indiferent de moneda facturii. */
+const MONEDA_RAPORTARE = 'RON';
 
 function esc(str: string): string {
   return str
@@ -235,6 +249,16 @@ function buildTaxTotal(invoice: InvoiceXmlData): string {
     </cac:TaxSubtotal>`;
   }
   xml += '</cac:TaxTotal>';
+
+  /* Al doilea TaxTotal, doar cu suma, e forma prin care UBL exprimă „aceeași
+     taxă, spusă în moneda de raportare". Nu se repetă defalcarea pe cote —
+     BT-111 e o singură valoare. */
+  if (invoice.taxAmountRon !== undefined) {
+    xml += `<cac:TaxTotal>
+    ${amtTag('cbc:TaxAmount', invoice.taxAmountRon, MONEDA_RAPORTARE)}
+  </cac:TaxTotal>`;
+  }
+
   return xml;
 }
 
@@ -277,6 +301,7 @@ export function generateInvoiceXml(invoice: InvoiceXmlData): string {
   ${tag('cbc:InvoiceTypeCode', invoice.invoiceTypeCode)}
   ${optTag('cbc:Note', invoice.note)}
   ${tag('cbc:DocumentCurrencyCode', c)}
+  ${invoice.taxAmountRon === undefined ? '' : tag('cbc:TaxCurrencyCode', MONEDA_RAPORTARE)}
   ${buildSupplier(invoice.supplier)}
   ${buildCustomer(invoice.customer)}
   ${buildPaymentMeans(invoice)}

@@ -52,6 +52,8 @@ export interface InvoiceForXml {
   issue_date: string;
   due_date?: string | null;
   currency: string;
+  /** Cursul înghețat la emitere. Obligatoriu când `currency` nu e RON. */
+  exchange_rate_used?: number | null;
   invoice_type: string;
   payment_method?: string | null;
   payment_terms?: string | null;
@@ -133,6 +135,29 @@ const COD_MODALITATE_PLATA: Record<string, string> = {
  */
 export const esteTransmisibila = esteDocumentFiscal;
 
+/** Moneda în care ANAF cere raportată taxa. */
+export const MONEDA_RAPORTARE = 'RON';
+
+/**
+ * TVA-ul în lei pentru BT-111, sau `undefined` dacă factura e deja în lei.
+ *
+ * Când cursul lipsește pe o factură în altă monedă, întoarce tot `undefined` —
+ * intenționat. A înmulți cu un curs inventat ar produce o sumă de taxă falsă pe
+ * un document fiscal; a lăsa câmpul afară produce un XML pe care ANAF îl
+ * respinge citibil (`BR-RO-030`), iar `validateInvoiceForAnaf` semnalează cauza
+ * reală înainte de generare.
+ */
+export function tvaInLei(invoice: InvoiceForXml): number | undefined {
+  if (invoice.currency === MONEDA_RAPORTARE) return undefined;
+  const curs = invoice.exchange_rate_used;
+  if (curs == null || curs <= 0) return undefined;
+  return round2(invoice.vat_total * curs);
+}
+
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
 export function mapInvoiceToXmlData(
   invoice: InvoiceForXml,
   dealership?: DealershipXmlFallback | null
@@ -180,6 +205,7 @@ export function mapInvoiceToXmlData(
     issueDate: invoice.issue_date,
     dueDate: invoice.due_date || undefined,
     currencyCode: invoice.currency,
+    taxAmountRon: tvaInLei(invoice),
     invoiceTypeCode: COD_TIP_DOCUMENT[invoice.invoice_type] ?? '380',
 
     supplier: {
