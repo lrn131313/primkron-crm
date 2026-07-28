@@ -49,7 +49,13 @@ export const pvrTemplate: DefaultTemplate = {
       },
       jp(
         text('Încheiat azi '),
-        chip('contract', 'today', 'Data curentă'),
+        // `signed_date`, nu `today`. Procesul-verbal vorbește o singură dată
+        // despre un singur eveniment — predarea — dar avea DOUĂ date: aici
+        // ziua în care s-a deschis documentul, iar mai jos („Predarea s-a
+        // efectuat azi") ziua aleasă în formular. Deschis a doua zi, actul
+        // se contrazicea singur: „Încheiat azi 29 iulie … Predarea s-a
+        // efectuat azi 28 iulie".
+        chip('contract', 'signed_date', 'Data semnării'),
         text(' la sediul societății noastre '),
         chip('dealership', 'company_name', 'Firma'),
         text(', cu sediul în '),
