@@ -10,6 +10,24 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { SALE_STATUS_DELIVERED } from '@/lib/sales/saleStatus';
 
+/**
+ * Data pe care o citeşte agentul sub numele clientului.
+ *
+ * Cardul se cheamă „Vânzări recente" şi e SORTAT după livrare, dar afişa
+ * `created_at` — vechimea afacerii, nu a livrării. O maşină predată acum trei
+ * zile dintr-o afacere deschisă în aprilie scria „3 luni în urmă", iar lista
+ * ieşea aparent neordonată: rândurile scădeau după livrare şi săreau după
+ * creare.
+ *
+ * `actual_delivery_date` e garantat de `fn_validate_delivery` (îl completează
+ * singur la trecerea în `livrat`), dar rândurile livrate ÎNAINTE ca trigger-ul
+ * să existe pot să nu-l aibă — de aceea căderea pe `created_at` e un caz real
+ * de date, nu o ocolire a verificatorului de tipuri.
+ */
+function dataAfisata(sale: Pick<RecentSaleRow, 'actual_delivery_date' | 'created_at'>): string {
+  return sale.actual_delivery_date ?? sale.created_at;
+}
+
 interface RecentSaleRow {
   id: string;
   sale_price: number;
@@ -137,7 +155,7 @@ export function RecentSalesCard() {
                   <p className="text-[11px] text-muted-foreground truncate">
                     {sale.car ? `${sale.car.make} ${sale.car.model}` : '—'}
                     {' · '}
-                    {formatDistanceToNow(new Date(sale.created_at), {
+                    {formatDistanceToNow(new Date(dataAfisata(sale)), {
                       addSuffix: true,
                       locale: ro,
                     })}
