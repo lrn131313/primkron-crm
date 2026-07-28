@@ -86,14 +86,28 @@ const MultiSelectPopover = ({
           selected.length > 0 && 'border-primary/50'
         )}
       >
-        {label}
+        {/* Un singur tip selectat → eticheta lui întreagă („Anexa 2 — Acord
+            prelucrare date (GDPR)") e mai lungă decât butonul. Se taie cu „…",
+            nu se lasă să curgă peste marginea butonului. `min-w-0` e
+            obligatoriu: fără el, copilul unui flex nu se micșorează sub
+            lățimea textului, și `truncate` n-are ce tăia. */}
+        <span className="truncate min-w-0">{label}</span>
         <ChevronsUpDown
           className={cn('shrink-0 opacity-50', mobileWidth ? 'ml-2 h-4 w-4' : 'h-3.5 w-3.5 ml-1.5')}
         />
       </Button>
     </PopoverTrigger>
     <PopoverContent
-      className={cn(mobileWidth ? 'w-[--radix-popover-trigger-width]' : 'w-[180px]', 'p-0')}
+      className={cn(
+        mobileWidth
+          ? 'w-[--radix-popover-trigger-width]'
+          : // Lista se lățește cât are nevoie, pornind de la lățimea
+            // butonului. Fixată la 180px, „Anexa 2 — Acord prelucrare date
+            // (GDPR)" se rupea pe trei rânduri și lista devenea greu de citit.
+            // Plafonul ține popover-ul în ecran pe laptopuri înguste.
+            'w-auto min-w-[--radix-popover-trigger-width] max-w-[min(24rem,calc(100vw-2rem))]',
+        'p-0'
+      )}
       align="start"
     >
       <div className="flex flex-col max-h-[280px] overflow-auto">
@@ -108,9 +122,12 @@ const MultiSelectPopover = ({
             <Checkbox
               checked={selected.includes(item.value)}
               onCheckedChange={() => onToggle(item.value)}
-              className={cn(!mobileWidth && 'h-3.5 w-3.5')}
+              className={cn('shrink-0', !mobileWidth && 'h-3.5 w-3.5')}
             />
-            {item.label}
+            {/* Pe desktop lista se lățește după text, deci nu rupem rândul.
+                Pe mobil lățimea e impusă de buton, deci textul TREBUIE să se
+                poată rupe — altfel iese din ecran. */}
+            <span className={cn(!mobileWidth && 'whitespace-nowrap')}>{item.label}</span>
           </label>
         ))}
       </div>
