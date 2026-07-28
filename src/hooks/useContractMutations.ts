@@ -832,7 +832,14 @@ export const useUpdateContractBody = () => {
 
       const { data, error } = await supabase
         .from('contracts')
-        .update({ body_json: input.body_json, body_html: input.body_html })
+        // `pdf_url: null` — orice scriere de corp invalidează forma tipăribilă
+        // pusă în cache. `useContractPdfDownload` serveşte `pdf_url` VERBATIM
+        // când există, pe ORICE status, aşa că fără linia asta o ciornă
+        // reîmprospătată din şablon ar continua să livreze PDF-ul dinainte.
+        // Aceeaşi regulă pe care sincronizarea de preţ o aplică deja; aici
+        // lipsea. Obiectul vechi din storage rămâne pe seama măturii existente —
+        // un fişier orfan e mai ieftin decât un document greşit.
+        .update({ body_json: input.body_json, body_html: input.body_html, pdf_url: null })
         .eq('id', input.id)
         .eq('dealership_id', dealershipId)
         .eq('version', input.expected_version)

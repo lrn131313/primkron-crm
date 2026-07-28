@@ -20,19 +20,24 @@ import {
   Undo,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { useBnrRate } from '@/hooks/useBnrRate';
 import { useUpdateContractBody } from '@/hooks/useContractMutations';
 import type { Contract, ContractStatus } from '@/hooks/useContracts';
+import { useDocumentTemplate } from '@/hooks/useDocumentTemplates';
 import {
   type DealershipChipData,
   useDocumentVariablesData,
 } from '@/hooks/useDocumentVariablesData';
+import { computeTemplateDrift, type TemplateDrift } from '@/lib/documents/templateDrift';
 import { cn } from '@/lib/utils';
 import { ChipPicker } from './document-editor/ChipPicker';
 import { DocumentActions } from './document-editor/DocumentActions';
 import { DocumentChromeBand } from './document-editor/DocumentChromeBands';
 import { DocumentPreviewDialog } from './document-editor/DocumentPreviewDialog';
+import { readDealerSignatures } from './document-editor/dealerSignatureContent';
+import { deriveBodyHtml } from './document-editor/deriveBodyHtml';
 import { DocumentVariablesProvider } from './document-editor/documentVariablesContext';
 import { buildEditorExtensions, EMPTY_DOC } from './document-editor/editorExtensions';
 import { PageCountBadge, usePaginationTotal } from './document-editor/PageCountBadge';
@@ -41,6 +46,7 @@ import { PaginationGuide } from './document-editor/paginationGuide';
 import { SignatureOverlayLayer } from './document-editor/SignatureOverlayLayer';
 import { SignaturePicker } from './document-editor/SignaturePicker';
 import { TableMenu } from './document-editor/TableMenu';
+import { TemplateDriftBanner } from './document-editor/TemplateDriftBanner';
 
 /**
  * D-U6 Slice 4b/4c/4d — Tiptap editor with chip variables + lifecycle
@@ -116,6 +122,24 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
   // Official BNR legal rate for the lei chips — null while loading or
   // when only the edge fn's hardcoded fallback is available (rejected).
   const bnrQuery = useBnrRate();
+
+  // Şablonul activ (override de dealer → global), ca să putem spune dacă
+  // documentul tipăreşte încă textul vechi. `null` pe documentele read-only
+  // dezactivează interogarea: pe generat/trimis/semnat corpul e îngheţat legal
+  // şi nu se reîmprospătează niciodată, deci n-are rost nici măcar întrebat.
+  const templateQuery = useDocumentTemplate(readOnly ? null : contract.document_type);
+
+  // Comparaţia se face pe forma TIPĂRIBILĂ, derivată acum din ambele părţi —
+  // vezi `templateDrift.ts` pentru de ce coloana `body_html` stocată nu e bună.
+  const drift = useMemo(() => {
+    const templateBody = templateQuery.data?.body_json ?? null;
+    const contractBody = contract.body_json;
+    return computeTemplateDrift({
+      printableBody: contractBody ? deriveBodyHtml(contractBody as JSONContent) : null,
+      printableTemplate: templateBody ? deriveBodyHtml(templateBody as JSONContent) : null,
+      version: contract.version,
+    });
+  }, [contract.body_json, contract.version, templateQuery.data]);
 
   // Task 16 — body_json is populated at creation by useCreateContract's
   // template resolution (dealer override → global default). A NULL body
@@ -242,6 +266,30 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
     );
   }, [editor, readOnly, contract.id, contract.version, updateBody]);
 
+  /**
+   * Pune textul şablonului în editor. NU scrie în bază — documentul rămâne pe ce
+   * era până la „Salvează ciornă", ca agentul să poată citi mai întâi ce s-a
+   * schimbat. Vezi `TemplateDriftBanner` pentru raţionament.
+   */
+  const refreshFromTemplate = useCallback(() => {
+    const body = templateQuery.data?.body_json;
+    if (!editor || readOnly || !body) return;
+    try {
+      // `errorOnInvalidContent`: un nod pe care setul curent de extensii nu-l
+      // cunoaşte ar fi TĂCUT aruncat din document — exact felul de pierdere care
+      // se vede abia pe hârtie, la client. Mai bine documentul rămâne neatins,
+      // cu un mesaj.
+      editor.commands.setContent(body as JSONContent, {
+        emitUpdate: true,
+        errorOnInvalidContent: true,
+      });
+    } catch {
+      toast.error(
+        'Șablonul standard nu a putut fi încărcat în editor. Documentul a rămas neschimbat.'
+      );
+    }
+  }, [editor, readOnly, templateQuery.data]);
+
   // ── beforeunload guard: warn only when there's actually unsaved work
   const pending = updateBody.isPending || isDirty;
   useEffect(() => {
@@ -277,6 +325,9 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
         onSaveDraft={saveDraft}
         toolbarDisabled={toolbarDisabled}
         dealership={sideData?.dealership ?? null}
+        drift={drift}
+        placedSignatureCount={readDealerSignatures(editor).length}
+        onRefreshFromTemplate={refreshFromTemplate}
         // tick is consumed by SaveStateIndicator's `formatRelative` call
         // — it has no other effect in this component.
         tick={tick}
@@ -295,6 +346,9 @@ interface ChromeProps {
   onSaveDraft: () => void;
   toolbarDisabled: boolean;
   dealership: DealershipChipData | null;
+  drift: TemplateDrift;
+  placedSignatureCount: number;
+  onRefreshFromTemplate: () => void;
   tick: number;
 }
 
@@ -308,6 +362,9 @@ function DocumentEditorChrome({
   onSaveDraft,
   toolbarDisabled,
   dealership,
+  drift,
+  placedSignatureCount,
+  onRefreshFromTemplate,
   tick: _tick,
 }: ChromeProps) {
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -347,6 +404,18 @@ function DocumentEditorChrome({
           <DocumentActions contract={contract} editor={editor} />
         </div>
       </div>
+
+      {/* Doar pe ciorne. Pe generat/trimis/semnat corpul e îngheţat legal — PDF-ul
+          a plecat la client — şi nu se reîmprospătează niciodată din şablon.
+          Drumul acceptat acolo e „Editează din nou", care readuce documentul la
+          ciornă printr-un act explicit; abia atunci apare bannerul. */}
+      {!readOnly && (
+        <TemplateDriftBanner
+          drift={drift}
+          placedSignatureCount={placedSignatureCount}
+          onRefresh={onRefreshFromTemplate}
+        />
+      )}
 
       <DocumentPreviewDialog
         open={previewOpen}

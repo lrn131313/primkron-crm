@@ -2,6 +2,55 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+## ✅ STATUS: SHIPPED & VERIFIED IN PRODUCTION (2026-07-28)
+
+> **The checkboxes below were never ticked during implementation — do NOT read them as
+> "not done". They are stale. The code shipped and was verified end-to-end on 2026-07-28.**
+> Verify against the code, not against this document's checkboxes.
+
+**Where the work lives:** CRM branch `feat/sso-shared-session` (commits `9c9bebab`,
+`1081ba07`) is fully merged into CRM `main`. Site work is on `primkron-marketing` `main`
+(`be9a703`, `9d5fb65`, `42f2420`).
+
+**Production E2E, run 2026-07-28 (throwaway tenant, cleaned up afterwards):**
+
+| Step | Result |
+| --- | --- |
+| Signup on primkron.ro (Turnstile passes) | ✅ auth user created |
+| `/checkout` creates Stripe customer + writes `app_metadata.stripe_customer_id` | ✅ `cus_…` |
+| Subscription `trialing`, 15-day trial | ✅ trial end +15d |
+| Webhook → `app_metadata` (`subscription_status`, `plan`, `stripe_subscription_id`) | ✅ service-role written |
+| `provision_self_serve_dealership` RPC | ✅ dealership + profile + `owner` role + subscriptions row |
+| Plan mapping `gold` → `premium` | ✅ |
+| `dealerships.cui` = `TEMP_<uuid>`, `subscription_status` = `trial` | ✅ |
+| Auth cookie attributes on primkron.ro | ✅ `domain=.primkron.ro`, `Secure`, `SameSite=Lax`, `httpOnly=false`, chunked `.0`/`.1` |
+| Cookie reaches app.primkron.ro | ✅ CRM queried `profiles` for the same user id |
+| Provisioned user lands in CRM | ✅ redirected to `/onboarding`, 0 console errors |
+| Logout on site → CRM logged out | ✅ cookies cleared across the apex domain |
+| Login in CRM → site shows logged-in nav | ✅ bidirectional |
+
+**Env (both set in Vercel Production):** `NEXT_PUBLIC_COOKIE_DOMAIN=.primkron.ro` (site),
+`VITE_AUTH_COOKIE_DOMAIN=.primkron.ro` (CRM). Both are **build-time inlined** — after
+changing either, you MUST redeploy or the value silently stays `undefined` and cookies
+fall back to host-only, which breaks SSO with no error anywhere.
+
+**`@supabase/ssr` version skew is safe:** site runs 0.10.3, CRM runs 0.8.0. Verified
+wire-compatible — identical `MAX_CHUNK_SIZE = 3180`, identical chunk-name regex,
+identical `base64-` value prefix, identical storage-key derivation.
+
+**Stripe is still TEST mode in production** (`sk_test`/`pk_test`) — deliberate.
+
+### Known gap (NOT fixed by this plan)
+
+A signed-in user with **no profile row and no billing state** (e.g. signed up but never
+paid) leaves the CRM stuck on `Se încarcă...` forever — PostgREST returns 406 on the
+`profiles` single-row select and nothing resolves that state. Reproduced in production,
+still hanging after 36s. `ProvisioningPendingPage` does not catch this case because its
+gate requires `app_metadata.subscription_status ∈ {active, trialing}`. Needs a terminal
+state for the no-billing branch.
+
+---
+
 **Goal:** Self-serve signup on primkron.ro (pay via Stripe TEST → auto-provision dealership+owner+trial in the CRM) + a single shared Supabase session across primkron.ro ↔ app.primkron.ro (login/logout both ways).
 
 **Architecture:** The marketing site (Next 16, repo `primkron-marketing`, dir `SITE PREZENTARE PRIMKRON/web`, SAME Supabase ref `rlimecnytanppzmgbtlp`) already ships signup → email confirm → Stripe checkout → webhook. What's missing: (A) tenant provisioning in the CRM DB, (B) billing state in a user-tamper-proof place, (C) a cross-subdomain cookie session, (D) a CRM gate for freshly-paid users. Provisioning = a service-role-ONLY `SECURITY DEFINER` RPC mirroring `accept_dealership_invitation`'s create-on-accept branch, invoked from BOTH the post-payment `/inregistrare/activ` page and the Stripe webhook (idempotent, two independent triggers). Session sharing = `@supabase/ssr` cookies with `domain=.primkron.ro` on both apps (CRM switches localStorage → `createBrowserClient` + one-time session migration).
