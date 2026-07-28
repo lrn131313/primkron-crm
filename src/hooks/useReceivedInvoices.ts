@@ -234,22 +234,15 @@ export function useDownloadReceivedInvoice() {
     }) => {
       if (!profile?.dealership_id) throw new Error('No dealership');
 
-      // Get SPV settings for token
-      const { data: settings } = await supabase
-        .from('dealership_settings')
-        .select('spv_token, spv_test_mode')
-        .eq('dealership_id', profile.dealership_id)
-        .single();
-
-      if (!settings?.spv_token) throw new Error('Token SPV neconfigurat');
-
-      // Download ZIP via proxy
+      // Token-ul SPV NU mai trece prin browser: `anaf-proxy` şi-l ia singur din
+      // setările dealership-ului apelantului, pe care le citeşte cu service_role.
+      // Înainte se citea aici şi se trimitea înapoi în corpul cererii — iar
+      // politica de SELECT pe `dealership_settings` e pentru toţi membrii
+      // dealerului, nu doar pentru proprietar.
       const { data, error } = await supabase.functions.invoke('anaf-proxy', {
         body: {
           action: 'download',
           idDescarcare: anafMessageId,
-          token: settings.spv_token,
-          testMode: settings.spv_test_mode ?? true,
         },
       });
 

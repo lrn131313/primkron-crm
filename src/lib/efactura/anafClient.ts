@@ -25,14 +25,9 @@ export interface AnafStatusResult {
 /**
  * Upload invoice XML to ANAF SPV via Edge Function proxy.
  */
-export async function uploadInvoiceToAnaf(
-  xml: string,
-  cui: string,
-  token: string,
-  isTest = false
-): Promise<AnafUploadResult> {
+export async function uploadInvoiceToAnaf(xml: string, cui: string): Promise<AnafUploadResult> {
   const { data, error } = await supabase.functions.invoke('anaf-proxy', {
-    body: { action: 'upload', cui, xml, token, testMode: isTest },
+    body: { action: 'upload', cui, xml },
   });
 
   if (error) {
@@ -47,13 +42,9 @@ export async function uploadInvoiceToAnaf(
 /**
  * Check invoice processing status at ANAF via Edge Function proxy.
  */
-export async function checkInvoiceStatus(
-  indexIncarcare: string,
-  token: string,
-  isTest = false
-): Promise<AnafStatusResult> {
+export async function checkInvoiceStatus(indexIncarcare: string): Promise<AnafStatusResult> {
   const { data, error } = await supabase.functions.invoke('anaf-proxy', {
-    body: { action: 'status', indexIncarcare, token, testMode: isTest },
+    body: { action: 'status', indexIncarcare },
   });
 
   if (error) {
@@ -68,13 +59,9 @@ export async function checkInvoiceStatus(
 /**
  * Download ANAF response ZIP via Edge Function proxy.
  */
-export async function downloadAnafResponse(
-  idDescarcare: string,
-  token: string,
-  isTest = false
-): Promise<Blob> {
+export async function downloadAnafResponse(idDescarcare: string): Promise<Blob> {
   const { data, error } = await supabase.functions.invoke('anaf-proxy', {
-    body: { action: 'download', idDescarcare, token, testMode: isTest },
+    body: { action: 'download', idDescarcare },
   });
 
   if (error) {

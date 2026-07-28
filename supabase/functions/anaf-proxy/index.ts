@@ -151,8 +151,9 @@ serve(async (req) => {
       userDealershipId = profile?.dealership_id || null;
     }
 
-    const { cui, xml, indexIncarcare, idDescarcare, token, testMode, dealershipId, zile, filtru } =
-      body;
+    // `token` şi `testMode` NU se mai citesc din corpul cererii — vezi
+    // `credentialeSpv` mai jos. Dacă un client vechi le mai trimite, sunt ignorate.
+    const { cui, xml, indexIncarcare, idDescarcare, dealershipId, zile, filtru } = body;
 
     // Ownership check: non-cron callers MUST have a valid dealership
     if (!isCronCall) {
@@ -177,8 +178,30 @@ serve(async (req) => {
         return jsonResponse({ error: 'feature_not_in_plan', feature: 'module.invoices' }, 403);
       }
     }
-    const efacturaBase = testMode ? ANAF_EFACTURA_TEST : ANAF_EFACTURA_PROD;
-    const etransportBase = testMode ? ANAF_ETRANSPORT_TEST : ANAF_ETRANSPORT_PROD;
+    /**
+     * Credenţialele SPV se rezolvă pe SERVER, din dealership-ul apelantului.
+     *
+     * Înainte, `token` venea din corpul cererii: clientul citea coloana
+     * `dealership_settings.spv_token` şi o trimitea înapoi. Politica de SELECT
+     * pe tabela aia e „Users see own dealership settings" — TOŢI membrii
+     * dealerului, nu doar proprietarul — deci orice agent putea lua cheia
+     * firmei la ANAF şi o putea folosi în afara aplicaţiei. Acum cheia nu mai
+     * trece niciodată prin browser.
+     *
+     * `testMode` avea aceeaşi problemă, cu efect diferit: clientul alegea
+     * TEST vs PROD pe un flux fiscal. Vine tot din setări.
+     *
+     * Rezolvarea e leneşă şi memorată: `getSpvToken` poate face un refresh
+     * OAuth2, iar acela nu trebuie repetat de două ori într-o cerere.
+     */
+    const dealershipSpv = isCronCall ? (dealershipId ?? null) : userDealershipId;
+    let credCache: { token: string; testMode: boolean } | null | undefined;
+    const credentialeSpv = async () => {
+      if (credCache === undefined) {
+        credCache = dealershipSpv ? await getSpvToken(supabaseAdmin, dealershipSpv) : null;
+      }
+      return credCache;
+    };
 
     let result: unknown;
 
@@ -258,11 +281,14 @@ serve(async (req) => {
       // e-Factura: upload invoice XML
       // ================================================================
       case 'upload': {
-        const response = await fetch(`${efacturaBase}/upload?standard=UBL&cif=${cui}`, {
+        const creds = await credentialeSpv();
+        if (!creds) return jsonResponse({ error: 'SPV token not configured' }, 400);
+        const base = creds.testMode ? ANAF_EFACTURA_TEST : ANAF_EFACTURA_PROD;
+        const response = await fetch(`${base}/upload?standard=UBL&cif=${cui}`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/xml',
-            Authorization: `Bearer ${token}`,
+            Authorization: `Bearer ${creds.token}`,
           },
           body: xml,
         });
@@ -274,8 +300,11 @@ serve(async (req) => {
       // e-Factura: check upload status
       // ================================================================
       case 'status': {
-        const response = await fetch(`${efacturaBase}/stareMesaj?id_incarcare=${indexIncarcare}`, {
-          headers: { Authorization: `Bearer ${token}` },
+        const creds = await credentialeSpv();
+        if (!creds) return jsonResponse({ error: 'SPV token not configured' }, 400);
+        const base = creds.testMode ? ANAF_EFACTURA_TEST : ANAF_EFACTURA_PROD;
+        const response = await fetch(`${base}/stareMesaj?id_incarcare=${indexIncarcare}`, {
+          headers: { Authorization: `Bearer ${creds.token}` },
         });
         result = await response.json();
         break;
@@ -285,8 +314,11 @@ serve(async (req) => {
       // e-Factura: download response ZIP
       // ================================================================
       case 'download': {
-        const response = await fetch(`${efacturaBase}/descarcare?id=${idDescarcare}`, {
-          headers: { Authorization: `Bearer ${token}` },
+        const creds = await credentialeSpv();
+        if (!creds) return jsonResponse({ error: 'SPV token not configured' }, 400);
+        const base = creds.testMode ? ANAF_EFACTURA_TEST : ANAF_EFACTURA_PROD;
+        const response = await fetch(`${base}/descarcare?id=${idDescarcare}`, {
+          headers: { Authorization: `Bearer ${creds.token}` },
         });
         if (!response.ok) {
           const errText = await response.text().catch(() => 'Unknown error');
@@ -314,24 +346,14 @@ serve(async (req) => {
       // e-Factura: list messages from SPV (listaMesajeFactura)
       // ================================================================
       case 'list_messages': {
-        if (!token && !dealershipId) {
-          return jsonResponse({ error: 'token or dealershipId required' }, 400);
-        }
         if (!cui) return jsonResponse({ error: 'cui required' }, 400);
 
         const days = zile ?? 30;
-        let spvToken = token;
-        let useTestMode = testMode ?? false;
+        const creds = await credentialeSpv();
+        if (!creds) return jsonResponse({ error: 'SPV token not configured' }, 400);
+        const spvToken = creds.token;
 
-        // If no token passed, fetch from dealership settings
-        if (!spvToken && dealershipId) {
-          const creds = await getSpvToken(supabaseAdmin, dealershipId);
-          if (!creds) return jsonResponse({ error: 'SPV token not configured' }, 400);
-          spvToken = creds.token;
-          useTestMode = creds.testMode;
-        }
-
-        const base = useTestMode ? ANAF_EFACTURA_TEST : ANAF_EFACTURA_PROD;
+        const base = creds.testMode ? ANAF_EFACTURA_TEST : ANAF_EFACTURA_PROD;
         let url = `${base}/listaMesajeFactura?zile=${days}&cif=${cui}`;
         if (filtru) url += `&filtru=${filtru}`;
 
@@ -478,16 +500,11 @@ serve(async (req) => {
       case 'etransport_upload': {
         if (!cui || !xml) return jsonResponse({ error: 'cui and xml required' }, 400);
 
-        let spvToken = token;
-        let useTestMode = testMode ?? false;
-        if (!spvToken && dealershipId) {
-          const creds = await getSpvToken(supabaseAdmin, dealershipId);
-          if (!creds) return jsonResponse({ error: 'SPV token not configured' }, 400);
-          spvToken = creds.token;
-          useTestMode = creds.testMode;
-        }
+        const creds = await credentialeSpv();
+        if (!creds) return jsonResponse({ error: 'SPV token not configured' }, 400);
+        const spvToken = creds.token;
 
-        const base = useTestMode ? ANAF_ETRANSPORT_TEST : ANAF_ETRANSPORT_PROD;
+        const base = creds.testMode ? ANAF_ETRANSPORT_TEST : ANAF_ETRANSPORT_PROD;
         const response = await fetch(`${base}/upload/ETRANSPORT/${cui}`, {
           method: 'POST',
           headers: {
@@ -506,16 +523,11 @@ serve(async (req) => {
       case 'etransport_status': {
         if (!indexIncarcare) return jsonResponse({ error: 'indexIncarcare required' }, 400);
 
-        let spvToken = token;
-        let useTestMode = testMode ?? false;
-        if (!spvToken && dealershipId) {
-          const creds = await getSpvToken(supabaseAdmin, dealershipId);
-          if (!creds) return jsonResponse({ error: 'SPV token not configured' }, 400);
-          spvToken = creds.token;
-          useTestMode = creds.testMode;
-        }
+        const creds = await credentialeSpv();
+        if (!creds) return jsonResponse({ error: 'SPV token not configured' }, 400);
+        const spvToken = creds.token;
 
-        const base = useTestMode ? ANAF_ETRANSPORT_TEST : ANAF_ETRANSPORT_PROD;
+        const base = creds.testMode ? ANAF_ETRANSPORT_TEST : ANAF_ETRANSPORT_PROD;
         const response = await fetch(`${base}/stareMesaj?id_incarcare=${indexIncarcare}`, {
           headers: { Authorization: `Bearer ${spvToken}` },
         });
@@ -529,17 +541,12 @@ serve(async (req) => {
       case 'etransport_list': {
         if (!cui) return jsonResponse({ error: 'cui required' }, 400);
 
-        let spvToken = token;
-        let useTestMode = testMode ?? false;
-        if (!spvToken && dealershipId) {
-          const creds = await getSpvToken(supabaseAdmin, dealershipId);
-          if (!creds) return jsonResponse({ error: 'SPV token not configured' }, 400);
-          spvToken = creds.token;
-          useTestMode = creds.testMode;
-        }
+        const creds = await credentialeSpv();
+        if (!creds) return jsonResponse({ error: 'SPV token not configured' }, 400);
+        const spvToken = creds.token;
 
         const days = zile ?? 30;
-        const base = useTestMode ? ANAF_ETRANSPORT_TEST : ANAF_ETRANSPORT_PROD;
+        const base = creds.testMode ? ANAF_ETRANSPORT_TEST : ANAF_ETRANSPORT_PROD;
         const response = await fetch(`${base}/lista/${days}/${cui}`, {
           headers: { Authorization: `Bearer ${spvToken}` },
         });
