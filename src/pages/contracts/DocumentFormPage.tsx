@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { DocumentPackageDialog } from '@/components/contracts/DocumentPackageDialog';
+import { AnnexParentPickerDialog } from '@/components/contracts/linking/AnnexParentPickerDialog';
 import { Form } from '@/components/ui/form';
 import { DocumentFormContent } from '@/features/document-form/components/DocumentFormContent';
 import { DocumentFormShell } from '@/features/document-form/components/DocumentFormShell';
@@ -20,13 +21,14 @@ import {
 import {
   type ContractType,
   type CreateContractInput,
+  fetchCandidatiParinte,
   findExistingAnnex,
-  findMostRecentAnnexParent,
   findUploadedTypedDoc,
   getContractTypeInfo,
   useCreateContract,
 } from '@/hooks/useContracts';
 import { useDocumentForm } from '@/hooks/useDocumentForm';
+import { type CandidatEvaluat, potriveste } from '@/lib/contracts/annexMatching';
 import { type AnnexType, isAnnexType, PARENT_CONTRACT_TYPE } from '@/lib/documentTypeGroups';
 
 export default function DocumentFormPage() {
@@ -48,6 +50,14 @@ export default function DocumentFormPage() {
   const [packageDialog, setPackageDialog] = useState<{
     triggeringAnnex: AnnexType;
     payload: CreateContractInput;
+  } | null>(null);
+
+  // Clientul are MAI MULTE contracte cadru potrivite (sau unul singur, cu locul
+  // deja ocupat): plicul cu datele formularului așteaptă aici cât timp agentul
+  // alege. Nu s-a inserat încă nimic — vezi comentariul din ramura (b).
+  const [parentPicker, setParentPicker] = useState<{
+    payload: CreateContractInput;
+    candidati: CandidatEvaluat[];
   } | null>(null);
 
   // NOTE: no PDF generation at creation time. A draft's body_html still has
@@ -114,19 +124,43 @@ export default function DocumentFormPage() {
           return;
         }
 
-        // (b) Annex → auto-link to the most recent active parent; when none
-        // exists, propose the full package instead of an orphan annex.
+        // (b) Anexă → se leagă de contractul cadru al clientului.
+        //
+        // Regula e în `potriveste` (`@/lib/contracts/annexMatching`), o funcție
+        // pură folosită și de adopția retroactivă, și de selectorul manual —
+        // ca să nu existe trei versiuni ale ei. Patru răspunsuri, patru drumuri:
+        //   unic          → se leagă singură
+        //   mai_multi     → selector; NU ghicim (măsurat: un client are 37 de
+        //                   contracte cadru pe aceeași mașină, două în aceeași zi)
+        //   toate_ocupate → contractul există, dar are deja anexa asta
+        //   niciunul      → dialogul de pachet, ca înainte
         if (isAnnexType(data.document_type) && profile?.dealership_id && data.customer_id) {
-          const parent = await findMostRecentAnnexParent({
+          const candidati = await fetchCandidatiParinte({
             dealershipId: profile.dealership_id,
             customerId: data.customer_id,
-            carId: data.car_id ?? null,
-            requiresCar: getContractTypeInfo(data.document_type).requiresCar,
           });
-          if (!parent) {
+          const potrivire = potriveste(
+            {
+              document_type: data.document_type,
+              customer_id: data.customer_id,
+              car_id: data.car_id ?? null,
+              cereMasina: getContractTypeInfo(data.document_type).requiresCar,
+            },
+            candidati
+          );
+
+          if (potrivire.fel === 'niciunul') {
             setPackageDialog({ triggeringAnnex: data.document_type, payload: data });
             return;
           }
+          if (potrivire.fel === 'mai_multi' || potrivire.fel === 'toate_ocupate') {
+            // Selectorul se deschide ÎNAINTE de inserare — dacă agentul
+            // renunță, nu s-a ars niciun număr de document (numerotarea se
+            // face la INSERT, cu lacăt, deci un rând anulat lasă o gaură).
+            setParentPicker({ payload: data, candidati: potrivire.toti });
+            return;
+          }
+          const parent = potrivire.ales;
           try {
             const created = await createContract.mutateAsync({
               ...data,
@@ -210,6 +244,37 @@ export default function DocumentFormPage() {
     [createContract, handlePartialPackage, navigate, packageDialog, runPackage]
   );
 
+  /**
+   * Agentul a ales contractul din selector — sau a spus „fără contract cadru".
+   *
+   * `parentId === null` e drumul explicit al anexei de sine stătătoare: se
+   * scrie `parent_contract_id: null`, ca intenția să se vadă la locul apelului,
+   * exact ca în ramura dialogului de pachet.
+   */
+  const handleParentPicked = useCallback(
+    async (parentId: string | null) => {
+      if (!parentPicker) return;
+      try {
+        const created = await createContract.mutateAsync({
+          ...parentPicker.payload,
+          parent_contract_id: parentId,
+        });
+        const ales = parentPicker.candidati.find((c) => c.parinte.id === parentId);
+        toast.info(
+          ales
+            ? `Anexa a fost legată de contractul ${ales.parinte.contract_number}`
+            : 'Anexă generată fără contract cadru'
+        );
+        setParentPicker(null);
+        navigate(`/documente/${created.id}`);
+      } catch {
+        // Mutația și-a spus deja eroarea; dialogul rămâne deschis ca agentul să
+        // poată alege altul (de ex. dacă între timp cineva i-a ocupat locul).
+      }
+    },
+    [createContract, navigate, parentPicker]
+  );
+
   const handleClose = useCallback(() => {
     navigate('/documente');
   }, [navigate]);
@@ -249,6 +314,17 @@ export default function DocumentFormPage() {
           <DocumentFormContent />
         </Form>
       </DocumentFormShell>
+      {parentPicker && (
+        <AnnexParentPickerDialog
+          open
+          documentType={parentPicker.payload.document_type}
+          candidati={parentPicker.candidati}
+          isPending={createContract.isPending}
+          onConfirm={(id) => void handleParentPicked(id)}
+          onFaraParinte={() => void handleParentPicked(null)}
+          onCancel={() => setParentPicker(null)}
+        />
+      )}
       {packageDialog && (
         <DocumentPackageDialog
           open

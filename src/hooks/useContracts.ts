@@ -13,7 +13,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 // Safe import: documentTypeGroups only type-imports from this file (erased
 // at runtime), so the module cycle is compile-time only.
-import { PARENT_CONTRACT_TYPE } from '@/lib/documentTypeGroups';
+import type { CandidatParinte } from '@/lib/contracts/annexMatching';
+import { ANNEX_TYPES, PARENT_CONTRACT_TYPE } from '@/lib/documentTypeGroups';
 import { queryKeys } from '@/lib/queryKeys';
 
 // Re-export mutations from extracted hook (Slice 3 — separate concerns)
@@ -658,42 +659,103 @@ export interface AnnexParentRef {
 }
 
 /**
- * Most recent ACTIVE cvc_cadru parent for an annex (Task 17 auto-link).
- * Matches the same customer (+ same car when the annex requires one),
- * excludes cancelled/reziliat + soft-deleted rows, picks the newest by
- * created_at. A terminated or cancelled framework contract must not
- * silently accrue new annexes — when no live parent exists, the dialog
- * fallback offers a fresh contract instead. When several live parents
- * exist the most recent wins (plan judgment call — the link is visible
- * on both detail pages, so a misstep is easy to spot and re-link).
+ * Toate contractele cadru VII ale unui client, cu locurile deja ocupate pe
+ * fiecare.
+ *
+ * Nu filtrează pe mașină dinadins: acordul GDPR e o hârtie despre client, nu
+ * despre mașină, deci are voie să se lege de orice contract al lui. Cine se
+ * potrivește cu ce decide `potriveste` din `annexMatching` — o funcție pură,
+ * testabilă, aceeași pentru toate cele trei ecrane care întreabă.
+ *
+ * Două interogări, nu un join încorporat: `contracts` are cheie străină spre
+ * ea însăși, iar numele relației încorporate în PostgREST e o sursă de
+ * surprize. Numerele sunt mici (cel mai încărcat client din bază are 37 de
+ * contracte cadru), deci al doilea drum nu costă nimic.
  */
-export async function findMostRecentAnnexParent(params: {
+export async function fetchCandidatiParinte(params: {
   dealershipId: string;
   customerId: string;
-  carId?: string | null;
-  /** gdpr requires no car → parent search ignores car_id for it. */
-  requiresCar: boolean;
-}): Promise<AnnexParentRef | null> {
-  let query = supabase
+}): Promise<CandidatParinte[]> {
+  const { data: parinti, error } = await supabase
     .from('contracts')
-    .select('id, contract_number')
+    .select('id, contract_number, customer_id, car_id, status, created_at')
     .eq('dealership_id', params.dealershipId)
     .eq('document_type', PARENT_CONTRACT_TYPE)
     .eq('customer_id', params.customerId)
-    .not('status', 'in', '(cancelled,reziliat)')
-    .is('deleted_at', null);
+    .is('deleted_at', null)
+    .not('status', 'in', '(cancelled,reziliat)');
+  if (error) throw error;
+  const randuri = parinti ?? [];
+  if (randuri.length === 0) return [];
 
-  if (params.requiresCar && params.carId) {
-    query = query.eq('car_id', params.carId);
+  // Locurile ocupate — oglindesc predicatul indexului unic
+  // `contracts_parent_annex_uniq`, ca lista să spună exact ce ar accepta baza.
+  const { data: copii, error: eroareCopii } = await supabase
+    .from('contracts')
+    .select('parent_contract_id, document_type')
+    .eq('dealership_id', params.dealershipId)
+    .in(
+      'parent_contract_id',
+      randuri.map((p) => p.id)
+    )
+    .is('deleted_at', null)
+    .not('status', 'in', '(cancelled,reziliat)');
+  if (eroareCopii) throw eroareCopii;
+
+  const ocupatePe = new Map<string, string[]>();
+  for (const c of copii ?? []) {
+    if (!c.parent_contract_id) continue;
+    const lista = ocupatePe.get(c.parent_contract_id) ?? [];
+    lista.push(c.document_type);
+    ocupatePe.set(c.parent_contract_id, lista);
   }
 
-  const { data, error } = await query
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  return randuri.map((p) => ({
+    id: p.id,
+    contract_number: p.contract_number,
+    customer_id: p.customer_id,
+    car_id: p.car_id,
+    status: p.status,
+    created_at: p.created_at,
+    tipuriOcupate: ocupatePe.get(p.id) ?? [],
+  }));
+}
 
+/** O anexă rămasă fără contract cadru, cu ce-i trebuie ca s-o putem potrivi. */
+export interface AnexaOrfana {
+  id: string;
+  contract_number: string;
+  document_type: string;
+  customer_id: string | null;
+  car_id: string | null;
+  status: string;
+  created_at: string;
+}
+
+/**
+ * Anexele clientului care n-au contract cadru.
+ *
+ * Se recalculează la fiecare deschidere de ecran, nu se memorează nicăieri:
+ * așa nu există „moment ratat". Un contract cadru creat oricând, din orice
+ * drum — inclusiv de aplicație singură, la câștigarea unei vânzări — își
+ * găsește anexele fără ca cineva să fi apăsat ceva la momentul potrivit.
+ */
+export async function fetchAnexeOrfaneAleClientului(params: {
+  dealershipId: string;
+  customerId: string;
+}): Promise<AnexaOrfana[]> {
+  const { data, error } = await supabase
+    .from('contracts')
+    .select('id, contract_number, document_type, customer_id, car_id, status, created_at')
+    .eq('dealership_id', params.dealershipId)
+    .eq('customer_id', params.customerId)
+    .in('document_type', ANNEX_TYPES)
+    .is('parent_contract_id', null)
+    .is('deleted_at', null)
+    .not('status', 'in', '(cancelled,reziliat)')
+    .order('created_at', { ascending: false });
   if (error) throw error;
-  return data;
+  return (data ?? []) as AnexaOrfana[];
 }
 
 /**
@@ -778,7 +840,7 @@ export interface UploadedTypedDocRef {
  * sale-scoped gate is a documented follow-up.
  * `.limit(1).maybeSingle()` is safe here: LIMIT 1 caps the result to ≤1 row,
  * so PostgREST's multi-row maybeSingle footgun cannot fire (matches the
- * sibling `findMostRecentAnnexParent` pattern).
+ * sibling lookup pattern).
  */
 export async function findUploadedTypedDoc(params: {
   dealershipId: string;

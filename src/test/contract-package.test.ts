@@ -13,8 +13,8 @@ import type { Database } from '@/integrations/supabase/types';
 //   * Partial-failure policy: created rows are KEPT; the caller receives a
 //     ContractPackageError listing every failed annex with its translated
 //     reason (e.g. the contracts_parent_annex_uniq duplicate).
-//   * findMostRecentAnnexParent picks the NEWEST active cvc_cadru for the
-//     same customer (+ car when the annex requires one).
+//   * Rezolvarea părintelui unei anexe s-a mutat în `annexMatching` +
+//     `fetchCandidatiParinte` — vezi nota de mai jos, la locul testelor șterse.
 //
 // Supabase fully mocked (repo convention) — per-table FIFO result queues,
 // extended from contract-create-registry.test.ts with: ALL inserts tracked
@@ -126,11 +126,7 @@ vi.mock('@/lib/activityLogger', () => ({
 // Imports MUST come after vi.mock calls
 import { toast } from 'sonner';
 import { ContractPackageError, useCreateContractPackage } from '@/hooks/useContractMutations';
-import {
-  findExistingAnnex,
-  findMostRecentAnnexParent,
-  findUploadedTypedDoc,
-} from '@/hooks/useContracts';
+import { findExistingAnnex, findUploadedTypedDoc } from '@/hooks/useContracts';
 
 const DEALERSHIP_ID = 'dealer-1';
 
@@ -386,84 +382,18 @@ describe('useCreateContractPackage — partial failure (duplicate annex)', () =>
   });
 });
 
-describe('findMostRecentAnnexParent — auto-link resolution', () => {
-  it('orders by created_at DESC (most recent active parent wins) with car filter', async () => {
-    queueResult('contracts', {
-      data: { id: 'parent-newest', contract_number: 'DOC-2026-0042' },
-      error: null,
-    });
-
-    const parent = await findMostRecentAnnexParent({
-      dealershipId: DEALERSHIP_ID,
-      customerId: 'cust-1',
-      carId: 'car-1',
-      requiresCar: true,
-    });
-
-    expect(parent).toEqual({ id: 'parent-newest', contract_number: 'DOC-2026-0042' });
-    const filters = ensure('contracts').filters;
-    expect(filters).toContainEqual(['eq', 'document_type', 'cvc_cadru']);
-    expect(filters).toContainEqual(['eq', 'customer_id', 'cust-1']);
-    expect(filters).toContainEqual(['eq', 'car_id', 'car-1']);
-    expect(filters).toContainEqual(['not', 'status', 'in', '(cancelled,reziliat)']);
-    expect(filters).toContainEqual(['is', 'deleted_at', null]);
-    expect(filters).toContainEqual(['order', 'created_at', { ascending: false }]);
-    expect(filters).toContainEqual(['limit', 1]);
-  });
-
-  it('excludes terminated parents — a reziliat-only cvc_cadru is no match', async () => {
-    // Review fix: cancelled AND reziliat are filtered DB-side — a customer
-    // whose only framework contract is terminated gets NO auto-link (the
-    // dialog fallback offers a fresh contract instead of silently attaching
-    // annexes to a dead one).
-    queueResult('contracts', { data: null, error: null });
-
-    const parent = await findMostRecentAnnexParent({
-      dealershipId: DEALERSHIP_ID,
-      customerId: 'cust-1',
-      carId: 'car-1',
-      requiresCar: true,
-    });
-
-    expect(parent).toBeNull();
-    expect(ensure('contracts').filters).toContainEqual([
-      'not',
-      'status',
-      'in',
-      '(cancelled,reziliat)',
-    ]);
-  });
-
-  it('gdpr (requiresCar=false) matches by customer only — no car filter', async () => {
-    queueResult('contracts', {
-      data: { id: 'parent-1', contract_number: 'DOC-2026-0001' },
-      error: null,
-    });
-
-    await findMostRecentAnnexParent({
-      dealershipId: DEALERSHIP_ID,
-      customerId: 'cust-1',
-      carId: 'car-1',
-      requiresCar: false,
-    });
-
-    const carFilter = ensure('contracts').filters.find((f) => f[0] === 'eq' && f[1] === 'car_id');
-    expect(carFilter).toBeUndefined();
-  });
-
-  it('returns null when no active parent exists (dialog path trigger)', async () => {
-    queueResult('contracts', { data: null, error: null });
-
-    const parent = await findMostRecentAnnexParent({
-      dealershipId: DEALERSHIP_ID,
-      customerId: 'cust-1',
-      carId: null,
-      requiresCar: true,
-    });
-
-    expect(parent).toBeNull();
-  });
-});
+// `findMostRecentAnnexParent` a fost ȘTEARSĂ (28 iulie 2026), împreună cu cele
+// patru teste ale ei. Alegea „cel mai recent contract cadru activ" — o regulă
+// care pe datele reale e o monedă aruncată: un client are 37 de contracte
+// cadru pe aceeași mașină, iar două dintre ele sunt create în ACEEAȘI zi.
+//
+// Ce i-a luat locul, cu acoperire mai largă:
+//   src/lib/contracts/__tests__/annexMatching.test.ts — regula de decizie
+//     (unic / mai mulți / loc ocupat / niciunul), 22 de teste, funcție pură;
+//   src/hooks/__tests__/candidatiParinte.test.ts — filtrele interogării
+//     (dealer, client, șters, anulat/reziliat, locuri ocupate).
+// Ambele afirmații ale testelor vechi — „un contract reziliat nu adună anexe"
+// și „GDPR se potrivește doar pe client" — sunt acoperite acolo.
 
 describe('findUploadedTypedDoc — flexible-document generation gate (#2)', () => {
   it('customer-tagged upload → blocks (source: customer), car table not queried', async () => {
