@@ -110,8 +110,12 @@ export const cvcNationalTemplate: DefaultTemplate = {
         chip('dealership', 'city', 'Oraș'),
         text(', satul/sectorul: ............., '),
         chip('dealership', 'address', 'Adresă'),
+        // „bl. ....., sc. ......, et. ..., ap. ..." erau tipărite aici degeaba:
+        // sediul dealerului e un singur câmp liber în bază, deci rubricile
+        // n-aveau de unde să se completeze niciodată. Scoase şi de partea
+        // cumpărătorului, din acelaşi motiv — vezi `randAdresa`.
         text(
-          ', bl. ....., sc. ......, et. ..., ap. ..., identificat prin B.I./C.I./C.I.P./Pașaport număr document seria: ..................., C.N.P/C.I.F4 '
+          ', identificat prin B.I./C.I./C.I.P./Pașaport număr document seria: ..................., C.N.P/C.I.F4 '
         ),
         chip('dealership', 'cui', 'CUI'),
         text(', tel./fax: '),

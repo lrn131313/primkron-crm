@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { numeArtera, numesteDejaArtera, randAdresa } from '@/lib/adresaRo';
+import {
+  numeArtera,
+  numesteDejaArtera,
+  randAdresa,
+  randLocalitate,
+  taraDacaConteaza,
+} from '@/lib/adresaRo';
 
 /**
  * Pe acte scria „str. Strada Aviatorilor" — de două ori același cuvânt — pentru
@@ -129,6 +135,62 @@ describe('randAdresa', () => {
       const rand = randAdresa(bucati);
       expect(rand).not.toMatch(/—/);
       expect(rand).not.toMatch(/\.{3}/);
+    }
+  });
+});
+
+describe('randLocalitate', () => {
+  it('scrie oraşul, judeţul şi codul poştal, fiecare spunând ce e', () => {
+    expect(randLocalitate({ city: 'Ghiroda', county: 'Timiș', postal_code: '307200' })).toBe(
+      'Ghiroda, jud. Timiș, cod poștal 307200'
+    );
+  });
+
+  it('nu scrie Bucureştiul de două ori', () => {
+    // E şi oraş, şi judeţ. Sediul dealerului de test ieşea „Str. Test Nr. 1,
+    // București, București, 400001, Romania" — al doilea „București" nu e o a
+    // doua informaţie, e aceeaşi.
+    expect(randLocalitate({ city: 'București', county: 'București', postal_code: '400001' })).toBe(
+      'București, cod poștal 400001'
+    );
+  });
+
+  it('vede repetarea şi când unul e scris fără diacritice', () => {
+    // În bază există şi „Bucuresti", şi „București" — scrise de oameni diferiţi.
+    expect(randLocalitate({ city: 'Bucuresti', county: 'București' })).toBe('Bucuresti');
+    expect(randLocalitate({ city: 'BRAȘOV', county: 'brasov' })).toBe('BRAȘOV');
+  });
+
+  it('păstrează judeţul când chiar diferă de oraş', () => {
+    expect(randLocalitate({ city: 'Cluj-Napoca', county: 'Cluj', postal_code: '400114' })).toBe(
+      'Cluj-Napoca, jud. Cluj, cod poștal 400114'
+    );
+    expect(randLocalitate({ city: 'Florești', county: 'Cluj' })).toBe('Florești, jud. Cluj');
+  });
+
+  it('sare peste ce lipseşte, în loc să lase virgule goale', () => {
+    expect(randLocalitate({ city: 'Brașov', county: 'Brașov', postal_code: null })).toBe('Brașov');
+    expect(randLocalitate({ county: 'Timiș' })).toBe('jud. Timiș');
+    expect(randLocalitate({})).toBeNull();
+    expect(randLocalitate(null)).toBeNull();
+  });
+});
+
+describe('taraDacaConteaza', () => {
+  it('tace când e România, oricum ar fi scrisă', () => {
+    for (const scriere of ['Romania', 'România', 'ROMANIA', ' romania ', 'RO']) {
+      expect(taraDacaConteaza(scriere), scriere).toBeNull();
+    }
+  });
+
+  it('vorbeşte când adresa chiar e în altă ţară', () => {
+    expect(taraDacaConteaza('Italia')).toBe('Italia');
+    expect(taraDacaConteaza('Germania')).toBe('Germania');
+  });
+
+  it('gol înseamnă gol', () => {
+    for (const nimic of [null, undefined, '', '   ']) {
+      expect(taraDacaConteaza(nimic)).toBeNull();
     }
   });
 });

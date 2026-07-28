@@ -54,6 +54,19 @@ const TIPURI_DE_ARTERA = [
 
 const INCEPE_CU_ARTERA = new RegExp(`^\\s*(?:${TIPURI_DE_ARTERA.join('|')})\\.?\\s+\\S`, 'i');
 
+/**
+ * Textul redus la litere de bază, ca să putem compara „Bucuresti" cu
+ * „București" și „ROMANIA" cu „România". `NFD` desface litera în literă +
+ * semn (ș → s + virgulă dedesubt), iar a doua înlocuire aruncă semnele.
+ */
+function faraDiacritice(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase();
+}
+
 /** Numele arterei conține deja tipul ei („Calea Victoriei", „Bd. Mamaia")? */
 export function numesteDejaArtera(strada: string): boolean {
   return INCEPE_CU_ARTERA.test(strada);
@@ -105,4 +118,48 @@ export function randAdresa(bucati: BucatiAdresa | null | undefined): string | nu
     bucati.apartment && `ap. ${bucati.apartment}`,
   ].filter(Boolean);
   return segmente.length > 0 ? segmente.join(', ') : null;
+}
+
+/** Bucățile de localitate, așa cum stau în coloanele bazei. */
+export interface BucatiLocalitate {
+  city?: string | null;
+  county?: string | null;
+  postal_code?: string | null;
+}
+
+/**
+ * Localitatea gata de tipărit — „Ghiroda, jud. Timiș, cod poștal 307200".
+ *
+ * Bucureștiul e și oraș, și județ, deci adresa lui ieșea „București,
+ * București" — de două ori același cuvânt, ca și cum ar fi două informații.
+ * (La fel Brașov-oraș în Brașov-județ, dacă dealerul a completat ambele.)
+ * Când județul repetă orașul, îl sărim; comparația ignoră diacriticele, ca
+ * „Bucuresti" scris fără ele să se potrivească tot cu „București".
+ */
+export function randLocalitate(bucati: BucatiLocalitate | null | undefined): string | null {
+  if (!bucati) return null;
+  const oras = bucati.city?.trim() || null;
+  const judet = bucati.county?.trim() || null;
+  const judetulRepetaOrasul = !!oras && !!judet && faraDiacritice(oras) === faraDiacritice(judet);
+  const segmente = [
+    oras,
+    !judetulRepetaOrasul && judet && `jud. ${judet}`,
+    bucati.postal_code && `cod poștal ${bucati.postal_code}`,
+  ].filter(Boolean);
+  return segmente.length > 0 ? segmente.join(', ') : null;
+}
+
+/** Scrierile sub care apare România în bază, reduse la litere de bază. */
+const ROMANIA = ['romania', 'ro', 'rou'];
+
+/**
+ * Țara, dar numai dacă spune ceva: pe un contract între două firme românești,
+ * scris în română, după codul poștal, cuvântul „Romania" e zgomot — niciun
+ * draft al partenerului nu-l are. Dacă însă adresa e în altă țară, se
+ * tipărește, fiindcă atunci chiar contează.
+ */
+export function taraDacaConteaza(valoare: string | null | undefined): string | null {
+  const curatat = (valoare ?? '').trim();
+  if (!curatat) return null;
+  return ROMANIA.includes(faraDiacritice(curatat)) ? null : curatat;
 }

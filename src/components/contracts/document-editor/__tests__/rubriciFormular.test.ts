@@ -154,3 +154,63 @@ describe('rândul de semnătură — partea și cine semnează pentru ea', () =>
     expect(linie).not.toMatch(/prin\s*$/);
   });
 });
+
+/**
+ * Sediul dealerului se scrie după aceleași reguli ca adresa clientului. Sunt
+ * cele două părți ale aceluiași contract; dacă una e scrisă îngrijit și
+ * cealaltă nu, se vede.
+ */
+describe('sediul dealerului', () => {
+  const sediu = (dealership: Record<string, unknown>) =>
+    buildResolver(
+      contractCu(CLIENT_PF),
+      { dealership, agent: null } as unknown as Parameters<typeof buildResolver>[1],
+      null,
+      null
+    )('dealership', 'full_address');
+
+  it('nu mai scrie Bucureștiul de două ori și nu mai adaugă „Romania"', () => {
+    // Exact rândul care ieșea pe procesul-verbal, măsurat în browser:
+    // „Str. Test Nr. 1, București, București, 400001, Romania".
+    expect(
+      sediu({
+        address: 'Str. Test Nr. 1',
+        city: 'București',
+        county: 'București',
+        postal_code: '400001',
+        country: 'Romania',
+      })
+    ).toBe('Str. Test Nr. 1, București, cod poștal 400001');
+  });
+
+  it('completează tipul arterei când dealerul a scris doar numele', () => {
+    // Valoarea reală din bază: „Buzesti, nr.11", fără „str.".
+    expect(sediu({ address: 'Buzesti, nr.11', city: 'Brașov', county: 'Brașov' })).toBe(
+      'str. Buzesti, nr.11, Brașov'
+    );
+  });
+
+  it('păstrează judeţul când e altul decât oraşul', () => {
+    expect(
+      sediu({
+        address: 'str. Memorandumului, nr. 28',
+        city: 'Cluj-Napoca',
+        county: 'Cluj',
+        postal_code: '400114',
+        country: 'Romania',
+      })
+    ).toBe('str. Memorandumului, nr. 28, Cluj-Napoca, jud. Cluj, cod poștal 400114');
+  });
+
+  it('scrie ţara doar când nu e România', () => {
+    expect(sediu({ address: 'Via Roma 4', city: 'Milano', country: 'Italia' })).toBe(
+      'str. Via Roma 4, Milano, Italia'
+    );
+  });
+
+  it('dealer fără nicio adresă completată nu produce un rând de virgule', () => {
+    expect(
+      sediu({ address: null, city: null, county: null, postal_code: null, country: 'Romania' })
+    ).toBeNull();
+  });
+});

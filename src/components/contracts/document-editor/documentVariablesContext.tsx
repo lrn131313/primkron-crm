@@ -3,7 +3,7 @@ import { formatCarDocumentsForPrint } from '@/constants/carDocuments';
 import type { BnrRate } from '@/hooks/useBnrRate';
 import type { Contract } from '@/hooks/useContracts';
 import type { DocumentVariablesSideData } from '@/hooks/useDocumentVariablesData';
-import { numeArtera, randAdresa } from '@/lib/adresaRo';
+import { numeArtera, randAdresa, randLocalitate, taraDacaConteaza } from '@/lib/adresaRo';
 import { formatIban, parseBankAccounts, primaryBankAccount } from '@/lib/bankAccounts';
 import { formatContractPriceEUR } from '@/lib/contractFieldFormat';
 import {
@@ -117,13 +117,9 @@ function composeCustomerAddress(c: JoinedCustomer): string | null {
   // Strada, numărul, blocul, scara, etajul și apartamentul — cu bucățile
   // inexistente sărite, nu punctate. Vezi `randAdresa`.
   const streetLine = randAdresa(c);
-  const locality = [
-    c.city,
-    c.county && `jud. ${c.county}`,
-    c.postal_code && `cod poștal ${c.postal_code}`,
-  ]
-    .filter(Boolean)
-    .join(', ');
+  // Orașul, județul și codul poștal — fără să repete Bucureștiul de două ori.
+  // Vezi `randLocalitate`.
+  const locality = randLocalitate(c);
   const parts = [streetLine, locality].filter((s) => s && String(s).length > 0);
   return parts.length > 0 ? parts.join(', ') : null;
 }
@@ -749,11 +745,26 @@ export function buildResolver(
         return side?.dealership?.postal_code ?? null;
       case 'dealership.country':
         return side?.dealership?.country ?? null;
+      /**
+       * Sediul dealerului, scris ca adresa clientului — aceleași reguli, ca
+       * cele două părți ale contractului să arate la fel.
+       *
+       * Înainte lipea coloanele una după alta și ieșea „Str. Test Nr. 1,
+       * București, București, 400001, Romania": orașul de două ori (e și
+       * județ), codul poștal fără să spună că e cod poștal, și țara, pe un
+       * contract românesc între două firme românești.
+       */
       case 'dealership.full_address': {
         const d = side?.dealership;
         if (!d) return null;
-        const parts = [d.address, d.city, d.county, d.postal_code, d.country].filter(Boolean);
-        return parts.length > 0 ? parts.join(', ') : null;
+        const segmente = [
+          // `address` e un singur câmp liber („Buzesti, nr.11"), nu coloane
+          // separate ca la client — deci doar tipul arterei se completează.
+          numeArtera(d.address),
+          randLocalitate(d),
+          taraDacaConteaza(d.country),
+        ].filter(Boolean);
+        return segmente.length > 0 ? segmente.join(', ') : null;
       }
       case 'dealership.phone':
         return side?.dealership?.phone ?? null;
