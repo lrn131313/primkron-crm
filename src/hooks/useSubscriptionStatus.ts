@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { queryKeys } from '@/lib/queryKeys';
+import { type SeatLimit, seatLimitFromPlan } from '@/lib/subscription/seats';
 
 export type SubscriptionState =
   | 'no_subscription' // No dealership or no subscription row
@@ -21,6 +22,13 @@ export interface SubscriptionStatus {
   daysRemaining: number | null; // days until current_period_end
   daysGraceRemaining: number | null; // days until grace ends
   isActive: boolean; // has full CRM access (trial, active, grace, suspended-within-grace)
+  seats: SeatLimit; // agent seats the plan allows — see lib/subscription/seats.ts
+}
+
+interface PlanRow {
+  name: string;
+  code: string;
+  max_agents: number | null;
 }
 
 interface SubscriptionRow {
@@ -28,7 +36,7 @@ interface SubscriptionRow {
   status: string;
   current_period_end: string;
   trial_ends_at: string | null;
-  subscription_plans: { name: string; code: string } | { name: string; code: string }[] | null;
+  subscription_plans: PlanRow | PlanRow[] | null;
 }
 
 function deriveState(
@@ -77,6 +85,7 @@ const SAAS_ADMIN_STATUS: SubscriptionStatus = {
   daysRemaining: null,
   daysGraceRemaining: null,
   isActive: true,
+  seats: { kind: 'unlimited' },
 };
 
 const ACTIVE_STATES: SubscriptionState[] = ['trial', 'active', 'grace', 'suspended'];
@@ -121,7 +130,9 @@ export function useSubscriptionStatus(): {
     queryFn: async (): Promise<SubscriptionStatus> => {
       const { data: row, error } = await supabase
         .from('subscriptions')
-        .select('id, status, current_period_end, trial_ends_at, subscription_plans(name, code)')
+        .select(
+          'id, status, current_period_end, trial_ends_at, subscription_plans(name, code, max_agents)'
+        )
         .eq('dealership_id', dealershipId!)
         .order('created_at', { ascending: false })
         .limit(1)
@@ -141,6 +152,7 @@ export function useSubscriptionStatus(): {
           daysRemaining: null,
           daysGraceRemaining: null,
           isActive: false,
+          seats: { kind: 'unknown' },
         };
       }
 
@@ -167,6 +179,7 @@ export function useSubscriptionStatus(): {
         daysRemaining,
         daysGraceRemaining,
         isActive: ACTIVE_STATES.includes(state),
+        seats: seatLimitFromPlan(plan?.max_agents, !!plan),
       };
     },
     enabled: !!dealershipId && role !== 'saas_admin',

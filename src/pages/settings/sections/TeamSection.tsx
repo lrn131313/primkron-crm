@@ -2,28 +2,32 @@ import { BranchesTab } from '@/components/settings/BranchesTab';
 import { TeamTab } from '@/components/settings/TeamTab';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
+import { useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
+import { describeSeats } from '@/lib/subscription/seats';
 
 const TeamSection = () => {
-  const { members, isLoading } = useTeamMembers();
+  const { members, isLoading: membersLoading } = useTeamMembers();
+  const { data: subscription, isLoading: subLoading } = useSubscriptionStatus();
+  const isLoading = membersLoading || subLoading;
   const activeCount = members.filter((m) => m.is_active).length;
-  const totalSeats = 3; // placeholder until Stripe
+  // Locurile vin din planul abonamentului (`subscription_plans.max_agents`).
+  // Până azi numărul era scris de mână — „3 total" pentru toată lumea, deşi
+  // niciun plan n-are 3: Silver are 2, Gold 5, Platinum nelimitat.
+  const seats = describeSeats(activeCount, subscription?.seats ?? { kind: 'unknown' });
 
   return (
     <div className="space-y-5">
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base">Locuri</CardTitle>
-          <CardDescription>
-            {isLoading ? 'Se încarcă...' : `${activeCount} locuri folosite / ${totalSeats} total`}
-          </CardDescription>
+          <CardDescription>{isLoading ? 'Se încarcă...' : seats.text}</CardDescription>
         </CardHeader>
-        <CardContent>
-          <Progress
-            value={isLoading ? 0 : Math.min((activeCount / totalSeats) * 100, 100)}
-            className="h-2"
-          />
-        </CardContent>
+        {seats.progress !== null && !isLoading && (
+          <CardContent>
+            <Progress value={seats.progress} className="h-2" />
+          </CardContent>
+        )}
       </Card>
       <TeamTab />
       <BranchesTab />
