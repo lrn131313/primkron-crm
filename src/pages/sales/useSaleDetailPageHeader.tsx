@@ -29,6 +29,7 @@ import { useAllowedFeatures } from '@/hooks/useAllowedFeatures';
 import { canTransitionSaleStatus, disabledReasonFor } from '@/hooks/useSaleStatus';
 import { SALE_STATUSES, type SaleWithRelations } from '@/hooks/useSales';
 import type { Database } from '@/integrations/supabase/types';
+import { ETRANSPORT_ACTIV } from '@/lib/features/launchScope';
 
 type AppRole = Database['public']['Enums']['app_role'];
 
@@ -266,7 +267,9 @@ export function useSaleDetailPageHeader({
           count: invoicesCount || undefined,
           locked: !allowedFeatures.has('module.invoices'),
         },
-        { id: 'etransport', label: 'e-Transport', Icon: Truck },
+        ...(ETRANSPORT_ACTIV
+          ? [{ id: 'etransport', label: 'e-Transport', Icon: Truck } as const]
+          : []),
         { id: 'finantare', label: 'Finanțare', Icon: CreditCard },
       ],
     },

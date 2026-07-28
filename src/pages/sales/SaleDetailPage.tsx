@@ -43,6 +43,7 @@ import { useTasks } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
 import { isSalesContractType } from '@/lib/documentTypeGroups';
+import { ETRANSPORT_ACTIV } from '@/lib/features/launchScope';
 import { safeFormatDate } from '@/lib/utils';
 import { useSaleDetailPageHeader } from './useSaleDetailPageHeader';
 
@@ -70,7 +71,7 @@ const VALID_TABS = [
   'facturi',
   'finantare',
   'checklist',
-  'etransport',
+  ...(ETRANSPORT_ACTIV ? ['etransport'] : []),
   'sarcini',
 ];
 
@@ -557,31 +558,35 @@ export default function SaleDetailPage() {
             </div>
           ),
         },
-        {
-          id: 'etransport',
-          content:
-            sale.delivery_type === 'transport' ? (
-              <EtransportCard
-                saleId={sale.id}
-                etransportStatus={sale.etransport_status || 'not_required'}
-                etransportUit={sale.etransport_uit ?? null}
-                etransportUploadId={sale.etransport_upload_id ?? null}
-                etransportData={
-                  sale.etransport_data as unknown as
-                    | import('@/hooks/useEtransport').EtransportData
-                    | null
-                }
-                etransportError={sale.etransport_error ?? null}
-                deliveryAddress={sale.delivery_address || ''}
-                disabled={sale.status === 'pierdut'}
-              />
-            ) : (
-              <EmptyTabState
-                icon={Truck}
-                message="e-Transport nu este necesar pentru acest tip de livrare."
-              />
-            ),
-        },
+        ...(ETRANSPORT_ACTIV
+          ? [
+              {
+                id: 'etransport',
+                content:
+                  sale.delivery_type === 'transport' ? (
+                    <EtransportCard
+                      saleId={sale.id}
+                      etransportStatus={sale.etransport_status || 'not_required'}
+                      etransportUit={sale.etransport_uit ?? null}
+                      etransportUploadId={sale.etransport_upload_id ?? null}
+                      etransportData={
+                        sale.etransport_data as unknown as
+                          | import('@/hooks/useEtransport').EtransportData
+                          | null
+                      }
+                      etransportError={sale.etransport_error ?? null}
+                      deliveryAddress={sale.delivery_address || ''}
+                      disabled={sale.status === 'pierdut'}
+                    />
+                  ) : (
+                    <EmptyTabState
+                      icon={Truck}
+                      message="e-Transport nu este necesar pentru acest tip de livrare."
+                    />
+                  ),
+              },
+            ]
+          : []),
         {
           id: 'sarcini',
           feature: 'module.tasks' as const,
