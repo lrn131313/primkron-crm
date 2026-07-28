@@ -44,41 +44,53 @@ function createJsonResponse(req: Request) {
 }
 
 /**
- * Helper: get SPV token for a dealership (from dealership_settings).
- * Auto-refreshes if expired and refresh_token is available.
+ * Credenţialele SPV ale unui dealership. Auto-refresh dacă tokenul a expirat.
+ *
+ * Secretele (`spv_token`, `anaf_client_secret`, `anaf_refresh_token`) trăiesc în
+ * `dealership_spv_credentials`, o tabelă pe care aplicaţia o poate SCRIE dar nu
+ * o poate CITI. Funcţia asta rulează cu `service_role`, deci le vede. Restul —
+ * datele, modul test, `anaf_client_id` — au rămas în `dealership_settings`,
+ * fiindcă nu sunt secrete şi interfaţa are nevoie de ele.
  */
 async function getSpvToken(
   supabaseAdmin: ReturnType<typeof createClient>,
   dealershipId: string
 ): Promise<{ token: string; testMode: boolean } | null> {
-  const { data: settings } = await supabaseAdmin
-    .from('dealership_settings')
-    .select(
-      'spv_token, spv_token_expires_at, spv_test_mode, anaf_client_id, anaf_client_secret, anaf_refresh_token'
-    )
-    .eq('dealership_id', dealershipId)
-    .single();
+  const [{ data: settings }, { data: cred }] = await Promise.all([
+    supabaseAdmin
+      .from('dealership_settings')
+      .select('spv_token_expires_at, spv_test_mode, anaf_client_id')
+      .eq('dealership_id', dealershipId)
+      .maybeSingle(),
+    supabaseAdmin
+      .from('dealership_spv_credentials')
+      .select('spv_token, anaf_client_secret, anaf_refresh_token')
+      .eq('dealership_id', dealershipId)
+      .maybeSingle(),
+  ]);
 
-  if (!settings?.spv_token) return null;
+  if (!cred?.spv_token) return null;
+
+  const testMode = settings?.spv_test_mode ?? true;
 
   // Check if token expired or about to expire (5 min buffer) and try auto-refresh
-  const expiresAt = settings.spv_token_expires_at ? new Date(settings.spv_token_expires_at) : null;
+  const expiresAt = settings?.spv_token_expires_at ? new Date(settings.spv_token_expires_at) : null;
   const bufferMs = 5 * 60 * 1000; // 5 minutes before expiry
   if (
     expiresAt &&
     expiresAt.getTime() - bufferMs < Date.now() &&
-    settings.anaf_refresh_token &&
-    settings.anaf_client_id &&
-    settings.anaf_client_secret
+    cred.anaf_refresh_token &&
+    settings?.anaf_client_id &&
+    cred.anaf_client_secret
   ) {
     const tokenResponse = await fetch(ANAF_TOKEN_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
         grant_type: 'refresh_token',
-        refresh_token: settings.anaf_refresh_token,
+        refresh_token: cred.anaf_refresh_token,
         client_id: settings.anaf_client_id,
-        client_secret: settings.anaf_client_secret,
+        client_secret: cred.anaf_client_secret,
       }).toString(),
     });
 
@@ -86,26 +98,36 @@ async function getSpvToken(
       const tokenData = await tokenResponse.json();
       const now = new Date();
       const newExpiry = new Date(now.getTime() + (tokenData.expires_in ?? 3600) * 1000);
-      const updatePayload: Record<string, unknown> = {
+
+      const secretePayload: Record<string, unknown> = {
+        dealership_id: dealershipId,
         spv_token: tokenData.access_token,
-        spv_token_saved_at: now.toISOString(),
-        spv_token_expires_at: newExpiry.toISOString(),
+        updated_at: now.toISOString(),
       };
       if (tokenData.refresh_token) {
-        updatePayload.anaf_refresh_token = tokenData.refresh_token;
+        secretePayload.anaf_refresh_token = tokenData.refresh_token;
       }
-      await supabaseAdmin
-        .from('dealership_settings')
-        .update(updatePayload)
-        .eq('dealership_id', dealershipId);
 
-      return { token: tokenData.access_token, testMode: settings.spv_test_mode ?? true };
+      await Promise.all([
+        supabaseAdmin
+          .from('dealership_spv_credentials')
+          .upsert(secretePayload, { onConflict: 'dealership_id' }),
+        supabaseAdmin
+          .from('dealership_settings')
+          .update({
+            spv_token_saved_at: now.toISOString(),
+            spv_token_expires_at: newExpiry.toISOString(),
+          })
+          .eq('dealership_id', dealershipId),
+      ]);
+
+      return { token: tokenData.access_token, testMode };
     }
     // Refresh failed — don't return stale expired token
     return null;
   }
 
-  return { token: settings.spv_token, testMode: settings.spv_test_mode ?? true };
+  return { token: cred.spv_token, testMode };
 }
 
 serve(async (req) => {
@@ -212,21 +234,26 @@ serve(async (req) => {
       case 'refresh_token': {
         if (!dealershipId) return jsonResponse({ error: 'dealershipId required' }, 400);
 
-        const { data: settings, error: settingsErr } = await supabaseAdmin
-          .from('dealership_settings')
-          .select('anaf_client_id, anaf_client_secret, anaf_refresh_token')
-          .eq('dealership_id', dealershipId)
-          .single();
+        // `anaf_client_id` nu e secret şi a rămas în setări; celelalte două sunt
+        // în `dealership_spv_credentials`, unde numai service_role poate citi.
+        const [{ data: settings, error: settingsErr }, { data: cred }] = await Promise.all([
+          supabaseAdmin
+            .from('dealership_settings')
+            .select('anaf_client_id')
+            .eq('dealership_id', dealershipId)
+            .single(),
+          supabaseAdmin
+            .from('dealership_spv_credentials')
+            .select('anaf_client_secret, anaf_refresh_token')
+            .eq('dealership_id', dealershipId)
+            .maybeSingle(),
+        ]);
 
         if (settingsErr || !settings) {
           return jsonResponse({ error: 'Settings not found' }, 404);
         }
 
-        if (
-          !settings.anaf_refresh_token ||
-          !settings.anaf_client_id ||
-          !settings.anaf_client_secret
-        ) {
+        if (!cred?.anaf_refresh_token || !settings.anaf_client_id || !cred.anaf_client_secret) {
           return jsonResponse(
             { error: 'OAuth2 credentials incomplete. Re-authenticate with ANAF.' },
             400
@@ -238,9 +265,9 @@ serve(async (req) => {
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
           body: new URLSearchParams({
             grant_type: 'refresh_token',
-            refresh_token: settings.anaf_refresh_token,
+            refresh_token: cred.anaf_refresh_token,
             client_id: settings.anaf_client_id,
-            client_secret: settings.anaf_client_secret,
+            client_secret: cred.anaf_client_secret,
           }).toString(),
         });
 
@@ -254,22 +281,30 @@ serve(async (req) => {
         const now = new Date();
         const expiresAt = new Date(now.getTime() + (tokenData.expires_in ?? 3600) * 1000);
 
-        const updatePayload: Record<string, unknown> = {
+        const secretePayload: Record<string, unknown> = {
+          dealership_id: dealershipId,
           spv_token: tokenData.access_token,
-          spv_token_saved_at: now.toISOString(),
-          spv_token_expires_at: expiresAt.toISOString(),
+          updated_at: now.toISOString(),
         };
         if (tokenData.refresh_token) {
-          updatePayload.anaf_refresh_token = tokenData.refresh_token;
+          secretePayload.anaf_refresh_token = tokenData.refresh_token;
         }
 
-        const { error: updateErr } = await supabaseAdmin
-          .from('dealership_settings')
-          .update(updatePayload)
-          .eq('dealership_id', dealershipId);
+        const [{ error: secreteErr }, { error: updateErr }] = await Promise.all([
+          supabaseAdmin
+            .from('dealership_spv_credentials')
+            .upsert(secretePayload, { onConflict: 'dealership_id' }),
+          supabaseAdmin
+            .from('dealership_settings')
+            .update({
+              spv_token_saved_at: now.toISOString(),
+              spv_token_expires_at: expiresAt.toISOString(),
+            })
+            .eq('dealership_id', dealershipId),
+        ]);
 
-        if (updateErr) {
-          console.error('Failed to save refreshed tokens:', updateErr);
+        if (secreteErr || updateErr) {
+          console.error('Failed to save refreshed tokens:', secreteErr ?? updateErr);
           return jsonResponse({ error: 'Failed to save tokens' }, 500);
         }
 
@@ -386,13 +421,14 @@ serve(async (req) => {
         const dealershipIds: string[] = [];
 
         if (isCronCall) {
-          const { data: allSettings } = await supabaseAdmin
-            .from('dealership_settings')
-            .select('dealership_id, spv_token, anaf_token_type')
+          // Cine are token se află acum din tabela de credenţiale, nu din setări.
+          const { data: allCreds } = await supabaseAdmin
+            .from('dealership_spv_credentials')
+            .select('dealership_id')
             .not('spv_token', 'is', null);
 
-          if (allSettings) {
-            for (const s of allSettings) {
+          if (allCreds) {
+            for (const s of allCreds) {
               dealershipIds.push(s.dealership_id);
             }
           }

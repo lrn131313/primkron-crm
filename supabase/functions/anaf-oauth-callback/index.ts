@@ -116,14 +116,22 @@ serve(async (req: Request) => {
       return redirectWithError('Nu ai acces la acest dealership.');
     }
 
-    // Fetch stored client_id and client_secret from dealership_settings
-    const { data: settings, error: settingsError } = await supabaseAdmin
-      .from('dealership_settings')
-      .select('anaf_client_id, anaf_client_secret')
-      .eq('dealership_id', dealershipId)
-      .single();
+    // `anaf_client_id` nu e secret şi a rămas în setări; `anaf_client_secret` e în
+    // `dealership_spv_credentials`, unde numai `service_role` poate citi.
+    const [{ data: settings, error: settingsError }, { data: cred }] = await Promise.all([
+      supabaseAdmin
+        .from('dealership_settings')
+        .select('anaf_client_id')
+        .eq('dealership_id', dealershipId)
+        .single(),
+      supabaseAdmin
+        .from('dealership_spv_credentials')
+        .select('anaf_client_secret')
+        .eq('dealership_id', dealershipId)
+        .maybeSingle(),
+    ]);
 
-    if (settingsError || !settings?.anaf_client_id || !settings?.anaf_client_secret) {
+    if (settingsError || !settings?.anaf_client_id || !cred?.anaf_client_secret) {
       return redirectWithError('Client ID sau Client Secret lipsă. Configurează-le mai întâi.');
     }
 
@@ -140,7 +148,7 @@ serve(async (req: Request) => {
         grant_type: 'authorization_code',
         code,
         client_id: settings.anaf_client_id,
-        client_secret: settings.anaf_client_secret,
+        client_secret: cred.anaf_client_secret,
         redirect_uri: redirectUri,
       }).toString(),
     });
@@ -163,20 +171,29 @@ serve(async (req: Request) => {
     const now = new Date();
     const expiresAt = new Date(now.getTime() + (expires_in ?? 3600) * 1000);
 
-    // Store tokens in dealership_settings
-    const { error: updateError } = await supabaseAdmin
-      .from('dealership_settings')
-      .update({
-        spv_token: access_token,
-        spv_token_saved_at: now.toISOString(),
-        spv_token_expires_at: expiresAt.toISOString(),
-        anaf_refresh_token: refresh_token ?? null,
-        anaf_token_type: 'oauth2',
-      })
-      .eq('dealership_id', dealershipId);
+    // Secretele într-o tabelă, restul în cealaltă.
+    const [{ error: secreteError }, { error: updateError }] = await Promise.all([
+      supabaseAdmin.from('dealership_spv_credentials').upsert(
+        {
+          dealership_id: dealershipId,
+          spv_token: access_token,
+          anaf_refresh_token: refresh_token ?? null,
+          updated_at: now.toISOString(),
+        },
+        { onConflict: 'dealership_id' }
+      ),
+      supabaseAdmin
+        .from('dealership_settings')
+        .update({
+          spv_token_saved_at: now.toISOString(),
+          spv_token_expires_at: expiresAt.toISOString(),
+          anaf_token_type: 'oauth2',
+        })
+        .eq('dealership_id', dealershipId),
+    ]);
 
-    if (updateError) {
-      console.error('Failed to save tokens:', updateError);
+    if (secreteError || updateError) {
+      console.error('Failed to save tokens:', secreteError ?? updateError);
       return redirectWithError('Eroare la salvarea token-urilor în baza de date');
     }
 

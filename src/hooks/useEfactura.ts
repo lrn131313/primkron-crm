@@ -88,13 +88,14 @@ export const useSaveSpvToken = () => {
         .eq('dealership_id', profile.dealership_id)
         .single();
 
+      // Secretul merge în `dealership_spv_credentials`, unde aplicaţia poate
+      // SCRIE dar nu poate CITI. Metadatele (când, până când, mod test, tip)
+      // rămân în setări, fiindcă interfaţa are nevoie de ele.
       const updateData = {
-        spv_token: token,
         spv_token_saved_at: now.toISOString(),
         spv_token_expires_at: expiresAt.toISOString(),
         spv_test_mode: testMode,
         anaf_token_type: 'manual',
-        anaf_refresh_token: null,
       } as Record<string, unknown>;
 
       if (existing) {
@@ -113,6 +114,15 @@ export const useSaveSpvToken = () => {
         if (error) throw error;
       }
 
+      // UPDATE, nu upsert: `ON CONFLICT DO UPDATE` cere SELECT pe toată tabela,
+      // exact dreptul pe care nu-l avem. Rândul există întotdeauna — îl creează
+      // un trigger la înfiinţarea dealership-ului.
+      const { error: secretError } = await supabase
+        .from('dealership_spv_credentials')
+        .update({ spv_token: token, anaf_refresh_token: null })
+        .eq('dealership_id', profile.dealership_id);
+      if (secretError) throw secretError;
+
       // Test the token before confirming
       const { data: testResult, error: testError } = await supabase.functions.invoke('anaf-proxy', {
         body: {
@@ -125,14 +135,19 @@ export const useSaveSpvToken = () => {
 
       if (!isValid) {
         // Token invalid — revert: clear token so it doesn't show as connected
-        await supabase
-          .from('dealership_settings')
-          .update({
-            spv_token: null,
-            spv_token_saved_at: null,
-            spv_token_expires_at: null,
-          } as Record<string, unknown>)
-          .eq('dealership_id', profile.dealership_id);
+        await Promise.all([
+          supabase
+            .from('dealership_spv_credentials')
+            .update({ spv_token: null })
+            .eq('dealership_id', profile.dealership_id),
+          supabase
+            .from('dealership_settings')
+            .update({
+              spv_token_saved_at: null,
+              spv_token_expires_at: null,
+            } as Record<string, unknown>)
+            .eq('dealership_id', profile.dealership_id),
+        ]);
 
         return { saved: false, valid: false, error: testResult?.error || 'Token invalid' };
       }
@@ -176,10 +191,8 @@ export const useSaveAnafCredentials = () => {
         .eq('dealership_id', profile.dealership_id)
         .single();
 
-      const updateData = {
-        anaf_client_id: clientId,
-        anaf_client_secret: clientSecret,
-      } as Record<string, unknown>;
+      // `client_id` e public în OAuth şi rămâne în setări; `client_secret` nu.
+      const updateData = { anaf_client_id: clientId } as Record<string, unknown>;
 
       if (existing) {
         const { error } = await supabase
@@ -196,6 +209,12 @@ export const useSaveAnafCredentials = () => {
         ]);
         if (error) throw error;
       }
+
+      const { error: secretError } = await supabase
+        .from('dealership_spv_credentials')
+        .update({ anaf_client_secret: clientSecret })
+        .eq('dealership_id', profile.dealership_id);
+      if (secretError) throw secretError;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.spvSettings() });
@@ -260,17 +279,20 @@ export const useDisconnectAnaf = () => {
       const { error } = await supabase
         .from('dealership_settings')
         .update({
-          spv_token: null,
           spv_token_saved_at: null,
           spv_token_expires_at: null,
-          anaf_refresh_token: null,
           anaf_token_type: 'manual',
           anaf_client_id: null,
-          anaf_client_secret: null,
         } as Record<string, unknown>)
         .eq('dealership_id', profile.dealership_id);
 
       if (error) throw error;
+
+      const { error: secretError } = await supabase
+        .from('dealership_spv_credentials')
+        .update({ spv_token: null, anaf_refresh_token: null, anaf_client_secret: null })
+        .eq('dealership_id', profile.dealership_id);
+      if (secretError) throw secretError;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.spvSettings() });

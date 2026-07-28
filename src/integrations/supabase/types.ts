@@ -2750,8 +2750,6 @@ export type Database = {
       dealership_settings: {
         Row: {
           anaf_client_id: string | null
-          anaf_client_secret: string | null
-          anaf_refresh_token: string | null
           anaf_token_type: string
           contract_template: Json | null
           created_at: string | null
@@ -2767,15 +2765,12 @@ export type Database = {
           spv_last_sync_count: number | null
           spv_last_synced_at: string | null
           spv_test_mode: boolean
-          spv_token: string | null
           spv_token_expires_at: string | null
           spv_token_saved_at: string | null
           updated_at: string | null
         }
         Insert: {
           anaf_client_id?: string | null
-          anaf_client_secret?: string | null
-          anaf_refresh_token?: string | null
           anaf_token_type?: string
           contract_template?: Json | null
           created_at?: string | null
@@ -2791,15 +2786,12 @@ export type Database = {
           spv_last_sync_count?: number | null
           spv_last_synced_at?: string | null
           spv_test_mode?: boolean
-          spv_token?: string | null
           spv_token_expires_at?: string | null
           spv_token_saved_at?: string | null
           updated_at?: string | null
         }
         Update: {
           anaf_client_id?: string | null
-          anaf_client_secret?: string | null
-          anaf_refresh_token?: string | null
           anaf_token_type?: string
           contract_template?: Json | null
           created_at?: string | null
@@ -2815,7 +2807,6 @@ export type Database = {
           spv_last_sync_count?: number | null
           spv_last_synced_at?: string | null
           spv_test_mode?: boolean
-          spv_token?: string | null
           spv_token_expires_at?: string | null
           spv_token_saved_at?: string | null
           updated_at?: string | null
@@ -2837,6 +2828,61 @@ export type Database = {
           },
           {
             foreignKeyName: "dealership_settings_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: true
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dealership_spv_credentials: {
+        Row: {
+          anaf_client_secret: string | null
+          anaf_refresh_token: string | null
+          are_client_secret: boolean | null
+          are_refresh_token: boolean | null
+          are_token: boolean | null
+          dealership_id: string
+          spv_token: string | null
+          updated_at: string
+        }
+        Insert: {
+          anaf_client_secret?: string | null
+          anaf_refresh_token?: string | null
+          are_client_secret?: boolean | null
+          are_refresh_token?: boolean | null
+          are_token?: boolean | null
+          dealership_id: string
+          spv_token?: string | null
+          updated_at?: string
+        }
+        Update: {
+          anaf_client_secret?: string | null
+          anaf_refresh_token?: string | null
+          are_client_secret?: boolean | null
+          are_refresh_token?: boolean | null
+          are_token?: boolean | null
+          dealership_id?: string
+          spv_token?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dealership_spv_credentials_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: true
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dealership_spv_credentials_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: true
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dealership_spv_credentials_dealership_id_fkey"
             columns: ["dealership_id"]
             isOneToOne: true
             referencedRelation: "saas_pending_approvals"
@@ -6944,28 +6990,6 @@ export type Database = {
           spv_test_mode: boolean | null
           spv_token_expires_at: string | null
           spv_token_saved_at: string | null
-        }
-        Insert: {
-          anaf_token_type?: string | null
-          are_client_id?: never
-          are_client_secret?: never
-          are_refresh_token?: never
-          are_token?: never
-          dealership_id?: string | null
-          spv_test_mode?: boolean | null
-          spv_token_expires_at?: string | null
-          spv_token_saved_at?: string | null
-        }
-        Update: {
-          anaf_token_type?: string | null
-          are_client_id?: never
-          are_client_secret?: never
-          are_refresh_token?: never
-          are_token?: never
-          dealership_id?: string | null
-          spv_test_mode?: boolean | null
-          spv_token_expires_at?: string | null
-          spv_token_saved_at?: string | null
         }
         Relationships: [
           {
