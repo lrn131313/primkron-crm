@@ -40,6 +40,28 @@ const RANG_STATUS: Record<string, number> = {
   generated: 1,
 };
 
+/**
+ * Are voie contractul găsit să fie prezentat drept „vânzarea" maşinii?
+ *
+ * SIGUR — contractul e SEMNAT: se afişează indiferent ce scrie pe maşină.
+ * Semnătura e faptul; marcajul `sold` e doar o consecinţă, care se poate să nu
+ * fi fost aplicată.
+ *
+ * PROBABIL — contractul e doar generat sau trimis: cerem şi ca maşina să fie
+ * marcată vândută, altfel am prezenta drept încheiat un contract care încă se
+ * negociază.
+ *
+ * Exportată ca s-o poată verifica testul pe implementarea REALĂ. O copie a
+ * regulii în fişierul de test ar fi exact tiparul „două liste care pot diverge".
+ */
+export function seAfiseazaVanzarea(params: {
+  statusContract: string;
+  statusMasina: string | undefined;
+}): boolean {
+  const vanduta = params.statusMasina === 'sold' || params.statusMasina === 'sold_pending';
+  return params.statusContract === 'signed' || vanduta;
+}
+
 export const useCarSaleSummary = (carId: string | undefined, carStatus: string | undefined) => {
   const { profile } = useAuth();
   const dealershipId = profile?.dealership_id;
@@ -48,8 +70,18 @@ export const useCarSaleSummary = (carId: string | undefined, carStatus: string |
   const vanduta = carStatus === 'sold' || carStatus === 'sold_pending';
 
   return useQuery({
-    queryKey: ['car-sale-summary', carId, dealershipId],
-    enabled: !!carId && !!dealershipId && vanduta,
+    // Garda pe statusul MAȘINII a fost mutată din `enabled` în filtrul de mai
+    // jos (2026-07-28). Cât timp stătea aici, cardul era invizibil structural:
+    // măsurat, toate cele 9 mașini marcate „vândut" n-aveau NICIUN contract de
+    // vânzare (doar oferte, care — corect — nu sunt contracte de vânzare), iar
+    // toate mașinile care aveau unul erau `available`. Cele două condiții nu se
+    // suprapuneau niciodată, deci nimeni n-a văzut vreodată cardul.
+    //
+    // Regula cerută de proprietar: răspunsul îl dă CONTRACTUL, nu marcajul de pe
+    // mașină. Un contract SEMNAT spune cu cât s-a vândut, indiferent dacă cineva
+    // a apucat să schimbe statusul mașinii.
+    queryKey: ['car-sale-summary', carId, dealershipId, vanduta],
+    enabled: !!carId && !!dealershipId,
     staleTime: 60_000,
     queryFn: async (): Promise<CarSaleSummary | null> => {
       if (!carId || !dealershipId) return null;
@@ -78,6 +110,9 @@ export const useCarSaleSummary = (carId: string | undefined, carStatus: string |
       });
 
       const c = randuri[0];
+
+      if (!seAfiseazaVanzarea({ statusContract: c.status, statusMasina: carStatus })) return null;
+
       const client = c.customer as {
         first_name?: string | null;
         last_name?: string | null;
