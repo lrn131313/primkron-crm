@@ -9,10 +9,16 @@ import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { SALES_CONTRACT_TYPES } from '@/lib/documentTypeGroups';
+import { CLOSED_SALE_STATUSES, SALE_STATUS_LOST } from '@/lib/sales/saleStatus';
 
 const ACTIVE_LEAD_STATUSES = ['nou', 'activ', 'de_recontactat'];
+// Statusurile de task chiar se numesc aşa (`tasks.status`) — nu confunda cu
+// cele de vânzare, care sunt în română.
 const CLOSED_TASK_STATUSES = ['completed', 'cancelled'] as const;
-const EXCLUDED_DELIVERY_STATUSES = ['delivered', 'cancelled'] as const;
+// Era `['delivered', 'cancelled']` — două valori pe care `sales_status_check`
+// nu le acceptă, deci filtrul nu excludea nimic şi „Livrări în aşteptare"
+// număra şi vânzările deja livrate, şi pe cele pierdute.
+const EXCLUDED_DELIVERY_STATUSES = CLOSED_SALE_STATUSES;
 
 // PostgREST `in` operator wants a string like `("a","b")`; build it from a
 // typed array so the source of truth stays in TypeScript.
@@ -127,7 +133,10 @@ export const StatsCards = () => {
           .select('remaining_amount')
           .eq('dealership_id', dealershipId)
           .is('deleted_at', null)
-          .neq('status', 'cancelled')
+          // `pierdut`, nu `cancelled`. Cu şirul englezesc filtrul nu excludea
+          // nimic, deci soldul „neîncasat" includea şi restul de plată al
+          // vânzărilor pierdute — bani pe care nu-i mai aşteaptă nimeni.
+          .neq('status', SALE_STATUS_LOST)
           .gt('remaining_amount', 0),
       ]);
 

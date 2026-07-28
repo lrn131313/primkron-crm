@@ -12,9 +12,22 @@ interface StatusCount {
   count: number;
 }
 
-const STATUS_CONFIG: Record<string, { label: string; color: string }> = {
+/**
+ * Etichetele sunt la PLURAL fiindcă legenda numără mașini („10 Disponibile"),
+ * spre deosebire de `CAR_STATUS_LABELS` din `useCarMutations` care descrie o
+ * singură mașină. Culoarea o împrumută însă de la `CarStatusBadge`: același
+ * status nu poate avea două culori în două ecrane.
+ *
+ * Trebuie să acopere TOATE valorile din `cars_status_check`. Lipsea
+ * `sold_pending` — 5 din 25 de mașini apăreau în legendă cu valoarea brută din
+ * bază, „sold_pending", lângă restul traduse. Testul din
+ * `__tests__/stockStatusConfig.test.ts` blochează repetarea: enumeră constrângerea
+ * din bază și cere o etichetă pentru fiecare.
+ */
+export const STATUS_CONFIG: Record<string, { label: string; color: string }> = {
   available: { label: 'Disponibile', color: '#22c55e' },
   reserved: { label: 'Rezervate', color: '#eab308' },
+  sold_pending: { label: 'Vânzare în curs', color: '#f59e0b' },
   sold: { label: 'Vândute', color: '#3b82f6' },
   in_transit: { label: 'În tranzit', color: '#8b5cf6' },
   in_compliance: { label: 'În conformare', color: '#f97316' },

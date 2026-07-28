@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import { SALE_STATUS_DELIVERED } from '@/lib/sales/saleStatus';
 
 interface RecentSaleRow {
   id: string;
@@ -52,7 +53,10 @@ export function RecentSalesCard() {
         )
         .eq('dealership_id', dealershipId!)
         .is('deleted_at', null)
-        .eq('status', 'delivered')
+        // `livrat`, nu `delivered`: baza nu acceptă decât statusurile din
+        // `sales_status_check`, deci filtrul englezesc nu se potrivea cu niciun
+        // rând şi cardul era gol la orice dealer. Vezi lib/sales/saleStatus.ts.
+        .eq('status', SALE_STATUS_DELIVERED)
         .order('actual_delivery_date', { ascending: false })
         .limit(5);
 
