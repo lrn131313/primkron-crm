@@ -725,7 +725,12 @@ export async function fetchCandidatiParinte(params: {
 export interface AnexaOrfana {
   id: string;
   contract_number: string;
-  document_type: string;
+  /**
+   * Tipat ca `ContractType`, la fel ca pe `Contract` — coloana din bază e text
+   * liber (validat față de registrul `document_types`), dar interogarea de mai
+   * jos cere explicit doar tipurile de anexă, deci mulțimea e închisă aici.
+   */
+  document_type: ContractType;
   customer_id: string | null;
   car_id: string | null;
   status: string;

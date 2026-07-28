@@ -1,0 +1,156 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { useAuth } from '@/hooks/useAuth';
+import {
+  type AnexaOrfana,
+  type Contract,
+  fetchAnexeOrfaneAleClientului,
+  fetchCandidatiParinte,
+  getContractTypeInfo,
+} from '@/hooks/useContracts';
+import { supabase } from '@/integrations/supabase/client';
+import {
+  type CandidatParinte,
+  type MotivDeIntrebat,
+  planificaAdoptia,
+} from '@/lib/contracts/annexMatching';
+import { queryKeys } from '@/lib/queryKeys';
+
+/**
+ * Anexele rămase fără contract cadru, pentru un contract cadru anume.
+ *
+ * # De ce se recalculează la fiecare deschidere de ecran
+ *
+ * Cerința utilizatorului e „în orice ordine ai crea documentele, să existe
+ * mereu o variantă de cuplare". Dacă am fi calculat lista o singură dată, la
+ * crearea contractului, ar fi existat un „moment ratat": un contract cadru
+ * creat de aplicație singură — la câștigarea unei vânzări, fără om la ecran —
+ * n-ar fi văzut niciodată anexele rămase în urmă.
+ *
+ * Așa, lista e o întrebare pusă din nou de fiecare dată. Nimic nu se memorează,
+ * deci nimic nu se poate învechi.
+ */
+export interface OrfanPropus {
+  anexa: AnexaOrfana;
+  /** Se poate lega fără să întrebăm? */
+  sigur: boolean;
+  /** Când nu e sigur — de ce. */
+  motiv?: MotivDeIntrebat;
+}
+
+export const useAnexeDeLegat = (parinte: Contract | null | undefined) => {
+  const { profile } = useAuth();
+  const dealershipId = profile?.dealership_id ?? null;
+  const customerId = parinte?.customer_id ?? null;
+  const parinteId = parinte?.id ?? null;
+
+  return useQuery({
+    queryKey: ['anexe-de-legat', dealershipId, parinteId, customerId],
+    enabled: !!dealershipId && !!customerId && !!parinteId,
+    queryFn: async (): Promise<OrfanPropus[]> => {
+      if (!dealershipId || !customerId || !parinteId) return [];
+
+      const [orfani, candidati] = await Promise.all([
+        fetchAnexeOrfaneAleClientului({ dealershipId, customerId }),
+        fetchCandidatiParinte({ dealershipId, customerId }),
+      ]);
+      if (orfani.length === 0) return [];
+
+      const eu = candidati.find((c) => c.id === parinteId);
+      // Contractul curent nu e printre candidați (anulat, șters, sau nu e
+      // contract cadru) ⇒ n-are ce adopta. Fail-closed, nu presupunem.
+      if (!eu) return [];
+
+      const plan = planificaAdoptia(
+        eu,
+        orfani.map((o) => ({
+          anexa: {
+            id: o.id,
+            status: o.status,
+            contract_number: o.contract_number,
+            document_type: o.document_type,
+            customer_id: o.customer_id,
+            car_id: o.car_id,
+            cereMasina: getContractTypeInfo(o.document_type).requiresCar,
+          },
+          candidati,
+        }))
+      );
+
+      const dupaId = new Map(orfani.map((o) => [o.id, o]));
+      const propuse: OrfanPropus[] = [];
+      for (const a of plan.deAdoptat) {
+        const anexa = dupaId.get(a.anexaId);
+        if (anexa) propuse.push({ anexa, sigur: true });
+      }
+      for (const i of plan.deIntrebat) {
+        const anexa = dupaId.get(i.anexaId);
+        if (anexa) propuse.push({ anexa, sigur: false, motiv: i.motiv });
+      }
+      return propuse;
+    },
+  });
+};
+
+/**
+ * Scrie legătura pe una sau mai multe anexe.
+ *
+ * Scrierea trece prin PATCH obișnuit, nu printr-un RPC: RLS mărginește rândul
+ * COPIL la dealerul meu, iar garda din bază
+ * (`_contracts_valideaza_fk_proprietate`, migrația 20260728203000) verifică
+ * părintele — același dealer, contract cadru, viu, nefinalizat. Un RPC ar mai
+ * fi adăugat un strat care trebuie el însuși să verifice că rândul-ancoră e al
+ * apelantului; garda face treaba fără stratul ăla.
+ *
+ * `parinteId: null` DEZLEAGĂ — aceeași mutație, ca invalidarea de cache să fie
+ * scrisă o singură dată.
+ */
+export const useLeagaAnexe = () => {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async (input: { anexaIds: string[]; parinteId: string | null }) => {
+      if (input.anexaIds.length === 0) return { legate: 0 };
+      const { error } = await supabase
+        .from('contracts')
+        .update({ parent_contract_id: input.parinteId })
+        .in('id', input.anexaIds)
+        .eq('dealership_id', profile?.dealership_id ?? '');
+      if (error) throw error;
+      return { legate: input.anexaIds.length };
+    },
+    onSuccess: (rezultat, input) => {
+      // ORDINEA CONTEAZĂ. Cheia datelor laterale ale editorului conține
+      // `parent_contract_id`, dar îl citește DE PE rândul contractului — deci
+      // rândul trebuie reîmprospătat primul, altfel restul se recalculează pe
+      // valoarea veche și nimic nu se mișcă pe ecran.
+      for (const id of input.anexaIds) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.contract(id) });
+      }
+      void queryClient.invalidateQueries({ queryKey: queryKeys.contractAnnexesPrefix });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.contractParentPrefix });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
+      void queryClient.invalidateQueries({ queryKey: ['anexe-de-legat'] });
+
+      if (input.parinteId === null) {
+        toast.success(
+          rezultat.legate === 1
+            ? 'Legătura a fost desfăcută'
+            : `${rezultat.legate} legături desfăcute`
+        );
+        return;
+      }
+      toast.success(
+        rezultat.legate === 1
+          ? 'Anexa a fost legată de contract'
+          : `${rezultat.legate} anexe au fost legate de contract`
+      );
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || 'Nu s-a putut schimba legătura');
+    },
+  });
+};
+
+export type { CandidatParinte };

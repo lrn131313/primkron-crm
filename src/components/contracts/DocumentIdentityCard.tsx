@@ -12,6 +12,7 @@ import {
 import { Link } from 'react-router-dom';
 import { ContractStatusBadge } from '@/components/contracts/ContractStatusBadge';
 import { ContractTypeBadge } from '@/components/contracts/ContractTypeBadge';
+import { UnlinkedAnnexesPanel } from '@/components/contracts/linking/UnlinkedAnnexesPanel';
 import { type FieldDef, FieldGrid } from '@/components/customers/FieldGrid';
 import { Button } from '@/components/ui/button';
 import type { useContractSnapshot } from '@/hooks/useContracts';
@@ -437,6 +438,14 @@ export function DocumentIdentityCard({
               </div>
             </div>
           )}
+
+          {/* ANEXE FĂRĂ CONTRACT — documentele clientului care ar putea
+              aparține acestui contract. Se calculează la fiecare deschidere,
+              nu la creare: un contract cadru poate apărea și fără om la ecran
+              (aplicația îl face singură la câștigarea unei vânzări), iar
+              atunci un „moment al legării" ar fi fost ratat definitiv.
+              Componenta se ascunde singură când nu e nimic de propus. */}
+          <UnlinkedAnnexesPanel contract={contract} />
 
           {/* RELAȚII — documente + vânzări legate */}
           {totalRelations > 0 && (
