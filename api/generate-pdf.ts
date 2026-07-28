@@ -4,6 +4,7 @@ import { type ContractPdfData, fetchContractData } from './_pdf/data/fetchContra
 import { type PdfRenderChrome, renderHtmlToPdf } from './_pdf/renderer.js';
 import { AuthError, authenticateRequest, getServiceClient } from './_pdf/utils/auth.js';
 import { buildContractChrome } from './_pdf/utils/footer.js';
+import { CONTRACT_PDF_SIGNED_URL_TTL_SECONDS } from './_pdf/utils/signedUrl.js';
 import { renderBodyHtmlDocument, renderTemplate } from './_pdf/utils/template-engine.js';
 import { generatePdfSchema } from './_pdf/utils/validation.js';
 
@@ -163,10 +164,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       throw new Error(`Eroare la salvarea PDF: ${uploadError.message}`);
     }
 
-    // 8. Get signed URL (4h TTL)
+    // 8. Legătura de descărcare. Vezi `signedUrl.ts` pentru de ce 10 minute
+    // și nu 4 ore: adresa se folosește imediat, dar PDF-ul conține CNP-ul.
     const { data: urlData, error: signedUrlError } = await serviceClient.storage
       .from('contract-files')
-      .createSignedUrl(storagePath, 4 * 60 * 60);
+      .createSignedUrl(storagePath, CONTRACT_PDF_SIGNED_URL_TTL_SECONDS);
 
     if (signedUrlError || !urlData?.signedUrl) {
       throw new Error('Eroare la generarea link-ului de descărcare.');

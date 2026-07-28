@@ -2,6 +2,17 @@ import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 
+/**
+ * Cât ține legătura către un PDF de document — 10 minute.
+ *
+ * Scris de două ori, aici și în `api/_pdf/utils/signedUrl.ts`, fiindcă
+ * funcțiile din `api/` nu au voie să importe din `src/` (fiecare import ar
+ * umfla funcția Vercel, iar planul are limită de 12). Ce le ține la fel e
+ * testul `api/_pdf/__tests__/durataLegaturiiSemnate.test.ts`, care citește
+ * ambele fișiere și cade dacă cifrele se despart.
+ */
+const CONTRACT_PDF_SIGNED_URL_TTL_SECONDS = 600;
+
 interface ServerPdfInput {
   // 'sale' was removed alongside the legacy sale proces_verbal PDF — the
   // sale PV is now a `pvr` contract document created via /documente/nou.
@@ -157,7 +168,7 @@ export function useContractPdfDownload() {
         const newTab = window.open('about:blank', '_blank');
         const { data, error } = await supabase.storage
           .from('contract-files')
-          .createSignedUrl(contract.pdf_url, 600, {
+          .createSignedUrl(contract.pdf_url, CONTRACT_PDF_SIGNED_URL_TTL_SECONDS, {
             download: disposition === 'attachment',
           });
         if (!error && data?.signedUrl) {
