@@ -83,9 +83,9 @@ function ReceivedInvoicesTab() {
     !!filters.dateFrom ||
     !!filters.dateTo;
 
-  // Not-connected state is handled by the parent InvoicesPage wrapper so the
-  // two tabs (Emise / Primite) show identical empty cards. By the time this
-  // component renders, isConnected is guaranteed true.
+  // Starea „neconectat" e tratată de InvoicesPage, care nu montează fila
+  // „Primite" fără token SPV — sincronizarea chiar are nevoie de el. Când
+  // ajunge aici, conexiunea e garantat validă.
 
   if (isLoading) {
     return (
@@ -325,6 +325,13 @@ export default function InvoicesPage() {
     return () => observer.disconnect();
   }, [hasMore, isFetchingNextPage, loadMore]);
 
+  /* Conexiunea SPV contează DOAR pentru fila „Primite", care chiar întreabă
+     ANAF-ul ce facturi ai primit. Emiterea nu are nevoie de ea: XML-ul se
+     construiește local (generateInvoiceXml.ts nu atinge niciun token) și se
+     încarcă manual în portal. Înainte, tot modulul stătea după această
+     verificare — cu 7 din 8 dealeri fără token, nu puteau nici măcar să-și
+     vadă facturile deja emise, iar la expirarea celor 90 de zile lista
+     dispărea de sub ei. */
   const isConnected =
     !!spvSettings?.are_token &&
     !!spvSettings.spv_token_expires_at &&
@@ -364,13 +371,13 @@ export default function InvoicesPage() {
             Gestionează facturile și integrarea e-Factura ANAF.
           </p>
         </div>
-        <Button onClick={() => setSalePickerOpen(true)} className="gap-2" disabled={!isConnected}>
+        <Button onClick={() => setSalePickerOpen(true)} className="gap-2">
           <Plus className="h-4 w-4" />
           Factură nouă
         </Button>
       </div>
 
-      {isConnected && <InvoicesKpiCards />}
+      <InvoicesKpiCards />
 
       <Tabs defaultValue="emise">
         <TabsList>
@@ -388,35 +395,14 @@ export default function InvoicesPage() {
         {/* TAB: Emise (issued invoices — existing list)                  */}
         {/* ============================================================ */}
         <TabsContent value="emise" className="space-y-5">
-          {isConnected && (
-            <InvoicesFilters
-              filters={emiseFilters}
-              onFiltersChange={setEmiseFilters}
-              onExport={invoices.length > 0 ? () => exportInvoicesCsv(invoices) : undefined}
-            />
-          )}
+          <InvoicesFilters
+            filters={emiseFilters}
+            onFiltersChange={setEmiseFilters}
+            onExport={invoices.length > 0 ? () => exportInvoicesCsv(invoices) : undefined}
+          />
           <Card>
             <CardContent className="p-0">
-              {!isConnected ? (
-                <div className="flex flex-col items-center justify-center py-16 text-center px-6">
-                  <div className="p-4 bg-muted/50 rounded-full mb-4">
-                    <CloudOff className="h-10 w-10 text-muted-foreground/50" />
-                  </div>
-                  <h3 className="text-base font-semibold mb-2">e-Factura nu este conectat</h3>
-                  <p className="text-sm text-muted-foreground max-w-md mb-4">
-                    Pentru a vedea facturile emise, conectează-te mai întâi la ANAF SPV din setările
-                    e-Factura. Poți folosi un token manual sau conectarea automată OAuth2.
-                  </p>
-                  <Button
-                    variant="outline"
-                    onClick={() => navigate('/setari/integrari')}
-                    className="gap-2"
-                  >
-                    <Settings className="h-4 w-4" />
-                    Mergi la Setări e-Factura
-                  </Button>
-                </div>
-              ) : invoices.length === 0 ? (
+              {invoices.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-16 text-center">
                   <FileText className="h-12 w-12 text-muted-foreground/30 mb-4" />
                   <p className="text-muted-foreground">
@@ -557,24 +543,20 @@ export default function InvoicesPage() {
 
           {/* Pagination parity with Customer module (CustomersList.tsx) —
               IntersectionObserver sentinel auto-loads next server page; the
-              footer offers numbered pages + "Afișare X-Y din N facturi". Gated
-              on isConnected since the table card is replaced by the SPV
-              "not connected" prompt when disconnected. */}
-          {isConnected && hasMore && <div ref={sentinelRef} aria-hidden="true" className="h-px" />}
-          {isConnected && isFetchingNextPage && (
+              footer offers numbered pages + "Afișare X-Y din N facturi". */}
+          {hasMore && <div ref={sentinelRef} aria-hidden="true" className="h-px" />}
+          {isFetchingNextPage && (
             <p className="text-center text-sm text-muted-foreground py-2">Se încarcă…</p>
           )}
-          {isConnected && (
-            <ListPaginationFooter
-              page={page}
-              totalPages={totalPages}
-              totalCount={windowCount}
-              startIndex={startIndex}
-              pageSize={pageSize}
-              itemLabel={{ singular: 'factură', plural: 'facturi' }}
-              onPageChange={goToPage}
-            />
-          )}
+          <ListPaginationFooter
+            page={page}
+            totalPages={totalPages}
+            totalCount={windowCount}
+            startIndex={startIndex}
+            pageSize={pageSize}
+            itemLabel={{ singular: 'factură', plural: 'facturi' }}
+            onPageChange={goToPage}
+          />
         </TabsContent>
 
         {/* ============================================================ */}
