@@ -22,6 +22,12 @@ Checks that `tsc` and AI reviewers miss:
 
 ## Rules
 - **UI text**: Romanian
+- **Cum explici (obligatoriu)**: scrie ca pentru un copil de 10 ani deștept. Nu simplifica adevărul — simplifică *vorbele*. Concret:
+  - **Spune ÎNTÂI ce se vede**, apoi cauza. „Pe hârtia clientului scria «Lorem ipsum»" înainte de „`collectEmptyChips` intră doar pe nodurile `contractVariable`".
+  - **Folosește o comparație** pentru orice noțiune tehnică. Un *chip* = o căsuță pe un formular care se completează singură. Un *comutator de lansare* = întrerupătorul de lumină pe care îl stingi până repari becul. Un *control negativ* = strici înadins ceva ca să vezi dacă alarma chiar sună.
+  - **Numele din cod se traduc**: după fiecare `nume_de_variabilă` sau `fișier.ts`, pune imediat în paranteză ce înseamnă pe românește.
+  - **De ce contează, nu doar ce s-a întâmplat.** Închide cu urmarea pentru dealer sau pentru client, nu cu detaliul de implementare.
+  - Fără jargon nepregătit: „Schematron", „resolver", „idempotent" se explică o dată, la prima folosire, sau se înlocuiesc.
 - **Commit + push**: only on explicit user request, never proactive
 - **SQL migrations**: Claude writes AND runs them directly. **Primary path: Supabase MCP server** (`mcp__supabase__apply_migration` / `execute_sql` / `list_migrations` / `get_advisors` / `get_logs` / `deploy_edge_function`) — scoped to ref `rlimecnytanppzmgbtlp` via project `.mcp.json` (OAuth, no PAT). Fallback when MCP is down: Management API curl (`POST /v1/projects/{ref}/database/query`, see MEMORY.md). Old `supabase db push` still SASL-fails (DB_PASSWORD stale)
 - **Linter/formatter**: Biome only (never ESLint)
