@@ -109,10 +109,10 @@ export function marginile(documentType: string): Margini {
  * |---|---|---|---|---|
  * | Anexa 1 · GDPR · PV · ofertă | Montserrat | 10pt | 1,15 | 10pt |
  * | Contract cadru | Gilroy-Medium | 10pt | 1,15 | 10pt |
- * | **Formular ITL 054** | **Times New Roman** | **9pt** | **1,0** | **0** |
+ * | **Formular ITL 054** | **Times New Roman** | 10pt | **1,0** | **0** |
  *
  * Formularul de la ghișeu e alt animal: singurul cules cu literă „cu
- * piciorușe", singurul la 9 puncte și singurul fără NICIUN spațiu între
+ * piciorușe" și singurul fără NICIUN spațiu între
  * paragrafe — 97 din cele 101 ale lui n-au niciunul. E un tipizat făcut să
  * intre pe o foaie.
  *
@@ -151,7 +151,13 @@ const RETETA_COMUNA: Reteta = {
 /** Rețeta formularului de ghișeu ITL 054. */
 const RETETA_FORMULAR: Reteta = {
   familie: "'Liberation Serif', 'Times New Roman', serif",
-  pt: 9,
+  // ⚠️ 10, nu 9. Mărimea cea mai des SCRISĂ în draft e 9pt (3236 de
+  // caractere), dar mărimea cea mai des scrisă nu e mărimea de bază: 1171 de
+  // caractere n-au scrisă niciuna, iar `docDefaults` și stilul „Normal" nu
+  // spun nici ele nimic. Când nu spune nimeni nimic, Word tipărește 10pt —
+  // deci ăsta e punctul de plecare, iar cei 9pt sunt o abatere scrisă anume
+  // pe blocurile (1) și (2), cele cu datele părților.
+  pt: 10,
   interlinie: 1,
   dupaParagrafPt: 0,
 };

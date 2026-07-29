@@ -83,7 +83,13 @@ const RETETA_COMUNA: Reteta = {
 
 const RETETA_FORMULAR: Reteta = {
   familie: "'Liberation Serif', 'Times New Roman', serif",
-  pt: 9,
+  // ⚠️ 10, nu 9. Mărimea cea mai des SCRISĂ în draft e 9pt (3236 de
+  // caractere), dar mărimea cea mai des scrisă nu e mărimea de bază: 1171 de
+  // caractere n-au scrisă niciuna, iar `docDefaults` și stilul „Normal" nu
+  // spun nici ele nimic. Când nu spune nimeni nimic, Word tipărește 10pt —
+  // deci ăsta e punctul de plecare, iar cei 9pt sunt o abatere scrisă anume
+  // pe blocurile (1) și (2), cele cu datele părților.
+  pt: 10,
   interlinie: 1,
   dupaParagrafPt: 0,
 };

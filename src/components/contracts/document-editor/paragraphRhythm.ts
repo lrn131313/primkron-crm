@@ -80,6 +80,22 @@ export const ParagraphRhythm = Extension.create({
                 ? {}
                 : { style: `line-height: ${attributes.lineHeight}` },
           },
+          /**
+           * Mărimea literei pentru TOT paragraful, în puncte.
+           *
+           * Există pe lângă mărimea de pe bucata de text (`textStyle`) fiindcă
+           * blocurile (1) și (2) ale formularului național au 40+ bucăți
+           * fiecare, toate la 9pt. Scrisă bucată cu bucată, o singură scăpare
+           * ar fi lăsat un rând mai mare în mijlocul datelor clientului.
+           */
+          fontSize: {
+            default: null,
+            parseHTML: (element: HTMLElement) => citestePuncte(element.style.fontSize),
+            renderHTML: (attributes: Record<string, unknown>) =>
+              attributes.fontSize === null || attributes.fontSize === undefined
+                ? {}
+                : { style: `font-size: ${attributes.fontSize}pt` },
+          },
           /** Retragerea întregului paragraf din stânga, în centimetri. */
           indentLeft: {
             default: null,

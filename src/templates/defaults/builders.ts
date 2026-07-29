@@ -194,7 +194,7 @@ export const indent = (node: JSONContent, cat?: string): JSONContent => ({
  * bază, nescris înseamnă „lasă cum e".
  */
 export const ritm = (
-  cum: { inainte?: number; dupa?: number; interlinie?: number; stanga?: number },
+  cum: { inainte?: number; dupa?: number; interlinie?: number; stanga?: number; pt?: number },
   node: JSONContent
 ): JSONContent => ({
   ...node,
@@ -204,8 +204,12 @@ export const ritm = (
     ...(cum.dupa !== undefined ? { spaceAfter: cum.dupa } : {}),
     ...(cum.interlinie !== undefined ? { lineHeight: cum.interlinie } : {}),
     ...(cum.stanga !== undefined ? { indentLeft: cum.stanga } : {}),
+    ...(cum.pt !== undefined ? { fontSize: cum.pt } : {}),
   },
 });
+
+/** Mărimea literei pentru TOT paragraful — prescurtare pentru `ritm({ pt }, …)`. */
+export const marime = (pt: number, node: JSONContent): JSONContent => ritm({ pt }, node);
 
 /** Paragraf de proză justificat ȘI cu aliniat — combinația cea mai frecventă. */
 export const ijp = (...content: JSONContent[]): JSONContent => indent(jp(...content));

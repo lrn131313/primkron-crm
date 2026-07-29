@@ -40,7 +40,7 @@ import { reteta } from '@/lib/geometriaPaginii';
  * | draft | literă | mărime | interlinie | după fiecare ¶ |
  * |---|---|---|---|---|
  * | Anexa 1 · GDPR · PV · ofertă | Montserrat | 10pt | 1,15 | 10pt |
- * | Formular ITL 054 | Times New Roman | 9pt | 1,0 | **0** |
+ * | Formular ITL 054 | Times New Roman | 10pt | 1,0 | **0** |
  */
 
 const RADACINA = path.resolve(__dirname, '../../../..');
@@ -94,7 +94,7 @@ describe('rețeta documentului', () => {
     // moșteniți, formularul n-ar mai încăpea pe o foaie.
     expect(reteta('cvc_national')).toEqual({
       familie: "'Liberation Serif', 'Times New Roman', serif",
-      pt: 9,
+      pt: 10,
       interlinie: 1,
       dupaParagrafPt: 0,
     });
@@ -105,7 +105,6 @@ describe('rețeta documentului', () => {
       "familie: \"'Montserrat', 'Noto Sans', sans-serif\"",
       "familie: \"'Liberation Serif', 'Times New Roman', serif\"",
       'pt: 10',
-      'pt: 9',
       'interlinie: 1.15',
       'dupaParagrafPt: 10',
       'dupaParagrafPt: 0',

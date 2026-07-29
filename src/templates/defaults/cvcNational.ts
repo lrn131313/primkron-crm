@@ -1,5 +1,50 @@
-import { bold, boldUnderline, center, chip, h, italic, jp, p, text } from './builders';
+import type { JSONContent } from '@tiptap/core';
+import {
+  bold,
+  boldUnderline,
+  center,
+  chip,
+  h,
+  italic,
+  jp,
+  marime,
+  p,
+  stil,
+  text,
+} from './builders';
 import type { DefaultTemplate } from './types';
+
+/**
+ * Paragraf justificat la o mărime anume.
+ *
+ * Formularul ITL 054 are ȘAPTE mărimi de literă pe o singură foaie, măsurate
+ * rulă cu rulă în draft. Mărimea lui de BAZĂ e 10pt — nescrisă nicăieri, adică
+ * implicitul Word — și stă în rețeta documentului
+ * (`api/_pdf/utils/geometriaPaginii.ts`). Aici se scriu doar abaterile:
+ *
+ *   * **14pt** titlul, pe trei rânduri;
+ *   * **9pt** blocurile (1) și (2), cele cu datele părților;
+ *   * **8pt** declarațiile de la (5) încoace;
+ *   * **7pt** o linie de despărțire și rândul „Prenumele / Numele / Funcția";
+ *   * **6pt** cele șase note de subsol și blocul „Copie 1 – 4".
+ *
+ * Mărimea se pune pe PARAGRAF, nu pe fiecare bucată de text: blocurile (1) și
+ * (2) au peste patruzeci de bucăți fiecare, iar o singură scăpare ar fi lăsat
+ * un rând mai mare tocmai în mijlocul datelor clientului.
+ */
+const j9 = (...continut: JSONContent[]): JSONContent => marime(9, jp(...continut));
+const j8 = (...continut: JSONContent[]): JSONContent => marime(8, jp(...continut));
+/** Nota de subsol: 6pt, mărunțișul de la piciorul formularului. */
+const nota = (...continut: JSONContent[]): JSONContent => marime(6, p(...continut));
+
+/**
+ * Trimiterea la o notă de subsol — cifra RIDICATĂ, ca în draft.
+ *
+ * Măsurat: draftul are unsprezece bucăți ridicate, toate îngroșate. Fără
+ * ridicare, „C.N.P/C.I.F4" se citește ca și cum rubrica s-ar numi „C.I.F4", iar
+ * „Subsemnatul(a)3" ca și cum ar fi al treilea subsemnat.
+ */
+const trimitere = (semn: string): JSONContent => text(semn, [...bold, ...stil({ ridicat: true })]);
 
 /**
  * Contract de înstrăinare-dobândire a unui mijloc de transport
@@ -83,7 +128,7 @@ import type { DefaultTemplate } from './types';
  *     to a uniform length (source lengths vary per docx line width;
  *     the docx also bolds some separator runs — meaningless on
  *     underscores, kept plain); footnote superscript digits kept as
- *     plain text („Subsemnatul(a)3", „C.N.P/C.I.F4", „5)", „6)", „7)")
+ *     RIDICATE, ca în draft: „Subsemnatul(a)³", „C.N.P/C.I.F⁴", „⁵⁾", „⁶⁾"
  *   - typography (2026-07-18 pass): body sentences (1)→„Data și locul"
  *     → `jp()` (docx jc=both); the „(3) OBIECTUL CONTRACTULUI" caption,
  *     the „Anexe la contract : Da / Nu" label row, the underscore
@@ -123,7 +168,7 @@ export const cvcNationalTemplate: DefaultTemplate = {
       p(text('CIF/Cod SIRIUTA', bold)),
       p(text('Adresa', bold)),
       p(text('Tel/fax.e-mail', bold)),
-      p(text(' REMTII1)', bold)),
+      p(text(' REMTII', bold), trimitere('1)')),
       p(),
       p(text('Nr. ............................/.....................2016', bold)),
       p(),
@@ -132,12 +177,17 @@ export const cvcNationalTemplate: DefaultTemplate = {
       p(),
       p(text('         Original             Copie', bold)),
       p(),
-      center(h(1, text('CONTRACT DE'))),
-      center(h(1, text(' ÎNSTRĂINARE - DOBÂNDIRE'))),
-      center(h(1, text('    A UNUI MIJLOC DE TRANSPORT'))),
-      jp(
+      // Titlul e 14pt ÎNGROȘAT în draft, măsurat rulă cu rulă. `h(1)` îl scotea
+      // la 12pt (regula din `template-engine.ts`) — cu două puncte mai mic
+      // decât pe formularul de la ghișeu.
+      marime(14, center(p(text('CONTRACT DE', bold)))),
+      marime(14, center(p(text(' ÎNSTRĂINARE - DOBÂNDIRE', bold)))),
+      marime(14, center(p(text('    A UNUI MIJLOC DE TRANSPORT', bold)))),
+      j9(
         text('(1) PERSOANA CARE ÎNSTRĂINEAZĂ ', bold),
-        text('Subsemnatul(a)3 ………………………………….,'),
+        text('Subsemnatul(a)'),
+        trimitere('3'),
+        text(' ………………………………….,'),
         text(' Subscrisa', italic),
         text(' '),
         chip('dealership', 'company_name', 'Firma'),
@@ -157,7 +207,9 @@ export const cvcNationalTemplate: DefaultTemplate = {
         text('C.I./', bold),
         text('C.I.P./Pașaport număr document ', italic),
         chip('dealership', 'representative_id', 'Act identitate reprezentant'),
-        text(', C.N.P/C.I.F4 ', italic),
+        text(', C.N.P/C.I.F', italic),
+        trimitere('4'),
+        text(' ', italic),
         chip('dealership', 'cui', 'CUI'),
         text(', tel./fax: ', italic),
         chip('dealership', 'phone', 'Telefon firma'),
@@ -165,7 +217,10 @@ export const cvcNationalTemplate: DefaultTemplate = {
         chip('dealership', 'email', 'Email firma'),
         text(' , reprezentată prin ', italic),
         chip('dealership', 'representative_name', 'Reprezentant legal'),
-        text('5), în calitate de proprietar/coproprietar/moștenitor6)/mandatar/'),
+        trimitere('5)'),
+        text(', în calitate de proprietar/coproprietar/moștenitor'),
+        trimitere('6)'),
+        text('/mandatar/'),
         text('acționar unic/asociat/administrator/împuternicit', italic),
         text(
           ' cu domiciliul fiscal în ROMÂNIA/................., județul:..............., codul poștal ....................., municipiul/orașul/comuna, satul/sectorul ........................, str....................., nr........ bl......., sc., et. .., ap...., identificat prin B.I./C.I./C.I.P./Pașaport seria........, nr.........., C.I.F..........................., tel./fax......................., e-mail:........................................'
@@ -190,13 +245,15 @@ export const cvcNationalTemplate: DefaultTemplate = {
          căsuțe ale ei. „satul/sectorul" rămâne cu puncte: nu există coloană
          nici la client, nici la dealer — e o lipsă de model de date, notată în
          audit, nu ceva ce pot rezolva aici. */
-      jp(
+      j9(
         text('(2) PERSOANA CARE DOBÂNDEȘTE ', bold),
         // Cumpărătorul persoană fizică — NU semnatarul. Când mașina o cumpără
         // firma, rubrica rămâne punctată: reprezentanta nu e dobânditoare, iar
         // actul se depune la fisc pentru înmatriculare și impozit, unde contează
         // exact cine dobândește.
-        text('Subsemnatul(a)3: '),
+        text('Subsemnatul(a)'),
+        trimitere('3'),
+        text(': '),
         chip('customer', 'individual_name', 'Cumpărător persoană fizică'),
         text(','),
         text(' Subscrisa', italic),
@@ -218,7 +275,9 @@ export const cvcNationalTemplate: DefaultTemplate = {
         chip('customer', 'street_line', 'Adresa pe un rând (stradă, nr., bloc…)'),
         text(', identificat prin B.I./C.I./C.I.P./Pașaport ', italic),
         chip('customer', 'id_full', 'C.I. (serie + număr)'),
-        text(' , C.N.P/C.I.F4 ', italic),
+        text(' , C.N.P/C.I.F', italic),
+        trimitere('4'),
+        text(' ', italic),
         chip('customer', 'fiscal_id', 'CNP / CIF'),
         text(', tel./fax: ', italic),
         chip('customer', 'phone', 'Telefon client'),
@@ -229,7 +288,10 @@ export const cvcNationalTemplate: DefaultTemplate = {
         // Fără sufixul de funcție: formularul îl cere singur imediat după, în
         // lista de calități de bifat.
         chip('customer', 'representative_name', 'Reprezentant client (doar numele)'),
-        text(', în calitate de proprietar/coproprietar/moștenitor6)/mandatar/'),
+        trimitere('5)'),
+        text(', în calitate de proprietar/coproprietar/moștenitor'),
+        trimitere('6)'),
+        text('/mandatar/'),
         text('acționar unic/asociat/administrator/', italic),
         text(
           'împuternicit cu domiciliul fiscal în ROMÂNIA/............., județul.................., codul poștal ....................., municipiul/orașul/comuna, satul/sectorul ..........................., str. ............................., nr. .., bl. .. , sc. .., et. .., ap. .., identificat prin B.I./C.I./C.I.P./Pașaport seria..., nr...., C.I.F............................., tel./fax..............................., e-mail:...........................'
@@ -298,7 +360,7 @@ export const cvcNationalTemplate: DefaultTemplate = {
       // jos — (5), cele două declarații, „Anexe la contract", „Atât persoana…",
       // „Începând cu data semnării…" și „Data și locul". Măsurat pe rule în
       // word/document.xml: fiecare rulă din paragrafele 72–78 are w:b.
-      jp(
+      j8(
         text('(5)', bold),
         text(' '),
         text(
@@ -306,20 +368,20 @@ export const cvcNationalTemplate: DefaultTemplate = {
           bold
         )
       ),
-      jp(
+      j8(
         text(
           '   Persoana care dobândește menționată la punctul (2) declară că a primit de la vânzătorul menționat la punctul (1) mijlocului de transport, cheile, certificatul de înmatriculare și cartea de identitate a vehiculului, achitând persoanei care înstrăinează prețul menționat la punctul (4).',
           bold
         )
       ),
-      jp(text('   Anexe la contract :  Da        Nu', bold)),
-      jp(
+      j8(text('   Anexe la contract :  Da        Nu', bold)),
+      j8(
         text(
           '   Atât persoana care înstrăinează, cât și dobânditorul declară, cunoscând prevederile Codului penal privind falsul și uzul de fals că toate informațiile înscrise în prezentul document corespund realității.',
           bold
         )
       ),
-      jp(
+      j8(
         text(
           '  Începând cu data semnării, dobânditorul are calitatea de proprietar de drept și de fapt asupra mijlocului de transport ce face obiectul prezentului contract de înstrăinare-dobândire, preluând toate obligațiile prevăzute de lege, inclusiv cele legate de transcrierea vehiculului pe numele său, în ',
           bold
@@ -327,7 +389,7 @@ export const cvcNationalTemplate: DefaultTemplate = {
         text('maxim 30 de zile', boldUnderline),
         text(', de la data încheierii prezentului act.', bold)
       ),
-      jp(
+      j8(
         text('   Data și locul încheierii prezentului contract ', bold),
         chip('contract', 'signed_date', 'Data semnării', { bold: true }),
         text(' / ', bold),
@@ -345,27 +407,27 @@ export const cvcNationalTemplate: DefaultTemplate = {
          numerotată în cărămizi, iar `<ol>` ar scrie „1.", nu „1)" — de aceea
          numărul e scris în text și retragerea lipsește (vezi blocaje). Tot
          blocul e îngroșat în draft. */
-      p(
+      nota(
         text(
           '1) REMTII - Registrul de evidență a mijloacelor de transport supuse înmatriculării/înregistrării de la organul fiscal local al persoanei care înstrăinează;',
           bold
         )
       ),
-      p(
+      nota(
         text(
           '2) Prin completarea de către organul fiscal local a cartușului B se atestă îndeplinirea prevederilor art. 159 alin. (5) din Legea nr. 207/2015 privind Codul de procedură fiscală, cu modificările și completările ulterioare, nemaifiind necesară eliberarea unui certificat de atestare fiscală. Cartușele  A și B se completează de organul fiscal local unde este înregistrat mijlocul de transport al persoanei care înstrăinează;',
           bold
         )
       ),
-      p(text('3) Se completează în cazul persoanelor fizice;', bold)),
-      p(
+      nota(text('3) Se completează în cazul persoanelor fizice;', bold)),
+      nota(
         text(
           '4) Se completează: codul de identificare fiscală (codul numeric personal, numărul de identificare fiscală, după caz);.',
           bold
         )
       ),
-      p(text('5) Se completează în cazul persoanelor juridice;', bold)),
-      p(
+      nota(text('5) Se completează în cazul persoanelor juridice;', bold)),
+      nota(
         text(
           '6) Moștenitorii trebuie să facă dovada proprietății cu certificatul de moștenitor sau, în lipsa acestuia cu sentința judecătorească, după caz;',
           bold
