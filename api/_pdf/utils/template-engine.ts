@@ -41,6 +41,107 @@ function loadFontAsBase64(fontPath: string): string {
   return buffer.toString('base64');
 }
 
+/**
+ * Familia cu care e cules formularul național ITL 054 — singurul draft al
+ * partenerului scris cu literă „cu piciorușe".
+ *
+ * Măsurat în `word/styles.xml`: rețeta implicită a acelui draft cere **Times
+ * New Roman**, iar în tot documentul există o singură cerere de alt font.
+ * Celelalte patru drafturi cer Montserrat (216, 709, 146 și 226 de cereri).
+ *
+ * Times New Roman e al Microsoft și nu se poate împacheta într-un PDF pe care
+ * îl dăm mai departe. Liberation Serif e clona lui cu ACELEAȘI lățimi de
+ * literă — „metric-compatible" înseamnă că fiecare literă ocupă exact cât
+ * ocupa în original, deci rândurile se rup în aceleași locuri și formularul
+ * ocupă tot atâta hârtie. Numele stă aici, într-un singur loc, fiindcă e ȘI
+ * numele scris în șablon (`src/templates/defaults/cvcNational.ts`) ȘI cheia
+ * după care decidem mai jos dacă îl mai împachetăm.
+ */
+export const FAMILIA_SERIF = 'Liberation Serif';
+
+export interface FataDeLitera {
+  familie: string;
+  greutate: 400 | 700;
+  stil: 'normal' | 'italic';
+  fisier: string;
+}
+
+/** Montserrat — corpul a șase din cele șapte documente. Mereu împachetat. */
+export const MONTSERRAT: readonly FataDeLitera[] = [
+  { familie: 'Montserrat', greutate: 400, stil: 'normal', fisier: 'Montserrat-Regular.woff2' },
+  { familie: 'Montserrat', greutate: 700, stil: 'normal', fisier: 'Montserrat-Bold.woff2' },
+  { familie: 'Montserrat', greutate: 400, stil: 'italic', fisier: 'Montserrat-Italic.woff2' },
+  { familie: 'Montserrat', greutate: 700, stil: 'italic', fisier: 'Montserrat-BoldItalic.woff2' },
+];
+
+/** Liberation Serif — doar formularul național. */
+export const SERIF: readonly FataDeLitera[] = [
+  {
+    familie: FAMILIA_SERIF,
+    greutate: 400,
+    stil: 'normal',
+    fisier: 'LiberationSerif-Regular.woff2',
+  },
+  { familie: FAMILIA_SERIF, greutate: 700, stil: 'normal', fisier: 'LiberationSerif-Bold.woff2' },
+  { familie: FAMILIA_SERIF, greutate: 400, stil: 'italic', fisier: 'LiberationSerif-Italic.woff2' },
+  {
+    familie: FAMILIA_SERIF,
+    greutate: 700,
+    stil: 'italic',
+    fisier: 'LiberationSerif-BoldItalic.woff2',
+  },
+];
+
+/** Scrisurile de mână — doar când dealerul chiar și-a ales o semnătură tipărită. */
+export const SEMNATURI: readonly FataDeLitera[] = [
+  {
+    familie: 'Dancing Script',
+    greutate: 400,
+    stil: 'normal',
+    fisier: 'DancingScript-Regular.woff2',
+  },
+  { familie: 'Caveat', greutate: 400, stil: 'normal', fisier: 'Caveat-Regular.woff2' },
+];
+
+function declara(fata: FataDeLitera): string {
+  const b64 = loadFontAsBase64(`shared/fonts/${fata.fisier}`);
+  return `    @font-face {
+      font-family: '${fata.familie}';
+      font-weight: ${fata.greutate};
+      font-style: ${fata.stil};
+      src: url(data:font/woff2;base64,${b64}) format('woff2');
+    }`;
+}
+
+/**
+ * Împachetează în pagină DOAR fonturile pe care documentul chiar le cere.
+ *
+ * Fiecare literă a fiecărui font călătorește în interiorul paginii, scrisă în
+ * clar (base64) — regula de siguranță a paginii (`font-src data:`) nu lasă
+ * Chromium să aducă nimic de pe internet. Cele douăsprezece fonturi cântăresc
+ * împreună 473 KB, care devin ~630 KB scrise așa; le-am trimite pe toate la
+ * fiecare document tipărit, degeaba.
+ *
+ * Cum știm ce cere documentul: numele familiei apare literalmente în
+ * `body_html`, fiindcă șablonul îl scrie ca stil pe rând
+ * (`style="font-family: Liberation Serif"`). Nu există alt drum prin care un
+ * font să ajungă pe hârtie, deci căutarea numelui e o măsurătoare, nu o
+ * ghicitoare. La fel pentru semnătura dactilografiată, pusă în pagină de
+ * `fillDealerSignature` cu câteva rânduri mai sus — de aceea funcția asta
+ * primește HTML-ul DEJA completat, nu cel brut.
+ *
+ * Montserrat rămâne mereu: e corpul a șase din cele șapte documente și
+ * rezerva celui de-al șaptelea.
+ */
+export function blocFonturi(htmlCompletat: string): string {
+  const cerute = [
+    ...MONTSERRAT,
+    ...SERIF.filter(() => htmlCompletat.includes(FAMILIA_SERIF)),
+    ...SEMNATURI.filter((fata) => htmlCompletat.includes(fata.familie)),
+  ];
+  return cerute.map(declara).join('\n');
+}
+
 /** Minimal HTML-entity escaping for text injected into the PDF markup. */
 function escapeHtml(text: string): string {
   return text
@@ -182,12 +283,6 @@ export function renderBodyHtmlDocument(
 ): string {
   const filledBodyHtml = fillDealerSignature(bodyHtml, dealerSignature);
   const styles = loadFile('shared/_styles.css');
-  const regularFontB64 = loadFontAsBase64('shared/fonts/NotoSans-Regular.woff2');
-  const boldFontB64 = loadFontAsBase64('shared/fonts/NotoSans-Bold.woff2');
-  const dancingScriptB64 = loadFontAsBase64('shared/fonts/DancingScript-Regular.woff2');
-  const caveatB64 = loadFontAsBase64('shared/fonts/Caveat-Regular.woff2');
-  const montserratRegularB64 = loadFontAsBase64('shared/fonts/Montserrat-Regular.woff2');
-  const montserratBoldB64 = loadFontAsBase64('shared/fonts/Montserrat-Bold.woff2');
 
   return `<!DOCTYPE html>
 <html lang="ro">
@@ -195,48 +290,7 @@ export function renderBodyHtmlDocument(
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:;">
   <style>
-    @font-face {
-      font-family: 'Noto Sans';
-      font-weight: 400;
-      font-style: normal;
-      src: url(data:font/woff2;base64,${regularFontB64}) format('woff2');
-    }
-    @font-face {
-      font-family: 'Noto Sans';
-      font-weight: 700;
-      font-style: normal;
-      src: url(data:font/woff2;base64,${boldFontB64}) format('woff2');
-    }
-    /* Montserrat — the partner-draft brand font, body default (see _styles.css).
-       Embedded base64 so headless Chrome renders it under the CSP (font-src
-       data:). */
-    @font-face {
-      font-family: 'Montserrat';
-      font-weight: 400;
-      font-style: normal;
-      src: url(data:font/woff2;base64,${montserratRegularB64}) format('woff2');
-    }
-    @font-face {
-      font-family: 'Montserrat';
-      font-weight: 700;
-      font-style: normal;
-      src: url(data:font/woff2;base64,${montserratBoldB64}) format('woff2');
-    }
-    /* #5 Phase 3 — handwriting fonts for typed dealer signatures. Embedded
-       base64 so headless Chrome renders them under the CSP (font-src data:);
-       only referenced by .dealer-signature-typed. */
-    @font-face {
-      font-family: 'Dancing Script';
-      font-weight: 400;
-      font-style: normal;
-      src: url(data:font/woff2;base64,${dancingScriptB64}) format('woff2');
-    }
-    @font-face {
-      font-family: 'Caveat';
-      font-weight: 400;
-      font-style: normal;
-      src: url(data:font/woff2;base64,${caveatB64}) format('woff2');
-    }
+${blocFonturi(filledBodyHtml)}
     ${styles}
     /* Slice 7b: chip rendering for PDF — strip any accidental amber/ring
        Tailwind utility leakage. The Tiptap renderHTML attaches a

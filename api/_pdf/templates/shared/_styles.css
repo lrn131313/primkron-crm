@@ -10,10 +10,13 @@
 }
 
 body {
-  /* Montserrat is the partner-draft brand font (self-hosted woff2). It is
-     declared only on the Tiptap body_html render path (renderBodyHtmlDocument);
-     the legacy Handlebars path (renderTemplate) doesn't embed it, so 'Noto Sans'
-     stays as a graceful fallback there. */
+  /* Montserrat e fontul drafturilor partenerului, împachetat în pagină ca
+     woff2. Pe drumul contractelor (renderBodyHtmlDocument) acoperă tot ce se
+     poate tipări — inclusiv `ă`, `ș`, `ț` și `□` — deci 'Noto Sans' nu mai e
+     împachetat acolo și rămâne doar rezerva drumului vechi, cu Handlebars
+     (renderTemplate → pagina de partajare mașină), unde chiar se împachetează.
+     Formularul național își cere singur litera cu piciorușe, rând cu rând
+     (`font-family: Liberation Serif`), fiindcă e singurul draft cu alt font. */
   font-family: 'Montserrat', 'Noto Sans', sans-serif;
   font-size: 10pt;
   line-height: 1.4;
