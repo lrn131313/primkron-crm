@@ -31,6 +31,7 @@ import {
   useDocumentVariablesData,
 } from '@/hooks/useDocumentVariablesData';
 import { computeTemplateDrift, type TemplateDrift } from '@/lib/documents/templateDrift';
+import { umpluturaFoii } from '@/lib/geometriaPaginii';
 import { cn } from '@/lib/utils';
 import { ChipPicker } from './document-editor/ChipPicker';
 import { DocumentActions } from './document-editor/DocumentActions';
@@ -562,14 +563,17 @@ function DocumentEditorChrome({
             // pages look like ONE joined strip (user 2026-07-03); elevation
             // comes from the shadow alone, like the printed PDF.
             'relative mx-auto flex flex-col bg-white text-foreground shadow-lg rounded-sm',
-            // px matches the PDF's 15mm side margins (renderer.ts) so line
-            // wrapping — and therefore the pagination guide — tracks print
-            // geometry. The gap widgets bleed across this padding (-mx-[15mm]).
-            // flex-col + footer mt-auto pushes the footer chrome to the page
-            // bottom; smaller top padding lifts the header logo (letterhead);
-            // small bottom padding keeps the footer near the page edge.
-            'min-h-[297mm] w-full max-w-[210mm] px-[15mm] pt-[12mm] pb-[10mm]'
+            // Umplutura NU mai e scrisă aici: vine din `umpluturaFoii`, ca stil
+            // pe element, fiindcă fiecare document are marginile lui — cele din
+            // draftul lui. Formularul național scrie de la 6 mm din stânga,
+            // celelalte de la 25,4 mm; înainte toate porneau de la 15 mm.
+            // Tailwind nu poate scrie o clasă construită dintr-o variabilă, iar
+            // marginile trebuie să fie ACELEAȘI cu cele cu care se tipărește —
+            // altfel rândurile se rup pe ecran altundeva decât pe hârtie.
+            // flex-col + footer mt-auto împinge banda de subsol în josul foii.
+            'min-h-[297mm] w-full max-w-[210mm]'
           )}
+          style={umpluturaFoii(contract.document_type)}
         >
           <PageCountBadge editor={editor} />
           {readOnly && <ReadOnlyWatermark status={contract.status} editor={editor} />}

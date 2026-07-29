@@ -1,6 +1,7 @@
 import chromium from '@sparticuz/chromium';
 import puppeteer from 'puppeteer-core';
 import { escapeHtml } from './utils/footer.js';
+import { marginile, marginiPuppeteer } from './utils/geometriaPaginii.js';
 import { buildPlaceholderLogoImg } from './utils/logoPlaceholder.js';
 
 // Disable graphics stack — we don't need WebGL for PDFs and it shaves cold-start.
@@ -47,17 +48,23 @@ export interface PdfRenderChrome {
 }
 
 /**
- * Partner-parity header: logo only, top-left (max-height 56px). When the
- * dealership has no logo, render an initials-monogram placeholder + the
- * company name (lockup) so the header band carries a "sigla" mark instead
- * of bare text — matching the on-screen editor preview.
+ * Antetul, la mărimea din draft.
+ *
+ * Măsurat în `word/header1.xml`: antetul drafturilor n-are NICIUN rând de text
+ * — doar sigla, de **50,8 × 10,7 mm**, așezată la 7 mm de muchia de sus.
+ * Tipăream o siglă de 56px (≈14,8 mm) înaltă, adică cu o treime mai mare, și
+ * o porneam de la 15 mm din stânga în loc de marginea documentului.
+ *
+ * Când dealerul n-are siglă încărcată rămâne monograma cu inițiale plus numele
+ * firmei — draftul n-are cazul ăsta (partenerul are siglă), dar o bandă goală
+ * ar arăta ca o greșeală de tipar.
  */
-function buildHeaderTemplate(chrome: PdfRenderChrome): string {
+function buildHeaderTemplate(chrome: PdfRenderChrome, stangaMm: number): string {
   const content = chrome.logoBase64
-    ? `<img src="${chrome.logoBase64}" style="max-height:56px;max-width:220px;display:block;" alt="" />`
-    : `${buildPlaceholderLogoImg(chrome.companyName, 52)}<span style="vertical-align:middle;margin-left:3mm;font-weight:700;font-size:10pt;color:#333;">${escapeHtml(chrome.companyName)}</span>`;
+    ? `<img src="${chrome.logoBase64}" style="max-height:10.7mm;max-width:50.8mm;display:block;" alt="" />`
+    : `${buildPlaceholderLogoImg(chrome.companyName, 40)}<span style="vertical-align:middle;margin-left:3mm;font-weight:700;font-size:10pt;color:#333;">${escapeHtml(chrome.companyName)}</span>`;
   return `
-    <div style="font-family:'Helvetica',sans-serif;width:100%;padding:0 15mm 0;box-sizing:border-box;">
+    <div style="font-family:'Helvetica',sans-serif;width:100%;padding:0 0 0 ${stangaMm}mm;box-sizing:border-box;">
       ${content}
     </div>`;
 }
@@ -71,17 +78,20 @@ function buildHeaderTemplate(chrome: PdfRenderChrome): string {
  * side margins so a wrapped line never collides with the page counter.
  */
 function buildFooterTemplate(chrome: PdfRenderChrome): string {
-  // Partner-parity: a small dealer mark centered above the identity lines
-  // (the source docx footer carries a logo icon over the company block).
-  // Uploaded logo when present, else the initials-monogram placeholder —
-  // the footer always carries a mark, matching the editor preview.
+  // Măsurat rulă cu rulă în `word/footer1.xml`: subsolul draftului are o siglă
+  // de 12,7 × 10,0 mm și TREI rânduri, toate la **7 puncte** și toate NEGRE.
+  // Primul rând — firma, sediul, nr. reg. com. și CUI — e ÎNGROȘAT; celelalte
+  // două (conturile bancare, apoi email • site • telefon) sunt normale.
+  //
+  // Noi tipăream toate trei la 6,5pt, gri #666 și niciunul îngroșat: numele
+  // firmei se pierdea în mărunțiș, deși la partener sare în ochi.
   const logoBlock = chrome.logoBase64
-    ? `<div style="text-align:center;margin-bottom:0.8mm;"><img src="${chrome.logoBase64}" style="max-height:24px;max-width:96px;display:inline-block;" alt="" /></div>`
+    ? `<div style="text-align:center;margin-bottom:0.8mm;"><img src="${chrome.logoBase64}" style="max-height:10mm;max-width:12.7mm;display:inline-block;" alt="" /></div>`
     : `<div style="text-align:center;margin-bottom:0.8mm;">${buildPlaceholderLogoImg(chrome.companyName, 24)}</div>`;
   const identityBlock =
     chrome.footerLines.length > 0
       ? `<div style="text-align:center;margin:0 22mm;">${chrome.footerLines
-          .map((line) => `<div>${line}</div>`)
+          .map((line, i) => `<div${i === 0 ? ' style="font-weight:700;"' : ''}>${line}</div>`)
           .join('')}</div>`
       : '';
   const pageNumbers = chrome.showPageNumbers
@@ -89,7 +99,7 @@ function buildFooterTemplate(chrome: PdfRenderChrome): string {
     : '';
   if (!logoBlock && !identityBlock && !pageNumbers) return '<div></div>';
   return `
-    <div style="font-size:6.5pt;line-height:1.4;font-family:'Helvetica',sans-serif;width:100%;padding:0 15mm 4mm;box-sizing:border-box;position:relative;color:#666;">
+    <div style="font-size:7pt;line-height:1.15;font-family:'Helvetica',sans-serif;width:100%;padding:0 15mm 2mm;box-sizing:border-box;position:relative;color:#000;">
       ${logoBlock}${identityBlock}${pageNumbers}
     </div>`;
 }
@@ -101,7 +111,16 @@ function buildFooterTemplate(chrome: PdfRenderChrome): string {
  * Sparticuz/chromium v148 dropped the `defaultViewport` and `headless`
  * static getters — we now pass literals supported by puppeteer-core v24.
  */
-export async function renderHtmlToPdf(html: string, chrome?: PdfRenderChrome): Promise<Buffer> {
+export async function renderHtmlToPdf(
+  html: string,
+  chrome?: PdfRenderChrome,
+  documentType?: string
+): Promise<Buffer> {
+  // Marginile vin din draftul documentului, nu dintr-o valoare pentru toate.
+  // Vezi `geometriaPaginii.ts` pentru cum se convertesc cele patru drafturi
+  // scrise pe hârtie americană la A4 fără să se schimbe locul în care se rup
+  // rândurile.
+  const margin = marginiPuppeteer(documentType ?? '');
   let lastError: Error | null = null;
 
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -151,15 +170,15 @@ export async function renderHtmlToPdf(html: string, chrome?: PdfRenderChrome): P
               // 3-line identity block: 24px logo ≈ 6.3mm + 3 × (6.5pt × 1.4
               // ≈ 3.2mm) + 4mm pad ≈ 20.7mm, within 24mm with headroom for
               // one wrapped line on long addresses/IBANs.
-              margin: { top: '28mm', bottom: '24mm', left: '15mm', right: '15mm' },
+              margin,
               printBackground: true,
               displayHeaderFooter: true,
-              headerTemplate: buildHeaderTemplate(chrome),
+              headerTemplate: buildHeaderTemplate(chrome, marginile(documentType ?? '').stanga),
               footerTemplate: buildFooterTemplate(chrome),
             }
           : {
               format: 'A4',
-              margin: { top: '20mm', bottom: '20mm', left: '15mm', right: '15mm' },
+              margin,
               printBackground: true,
             }
       );

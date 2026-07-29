@@ -1,0 +1,71 @@
+/**
+ * Cât de mare e hârtia și de unde până unde se scrie pe ea — pe ecran.
+ *
+ * ⚠️ **Copie deliberată** a lui `api/_pdf/utils/geometriaPaginii.ts`. Nu e
+ * lene: `api/` n-are voie să importe din `src/` (pe Vercel fiecare fișier de
+ * acolo devine o funcție, iar planul are limită de 12). Cele două fișiere sunt
+ * ținute pe aceleași cifre de testul
+ * `src/components/contracts/__tests__/geometriaPaginii.test.ts`, care le
+ * citește pe amândouă ca text.
+ *
+ * De ce contează să fie la fel: foaia albă din editor și cea din fereastra de
+ * previzualizare trebuie să aibă EXACT marginile cu care se tipărește, altfel
+ * agentul vede rândurile rupându-se în alte locuri decât ies pe hârtie.
+ *
+ * Explicația măsurătorilor și a trecerii de la hârtia americană la A4 stă în
+ * fișierul-pereche din `api/`, ca să nu existe două povești.
+ */
+
+export interface Margini {
+  sus: number;
+  jos: number;
+  stanga: number;
+  dreapta: number;
+}
+
+const A4_LATIME_MM = 210;
+const A4_INALTIME_MM = 297;
+const LETTER_LATIME_MM = 215.9;
+
+function dinLetter(sus: number, jos: number, stanga: number, dreapta: number): Margini {
+  return {
+    sus,
+    jos,
+    stanga,
+    dreapta: A4_LATIME_MM - stanga - (LETTER_LATIME_MM - stanga - dreapta),
+  };
+}
+
+const FORMULARUL_NATIONAL: Margini = { sus: 7.5, jos: 1, stanga: 6, dreapta: 10 };
+const PROCESUL_VERBAL: Margini = dinLetter(25.4, 25.4, 25.4, 25.4);
+const RESTUL: Margini = dinLetter(25.4, 25.4, 25.4, 15.9);
+
+const DUPA_TIP: Readonly<Record<string, Margini>> = {
+  cvc_national: FORMULARUL_NATIONAL,
+  pvr: PROCESUL_VERBAL,
+};
+
+/** Marginile cu care se tipărește un document. */
+export function marginile(documentType: string | null | undefined): Margini {
+  return (documentType ? DUPA_TIP[documentType] : undefined) ?? RESTUL;
+}
+
+/** Umplutura foii albe de pe ecran, ca stil scris pe element. */
+export function umpluturaFoii(documentType: string | null | undefined) {
+  const m = marginile(documentType);
+  return {
+    paddingTop: `${m.sus}mm`,
+    paddingBottom: `${m.jos}mm`,
+    paddingLeft: `${m.stanga}mm`,
+    paddingRight: `${m.dreapta}mm`,
+  };
+}
+
+/**
+ * Cât text încape pe o pagină, pe înălțime — de aici pornesc liniile care arată
+ * unde se va rupe pagina în editor.
+ */
+export function inaltimeaTextului(documentType: string | null | undefined): number {
+  const m = marginile(documentType);
+  return A4_INALTIME_MM - m.sus - m.jos;
+}

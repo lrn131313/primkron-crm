@@ -109,7 +109,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // rendered as content-anchored CSS (fillDealerSignature, inside
     // renderBodyHtmlDocument above) — no post-render pdf-lib stamp — so the PDF
     // matches the editor overlay + preview exactly regardless of pagination.
-    const pdfBuffer = await renderHtmlToPdf(html, chrome);
+    const pdfBuffer = await renderHtmlToPdf(html, chrome, documentType);
 
     // Validate output
     if (pdfBuffer.length < 1024) {
