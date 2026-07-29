@@ -216,11 +216,32 @@ export const li = (...inline: JSONContent[]): JSONContent => ({
   content: [p(...inline)],
 });
 
-/** A bulletList of `li(...)` items. */
-export const ul = (...items: JSONContent[]): JSONContent => ({
-  type: 'bulletList',
-  content: items,
-});
+/**
+ * Semnul cerut de Anexa 1 și de procesul-verbal: **cerculețul gol**.
+ *
+ * Măsurat în `numbering.xml`: semnul lor e litera „o" scrisă cu Courier New,
+ * care se desenează ca un cerc mic neumplut. Acordul GDPR are, în schimb,
+ * bulina PLINĂ (`\uf0b7` din fontul Symbol) — deci semnul se scrie pe lista
+ * care îl cere, nu o dată pentru toată aplicația.
+ */
+export const CERCULET = 'circle';
+
+/**
+ * A bulletList of `li(...)` items.
+ *
+ * @param semn opțional: `CERCULET` pentru cerculețul gol. Nescris = bulina
+ *   plină, cea implicită a browserului și cea cerută de acordul GDPR.
+ */
+export const ul = (...items: [...JSONContent[], string] | JSONContent[]): JSONContent => {
+  const ultimul = items.at(-1);
+  const semn = typeof ultimul === 'string' ? ultimul : null;
+  const randuri = (semn === null ? items : items.slice(0, -1)) as JSONContent[];
+  return {
+    type: 'bulletList',
+    ...(semn ? { attrs: { listStyle: semn } } : {}),
+    content: randuri,
+  };
+};
 
 /** A tableCell wrapping its inline content in a single paragraph. */
 export const td = (...inline: JSONContent[]): JSONContent => ({

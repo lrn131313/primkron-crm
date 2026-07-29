@@ -1,6 +1,6 @@
 import { ETICHETA_BENEFICII } from '@/lib/documentFieldMarkers';
-import { bold, br, center, chip, jp, li, p, text, ul } from './builders';
-import { signatoryCols, specTable } from './specBlocks';
+import { bold, br, CERCULET, center, chip, jp, li, p, text, ul } from './builders';
+import { ETICHETA, signatoryCols, specTable } from './specBlocks';
 import type { DefaultTemplate } from './types';
 
 /**
@@ -42,14 +42,16 @@ export const anexaSpecTemplate: DefaultTemplate = {
       // mai mari și mai negre decât are draftul, cu un gol de paragraf între ele.
       //
       // ca nod; verificat că iese `<p style="text-align: center;">…<br>…</p>`.
+      // Titlul e GRI (#404040) în draft, ca toate etichetele — 219 caractere
+      // gri în tot documentul. Îl scriam negru.
       center(
         p(
-          text('ANEXA 1 – Contract: '),
+          text('ANEXA 1 – Contract: ', ETICHETA),
           chip('contract', 'parent_number', 'Nr. contract părinte'),
-          text('/'),
+          text('/', ETICHETA),
           chip('contract', 'parent_date', 'Data contract părinte'),
           br(),
-          text('Specificație Autoturism rulat')
+          text('Specificație Autoturism rulat', ETICHETA)
         )
       ),
       // Rândul de sub titlu e ÎNGROȘAT în draft (paragraful 002, o singură rulă,
@@ -63,13 +65,19 @@ export const anexaSpecTemplate: DefaultTemplate = {
         )
       ),
       p(),
-      jp(text('Detalii Autoturism:')),
+      jp(text('Detalii Autoturism:', ETICHETA)),
       specTable(),
       p(),
       jp(text('Pachet Beneficii incluse în preț:', bold)),
       // Chip, ca pe ofertă (aceeași etichetă, aceeași constantă). Vezi
       // `specBlocks.ts` pentru de ce nu mai e text scris de noi.
-      ul(li(chip('contract', 'offer_benefits', ETICHETA_BENEFICII))),
+      // Bulina draftului e cerculețul GOL — măsurat în `numbering.xml`: semnul
+      // e litera „o" scrisă cu Courier New, care se desenează ca un cerc mic
+      // neumplut. Noi tipăream bulina plină.
+      // ⚠️ NU se poate repara „global pe cerculețe goale": acordul GDPR are
+      // bulina PLINĂ (semnul \uf0b7 din fontul Symbol). Cele două documente
+      // chiar diferă, iar o schimbare peste tot ar strica GDPR-ul.
+      ul(li(chip('contract', 'offer_benefits', ETICHETA_BENEFICII)), CERCULET),
       // Fără rând gol înainte: în draft ultima bulină de beneficii (paragraful 011)
       // e urmată IMEDIAT de titlul de preț (paragraful 012).
       jp(text('PREȚ FINAL TRANZACȚIE & CONDIȚII PLATĂ:', bold)),

@@ -1,6 +1,26 @@
 import type { JSONContent } from '@tiptap/core';
 import { ETICHETA_BENEFICII } from '@/lib/documentFieldMarkers';
-import { bold, chip, italic, jp, li, p, table, td, text, tr, ul } from './builders';
+import { bold, chip, italic, jp, li, p, stil, table, td, text, tr, ul } from './builders';
+
+/**
+ * Griul etichetelor din drafturile partenerului.
+ *
+ * Măsurat în Anexa 1 și în ofertă: cele 14 etichete ale tabelului mașinii
+ * („MARCA", „MODEL", „RULAJ"…), titlul și rândul „Detalii Autoturism:" sunt
+ * scrise cu **#404040** — 219 caractere, gri închis, nu negru. Noi le
+ * scriam negru, deci eticheta cântărea la fel de mult ca valoarea de lângă ea
+ * și tabelul își pierdea ierarhia.
+ *
+ * ⚠️ Nu confunda cu roșul (#EE0000) care acoperă 1852 din cele 2373 de
+ * caractere ale draftului: acela nu e culoare, e felul în care partenerul și-a
+ * însemnat câmpurile de completat — la noi chip-uri. Vezi `textStyleMark.ts`.
+ */
+const GRIUL_ETICHETELOR = '404040';
+
+/** Eticheta obișnuită: gri. */
+export const ETICHETA = stil({ culoare: GRIUL_ETICHETELOR });
+/** Eticheta îngroșată: gri ȘI îngroșat — cum sunt cele 14 din tabelul mașinii. */
+const etichetaTare = [...bold, ...ETICHETA];
 
 /**
  * Body of `oferta` ONLY (from „Detalii Autoturism:" through the signature
@@ -60,51 +80,51 @@ import { bold, chip, italic, jp, li, p, table, td, text, tr, ul } from './builde
 export const specTable = (): JSONContent =>
   table(
     tr(
-      td(text('MARCA', bold)),
+      td(text('MARCA', etichetaTare)),
       td(chip('car', 'make', 'Marca')),
-      td(text('An Fabricație', bold), text(':')),
+      td(text('An Fabricație', etichetaTare), text(':', ETICHETA)),
       td(chip('car', 'year_with_first_registration', 'An (prima înmatriculare)'))
     ),
     tr(
-      td(text('MODEL', bold)),
+      td(text('MODEL', etichetaTare)),
       td(chip('car', 'model', 'Model')),
-      td(text('RULAJ ', bold), text('(Certif.)')),
+      td(text('RULAJ ', etichetaTare), text('(Certif.)', ETICHETA)),
       td(chip('car', 'mileage', 'Rulaj'))
     ),
     tr(
-      td(text('CAP. CIL.', bold)),
+      td(text('CAP. CIL.', etichetaTare)),
       td(chip('car', 'engine_capacity', 'Capacitate cilindrică')),
-      td(text('TRANSMISIE', bold), text(':')),
+      td(text('TRANSMISIE', etichetaTare), text(':', ETICHETA)),
       td(chip('car', 'transmission', 'Transmisie'))
     ),
     tr(
-      td(text('COMBUSTIBIL', bold)),
+      td(text('COMBUSTIBIL', etichetaTare)),
       td(chip('car', 'fuel_type', 'Combustibil')),
-      td(text('CAROSERIE', bold), text(':')),
+      td(text('CAROSERIE', etichetaTare), text(':', ETICHETA)),
       td(chip('car', 'body_type', 'Caroserie'))
     ),
     tr(
-      td(text('PUTERE ', bold), text('(Ansamblu)')),
+      td(text('PUTERE ', etichetaTare), text('(Ansamblu)', ETICHETA)),
       td(chip('car', 'horsepower', 'Putere')),
-      td(text('TRACȚIUNE', bold), text(':')),
+      td(text('TRACȚIUNE', etichetaTare), text(':', ETICHETA)),
       td(chip('car', 'drivetrain', 'Tracțiune'))
     ),
     tr(
-      td(text('Baterie', bold)),
+      td(text('Baterie', etichetaTare)),
       td(chip('car', 'battery', 'Baterie')),
-      td(text('Emisii CO2:', bold)),
+      td(text('Emisii CO2:', etichetaTare)),
       td(chip('car', 'co2_emissions', 'Emisii CO2'))
     ),
     tr(
-      td(text('Serie Șasiu:', bold)),
+      td(text('Serie Șasiu: ', etichetaTare)),
       td(chip('car', 'vin', 'VIN')),
-      td(text('Serie Motor:', bold)),
+      td(text('Serie Motor:', etichetaTare)),
       td(chip('car', 'engine_serial', 'Serie motor'))
     )
   );
 
 export const specBlocks = (): JSONContent[] => [
-  jp(text('Detalii Autoturism:')),
+  jp(text('Detalii Autoturism:', ETICHETA)),
   specTable(),
   // Rândul gol dintre tabel și titlul rubricii — draft [p003].
   p(),

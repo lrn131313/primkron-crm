@@ -4,6 +4,7 @@ import TextAlign from '@tiptap/extension-text-align';
 import StarterKit from '@tiptap/starter-kit';
 import { DealerSignature } from './dealerSignatureNode';
 import { FirstLineIndent } from './firstLineIndent';
+import { ListMarker } from './listMarker';
 import { PageBreak } from './pageBreakNode';
 import { ParagraphRhythm } from './paragraphRhythm';
 import { SignatureAnchor } from './signatureAnchorNode';
@@ -66,6 +67,11 @@ export const buildEditorExtensions = () => [
   // paragrafe, pe 97 din 101. Scrie doar ce diferă, deci documentele existente
   // rămân neatinse.
   ParagraphRhythm,
+  // Semnul de la începutul rândurilor de listă. Anexa 1 și procesul-verbal
+  // cer cerculețul GOL („o" în Courier New), acordul GDPR bulina PLINĂ
+  // (\uf0b7 din Symbol). Tipăream bulina plină peste tot — dar reparația nu se
+  // poate face global, fiindcă ar strica GDPR-ul.
+  ListMarker,
   // Mărimea, culoarea, fontul și înălțimea unei bucăți de text. Fără ea toate
   // documentele ieșeau la 10 puncte, negru, Montserrat — iar formularul
   // național are ȘAPTE mărimi pe o singură foaie și e cules cu literă „cu
