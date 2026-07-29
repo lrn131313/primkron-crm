@@ -1,6 +1,6 @@
 import type { JSONContent } from '@tiptap/core';
 import { ETICHETA_BENEFICII } from '@/lib/documentFieldMarkers';
-import { bold, chip, italic, li, p, table, td, text, tr, ul } from './builders';
+import { bold, chip, italic, jp, li, p, table, td, text, tr, ul } from './builders';
 
 /**
  * Body of `oferta` ONLY (from „Detalii Autoturism:" through the signature
@@ -62,31 +62,31 @@ export const specTable = (): JSONContent =>
     tr(
       td(text('MARCA', bold)),
       td(chip('car', 'make', 'Marca')),
-      td(text('An Fabricație:', bold)),
+      td(text('An Fabricație', bold), text(':')),
       td(chip('car', 'year_with_first_registration', 'An (prima înmatriculare)'))
     ),
     tr(
       td(text('MODEL', bold)),
       td(chip('car', 'model', 'Model')),
-      td(text('RULAJ (Certif.)', bold)),
+      td(text('RULAJ ', bold), text('(Certif.)')),
       td(chip('car', 'mileage', 'Rulaj'))
     ),
     tr(
       td(text('CAP. CIL.', bold)),
       td(chip('car', 'engine_capacity', 'Capacitate cilindrică')),
-      td(text('TRANSMISIE:', bold)),
+      td(text('TRANSMISIE', bold), text(':')),
       td(chip('car', 'transmission', 'Transmisie'))
     ),
     tr(
       td(text('COMBUSTIBIL', bold)),
       td(chip('car', 'fuel_type', 'Combustibil')),
-      td(text('CAROSERIE:', bold)),
+      td(text('CAROSERIE', bold), text(':')),
       td(chip('car', 'body_type', 'Caroserie'))
     ),
     tr(
-      td(text('PUTERE (Ansamblu)', bold)),
+      td(text('PUTERE ', bold), text('(Ansamblu)')),
       td(chip('car', 'horsepower', 'Putere')),
-      td(text('TRACȚIUNE:', bold)),
+      td(text('TRACȚIUNE', bold), text(':')),
       td(chip('car', 'drivetrain', 'Tracțiune'))
     ),
     tr(
@@ -104,9 +104,11 @@ export const specTable = (): JSONContent =>
   );
 
 export const specBlocks = (): JSONContent[] => [
-  p(text('Detalii Autoturism:')),
+  jp(text('Detalii Autoturism:')),
   specTable(),
-  p(text('Pachet Beneficii incluse în preț:', bold)),
+  // Rândul gol dintre tabel și titlul rubricii — draft [p003].
+  p(),
+  jp(text('Pachet Beneficii incluse în preț:', bold)),
   // CHIP, nu text scris de noi (decizie utilizator, 29 iulie 2026: „putem pune
   // un chip gol cu placeholder care sa zica ce trebuie enumerat acolo").
   //
@@ -123,10 +125,12 @@ export const specBlocks = (): JSONContent[] => [
   // Nu seedăm valori: liniile depind de mașină (garanția de baterie e doar
   // pentru electrice), iar o promisiune tipărită automat e o promisiune făcută.
   ul(li(chip('contract', 'offer_benefits', ETICHETA_BENEFICII))),
-  // One blank line between each major closing section (user 2026-06-27):
-  // Pachet Beneficii → Preț Final → Dotări → Data → Semnături.
-  p(),
-  p(text('PREȚ FINAL TRANZACȚIE & CONDIȚII PLATĂ:', bold)),
+  // Draftul NU lasă rând gol între ultima bulină de beneficii și titlul
+  // „PRET FINAL…" [p009 → p010], nici între ultima bulină de preț și
+  // „Dotari…" [p013 → p014]. Rândurile goale rămân EXACT unde le are draftul:
+  // înainte de „Detalii" [p001], înainte de „Pachet Beneficii" [p003], înainte
+  // de „Data" [p016] și înainte de semnături [p018].
+  jp(text('PREȚ FINAL TRANZACȚIE & CONDIȚII PLATĂ:', bold)),
   // Exact cele TREI linii ale draftului [p013-p015], ca BULETE — acolo sunt
   // `ListParagraph,list`, la fel ca liniile de beneficii de mai sus. Complet
   // îngroșate (etichetă + valoare + sufix); valorile poartă `bold: true`
@@ -161,16 +165,22 @@ export const specBlocks = (): JSONContent[] => [
       text(');', bold)
     )
   ),
-  p(),
-  p(text('Dotări (selecție) echipare – ', bold), chip('car', 'model', 'Model'), text(':', bold)),
-  p(chip('car', 'features', 'Dotări')),
+  p(
+    text('Dotări (selecție) echipare – ', bold),
+    // Îngroșat: în draft [p014] TOATE rulele rândului, inclusiv „Model 3", au
+    // `<w:b/>`. Chip-ul poartă `bold: true` fiindcă resetul de chip din PDF
+    // forțează `font-weight: inherit` — n-are de unde moșteni îngroșarea.
+    chip('car', 'model', 'Model', { bold: true }),
+    text(':', bold)
+  ),
+  jp(chip('car', 'features', 'Dotări')),
   p(),
   // Data ABOVE the whole signature block (user 2026-06-27), from the selected
   // signed_date (not the current date). A blank line separates it from Dotări
   // and from the signatures.
-  p(text('Data: '), chip('contract', 'signed_date', 'Data semnării')),
+  jp(text('Data: '), chip('contract', 'signed_date', 'Data semnării')),
   p(),
-  signatoryCols(),
+  signatoryCols({ boldLabels: false }),
 ];
 
 /**
@@ -193,11 +203,20 @@ export const specBlocks = (): JSONContent[] => [
  * existing templates stay byte-identical.
  */
 export const signatoryCols = (opts?: {
+  /**
+   * Îngroașă etichetele „VÂNZĂTOR:" / „CUMPĂRĂTOR:". Implicit DA, fiindcă așa
+   * sunt în Contractul Cadru și în formularul național; în ofertă, în anexă și
+   * în procesul-verbal rulele n-au `w:b`, deci acelea trec `false`.
+   */
+  boldLabels?: boolean;
   boldNames?: boolean;
   labels?: [string, string];
   names?: [JSONContent, JSONContent];
 }): JSONContent => {
   const [sellerLabel, buyerLabel] = opts?.labels ?? ['VÂNZĂTOR:', 'CUMPĂRĂTOR:'];
+  // `=== false`, nu `?? true`: cine nu cere nimic primește exact ce primea și
+  // înainte (`text(eticheta, bold)`), deci celelalte șabloane ies neatinse.
+  const marcajEticheta = opts?.boldLabels === false ? undefined : bold;
   const [sellerName, buyerName] = opts?.names ?? [
     chip('dealership', 'company_name', 'Firma', { bold: opts?.boldNames }),
     // `party_signature`, nu `full_name`: la o firmă, `full_name` scria doar
@@ -210,7 +229,7 @@ export const signatoryCols = (opts?: {
     type: 'table',
     attrs: { class: 'signatory-cols' },
     content: [
-      tr(td(text(sellerLabel, bold)), td(text(buyerLabel, bold))),
+      tr(td(text(sellerLabel, marcajEticheta)), td(text(buyerLabel, marcajEticheta))),
       tr(td(sellerName), td(buyerName)),
     ],
   };

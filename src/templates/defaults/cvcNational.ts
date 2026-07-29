@@ -1,4 +1,4 @@
-import { bold, center, chip, h, jp, p, text } from './builders';
+import { bold, boldUnderline, center, chip, h, italic, jp, p, text } from './builders';
 import type { DefaultTemplate } from './types';
 
 /**
@@ -97,40 +97,83 @@ export const cvcNationalTemplate: DefaultTemplate = {
   body: {
     type: 'doc',
     content: [
-      center(h(1, text('CONTRACT DE ÎNSTRĂINARE - DOBÂNDIRE A UNUI MIJLOC DE TRANSPORT'))),
+      /* Cartușele oficiale ale formularului ITL 054 (decizie utilizator 29 iul
+         2026: „se transcrie tot”). În draft sunt 11 casete care PLUTESC peste
+         pagină; editorul nostru nu are casetă plutitoare, așa că intră în
+         curgerea paginii, în ordinea din word/document.xml — singura ordine pe
+         care o putem măsura (poziția lor nu se poate exprima, vezi blocaje).
+         Rândurile punctate rămân punctate: le completează funcționarul de la
+         fisc cu pixul, nu aplicația. */
+      p(text('B', bold)),
+      p(text('A', bold)),
+      p(
+        text(
+          'Vânzătorul nu are debite la data de întâi a lunii următoare înregistrării actului de înstrăinare-dobândire2)',
+          bold
+        )
+      ),
+      center(p(text('(se completează și pe copii):'))),
+      jp(text('Prenumele …………………...', bold)),
+      jp(text('Numele ……………………….', bold)),
+      jp(text('Funcția ……………………..', bold)),
+      jp(text('LS.', bold)),
+      p(text('Anexa nr. 2', bold)),
+      p(text('Model 2016 ITL 054', bold)),
+      p(),
+      p(text('CIF/Cod SIRIUTA', bold)),
+      p(text('Adresa', bold)),
+      p(text('Tel/fax.e-mail', bold)),
+      p(text(' REMTII1)', bold)),
+      p(),
+      p(text('Nr. ............................/.....................2016', bold)),
+      p(),
+      p(text('Rol nr.: ..........................................', bold)),
+      p(),
+      p(),
+      p(text('         Original             Copie', bold)),
+      p(),
+      center(h(1, text('CONTRACT DE'))),
+      center(h(1, text(' ÎNSTRĂINARE - DOBÂNDIRE'))),
+      center(h(1, text('    A UNUI MIJLOC DE TRANSPORT'))),
       jp(
         text('(1) PERSOANA CARE ÎNSTRĂINEAZĂ ', bold),
-        text('Subsemnatul(a)3 …………………………………., Subscrisa '),
+        text('Subsemnatul(a)3 ………………………………….,'),
+        text(' Subscrisa', italic),
+        text(' '),
         chip('dealership', 'company_name', 'Firma'),
-        text(' cu sediul în ROMÂNIA/.................., județul: '),
+        text(' cu sediul în ROMÂNIA/.................., județul: ', italic),
         chip('dealership', 'county', 'Județ'),
-        text(', codul poștal '),
+        text(', codul poștal ', italic),
         chip('dealership', 'postal_code', 'Cod poștal'),
-        text(', municipiul/orașul/comuna: '),
+        text(', municipiul/orașul/comuna: ', italic),
         chip('dealership', 'city', 'Oraș'),
-        text(', satul/sectorul: ............., '),
+        text(', satul/sectorul: ............., ', italic),
         chip('dealership', 'address', 'Adresă'),
         // „bl. ....., sc. ......, et. ..., ap. ..." erau tipărite aici degeaba:
         // sediul dealerului e un singur câmp liber în bază, deci rubricile
         // n-aveau de unde să se completeze niciodată. Scoase şi de partea
         // cumpărătorului, din acelaşi motiv — vezi `randAdresa`.
-        text(
-          ', identificat prin B.I./C.I./C.I.P./Pașaport număr document seria: ..................., C.N.P/C.I.F4 '
-        ),
+        text(', identificat prin B.I./', italic),
+        text('C.I./', bold),
+        text('C.I.P./Pașaport număr document seria: ...................', italic),
+        text(', C.N.P/C.I.F4 ', italic),
         chip('dealership', 'cui', 'CUI'),
-        text(', tel./fax: '),
+        text(', tel./fax: ', italic),
         chip('dealership', 'phone', 'Telefon firma'),
-        text(', e-mail: '),
+        text(', e-mail: ', italic),
         chip('dealership', 'email', 'Email firma'),
-        text(', reprezentată prin '),
+        text(' , reprezentată prin ', italic),
         chip('dealership', 'representative_name', 'Reprezentant legal'),
+        text('5), în calitate de proprietar/coproprietar/moștenitor6)/mandatar/'),
+        text('acționar unic/asociat/administrator/împuternicit', italic),
         text(
-          '5), în calitate de proprietar/coproprietar/moștenitor6)/mandatar/acționar unic/asociat/administrator/împuternicit cu domiciliul fiscal în ROMÂNIA/................., județul: ..............., codul poștal ....................., municipiul/orașul/comuna, satul/sectorul ........................, str. ...................., nr. ....... bl. ......, sc., et. .., ap. ...., identificat prin B.I./C.I./C.I.P./Pașaport seria ........, nr. .........., C.I.F. .........................., tel./fax ......................., e-mail: ........................................'
+          ' cu domiciliul fiscal în ROMÂNIA/................., județul:..............., codul poștal ....................., municipiul/orașul/comuna, satul/sectorul ........................, str....................., nr........ bl......., sc., et. .., ap...., identificat prin B.I./C.I./C.I.P./Pașaport seria........, nr.........., C.I.F..........................., tel./fax......................., e-mail:........................................'
         )
       ),
-      p(
+      jp(
         text(
-          '____________________________________________________________________________________________________'
+          '____________________________________________________________________________________________________',
+          bold
         )
       ),
       /* Rubricile formularului ITL au înțelesuri juridice distincte, iar
@@ -154,13 +197,15 @@ export const cvcNationalTemplate: DefaultTemplate = {
         // exact cine dobândește.
         text('Subsemnatul(a)3: '),
         chip('customer', 'individual_name', 'Cumpărător persoană fizică'),
-        text(', Subscrisa '),
+        text(','),
+        text(' Subscrisa', italic),
+        text(' '),
         chip('customer', 'company_name', 'Denumire firmă (gol la PF)'),
-        text(' cu sediul în ROMÂNIA/...................., județul: '),
+        text(' cu sediul în ROMÂNIA/...................., județul: ', italic),
         chip('customer', 'county', 'Județ client'),
-        text(', codul poștal: '),
+        text(', codul poștal: ', italic),
         chip('customer', 'postal_code', 'Cod poștal client'),
-        text(', municipiul/orașul/comuna: '),
+        text(', municipiul/orașul/comuna: ', italic),
         chip('customer', 'city', 'Localitate client'),
         // UN singur câmp pentru tot rândul de adresă, nu șase rubrici. Actul se
         // tipărește complet, nu se dă clientului să-l completeze de mână — deci
@@ -168,32 +213,37 @@ export const cvcNationalTemplate: DefaultTemplate = {
         // et. ....., ap. .....". Câmpul sare peste ce nu există și păstrează
         // tipul arterei scris de om („Calea Victoriei", nu „str. Calea
         // Victoriei").
-        text(', satul/sectorul ....................., '),
+        text(', satul/sectorul ....................., ', italic),
         chip('customer', 'street_line', 'Adresa pe un rând (stradă, nr., bloc…)'),
-        text(', identificat prin B.I./C.I./C.I.P./Pașaport '),
+        text(', identificat prin B.I./C.I./C.I.P./Pașaport ', italic),
         chip('customer', 'id_full', 'C.I. (serie + număr)'),
-        text(', C.N.P/C.I.F4 '),
+        text(' , C.N.P/C.I.F4 ', italic),
         chip('customer', 'fiscal_id', 'CNP / CIF'),
-        text(', tel./fax: '),
+        text(', tel./fax: ', italic),
         chip('customer', 'phone', 'Telefon client'),
-        text(', e-mail: '),
+        text(', e-mail: ', italic),
         chip('customer', 'email', 'Email client'),
-        text(', reprezentată prin5) '),
+        text(', reprezentată prin', italic),
+        text('5) '),
         // Fără sufixul de funcție: formularul îl cere singur imediat după, în
         // lista de calități de bifat.
         chip('customer', 'representative_name', 'Reprezentant client (doar numele)'),
+        text(', în calitate de proprietar/coproprietar/moștenitor6)/mandatar/'),
+        text('acționar unic/asociat/administrator/', italic),
         text(
-          ', în calitate de proprietar/coproprietar/moștenitor6)/mandatar/acționar unic/asociat/administrator/împuternicit cu domiciliul fiscal în ROMÂNIA/............., județul .................., codul poștal ....................., municipiul/orașul/comuna, satul/sectorul ..........................., str. ............................., nr. .., bl. .. , sc. .., et. .., ap. .., identificat prin B.I./C.I./C.I.P./Pașaport seria ..., nr. ...., C.I.F. ............................, tel./fax ..............................., e-mail: ...........................'
+          'împuternicit cu domiciliul fiscal în ROMÂNIA/............., județul.................., codul poștal ....................., municipiul/orașul/comuna, satul/sectorul ..........................., str. ............................., nr. .., bl. .. , sc. .., et. .., ap. .., identificat prin B.I./C.I./C.I.P./Pașaport seria..., nr...., C.I.F............................., tel./fax..............................., e-mail:...........................'
         )
       ),
-      p(
-        text(
-          '____________________________________________________________________________________________________'
-        )
-      ),
-      p(text('(3) OBIECTUL CONTRACTULUI', bold)),
       jp(
-        text('Mijlocul de transport: marca: '),
+        text(
+          '____________________________________________________________________________________________________',
+          bold
+        )
+      ),
+      jp(text('(3) OBIECTUL CONTRACTULUI', bold)),
+      jp(
+        text('Mijlocul de transport: marca'),
+        text(': ', bold),
         chip('car', 'make', 'Marca'),
         text(', tipul: '),
         chip('car', 'model', 'Model'),
@@ -203,7 +253,7 @@ export const cvcNationalTemplate: DefaultTemplate = {
         chip('car', 'engine_serial', 'Serie motor'),
         text(', seria șasiu: '),
         chip('car', 'vin', 'VIN'),
-        text(', capacitatea cilindrică: '),
+        text(',. capacitatea cilindrică: '),
         chip('car', 'engine_capacity', 'Capacitate cilindrică'),
         text(
           ', greutate maximă admisă (pentru remorci/semiremorci) …....….… tone, număr de înmatriculare/înregistrare '
@@ -223,64 +273,146 @@ export const cvcNationalTemplate: DefaultTemplate = {
         chip('car', 'first_registration_date', 'Data primei înmatriculări'),
         text(' conform Certificat de Înmatriculare Vehicul')
       ),
-      p(
+      jp(
         text(
           '____________________________________________________________________________________________________'
         )
       ),
+      p(),
       jp(
-        text('(4) PREȚUL ', bold),
+        text('(4) PREȚUL  ', bold),
         text('în cifre '),
         chip('sale', 'price_lei', 'Preț în lei', { bold: true }),
-        text(', în litere: '),
+        text(' , în litere'),
+        text(': ', bold),
         chip('sale', 'price_lei_words', 'Preț în litere (lei)', { bold: true })
       ),
-      p(
+      jp(
         text(
           '____________________________________________________________________________________________________'
         )
       ),
-      // CVCN-03 KEEP: the draft prints this whole lower block bold (plus an
-      // underline run in „Începând cu data semnării") — CRM keeps regular
-      // weight; only the „(5) " marker is bold, matching markers (1)–(4).
+      // CVCN-03 RĂSTURNAT (utilizator, 29 iulie 2026: „îngroșările EXACT ca în
+      // draft, în AMBELE sensuri"). Draftul tipărește îngroșat TOT blocul de
+      // jos — (5), cele două declarații, „Anexe la contract", „Atât persoana…",
+      // „Începând cu data semnării…" și „Data și locul". Măsurat pe rule în
+      // word/document.xml: fiecare rulă din paragrafele 72–78 are w:b.
       jp(
-        text('(5) ', bold),
+        text('(5)', bold),
+        text(' '),
         text(
-          'Persoana care înstrăinează menționată la punctul (1) declară că mijlocul de transport este proprietatea sa, liber de orice sarcini. De asemenea, declară că a predat persoanei care dobândește menționat la punctul (2) vehiculul, cheile, certificatul de înmatriculare și cartea de identitate a vehiculului, primind de la acesta prețul prevăzut la punctul (4).'
+          'Persoana care înstrăinează menționată la punctul (1) declară că mijlocul de transport este proprietatea sa, liber de orice sarcini. De asemenea, declară că a predat persoanei care dobândește menționat la punctul (2) vehiculul, cheile, certificatul de înmatriculare și cartea de identitate a vehiculului, primind de la acesta prețul prevăzut la punctul (4).',
+          bold
         )
       ),
       jp(
         text(
-          'Persoana care dobândește menționată la punctul (2) declară că a primit de la vânzătorul menționat la punctul (1) mijlocului de transport, cheile, certificatul de înmatriculare și cartea de identitate a vehiculului, achitând persoanei care înstrăinează prețul menționat la punctul (4).'
+          '   Persoana care dobândește menționată la punctul (2) declară că a primit de la vânzătorul menționat la punctul (1) mijlocului de transport, cheile, certificatul de înmatriculare și cartea de identitate a vehiculului, achitând persoanei care înstrăinează prețul menționat la punctul (4).',
+          bold
         )
       ),
-      p(text('Anexe la contract :  Da        Nu')),
+      jp(text('   Anexe la contract :  Da        Nu', bold)),
       jp(
         text(
-          'Atât persoana care înstrăinează, cât și dobânditorul declară, cunoscând prevederile Codului penal privind falsul și uzul de fals că toate informațiile înscrise în prezentul document corespund realității.'
+          '   Atât persoana care înstrăinează, cât și dobânditorul declară, cunoscând prevederile Codului penal privind falsul și uzul de fals că toate informațiile înscrise în prezentul document corespund realității.',
+          bold
         )
       ),
       jp(
         text(
-          'Începând cu data semnării, dobânditorul are calitatea de proprietar de drept și de fapt asupra mijlocului de transport ce face obiectul prezentului contract de înstrăinare-dobândire, preluând toate obligațiile prevăzute de lege, inclusiv cele legate de transcrierea vehiculului pe numele său, în maxim 30 de zile, de la data încheierii prezentului act.'
-        )
+          '  Începând cu data semnării, dobânditorul are calitatea de proprietar de drept și de fapt asupra mijlocului de transport ce face obiectul prezentului contract de înstrăinare-dobândire, preluând toate obligațiile prevăzute de lege, inclusiv cele legate de transcrierea vehiculului pe numele său, în ',
+          bold
+        ),
+        text('maxim 30 de zile', boldUnderline),
+        text(', de la data încheierii prezentului act.', bold)
       ),
       jp(
-        text('Data și locul încheierii prezentului contract '),
-        chip('contract', 'signed_date', 'Data semnării'),
-        text(' / '),
-        chip('dealership', 'city', 'Oraș')
+        text('   Data și locul încheierii prezentului contract ', bold),
+        chip('contract', 'signed_date', 'Data semnării', { bold: true }),
+        text(' / ', bold),
+        chip('dealership', 'city', 'Oraș', { bold: true })
       ),
       p(
-        text('Semnătura persoanei care înstrăinează ……………….. '),
-        text('        '),
-        text('Semnătura persoanei care dobândește ………………')
+        text(
+          'Semnătura persoanei care înstrăinează ……………….. \tSemnătura persoanei care dobândește ………………',
+          bold
+        )
       ),
-      // CVCN-05 KEEP omitted: the regulated form's cartouches + footnotes
-      // 1)–6) are official-form overlays — pending partner confirmation.
+      /* CVCN-05 RĂSTURNAT (utilizator, 29 iulie 2026: „se transcrie tot").
+         Notele 1)–6) stau în draft într-o casetă plutitoare, ca listă numerotată
+         cu semnul „1)" și cu prima linie ieșită în afară. Editorul n-are listă
+         numerotată în cărămizi, iar `<ol>` ar scrie „1.", nu „1)" — de aceea
+         numărul e scris în text și retragerea lipsește (vezi blocaje). Tot
+         blocul e îngroșat în draft. */
       p(
         text(
-          '7)  REMTII - registrul de evidență a mijloacelor de transport supuse înmatriculării/înregistrării de la organul fiscal local al persoanei care dobândește. Se completează pe exemplarul original care rămâne la dobânditor, pe exemplarul-copie care însoțește declarația de impunere și pe exemplarul-copie care se depune la organul competent privind înmatricularea/înregistrarea/radierea mijloacelor de transport. Cartușul C se completează de organul fiscal local de la domiciliul persoanei care a dobândit mijlocul de transport. Informațiile referitoare la transmiterea dreptului de proprietate se comunică și se menționează în Registrul național de evidență a permiselor de conducere și a vehiculelor înmatriculate; această mențiune nu produce efectul juridic al transcrierii transmiterii dreptului de proprietate.'
+          '1) REMTII - Registrul de evidență a mijloacelor de transport supuse înmatriculării/înregistrării de la organul fiscal local al persoanei care înstrăinează;',
+          bold
+        )
+      ),
+      p(
+        text(
+          '2) Prin completarea de către organul fiscal local a cartușului B se atestă îndeplinirea prevederilor art. 159 alin. (5) din Legea nr. 207/2015 privind Codul de procedură fiscală, cu modificările și completările ulterioare, nemaifiind necesară eliberarea unui certificat de atestare fiscală. Cartușele  A și B se completează de organul fiscal local unde este înregistrat mijlocul de transport al persoanei care înstrăinează;',
+          bold
+        )
+      ),
+      p(text('3) Se completează în cazul persoanelor fizice;', bold)),
+      p(
+        text(
+          '4) Se completează: codul de identificare fiscală (codul numeric personal, numărul de identificare fiscală, după caz);.',
+          bold
+        )
+      ),
+      p(text('5) Se completează în cazul persoanelor juridice;', bold)),
+      p(
+        text(
+          '6) Moștenitorii trebuie să facă dovada proprietății cu certificatul de moștenitor sau, în lipsa acestuia cu sentința judecătorească, după caz;',
+          bold
+        )
+      ),
+      center(
+        p(
+          text('Copie 1 – 4 ', bold),
+          text('„Conform cu originalul”', [{ type: 'bold' }, { type: 'italic' }])
+        )
+      ),
+      center(p(text('(Se semnează doar pe copii)', bold))),
+      center(p(text('Semnătură', bold))),
+      p(),
+      p(text('     Vânzător                           Cumpărător', bold)),
+      p(text(' …………………                ……………….', bold)),
+      center(p(text('- ', bold))),
+      p(),
+      jp(text('Prenumele …………………...', bold)),
+      jp(text('Numele ……………………….', bold)),
+      jp(text('Funcția ……………………..', bold)),
+      jp(text('LS.', bold)),
+      p(text('            Denumirea organului fiscal local', bold)),
+      p(text('            CIF/Cod SIRUTA', bold)),
+      p(text('            Adresa', bold)),
+      p(
+        text(
+          '            Tel/fax/e-mail                                                 REMTII7)',
+          bold
+        )
+      ),
+      p(
+        text(
+          '                                                  Nr. ……..............…../……….…..20…...',
+          bold
+        )
+      ),
+      p(
+        text(
+          '                                                  Rol nr.: ….................…………….…….',
+          bold
+        )
+      ),
+      p(text('C', bold)),
+      p(
+        text(
+          '7)  REMTII - registrul de evidență a mijloacelor de transport supuse înmatriculării/înregistrării de la organul fiscal local al persoanei care dobândește. Se completează pe exemplarul original care rămâne la dobânditor, pe exemplarul-copie care însoțește declarația de impunere și pe exemplarul-copie care se depune la organul competent privind înmatricularea/înregistrarea/radierea mijloacelor de transport. Cartușul C se completează de organul fiscal local de la domiciliul persoanei care a dobândit mijlocul de transport. Informațiile referitoare la transmiterea dreptului de proprietate se comunică și se menționează în Registrul național de evidență a permiselor de conducere și a vehiculelor înmatriculate; această mențiune nu produce efectul juridic al transcrierii transmiterii dreptului de proprietate.',
+          bold
         )
       ),
     ],

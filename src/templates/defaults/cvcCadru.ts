@@ -1,4 +1,4 @@
-import { bold, boldUnderline, center, chip, h, ijp, jp, li, p, text, ul } from './builders';
+import { bold, boldUnderline, center, chip, ijp, italic, jp, p, text } from './builders';
 import { signatoryCols } from './specBlocks';
 import type { DefaultTemplate } from './types';
 
@@ -92,7 +92,7 @@ export const cvcCadruTemplate: DefaultTemplate = {
   body: {
     type: 'doc',
     content: [
-      center(h(1, text('CONTRACT DE VÂNZARE-CUMPĂRARE A UNUI AUTOVEHICUL RULAT'))),
+      center(p(text('CONTRACT DE VÂNZARE-CUMPĂRARE A UNUI AUTOVEHICUL RULAT', bold))),
       // Numărul e alocat de bază la INSERT (trigger `generate_contract_number`,
       // „CC-<an>-<6 cifre>", sub advisory-lock pe dealership+tip+an) şi era
       // tipărit DOAR în numele fişierului PDF (api/generate-pdf.ts:56). Pe
@@ -111,7 +111,8 @@ export const cvcCadruTemplate: DefaultTemplate = {
           chip('contract', 'created_at', 'Data emiterii', { bold: true })
         )
       ),
-      center(h(2, text('Preambul'))),
+      center(p(text('Preambul', bold))),
+      p(),
       p(
         text('Societatea Comercială: '),
         chip('dealership', 'company_name', 'Firma', { bold: true })
@@ -137,14 +138,17 @@ export const cvcCadruTemplate: DefaultTemplate = {
         text(' în calitate de '),
         chip('dealership', 'representative_title', 'Funcție reprezentant'),
         text(', numită în cele ce urmează '),
-        text('„Vânzătorul”', bold),
-        text(', pe de o parte')
+        text('„Vânzătorul', bold),
+        text('”, pe de o parte')
       ),
+      p(),
       p(text('și')),
+      p(),
       // Varianta BLOC: doar draftul cadru scrie partea pe rânduri etichetate.
       // PVR-ul și formularul național o vor inline, în mijlocul unei fraze.
       p(chip('customer', 'party_identity_block', 'Identificare parte — bloc pe rânduri (PF/PJ)')),
       p(text('Cont IBAN: '), chip('customer', 'iban', 'IBAN client')),
+      p(),
       ijp(
         text(
           'În ziua, luna și anul menționate în prezentul înscris, părțile au încheiat următorul Contract de Vânzare-Cumpărare (numit în cele ce urmează '
@@ -156,8 +160,9 @@ export const cvcCadruTemplate: DefaultTemplate = {
         text('„Contractul Standard”', bold),
         text('):')
       ),
-      h(2, text('Cap. I.')),
+      p(text('Cap. I.', bold)),
       p(text('Prevederi Inițiale:', boldUnderline)),
+      p(),
       ijp(
         text(
           'Vânzătorul este o societate comercială română înregistrată la Oficiul Registrului Comerțului de pe lângă Tribunalul '
@@ -172,6 +177,7 @@ export const cvcCadruTemplate: DefaultTemplate = {
           'Vânzătorul declară că este proprietarul exclusiv și necondiționat al autovehiculului descris în cele ce urmează:'
         )
       ),
+      p(),
       p(text('a) Marca: '), chip('car', 'make', 'Marca')),
       p(text('b) Model: '), chip('car', 'model', 'Model')),
       p(
@@ -182,16 +188,20 @@ export const cvcCadruTemplate: DefaultTemplate = {
       p(text('e) Număr motor: '), chip('car', 'engine_serial', 'Serie motor')),
       p(text('f) Serie Șasiu: '), chip('car', 'vin', 'VIN')),
       p(text('g) Kilometraj Certificat: '), chip('car', 'mileage', 'Rulaj')),
-      jp(text('(numit în cele ce urmează '), text('„Vehiculul”', bold), text(').')),
-      h(2, text('Cap. II.')),
+      p(),
+      jp(text('(numit în cele ce urmează „'), text('Vehiculul', bold), text('”).')),
+      p(),
+      p(text('Cap. II.', bold)),
       p(text('Obiectul Contractului:', boldUnderline)),
+      p(),
       ijp(
         text(
           'Obiectul contractului constă în transmiterea dreptului de proprietate asupra Vehiculului menționat în Cap. I de la Vânzător la Cumpărător în schimbul prețului stabilit conform cap. IV. Astfel, ambele părți convin că Vânzătorul vinde către Cumpărător, vehiculul specificat la Cap. I și a cărui specificație tehnică este prevăzută în Anexa nr. 1, inclusiv componentele adiacente și accesoriile, în schimbul prețului de vânzare negociat și convenit, iar Cumpărătorul cumpără vehiculul de la Vânzător și se obligă să-i plătească prețul stabilit prin contract, așa cum este prevăzut în cele ce urmează.'
         )
       ),
-      h(2, text('Cap. III.')),
+      p(text('Cap. III.', bold)),
       p(text('Obligațiile Părților:', boldUnderline)),
+      p(),
       jp(
         text(
           '3.1. Vânzătorul va preda la sediul său autovehiculul descris mai sus, precum și cheile acestuia, accesoriile (dacă este cazul) și documentele care îl însoțesc.'
@@ -226,6 +236,7 @@ export const cvcCadruTemplate: DefaultTemplate = {
         text('\n– Un exemplar semnat al prezentului contract de vânzare-cumpărare;'),
         text('\n– Factura fiscală;')
       ),
+      p(),
       jp(
         text(
           '3.4 Vânzătorul se obligă prin prezentul să remită Cumpărătorului orice alte documente specifice pe care le are în posesie și care ar putea fi solicitate în mod rezonabil de Poliția Română, Registrul Auto Român, sau alte autorități competente în prezent sau în viitor, în funcție de clasificarea Vehiculului și cerințele specifice pentru orice procedură de înregistrare sau identificare obligatorie a Vehiculului.'
@@ -236,9 +247,11 @@ export const cvcCadruTemplate: DefaultTemplate = {
           '3.5. Cumpărătorul, persoana fizică, este obligat să se prezinte personal sau prin împuternicit cu procură autentică specială (notarială) la ridicarea autoturismului de la Vânzător, iar în cazul persoanelor juridice cel care ridică vehiculul trebuie să prezinte împuternicirea (delegație) din partea societății, certificatul constatator nu mai vechi de 30 de zile, hotărârea adunării generale a asociaților/acționarilor cu privire la cumpărarea Vehiculului și ștampila persoanei juridice cumpărătoare.'
         )
       ),
-      h(2, text('Cap. IV.')),
+      p(),
+      p(text('Cap. IV.', bold)),
       p(text('Prețul, condițiile de plată și alte cheltuieli:', boldUnderline)),
-      jp(
+      p(),
+      p(
         text('4.1. Prețul total de vânzare al Vehiculului este convenit de Părți la suma de '),
         chip('sale', 'sale_price', 'Preț'),
         // Regimul TVA e câmp, nu text: partenerul a confirmat (2026-07-25) două
@@ -260,11 +273,13 @@ export const cvcCadruTemplate: DefaultTemplate = {
       ),
       jp(
         text(
-          '4.3. În cazul în care, ulterior semnării prezentului contract și până la data stabilită ca dată de livrare a obiectului contractual, intervin modificări legislative în domeniul taxelor și impozitelor de natură să modifice prețul vânzării, părțile sunt de acord ca acesta să fie recalculat de Vânzător în conformitate cu noile reglementări, iar Cumpărătorul se obligă să achite prețul astfel modificat în aceiași termeni conveniți contractual, în caz contrar, Vânzătorul rezervându-și dreptul de a nu livra obiectul contractual la termenul convenit, considerând că prețul acestuia nu a fost achitat integral.'
+          '4.3.       În cazul în care, ulterior semnării prezentului contract și până la data stabilită ca dată de livrare a obiectului contractual, intervin modificări legislative în domeniul taxelor și impozitelor de natură să modifice prețul vânzării, părțile sunt de acord ca acesta să fie recalculat de Vânzător în conformitate cu noile reglementări, iar Cumpărătorul se obligă să achite prețul astfel modificat în aceiași termeni conveniți contractual, în caz contrar, Vânzătorul rezervându-și dreptul de a nu livra obiectul contractual la termenul convenit, considerând că prețul acestuia nu a fost achitat integral.'
         )
       ),
-      h(2, text('Cap. V.')),
+      p(),
+      p(text('Cap. V.', bold)),
       p(text('Transferul proprietății, predarea Vehiculului și alte prevederi:', boldUnderline)),
+      p(),
       jp(
         text(
           '5.1. Cumpărătorul este de acord ca indiferent de data semnării contractului, Vânzătorul rămâne proprietarul Vehiculului până când prețul vânzării este achitat integral, iar transferul proprietății asupra Vehiculului către Cumpărător se produce la momentul plății integrale a prețului în modalitățile prevăzute în Cap.IV al prezentului Contract. Dacă Vehiculul intră în posesia Cumpărătorului înainte de data plății efective și complete a prețului, riscul pieirii sau reducerii valorii Vehiculului va fi în sarcina Cumpărătorului, chiar dacă acesta nu este încă proprietar.'
@@ -295,8 +310,10 @@ export const cvcCadruTemplate: DefaultTemplate = {
           '5.6. Părțile convin ca termenul de livrare a obiectului contractual convenit prin prezentul contract să poată fi decalat fără a se percepe penalități sau daune în situația apariției unor evenimente neimputabile Vânzătorului sau neprevăzute (ex: forța majoră).'
         )
       ),
-      h(2, text('Cap. VI.')),
+      p(),
+      p(text('Cap. VI.', bold)),
       p(text('Situația juridică a Vehiculului și garanții exprese:', boldUnderline)),
+      p(),
       jp(
         text(
           '6.1. Vânzătorul declară prin prezenta că la cunoștința sa Vehiculul este liber de orice sarcină care ar putea limita, în orice fel, posesia, folosința sau dispoziția asupra Vehiculului. De asemenea, declară că Vehiculul nu face obiectul unui contract de leasing valabil, care produce efecte și care nu a încetat încă.'
@@ -308,16 +325,21 @@ export const cvcCadruTemplate: DefaultTemplate = {
         )
       ),
       jp(
+        text('6.3.', italic),
         text(
-          '6.3. Vânzătorul l-a informat pe Cumpărător iar acesta înțelege și este de acord că autovehiculul cumpărat este unul deja folosit și în orice moment în viitor piesele sale pot ceda datorită uzurii normale a bunului. Acest fapt nu constituie un viciu ascuns ci reprezintă uzura mașinii și a pieselor sale în condiții de folosință normală, pentru care vânzătorul nu poate fi ținut răspunzător. Cumpărătorul înțelege că '
+          '       Vânzătorul l-a informat pe Cumpărător iar acesta înțelege și este de acord că autovehiculul cumpărat este unul deja folosit și în orice moment în viitor piesele sale pot ceda datorită uzurii normale a bunului. Acest fapt nu constituie un viciu ascuns ci reprezintă uzura mașinii și a pieselor sale în condiții de folosință normală, pentru care vânzătorul nu poate fi ținut răspunzător. Cumpărătorul înțelege că '
         ),
         chip('dealership', 'company_name', 'Firma'),
+        text(', nu poate fi ținut responsabil pentru uzarea, ulterioară transferului'),
+        text(' dreptului de proprietate', italic),
         text(
-          ', nu poate fi ținut responsabil pentru uzarea, ulterioară transferului dreptului de proprietate a automobilului. Riscul deteriorării automobilului precum și riscul pierderilor accidentale sau înrăutățirea condițiilor tehnice ale automobilului sau ale pieselor se transferă asupra Cumpărătorului o dată cu transferul dreptului de proprietate asupra autovehiculului. Informând Cumpărătorul despre faptul că autoturismul pe care îl vinde este unul uzat, Vânzătorul recomandă acestuia insistent efectuarea unui control tehnic, a reparațiilor părților esențiale cum ar fi, dar nelimitându-se, la motor, ambreiaj, frâne, radiator, sistem de direcție etc. precum și schimbarea tuturor consumabilelor (fluide, ulei, lichid de frână, părți detașabile, etc). Semnând prezentul contract Cumpărătorul înțelege și declară că a fost informat în mod explicit asupra condițiilor tehnice prezente sau posibil a se întâlni în viitor, că a fost de acord cu acestea și realizează că automobilul pe care îl cumpără poate avea în viitor defecte, datorate în special folosirii necorespunzătoare sau neefectuării la timp a reviziilor tehnice. Totodată vânzătorul recomandă explicit cumpărătorului să folosească autovehiculul numai în concordanță cu instrucțiunile producătorului și cu recomandările sale.'
+          ' a automobilului. Riscul deteriorării automobilului precum și riscul pierderilor accidentale sau înrăutățirea condițiilor tehnice ale automobilului sau ale pieselor se transferă asupra Cumpărătorului o dată cu transferul dreptului de proprietate asupra autovehiculului. Informând Cumpărătorul despre faptul că autoturismul pe care îl vinde este unul uzat, Vânzătorul recomandă acestuia insistent efectuarea unui control tehnic, a reparațiilor părților esențiale cum ar fi, dar nelimitându-se, la motor, ambreiaj, frâne, radiator, sistem de direcție etc. precum și schimbarea tuturor consumabilelor (fluide, ulei, lichid de frână, părți detașabile, etc). Semnând prezentul contract Cumpărătorul înțelege și declară că a fost informat în mod explicit asupra condițiilor tehnice prezente sau posibil a se întâlni în viitor, că a fost de acord cu acestea și realizează că automobilul pe care îl cumpără poate avea în viitor defecte, datorate în special folosirii necorespunzătoare sau neefectuării la timp a reviziilor tehnice. Totodată vânzătorul recomandă explicit cumpărătorului să folosească autovehiculul numai în concordanță cu instrucțiunile producătorului și cu recomandările sale.'
         )
       ),
-      h(2, text('Cap. VII.')),
+      p(),
+      p(text('Cap. VII.', bold)),
       p(text('Starea actuală a Vehiculului transferat și garanții exprese:', boldUnderline)),
+      p(),
       jp(
         text(
           '7.1. Cumpărătorul declară că, Vehiculul și componentele sale au fost atent analizate de către el înainte de preluarea acestuia de la Vânzător. Cumpărătorul confirmă că a efectuat un test-drive pentru a cunoaște starea tehnică și funcționarea Vehiculului. Cumpărătorul cumpără Vehiculul în starea pe care a constatat-o după verificare, fie personal, fie prin intermediul unui reprezentant, realizând faptul că Vehiculul este un vehicul folosit, și având cunoștință de vechimea și numărul de kilometrii parcurși deja de Vehicul.'
@@ -328,16 +350,20 @@ export const cvcCadruTemplate: DefaultTemplate = {
           '7.2. Prin luarea în posesie a Vehiculului, Cumpărătorul preia toate riscurile de distrugere sau avariere accidentală, sau încetare a funcționării Vehiculului. Prin semnarea prezentului Contract, Cumpărătorul confirmă că a luat cunoștință de starea Vehiculului în raport cu test-drive-ul, stare confirmată în Procesul–verbal de constatare a stării vehiculului și de Predare-Primire și că a fost informat asupra condițiilor și modalităților de întreținere a Vehiculului și că a cumpărat Vehiculul pe deplin conștient de starea sa.'
         )
       ),
-      h(2, text('Cap. VIII.')),
+      p(),
+      p(text('Cap. VIII.', bold)),
       p(text('Răspunderea Vânzătorului pentru defectele Vehiculului:', boldUnderline)),
-      jp(
+      p(),
+      p(
         text(
           '8.1. Vânzătorul este responsabil de defectele Vehiculului în limita dispozițiilor certificatului de conformitate.'
         )
       ),
-      jp(
+      p(
+        text('8.2. '),
         text(
-          '8.2. În cazul în care Vehiculul este încă în perioada de garanție oferită de producător, iar Vehiculul suferă o defecțiune, avarie sau distrugere ce face obiectul acestei garanții, reparațiile se vor efectua de către un reparator autorizat al mărcii.'
+          'În cazul în care Vehiculul este încă în perioada de garanție oferită de producător, iar Vehiculul suferă o defecțiune, avarie sau distrugere ce face obiectul acestei garanții, reparațiile se vor efectua de către un reparator autorizat al mărcii.',
+          italic
         )
       ),
       jp(
@@ -349,11 +375,15 @@ export const cvcCadruTemplate: DefaultTemplate = {
           ', către reprezentantul companiei care va analiza și va lua măsurile care se impun cu privire la fiecare reclamație în legătură cu defectele Vehiculului.'
         )
       ),
-      h(2, text('Cap. IX.')),
+      p(),
+      p(text('Cap. IX.', bold)),
       p(text('Consecințele nerespectării obligațiilor:', boldUnderline)),
+      p(),
       jp(
+        text('9.1'),
+        text('.\t', bold),
         text(
-          '9.1. În cazul în care Vânzătorul nu își va respecta obligațiile asumate prin contract, obligațiile asumate de Cumpărător fiind îndeplinite, contractul se va considera rezolvit de plin drept fără punere în întârziere, fără intervenția instanței judecătorești și fără vreo altă formalitate.'
+          'În cazul în care Vânzătorul nu își va respecta obligațiile asumate prin contract, obligațiile asumate de Cumpărător fiind îndeplinite, contractul se va considera rezolvit de plin drept fără punere în întârziere, fără intervenția instanței judecătorești și fără vreo altă formalitate.'
         )
       ),
       jp(
@@ -371,8 +401,10 @@ export const cvcCadruTemplate: DefaultTemplate = {
           '9.4. Pentru neîndeplinirea sau îndeplinirea cu întârziere a obligațiilor de plată a prețului convenit și/ sau la termenele convenite, Cumpărătorul se obligă să achite Vânzătorului penalități de întârziere în cuantum de 0,1%/zi întârziere, calculate asupra sumei scadente și neachitate, fără ca totalul penalităților să poată depăși suma asupra căreia au fost calculate.'
         )
       ),
-      h(2, text('Cap. X')),
+      p(),
+      p(text('Cap. X', bold)),
       p(text('Forța Majoră:', boldUnderline)),
+      p(),
       jp(
         text(
           '10.1. Nici una dintre Părți nu răspunde, în cazul oricărei întârzieri sau neexecutări a obligațiilor ce-i revin potrivit contractului, dacă o astfel de întârziere sau neexecutare se datorează vreunui caz de forță majoră.'
@@ -388,26 +420,24 @@ export const cvcCadruTemplate: DefaultTemplate = {
           '10.3. Pentru ca forța majoră să exonereze de răspundere, Partea care o invocă are obligația:'
         )
       ),
-      ul(
-        li(
-          text(
-            'Să aducă la cunoștința celeilalte Părți, în scris, apariția cazului de forță majoră în termen de 1 zile de la intervenirea acestuia;'
-          )
-        ),
-        li(
-          text(
-            'În termen de 5 zile de la ivirea cazului de forță majoră să solicite autorității sau instituției competente un certificat oficial de constatare a cazului de forță majoră respectiv;'
-          )
-        ),
-        li(
-          text(
-            'Să comunice în scris celeilalte Părți, în termen de 5 zile de la data primirii certificatului oficial constatator din partea autorității sau instituției competente, o copie a acestui certificat;'
-          )
-        ),
-        li(
-          text(
-            'Să comunice celeilalte Părți încetarea cazului de forță majoră în termen de 5 zile de la încetarea acestuia;'
-          )
+      jp(
+        text(
+          '-\tSă aducă la cunoștința celeilalte Părți, în scris, apariția cazului de forță majoră în termen de 1 zile de la intervenirea acestuia;'
+        )
+      ),
+      jp(
+        text(
+          '-\tÎn termen de 5 zile de la ivirea cazului de forță majoră să solicite autorității sau instituției competente un certificat oficial de constatare a cazului de forță majoră respectiv;'
+        )
+      ),
+      jp(
+        text(
+          '-\tSă comunice în scris celeilalte Părți, în termen de 5 zile de la data primirii certificatului oficial constatator din partea autorității sau instituției competente, o copie a acestui certificat;'
+        )
+      ),
+      jp(
+        text(
+          '-\tSă comunice celeilalte Părți încetarea cazului de forță majoră în termen de 5 zile de la încetarea acestuia;'
         )
       ),
       jp(
@@ -415,7 +445,8 @@ export const cvcCadruTemplate: DefaultTemplate = {
           '10.4. Pe perioada cât durează cazul de forță majoră, derularea contractului este suspendată, aceasta prelungindu-se cu durata existenței cazului de forță majoră.'
         )
       ),
-      h(2, text('Cap. XI')),
+      p(),
+      p(text('Cap. XI', bold)),
       p(text('Dispoziții Finale:', boldUnderline)),
       jp(
         text(
@@ -455,15 +486,19 @@ export const cvcCadruTemplate: DefaultTemplate = {
           '11.7. Garanția aferentă produsului se acordă în condițiile și în conformitate cu prevederile legislației în vigoare, fiind excluse orice alte despăgubiri, pretenții, daune, de orice altă natură.'
         )
       ),
+      p(),
       jp(
-        text('Prezentul Contract a fost semnat azi, '),
+        text('Prezentul Contract a fost semnat azi'),
+        text(', ', bold),
         chip('contract', 'signed_date', 'Data semnării', { bold: true }),
-        text(' la sediul Vânzătorului situat în '),
+        text(' ', bold),
+        text('la sediul Vânzătorului situat în '),
         chip('dealership', 'full_address', 'Adresă completă'),
         text(
           ' în două (2) exemplare originale în limba română, câte un exemplar pentru fiecare parte contractantă.'
         )
       ),
+      p(),
       signatoryCols({ boldNames: true }),
     ],
   },

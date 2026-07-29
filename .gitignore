@@ -74,3 +74,6 @@ AGENTS.md
 # Responsive smoke test screenshots
 tests/smoke/screenshots/
 .vercel
+
+# Python bytecode (scripturile din scripts/fidelitate/)
+__pycache__/

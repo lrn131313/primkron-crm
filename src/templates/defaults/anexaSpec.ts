@@ -1,5 +1,5 @@
 import { ETICHETA_BENEFICII } from '@/lib/documentFieldMarkers';
-import { bold, center, chip, h, italic, li, p, text, ul } from './builders';
+import { bold, br, center, chip, jp, li, p, text, ul } from './builders';
 import { signatoryCols, specTable } from './specBlocks';
 import type { DefaultTemplate } from './types';
 
@@ -10,10 +10,12 @@ import type { DefaultTemplate } from './types';
  *
  * Diverged from `oferta` 2026-06-16 — own inline body, no longer shares
  * `specBlocks()` (only the car-spec table is shared, via `specTable()`):
- *   - title „ANEXA 1 – Contract: «nr»/«data»" (centered h1) + parent_number
- *     / parent_date chips; „Specificație Autoturism rulat" centered h2.
- *   - make+model line CENTERED directly under the subtitle.
- *   - „Detalii Autoturism:" label NOT bold.
+ *   - titlul și subtitlul stau în ACELAȘI paragraf centrat, despărțite de un
+ *     rând rupt, la mărimea textului obișnuit și NEîngroșate. În draft, toate
+ *     rulele din primul paragraf sunt 10pt fără `w:b`; `h(1)`/`h(2)` le
+ *     tipăreau la 12pt/11pt aldine (`api/_pdf/utils/template-engine.ts`).
+ *   - make+model line CENTERED directly under the subtitle, ÎNGROȘAT.
+ *   - „Detalii Autoturism:" label NOT bold, dar paragraf JUSTIFICAT.
  *   - Pachet Beneficii: titlu îngroșat + un CHIP (`contract.offer_benefits`),
  *     nu un rând-exemplu scris de noi (29 iulie 2026). Vezi `specBlocks.ts`.
  *   - one blank line between Beneficii and Preț Final.
@@ -33,25 +35,44 @@ export const anexaSpecTemplate: DefaultTemplate = {
   body: {
     type: 'doc',
     content: [
+      // Draftul ține titlul ȘI subtitlul în ACELAȘI paragraf centrat, despărțite
+      // de un rând rupt (`w:br`), la 10pt și NEîngroșate — măsurat pe cele 7 rule
+      // ale paragrafului 001, niciuna cu `w:b`. `h(1)`/`h(2)` le tipăreau la
+      // 12pt/11pt aldine (`api/_pdf/utils/template-engine.ts`), adică două rânduri
+      // mai mari și mai negre decât are draftul, cu un gol de paragraf între ele.
+      //
+      // ca nod; verificat că iese `<p style="text-align: center;">…<br>…</p>`.
       center(
-        h(
-          1,
+        p(
           text('ANEXA 1 – Contract: '),
           chip('contract', 'parent_number', 'Nr. contract părinte'),
           text('/'),
-          chip('contract', 'parent_date', 'Data contract părinte')
+          chip('contract', 'parent_date', 'Data contract părinte'),
+          br(),
+          text('Specificație Autoturism rulat')
         )
       ),
-      center(h(2, text('Specificație Autoturism rulat'))),
-      center(p(chip('car', 'make', 'Marca'), text(' '), chip('car', 'model', 'Model'))),
-      p(text('Detalii Autoturism:')),
+      // Rândul de sub titlu e ÎNGROȘAT în draft (paragraful 002, o singură rulă,
+      // `w:b`). Îngroșarea se cere explicit pe chip-uri: resetul de chip din PDF
+      // forțează `font-weight: inherit`, deci un `<strong>` în jur n-ar ajunge.
+      center(
+        p(
+          chip('car', 'make', 'Marca', { bold: true }),
+          text(' ', bold),
+          chip('car', 'model', 'Model', { bold: true })
+        )
+      ),
+      p(),
+      jp(text('Detalii Autoturism:')),
       specTable(),
-      p(text('Pachet Beneficii incluse în preț:', bold)),
+      p(),
+      jp(text('Pachet Beneficii incluse în preț:', bold)),
       // Chip, ca pe ofertă (aceeași etichetă, aceeași constantă). Vezi
       // `specBlocks.ts` pentru de ce nu mai e text scris de noi.
       ul(li(chip('contract', 'offer_benefits', ETICHETA_BENEFICII))),
-      p(),
-      p(text('PREȚ FINAL TRANZACȚIE & CONDIȚII PLATĂ:', bold)),
+      // Fără rând gol înainte: în draft ultima bulină de beneficii (paragraful 011)
+      // e urmată IMEDIAT de titlul de preț (paragraful 012).
+      jp(text('PREȚ FINAL TRANZACȚIE & CONDIȚII PLATĂ:', bold)),
       // Cele TREI linii ale draftului [p014-p016], repuse 2026-07-26 la cererea
       // userului („facem cum e în documentele din folder"). Scoaterea lor în
       // iunie lăsa clientul cu prețul de LISTĂ al mașinii pe anexă, nu cu suma
@@ -79,21 +100,28 @@ export const anexaSpecTemplate: DefaultTemplate = {
           text(');', bold)
         )
       ),
-      p(),
+      // Fără rând gol înainte (paragrafele 015 → 016 sunt lipite în draft) și fără
+      // justificare (paragraful 016 e singurul din zona asta fără `w:jc`). Modelul
+      // e ÎNGROȘAT ca tot rândul: în draft rula 'Model 3' poartă `w:b`.
       p(
         text('Dotări (selecție) echipare – ', bold),
-        chip('car', 'model', 'Model'),
+        chip('car', 'model', 'Model', { bold: true }),
         text(':', bold)
       ),
-      p(chip('car', 'features', 'Dotări')),
-      p(text('Data: '), chip('contract', 'signed_date', 'Data semnării')),
+      jp(chip('car', 'features', 'Dotări')),
+      p(),
+      jp(text('Data: '), chip('contract', 'signed_date', 'Data semnării')),
       // Coloane, nu spații. Era ultimul șablon aliniat cu spații: numele
       // dealerului e mai lat decât „VÂNZĂTOR:", așa că numele clientului
       // aluneca de sub „CUMPĂRĂTOR:" — un font proporțional nu se aliniază cu
       // spații. Aceeași tabelă fără chenar ca pe celelalte documente, care
       // aduce și `party_signature`: la o firmă, rândul spune și CUI-ul, și
       // omul care semnează.
-      signatoryCols(),
+      p(),
+      // Etichetele NU sunt îngroșate în draftul ăsta (paragraful 021, rulele
+      // 'VANZATOR:' și 'CUMPARATOR:' n-au `w:b`) — spre deosebire de Contractul
+      // Cadru, unde sunt. De aceea opțiunea, nu o schimbare a valorii implicite.
+      signatoryCols({ boldLabels: false }),
       // No baked signature (#5, user 2026-06-17): the dealer PLACES their own
       // signature manually via the toolbar SignaturePicker BEFORE generating
       // (insertDealerSignature → a `dealerSignature` node the PDF renders).

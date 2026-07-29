@@ -1,4 +1,4 @@
-import { bold, chip, jp, p, text } from './builders';
+import { bold, br, center, chip, jp, p, text } from './builders';
 import { signatoryCols } from './specBlocks';
 import type { DefaultTemplate } from './types';
 
@@ -42,11 +42,13 @@ export const pvrTemplate: DefaultTemplate = {
   body: {
     type: 'doc',
     content: [
-      {
-        type: 'heading',
-        attrs: { level: 1, textAlign: 'center' },
-        content: [text('Proces Verbal Predare-Primire Autoturism Rulat')],
-      },
+      p(),
+      // Titlul stă pe două rânduri, dar e UN singur paragraf — ca în draft.
+      // `br()`, NU „\n": măsurat, „\n" rupe rândul în PDF (`white-space:
+      // pre-wrap`) dar se strânge la un spațiu în fereastra de previzualizare.
+      // Agentul ar fi văzut pe ecran altceva decât iese la imprimantă, chiar
+      // pe titlul documentului.
+      center(p(text('Proces Verbal Predare-Primire ', bold), br(), text('Autoturism Rulat', bold))),
       jp(
         text('Încheiat azi '),
         // `signed_date`, nu `today`. Procesul-verbal vorbește o singură dată
@@ -58,14 +60,15 @@ export const pvrTemplate: DefaultTemplate = {
         chip('contract', 'signed_date', 'Data semnării'),
         text(' la sediul societății noastre '),
         chip('dealership', 'company_name', 'Firma'),
-        text(', cu sediul în '),
+        text(' cu sediul în '),
         chip('dealership', 'full_address', 'Adresă completă'),
         text('.')
       ),
-      p(text('Între:', bold)),
+      jp(text('Între:')),
       jp(
-        chip('dealership', 'company_name', 'Firma'),
-        text(', cu sediul în '),
+        chip('dealership', 'company_name', 'Firma', { bold: true }),
+        text(', ', bold),
+        text('cu sediul în '),
         chip('dealership', 'full_address', 'Adresă completă'),
         text(', cod identificare fiscală: '),
         chip('dealership', 'cui', 'CUI'),
@@ -75,7 +78,7 @@ export const pvrTemplate: DefaultTemplate = {
         chip('dealership', 'representative_title', 'Funcție reprezentant'),
         text(' al societății')
       ),
-      p(text('și', bold)),
+      jp(text('și')),
       jp(
         chip('customer', 'party_identity', 'Identificare parte (PF/PJ)'),
         text(', în calitate de cumpărător.')
@@ -85,15 +88,18 @@ export const pvrTemplate: DefaultTemplate = {
         chip('car', 'make', 'Marca', { bold: true }),
         text(', model: '),
         chip('car', 'model', 'Model', { bold: true }),
-        text(', fabricat în anul '),
-        chip('car', 'year', 'An fabricație', { bold: true }),
-        text(', identificat cu serie de șasiu: '),
-        chip('car', 'vin', 'VIN', { bold: true }),
-        text(', rulaj parcurs: '),
-        chip('car', 'mileage', 'Rulaj', { bold: true }),
+        text(', ', bold),
+        text('fabricat în anul '),
+        chip('car', 'year', 'An fabricație'),
+        text(' ', bold),
+        text('identificat cu serie de șasiu: '),
+        chip('car', 'vin', 'VIN'),
+        text(', ', bold),
+        text('rulaj parcurs: '),
+        chip('car', 'mileage', 'Rulaj'),
         text('.')
       ),
-      jp(text('Odată cu predarea autoturismului au fost predate și următoarele documente:', bold)),
+      jp(text('Odată cu predarea autoturismului au fost predate și următoarele Documente:', bold)),
       // Aceeași listă ca la art. 3.3 din contractul cadru, din aceeași sursă
       // (`cars.documents`) — contractul spune ce SE VA preda, procesul-verbal
       // consemnează ce S-A predat, deci implicit trebuie să coincidă. Până pe
@@ -112,12 +118,14 @@ export const pvrTemplate: DefaultTemplate = {
           'Clientul preia bunul fiind conștient de faptul că este rulat și a acceptat viciile estetice și numărul de km exprimați în scris la data semnării prezentului document.'
         )
       ),
+      p(),
       jp(
-        text('*Observații: ', bold),
+        text('*Observații: '),
         text(
-          '...........................................................................................................................................................................................................'
+          '................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................'
         )
       ),
+      p(),
       jp(
         text('Predarea s-a efectuat azi '),
         chip('contract', 'signed_date', 'Data semnării'),
@@ -130,7 +138,7 @@ export const pvrTemplate: DefaultTemplate = {
       jp(
         text('Prezentul proces verbal s-a întocmit în 2 exemplare, câte unul pentru fiecare parte.')
       ),
-      signatoryCols({ boldNames: true, labels: ['Furnizor:', 'Cumpărător:'] }),
+      signatoryCols({ boldNames: true, boldLabels: false, labels: ['Furnizor:', 'Cumpărător:'] }),
     ],
   },
 };

@@ -285,6 +285,19 @@ export function renderBodyHtmlDocument(
     body p {
       margin: 0.4em 0;
       white-space: pre-wrap;
+      /* Un șir lung de puncte („.........") e, pentru browser, UN singur cuvânt
+         uriaș — nu-l rupe niciodată de la sine și îl lasă să iasă din pagină.
+         Regula exista doar pe celulele de tabel (pentru serii de șasiu), nu și
+         pe paragrafe.
+         MĂSURAT ÎNAINTE: rândul de observații al procesului-verbal are azi 203
+         puncte = 752px într-o coloană de 515px, adică 32% cad în afara
+         marginii. Cu cele 880 de puncte ale draftului ar fi 84%. */
+      overflow-wrap: break-word;
+      /* Draftul aliniază câteva rânduri cu tabulatori. Fără o valoare fixă,
+         browserul folosește 8 caractere, iar Word alta — aceleași rânduri ar
+         ieși aliniate diferit pe ecran și pe hârtie. 1,27 cm e pasul implicit
+         al paginii Word din care vin drafturile. */
+      tab-size: 1.27cm;
     }
     /* Empty paragraphs are intentional blank lines (a dealer presses Enter, or a
        template inserts a blank-line spacer). generateHTML serialises them to
