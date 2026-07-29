@@ -6,6 +6,7 @@ import { DealerSignature } from './dealerSignatureNode';
 import { FirstLineIndent } from './firstLineIndent';
 import { PageBreak } from './pageBreakNode';
 import { SignatureAnchor } from './signatureAnchorNode';
+import { TextStyle } from './textStyleMark';
 import { ContractVariable } from './variableNode';
 
 /**
@@ -57,6 +58,12 @@ export const buildEditorExtensions = () => [
   // Aliniatul de primă linie. Se compune cu TextAlign de mai sus: un paragraf
   // justificat cu aliniat serializează „text-align: justify; text-indent: 1.27cm".
   FirstLineIndent,
+  // Mărimea, culoarea, fontul și înălțimea unei bucăți de text. Fără ea toate
+  // documentele ieșeau la 10 puncte, negru, Montserrat — iar formularul
+  // național are ȘAPTE mărimi pe o singură foaie și e cules cu literă „cu
+  // piciorușe". Serializează tot ca stil scris pe rând, deci trece prin
+  // `body_html` fără să ceară nimic în CSS-ul PDF-ului.
+  TextStyle,
   // Tables for legal templates (e.g. 4-column car spec table). Resizing
   // is intentionally off — column drag handles fight the fixed A4 paper
   // width and the PDF render ignores manual widths anyway.

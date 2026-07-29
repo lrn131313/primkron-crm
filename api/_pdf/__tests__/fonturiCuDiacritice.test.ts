@@ -122,6 +122,16 @@ describe('împachetarea în pagină', () => {
     expect(cateFonturi(html)).toBe(MONTSERRAT.length + SERIF.length);
   });
 
+  it('recunoaște familia și când vine în ghilimele escapate', () => {
+    // Așa arată `body_html` în realitate: un nume de font din două cuvinte e
+    // pus în ghilimele de motorul de CSS, iar ghilimelele sunt escapate la
+    // serializare. Măsurat pe ieșirea lui `generateHTML`, nu presupus.
+    // Dacă recunoașterea s-ar face după „font-family: Liberation Serif",
+    // formularul național ar rămâne fără fontul lui și ar ieși cu Montserrat.
+    const html = `<p style="font-family: &quot;${FAMILIA_SERIF}&quot;;">Subscrisa</p>`;
+    expect(cateFonturi(html)).toBe(MONTSERRAT.length + SERIF.length);
+  });
+
   it('semnătura dactilografiată aduce doar scrisul ales', () => {
     const html = `<span style="font-family: 'Caveat', cursive;">Ștefan Popescu</span>`;
     expect(cateFonturi(html)).toBe(MONTSERRAT.length + 1);

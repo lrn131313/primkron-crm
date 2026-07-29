@@ -37,6 +37,37 @@ export const text = (t: string, marks?: Marks): JSONContent => ({
 /** Mark set for bold text: `text('Între:', bold)`. */
 export const bold: Marks = [{ type: 'bold' }];
 
+/**
+ * Mărimea, culoarea, fontul sau înălțimea unei bucăți de text.
+ *
+ * Se COMBINĂ cu celelalte semne prin alăturare, fiindcă toate sunt semne pe
+ * aceeași bucată: `text('Marca:', [...bold, ...stil({ pt: 9 })])`.
+ *
+ * @param cum `pt` = mărimea în puncte tipografice; `culoare` = scrisă ca în
+ *   draft, fără diez; `font` = numele familiei; `ridicat` = exponent.
+ *
+ * ⚠️ **Roșul din drafturi nu se transcrie.** În Anexa 1, 1852 din 2373 de
+ * caractere sunt roșii — dar roșul e felul în care partenerul și-a însemnat
+ * câmpurile de completat, nu o alegere de design. Locurile alea sunt chip-uri
+ * la noi. Vezi `textStyleMark.ts`.
+ */
+export const stil = (cum: {
+  pt?: number;
+  culoare?: string;
+  font?: string;
+  ridicat?: true;
+}): Marks => [
+  {
+    type: 'textStyle',
+    attrs: {
+      ...(cum.pt !== undefined ? { fontSize: `${cum.pt}pt` } : {}),
+      ...(cum.culoare !== undefined ? { color: `#${cum.culoare}` } : {}),
+      ...(cum.font !== undefined ? { fontFamily: cum.font } : {}),
+      ...(cum.ridicat ? { verticalAlign: 'super' } : {}),
+    },
+  },
+];
+
 /** Mark set for italic text: `text('placeholder', italic)`. */
 export const italic: Marks = [{ type: 'italic' }];
 
