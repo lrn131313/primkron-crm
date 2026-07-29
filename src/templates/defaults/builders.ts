@@ -167,16 +167,44 @@ export const center = (node: JSONContent): JSONContent => align('center', node);
 export const jp = (...content: JSONContent[]): JSONContent => align('justify', p(...content));
 
 /**
- * Aliniat — indentează prima linie a paragrafului cu 1.27cm.
+ * Aliniat — indentează prima linie a paragrafului.
  *
  * Regula din draftul partenerului, măsurată în OOXML (`w:ind w:firstLine="720"`):
  * proza NEnumerotată începe retrasă, clauzele numerotate (3.1, 4.1, …) încep de
  * la marginea din stânga. De aceea e un ajutor separat, nu parte din `jp` —
  * majoritatea paragrafelor justificate NU poartă aliniat.
+ *
+ * @param cat cât de mult, scris ca în CSS. Implicit 1,27 cm, cât are contractul
+ *   cadru. Procesul-verbal cere însă **0,635 cm**, exact jumătate — cu valoarea
+ *   bătută în cuie, ultimele lui patru rânduri ieșeau lipite de margine.
  */
-export const indent = (node: JSONContent): JSONContent => ({
+export const indent = (node: JSONContent, cat?: string): JSONContent => ({
   ...node,
-  attrs: { ...node.attrs, firstLineIndent: true },
+  attrs: { ...node.attrs, firstLineIndent: cat ?? true },
+});
+
+/**
+ * Ritmul unui paragraf — cât spațiu are deasupra, dedesubt și între rânduri.
+ *
+ * Se scrie DOAR unde documentul își rupe propria rețetă. Măsurat: acordul GDPR
+ * o rupe de șase ori (59 din 110 paragrafe stau strânse la 1,8pt cu interlinie
+ * 1,0), iar formularul național n-are niciun spațiu, pe 97 din 101.
+ *
+ * ⚠️ `dupa: 0` e altceva decât nescris: zero se tipărește și șterge spațiul de
+ * bază, nescris înseamnă „lasă cum e".
+ */
+export const ritm = (
+  cum: { inainte?: number; dupa?: number; interlinie?: number; stanga?: number },
+  node: JSONContent
+): JSONContent => ({
+  ...node,
+  attrs: {
+    ...node.attrs,
+    ...(cum.inainte !== undefined ? { spaceBefore: cum.inainte } : {}),
+    ...(cum.dupa !== undefined ? { spaceAfter: cum.dupa } : {}),
+    ...(cum.interlinie !== undefined ? { lineHeight: cum.interlinie } : {}),
+    ...(cum.stanga !== undefined ? { indentLeft: cum.stanga } : {}),
+  },
 });
 
 /** Paragraf de proză justificat ȘI cu aliniat — combinația cea mai frecventă. */

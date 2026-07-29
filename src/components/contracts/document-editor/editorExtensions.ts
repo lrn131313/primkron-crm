@@ -5,6 +5,7 @@ import StarterKit from '@tiptap/starter-kit';
 import { DealerSignature } from './dealerSignatureNode';
 import { FirstLineIndent } from './firstLineIndent';
 import { PageBreak } from './pageBreakNode';
+import { ParagraphRhythm } from './paragraphRhythm';
 import { SignatureAnchor } from './signatureAnchorNode';
 import { TextStyle } from './textStyleMark';
 import { ContractVariable } from './variableNode';
@@ -58,6 +59,13 @@ export const buildEditorExtensions = () => [
   // Aliniatul de primă linie. Se compune cu TextAlign de mai sus: un paragraf
   // justificat cu aliniat serializează „text-align: justify; text-indent: 1.27cm".
   FirstLineIndent,
+  // Ritmul fiecărui paragraf: spațiu deasupra/dedesubt, interlinie, retragere.
+  // Rețeta de bază a paginii e doar punctul de plecare — acordul GDPR își rupe
+  // propria rețetă de ȘASE ori (59 din 110 paragrafe stau strânse la 1,8pt cu
+  // interlinie 1,0), iar formularul național n-are NICIUN spațiu între
+  // paragrafe, pe 97 din 101. Scrie doar ce diferă, deci documentele existente
+  // rămân neatinse.
+  ParagraphRhythm,
   // Mărimea, culoarea, fontul și înălțimea unei bucăți de text. Fără ea toate
   // documentele ieșeau la 10 puncte, negru, Montserrat — iar formularul
   // național are ȘAPTE mărimi pe o singură foaie și e cules cu literă „cu
