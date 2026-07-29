@@ -1,3 +1,5 @@
+import type React from 'react';
+
 /**
  * Cât de mare e hârtia și de unde până unde se scrie pe ea — pe ecran.
  *
@@ -59,6 +61,57 @@ export function umpluturaFoii(documentType: string | null | undefined) {
     paddingLeft: `${m.stanga}mm`,
     paddingRight: `${m.dreapta}mm`,
   };
+}
+
+/**
+ * Rețeta de bază a unui document: literă, mărime, interlinie, spațiu după
+ * paragraf. Explicația măsurătorilor stă în fișierul-pereche din `api/`.
+ */
+export interface Reteta {
+  familie: string;
+  pt: number;
+  interlinie: number;
+  dupaParagrafPt: number;
+}
+
+const RETETA_COMUNA: Reteta = {
+  familie: "'Montserrat', 'Noto Sans', sans-serif",
+  pt: 10,
+  interlinie: 1.15,
+  dupaParagrafPt: 10,
+};
+
+const RETETA_FORMULAR: Reteta = {
+  familie: "'Liberation Serif', 'Times New Roman', serif",
+  pt: 9,
+  interlinie: 1,
+  dupaParagrafPt: 0,
+};
+
+const RETETE: Readonly<Record<string, Reteta>> = { cvc_national: RETETA_FORMULAR };
+
+export function reteta(documentType: string | null | undefined): Reteta {
+  return (documentType ? RETETE[documentType] : undefined) ?? RETETA_COMUNA;
+}
+
+/**
+ * Rețeta scrisă ca stil pe foaia albă — litera, mărimea și interlinia se
+ * moștenesc de acolo în tot documentul, exact ca `docDefaults` în Word.
+ *
+ * ⚠️ Spațiul de după paragraf NU se poate moșteni: e o margine, iar marginile
+ * nu se moștenesc. Pe el îl pune regula CSS din `index.css`, pe atributul
+ * `data-reteta` al foii.
+ */
+export function retetaFoii(documentType: string | null | undefined) {
+  const r = reteta(documentType);
+  return {
+    fontFamily: r.familie,
+    fontSize: `${r.pt}pt`,
+    lineHeight: String(r.interlinie),
+    // Marginile nu se moștenesc, deci spațiul de după paragraf călătorește
+    // printr-o variabilă CSS, pe care regulile din `index.css` o citesc.
+    '--spatiu-paragraf': `${r.dupaParagrafPt}pt`,
+  } as React.CSSProperties;
 }
 
 /**

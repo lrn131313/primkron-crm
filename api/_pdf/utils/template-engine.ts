@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Handlebars from 'handlebars';
 import type { DealerSignatureConfig } from '../data/fetchContractData.js';
+import { reteta } from './geometriaPaginii.js';
 import { registerHelpers } from './handlebars-helpers.js';
 
 // Register helpers once at module load (persists across warm invocations)
@@ -122,21 +123,31 @@ function declara(fata: FataDeLitera): string {
  * împreună 473 KB, care devin ~630 KB scrise așa; le-am trimite pe toate la
  * fiecare document tipărit, degeaba.
  *
- * Cum știm ce cere documentul: numele familiei apare literalmente în
- * `body_html`, fiindcă șablonul îl scrie ca stil pe rând
- * (`style="font-family: Liberation Serif"`). Nu există alt drum prin care un
- * font să ajungă pe hârtie, deci căutarea numelui e o măsurătoare, nu o
- * ghicitoare. La fel pentru semnătura dactilografiată, pusă în pagină de
- * `fillDealerSignature` cu câteva rânduri mai sus — de aceea funcția asta
- * primește HTML-ul DEJA completat, nu cel brut.
+ * Cum știm ce cere documentul: DOUĂ drumuri, fiindcă litera poate veni din
+ * două locuri.
+ *
+ *   * **rețeta documentului** (`reteta(documentType)`) — formularul ITL 054 e
+ *     cules cu literă cu piciorușe pe TOATĂ foaia, deci familia lui e scrisă
+ *     o dată, pentru tot documentul, nu pe fiecare rând;
+ *   * **scris pe rând** — semnătura dactilografiată a dealerului, pusă în
+ *     pagină de `fillDealerSignature` cu câteva rânduri mai sus. De aceea
+ *     funcția primește HTML-ul DEJA completat, nu cel brut.
+ *
+ * ⚠️ Al doilea drum NU e de ajuns singur, și a fost cât pe ce să rămână așa:
+ * din clipa în care familia s-a mutat în rețeta documentului, numele ei nu mai
+ * apare nicăieri în `body_html`. O căutare în HTML ar fi întors „nu trebuie" —
+ * iar formularul ar fi ieșit cu Montserrat, tăcut.
  *
  * Montserrat rămâne mereu: e corpul a șase din cele șapte documente și
  * rezerva celui de-al șaptelea.
  */
-export function blocFonturi(htmlCompletat: string): string {
+export function blocFonturi(htmlCompletat: string, documentType?: string): string {
+  const familiaDocumentului = reteta(documentType ?? '').familie;
+  const cereSerif =
+    familiaDocumentului.includes(FAMILIA_SERIF) || htmlCompletat.includes(FAMILIA_SERIF);
   const cerute = [
     ...MONTSERRAT,
-    ...SERIF.filter(() => htmlCompletat.includes(FAMILIA_SERIF)),
+    ...SERIF.filter(() => cereSerif),
     ...SEMNATURI.filter((fata) => htmlCompletat.includes(fata.familie)),
   ];
   return cerute.map(declara).join('\n');
@@ -279,10 +290,12 @@ export function fillDealerSignature(
  */
 export function renderBodyHtmlDocument(
   bodyHtml: string,
-  dealerSignature?: DealerSignatureConfig
+  dealerSignature?: DealerSignatureConfig,
+  documentType?: string
 ): string {
   const filledBodyHtml = fillDealerSignature(bodyHtml, dealerSignature);
   const styles = loadFile('shared/_styles.css');
+  const r = reteta(documentType ?? '');
 
   return `<!DOCTYPE html>
 <html lang="ro">
@@ -290,7 +303,7 @@ export function renderBodyHtmlDocument(
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:;">
   <style>
-${blocFonturi(filledBodyHtml)}
+${blocFonturi(filledBodyHtml, documentType)}
     ${styles}
     /* Slice 7b: chip rendering for PDF — strip any accidental amber/ring
        Tailwind utility leakage. The Tiptap renderHTML attaches a
@@ -356,10 +369,12 @@ ${blocFonturi(filledBodyHtml)}
        împărțită cu drumul vechi (pagina de partajare mașină), care are ritmul
        lui și n-are de-a face cu drafturile. */
     body {
-      line-height: 1.15;
+      font-family: ${r.familie};
+      font-size: ${r.pt}pt;
+      line-height: ${r.interlinie};
     }
     body p {
-      margin: 0 0 10pt;
+      margin: 0 0 ${r.dupaParagrafPt}pt;
       white-space: pre-wrap;
       /* Un șir lung de puncte („.........") e, pentru browser, UN singur cuvânt
          uriaș — nu-l rupe niciodată de la sine și îl lasă să iasă din pagină.
@@ -380,7 +395,7 @@ ${blocFonturi(filledBodyHtml)}
        <p></p>, which Chrome collapses to 0 height — give them one line so the
        PDF shows the blank row the editor does (WYSIWYG). */
     body p:empty {
-      min-height: 1.15em;
+      min-height: ${r.interlinie}em;
     }
     /* Retragerea listelor: 1,27 cm până la text. Măsurat în numbering.xml —
        TOATE listele din TOATE cele patru drafturi au aceeași geometrie
@@ -388,7 +403,7 @@ ${blocFonturi(filledBodyHtml)}
        Înainte: 1,4em margine + 0,4em umplutură ≈ 0,63 cm, adică exact
        jumătate — listele păreau lipite de text. */
     body ul, body ol {
-      margin: 0 0 10pt;
+      margin: 0 0 ${r.dupaParagrafPt}pt;
       padding-left: 1.27cm;
     }
     /* Liste cu litere: draftul scrie „a)", cu PARANTEZĂ; implicitul e „a.".

@@ -31,7 +31,7 @@ import {
   useDocumentVariablesData,
 } from '@/hooks/useDocumentVariablesData';
 import { computeTemplateDrift, type TemplateDrift } from '@/lib/documents/templateDrift';
-import { umpluturaFoii } from '@/lib/geometriaPaginii';
+import { retetaFoii, umpluturaFoii } from '@/lib/geometriaPaginii';
 import { cn } from '@/lib/utils';
 import { ChipPicker } from './document-editor/ChipPicker';
 import { DocumentActions } from './document-editor/DocumentActions';
@@ -192,7 +192,13 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
             // Valorile vin din drafturile partenerului, nu din obișnuință:
             // Montserrat, 10pt, interlinie 1,15 (măsurat în `docDefaults` pe
             // toate cele cinci drafturi cu Montserrat).
-            'focus:outline-none min-h-[245mm] text-[10pt] leading-[1.15]',
+            // ⚠️ FĂRĂ mărime, interlinie sau familie aici. O clasă pusă chiar pe
+            // elementul editorului bate valoarea moștenită de la foaie — exact
+            // așa a stat `font-serif` luni de zile și scria documentele cu
+            // Georgia, deși foaia cerea Montserrat. Rețeta vine acum de la
+            // `.document-sheet`, pe tip de document: formularul de ghișeu e la
+            // 9pt cu literă cu piciorușe, restul la 10pt cu Montserrat.
+            'focus:outline-none min-h-[245mm]',
             // Hide the manual page-break pill when a pagination gap widget
             // directly follows it — one boundary metaphor at a time.
             '[&_[data-page-break]:has(+[data-pagination-guide])_.page-break-pill]:hidden',
@@ -202,19 +208,16 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
             '[&_h1]:text-base [&_h1]:font-bold [&_h1]:mt-6 [&_h1]:mb-3 [&_h1]:first:mt-0',
             '[&_h2]:text-[15px] [&_h2]:font-semibold [&_h2]:mt-5 [&_h2]:mb-2',
             '[&_h3]:text-sm [&_h3]:font-semibold [&_h3]:mt-4 [&_h3]:mb-2',
-            // Spațiul dintre paragrafe: draftul pune 10pt DUPĂ fiecare
-            // paragraf și nimic înainte. `my-2` punea 8px sus ȘI jos, iar
-            // marginile vecine se strâng la 8px — adică jumătate din ritmul
-            // draftului, și simetric în loc de asimetric.
-            '[&_p]:mt-0 [&_p]:mb-[10pt]',
+            // Spațiul dintre paragrafe stă în `index.css`, pe variabila
+            // `--spatiu-paragraf` pe care o pune foaia — 10pt la cele cinci
+            // drafturi cu Montserrat, ZERO la formularul de ghișeu, care n-are
+            // niciun spațiu pe 97 din cele 101 paragrafe ale lui.
             // Retragerea listelor: 1,27 cm până la text. Măsurat în
-            // `numbering.xml` — TOATE listele din TOATE cele patru drafturi au
-            // aceeași geometrie (stânga 1,27 cm, semnul agățat cu 0,635 cm),
-            // deci e o singură valoare, nu una pe document. `pl-6` însemna
-            // 24px = 0,635 cm, adică exact jumătate: listele păreau lipite de
-            // text.
-            '[&_ul]:list-disc [&_ul]:pl-[1.27cm] [&_ul]:mt-0 [&_ul]:mb-[10pt]',
-            '[&_ol]:list-decimal [&_ol]:pl-[1.27cm] [&_ol]:mt-0 [&_ol]:mb-[10pt]',
+            // `numbering.xml` — TOATE listele din TOATE drafturile au aceeași
+            // geometrie, deci e o valoare unică. `pl-6` însemna 24px = 0,635 cm,
+            // adică exact jumătate: listele păreau lipite de text.
+            '[&_ul]:list-disc [&_ul]:pl-[1.27cm]',
+            '[&_ol]:list-decimal [&_ol]:pl-[1.27cm]',
             // Listele cu LITERE („a)", „b)"…). Fără regula asta,
             // `list-decimal` de mai sus bate atributul `type="a"` al nodului
             // și lista scopurilor din acordul GDPR ar ieși „1. 2. 3." pe ecran
@@ -573,7 +576,10 @@ function DocumentEditorChrome({
             // flex-col + footer mt-auto împinge banda de subsol în josul foii.
             'min-h-[297mm] w-full max-w-[210mm]'
           )}
-          style={umpluturaFoii(contract.document_type)}
+          style={{
+            ...umpluturaFoii(contract.document_type),
+            ...retetaFoii(contract.document_type),
+          }}
         >
           <PageCountBadge editor={editor} />
           {readOnly && <ReadOnlyWatermark status={contract.status} editor={editor} />}

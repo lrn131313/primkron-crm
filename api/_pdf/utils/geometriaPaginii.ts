@@ -96,6 +96,72 @@ export function marginile(documentType: string): Margini {
   return DUPA_TIP[documentType] ?? RESTUL;
 }
 
+/**
+ * Rețeta de bază a unui document: cu ce literă e cules, cât de mare, cât de
+ * strâns și câtă respirație lasă între paragrafe.
+ *
+ * # De ce nu una singură pentru toate
+ *
+ * În Word, fiecare document are un `docDefaults` — rețeta lui de plecare, pe
+ * care apoi o rupe local unde vrea. Măsurat pe drafturi:
+ *
+ * | draft | literă | mărime | interlinie | după fiecare ¶ |
+ * |---|---|---|---|---|
+ * | Anexa 1 · GDPR · PV · ofertă | Montserrat | 10pt | 1,15 | 10pt |
+ * | Contract cadru | Gilroy-Medium | 10pt | 1,15 | 10pt |
+ * | **Formular ITL 054** | **Times New Roman** | **9pt** | **1,0** | **0** |
+ *
+ * Formularul de la ghișeu e alt animal: singurul cules cu literă „cu
+ * piciorușe", singurul la 9 puncte și singurul fără NICIUN spațiu între
+ * paragrafe — 97 din cele 101 ale lui n-au niciunul. E un tipizat făcut să
+ * intre pe o foaie.
+ *
+ * # De ce rețeta stă aici și nu scrisă pe fiecare rând
+ *
+ * Formularul are 101 paragrafe. Scrisă rulă cu rulă, litera lui ar fi apărut
+ * de câteva sute de ori în șablon, iar o singură scăpare ar fi lăsat un rând
+ * cu literă greșită în mijlocul actului. Așa e ca în Word: o rețetă pe
+ * document, iar șablonul scrie doar unde se abate de la ea — cele șapte
+ * mărimi ale formularului, de pildă.
+ *
+ * ⚠️ Contractul cadru e cules cu **Gilroy-Medium**, font comercial care nu se
+ * poate împacheta legal într-un PDF dat clientului. Montserrat e cea mai
+ * apropiată literă gratuită (amândouă geometrice, fără piciorușe) și rămâne
+ * singura diferență de literă pe care n-o putem închide.
+ */
+export interface Reteta {
+  /** Familia scrisă în CSS. Trebuie să existe în `blocFonturi`. */
+  familie: string;
+  /** Mărimea de bază, în puncte. */
+  pt: number;
+  /** Distanța dintre rânduri, ca multiplu. */
+  interlinie: number;
+  /** Spațiul de după fiecare paragraf, în puncte. */
+  dupaParagrafPt: number;
+}
+
+/** Rețeta celor cinci drafturi cu literă fără piciorușe. */
+const RETETA_COMUNA: Reteta = {
+  familie: "'Montserrat', 'Noto Sans', sans-serif",
+  pt: 10,
+  interlinie: 1.15,
+  dupaParagrafPt: 10,
+};
+
+/** Rețeta formularului de ghișeu ITL 054. */
+const RETETA_FORMULAR: Reteta = {
+  familie: "'Liberation Serif', 'Times New Roman', serif",
+  pt: 9,
+  interlinie: 1,
+  dupaParagrafPt: 0,
+};
+
+const RETETE: Readonly<Record<string, Reteta>> = { cvc_national: RETETA_FORMULAR };
+
+export function reteta(documentType: string): Reteta {
+  return RETETE[documentType] ?? RETETA_COMUNA;
+}
+
 /** Scrise cum le vrea Puppeteer. */
 export function marginiPuppeteer(documentType: string): {
   top: string;

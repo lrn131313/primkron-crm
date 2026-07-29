@@ -1,68 +1,72 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { reteta } from '@/lib/geometriaPaginii';
 
 /**
- * Rețeta de bază a paginii e aceeași în toate cele trei locuri unde se vede
- * un document.
+ * Nicio suprafață nu rescrie rețeta foii.
  *
- * # De ce e nevoie de un test care citește fișiere ca text
+ * # Cum funcționează acum
  *
- * Un document trece prin trei suprafețe diferite până ajunge la client:
+ * Un document trece prin trei suprafețe: editorul, fereastra de previzualizare
+ * și hârtia. Rețeta lui — litera, mărimea, interlinia, spațiul dintre
+ * paragrafe — se scrie o SINGURĂ dată, pe foaia albă (`.document-sheet`), și
+ * se moștenește în tot ce e înăuntru. Exact ca `docDefaults` în Word.
  *
- *   1. **editorul** — clase Tailwind în `DocumentEditor.tsx`
- *   2. **fereastra de previzualizare** — `.document-preview-body`, `index.css`
- *   3. **hârtia** — blocul de stil din `api/_pdf/utils/template-engine.ts`
+ * Asta înseamnă că regula de apărat nu mai e „aceleași valori în trei locuri",
+ * ci una mai simplă și mai greu de încălcat din greșeală:
  *
- * Nu pot împărți o constantă: `api/` n-are voie să importe din `src/` (fiecare
- * fișier de acolo devine o funcție pe Vercel, iar planul are limită de 12), și
- * pe deasupra Tailwind nu vede numele de clasă construite din variabile — le
- * citește din cod, literal, la compilare. Deci cele trei valori TREBUIE
- * scrise de trei ori. Testul ăsta e singurul lucru care le ține împreună.
+ *   **nimic dinăuntrul foii nu are voie să-și scrie propria literă, mărime
+ *   sau interlinie.**
  *
- * # Cât de rău era înainte, măsurat pe viu în browser
+ * # De ce tocmai asta, măsurat
  *
- * | | font | mărime | interlinie | spațiu între paragrafe |
+ * O clasă pusă chiar pe un element bate valoarea moștenită de la părinte,
+ * oricât de „mai importantă" ar părea aceasta din urmă. Așa a stat `font-serif`
+ * pe elementul editorului luni de zile: foaia cerea Montserrat, iar editorul
+ * scria cu Georgia. Nimeni n-a observat, fiindcă nimic nu se plânge — se
+ * schimbă doar desenul literei.
+ *
+ * Aceeași capcană exista și în `index.css`, unde `.document-preview-body`
+ * primea `font-family: Montserrat` ca regulă proprie. Cât timp toate
+ * documentele erau Montserrat, nu se vedea. Din clipa în care formularul de
+ * ghișeu a primit litera lui cu piciorușe, previzualizarea l-ar fi arătat tot
+ * cu Montserrat — iar hârtia altfel.
+ *
+ * # Cifrele, și de unde vin
+ *
+ * Măsurate în `docDefaults` din fiecare draft:
+ *
+ * | draft | literă | mărime | interlinie | după fiecare ¶ |
  * |---|---|---|---|---|
- * | editorul | Georgia / Times | 14px | 22,75px (1,625) | 8px |
- * | previzualizarea | Montserrat | moștenit | moștenit | 16px (implicitul browserului) |
- * | hârtia | Montserrat | 10pt | 1,4 | 0,4em |
- * | **draftul partenerului** | **Montserrat** | **10pt** | **1,15** | **10pt după, 0 înainte** |
- *
- * Trei suprafețe, trei desene de literă, trei mărimi, trei ritmuri. Agentul
- * scria într-o pagină care nu semăna nici cu previzualizarea, nici cu hârtia.
- * `font-serif` era pus chiar pe elementul editorului, deci bătea Montserratul
- * moștenit de la `.document-sheet` — o clasă rămasă de dinaintea trecerii pe
- * fontul drafturilor.
+ * | Anexa 1 · GDPR · PV · ofertă | Montserrat | 10pt | 1,15 | 10pt |
+ * | Formular ITL 054 | Times New Roman | 9pt | 1,0 | **0** |
  */
 
 const RADACINA = path.resolve(__dirname, '../../../..');
 const citeste = (relativ: string) => readFileSync(path.join(RADACINA, relativ), 'utf-8');
 
 const EDITORUL = citeste('src/components/contracts/DocumentEditor.tsx');
-const PREVIZUALIZAREA = citeste('src/index.css');
+const FOAIA_DE_STIL = citeste('src/index.css');
 const HARTIA = citeste('api/_pdf/utils/template-engine.ts');
+const RETETA_HARTIEI = citeste('api/_pdf/utils/geometriaPaginii.ts');
+
+/** Doar șirurile de clase Tailwind, fără comentariile din jur. */
+const claseleEditorului = (EDITORUL.match(/^\s*'[^']*'/gm) ?? []).join(' ');
 
 /**
- * TOT ce se aplică unui selector CSS: corpurile tuturor regulilor care îl
- * numesc, lipite cap la cap.
+ * Clasele care se aplică ÎNTREGULUI editor, nu unui element dinăuntru.
  *
- * ⚠️ De ce toate, nu prima găsită. Un selector apare de obicei în mai multe
- * reguli, iar o căutare care se oprește la prima nimerește după cum e scris
- * fișierul, nu după ce se aplică. Concret: `.document-preview-body` apare și
- * ca al doilea selector al regulii de familie („.document-sheet,
- * .document-preview-body { font-family: … }"), cu treizeci de rânduri
- * înaintea regulii de ritm. Căutarea „prima potrivire" raporta că lipsește
- * mărimea literei — deși era scrisă corect, mai jos. Cum se aplică amândouă,
- * uniunea lor e chiar răspunsul corect la întrebarea „ce vede elementul".
+ * Distincția contează: `[&_h2]:text-[15px]` stabilește mărimea titlurilor de
+ * nivel doi, ceea ce e legitim; `text-[14px]` pe rădăcină ar rescrie rețeta
+ * moștenită de la foaie pentru tot documentul.
  */
-function reguliCss(text: string, selector: string): string {
+const claseleRadacinii = EDITORUL.match(/'focus:outline-none[^']*'/)?.[0] ?? '';
+
+/** Corpurile tuturor regulilor CSS care numesc selectorul dat. */
+function reguliCss(selector: string): string {
+  const faraComentarii = FOAIA_DE_STIL.replace(/\/\*[\s\S]*?\*\//g, '');
   const corpuri: string[] = [];
-  // ⚠️ Comentariile se scot ÎNAINTE de tăiere. Un comentariu poate conține
-  // acolade — chiar cel care explică regula de față citează
-  // „`p { margin: 1em 0 }`" — iar tăierea după acoladă ar rupe fișierul în
-  // mijlocul lui și ar lipi coada comentariului de selectorul următor.
-  const faraComentarii = text.replace(/\/\*[\s\S]*?\*\//g, '');
   for (const regula of faraComentarii.split('}')) {
     const acolada = regula.indexOf('{');
     if (acolada === -1) continue;
@@ -72,67 +76,86 @@ function reguliCss(text: string, selector: string): string {
       .map((s) => s.trim());
     if (selectori.includes(selector)) corpuri.push(regula.slice(acolada + 1));
   }
-  if (corpuri.length === 0) throw new Error(`nu găsesc nicio regulă pentru „${selector}"`);
   return corpuri.join('\n');
 }
 
-const bloculPreviewului = (selector: string) =>
-  reguliCss(PREVIZUALIZAREA, `.document-preview-body${selector}`);
-
-/**
- * Lista de clase Tailwind a editorului — doar șirurile din `cn(…)`, fără
- * comentariile din jur.
- *
- * Fără separarea asta, o căutare după „font-serif" găsește cuvântul în
- * comentariul care explică DE CE a fost scos, și testul cade pe propria lui
- * documentație.
- */
-const claseleEditorului = (EDITORUL.match(/^\s*'[^']*'/gm) ?? []).join(' ');
-
-describe('rețeta de bază a paginii', () => {
-  it('mărimea literei e 10pt peste tot', () => {
-    expect(EDITORUL).toContain('text-[10pt]');
-    expect(bloculPreviewului('')).toContain('font-size: 10pt');
-    // Hârtia o ia din `_styles.css`, care e împărțită cu drumul vechi.
-    expect(citeste('api/_pdf/templates/shared/_styles.css')).toContain('font-size: 10pt');
+describe('rețeta documentului', () => {
+  it('cele cinci drafturi cu Montserrat pornesc de la 10pt, interlinie 1,15, 10pt după paragraf', () => {
+    expect(reteta('anexa_spec')).toEqual({
+      familie: "'Montserrat', 'Noto Sans', sans-serif",
+      pt: 10,
+      interlinie: 1.15,
+      dupaParagrafPt: 10,
+    });
   });
 
-  it('interlinia e 1,15 peste tot', () => {
-    expect(EDITORUL).toContain('leading-[1.15]');
-    expect(bloculPreviewului('')).toContain('line-height: 1.15');
-    expect(HARTIA).toMatch(/body\s*\{\s*line-height:\s*1\.15;/);
+  it('formularul de ghișeu are litera lui, mărimea lui și ZERO spațiu', () => {
+    // 97 din cele 101 de paragrafe ale draftului n-au niciun spațiu. Cu 10pt
+    // moșteniți, formularul n-ar mai încăpea pe o foaie.
+    expect(reteta('cvc_national')).toEqual({
+      familie: "'Liberation Serif', 'Times New Roman', serif",
+      pt: 9,
+      interlinie: 1,
+      dupaParagrafPt: 0,
+    });
   });
 
-  it('paragraful are 10pt DUPĂ și nimic înainte, peste tot', () => {
-    expect(EDITORUL).toContain('[&_p]:mt-0');
-    expect(EDITORUL).toContain('[&_p]:mb-[10pt]');
-    expect(bloculPreviewului(' p')).toContain('margin: 0 0 10pt');
-    expect(HARTIA).toMatch(/body p \{\s*margin: 0 0 10pt;/);
+  it('copia din api are aceleași cifre ca cea din src', () => {
+    for (const bucata of [
+      "familie: \"'Montserrat', 'Noto Sans', sans-serif\"",
+      "familie: \"'Liberation Serif', 'Times New Roman', serif\"",
+      'pt: 10',
+      'pt: 9',
+      'interlinie: 1.15',
+      'dupaParagrafPt: 10',
+      'dupaParagrafPt: 0',
+      'cvc_national: RETETA_FORMULAR',
+    ]) {
+      expect(RETETA_HARTIEI).toContain(bucata);
+    }
+  });
+});
+
+describe('nimic dinăuntrul foii nu-și rescrie rețeta', () => {
+  it('editorul nu-și scrie litera, mărimea sau interlinia', () => {
+    expect(claseleRadacinii).not.toMatch(/\bfont-(serif|sans|mono)\b/);
+    expect(claseleRadacinii).not.toMatch(/\btext-\[/);
+    expect(claseleRadacinii).not.toMatch(/\bleading-/);
+    // Control pozitiv: extragerea chiar a găsit clasele rădăcinii.
+    expect(claseleRadacinii).toContain('focus:outline-none');
   });
 
-  it('un paragraf gol ocupă un rând, peste tot', () => {
-    // Fără regula asta, Chromium strânge `<p></p>` la înălțime zero și rândul
-    // gol lăsat intenționat în șablon dispare de pe hârtie, dar nu și din
-    // editor.
-    expect(bloculPreviewului(' p:empty')).toContain('min-height: 1.15em');
-    expect(HARTIA).toMatch(/body p:empty \{\s*min-height: 1\.15em;/);
+  it('previzualizarea nu-și scrie litera sau mărimea', () => {
+    for (const selector of ['.document-preview-body', '.document-sheet']) {
+      expect(reguliCss(selector)).not.toContain('font-family');
+      expect(reguliCss(selector)).not.toContain('font-size');
+      expect(reguliCss(selector)).not.toContain('line-height');
+    }
+  });
+});
+
+describe('ce nu se poate moșteni călătorește prin variabilă', () => {
+  it('spațiul dintre paragrafe vine din variabila pusă de foaie, pe ambele ecrane', () => {
+    // Marginile nu se moștenesc, deci valoarea trebuie dusă explicit.
+    expect(reguliCss('.document-preview-body p')).toContain('var(--spatiu-paragraf');
+    expect(reguliCss('.document-sheet .ProseMirror p')).toContain('var(--spatiu-paragraf');
   });
 
-  it('listele sunt retrase cu 1,27 cm, peste tot', () => {
-    expect(EDITORUL).toContain('[&_ul]:pl-[1.27cm]');
-    expect(EDITORUL).toContain('[&_ol]:pl-[1.27cm]');
-    expect(bloculPreviewului(' ul')).toContain('padding-left: 1.27cm');
-    expect(HARTIA).toMatch(/body ul, body ol \{[^}]*padding-left: 1\.27cm;/);
+  it('hârtia scrie aceeași valoare, din rețeta documentului', () => {
+    expect(HARTIA).toMatch(/body p \{\s*margin: 0 0 \$\{r\.dupaParagrafPt\}pt;/);
+    expect(HARTIA).toMatch(/font-family: \$\{r\.familie\}/);
+    expect(HARTIA).toMatch(/font-size: \$\{r\.pt\}pt/);
+    expect(HARTIA).toMatch(/line-height: \$\{r\.interlinie\}/);
   });
 
-  it('editorul NU mai forțează o familie de litere proprie', () => {
-    // `font-serif` pe elementul editorului bătea Montserratul moștenit de la
-    // `.document-sheet`, fiindcă e clasă pusă chiar pe el. Rezultat măsurat în
-    // browser: `ui-serif, Georgia, Cambria, "Times New Roman"`.
-    expect(claseleEditorului).not.toContain('font-serif');
-    expect(claseleEditorului).not.toContain('font-sans');
-    // Control pozitiv: separarea claselor de comentarii chiar funcționează —
-    // dacă `claseleEditorului` ar ieși gol, testul de mai sus ar trece degeaba.
-    expect(claseleEditorului).toContain('text-[10pt]');
+  it('listele sunt retrase cu 1,27 cm pe toate trei suprafețele', () => {
+    // Măsurat în `numbering.xml`: TOATE listele din TOATE drafturile au aceeași
+    // geometrie, deci aici valoarea chiar e una singură.
+    expect(claseleEditorului).toContain('[&_ul]:pl-[1.27cm]');
+    expect(claseleEditorului).toContain('[&_ol]:pl-[1.27cm]');
+    expect(reguliCss('.document-preview-body ul')).toContain('padding-left: 1.27cm');
+    // ⚠️ `[^}]*` NU merge aici: corpul regulii conține `${r.dupaParagrafPt}`,
+    // deci are o acoladă închisă în mijloc și căutarea s-ar opri înainte.
+    expect(HARTIA).toMatch(/body ul, body ol \{[\s\S]{0,120}?padding-left: 1\.27cm;/);
   });
 });

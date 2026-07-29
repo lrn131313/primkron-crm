@@ -93,7 +93,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       // `dealerSignature` placeholders render the configured image/typed/drawn
       // signature (WYSIWYG with the editor).
       const { dealership, dealerSignature } = templateData as unknown as ContractPdfData;
-      html = renderBodyHtmlDocument(contractBodyHtml, dealerSignature);
+      html = renderBodyHtmlDocument(contractBodyHtml, dealerSignature, documentType);
       // Slice 7b.2: the body_html branch gets the Puppeteer chrome
       // (logo header + dealership identity footer + page numbers in the
       // page margins). The car_share Handlebars template paints its own

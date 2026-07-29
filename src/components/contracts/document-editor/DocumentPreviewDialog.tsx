@@ -8,7 +8,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import type { DealershipChipData } from '@/hooks/useDocumentVariablesData';
-import { umpluturaFoii } from '@/lib/geometriaPaginii';
+import { retetaFoii, umpluturaFoii } from '@/lib/geometriaPaginii';
 import { DocumentChromeBand } from './DocumentChromeBands';
 import { SignaturePreviewLayer } from './SignaturePreviewLayer';
 
@@ -107,7 +107,7 @@ export function DocumentPreviewDialog({
             // Umplutura vine din `umpluturaFoii`: fiecare document are marginile
             // draftului lui, iar fereastra asta trebuie să arate EXACT hârtia.
             className="document-sheet relative mx-auto flex flex-col bg-white text-foreground shadow-lg rounded-sm min-h-[297mm] w-full max-w-[210mm]"
-            style={umpluturaFoii(documentType)}
+            style={{ ...umpluturaFoii(documentType), ...retetaFoii(documentType) }}
           >
             <DocumentChromeBand
               position="header"
