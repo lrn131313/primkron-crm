@@ -336,8 +336,30 @@ ${blocFonturi(filledBodyHtml)}
        columns („Furnizor: … Cumpărător:") and dotted fill-in lines rely
        on literal run-of-space alignment that HTML would otherwise
        collapse. */
+    /* ⚠️ REȚETA DE BAZĂ A PAGINII — trebuie să fie identică în toate cele trei
+       locuri unde se vede un document: aici (hârtia), .document-preview-body
+       din src/index.css (previzualizarea) și clasele editorului din
+       src/components/contracts/DocumentEditor.tsx. Le ține în acord testul
+       src/components/contracts/__tests__/retetaPaginii.test.ts, care citește
+       toate trei fișierele ca text — api/ n-are voie să importe din src/.
+
+       ⚠️ Fără accente grave în comentariile de aici: tot blocul de stil e un
+       șir-șablon JavaScript, iar un accent grav îl închide în mijloc. Măsurat:
+       exact greșeala asta a spart fișierul o dată, cu „Expected ; but found
+       src" — și tsc n-o prinde până nu recompilezi fișierul.
+
+       Valorile vin din docDefaults al drafturilor partenerului: Montserrat,
+       10pt, interlinie 1,15, 10pt DUPĂ fiecare paragraf și nimic înainte.
+       Măsurat pe toate cele cinci drafturi cu Montserrat.
+
+       Interlinia se scrie AICI, nu în _styles.css, fiindcă foaia aia e
+       împărțită cu drumul vechi (pagina de partajare mașină), care are ritmul
+       lui și n-are de-a face cu drafturile. */
+    body {
+      line-height: 1.15;
+    }
     body p {
-      margin: 0.4em 0;
+      margin: 0 0 10pt;
       white-space: pre-wrap;
       /* Un șir lung de puncte („.........") e, pentru browser, UN singur cuvânt
          uriaș — nu-l rupe niciodată de la sine și îl lasă să iasă din pagină.
@@ -358,11 +380,16 @@ ${blocFonturi(filledBodyHtml)}
        <p></p>, which Chrome collapses to 0 height — give them one line so the
        PDF shows the blank row the editor does (WYSIWYG). */
     body p:empty {
-      min-height: 1.4em;
+      min-height: 1.15em;
     }
+    /* Retragerea listelor: 1,27 cm până la text. Măsurat în numbering.xml —
+       TOATE listele din TOATE cele patru drafturi au aceeași geometrie
+       (stânga 1,27 cm, semnul agățat cu 0,635 cm), deci e o valoare unică.
+       Înainte: 1,4em margine + 0,4em umplutură ≈ 0,63 cm, adică exact
+       jumătate — listele păreau lipite de text. */
     body ul, body ol {
-      margin: 0.4em 0 0.4em 1.4em;
-      padding-left: 0.4em;
+      margin: 0 0 10pt;
+      padding-left: 1.27cm;
     }
     /* Liste cu litere: draftul scrie „a)", cu PARANTEZĂ; implicitul e „a.".
        Ținut strict pe type="a" — azi doar lista scopurilor din acordul GDPR —

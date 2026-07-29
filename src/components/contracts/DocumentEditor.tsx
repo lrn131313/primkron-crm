@@ -171,7 +171,27 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
           class: cn(
             // min-h matches PAGE_CONTENT_HEIGHT_MM (245mm) so an empty doc
             // corresponds to exactly one guide page.
-            'focus:outline-none min-h-[245mm] font-serif text-[14px] leading-relaxed',
+            //
+            // ⚠️ Cele trei valori de mai jos sunt REȚETA DE BAZĂ A PAGINII și
+            // trebuie să fie identice în toate cele trei locuri unde se vede un
+            // document: aici (editorul), `.document-preview-body` din
+            // `src/index.css` (fereastra de previzualizare) și blocul de stil
+            // din `api/_pdf/utils/template-engine.ts` (hârtia). Le ține în
+            // acord testul `retetaPaginii.test.ts`, care citește toate trei
+            // fișierele ca text.
+            //
+            // MĂSURAT ÎNAINTE, pe viu, în browser: editorul scria cu
+            // `ui-serif, Georgia, Cambria, "Times New Roman"` la 14px și
+            // interlinie 22,75px, în timp ce PDF-ul scria Montserrat la 10pt
+            // cu interlinie 1,4 — adică agentul vedea pe ecran alt desen de
+            // literă, altă mărime ȘI alt ritm decât ce pleca la client.
+            // `font-serif` bătea Montserratul moștenit de la `.document-sheet`
+            // fiindcă e clasă pusă chiar pe elementul editorului.
+            //
+            // Valorile vin din drafturile partenerului, nu din obișnuință:
+            // Montserrat, 10pt, interlinie 1,15 (măsurat în `docDefaults` pe
+            // toate cele cinci drafturi cu Montserrat).
+            'focus:outline-none min-h-[245mm] text-[10pt] leading-[1.15]',
             // Hide the manual page-break pill when a pagination gap widget
             // directly follows it — one boundary metaphor at a time.
             '[&_[data-page-break]:has(+[data-pagination-guide])_.page-break-pill]:hidden',
@@ -181,9 +201,19 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
             '[&_h1]:text-base [&_h1]:font-bold [&_h1]:mt-6 [&_h1]:mb-3 [&_h1]:first:mt-0',
             '[&_h2]:text-[15px] [&_h2]:font-semibold [&_h2]:mt-5 [&_h2]:mb-2',
             '[&_h3]:text-sm [&_h3]:font-semibold [&_h3]:mt-4 [&_h3]:mb-2',
-            '[&_p]:my-2',
-            '[&_ul]:list-disc [&_ul]:pl-6 [&_ul]:my-2',
-            '[&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:my-2',
+            // Spațiul dintre paragrafe: draftul pune 10pt DUPĂ fiecare
+            // paragraf și nimic înainte. `my-2` punea 8px sus ȘI jos, iar
+            // marginile vecine se strâng la 8px — adică jumătate din ritmul
+            // draftului, și simetric în loc de asimetric.
+            '[&_p]:mt-0 [&_p]:mb-[10pt]',
+            // Retragerea listelor: 1,27 cm până la text. Măsurat în
+            // `numbering.xml` — TOATE listele din TOATE cele patru drafturi au
+            // aceeași geometrie (stânga 1,27 cm, semnul agățat cu 0,635 cm),
+            // deci e o singură valoare, nu una pe document. `pl-6` însemna
+            // 24px = 0,635 cm, adică exact jumătate: listele păreau lipite de
+            // text.
+            '[&_ul]:list-disc [&_ul]:pl-[1.27cm] [&_ul]:mt-0 [&_ul]:mb-[10pt]',
+            '[&_ol]:list-decimal [&_ol]:pl-[1.27cm] [&_ol]:mt-0 [&_ol]:mb-[10pt]',
             // Listele cu LITERE („a)", „b)"…). Fără regula asta,
             // `list-decimal` de mai sus bate atributul `type="a"` al nodului
             // și lista scopurilor din acordul GDPR ar ieși „1. 2. 3." pe ecran

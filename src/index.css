@@ -91,6 +91,32 @@
   overflow-wrap: break-word;
   tab-size: 1.27cm;
 }
+/* ⚠️ REȚETA DE BAZĂ A PAGINII — identică în toate cele trei locuri unde se
+   vede un document: aici (previzualizarea), clasele editorului din
+   `DocumentEditor.tsx` și blocul de stil din `api/_pdf/utils/template-engine.ts`.
+   Le ține în acord `src/components/contracts/__tests__/retetaPaginii.test.ts`.
+
+   Valorile vin din `docDefaults` al drafturilor: 10pt, interlinie 1,15, 10pt
+   DUPĂ fiecare paragraf, nimic înainte, liste retrase cu 1,27 cm.
+
+   MĂSURAT ÎNAINTE: previzualizarea n-avea NICIO regulă de ritm, deci folosea
+   implicitul browserului — `p { margin: 1em 0 }`, adică 16px sus și jos.
+   Fereastra care ar trebui să arate exact hârtia arăta al treilea ritm. */
+.document-preview-body {
+  font-size: 10pt;
+  line-height: 1.15;
+}
+.document-preview-body p {
+  margin: 0 0 10pt;
+}
+.document-preview-body p:empty {
+  min-height: 1.15em;
+}
+.document-preview-body ul,
+.document-preview-body ol {
+  margin: 0 0 10pt;
+  padding-left: 1.27cm;
+}
 .document-preview-body ol[type='a'],
 .ProseMirror ol[type='a'] {
   list-style-type: lower-alpha;
