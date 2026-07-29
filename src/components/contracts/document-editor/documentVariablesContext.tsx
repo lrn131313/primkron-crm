@@ -458,16 +458,23 @@ export function buildResolver(
                   c.representative_position ? `, în calitate de ${c.representative_position}` : ''
                 }`
               : `reprezentant: ${FILL_IN_BLANK}`,
-            c.phone && `telefon: ${c.phone}`,
           ];
           return segs.filter(Boolean).join(', ') || null;
         }
+        // Ordinea și cuvintele sunt ale draftului, literă cu literă:
+        //   „……, cu domiciliul ……, legitimat cu ……, CNP: …… in calitate de
+        //    cumparator."
+        // Nu „CNP întâi, apoi actul, apoi domiciliul", cum era. Clientul
+        // semnează paragraful convenit, nu o rescriere a lui.
+        //
+        // „legitimat cu" e formularea deschisă a draftului (poate fi și
+        // pașaport); noi știm doar seria și numărul cărții de identitate, deci
+        // le scriem pe rândul lui — exact ce ar scrie un om cu pixul.
         const segs = [
           [c.first_name, c.last_name].filter(Boolean).join(' '),
+          `cu domiciliul ${address || FILL_IN_BLANK}`,
+          `legitimat cu C.I. seria ${c.id_series || FILL_IN_BLANK} nr. ${c.id_number || FILL_IN_BLANK}`,
           `CNP: ${c.cnp || FILL_IN_BLANK}`,
-          `C.I.: seria ${c.id_series || FILL_IN_BLANK} nr. ${c.id_number || FILL_IN_BLANK}`,
-          `domiciliul: ${address || FILL_IN_BLANK}`,
-          c.phone && `telefon: ${c.phone}`,
         ];
         return segs.filter(Boolean).join(', ') || null;
       }

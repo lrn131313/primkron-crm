@@ -670,16 +670,34 @@ describe('documentVariablesContext resolver — customer chips', () => {
     expect(noRep('customer', 'representative')).toBeNull();
   });
 
-  it('party_identity — PF composes name, CNP, CI, domiciliu, telefon', () => {
+  it('party_identity — PF scrie exact fraza din draft: domiciliu, act, CNP', () => {
+    // Testul ăsta ASERTEAZĂ ALTCEVA decât înainte, dinadins. Vechea variantă
+    // cerea „nume, CNP, C.I., domiciliu, telefon" — ordinea noastră, nu a
+    // partenerului. Draftul procesului-verbal (paragraful 6) scrie:
+    //
+    //   „……, cu domiciliul ……, legitimat cu ……, CNP: …… in calitate de
+    //    cumparator."
+    //
+    // și n-are rubrică de telefon nicăieri. Clientul semnează paragraful
+    // convenit, nu o rescriere a lui. Decizie utilizator, 29 iulie 2026:
+    // „procesul verbal si orice alt document trebuie sa fie 1:1 cu
+    // documentele din folder" + „de ce ai nevoie de rubrica de telefon?".
     const resolve = resolveWith(baseContract);
     expect(resolve('customer', 'party_identity')).toBe(
-      // Varianta inline — o cere PVR-ul și formularul național, unde chip-ul stă
-      // în mijlocul unei fraze. „C.I.:" poartă două puncte din 2026-07-25 ca
-      // fillInBlankLabels să poată numi un spațiu gol dinăuntru.
-      'Ion Popescu, CNP: 1900101123456, C.I.: seria RX nr. 123456, ' +
-        'domiciliul: str. Aviatorilor, nr. 10, bl. A2, sc. B, et. 3, ap. 12, ' +
-        'București, jud. Ilfov, cod poștal 010101, telefon: 0722000000'
+      'Ion Popescu, cu domiciliul str. Aviatorilor, nr. 10, bl. A2, sc. B, et. 3, ap. 12, ' +
+        'București, jud. Ilfov, cod poștal 010101, ' +
+        'legitimat cu C.I. seria RX nr. 123456, CNP: 1900101123456'
     );
+  });
+
+  it('party_identity — PF nu mai tipărește telefonul, nici când există', () => {
+    // Control explicit: numărul E în date (`baseContract` îl are), deci dacă
+    // reapare pe hârtie nu e din lipsă de date, ci fiindcă cineva l-a pus la
+    // loc. Fără testul ăsta, revenirea ar fi tăcută.
+    const resolve = resolveWith(baseContract);
+    const valoare = resolve('customer', 'party_identity') as string;
+    expect(valoare).not.toContain('telefon');
+    expect(valoare).not.toContain('0722000000');
   });
 
   it('party_identity_block — PF pe rânduri etichetate, ca în draftul cadru', () => {
@@ -718,18 +736,21 @@ describe('documentVariablesContext resolver — customer chips', () => {
       },
     });
     expect(resolve('customer', 'party_identity')).toBe(
-      'Ion Popescu, CNP: ________, C.I.: seria ________ nr. ________, ' +
-        'domiciliul: ________, telefon: 0722000000'
+      'Ion Popescu, cu domiciliul ________, ' +
+        'legitimat cu C.I. seria ________ nr. ________, CNP: ________'
     );
   });
 
-  it('party_identity — PJ composes company, CUI, Reg. Com., sediu, reprezentant, telefon', () => {
+  it('party_identity — PJ compune firma, CUI, Reg. Com., sediu, reprezentant', () => {
+    // Draftul procesului-verbal e „auto rulat P.F." — n-are variantă pentru
+    // firme, deci ordinea de aici rămâne a noastră. Telefonul iese și aici:
+    // dacă nu e cerut de actul unui om, nu e cerut nici de al unei firme.
     const resolve = resolveWith({ ...baseContract, customer: pjCustomer });
     expect(resolve('customer', 'party_identity')).toBe(
       'Eco Mobility SRL, CUI: RO9876543, Nr. Reg. Com.: J12/345/2015, ' +
         'sediul: str. Aviatorilor, nr. 10, bl. A2, sc. B, et. 3, ap. 12, ' +
         'București, jud. Ilfov, cod poștal 010101, ' +
-        'reprezentată prin Ana Ionescu, în calitate de Director, telefon: 0722000000'
+        'reprezentată prin Ana Ionescu, în calitate de Director'
     );
   });
 
