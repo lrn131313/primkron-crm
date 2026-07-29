@@ -1,4 +1,4 @@
-import { bold, center, chip, h, jp, li, p, text, ul } from './builders';
+import { center, chip, jp, li, liJ, ol, p, text, ul } from './builders';
 import type { DefaultTemplate } from './types';
 
 /**
@@ -6,12 +6,16 @@ import type { DefaultTemplate } from './types';
  *
  * Source: docs/superpowers/specs/source-documents/
  *   Draft_-_Anexa_2_-_Acord_Prelucrare_Date_-_GDPR.txt
- * Formatting source (2026-07-18 typography pass): the partner's real
- *   GDPR draft docx — per-run OOXML (w:b/w:jc/w:highlight) extracted
- *   from word/document.xml. The docx justifies every clause (`jc=both`),
- *   bolds ONLY the contact-block VALUES (company, address, phone,
- *   e-mail — the website value stays plain) and has no underline or
- *   highlight anywhere.
+ * Sursa formatării (pasul de tipografie 2026-07-18, remăsurat 2026-07-29):
+ *   chiar draftul .docx al partenerului — OOXML rulă cu rulă (w:b / w:jc /
+ *   w:rStyle) din word/document.xml, cu stilurile REZOLVATE din
+ *   word/styles.xml. Draftul justifică fiecare clauză (`jc=both`), îngroașă
+ *   DOAR valorile din blocul de contact (companie, adresă, telefon, e-mail)
+ *   și nu evidențiază nimic cu galben (zero `w:highlight`, `campuri: 0` în
+ *   poza canonică). Textul e 10pt peste tot — fiecare rulă poartă `sz=20`
+ *   direct, deci niciun titlu nu e mai mare decât restul.
+ *   Corecție 2026-07-29: valoarea Website NU e simplă — poartă stilul de
+ *   caracter „Hyperlink" (`w:color 0000FF` + `w:u single`). Vezi deviațiile.
  *
  * Chip mapping per plan Task 14d: header → `contract.parent_number`;
  * operator block → `dealership.*` (company_name, city, reg_commerce,
@@ -38,45 +42,46 @@ import type { DefaultTemplate } from './types';
  *     `contract.today` / `customer.full_name`); the two
  *     „Semnătură: ____" lines and „Reprezentant autorizat: ____" stay
  *     literal underscores (filled by hand / e-sign anchors below)
- *   - presentation: ALL-CAPS section lines as level-2 headings (GDPR-04
- *     KEEP — the docx has them as plain body paragraphs); the ANEXA
- *     label TEXT bolded above the level-1 title (plain in the docx —
- *     readable-bold keep; the `parent_number` chip next to it stays
- *     plain); enumeration lines as bulletList (the docx
- *     uses flat paragraphs, no real list); CLIENT label bolded (plain
- *     in the docx — readable-bold keep); the docx merges
- *     Companie+Adresă into ONE paragraph — CRM keeps two `p()` rows
- *     (GDPR-02 KEEP)
- *   - typography (2026-07-18 pass): every prose clause and list lead-in
- *     → `jp()` (docx jc=both), incl. the 4 checkbox lines (checkbox 3
- *     wraps on long company names); contact label-value rows and the
- *     footer block stay `p()` — justify is a visual no-op on
- *     single-line label rows (PVR precedent; the merged contact row is
- *     also the ONE body paragraph the docx itself does NOT justify);
- *     bulletList items stay plain `p()` inside `li()` (short lines;
- *     builders' `li` hardwires it); contact VALUES → `bold: true`
- *     chips per the docx (website value plain in the docx → its chip
- *     stays plain)
+ *   - prezentare (pasul 1:1, decizie utilizator 2026-07-29): draftul nu
+ *     îngroașă NIMIC în afara valorilor din blocul de contact, deci nici
+ *     „ANEXA NR. 2", nici eticheta „CLIENT" nu mai sunt îngroșate
+ *     (deviațiile GDPR-04 „readable-bold keep" sunt răsturnate). Titlul
+ *     mare e un paragraf centrat obișnuit, nu `h(1)`: pe hârtie `h1` iese
+ *     12pt îngroșat, iar draftul îl scrie la 10pt simplu. Cele 7 rânduri
+ *     goale ale draftului sunt `p()` explicite, la locul lor.
+ *   - tipografie (pasul 2026-07-18): fiecare clauză de proză și fiecare
+ *     rând introductiv de listă → `jp()` (draftul are `jc=both`), la fel
+ *     cele 4 rânduri cu bifă (al treilea se rupe pe două rânduri la nume
+ *     lungi de firmă); rândurile etichetă-valoare din contact și blocul
+ *     de semnături rămân `p()` — justificarea nu se vede pe un rând care
+ *     nu se rupe; VALORILE din contact → chip-uri cu `bold: true`, exact
+ *     ca în draft.
+ *   - DEVIAȚII RĂMASE, care cer cărămizi noi în `builders.ts` (nu sunt
+ *     alegeri, sunt limite ale uneltelor de azi): cele 11 titluri de
+ *     capitol sunt liste NUMEROTATE 1.–11. în draft, nu `h(2)`; lista
+ *     scopurilor e cu litere a)–k), nu cu buline; toate rândurile de
+ *     listă sunt justificate în draft, ale noastre nu; „Companie" și
+ *     „Adresă" sunt UN paragraf cu rând nou, nu două paragrafe; valoarea
+ *     Website e subliniată albastru (stil „Hyperlink").
  */
 export const gdprTemplate: DefaultTemplate = {
   documentType: 'gdpr',
   body: {
     type: 'doc',
     content: [
-      p(
-        text('ANEXA NR. 2 la Contractul de Vânzare – Cumpărare ', bold),
+      jp(
+        text('ANEXA NR. 2 la Contractul de Vânzare – Cumpărare '),
         chip('contract', 'parent_number', 'Nr. contract părinte')
       ),
       center(
-        h(
-          1,
+        p(
           text(
             'NOTĂ DE INFORMARE PRIVIND PRELUCRAREA DATELOR CU CARACTER PERSONAL ȘI EXPRIMAREA CONSIMȚĂMÂNTULUI'
           )
         )
       ),
       jp(text('în conformitate cu Regulamentul (UE) 2016/679 (GDPR)')),
-      h(2, text('OPERATORUL DE DATE')),
+      ol(1, undefined, li(text('OPERATORUL DE DATE'))),
       jp(
         chip('dealership', 'company_name', 'Firma'),
         text(', persoană juridică română, cu sediul social în '),
@@ -99,7 +104,8 @@ export const gdprTemplate: DefaultTemplate = {
       p(text('Telefon: '), chip('dealership', 'phone', 'Telefon firma', { bold: true })),
       p(text('E-mail: '), chip('dealership', 'email', 'Email firma', { bold: true })),
       p(text('Website: '), chip('dealership', 'website', 'Website')),
-      h(2, text('CATEGORIILE DE DATE PRELUCRATE')),
+      p(),
+      ol(2, undefined, li(text('CATEGORIILE DE DATE PRELUCRATE'))),
       jp(
         text(
           'În cadrul relației comerciale, Operatorul poate colecta și prelucra următoarele categorii de date:'
@@ -123,42 +129,46 @@ export const gdprTemplate: DefaultTemplate = {
           text('Înregistrări CCTV realizate în sediile sau spațiile Operatorului, dacă este cazul.')
         )
       ),
-      h(2, text('SCOPURILE PRELUCRĂRII')),
+      p(),
+      ol(3, undefined, li(text('SCOPURILE PRELUCRĂRII'))),
       jp(text('Datele sunt prelucrate în următoarele scopuri:')),
-      ul(
-        li(text('identificarea și verificarea identității clientului;')),
-        li(text('negocierea, încheierea și executarea contractului de vânzare-cumpărare;')),
-        li(text('emiterea facturilor, documentelor fiscale și contabile;')),
-        li(
+      ol(
+        1,
+        'a',
+        liJ(text('identificarea și verificarea identității clientului;')),
+        liJ(text('negocierea, încheierea și executarea contractului de vânzare-cumpărare;')),
+        liJ(text('emiterea facturilor, documentelor fiscale și contabile;')),
+        liJ(
           text(
             'efectuarea formalităților privind înmatricularea, radierea sau transferul dreptului de proprietate;'
           )
         ),
-        li(
+        liJ(
           text(
             'întocmirea documentelor necesare finanțării prin leasing, credit sau alte produse financiare;'
           )
         ),
-        li(text('întocmirea documentației necesare emiterii polițelor de asigurare;')),
-        li(
+        liJ(text('întocmirea documentației necesare emiterii polițelor de asigurare;')),
+        liJ(
           text(
             'îndeplinirea obligațiilor legale impuse de legislația fiscală, contabilă, comercială și de protecție a consumatorilor;'
           )
         ),
-        li(text('gestionarea solicitărilor, reclamațiilor și cererilor formulate de clienți;')),
-        li(
+        liJ(text('gestionarea solicitărilor, reclamațiilor și cererilor formulate de clienți;')),
+        liJ(
           text(
             'protejarea intereselor legitime ale societății, inclusiv prevenirea fraudelor și apărarea drepturilor în instanță;'
           )
         ),
-        li(text('îmbunătățirea serviciilor și evaluarea satisfacției clienților;')),
-        li(
+        liJ(text('îmbunătățirea serviciilor și evaluarea satisfacției clienților;')),
+        liJ(
           text(
             'transmiterea ofertelor comerciale și a comunicărilor de marketing, exclusiv în baza consimțământului exprimat.'
           )
         )
       ),
-      h(2, text('TEMEIURILE JURIDICE ALE PRELUCRĂRII')),
+      p(),
+      ol(4, undefined, li(text('TEMEIURILE JURIDICE ALE PRELUCRĂRII'))),
       jp(text('Prelucrarea datelor se realizează în baza:')),
       ul(
         li(text('art. 6 alin. (1) lit. b) GDPR – Executarea contractului;')),
@@ -166,7 +176,8 @@ export const gdprTemplate: DefaultTemplate = {
         li(text('art. 6 alin. (1) lit. f) GDPR – Interes legitim;')),
         li(text('art. 6 alin. (1) lit. a) GDPR – Consimțământ;'))
       ),
-      h(2, text('DESTINATARII DATELOR')),
+      p(),
+      ol(5, undefined, li(text('DESTINATARII DATELOR'))),
       jp(text('Datele pot fi comunicate, atunci când este necesar:')),
       ul(
         li(text('ANAF și alte autorități fiscale;')),
@@ -184,13 +195,13 @@ export const gdprTemplate: DefaultTemplate = {
           'Operatorul nu comercializează și nu transferă datele personale către terți în scopuri proprii ale acestora.'
         )
       ),
-      h(2, text('TRANSFERURI INTERNAȚIONALE')),
+      ol(6, undefined, li(text('TRANSFERURI INTERNAȚIONALE'))),
       jp(
         text(
           'În situația în care anumite servicii informatice sunt furnizate prin platforme localizate în afara Spațiului Economic European, transferul datelor se va realiza exclusiv cu respectarea garanțiilor prevăzute de GDPR.'
         )
       ),
-      h(2, text('PERIOADA DE STOCARE')),
+      ol(7, undefined, li(text('PERIOADA DE STOCARE'))),
       jp(
         text(
           'Datele vor fi păstrate pe durata executării raportului contractual și ulterior pentru perioada impusă de legislația aplicabilă.'
@@ -206,7 +217,8 @@ export const gdprTemplate: DefaultTemplate = {
           'După expirarea termenelor legale, datele vor fi șterse, anonimizate sau arhivate conform procedurilor interne.'
         )
       ),
-      h(2, text('DREPTURILE PERSOANEI VIZATE')),
+      p(),
+      ol(8, undefined, li(text('DREPTURILE PERSOANEI VIZATE'))),
       jp(text('Persoana vizată beneficiază de următoarele drepturi:')),
       ul(
         li(text('Dreptul de acces;')),
@@ -219,7 +231,8 @@ export const gdprTemplate: DefaultTemplate = {
         li(text('Dreptul de a nu face obiectul unei decizii exclusiv automate;')),
         li(text('Dreptul de a formula plângere către ANSPDCP.'))
       ),
-      h(2, text('SECURITATEA DATELOR')),
+      p(),
+      ol(9, undefined, li(text('SECURITATEA DATELOR'))),
       jp(
         chip('dealership', 'company_name', 'Firma'),
         text(
@@ -234,7 +247,7 @@ export const gdprTemplate: DefaultTemplate = {
         li(text('Divulgării neautorizate.'))
       ),
       jp(text('Accesul la date este limitat exclusiv persoanelor autorizate.')),
-      h(2, text('COMUNICĂRI COMERCIALE ȘI MARKETING')),
+      ol(10, undefined, li(text('COMUNICĂRI COMERCIALE ȘI MARKETING'))),
       jp(text('Prin bifarea opțiunii de mai jos îmi exprim acordul expres pentru:')),
       jp(text('□ Transmiterea de oferte comerciale;')),
       jp(text('□ Transmiterea de informații privind promoții și campanii;')),
@@ -244,12 +257,13 @@ export const gdprTemplate: DefaultTemplate = {
         text(';')
       ),
       jp(text('□ Transmiterea de chestionare privind satisfacția clienților.')),
+      p(),
       jp(
         text(
           'Sunt informat(ă) că îmi pot retrage consimțământul în orice moment fără costuri și fără a afecta legalitatea prelucrărilor efectuate anterior retragerii.'
         )
       ),
-      h(2, text('DECLARAȚIA PERSOANEI VIZATE')),
+      ol(11, undefined, li(text('DECLARAȚIA PERSOANEI VIZATE'))),
       jp(text('Subsemnatul(a), declar că:')),
       ul(
         li(text('am primit și am citit prezenta Notă de Informare;')),
@@ -258,7 +272,7 @@ export const gdprTemplate: DefaultTemplate = {
         li(text('am avut posibilitatea de a adresa întrebări și de a solicita clarificări.'))
       ),
       p(text('Data: '), chip('contract', 'signed_date', 'Data semnării')),
-      p(text('CLIENT', bold)),
+      p(text('CLIENT')),
       p(text('Nume și Prenume: '), chip('customer', 'signatory_name', 'Semnatar')),
       p(text('Semnătură: ____________________________')),
       p(chip('dealership', 'company_name', 'Firma')),

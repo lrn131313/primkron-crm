@@ -184,6 +184,12 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
             '[&_p]:my-2',
             '[&_ul]:list-disc [&_ul]:pl-6 [&_ul]:my-2',
             '[&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:my-2',
+            // Listele cu LITERE („a)", „b)"…). Fără regula asta,
+            // `list-decimal` de mai sus bate atributul `type="a"` al nodului
+            // și lista scopurilor din acordul GDPR ar ieși „1. 2. 3." pe ecran
+            // și „a. b. c." în PDF — două hârtii din același document.
+            // Paranteza în locul punctului o pune `index.css` (::marker).
+            '[&_ol[type=a]]:list-[lower-alpha]',
             '[&_strong]:font-semibold',
             // Task 11 — table editing: visible cell borders + compact cells.
             '[&_table]:w-full [&_table]:table-fixed [&_table]:border-collapse [&_table]:my-3',

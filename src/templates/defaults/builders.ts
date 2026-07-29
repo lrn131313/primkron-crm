@@ -47,6 +47,67 @@ export const italic: Marks = [{ type: 'italic' }];
  */
 export const boldUnderline: Marks = [{ type: 'bold' }, { type: 'underline' }];
 
+/**
+ * Îngroșat ȘI înclinat. Îl cere „Conform cu originalul" de pe formularul ITL
+ * 054 și punctul din „Cap. IX." al contractului cadru.
+ */
+export const boldItalic: Marks = [{ type: 'bold' }, { type: 'italic' }];
+
+/**
+ * Rând rupt ÎN INTERIORUL unui paragraf — nu un paragraf nou.
+ *
+ * Titlurile drafturilor stau pe două rânduri, dar sunt UN singur paragraf.
+ * Diferența se vede: două paragrafe lasă între ele o gaură de ~0,8em, un rând
+ * rupt nu lasă nimic.
+ *
+ * ⚠️ De ce NU se scrie cu „\n": măsurat, în PDF „\n" rupe rândul
+ * (`white-space: pre-wrap`), dar în fereastra de previzualizare din aplicație
+ * se strânge la un spațiu. Adică agentul ar vedea pe ecran altceva decât iese
+ * la imprimantă — și tocmai pe titlul documentului. `<br>` se rupe în amândouă.
+ */
+export const br = (): JSONContent => ({ type: 'hardBreak' });
+
+/**
+ * Listă NUMEROTATĂ.
+ *
+ * # De ce n-a existat până acum, deși se vedea lipsa
+ *
+ * Acordul GDPR are pe hârtia partenerului unsprezece capitole numerotate
+ * „1." … „11.", iar scopurile prelucrării sunt „a)" … „k)". În CRM nu era
+ * niciun număr, nicăieri. Cauza n-a fost o decizie, ci o cărămidă lipsă:
+ * `ul` (lista cu buline) exista, sora ei numerotată nu.
+ *
+ * Nodul `orderedList` era acolo tot timpul — StarterKit îl aduce, iar
+ * `editorExtensions.ts` nu-l oprește; bara de unelte a editorului chiar are
+ * butonul (`DocumentEditor.tsx:484`). Lipsea doar felul de a-l scrie dintr-un
+ * șablon.
+ *
+ * @param start numărul de la care pornește. Draftul are unsprezece liste
+ *   separate de câte un element, fiecare pornită de la numărul ei — pentru că
+ *   între capitole stă textul lor.
+ * @param fel `undefined` pentru cifre („1."), `'a'` pentru litere („a)").
+ *   ⚠️ Litera iese din browser cu PUNCT („a."); paranteza din draft o dă o
+ *   regulă de stil, nu nodul. Vezi `template-engine.ts` și `index.css`.
+ */
+export const ol = (start: number, fel: 'a' | undefined, ...items: JSONContent[]): JSONContent => ({
+  type: 'orderedList',
+  attrs: { start, ...(fel ? { type: fel } : {}) },
+  content: items,
+});
+
+/**
+ * Element de listă JUSTIFICAT (aliniat pe ambele margini).
+ *
+ * `li` obișnuit betonează paragraful simplu, deci nicio listă din niciun
+ * șablon nu se putea justifica. Draftul justifică toate rândurile de listă;
+ * se vede doar pe cele care se rup pe două rânduri — în GDPR sunt cel puțin
+ * patru, toate în lista scopurilor.
+ */
+export const liJ = (...inline: JSONContent[]): JSONContent => ({
+  type: 'listItem',
+  content: [jp(...inline)],
+});
+
 /** A heading node — editor restricts levels to 1–3 (`editorExtensions`). */
 export const h = (level: 1 | 2 | 3, ...content: JSONContent[]): JSONContent => ({
   type: 'heading',

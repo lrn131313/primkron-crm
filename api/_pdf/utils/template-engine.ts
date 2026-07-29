@@ -297,6 +297,17 @@ export function renderBodyHtmlDocument(
       margin: 0.4em 0 0.4em 1.4em;
       padding-left: 0.4em;
     }
+    /* Liste cu litere: draftul scrie „a)", cu PARANTEZĂ; implicitul e „a.".
+       Ținut strict pe type="a" — azi doar lista scopurilor din acordul GDPR —
+       ca să nu atingă nicio altă listă. Perechea din aplicație e în
+       src/index.css; dacă una se schimbă fără cealaltă, ecranul și hârtia
+       încep să difere. */
+    body ol[type="a"] {
+      list-style-type: lower-alpha;
+    }
+    body ol[type="a"] > li::marker {
+      content: counter(list-item, lower-alpha) ") ";
+    }
     body li {
       margin: 0.15em 0;
     }
