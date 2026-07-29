@@ -155,7 +155,8 @@ export const cvcNationalTemplate: DefaultTemplate = {
         // cumpărătorului, din acelaşi motiv — vezi `randAdresa`.
         text(', identificat prin B.I./', italic),
         text('C.I./', bold),
-        text('C.I.P./Pașaport număr document seria: ...................', italic),
+        text('C.I.P./Pașaport număr document ', italic),
+        chip('dealership', 'representative_id', 'Act identitate reprezentant'),
         text(', C.N.P/C.I.F4 ', italic),
         chip('dealership', 'cui', 'CUI'),
         text(', tel./fax: ', italic),

@@ -3047,6 +3047,8 @@ export type Database = {
           pipeline_stagnation_thresholds: Json | null
           postal_code: string | null
           reg_commerce: string | null
+          representative_id_number: string | null
+          representative_id_series: string | null
           representative_name: string | null
           representative_title: string | null
           settings_approval_status:
@@ -3085,6 +3087,8 @@ export type Database = {
           pipeline_stagnation_thresholds?: Json | null
           postal_code?: string | null
           reg_commerce?: string | null
+          representative_id_number?: string | null
+          representative_id_series?: string | null
           representative_name?: string | null
           representative_title?: string | null
           settings_approval_status?:
@@ -3123,6 +3127,8 @@ export type Database = {
           pipeline_stagnation_thresholds?: Json | null
           postal_code?: string | null
           reg_commerce?: string | null
+          representative_id_number?: string | null
+          representative_id_series?: string | null
           representative_name?: string | null
           representative_title?: string | null
           settings_approval_status?:

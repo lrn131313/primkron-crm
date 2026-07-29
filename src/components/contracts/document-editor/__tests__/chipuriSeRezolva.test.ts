@@ -35,6 +35,11 @@ const DEALER: NonNullable<DocumentVariablesSideData['dealership']> = {
   vat_payer: true,
   representative_name: 'Andrei Pop',
   representative_title: 'Administrator',
+  // Actul reprezentantului — cerut de formularul ITL 054. „Date
+  // complete\" înseamnă și pe astea, altfel testul de catalog ar
+  // raporta o gaură care e a fixturii, nu a chip-ului.
+  representative_id_series: 'BV',
+  representative_id_number: '445566',
   website: 'https://example.ro',
   // Nu sunt chip-uri (se randează ca imagini, nu ca text), dar tipul le cere —
   // iar un fixture „complet" cu ele lipsă ar minți exact acolo unde nu trebuie.

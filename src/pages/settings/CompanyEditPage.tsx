@@ -96,6 +96,8 @@ const STEP_BY_FIELD: Record<keyof CompanyFormValues, string> = {
   reg_commerce: 'legal',
   representative_name: 'legal',
   representative_title: 'legal',
+  representative_id_series: 'legal',
+  representative_id_number: 'legal',
   email: 'contact',
   phone: 'contact',
   website: 'contact',
@@ -116,6 +118,8 @@ const companyFormSchema = z.object({
   reg_commerce: z.string().nullable().optional(),
   representative_name: z.string().nullable().optional(),
   representative_title: z.string().nullable().optional(),
+  representative_id_series: z.string().nullable().optional(),
+  representative_id_number: z.string().nullable().optional(),
   email: z.string().email('Email invalid').or(z.literal('')).optional(),
   phone: z.string().nullable().optional(),
   website: z.string().nullable().optional(),
@@ -181,6 +185,8 @@ const CompanyEditPage = () => {
       reg_commerce: '',
       representative_name: '',
       representative_title: '',
+      representative_id_series: '',
+      representative_id_number: '',
       email: '',
       phone: '',
       website: '',
@@ -203,6 +209,8 @@ const CompanyEditPage = () => {
       reg_commerce: dealership.reg_commerce || '',
       representative_name: dealership.representative_name || '',
       representative_title: dealership.representative_title || '',
+      representative_id_series: dealership.representative_id_series || '',
+      representative_id_number: dealership.representative_id_number || '',
       email: dealership.email || '',
       phone: dealership.phone || '',
       website: dealership.website || '',
@@ -410,6 +418,50 @@ const CompanyEditPage = () => {
                               value={field.value ?? ''}
                               className="h-8 text-sm"
                               placeholder="Administrator"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  {/* Actul de identitate al reprezentantului. Îl cere formularul
+                      ITL 054 — cel care se depune la primărie pentru radiere sau
+                      înmatriculare. Până acum rubrica ieșea cu puncte oricâte
+                      date ar fi avut dealerul completate, fiindcă nu exista
+                      coloană în bază; un formular cu rubrici goale poate fi
+                      refuzat la ghișeu. */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="representative_id_series"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Serie act identitate reprezentant</FormLabel>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              value={field.value ?? ''}
+                              className="h-8 text-sm"
+                              placeholder="BV"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="representative_id_number"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Număr act identitate reprezentant</FormLabel>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              value={field.value ?? ''}
+                              className="h-8 text-sm"
+                              placeholder="445566"
                             />
                           </FormControl>
                           <FormMessage />

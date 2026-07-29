@@ -28,6 +28,8 @@ export interface DealershipInfo {
   // `dealership.representative_*` / `dealership.website`.
   representative_name: string | null;
   representative_title: string | null;
+  representative_id_series: string | null;
+  representative_id_number: string | null;
   website: string | null;
 }
 
@@ -65,7 +67,7 @@ export const useDealershipInfo = () => {
       const { data, error } = await supabase
         .from('dealerships')
         .select(
-          'id, company_name, cui, reg_commerce, address, city, county, country, phone, email, postal_code, bank_accounts, representative_name, representative_title, website'
+          'id, company_name, cui, reg_commerce, address, city, county, country, phone, email, postal_code, bank_accounts, representative_name, representative_title, representative_id_series, representative_id_number, website'
         )
         .eq('id', profile.dealership_id)
         .single();
@@ -114,7 +116,7 @@ export const useFullDealershipData = () => {
         supabase
           .from('dealerships')
           .select(
-            'id, company_name, cui, reg_commerce, address, city, county, country, phone, email, postal_code, bank_accounts, representative_name, representative_title, website'
+            'id, company_name, cui, reg_commerce, address, city, county, country, phone, email, postal_code, bank_accounts, representative_name, representative_title, representative_id_series, representative_id_number, website'
           )
           .eq('id', profile.dealership_id)
           .single(),

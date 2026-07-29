@@ -860,6 +860,23 @@ export function buildResolver(
         return side?.dealership?.representative_name ?? null;
       case 'dealership.representative_title':
         return side?.dealership?.representative_title ?? null;
+      /**
+       * Seria și numărul actului de identitate al reprezentantului.
+       *
+       * Le cere formularul ITL 054, cel care se depune la primărie. Până pe
+       * 29 iulie 2026 rubrica ieșea cu puncte oricâte date ar fi avut dealerul
+       * completate — nu exista coloană în bază. Un formular cu rubrici goale
+       * poate fi refuzat la ghișeu.
+       *
+       * Când lipsesc, se tipărește spațiul de completat (`FILL_IN_BLANK`), nu
+       * gol: pe hârtie trebuie să se vadă unde se scrie cu pixul, iar poarta
+       * de pre-generare caută exact semnul ăsta.
+       */
+      case 'dealership.representative_id': {
+        const d = side?.dealership;
+        if (!d) return null;
+        return `seria ${d.representative_id_series || FILL_IN_BLANK} nr. ${d.representative_id_number || FILL_IN_BLANK}`;
+      }
       case 'dealership.website':
         return side?.dealership?.website ?? null;
 
@@ -1171,6 +1188,12 @@ export const CHIP_CATALOG: ChipCatalogEntry[] = [
     sourceTable: 'dealership',
     sourceField: 'representative_name',
     label: 'Reprezentant legal',
+  },
+  {
+    group: 'Dealer',
+    sourceTable: 'dealership',
+    sourceField: 'representative_id',
+    label: 'Act identitate reprezentant',
   },
   {
     group: 'Dealer',

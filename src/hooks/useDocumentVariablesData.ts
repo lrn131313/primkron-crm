@@ -40,6 +40,9 @@ export interface DealershipChipData {
   vat_payer: boolean | null;
   representative_name: string | null;
   representative_title: string | null;
+  /** Actul de identitate al reprezentantului — cerut de formularul ITL 054. */
+  representative_id_series: string | null;
+  representative_id_number: string | null;
   website: string | null;
   logo_url: string | null;
   signature_url: string | null;
@@ -96,7 +99,7 @@ export const useDocumentVariablesData = (contract: Contract | null | undefined) 
         supabase
           .from('dealerships')
           .select(
-            'company_name, cui, reg_commerce, address, city, county, postal_code, country, phone, email, bank_accounts, vat_payer, representative_name, representative_title, website'
+            'company_name, cui, reg_commerce, address, city, county, postal_code, country, phone, email, bank_accounts, vat_payer, representative_name, representative_title, representative_id_series, representative_id_number, website'
           )
           .eq('id', dealershipId)
           .maybeSingle(),
@@ -144,6 +147,8 @@ export const useDocumentVariablesData = (contract: Contract | null | undefined) 
             vat_payer: dealershipRow.vat_payer,
             representative_name: dealershipRow.representative_name,
             representative_title: dealershipRow.representative_title,
+            representative_id_series: dealershipRow.representative_id_series,
+            representative_id_number: dealershipRow.representative_id_number,
             website: dealershipRow.website,
             logo_url: settingsRow?.logo_url ?? null,
             signature_url: settingsRow?.signature_url ?? null,

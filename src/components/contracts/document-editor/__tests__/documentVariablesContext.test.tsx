@@ -174,6 +174,11 @@ const fullSideData: DocumentVariablesSideData = {
     vat_payer: true,
     representative_name: 'Vasile Georgescu',
     representative_title: 'Administrator',
+    // Actul reprezentantului — cerut de formularul ITL 054. „Date
+    // complete\" înseamnă și pe astea, altfel testul de catalog ar
+    // raporta o gaură care e a fixturii, nu a chip-ului.
+    representative_id_series: 'BV',
+    representative_id_number: '445566',
     website: 'https://hardtech.ro',
     logo_url: null,
     signature_url: null,

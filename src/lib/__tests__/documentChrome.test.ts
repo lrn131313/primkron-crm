@@ -39,6 +39,11 @@ const identity: DealershipChipData = {
   vat_payer: true,
   representative_name: 'Ion Popescu',
   representative_title: 'Administrator',
+  // Actul reprezentantului — cerut de formularul ITL 054. „Date
+  // complete\" înseamnă și pe astea, altfel testul de catalog ar
+  // raporta o gaură care e a fixturii, nu a chip-ului.
+  representative_id_series: 'BV',
+  representative_id_number: '445566',
   logo_url: null,
   signature_url: null,
 };
