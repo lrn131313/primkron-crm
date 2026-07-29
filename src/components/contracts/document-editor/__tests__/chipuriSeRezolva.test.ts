@@ -71,6 +71,10 @@ function contractComplet(peste: Partial<Contract> = {}): Contract {
     test_drive_duration: 90,
     test_drive_km_start: 68400,
     sale_price: 26000,
+    // „Date complete" înseamnă și beneficiile: chip-ul le citește din
+    // `contracts.offer_benefits`. Fără ele aici, testul ar raporta o gaură
+    // care e a fixturii, nu a chip-ului.
+    offer_benefits: ['12 luni garanție', 'Revizie gratuită la 15.000 km'],
     list_price_at_signing: 31000,
     discount: 5000,
     down_payment: 5000,

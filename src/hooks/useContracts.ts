@@ -63,6 +63,15 @@ export interface Contract {
    */
   fx_rate_at_signing: number | null;
   contract_data: Record<string, unknown> | null;
+  /**
+   * Beneficiile incluse în preț, un rând per beneficiu.
+   *
+   * Coloana exista în bază din start și n-o citea nimeni; în locul ei,
+   * șabloanele tipăreau un rând-exemplu scris de noi. Acum e chip
+   * (`contract.offer_benefits`) — dacă e goală, pe hârtie apare eticheta
+   * câmpului, nu o propoziție inventată de aplicație.
+   */
+  offer_benefits: string[] | null;
   // D-U6 Slice 4b — Tiptap editor payload. `body_json` is the source of
   // truth for the editor; `body_html` is the rendered HTML used by the PDF
   // generator. `version` is the optimistic-lock counter bumped by the

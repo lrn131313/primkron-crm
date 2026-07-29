@@ -47,6 +47,23 @@ export const EXEMPLU_DE_INLOCUIT = '«Înlocuiește cu beneficiile incluse în p
 export const ETICHETA_EXEMPLU_DE_INLOCUIT =
   'Pachet Beneficii incluse în preț — rândul de exemplu nu a fost înlocuit';
 
+/**
+ * Eticheta chip-ului de beneficii — și, totodată, ce se tipărește cât timp
+ * rubrica e goală.
+ *
+ * Un chip nerezolvat se redă ca „[etichetă]" (`VariableChip.tsx:35`), deci
+ * textul ăsta ajunge pe hârtia agentului. De aceea e scris ca INSTRUCȚIUNE,
+ * nu ca titlu: îi spune ce să enumere acolo.
+ *
+ * A înlocuit rândul-exemplu scris de aplicație (`EXEMPLU_DE_INLOCUIT`), la
+ * cererea utilizatorului din 29 iulie 2026 — „nu punem noi placeholdere". Cele
+ * două constante coexistă fiindcă documentele-ciornă create ÎNAINTE de
+ * schimbare au vechiul text salvat în `body_json`; poarta de pre-generare
+ * trebuie să-l vadă în continuare, altfel exact acele ciorne l-ar tipări în
+ * tăcere.
+ */
+export const ETICHETA_BENEFICII = 'Beneficii incluse în preț — enumeră aici';
+
 /** Underscores, not an empty string: a blank must be visible and writable on paper. */
 export const FILL_IN_BLANK = '________';
 

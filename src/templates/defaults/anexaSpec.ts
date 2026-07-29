@@ -1,4 +1,4 @@
-import { EXEMPLU_DE_INLOCUIT } from '@/lib/documentFieldMarkers';
+import { ETICHETA_BENEFICII } from '@/lib/documentFieldMarkers';
 import { bold, center, chip, h, italic, li, p, text, ul } from './builders';
 import { signatoryCols, specTable } from './specBlocks';
 import type { DefaultTemplate } from './types';
@@ -14,9 +14,8 @@ import type { DefaultTemplate } from './types';
  *     / parent_date chips; „Specificație Autoturism rulat" centered h2.
  *   - make+model line CENTERED directly under the subtitle.
  *   - „Detalii Autoturism:" label NOT bold.
- *   - Pachet Beneficii: bold header + one italic example bullet (editable;
- *     dealer fills the real lines per car). Textul e `EXEMPLU_DE_INLOCUIT`,
- *     nu latinească: vezi `documentFieldMarkers`.
+ *   - Pachet Beneficii: titlu îngroșat + un CHIP (`contract.offer_benefits`),
+ *     nu un rând-exemplu scris de noi (29 iulie 2026). Vezi `specBlocks.ts`.
  *   - one blank line between Beneficii and Preț Final.
  *   - PREȚ FINAL: all THREE draft lines — Preț Listă / Reducere comercială /
  *     VALOARE PLATĂ (p014-p016), as bullets like the draft. (The June pass
@@ -48,9 +47,9 @@ export const anexaSpecTemplate: DefaultTemplate = {
       p(text('Detalii Autoturism:')),
       specTable(),
       p(text('Pachet Beneficii incluse în preț:', bold)),
-      // Rând-exemplu, ca pe ofertă (același text, aceeași constantă) — poarta
-      // de pre-generare îl semnalează dacă rămâne neînlocuit.
-      ul(li(text(EXEMPLU_DE_INLOCUIT, italic))),
+      // Chip, ca pe ofertă (aceeași etichetă, aceeași constantă). Vezi
+      // `specBlocks.ts` pentru de ce nu mai e text scris de noi.
+      ul(li(chip('contract', 'offer_benefits', ETICHETA_BENEFICII))),
       p(),
       p(text('PREȚ FINAL TRANZACȚIE & CONDIȚII PLATĂ:', bold)),
       // Cele TREI linii ale draftului [p014-p016], repuse 2026-07-26 la cererea

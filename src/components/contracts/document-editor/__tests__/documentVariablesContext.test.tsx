@@ -108,6 +108,10 @@ const fullCar: NonNullable<Contract['car']> = {
 };
 
 const baseContract: Contract = {
+  // Fixtura „date complete" — dacă adaugi o coloană nouă, completeaz-o AICI,
+  // altfel testele de catalog încep să mintă: „chip nerezolvat" ar însemna
+  // atunci „lipsesc datele din fixtură", nu „chip-ul nu aduce datele".
+  offer_benefits: ['12 luni garanție', 'Revizie gratuită la 15.000 km'],
   id: 'c-1',
   dealership_id: 'd-1',
   customer_id: 'cust-1',

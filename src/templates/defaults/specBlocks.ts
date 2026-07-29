@@ -1,5 +1,5 @@
 import type { JSONContent } from '@tiptap/core';
-import { EXEMPLU_DE_INLOCUIT } from '@/lib/documentFieldMarkers';
+import { ETICHETA_BENEFICII } from '@/lib/documentFieldMarkers';
 import { bold, chip, italic, li, p, table, td, text, tr, ul } from './builders';
 
 /**
@@ -32,12 +32,10 @@ import { bold, chip, italic, li, p, table, td, text, tr, ul } from './builders';
  *     `car.model` chip; the features themselves → `car.features` chip
  *   - the 5 «…» benefit lines are NOT seeded as real defaults — they are
  *     car-dependent (line 1 — battery + drive-unit warranty — is EV-only)
- *     so a fixed default would be wrong on most used cars. Instead the
- *     section keeps its bold „Pachet Beneficii…" header + ONE italic
- *     example bullet (decision 2026-06-16) that shows the editable list
- *     format; the dealer replaces it / adds the real lines per car. Textul
- *     e `EXEMPLU_DE_INLOCUIT` — o instrucțiune în română, semnalată de
- *     poarta de pre-generare dacă rămâne neînlocuită.
+ *     so a fixed default would be wrong on most used cars. Din 29 iulie 2026
+ *     acolo stă un CHIP (`contract.offer_benefits`), nu un rând-exemplu scris
+ *     de noi: cât timp rubrica e goală se tipărește eticheta lui în paranteze
+ *     drepte, deci se vede că e o rubrică negolită, nu o frază a dealerului.
  *   - hardcoded „Data: 18.05.2026" → `contract.signed_date` chip (data
  *     selectată la generare; mutată sub nume, deasupra semnăturii
  *     vânzătorului); signature row „HardTech Motors SRL" →
@@ -109,15 +107,22 @@ export const specBlocks = (): JSONContent[] => [
   p(text('Detalii Autoturism:')),
   specTable(),
   p(text('Pachet Beneficii incluse în preț:', bold)),
-  // Listă editabilă cu UN singur rând-exemplu (italic) care arată formatul;
-  // dealerul îl înlocuiește / adaugă liniile reale per mașină (decizie
-  // 2026-06-16). Nu seedăm un default real fiindcă liniile sunt dependente de
-  // mașină (prima — garanție baterie — e doar pentru EV). Partajat cu `oferta`
-  // prin acest fișier.
+  // CHIP, nu text scris de noi (decizie utilizator, 29 iulie 2026: „putem pune
+  // un chip gol cu placeholder care sa zica ce trebuie enumerat acolo").
   //
-  // Textul e o constantă, nu un literal: poarta de pre-generare o caută și
-  // semnalează exemplul rămas neînlocuit. Vezi `documentFieldMarkers`.
-  ul(li(text(EXEMPLU_DE_INLOCUIT, italic))),
+  // Înainte era un rând-exemplu în italic. Forma lui și mai veche — „Lorem
+  // ipsum dolor sit amet." — se tipărea, măsurat pe 28 iulie 2026, pe 42 din
+  // 48 de anexe și 51 din 61 de oferte, iar TREI oferte o înghețaseră deja la
+  // generare, unde nu mai poate fi scoasă.
+  //
+  // Un chip nu poate păți asta: cât timp n-are ce afișa, arată eticheta lui în
+  // paranteze drepte — se vede din prima că e o rubrică negolită, nu o frază a
+  // dealerului. Sursa e `contracts.offer_benefits`, coloană care exista de la
+  // început și pe care n-o citea nimeni.
+  //
+  // Nu seedăm valori: liniile depind de mașină (garanția de baterie e doar
+  // pentru electrice), iar o promisiune tipărită automat e o promisiune făcută.
+  ul(li(chip('contract', 'offer_benefits', ETICHETA_BENEFICII))),
   // One blank line between each major closing section (user 2026-06-27):
   // Pachet Beneficii → Preț Final → Dotări → Data → Semnături.
   p(),

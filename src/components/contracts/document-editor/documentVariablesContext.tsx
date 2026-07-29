@@ -654,6 +654,29 @@ export function buildResolver(
       case 'car.documents':
         return formatCarDocumentsForPrint(contract.car?.documents ?? []);
       /**
+       * Beneficiile incluse în preț („Pachet Beneficii").
+       *
+       * Până acum, aici stătea un rând-exemplu scris de noi. Măsurat pe
+       * 28 iulie 2026, forma lui și mai veche — „Lorem ipsum dolor sit amet." —
+       * se tipărea pe 42 din 48 de anexe și pe 51 din 61 de oferte, iar TREI
+       * oferte o înghețaseră deja la generare, unde nu mai poate fi scoasă.
+       *
+       * Un chip nu poate păți asta: dacă n-are ce afișa, arată eticheta lui —
+       * adică se vede din prima că e o rubrică negolită, nu o frază a
+       * dealerului. Coloana `contracts.offer_benefits` exista de la început și
+       * n-o citea nimeni.
+       *
+       * Un rând per beneficiu. Chip-ul e un atom INLINE, deci nu poate emite
+       * `<li>`-uri separate; rândurile se despart cu `\n`, la fel ca la
+       * `car.documents` și `customer.party_identity_block`.
+       */
+      case 'contract.offer_benefits': {
+        const beneficii = (contract.offer_benefits ?? [])
+          .map((b) => b?.trim())
+          .filter((b): b is string => !!b);
+        return beneficii.length > 0 ? beneficii.join('\n') : null;
+      }
+      /**
        * Prețul de listă TIPĂRIT pe acest document — citit din poza lui
        * (`list_price_at_signing`), nu din mașina live.
        *
@@ -1090,6 +1113,15 @@ export const CHIP_CATALOG: ChipCatalogEntry[] = [
     label: 'Data contract părinte',
   },
   { group: 'Contract', sourceTable: 'contract', sourceField: 'today', label: 'Data curentă' },
+  {
+    group: 'Contract',
+    sourceTable: 'contract',
+    sourceField: 'offer_benefits',
+    // Eticheta E placeholder-ul: un chip nerezolvat se tipărește ca „[etichetă]",
+    // deci textul de aici e ce citește agentul pe hârtie cât timp rubrica e
+    // goală. Scris ca instrucțiune, nu ca titlu.
+    label: 'Beneficii incluse în preț — enumeră (garanție, revizii, transport…)',
+  },
   {
     group: 'Contract',
     sourceTable: 'contract',
