@@ -112,8 +112,9 @@ const trimitere = (semn: string): JSONContent => text(semn, [...bold, ...stil({ 
  *     double spaces normalized; the stray „- " line before the
  *     footnote dropped (docx footnote-separator artifact)
  *   - unit/label absorption: (3) „capacitatea cilindrică: «...» cm³"
- *     → `car.engine_capacity` (resolver renders „X cmc" — the form's
- *     literal „cm³" dropped); (4) both „«...» lei" → `sale.price_lei`
+ *     → `car.engine_capacity_cm3` (ÎNCHIS 2026-07-30: chip-ul propriu scrie
+ *     „X cm³", exact ca formularul; înainte se folosea `car.engine_capacity`,
+ *     care scrie „X cmc" — forma cerută de Anexa 1 și de ofertă); (4) both „«...» lei" → `sale.price_lei`
  *     / `sale.price_lei_words` (both render with trailing „lei" —
  *     literals dropped); buyer „Pașaport seria «...», nr. «...»" →
  *     `customer.id_full` (renders „seria X nr. Y" — the literal
@@ -317,7 +318,10 @@ export const cvcNationalTemplate: DefaultTemplate = {
         text(', seria șasiu: '),
         chip('car', 'vin', 'VIN'),
         text(',. capacitatea cilindrică: '),
-        chip('car', 'engine_capacity', 'Capacitate cilindrică'),
+        // „cm³", nu „cmc": formularul de ghișeu își scrie unitatea exact așa
+        // (măsurat în draft), iar Anexa 1 și oferta o scriu „cmc". De aceea sunt
+        // două chip-uri pe aceeași cifră, nu unul.
+        chip('car', 'engine_capacity_cm3', 'Capacitate cilindrică (cm³)'),
         text(
           ', greutate maximă admisă (pentru remorci/semiremorci) …....….… tone, număr de înmatriculare/înregistrare '
         ),

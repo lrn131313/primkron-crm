@@ -608,6 +608,16 @@ export function buildResolver(
         if (cc != null) return `${formatNumberRo(cc)} cmc`;
         return cylinderCapacityIsInapplicable(contract.car?.fuel_type) ? NOT_APPLICABLE : null;
       }
+      // Aceeași cifră, altă unitate — fiindcă drafturile o scriu diferit:
+      // Anexa 1 și oferta scriu „cmc", formularul de ghișeu ITL 054 scrie „cm³"
+      // (măsurat: câte o apariție în fiecare). Formularul e un tipizat pe care
+      // un funcționar îl citește rând cu rând, deci acolo se scrie exact ce
+      // scrie pe hârtia lui.
+      case 'car.engine_capacity_cm3': {
+        const cc = contract.car?.engine_capacity_cc;
+        if (cc != null) return `${formatNumberRo(cc)} cm³`;
+        return cylinderCapacityIsInapplicable(contract.car?.fuel_type) ? NOT_APPLICABLE : null;
+      }
       case 'car.fuel_type':
         return contract.car?.fuel_type ?? null;
       case 'car.battery': {
@@ -1053,6 +1063,12 @@ export const CHIP_CATALOG: ChipCatalogEntry[] = [
     sourceTable: 'car',
     sourceField: 'engine_capacity',
     label: 'Capacitate cilindrică',
+  },
+  {
+    group: 'Mașină',
+    sourceTable: 'car',
+    sourceField: 'engine_capacity_cm3',
+    label: 'Capacitate cilindrică (cm³)',
   },
   { group: 'Mașină', sourceTable: 'car', sourceField: 'fuel_type', label: 'Combustibil' },
   { group: 'Mașină', sourceTable: 'car', sourceField: 'battery', label: 'Baterie' },

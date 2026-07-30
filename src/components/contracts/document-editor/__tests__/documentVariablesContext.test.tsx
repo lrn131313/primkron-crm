@@ -439,6 +439,26 @@ describe('documentVariablesContext resolver — car chips', () => {
     expect(resolve('car', 'co2_emissions')).toBe('120 g/km');
   });
 
+  it('cilindreea are DOUĂ unități, fiindcă drafturile o scriu diferit', () => {
+    // Anexa 1 și oferta scriu „cmc", formularul de ghișeu ITL 054 scrie „cm³" —
+    // câte o apariție în fiecare, măsurate în drafturi. Formularul e un tipizat
+    // pe care un funcționar îl citește rând cu rând, deci acolo se tipărește
+    // exact ce scrie pe hârtia lui.
+    const resolve = resolveWith(baseContract);
+    expect(resolve('car', 'engine_capacity')).toBe(`${nf(1998)} cmc`);
+    expect(resolve('car', 'engine_capacity_cm3')).toBe(`${nf(1998)} cm³`);
+    // Aceeași cifră, aceeași purtare când lipsește: un electric SPUNE „Nu se
+    // aplică", un diesel fără date lasă liniuța.
+    const cuMasina = (over: Partial<NonNullable<Contract['car']>>) =>
+      resolveWith({ ...baseContract, car: { ...fullCar, ...over } });
+    expect(
+      cuMasina({ fuel_type: 'Electric', engine_capacity_cc: null })('car', 'engine_capacity_cm3')
+    ).toBe('Nu se aplică');
+    expect(
+      cuMasina({ fuel_type: 'Diesel', engine_capacity_cc: null })('car', 'engine_capacity_cm3')
+    ).toBeNull();
+  });
+
   it('formats year_with_first_registration with and without the date', () => {
     const resolve = resolveWith(baseContract);
     expect(resolve('car', 'year_with_first_registration')).toBe(
