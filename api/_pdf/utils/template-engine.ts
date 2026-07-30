@@ -417,6 +417,28 @@ ${blocFonturi(filledBodyHtml, documentType)}
     body ol[type="a"] > li::marker {
       content: counter(list-item, lower-alpha) ") ";
     }
+    /* Notele formularului ITL 054: cifră cu PARANTEZĂ și prima linie ieșită în
+       afară. Măsurat în draft, pe paragrafele listei (care își rescriu tiparul):
+       text la 0,25 cm, agățare 0,385 cm — deci în Word numărul iese cu 0,135 cm
+       ÎN AFARA cutiei. Cutia plutitoare n-o putem reproduce, așa că păstrăm
+       DISTANȚA de agățare (0,385 cm) și lipim numărul de marginea paginii, în
+       loc să-l scoatem afară.
+       Retragerea o dă DOAR umplutura listei: semnul stă în afara ei (purtarea
+       obișnuită a browserului), deci se desenează chiar în stânga textului, iar
+       rândurile următoare se aliniază la 0,385 cm. La 6pt, „1)" încape în
+       0,385 cm și se oprește exact la marginea paginii.
+       ⚠️ Prima încercare a pus „list-style-position: inside" cu text-indent
+       negativ, ca în Word. MĂSURAT pe hârtie: nu merge — rândul de listă are
+       înăuntru un paragraf, adică un bloc, iar semnul primește atunci un rând
+       numai al lui. Cele șase note ieșeau pe douăsprezece rânduri.
+       Ținut strict pe type="1", ca să nu atingă nicio altă listă.
+       Perechea e in src/index.css. */
+    body ol[type="1"] {
+      padding-left: 0.385cm;
+    }
+    body ol[type="1"] > li::marker {
+      content: counter(list-item) ") ";
+    }
     /* Golul dintre două buline vine din rețeta documentului, nu din foaie.
        Înainte scria 0.15em — o cifră inventată (≈1,5 pt), pe care ecranul n-o
        avea. Măsurat în drafturi: 0 pt la patru din cinci (stilul

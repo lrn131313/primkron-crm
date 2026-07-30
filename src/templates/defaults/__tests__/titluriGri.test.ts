@@ -65,6 +65,13 @@ describe('titlurile gri, ca în drafturi', () => {
     // Chip-urile sunt câmpuri (roșii în draft = de completat). Dacă cineva
     // colorează și chip-ul, numele mașinii din titlu ar ieși gri pe hârtie, iar
     // în draft el nu are culoarea titlului — are marcajul de câmp.
+    //
+    // ⚠️ Verificarea se uită la SEMNELE chip-ului, nu la un atribut `color`:
+    // nodul de chip n-are așa ceva, deci `expect(c.attrs?.color).toBeUndefined()`
+    // — cum scria aici înainte — trecea întotdeauna, orice s-ar fi întâmplat.
+    // Culoarea ajunge pe un chip prin marca `textStyle`, exact cum face acum
+    // adresa de internet din acordul GDPR (`LINK_ALBASTRU`) — deci de acolo
+    // trebuie păzit.
     for (const tip of ['oferta', 'anexa_spec']) {
       const chipuri: JSONContent[] = [];
       const strabate = (n: JSONContent) => {
@@ -74,11 +81,21 @@ describe('titlurile gri, ca în drafturi', () => {
       strabate(arbore(tip));
       expect(chipuri.length, tip).toBeGreaterThan(0);
       for (const c of chipuri) {
-        expect(
-          c.attrs?.color,
-          `${tip}: chip-ul ${c.attrs?.label} n-are voie colorat`
-        ).toBeUndefined();
+        const colorat = (c.marks ?? []).find((m) => m.type === 'textStyle');
+        expect(colorat, `${tip}: chip-ul ${c.attrs?.label} n-are voie colorat`).toBeUndefined();
       }
     }
+  });
+
+  it('control negativ: verificarea de mai sus chiar prinde un chip colorat', () => {
+    // Poarta pe care testul vechi n-o avea. Dacă cineva mută culoarea pe chip,
+    // asta cade — altfel „trece" nu înseamnă nimic.
+    const chipColorat: JSONContent = {
+      type: 'contractVariable',
+      attrs: { sourceTable: 'car', sourceField: 'model', label: 'Model' },
+      marks: [{ type: 'textStyle', attrs: { color: '#404040' } }],
+    };
+    const gasit = (chipColorat.marks ?? []).find((m) => m.type === 'textStyle');
+    expect(gasit).toBeDefined();
   });
 });

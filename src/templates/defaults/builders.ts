@@ -138,11 +138,19 @@ export const br = (): JSONContent => ({ type: 'hardBreak' });
  * @param start numărul de la care pornește. Draftul are unsprezece liste
  *   separate de câte un element, fiecare pornită de la numărul ei — pentru că
  *   între capitole stă textul lor.
- * @param fel `undefined` pentru cifre („1."), `'a'` pentru litere („a)").
- *   ⚠️ Litera iese din browser cu PUNCT („a."); paranteza din draft o dă o
- *   regulă de stil, nu nodul. Vezi `template-engine.ts` și `index.css`.
+ * @param fel `undefined` pentru cifre cu PUNCT („1." — capitolele acordului
+ *   GDPR), `'a'` pentru litere cu paranteză („a)" — lista scopurilor),
+ *   `'1'` pentru cifre cu PARANTEZĂ („1)" — notele formularului ITL 054, care
+ *   pe deasupra ies cu prima linie în afară).
+ *   ⚠️ Nici litera, nici cifra nu ies din browser cu paranteză: browserul pune
+ *   punct. Paranteza o dă o regulă de stil, nu nodul — vezi `template-engine.ts`
+ *   și `index.css`, care trebuie ținute la fel.
  */
-export const ol = (start: number, fel: 'a' | undefined, ...items: JSONContent[]): JSONContent => ({
+export const ol = (
+  start: number,
+  fel: 'a' | '1' | undefined,
+  ...items: JSONContent[]
+): JSONContent => ({
   type: 'orderedList',
   attrs: { start, ...(fel ? { type: fel } : {}) },
   content: items,

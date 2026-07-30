@@ -8,7 +8,9 @@ import {
   italic,
   jp,
   marime,
+  ol,
   p,
+  ritm,
   stil,
   text,
 } from './builders';
@@ -36,6 +38,21 @@ const j9 = (...continut: JSONContent[]): JSONContent => marime(9, jp(...continut
 const j8 = (...continut: JSONContent[]): JSONContent => marime(8, jp(...continut));
 /** Nota de subsol: 6pt, mărunțișul de la piciorul formularului. */
 const nota = (...continut: JSONContent[]): JSONContent => marime(6, p(...continut));
+/**
+ * Rând de listă pentru notele 1)–6) de la piciorul formularului.
+ *
+ * NEjustificat: paragrafele listei din draft n-au `w:jc`, deci rămân aliniate la
+ * stânga (verificat pe toate cinci).
+ *
+ * Mărimea NU se scrie aici, ci pe LISTĂ (`ritm({ pt: 6 }, ol(…))`) — semnul
+ * „1)" îl desenează browserul din litera rândului de listă, nu din cea a
+ * paragrafului dinăuntru. Cu 6pt doar pe paragraf, numărul ieșea la 10pt
+ * deasupra unui text de 6pt: văzut pe hârtie, arăta ca un titlu.
+ */
+const notaLista = (...continut: JSONContent[]): JSONContent => ({
+  type: 'listItem',
+  content: [p(...continut)],
+});
 
 /**
  * Trimiterea la o notă de subsol — cifra RIDICATĂ, ca în draft.
@@ -94,10 +111,12 @@ const trimitere = (semn: string): JSONContent => text(semn, [...bold, ...stil({ 
  *     draft docx; CRM keeps regular weight (readable-bold philosophy:
  *     emphasis belongs to data, not to whole legal blocks); only the
  *     „(5) " section marker is bolded, matching markers (1)–(4)
- *   - CVCN-05 KEEP omitted: the regulated form's cartouches (A/B debit
- *     boxes, „Anexa nr. 2 / Model 2016 ITL 054" header, REMTII
- *     registration cartouche) and footnotes 1)–6) are overlays of the
- *     official form — pending partner confirmation before transcribing
+ *   - CVCN-05 RĂSTURNAT, apoi ÎNCHIS: notele 1)–6) se transcriu (decizie
+ *     utilizator, 29 iulie 2026: „se transcrie tot"), iar din 30 iulie sunt
+ *     LISTĂ NUMEROTATĂ cu semnul „1)" și prima linie ieșită în afară, ca în
+ *     draft. Rămân nereproduse doar cutiile plutitoare ale formularului
+ *     (casetele A/B, antetul „Anexa nr. 2 / Model 2016 ITL 054", cartușul
+ *     REMTII) — vezi blocaje
  *
  * COMPLETE deviation log vs the source text — nothing else differs:
  *   - diacritics normalized (ş/ţ cedilla → ș/ț; „numar document" →
@@ -405,36 +424,51 @@ export const cvcNationalTemplate: DefaultTemplate = {
           bold
         )
       ),
-      /* CVCN-05 RĂSTURNAT (utilizator, 29 iulie 2026: „se transcrie tot").
-         Notele 1)–6) stau în draft într-o casetă plutitoare, ca listă numerotată
-         cu semnul „1)" și cu prima linie ieșită în afară. Editorul n-are listă
-         numerotată în cărămizi, iar `<ol>` ar scrie „1.", nu „1)" — de aceea
-         numărul e scris în text și retragerea lipsește (vezi blocaje). Tot
-         blocul e îngroșat în draft. */
-      nota(
-        text(
-          '1) REMTII - Registrul de evidență a mijloacelor de transport supuse înmatriculării/înregistrării de la organul fiscal local al persoanei care înstrăinează;',
-          bold
-        )
-      ),
-      nota(
-        text(
-          '2) Prin completarea de către organul fiscal local a cartușului B se atestă îndeplinirea prevederilor art. 159 alin. (5) din Legea nr. 207/2015 privind Codul de procedură fiscală, cu modificările și completările ulterioare, nemaifiind necesară eliberarea unui certificat de atestare fiscală. Cartușele  A și B se completează de organul fiscal local unde este înregistrat mijlocul de transport al persoanei care înstrăinează;',
-          bold
-        )
-      ),
-      nota(text('3) Se completează în cazul persoanelor fizice;', bold)),
-      nota(
-        text(
-          '4) Se completează: codul de identificare fiscală (codul numeric personal, numărul de identificare fiscală, după caz);.',
-          bold
-        )
-      ),
-      nota(text('5) Se completează în cazul persoanelor juridice;', bold)),
-      nota(
-        text(
-          '6) Moștenitorii trebuie să facă dovada proprietății cu certificatul de moștenitor sau, în lipsa acestuia cu sentința judecătorească, după caz;',
-          bold
+      /* CVCN-05 ÎNCHIS (30 iulie 2026). Notele 1)–6) sunt LISTĂ NUMEROTATĂ în
+         draft, nu paragrafe cu numărul scris de mână.
+
+         Măsurat, legând fiecare paragraf de lista lui: `numFmt=decimal` cu
+         semnul „%1)" — cifră cu PARANTEZĂ — și, pe paragrafe, text la 0,25 cm
+         cu agățare de 0,385 cm, adică prima linie iese în afară.
+
+         Ce lipsea nu era nodul (StarterKit aduce `orderedList`), ci semnul: un
+         `<ol>` scrie „1.". Paranteza și agățarea le dau acum două reguli de
+         stil ținute pe `ol[type="1"]`, în ambele foi. Numărul NU se mai scrie în
+         text — altfel ar ieși „1) 1) REMTII".
+
+         Cutia plutitoare în care stau în draft rămâne singurul lucru
+         nereprodus; vezi blocaje. Tot blocul e îngroșat, ca în draft. */
+      ritm(
+        { pt: 6 },
+        ol(
+          1,
+          '1',
+          notaLista(
+            text(
+              'REMTII - Registrul de evidență a mijloacelor de transport supuse înmatriculării/înregistrării de la organul fiscal local al persoanei care înstrăinează;',
+              bold
+            )
+          ),
+          notaLista(
+            text(
+              'Prin completarea de către organul fiscal local a cartușului B se atestă îndeplinirea prevederilor art. 159 alin. (5) din Legea nr. 207/2015 privind Codul de procedură fiscală, cu modificările și completările ulterioare, nemaifiind necesară eliberarea unui certificat de atestare fiscală. Cartușele  A și B se completează de organul fiscal local unde este înregistrat mijlocul de transport al persoanei care înstrăinează;',
+              bold
+            )
+          ),
+          notaLista(text('Se completează în cazul persoanelor fizice;', bold)),
+          notaLista(
+            text(
+              'Se completează: codul de identificare fiscală (codul numeric personal, numărul de identificare fiscală, după caz);.',
+              bold
+            )
+          ),
+          notaLista(text('Se completează în cazul persoanelor juridice;', bold)),
+          notaLista(
+            text(
+              'Moștenitorii trebuie să facă dovada proprietății cu certificatul de moștenitor sau, în lipsa acestuia cu sentința judecătorească, după caz;',
+              bold
+            )
+          )
         )
       ),
       center(

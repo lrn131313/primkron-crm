@@ -47,7 +47,15 @@ export const ParagraphRhythm = Extension.create({
   addGlobalAttributes() {
     return [
       {
-        types: ['paragraph', 'heading'],
+        // Și listele, nu doar paragrafele. Motivul, măsurat: notele 1)–6) ale
+        // formularului ITL 054 sunt 6pt, iar semnul listei („1)") îl desenează
+        // browserul din litera RÂNDULUI DE LISTĂ, nu din cea a paragrafului
+        // dinăuntru. Cu mărimea pusă doar pe paragraf, numărul ieșea la 10pt
+        // deasupra unui text de 6pt — văzut pe hârtie, arăta ca un titlu.
+        //
+        // Documentele deja salvate nu se schimbă: fără atribut scris, valoarea
+        // rămâne `null` și nu iese nimic în HTML.
+        types: ['paragraph', 'heading', 'bulletList', 'orderedList'],
         attributes: {
           /** Spațiul de deasupra, în puncte tipografice. */
           spaceBefore: {

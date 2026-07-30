@@ -137,6 +137,21 @@
 .ProseMirror ol[type='a'] > li::marker {
   content: counter(list-item, lower-alpha) ') ';
 }
+/* Notele formularului ITL 054: cifră cu PARANTEZĂ și prima linie ieșită în
+   afară. Măsurat în draft, pe paragrafele listei: text la 0,25 cm, agățare
+   0,385 cm. Semnul rămâne în AFARA umpluturii (purtarea obișnuită), deci se
+   desenează în stânga textului; „inside" cu text-indent negativ nu merge —
+   rândul de listă are un paragraf înăuntru, iar semnul ar primi un rând al lui.
+   Perechea e în `api/_pdf/utils/template-engine.ts` — dacă una se schimbă fără
+   cealaltă, ecranul și hârtia încep să difere. */
+.document-preview-body ol[type='1'],
+.ProseMirror ol[type='1'] {
+  padding-left: 0.385cm;
+}
+.document-preview-body ol[type='1'] > li::marker,
+.ProseMirror ol[type='1'] > li::marker {
+  content: counter(list-item) ') ';
+}
 /* EXCEPTION: the signatory block (VÂNZĂTOR / CUMPĂRĂTOR) is a layout-only
    table — aligned columns, NO visible grid (user 2026-06-30). */
 .document-preview-body table.signatory-cols td,
