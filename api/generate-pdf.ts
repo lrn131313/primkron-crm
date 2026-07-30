@@ -17,6 +17,69 @@ export const config = {
   includeFiles: '_pdf/templates/**',
 };
 
+/**
+ * Numele sub care se descarcă PDF-ul.
+ *
+ * # Ce era
+ *
+ * Doar numărul: `CC-2026-0018.pdf`. Cu 300 de acte în folderul Descărcări,
+ * dealerul nu le deosebește — trebuie să deschidă fiecare ca să vadă al cui e.
+ *
+ * # Ce e acum
+ *
+ * `CC-2026-0018 - Popescu Ion - Tesla Model 3.pdf`
+ *
+ * Numărul rămâne PRIMUL, ca sortarea alfabetică să grupeze în continuare actele
+ * pe tip și pe ordinea emiterii — dacă am pune numele clientului în față, dosarul
+ * s-ar amesteca. Restul se adaugă doar cât e disponibil: un document fără client
+ * (sau fără mașină) iese exact ca înainte.
+ *
+ * ⚠️ Numai antetul HTTP se schimbă. Calea din depozitul de fișiere rămâne cea
+ * veche (`{dealer}/documents/…/{număr}-{clipă}.pdf`), fiindcă `pdf_url` deja
+ * scris în `contracts` arată către ea; a schimba-o ar rupe butonul „Descarcă"
+ * pentru toate documentele generate până acum.
+ */
+export function numeDeFisier(
+  documentNumber: string,
+  templateData: Record<string, unknown>,
+  preview: boolean
+): string {
+  const date = templateData as {
+    customer?: {
+      first_name?: string | null;
+      last_name?: string | null;
+      company_name?: string | null;
+    } | null;
+    car?: { make?: string | null; model?: string | null } | null;
+  };
+
+  const client = date.customer?.company_name?.trim()
+    ? date.customer.company_name.trim()
+    : [date.customer?.first_name, date.customer?.last_name]
+        .filter((x) => typeof x === 'string' && x.trim() !== '')
+        .join(' ')
+        .trim();
+  const masina = [date.car?.make, date.car?.model]
+    .filter((x) => typeof x === 'string' && x.trim() !== '')
+    .join(' ')
+    .trim();
+
+  const bucati = [documentNumber, client, masina].filter((x) => x !== '');
+  // Diacriticele și semnele se scot: un nume de fișier trece prin antet HTTP,
+  // prin sisteme de fișiere diferite și prin arhivele de e-mail. „Ș" scris în
+  // `Content-Disposition` fără codare ajunge o dată „S", altă dată „?".
+  const curat = bucati
+    .join(' - ')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-zA-Z0-9 ._-]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 120);
+
+  return `${curat}${preview ? ' - previzualizare' : ''}.pdf`;
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed', code: 'METHOD_NOT_ALLOWED' });
@@ -126,12 +189,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const persistable =
       entityType === 'contract' && (contractStatus === 'draft' || contractStatus === 'generated');
     if (preview || entityType === 'car_share' || !persistable) {
-      const safeFileName = documentNumber.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const safeFileName = numeDeFisier(documentNumber, templateData, preview);
       res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader(
-        'Content-Disposition',
-        `inline; filename="${safeFileName}${preview ? '-preview' : ''}.pdf"`
-      );
+      res.setHeader('Content-Disposition', `inline; filename="${safeFileName}"`);
       return res.send(pdfBuffer);
     }
 
