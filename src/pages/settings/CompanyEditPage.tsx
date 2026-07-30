@@ -751,7 +751,7 @@ const CompanyEditPage = () => {
                                     partenerului scrie „Sucursala Brasov", adică
                                     CU cuvântul, la fel ca 3 din cele 4 conturi
                                     din bază. */}
-                                <FormLabel>Sucursala</FormLabel>
+                                <FormLabel>Sucursală</FormLabel>
                                 <FormControl>
                                   <Input
                                     {...field}

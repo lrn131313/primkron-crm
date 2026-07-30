@@ -18,6 +18,11 @@ import { describe, expect, it } from 'vitest';
  * „…, Cluj-Napoca", fie „…, Sucursala București". Două acte ale aceleiași case
  * arătau altfel.
  *
+ * Eticheta e acum „Sucursală" în amândouă — forma folosită și de fișele de
+ * citit (`CompanyInfoTab`, `AdminDealerDetail`) și de eticheta chip-ului din
+ * contractul cadru. Exemplul e cel care contează: el învață dealerul ce să
+ * SCRIE, iar ce scrie se tipărește ca atare.
+ *
  * # Care e forma bună
  *
  * Cu cuvântul. Așa scrie draftul partenerului („Banca Transilvania, Sucursala
@@ -43,7 +48,7 @@ describe('rubrica „sucursala băncii"', () => {
       ['setări', SETARI],
       ['onboarding', ONBOARDING],
     ] as const) {
-      expect(sursa, `${nume}: eticheta nu e „Sucursala"`).toMatch(/>Sucursala</);
+      expect(sursa, `${nume}: eticheta nu e „Sucursală"`).toMatch(/>Sucursală</);
     }
   });
 

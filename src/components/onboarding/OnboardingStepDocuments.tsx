@@ -178,7 +178,12 @@ export const OnboardingStepDocuments = ({
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor={`bank_branch-${index}`}>Sucursala</Label>
+                {/* „Sucursală" — aceeași vorbă ca în Setări → firmă și ca pe
+                    fișele de citit (CompanyInfoTab, AdminDealerDetail) și ca
+                    eticheta chip-ului din contractul cadru. Exemplul de mai jos
+                    e cel care contează: valoarea trebuie să CONȚINĂ cuvântul,
+                    fiindcă se tipărește ca atare. */}
+                <Label htmlFor={`bank_branch-${index}`}>Sucursală</Label>
                 <Input
                   id={`bank_branch-${index}`}
                   placeholder="Sucursala București"
