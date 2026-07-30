@@ -529,12 +529,14 @@ ${blocFonturi(filledBodyHtml, documentType)}
     }
     body table.cartuse-jos td:nth-child(2) { border: none; width: 3%; padding: 0; }
     body table.cartuse-jos td:nth-child(3) { width: 37%; }
-    /* Caseta lata cat foaia (13,5 → 203,6 mm): nota 7) de la piciorul
-       formularului. In draft e un paragraf cu chenar (w:pBdr), cu spatiile
-       lui: 1 pt sus si jos, 4 pt la stanga, 10 pt la dreapta. */
+    /* Caseta lata cat foaia (13,5 → 203,6 mm): rama corpului de formular si
+       nota 7) de la picior. In draft nu sunt casete plutitoare, ci paragrafe
+       cu chenar (w:pBdr) — de aceea linia lor e mai SUBTIRE decat a casetelor:
+       sz=4, adica 4 optimi de punct = 0,5 pt (casetele plutitoare au 0,75).
+       Spatiile masurate: 1 pt sus si jos, 4 pt la stanga, 10 pt la dreapta. */
     body table.cartus-lat { table-layout: fixed; margin: 0 0 0.5mm; }
     body table.cartus-lat td {
-      border: 0.75pt solid #000;
+      border: 0.5pt solid #000;
       padding: 1pt 10pt 1pt 4pt;
       vertical-align: top;
     }

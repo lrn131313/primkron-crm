@@ -85,9 +85,21 @@ describe('piciorul formularului ITL 054', () => {
   });
 
   it('ține nota 7) într-o casetă lată cât foaia', () => {
+    // Două casete late: rama corpului de formular și nota 7) de sub ea.
     const late = tabelele(corp, 'cartus-lat');
-    expect(late.length).toBe(1);
-    expect(textul(late[0])).toMatch(/^7\)\s+REMTII/);
+    expect(late.length).toBe(2);
+    expect(textul(late[0])).toMatch(/^\(1\)\s+PERSOANA CARE ÎNSTRĂINEAZĂ/);
+    expect(textul(late[1])).toMatch(/^7\)\s+REMTII/);
+  });
+
+  it('ține tot corpul formularului în rama lui, până la semnături', () => {
+    const rama = tabelele(corp, 'cartus-lat')[0];
+    const inauntru = textul(rama);
+    expect(inauntru).toContain('(2) PERSOANA CARE DOBÂNDEȘTE');
+    expect(inauntru).toContain('(4) PREȚUL');
+    expect(inauntru).toMatch(/Semnătura persoanei care dobândește …+$/);
+    // Titlul rămâne AFARĂ: în draft plutește între casetele A și B.
+    expect(inauntru).not.toContain('A UNUI MIJLOC DE TRANSPORT');
   });
 
   it('nu mai tipărește „-"-ul rătăcit din draft', () => {
@@ -106,8 +118,11 @@ describe('piciorul formularului ITL 054', () => {
       expect(sursa, `${nume}: lipsește caseta din dreapta, de 37 %`).toMatch(
         /cartuse-jos td:nth-child\(3\)[\s\S]{0,120}?width: 37%/
       );
+      // Casetele late sunt, în draft, paragrafe cu chenar (`w:pBdr sz=4`),
+      // deci linia lor e de 0,5 pt — mai subțire decât cele 0,75 pt ale
+      // casetelor plutitoare.
       expect(sursa, `${nume}: lipsește chenarul casetei late`).toMatch(
-        /cartus-lat td[\s\S]{0,160}?border: 0\.75pt solid #000/
+        /cartus-lat td[\s\S]{0,160}?border: 0\.5pt solid #000/
       );
     }
   });

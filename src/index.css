@@ -252,9 +252,11 @@
   table-layout: fixed;
   margin: 0 0 0.5mm;
 }
+/* Rama corpului de formular și nota 7): în draft sunt paragrafe cu chenar
+   (`w:pBdr sz=4` = 0,5 pt), nu casete plutitoare (care au 0,75 pt). */
 .document-preview-body table.cartus-lat td,
 .document-sheet .ProseMirror table.cartus-lat td {
-  border: 0.75pt solid #000;
+  border: 0.5pt solid #000;
   padding: 1pt 10pt 1pt 4pt;
   vertical-align: top;
 }

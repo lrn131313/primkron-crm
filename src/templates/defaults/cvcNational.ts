@@ -4,7 +4,6 @@ import {
   boldUnderline,
   center,
   chip,
-  h,
   italic,
   jp,
   marime,
@@ -263,56 +262,78 @@ export const cvcNationalTemplate: DefaultTemplate = {
       marime(14, center(p(text('CONTRACT DE', bold)))),
       marime(14, center(p(text(' ÎNSTRĂINARE - DOBÂNDIRE', bold)))),
       marime(14, center(p(text('    A UNUI MIJLOC DE TRANSPORT', bold)))),
-      j9(
-        text('(1) PERSOANA CARE ÎNSTRĂINEAZĂ ', bold),
-        text('Subsemnatul(a)'),
-        trimitere('3'),
-        text(' ………………………………….,'),
-        text(' Subscrisa', italic),
-        text(' '),
-        chip('dealership', 'company_name', 'Firma'),
-        text(' cu sediul în ROMÂNIA/.................., județul: ', italic),
-        chip('dealership', 'county', 'Județ'),
-        text(', codul poștal ', italic),
-        chip('dealership', 'postal_code', 'Cod poștal'),
-        text(', municipiul/orașul/comuna: ', italic),
-        chip('dealership', 'city', 'Oraș'),
-        text(', satul/sectorul: ............., ', italic),
-        chip('dealership', 'address', 'Adresă'),
-        // „bl. ....., sc. ......, et. ..., ap. ..." erau tipărite aici degeaba:
-        // sediul dealerului e un singur câmp liber în bază, deci rubricile
-        // n-aveau de unde să se completeze niciodată. Scoase şi de partea
-        // cumpărătorului, din acelaşi motiv — vezi `randAdresa`.
-        text(', identificat prin B.I./', italic),
-        text('C.I./', bold),
-        text('C.I.P./Pașaport număr document ', italic),
-        chip('dealership', 'representative_id', 'Act identitate reprezentant'),
-        text(', C.N.P/C.I.F', italic),
-        trimitere('4'),
-        text(' ', italic),
-        chip('dealership', 'cui', 'CUI'),
-        text(', tel./fax: ', italic),
-        chip('dealership', 'phone', 'Telefon firma'),
-        text(', e-mail: ', italic),
-        chip('dealership', 'email', 'Email firma'),
-        text(' , reprezentată prin ', italic),
-        chip('dealership', 'representative_name', 'Reprezentant legal'),
-        trimitere('5)'),
-        text(', în calitate de proprietar/coproprietar/moștenitor'),
-        trimitere('6)'),
-        text('/mandatar/'),
-        text('acționar unic/asociat/administrator/împuternicit', italic),
-        text(
-          ' cu domiciliul fiscal în ROMÂNIA/................., județul:..............., codul poștal ....................., municipiul/orașul/comuna, satul/sectorul ........................, str....................., nr........ bl......., sc., et. .., ap...., identificat prin B.I./C.I./C.I.P./Pașaport seria........, nr.........., C.I.F..........................., tel./fax......................., e-mail:........................................'
-        )
-      ),
-      jp(
-        text(
-          '____________________________________________________________________________________________________',
-          bold
-        )
-      ),
-      /* Rubricile formularului ITL au înțelesuri juridice distincte, iar
+      /* Tot corpul formularului — de la „(1) PERSOANA CARE ÎNSTRĂINEAZĂ" până
+         la rândul semnăturilor — stă ÎNTR-O RAMĂ, ca la ghișeu.
+
+         În draft nu e o casetă plutitoare, ci optsprezece paragrafe cu
+         ACELAȘI chenar (`w:pBdr`): `single`, `sz=4` (adică 4 optimi de punct =
+         0,5 pt), cu spații de 1 pt sus și jos, 4 pt la stânga și 10 pt la
+         dreapta. Word lipește chenarele paragrafelor vecine identice într-o
+         ramă continuă — de aceea pe hârtie se vede o singură cutie, nu
+         optsprezece.
+
+         Liniile dinăuntru, dintre secțiuni, NU sunt chenare: sunt rânduri de
+         liniuțe de subliniere scrise cu tastatura, exact ca în draft.
+
+         La noi rama e un tabel cu o singură celulă (`cartus-lat`), fiindcă
+         paragrafele noastre n-au chenar propriu. Dacă textul se lungește peste
+         o pagină, rama se rupe la fel ca la Word. */
+      {
+        type: 'table',
+        attrs: { class: 'cartus-lat' },
+        content: [
+          tr(
+            celula(
+              j9(
+                text('(1) PERSOANA CARE ÎNSTRĂINEAZĂ ', bold),
+                text('Subsemnatul(a)'),
+                trimitere('3'),
+                text(' ………………………………….,'),
+                text(' Subscrisa', italic),
+                text(' '),
+                chip('dealership', 'company_name', 'Firma'),
+                text(' cu sediul în ROMÂNIA/.................., județul: ', italic),
+                chip('dealership', 'county', 'Județ'),
+                text(', codul poștal ', italic),
+                chip('dealership', 'postal_code', 'Cod poștal'),
+                text(', municipiul/orașul/comuna: ', italic),
+                chip('dealership', 'city', 'Oraș'),
+                text(', satul/sectorul: ............., ', italic),
+                chip('dealership', 'address', 'Adresă'),
+                // „bl. ....., sc. ......, et. ..., ap. ..." erau tipărite aici degeaba:
+                // sediul dealerului e un singur câmp liber în bază, deci rubricile
+                // n-aveau de unde să se completeze niciodată. Scoase şi de partea
+                // cumpărătorului, din acelaşi motiv — vezi `randAdresa`.
+                text(', identificat prin B.I./', italic),
+                text('C.I./', bold),
+                text('C.I.P./Pașaport număr document ', italic),
+                chip('dealership', 'representative_id', 'Act identitate reprezentant'),
+                text(', C.N.P/C.I.F', italic),
+                trimitere('4'),
+                text(' ', italic),
+                chip('dealership', 'cui', 'CUI'),
+                text(', tel./fax: ', italic),
+                chip('dealership', 'phone', 'Telefon firma'),
+                text(', e-mail: ', italic),
+                chip('dealership', 'email', 'Email firma'),
+                text(' , reprezentată prin ', italic),
+                chip('dealership', 'representative_name', 'Reprezentant legal'),
+                trimitere('5)'),
+                text(', în calitate de proprietar/coproprietar/moștenitor'),
+                trimitere('6)'),
+                text('/mandatar/'),
+                text('acționar unic/asociat/administrator/împuternicit', italic),
+                text(
+                  ' cu domiciliul fiscal în ROMÂNIA/................., județul:..............., codul poștal ....................., municipiul/orașul/comuna, satul/sectorul ........................, str....................., nr........ bl......., sc., et. .., ap...., identificat prin B.I./C.I./C.I.P./Pașaport seria........, nr.........., C.I.F..........................., tel./fax......................., e-mail:........................................'
+                )
+              ),
+              jp(
+                text(
+                  '____________________________________________________________________________________________________',
+                  bold
+                )
+              ),
+              /* Rubricile formularului ITL au înțelesuri juridice distincte, iar
          șablonul le încurca. `customer.party_identity` — care compune TOT blocul
          (nume, CNP, C.I., adresă, telefon) — stătea după „Subsemnatul(a)", deci
          o firmă se tipărea în rubrica pentru persoană fizică, iar „Subscrisa"
@@ -325,165 +346,169 @@ export const cvcNationalTemplate: DefaultTemplate = {
          căsuțe ale ei. „satul/sectorul" rămâne cu puncte: nu există coloană
          nici la client, nici la dealer — e o lipsă de model de date, notată în
          audit, nu ceva ce pot rezolva aici. */
-      j9(
-        text('(2) PERSOANA CARE DOBÂNDEȘTE ', bold),
-        // Cumpărătorul persoană fizică — NU semnatarul. Când mașina o cumpără
-        // firma, rubrica rămâne punctată: reprezentanta nu e dobânditoare, iar
-        // actul se depune la fisc pentru înmatriculare și impozit, unde contează
-        // exact cine dobândește.
-        text('Subsemnatul(a)'),
-        trimitere('3'),
-        text(': '),
-        chip('customer', 'individual_name', 'Cumpărător persoană fizică'),
-        text(','),
-        text(' Subscrisa', italic),
-        text(' '),
-        chip('customer', 'company_name', 'Denumire firmă (gol la PF)'),
-        text(' cu sediul în ROMÂNIA/...................., județul: ', italic),
-        chip('customer', 'county', 'Județ client'),
-        text(', codul poștal: ', italic),
-        chip('customer', 'postal_code', 'Cod poștal client'),
-        text(', municipiul/orașul/comuna: ', italic),
-        chip('customer', 'city', 'Localitate client'),
-        // UN singur câmp pentru tot rândul de adresă, nu șase rubrici. Actul se
-        // tipărește complet, nu se dă clientului să-l completeze de mână — deci
-        // pentru cine stă la casă nu are rost să iasă „bl. ....., sc. .....,
-        // et. ....., ap. .....". Câmpul sare peste ce nu există și păstrează
-        // tipul arterei scris de om („Calea Victoriei", nu „str. Calea
-        // Victoriei").
-        text(', satul/sectorul ....................., ', italic),
-        chip('customer', 'street_line', 'Adresa pe un rând (stradă, nr., bloc…)'),
-        text(', identificat prin B.I./C.I./C.I.P./Pașaport ', italic),
-        chip('customer', 'id_full', 'C.I. (serie + număr)'),
-        text(' , C.N.P/C.I.F', italic),
-        trimitere('4'),
-        text(' ', italic),
-        chip('customer', 'fiscal_id', 'CNP / CIF'),
-        text(', tel./fax: ', italic),
-        chip('customer', 'phone', 'Telefon client'),
-        text(', e-mail: ', italic),
-        chip('customer', 'email', 'Email client'),
-        text(', reprezentată prin', italic),
-        text('5) '),
-        // Fără sufixul de funcție: formularul îl cere singur imediat după, în
-        // lista de calități de bifat.
-        chip('customer', 'representative_name', 'Reprezentant client (doar numele)'),
-        trimitere('5)'),
-        text(', în calitate de proprietar/coproprietar/moștenitor'),
-        trimitere('6)'),
-        text('/mandatar/'),
-        text('acționar unic/asociat/administrator/', italic),
-        text(
-          'împuternicit cu domiciliul fiscal în ROMÂNIA/............., județul.................., codul poștal ....................., municipiul/orașul/comuna, satul/sectorul ..........................., str. ............................., nr. .., bl. .. , sc. .., et. .., ap. .., identificat prin B.I./C.I./C.I.P./Pașaport seria..., nr...., C.I.F............................., tel./fax..............................., e-mail:...........................'
-        )
-      ),
-      jp(
-        text(
-          '____________________________________________________________________________________________________',
-          bold
-        )
-      ),
-      jp(text('(3) OBIECTUL CONTRACTULUI', bold)),
-      jp(
-        text('Mijlocul de transport: marca'),
-        text(': ', bold),
-        chip('car', 'make', 'Marca'),
-        text(', tipul: '),
-        chip('car', 'model', 'Model'),
-        text(', număr de identificare: '),
-        chip('car', 'vin', 'VIN'),
-        text(', Serie motor: '),
-        chip('car', 'engine_serial', 'Serie motor'),
-        text(', seria șasiu: '),
-        chip('car', 'vin', 'VIN'),
-        text(',. capacitatea cilindrică: '),
-        // „cm³", nu „cmc": formularul de ghișeu își scrie unitatea exact așa
-        // (măsurat în draft), iar Anexa 1 și oferta o scriu „cmc". De aceea sunt
-        // două chip-uri pe aceeași cifră, nu unul.
-        chip('car', 'engine_capacity_cm3', 'Capacitate cilindrică (cm³)'),
-        text(
-          ', greutate maximă admisă (pentru remorci/semiremorci) …....….… tone, număr de înmatriculare/înregistrare '
-        ),
-        // CVCN-02 KEEP: chip instead of the form's manual blank.
-        chip('car', 'registration_number', 'Nr. înmatriculare'),
-        text(', data la care expiră inspecția tehnică periodică: '),
-        chip('car', 'itp_expiry_date', 'Expirare ITP'),
-        text(' numărul cărții de identitate a vehiculului: '),
-        chip('car', 'civ_series', 'Serie CIV'),
-        text(', anul de fabricație '),
-        chip('car', 'year', 'An fabricație'),
-        text(', norma euro '),
-        chip('car', 'emission_standard', 'Normă de poluare'),
-        text(', dobândit la data de '),
-        // CVCN-01: yellow blank in the draft → app field (dd.MM.yyyy).
-        chip('car', 'first_registration_date', 'Data primei înmatriculări'),
-        text(' conform Certificat de Înmatriculare Vehicul')
-      ),
-      jp(
-        text(
-          '____________________________________________________________________________________________________'
-        )
-      ),
-      p(),
-      jp(
-        text('(4) PREȚUL  ', bold),
-        text('în cifre '),
-        chip('sale', 'price_lei', 'Preț în lei', { bold: true }),
-        text(' , în litere'),
-        text(': ', bold),
-        chip('sale', 'price_lei_words', 'Preț în litere (lei)', { bold: true })
-      ),
-      jp(
-        text(
-          '____________________________________________________________________________________________________'
-        )
-      ),
-      // CVCN-03 RĂSTURNAT (utilizator, 29 iulie 2026: „îngroșările EXACT ca în
-      // draft, în AMBELE sensuri"). Draftul tipărește îngroșat TOT blocul de
-      // jos — (5), cele două declarații, „Anexe la contract", „Atât persoana…",
-      // „Începând cu data semnării…" și „Data și locul". Măsurat pe rule în
-      // word/document.xml: fiecare rulă din paragrafele 72–78 are w:b.
-      j8(
-        text('(5)', bold),
-        text(' '),
-        text(
-          'Persoana care înstrăinează menționată la punctul (1) declară că mijlocul de transport este proprietatea sa, liber de orice sarcini. De asemenea, declară că a predat persoanei care dobândește menționat la punctul (2) vehiculul, cheile, certificatul de înmatriculare și cartea de identitate a vehiculului, primind de la acesta prețul prevăzut la punctul (4).',
-          bold
-        )
-      ),
-      j8(
-        text(
-          '   Persoana care dobândește menționată la punctul (2) declară că a primit de la vânzătorul menționat la punctul (1) mijlocului de transport, cheile, certificatul de înmatriculare și cartea de identitate a vehiculului, achitând persoanei care înstrăinează prețul menționat la punctul (4).',
-          bold
-        )
-      ),
-      j8(text('   Anexe la contract :  Da        Nu', bold)),
-      j8(
-        text(
-          '   Atât persoana care înstrăinează, cât și dobânditorul declară, cunoscând prevederile Codului penal privind falsul și uzul de fals că toate informațiile înscrise în prezentul document corespund realității.',
-          bold
-        )
-      ),
-      j8(
-        text(
-          '  Începând cu data semnării, dobânditorul are calitatea de proprietar de drept și de fapt asupra mijlocului de transport ce face obiectul prezentului contract de înstrăinare-dobândire, preluând toate obligațiile prevăzute de lege, inclusiv cele legate de transcrierea vehiculului pe numele său, în ',
-          bold
-        ),
-        text('maxim 30 de zile', boldUnderline),
-        text(', de la data încheierii prezentului act.', bold)
-      ),
-      j8(
-        text('   Data și locul încheierii prezentului contract ', bold),
-        chip('contract', 'signed_date', 'Data semnării', { bold: true }),
-        text(' / ', bold),
-        chip('dealership', 'city', 'Oraș', { bold: true })
-      ),
-      p(
-        text(
-          'Semnătura persoanei care înstrăinează ……………….. \tSemnătura persoanei care dobândește ………………',
-          bold
-        )
-      ),
+              j9(
+                text('(2) PERSOANA CARE DOBÂNDEȘTE ', bold),
+                // Cumpărătorul persoană fizică — NU semnatarul. Când mașina o cumpără
+                // firma, rubrica rămâne punctată: reprezentanta nu e dobânditoare, iar
+                // actul se depune la fisc pentru înmatriculare și impozit, unde contează
+                // exact cine dobândește.
+                text('Subsemnatul(a)'),
+                trimitere('3'),
+                text(': '),
+                chip('customer', 'individual_name', 'Cumpărător persoană fizică'),
+                text(','),
+                text(' Subscrisa', italic),
+                text(' '),
+                chip('customer', 'company_name', 'Denumire firmă (gol la PF)'),
+                text(' cu sediul în ROMÂNIA/...................., județul: ', italic),
+                chip('customer', 'county', 'Județ client'),
+                text(', codul poștal: ', italic),
+                chip('customer', 'postal_code', 'Cod poștal client'),
+                text(', municipiul/orașul/comuna: ', italic),
+                chip('customer', 'city', 'Localitate client'),
+                // UN singur câmp pentru tot rândul de adresă, nu șase rubrici. Actul se
+                // tipărește complet, nu se dă clientului să-l completeze de mână — deci
+                // pentru cine stă la casă nu are rost să iasă „bl. ....., sc. .....,
+                // et. ....., ap. .....". Câmpul sare peste ce nu există și păstrează
+                // tipul arterei scris de om („Calea Victoriei", nu „str. Calea
+                // Victoriei").
+                text(', satul/sectorul ....................., ', italic),
+                chip('customer', 'street_line', 'Adresa pe un rând (stradă, nr., bloc…)'),
+                text(', identificat prin B.I./C.I./C.I.P./Pașaport ', italic),
+                chip('customer', 'id_full', 'C.I. (serie + număr)'),
+                text(' , C.N.P/C.I.F', italic),
+                trimitere('4'),
+                text(' ', italic),
+                chip('customer', 'fiscal_id', 'CNP / CIF'),
+                text(', tel./fax: ', italic),
+                chip('customer', 'phone', 'Telefon client'),
+                text(', e-mail: ', italic),
+                chip('customer', 'email', 'Email client'),
+                text(', reprezentată prin', italic),
+                text('5) '),
+                // Fără sufixul de funcție: formularul îl cere singur imediat după, în
+                // lista de calități de bifat.
+                chip('customer', 'representative_name', 'Reprezentant client (doar numele)'),
+                trimitere('5)'),
+                text(', în calitate de proprietar/coproprietar/moștenitor'),
+                trimitere('6)'),
+                text('/mandatar/'),
+                text('acționar unic/asociat/administrator/', italic),
+                text(
+                  'împuternicit cu domiciliul fiscal în ROMÂNIA/............., județul.................., codul poștal ....................., municipiul/orașul/comuna, satul/sectorul ..........................., str. ............................., nr. .., bl. .. , sc. .., et. .., ap. .., identificat prin B.I./C.I./C.I.P./Pașaport seria..., nr...., C.I.F............................., tel./fax..............................., e-mail:...........................'
+                )
+              ),
+              jp(
+                text(
+                  '____________________________________________________________________________________________________',
+                  bold
+                )
+              ),
+              jp(text('(3) OBIECTUL CONTRACTULUI', bold)),
+              jp(
+                text('Mijlocul de transport: marca'),
+                text(': ', bold),
+                chip('car', 'make', 'Marca'),
+                text(', tipul: '),
+                chip('car', 'model', 'Model'),
+                text(', număr de identificare: '),
+                chip('car', 'vin', 'VIN'),
+                text(', Serie motor: '),
+                chip('car', 'engine_serial', 'Serie motor'),
+                text(', seria șasiu: '),
+                chip('car', 'vin', 'VIN'),
+                text(',. capacitatea cilindrică: '),
+                // „cm³", nu „cmc": formularul de ghișeu își scrie unitatea exact așa
+                // (măsurat în draft), iar Anexa 1 și oferta o scriu „cmc". De aceea sunt
+                // două chip-uri pe aceeași cifră, nu unul.
+                chip('car', 'engine_capacity_cm3', 'Capacitate cilindrică (cm³)'),
+                text(
+                  ', greutate maximă admisă (pentru remorci/semiremorci) …....….… tone, număr de înmatriculare/înregistrare '
+                ),
+                // CVCN-02 KEEP: chip instead of the form's manual blank.
+                chip('car', 'registration_number', 'Nr. înmatriculare'),
+                text(', data la care expiră inspecția tehnică periodică: '),
+                chip('car', 'itp_expiry_date', 'Expirare ITP'),
+                text(' numărul cărții de identitate a vehiculului: '),
+                chip('car', 'civ_series', 'Serie CIV'),
+                text(', anul de fabricație '),
+                chip('car', 'year', 'An fabricație'),
+                text(', norma euro '),
+                chip('car', 'emission_standard', 'Normă de poluare'),
+                text(', dobândit la data de '),
+                // CVCN-01: yellow blank in the draft → app field (dd.MM.yyyy).
+                chip('car', 'first_registration_date', 'Data primei înmatriculări'),
+                text(' conform Certificat de Înmatriculare Vehicul')
+              ),
+              jp(
+                text(
+                  '____________________________________________________________________________________________________'
+                )
+              ),
+              p(),
+              jp(
+                text('(4) PREȚUL  ', bold),
+                text('în cifre '),
+                chip('sale', 'price_lei', 'Preț în lei', { bold: true }),
+                text(' , în litere'),
+                text(': ', bold),
+                chip('sale', 'price_lei_words', 'Preț în litere (lei)', { bold: true })
+              ),
+              jp(
+                text(
+                  '____________________________________________________________________________________________________'
+                )
+              ),
+              // CVCN-03 RĂSTURNAT (utilizator, 29 iulie 2026: „îngroșările EXACT ca în
+              // draft, în AMBELE sensuri"). Draftul tipărește îngroșat TOT blocul de
+              // jos — (5), cele două declarații, „Anexe la contract", „Atât persoana…",
+              // „Începând cu data semnării…" și „Data și locul". Măsurat pe rule în
+              // word/document.xml: fiecare rulă din paragrafele 72–78 are w:b.
+              j8(
+                text('(5)', bold),
+                text(' '),
+                text(
+                  'Persoana care înstrăinează menționată la punctul (1) declară că mijlocul de transport este proprietatea sa, liber de orice sarcini. De asemenea, declară că a predat persoanei care dobândește menționat la punctul (2) vehiculul, cheile, certificatul de înmatriculare și cartea de identitate a vehiculului, primind de la acesta prețul prevăzut la punctul (4).',
+                  bold
+                )
+              ),
+              j8(
+                text(
+                  '   Persoana care dobândește menționată la punctul (2) declară că a primit de la vânzătorul menționat la punctul (1) mijlocului de transport, cheile, certificatul de înmatriculare și cartea de identitate a vehiculului, achitând persoanei care înstrăinează prețul menționat la punctul (4).',
+                  bold
+                )
+              ),
+              j8(text('   Anexe la contract :  Da        Nu', bold)),
+              j8(
+                text(
+                  '   Atât persoana care înstrăinează, cât și dobânditorul declară, cunoscând prevederile Codului penal privind falsul și uzul de fals că toate informațiile înscrise în prezentul document corespund realității.',
+                  bold
+                )
+              ),
+              j8(
+                text(
+                  '  Începând cu data semnării, dobânditorul are calitatea de proprietar de drept și de fapt asupra mijlocului de transport ce face obiectul prezentului contract de înstrăinare-dobândire, preluând toate obligațiile prevăzute de lege, inclusiv cele legate de transcrierea vehiculului pe numele său, în ',
+                  bold
+                ),
+                text('maxim 30 de zile', boldUnderline),
+                text(', de la data încheierii prezentului act.', bold)
+              ),
+              j8(
+                text('   Data și locul încheierii prezentului contract ', bold),
+                chip('contract', 'signed_date', 'Data semnării', { bold: true }),
+                text(' / ', bold),
+                chip('dealership', 'city', 'Oraș', { bold: true })
+              ),
+              p(
+                text(
+                  'Semnătura persoanei care înstrăinează ……………….. \tSemnătura persoanei care dobândește ………………',
+                  bold
+                )
+              )
+            )
+          ),
+        ],
+      },
       /* CVCN-05 ÎNCHIS (30 iulie 2026). Notele 1)–6) sunt LISTĂ NUMEROTATĂ în
          draft, nu paragrafe cu numărul scris de mână.
 
