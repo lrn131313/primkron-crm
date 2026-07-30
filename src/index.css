@@ -222,6 +222,42 @@
 .document-sheet .ProseMirror table.cartuse-antet td:nth-child(5) {
   width: 29%;
 }
+/* Piciorul formularului: două rânduri de câte două casete (60 % / 3 % / 37 %
+   din cei 190,8 mm ai rândului), plus una lată cât foaia pentru nota 7).
+   Măsurate pe draftul tipărit. Perechea e în `api/_pdf/utils/template-engine.ts`. */
+.document-preview-body table.cartuse-jos,
+.document-sheet .ProseMirror table.cartuse-jos {
+  table-layout: fixed;
+  margin: 0 0 0.5mm;
+}
+.document-preview-body table.cartuse-jos td,
+.document-sheet .ProseMirror table.cartuse-jos td {
+  border: 0.75pt solid #000;
+  padding: 1mm 1.5mm;
+  vertical-align: top;
+  width: 60%;
+}
+.document-preview-body table.cartuse-jos td:nth-child(2),
+.document-sheet .ProseMirror table.cartuse-jos td:nth-child(2) {
+  border: none;
+  width: 3%;
+  padding: 0;
+}
+.document-preview-body table.cartuse-jos td:nth-child(3),
+.document-sheet .ProseMirror table.cartuse-jos td:nth-child(3) {
+  width: 37%;
+}
+.document-preview-body table.cartus-lat,
+.document-sheet .ProseMirror table.cartus-lat {
+  table-layout: fixed;
+  margin: 0 0 0.5mm;
+}
+.document-preview-body table.cartus-lat td,
+.document-sheet .ProseMirror table.cartus-lat td {
+  border: 0.75pt solid #000;
+  padding: 1pt 10pt 1pt 4pt;
+  vertical-align: top;
+}
 
 /* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
 All colors MUST be HSL.

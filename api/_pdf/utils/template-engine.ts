@@ -515,6 +515,29 @@ ${blocFonturi(filledBodyHtml, documentType)}
        ramane, ca sa nu-i sara textul cu un milimetru la stanga. */
     body table.cartuse-antet td:nth-child(4) { width: 14%; padding: 1mm 1.5mm; }
     body table.cartuse-antet td:nth-child(5) { width: 29%; }
+    /* Piciorul formularului: doua randuri de cate doua casete, plus una lata
+       cat foaia. Masurat pe draftul tiparit, numarand coloanele de pixeli
+       negri: 13,1 → 128,0 mm caseta din stanga, 5,3 mm gol, 133,3 → 204,2 mm
+       caseta din dreapta. Din 190,8 mm de rand: 60 % / 3 % / 37 %.
+       Randurile stau lipite — intre ele sunt 0,4 mm, cat o linie. */
+    body table.cartuse-jos { table-layout: fixed; margin: 0 0 0.5mm; }
+    body table.cartuse-jos td {
+      border: 0.75pt solid #000;
+      padding: 1mm 1.5mm;
+      vertical-align: top;
+      width: 60%;
+    }
+    body table.cartuse-jos td:nth-child(2) { border: none; width: 3%; padding: 0; }
+    body table.cartuse-jos td:nth-child(3) { width: 37%; }
+    /* Caseta lata cat foaia (13,5 → 203,6 mm): nota 7) de la piciorul
+       formularului. In draft e un paragraf cu chenar (w:pBdr), cu spatiile
+       lui: 1 pt sus si jos, 4 pt la stanga, 10 pt la dreapta. */
+    body table.cartus-lat { table-layout: fixed; margin: 0 0 0.5mm; }
+    body table.cartus-lat td {
+      border: 0.75pt solid #000;
+      padding: 1pt 10pt 1pt 4pt;
+      vertical-align: top;
+    }
     body th { font-weight: 700; text-align: left; }
     body td > p, body th > p { margin: 0; }
     /* Signature anchors — base: a signing space (margin-top) above a line

@@ -38,8 +38,6 @@ import type { DefaultTemplate } from './types';
  */
 const j9 = (...continut: JSONContent[]): JSONContent => marime(9, jp(...continut));
 const j8 = (...continut: JSONContent[]): JSONContent => marime(8, jp(...continut));
-/** Nota de subsol: 6pt, mărunțișul de la piciorul formularului. */
-const nota = (...continut: JSONContent[]): JSONContent => marime(6, p(...continut));
 /**
  * Rând de listă pentru notele 1)–6) de la piciorul formularului.
  *
@@ -475,86 +473,147 @@ export const cvcNationalTemplate: DefaultTemplate = {
          stil ținute pe `ol[type="1"]`, în ambele foi. Numărul NU se mai scrie în
          text — altfel ar ieși „1) 1) REMTII".
 
-         Cutia plutitoare în care stau în draft rămâne singurul lucru
-         nereprodus; vezi blocaje. Tot blocul e îngroșat, ca în draft. */
-      ritm(
-        { pt: 6 },
-        ol(
-          1,
-          '1',
-          notaLista(
-            text(
-              'REMTII - Registrul de evidență a mijloacelor de transport supuse înmatriculării/înregistrării de la organul fiscal local al persoanei care înstrăinează;',
-              bold
-            )
+         Tot blocul e îngroșat, ca în draft, și stă în caseta lui din stânga
+         piciorului de formular (vezi comentariul de mai jos). */
+      {
+        type: 'table',
+        attrs: { class: 'cartuse-jos' },
+        content: [
+          tr(
+            {
+              type: 'tableCell',
+              content: [
+                ritm(
+                  { pt: 6 },
+                  ol(
+                    1,
+                    '1',
+                    notaLista(
+                      text(
+                        'REMTII - Registrul de evidență a mijloacelor de transport supuse înmatriculării/înregistrării de la organul fiscal local al persoanei care înstrăinează;',
+                        bold
+                      )
+                    ),
+                    notaLista(
+                      text(
+                        'Prin completarea de către organul fiscal local a cartușului B se atestă îndeplinirea prevederilor art. 159 alin. (5) din Legea nr. 207/2015 privind Codul de procedură fiscală, cu modificările și completările ulterioare, nemaifiind necesară eliberarea unui certificat de atestare fiscală. Cartușele  A și B se completează de organul fiscal local unde este înregistrat mijlocul de transport al persoanei care înstrăinează;',
+                        bold
+                      )
+                    ),
+                    notaLista(text('Se completează în cazul persoanelor fizice;', bold)),
+                    notaLista(
+                      text(
+                        'Se completează: codul de identificare fiscală (codul numeric personal, numărul de identificare fiscală, după caz);.',
+                        bold
+                      )
+                    ),
+                    notaLista(text('Se completează în cazul persoanelor juridice;', bold)),
+                    notaLista(
+                      text(
+                        'Moștenitorii trebuie să facă dovada proprietății cu certificatul de moștenitor sau, în lipsa acestuia cu sentința judecătorească, după caz;',
+                        bold
+                      )
+                    )
+                  )
+                ),
+              ],
+            },
+            td(),
+            {
+              type: 'tableCell',
+              content: [
+                center(
+                  p(
+                    text('Copie 1 – 4 ', bold),
+                    text('„Conform cu originalul”', [{ type: 'bold' }, { type: 'italic' }])
+                  )
+                ),
+                center(p(text('(Se semnează doar pe copii)', bold))),
+                center(p(text('Semnătură', bold))),
+                p(text('     Vânzător                           Cumpărător', bold)),
+                p(text(' …………………                ……………….', bold)),
+              ],
+            }
           ),
-          notaLista(
-            text(
-              'Prin completarea de către organul fiscal local a cartușului B se atestă îndeplinirea prevederilor art. 159 alin. (5) din Legea nr. 207/2015 privind Codul de procedură fiscală, cu modificările și completările ulterioare, nemaifiind necesară eliberarea unui certificat de atestare fiscală. Cartușele  A și B se completează de organul fiscal local unde este înregistrat mijlocul de transport al persoanei care înstrăinează;',
-              bold
-            )
+        ],
+      },
+      /* Al doilea rând al piciorului: cartușul C și rubrica funcționarului.
+         Măsurate pe draftul tipărit, numărând coloanele de pixeli negri:
+
+           caseta din stânga   13,1 → 128,0 mm  (114,9 mm)
+           golul dintre ele   128,0 → 133,3 mm  (  5,3 mm)
+           caseta din dreapta 133,3 → 204,2 mm  ( 70,9 mm)
+
+         Adică 60 % / 3 % / 37 % din cei 190,8 mm ai rândului — de aici vin
+         lățimile clasei `cartuse-jos`. Rândurile stau lipite: între caseta de
+         sus și cea de jos sunt 0,4 mm, cât grosimea unei linii.
+
+         Litera „C" stă lângă „Denumirea organului fiscal local", nu deasupra
+         ei, spre deosebire de „A" și „B" din capul formularului. */
+      {
+        type: 'table',
+        attrs: { class: 'cartuse-jos' },
+        content: [
+          tr(
+            {
+              type: 'tableCell',
+              content: [
+                p(text('C     Denumirea organului fiscal local', bold)),
+                p(text('      CIF/Cod SIRUTA', bold)),
+                p(text('      Adresa', bold)),
+                p(
+                  text(
+                    '      Tel/fax/e-mail                                            REMTII7)',
+                    bold
+                  )
+                ),
+                p(
+                  text(
+                    '                                            Nr. ……..............…../……….…..20…...',
+                    bold
+                  )
+                ),
+                p(
+                  text(
+                    '                                            Rol nr.: ….................…………….…….',
+                    bold
+                  )
+                ),
+              ],
+            },
+            td(),
+            {
+              type: 'tableCell',
+              content: [
+                p(text('Prenumele …………………...', bold)),
+                p(text('Numele ……………………….', bold)),
+                p(text('Funcția ……………………..', bold)),
+                p(text('LS.', bold)),
+              ],
+            }
           ),
-          notaLista(text('Se completează în cazul persoanelor fizice;', bold)),
-          notaLista(
-            text(
-              'Se completează: codul de identificare fiscală (codul numeric personal, numărul de identificare fiscală, după caz);.',
-              bold
-            )
-          ),
-          notaLista(text('Se completează în cazul persoanelor juridice;', bold)),
-          notaLista(
-            text(
-              'Moștenitorii trebuie să facă dovada proprietății cu certificatul de moștenitor sau, în lipsa acestuia cu sentința judecătorească, după caz;',
-              bold
-            )
-          )
-        )
-      ),
-      center(
-        p(
-          text('Copie 1 – 4 ', bold),
-          text('„Conform cu originalul”', [{ type: 'bold' }, { type: 'italic' }])
-        )
-      ),
-      center(p(text('(Se semnează doar pe copii)', bold))),
-      center(p(text('Semnătură', bold))),
-      p(),
-      p(text('     Vânzător                           Cumpărător', bold)),
-      p(text(' …………………                ……………….', bold)),
-      center(p(text('- ', bold))),
-      p(),
-      jp(text('Prenumele …………………...', bold)),
-      jp(text('Numele ……………………….', bold)),
-      jp(text('Funcția ……………………..', bold)),
-      jp(text('LS.', bold)),
-      p(text('            Denumirea organului fiscal local', bold)),
-      p(text('            CIF/Cod SIRUTA', bold)),
-      p(text('            Adresa', bold)),
-      p(
-        text(
-          '            Tel/fax/e-mail                                                 REMTII7)',
-          bold
-        )
-      ),
-      p(
-        text(
-          '                                                  Nr. ……..............…../……….…..20…...',
-          bold
-        )
-      ),
-      p(
-        text(
-          '                                                  Rol nr.: ….................…………….…….',
-          bold
-        )
-      ),
-      p(text('C', bold)),
-      p(
-        text(
-          '7)  REMTII - registrul de evidență a mijloacelor de transport supuse înmatriculării/înregistrării de la organul fiscal local al persoanei care dobândește. Se completează pe exemplarul original care rămâne la dobânditor, pe exemplarul-copie care însoțește declarația de impunere și pe exemplarul-copie care se depune la organul competent privind înmatricularea/înregistrarea/radierea mijloacelor de transport. Cartușul C se completează de organul fiscal local de la domiciliul persoanei care a dobândit mijlocul de transport. Informațiile referitoare la transmiterea dreptului de proprietate se comunică și se menționează în Registrul național de evidență a permiselor de conducere și a vehiculelor înmatriculate; această mențiune nu produce efectul juridic al transcrierii transmiterii dreptului de proprietate.',
-          bold
-        )
-      ),
+        ],
+      },
+      /* Nota 7) stă într-o casetă lată cât foaia (13,5 → 203,6 mm), sub cele
+         patru de mai sus. În draft nu e o casetă plutitoare, ci un paragraf cu
+         chenar (`w:pBdr`) — pe hârtie iese la fel. */
+      {
+        type: 'table',
+        attrs: { class: 'cartus-lat' },
+        content: [
+          tr({
+            type: 'tableCell',
+            content: [
+              p(
+                text(
+                  '7)  REMTII - registrul de evidență a mijloacelor de transport supuse înmatriculării/înregistrării de la organul fiscal local al persoanei care dobândește. Se completează pe exemplarul original care rămâne la dobânditor, pe exemplarul-copie care însoțește declarația de impunere și pe exemplarul-copie care se depune la organul competent privind înmatricularea/înregistrarea/radierea mijloacelor de transport. Cartușul C se completează de organul fiscal local de la domiciliul persoanei care a dobândit mijlocul de transport. Informațiile referitoare la transmiterea dreptului de proprietate se comunică și se menționează în Registrul național de evidență a permiselor de conducere și a vehiculelor înmatriculate; această mențiune nu produce efectul juridic al transcrierii transmiterii dreptului de proprietate.',
+                  bold
+                )
+              ),
+            ],
+          }),
+        ],
+      },
     ],
   },
 };
