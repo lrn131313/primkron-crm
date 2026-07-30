@@ -211,10 +211,11 @@
 .document-sheet .ProseMirror table.cartuse-antet td:nth-child(3) {
   width: 3%;
 }
+/* „Anexa nr. 2" NU are chenar: în draft linia casetei e ALBĂ
+   (`a:ln srgbClr FFFFFF`), adică invizibilă pe hârtie albă. */
 .document-preview-body table.cartuse-antet td:nth-child(4),
 .document-sheet .ProseMirror table.cartuse-antet td:nth-child(4) {
   width: 14%;
-  border: 0.75pt solid #000;
   padding: 1mm 1.5mm;
 }
 .document-preview-body table.cartuse-antet td:nth-child(5),

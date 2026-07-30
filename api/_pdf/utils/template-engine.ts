@@ -510,7 +510,10 @@ ${blocFonturi(filledBodyHtml, documentType)}
     body table.cartuse-antet td:nth-child(1) { width: 34%; }
     body table.cartuse-antet td:nth-child(2) { width: 20%; border: 0.75pt solid #000; padding: 1mm 1.5mm; }
     body table.cartuse-antet td:nth-child(3) { width: 3%; }
-    body table.cartuse-antet td:nth-child(4) { width: 14%; border: 0.75pt solid #000; padding: 1mm 1.5mm; }
+    /* „Anexa nr. 2" NU are chenar: in draft linia casetei e ALBA
+       (a:ln srgbClr FFFFFF), adica invizibila pe hartie alba. Padding-ul
+       ramane, ca sa nu-i sara textul cu un milimetru la stanga. */
+    body table.cartuse-antet td:nth-child(4) { width: 14%; padding: 1mm 1.5mm; }
     body table.cartuse-antet td:nth-child(5) { width: 29%; }
     body th { font-weight: 700; text-align: left; }
     body td > p, body th > p { margin: 0; }
