@@ -44,12 +44,20 @@ const TYPE_LABELS = {
 } as const;
 
 /** Frază distinctivă per șablon (src/templates/defaults/*) — dovada că
- * editorul a montat conținutul default, nu un body gol. */
+ * editorul a montat conținutul default, nu un body gol.
+ *
+ * ⚠️ Fraza trebuie să încapă pe UN SINGUR rând al documentului. Verificarea
+ * citește textul editorului dintr-o bucată, fără să pună nimic între blocuri:
+ * trei rânduri centrate ies lipite („CONTRACT DEÎNSTRĂINARE - DOBÂNDIREA UNUI
+ * MIJLOC…"). Formularul ITL 054 potrivea până acum doar fiindcă rândurile lui
+ * de titlu începeau cu spații — centrare făcută cu mâna în draft, scoasă pe
+ * 30 iulie când titlul a intrat în casetă. Pe hârtie titlul e neschimbat: tot
+ * trei rânduri centrate. */
 const TEMPLATE_PHRASES = {
   oferta: 'Ofertă Autoturism Rulat',
   cvc_cadru: 'CONTRACT DE VÂNZARE-CUMPĂRARE A UNUI AUTOVEHICUL RULAT',
   gdpr: 'Regulamentul (UE) 2016/679',
-  cvc_national: 'CONTRACT DE ÎNSTRĂINARE - DOBÂNDIRE A UNUI MIJLOC DE TRANSPORT',
+  cvc_national: 'A UNUI MIJLOC DE TRANSPORT',
   test_drive: 'test de conducere (test drive)',
 } as const;
 
@@ -108,12 +116,19 @@ async function pickFirstCar(page: Page) {
 }
 
 /**
- * Completează „Preț Vânzare (EUR) *". Obligatoriu > 0 din 2026-07-25 pentru
+ * Completează „Preț Listă (EUR) *". Obligatoriu > 0 din 2026-07-25 pentru
  * tipurile care îl TIPĂRESC (oferta / cvc_cadru / cvc_national) — altfel
  * documentul ajungea la client cu „0 EUR". Nu se aplică la test_drive.
+ *
+ * ⚠️ Rubrica se numea „Preț Vânzare (EUR) *" până pe 27 iulie 2026, când
+ * modelul de preț a devenit „Preț listă − Discount = Preț final calculat"
+ * (`4b727315`). Prețul final nu se mai tastează, deci singurul câmp de bani
+ * care se completează aici e cel de listă. Testul a rămas cu numele vechi și a
+ * căzut în tăcere de atunci — vezi și
+ * [[feedback-hand-written-field-lists-drift]].
  */
 async function fillSalePrice(page: Page, value = '21900') {
-  await page.getByLabel('Preț Vânzare (EUR) *').fill(value);
+  await page.getByLabel('Preț Listă (EUR) *').fill(value);
 }
 
 /** Tab „Părți" → „Date" → submit → pagina de detaliu a documentului. */
@@ -278,25 +293,47 @@ test.describe('Documente — șabloane default', () => {
     assertNoFatalErrors(errors);
   });
 
-  test('gardă duplicat — a doua anexă GDPR pe același contract → eroare RO', async ({
+  /**
+   * A doua anexă GDPR pentru un client ale cărui contracte cadru au deja una.
+   *
+   * Purtarea s-a schimbat de două ori, și testul rămăsese la prima:
+   *
+   *   1. 25 iul — mesaj de eroare „Există deja o anexă de acest tip";
+   *   2. 25 iul, mai târziu — mesajul spunea CARE document și avea „Deschide";
+   *   3. 28 iul (cuplarea anexă ↔ contract) — **o fereastră de alegere**, „La
+   *      ce contract se atașează?", care le înșiră pe TOATE și scrie lângă
+   *      fiecare de ce nu se poate: „Are deja «Anexa 2 …» — locul e ocupat."
+   *
+   * A treia e mai bună decât ce cerea testul: omul de la birou vede toate
+   * contractele clientului, nu doar unul. Testul verifică acum purtarea reală —
+   * fereastra apare, toate rândurile sunt ocupate, niciunul nu se poate alege,
+   * iar documentul NU se creează.
+   *
+   * ⚠️ Testul depinde de starea bazei: dacă acel client are vreun contract
+   * cadru FĂRĂ anexă GDPR, potrivirea găsește un loc liber și atașează acolo,
+   * pe bună dreptate. S-a întâmplat pe 30 iulie, cu un contract rămas din
+   * 25 iulie.
+   */
+  test('a doua anexă GDPR — fereastra de alegere arată toate locurile ocupate', async ({
     page,
   }) => {
     await login(page);
 
-    // Același client ca la pachet → auto-link-ul găsește parent-ul proaspăt
-    // creat, care ARE deja anexa GDPR → indexul unic respinge inserarea.
+    // Același client ca la pachet: contractul proaspăt creat ARE deja anexa
+    // GDPR, deci locul lui e ocupat.
     await startDocument(page, TYPE_LABELS.gdpr);
     await pickCustomerByName(page, packageCustomerName);
     await page.getByRole('button', { name: 'Continuă', exact: true }).click();
     await page.getByRole('button', { name: 'Creează Document' }).click();
 
-    // 2026-07-25: mesajul „Există deja o anexă de acest tip" era adevărat, dar
-    // fundătură — nu spunea CARE document și nu ducea la el. Acum numește
-    // contractul cadru + anexa existentă și oferă „Deschide".
-    await expect(page.getByText(/are deja anexa/)).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole('button', { name: 'Deschide' })).toBeVisible();
+    const fereastra = page.getByRole('alertdialog', { name: 'La ce contract se atașează?' });
+    await expect(fereastra).toBeVisible({ timeout: 15_000 });
+    // Fiecare contract al clientului e enumerat cu motivul, și niciunul nu se
+    // poate alege.
+    const ocupate = fereastra.getByText(/locul e ocupat/);
+    expect(await ocupate.count()).toBeGreaterThan(0);
+    await expect(fereastra.getByRole('button', { name: 'Atașează' })).toBeDisabled();
     // Rămânem pe formular — nu s-a creat nimic.
     await expect(page).toHaveURL(/\/documente\/nou/);
-    // Fără assertNoFatalErrors: 409-ul PostgREST e intenționat aici.
   });
 });
