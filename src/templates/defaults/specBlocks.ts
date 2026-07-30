@@ -1,6 +1,6 @@
 import type { JSONContent } from '@tiptap/core';
 import { ETICHETA_BENEFICII } from '@/lib/documentFieldMarkers';
-import { bold, chip, italic, jp, li, p, stil, table, td, text, tr, ul } from './builders';
+import { bold, CERCULET, chip, italic, jp, li, p, stil, table, td, text, tr, ul } from './builders';
 
 /**
  * Griul etichetelor din drafturile partenerului.
@@ -144,7 +144,13 @@ export const specBlocks = (): JSONContent[] => [
   //
   // Nu seedăm valori: liniile depind de mașină (garanția de baterie e doar
   // pentru electrice), iar o promisiune tipărită automat e o promisiune făcută.
-  ul(li(chip('contract', 'offer_benefits', ETICHETA_BENEFICII))),
+  // Semnul e cerculețul GOL, ca în draft. Dovedit, nu presupus: cu
+  // `scripts/fidelitate/masoara-semnul-listei.py`, legând fiecare paragraf de
+  // lista lui (`w:numId`) și de tiparul ei, oferta folosește TREI liste (5 + 2 +
+  // 1 paragrafe) și toate trei au semnul „o" scris cu Courier New. Fără el,
+  // bulinele ieșeau pline — semnul implicit al browserului, care e cel cerut de
+  // acordul GDPR, nu de ofertă.
+  ul(li(chip('contract', 'offer_benefits', ETICHETA_BENEFICII)), CERCULET),
   // Draftul NU lasă rând gol între ultima bulină de beneficii și titlul
   // „PRET FINAL…" [p009 → p010], nici între ultima bulină de preț și
   // „Dotari…" [p013 → p014]. Rândurile goale rămân EXACT unde le are draftul:
@@ -183,7 +189,11 @@ export const specBlocks = (): JSONContent[] => [
       text(' (', bold),
       chip('car', 'vat_regime', 'Regim TVA', { bold: true }),
       text(');', bold)
-    )
+    ),
+    // Tot cerculețul gol — în draft cele trei rânduri de preț sunt două liste
+    // („Preț Listă" + „Reducere" într-una, „VALOARE PLATĂ" în alta), amândouă cu
+    // semnul „o" în Courier New.
+    CERCULET
   ),
   p(
     text('Dotări (selecție) echipare – ', bold),

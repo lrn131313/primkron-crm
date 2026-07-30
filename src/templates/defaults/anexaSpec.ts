@@ -106,7 +106,13 @@ export const anexaSpecTemplate: DefaultTemplate = {
           text(' (', bold),
           chip('car', 'vat_regime', 'Regim TVA', { bold: true }),
           text(');', bold)
-        )
+        ),
+        // Cerculețul gol, ca lista de beneficii de deasupra. Lipsea: în draft
+        // TOATE cele trei liste ale Anexei 1 (5 + 2 + 1 paragrafe) au semnul „o"
+        // scris cu Courier New — numărate cu
+        // `scripts/fidelitate/masoara-semnul-listei.py`, legând fiecare paragraf
+        // de lista lui. Rândurile de preț ieșeau cu bulină plină.
+        CERCULET
       ),
       // Fără rând gol înainte (paragrafele 015 → 016 sunt lipite în draft) și fără
       // justificare (paragraful 016 e singurul din zona asta fără `w:jc`). Modelul
