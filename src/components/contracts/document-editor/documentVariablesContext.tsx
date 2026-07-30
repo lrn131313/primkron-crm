@@ -762,10 +762,19 @@ export function buildResolver(
       // ── contract.* ────────────────────────────────────────────
       case 'contract.contract_number':
         return contract.contract_number;
+      /* Data se scrie CU CIFRE, ca în toate cele șase drafturi ale
+         partenerului: „18.05.2026" pe ofertă și pe Anexa 1, „06.06.2026" pe
+         contractul cadru și pe procesul-verbal. Niciun draft n-are vreo dată
+         scrisă în litere.
+
+         Noi scriam „18 mai 2026" aici și „18.05.2026" în restul locurilor
+         (data contractului părinte, data primei înmatriculări, expirarea ITP),
+         deci ACELAȘI act avea două feluri de dată: în titlul Anexei 1 cifre,
+         în josul ei litere. */
       case 'contract.signed_date':
-        return contract.signed_date ? safeFormatDate(contract.signed_date, 'dd MMMM yyyy') : null;
+        return formatDateRo(contract.signed_date);
       case 'contract.created_at':
-        return contract.created_at ? safeFormatDate(contract.created_at, 'dd MMMM yyyy') : null;
+        return formatDateRo(contract.created_at);
       case 'contract.parent_number':
         return side?.parentContract?.contract_number ?? null;
       case 'contract.parent_date': {

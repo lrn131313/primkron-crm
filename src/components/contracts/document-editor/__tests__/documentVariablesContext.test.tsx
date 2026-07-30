@@ -555,6 +555,33 @@ describe('documentVariablesContext resolver — dealership representative chips'
 });
 
 describe('documentVariablesContext resolver — contract chips', () => {
+  /**
+   * Datele se scriu CU CIFRE, la fel peste tot.
+   *
+   * Toate cele șase drafturi ale partenerului scriu data cu cifre —
+   * „18.05.2026" pe ofertă și pe Anexa 1, „06.06.2026" pe contractul cadru și
+   * pe procesul-verbal — și niciunul n-are vreo dată în litere. Noi scriam
+   * „05 iunie 2026" pentru data semnării și „03.05.2026" pentru toate
+   * celelalte, deci ACELAȘI act avea două feluri de dată: în titlul Anexei 1
+   * cifre, în josul ei litere.
+   */
+  it('scrie data semnării și data emiterii cu cifre, ca restul datelor', () => {
+    const resolve = resolveWith(baseContract);
+    expect(resolve('contract', 'signed_date')).toBe('05.06.2026');
+    expect(resolve('contract', 'created_at')).toBe('01.06.2026');
+    // Control: aceleași cifre ca datele care erau deja bune.
+    expect(resolve('contract', 'parent_date')).toMatch(/^\d{2}\.\d{2}\.\d{4}$/);
+  });
+
+  it('nu mai scrie nicio lună în litere pe niciun câmp de dată al actului', () => {
+    const resolve = resolveWith(baseContract);
+    const LUNI =
+      /ianuarie|februarie|martie|aprilie|mai|iunie|iulie|august|septembrie|octombrie|noiembrie|decembrie/i;
+    for (const camp of ['signed_date', 'created_at', 'parent_date', 'today']) {
+      expect(String(resolve('contract', camp) ?? ''), `contract.${camp}`).not.toMatch(LUNI);
+    }
+  });
+
   it('resolves parent contract number and date (prefers signed_date)', () => {
     const resolve = resolveWith(baseContract);
     expect(resolve('contract', 'parent_number')).toBe('CVCC-2026-0009');
