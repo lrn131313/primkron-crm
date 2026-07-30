@@ -740,13 +740,24 @@ const CompanyEditPage = () => {
                             name={`bank_accounts.${index}.bank_branch`}
                             render={({ field }) => (
                               <FormItem>
-                                <FormLabel>Sucursală</FormLabel>
+                                {/* Aceeași etichetă ȘI același exemplu ca la
+                                    onboarding (OnboardingStepDocuments.tsx).
+                                    Ce se scrie aici se tipărește ca atare pe
+                                    contractul cadru: „…deschis la Banca
+                                    Transilvania, «sucursala»". Cu exemplul
+                                    vechi („Cluj-Napoca", doar orașul) cele
+                                    două formulare îl învățau pe dealer invers,
+                                    iar actele ieșeau în două feluri. Draftul
+                                    partenerului scrie „Sucursala Brasov", adică
+                                    CU cuvântul, la fel ca 3 din cele 4 conturi
+                                    din bază. */}
+                                <FormLabel>Sucursala</FormLabel>
                                 <FormControl>
                                   <Input
                                     {...field}
                                     value={field.value ?? ''}
                                     className="h-8 text-sm"
-                                    placeholder="Cluj-Napoca"
+                                    placeholder="Sucursala București"
                                   />
                                 </FormControl>
                                 <FormMessage />
