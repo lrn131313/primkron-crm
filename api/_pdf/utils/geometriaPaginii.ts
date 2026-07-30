@@ -153,11 +153,46 @@ export interface Reteta {
   dupaParagrafPt: number;
 }
 
+/**
+ * Înălțimea naturală a unei litere: cât loc cere un rând când nu-i spune nimeni
+ * nimic. Citită din chiar fonturile pe care le împachetăm (tabelul `hhea`:
+ * înălțime − coborâtoare + spațiul propriu, împărțit la unitățile pe em).
+ *
+ * Montserrat: (968 − (−251) + 0) / 1000 = 1,2190
+ * Liberation Serif: (1824 − (−443) + 87) / 2048 = 1,1499
+ */
+const INALTIMEA_NATURALA = { montserrat: 1.219, liberationSerif: 1.1499 } as const;
+
+/**
+ * „Interlinie multiplă X" din Word → `line-height` pentru CSS.
+ *
+ * # De ce nu se copiază cifra ca atare
+ *
+ * În Word, „multiplu 1,15" înmulțește cu 1,15 **înălțimea naturală a literei**.
+ * În CSS, `line-height: 1.15` înmulțește cu 1,15 **mărimea literei**. Sunt două
+ * lucruri diferite, iar litera e mai înaltă decât mărimea ei nominală — de aceea
+ * transcrierea directă a cifrei strânge rândurile.
+ *
+ * Măsurat pe hârtie, la 10pt Montserrat:
+ *   · draftul partenerului: pas de rând **4,94 mm**
+ *   · noi, cu `line-height: 1.15`: **4,03 mm**
+ * Aproape un milimetru pierdut la FIECARE rând, pe toate documentele. Cu
+ * 1,15 × 1,2190 = 1,4019 iese 14,019pt = 4,9425 mm — adică chiar cifra lui.
+ *
+ * ⚠️ Cine scrie `ritm({ interlinie: … })` într-un șablon dă o valoare CSS, nu
+ * un multiplu de Word. Pentru o valoare luată dintr-un draft, treci-o prin
+ * funcția asta.
+ */
+const caWord = (multiplu: number, inaltimeaLiterei: number) =>
+  Number((multiplu * inaltimeaLiterei).toFixed(4));
+
 /** Rețeta celor cinci drafturi cu literă fără piciorușe. */
 const RETETA_COMUNA: Reteta = {
   familie: "'Montserrat', 'Noto Sans', sans-serif",
   pt: 10,
-  interlinie: 1.15,
+  // `docDefaults` al drafturilor: `w:line="276"` cu `w:lineRule="auto"`, adică
+  // multiplu 276/240 = 1,15. Convertit, nu copiat — vezi `caWord`.
+  interlinie: caWord(1.15, INALTIMEA_NATURALA.montserrat),
   dupaParagrafPt: 10,
 };
 
@@ -171,7 +206,9 @@ const RETETA_FORMULAR: Reteta = {
   // deci ăsta e punctul de plecare, iar cei 9pt sunt o abatere scrisă anume
   // pe blocurile (1) și (2), cele cu datele părților.
   pt: 10,
-  interlinie: 1,
+  // `docDefaults` al formularului NU spune nimic despre interlinie, deci Word
+  // tipărește „simplu" = multiplu 1 din înălțimea naturală a literei lui.
+  interlinie: caWord(1, INALTIMEA_NATURALA.liberationSerif),
   dupaParagrafPt: 0,
 };
 

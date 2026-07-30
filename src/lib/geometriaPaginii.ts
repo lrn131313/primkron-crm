@@ -77,10 +77,22 @@ export interface Reteta {
   dupaParagrafPt: number;
 }
 
+// Înălțimea naturală a literei — cât loc cere un rând când nu-i spune nimeni
+// nimic. Citită din tabelul `hhea` al fonturilor pe care le împachetăm.
+const INALTIMEA_NATURALA = { montserrat: 1.219, liberationSerif: 1.1499 } as const;
+
+// „Interlinie multiplă X" din Word → `line-height` pentru CSS. Word înmulțește
+// înălțimea naturală a literei, CSS înmulțește mărimea ei — două lucruri
+// diferite. Copiată ca atare, cifra strânge rândurile: măsurat la 10pt
+// Montserrat, draftul are pas de rând 4,94 mm, iar `line-height: 1.15` dă 4,03.
+// Explicația lungă stă în fișierul-pereche din `api/`.
+const caWord = (multiplu: number, inaltimeaLiterei: number) =>
+  Number((multiplu * inaltimeaLiterei).toFixed(4));
+
 const RETETA_COMUNA: Reteta = {
   familie: "'Montserrat', 'Noto Sans', sans-serif",
   pt: 10,
-  interlinie: 1.15,
+  interlinie: caWord(1.15, INALTIMEA_NATURALA.montserrat),
   dupaParagrafPt: 10,
 };
 
@@ -93,7 +105,9 @@ const RETETA_FORMULAR: Reteta = {
   // deci ăsta e punctul de plecare, iar cei 9pt sunt o abatere scrisă anume
   // pe blocurile (1) și (2), cele cu datele părților.
   pt: 10,
-  interlinie: 1,
+  // `docDefaults` al formularului nu spune nimic despre interlinie, deci Word
+  // tipărește „simplu" = multiplu 1 din înălțimea naturală a literei lui.
+  interlinie: caWord(1, INALTIMEA_NATURALA.liberationSerif),
   dupaParagrafPt: 0,
 };
 

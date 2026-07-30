@@ -41,6 +41,12 @@ import { reteta } from '@/lib/geometriaPaginii';
  * |---|---|---|---|---|
  * | Anexa 1 · GDPR · PV · ofertă | Montserrat | 10pt | 1,15 | 10pt |
  * | Formular ITL 054 | Times New Roman | 10pt | 1,0 | **0** |
+ *
+ * ⚠️ Interlinia din tabel e cea din Word, adică un MULTIPLU al înălțimii
+ * naturale a literei — nu o valoare de pus direct în CSS. `line-height: 1.15`
+ * înmulțește mărimea literei, care e mai mică decât înălțimea ei; transcrisă ca
+ * atare, cifra strânge fiecare rând cu ~18%. Conversia stă în `caWord` din
+ * `geometriaPaginii.ts`, iar cifrele finale sunt 1,4019 și 1,1499.
  */
 
 const RADACINA = path.resolve(__dirname, '../../../..');
@@ -80,13 +86,29 @@ function reguliCss(selector: string): string {
 }
 
 describe('rețeta documentului', () => {
-  it('cele cinci drafturi cu Montserrat pornesc de la 10pt, interlinie 1,15, 10pt după paragraf', () => {
+  it('cele cinci drafturi cu Montserrat pornesc de la 10pt, interlinie ca în Word, 10pt după paragraf', () => {
     expect(reteta('anexa_spec')).toEqual({
       familie: "'Montserrat', 'Noto Sans', sans-serif",
       pt: 10,
-      interlinie: 1.15,
+      // 1,4019 = 1,15 × 1,2190. Draftul cere „multiplu 1,15", iar Word înmulțește
+      // ÎNĂLȚIMEA NATURALĂ a literei (1,2190 pentru Montserrat, din tabelul
+      // `hhea`), nu mărimea ei. Copiat ca 1,15, `line-height` din CSS strângea
+      // rândurile: măsurat pe hârtie, 4,03 mm la noi față de 4,95 la partener.
+      interlinie: 1.4019,
       dupaParagrafPt: 10,
     });
+  });
+
+  it('interlinia e multiplul din Word ÎNMULȚIT cu înălțimea naturală a literei', () => {
+    // Poarta anume pentru capcana asta: cine vede „1,15" în draft și scrie 1,15
+    // în CSS strânge fiecare rând din fiecare document cu ~18%.
+    const INALTIMEA_MONTSERRAT = 1.219;
+    const INALTIMEA_LIBERATION = 1.1499;
+    expect(reteta('anexa_spec').interlinie).toBeCloseTo(1.15 * INALTIMEA_MONTSERRAT, 4);
+    expect(reteta('cvc_national').interlinie).toBeCloseTo(1 * INALTIMEA_LIBERATION, 4);
+    // Și niciodată multiplul brut.
+    expect(reteta('anexa_spec').interlinie).not.toBeCloseTo(1.15, 2);
+    expect(reteta('cvc_national').interlinie).not.toBeCloseTo(1, 2);
   });
 
   it('contractul cadru are litera comună dar ZERO spațiu între paragrafe', () => {
@@ -98,7 +120,7 @@ describe('rețeta documentului', () => {
     expect(reteta('cvc_cadru')).toEqual({
       familie: "'Montserrat', 'Noto Sans', sans-serif",
       pt: 10,
-      interlinie: 1.15,
+      interlinie: 1.4019,
       dupaParagrafPt: 0,
     });
     // Litera și interlinia rămân ale rețetei comune — se schimbă DOAR spațiul.
@@ -121,7 +143,9 @@ describe('rețeta documentului', () => {
     expect(reteta('cvc_national')).toEqual({
       familie: "'Liberation Serif', 'Times New Roman', serif",
       pt: 10,
-      interlinie: 1,
+      // Draftul nu spune nimic despre interlinie -> Word tipărește „simplu",
+      // adică multiplu 1 din înălțimea naturală a Liberation Serif (1,1499).
+      interlinie: 1.1499,
       dupaParagrafPt: 0,
     });
   });
@@ -131,7 +155,9 @@ describe('rețeta documentului', () => {
       "familie: \"'Montserrat', 'Noto Sans', sans-serif\"",
       "familie: \"'Liberation Serif', 'Times New Roman', serif\"",
       'pt: 10',
-      'interlinie: 1.15',
+      'INALTIMEA_NATURALA',
+      'caWord(1.15, INALTIMEA_NATURALA.montserrat)',
+      'caWord(1, INALTIMEA_NATURALA.liberationSerif)',
       'dupaParagrafPt: 10',
       'dupaParagrafPt: 0',
       'cvc_national: RETETA_FORMULAR',
