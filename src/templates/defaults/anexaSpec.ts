@@ -57,11 +57,18 @@ export const anexaSpecTemplate: DefaultTemplate = {
       // Rândul de sub titlu e ÎNGROȘAT în draft (paragraful 002, o singură rulă,
       // `w:b`). Îngroșarea se cere explicit pe chip-uri: resetul de chip din PDF
       // forțează `font-weight: inherit`, deci un `<strong>` în jur n-ar ajunge.
+      // Aceleași TREI câmpuri ca pe ofertă — marcă, model ȘI versiune. În draft
+      // rândul ăsta e o singură rubrică galbenă (un șir lung de puncte), deci
+      // ce scriem în ea e alegerea noastră; pe ofertă, aceeași rubrică e
+      // completată „TESLA Model 3 Standard Range - RWD", adică CU versiune.
+      // Fără ea, aceeași mașină se numea altfel pe ofertă și pe anexa ei.
       center(
         p(
           chip('car', 'make', 'Marca', { bold: true }),
           text(' ', bold),
-          chip('car', 'model', 'Model', { bold: true })
+          chip('car', 'model', 'Model', { bold: true }),
+          text(' ', bold),
+          chip('car', 'trim', 'Versiune', { bold: true })
         )
       ),
       p(),
