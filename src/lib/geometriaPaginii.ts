@@ -78,7 +78,8 @@ export interface Reteta {
   /**
    * Spațiul dintre două rânduri de listă vecine, în puncte. Măsurat în
    * drafturi: 0 la patru din cinci (stilul „ListParagraph" are
-   * `contextualSpacing`), 3,6 pt la acordul GDPR. Explicația lungă stă în
+   * `contextualSpacing`) și tot 0 la acordul GDPR, deși XML-ul lui cere 1,8+1,8 —
+   * pe hârtia draftului bulinele ies la un rând. Explicația lungă stă în
    * fișierul-pereche din `api/`.
    */
   intreBulinePt: number;
@@ -125,9 +126,21 @@ const RETETA_FORMULAR: Reteta = {
 // 10 pt. Vezi explicația lungă din `api/_pdf/utils/geometriaPaginii.ts`.
 const RETETA_CADRU: Reteta = { ...RETETA_COMUNA, dupaParagrafPt: 0 };
 
+// Acordul GDPR e singurul draft scris pe alte stiluri („Compact" / „BodyText" /
+// „FirstParagraph"), care își scriu ele `w:line="240"` — rânduri SIMPLE, nu
+// 1,15. Măsurat cu lanțul de stiluri rezolvat: 86 din 110 paragrafe la simplu.
+// Bulinele rămân lipite (0), deși XML-ul cere 1,8+1,8: pe hârtia draftului pasul
+// dintre buline e de un singur rând. Explicația lungă și tabelele stau în
+// fișierul-pereche din `api/`.
+const RETETA_GDPR: Reteta = {
+  ...RETETA_COMUNA,
+  interlinie: caWord(1, INALTIMEA_NATURALA.montserrat),
+};
+
 const RETETE: Readonly<Record<string, Reteta>> = {
   cvc_national: RETETA_FORMULAR,
   cvc_cadru: RETETA_CADRU,
+  gdpr: RETETA_GDPR,
 };
 
 export function reteta(documentType: string | null | undefined): Reteta {

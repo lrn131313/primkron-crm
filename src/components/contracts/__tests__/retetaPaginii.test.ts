@@ -137,9 +137,40 @@ describe('rețeta documentului', () => {
 
   it('celelalte patru drafturi cu Montserrat PĂSTREAZĂ cei 10pt după paragraf', () => {
     // Contrar cadrului, la ele moștenirea e majoritară: Anexa 1 35 din 51,
-    // GDPR 84 din 110, oferta 35 din 50, procesul-verbal 13 din 24.
+    // oferta 35 din 50, procesul-verbal 13 din 24.
+    //
+    // Acordul GDPR e în listă din alt motiv: el nu moștenește nimic, dar cel mai
+    // mare grup de goluri măsurate în draftul lui (23 de perechi listă↔text) e
+    // 10,8 pt, deci 10 rămâne cea mai bună aproximare. Vezi `RETETA_GDPR`.
     for (const tip of ['anexa_spec', 'gdpr', 'oferta', 'pvr']) {
       expect(reteta(tip).dupaParagrafPt).toBe(10);
+    }
+  });
+
+  it('acordul GDPR are rânduri SIMPLE, restul rămâne ca la celelalte', () => {
+    // Măsurat cu lanțul de stiluri rezolvat: acordul e singurul draft scris pe
+    // „Compact"/„BodyText"/„FirstParagraph", care scriu ele `w:line="240"`,
+    // adică multiplu 1. 86 din 110 paragrafe la simplu, 24 la 1,15 — numărate cu
+    // `scripts/fidelitate/masoara-ritm-draft.py`.
+    // O citire care se uită doar la paragraf, nu și la stil, spunea invers
+    // („84 din 110 moștenesc rețeta de plecare") — de aceea testul ăsta există.
+    expect(reteta('gdpr')).toEqual({
+      familie: "'Montserrat', 'Noto Sans', sans-serif",
+      pt: 10,
+      interlinie: 1.219,
+      dupaParagrafPt: 10,
+      intreBulinePt: 0,
+    });
+    // Și nu e rețeta comună: exact asta e abaterea.
+    expect(reteta('gdpr').interlinie).toBeLessThan(reteta('anexa_spec').interlinie);
+    expect(reteta('gdpr').interlinie).toBeCloseTo(1 * 1.219, 4);
+    // Bulinele rămân lipite pe TOATE documentele. Stilul „Compact" al acordului
+    // scrie 1,8 pt înainte + 1,8 pt după, dar pe hârtia draftului pasul dintre
+    // două buline e de UN RÂND (4,45 mm măsurat, față de 5,57 dacă s-ar aduna).
+    // Word adună cele două valori, LibreOffice ia maximul — verificat pe același
+    // draft, pe perechile de 9 pt + 9 pt: pe hârtie e rând + 9 pt, nu + 18.
+    for (const tip of ['anexa_spec', 'oferta', 'pvr', 'cvc_cadru', 'cvc_national', 'gdpr']) {
+      expect(reteta(tip).intreBulinePt, tip).toBe(0);
     }
   });
 
@@ -183,9 +214,15 @@ describe('rețeta documentului', () => {
     // Fișierele sunt copii deliberate (`api/` nu are voie să importe din `src/`,
     // din pricina limitei de funcții de pe Vercel), deci singurul lucru care le
     // ține în acord e verificarea asta.
-    for (const legatura of ['cvc_national: RETETA_FORMULAR', 'cvc_cadru: RETETA_CADRU']) {
+    for (const legatura of [
+      'cvc_national: RETETA_FORMULAR',
+      'cvc_cadru: RETETA_CADRU',
+      'gdpr: RETETA_GDPR',
+    ]) {
       expect(RETETA_HARTIEI).toContain(legatura);
     }
+    // Și rețeta acordului trebuie să fie chiar rânduri simple.
+    expect(RETETA_HARTIEI).toContain('interlinie: caWord(1, INALTIMEA_NATURALA.montserrat)');
     // Și rețeta cadrului trebuie să fie chiar cea comună cu spațiul stins.
     expect(RETETA_HARTIEI).toMatch(
       /RETETA_CADRU: Reteta = \{ \.\.\.RETETA_COMUNA, dupaParagrafPt: 0 \}/

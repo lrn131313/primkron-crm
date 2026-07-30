@@ -167,15 +167,18 @@ export interface Reteta {
    * `<w:contextualSpacing/>` — „nu adăuga spațiu între paragrafe de același
    * stil". Golul dintre două buline vecine, numărat pe documente:
    *
-   * | draft | listă→listă |
-   * |---|---|
-   * | Anexa 1 | 0 pt × 6 |
-   * | Proces-verbal | 0 pt × 5 |
-   * | Ofertă | 0 pt × 6 |
-   * | **Acordul GDPR** | **3,6 pt × 39** (1,8 înainte + 1,8 după), 0 × 9 |
+   * | draft | listă→listă, scris în XML | pe hârtia lui |
+   * |---|---|---|
+   * | Anexa 1 | 0 pt × 6 | 0 |
+   * | Proces-verbal | 0 pt × 5 | 0 |
+   * | Ofertă | 0 pt × 6 | 0 |
+   * | Acordul GDPR | 3,6 pt × 39 (1,8 înainte + 1,8 după) | **tot ≈ 0** |
    *
-   * Acordul GDPR e singurul scris pe alte stiluri („Compact"), care chiar cer
-   * spațiu. De aceea cifra stă în rețetă, nu în foaia de stil.
+   * Acordul GDPR e singurul scris pe alte stiluri („Compact"), care chiar CER
+   * spațiu — dar pe hârtia lui bulinele ies tot la un rând. De ce, și de ce
+   * ținem 0, e explicat la `RETETA_GDPR`. Cifra stă în rețetă, nu în foaia de
+   * stil, ca să poată fi schimbată pentru un singur document dacă apare vreodată
+   * dovada contrară.
    */
   intreBulinePt: number;
 }
@@ -266,18 +269,92 @@ const RETETA_FORMULAR: Reteta = {
  * |---|---|---|
  * | **Contract cadru** | **3** | **126** |
  * | Anexa 1 | 35 | 16 |
- * | GDPR | 84 | 26 |
  * | Ofertă | 35 | 15 |
  * | Proces-verbal | 13 | 11 |
+ *
+ * ⚠️ Tabelul ăsta a avut și un rând „GDPR | 84 | 26", care era GREȘIT: numărase
+ * doar ce scrie în paragraf, sărind peste stil. Acordul GDPR nu moștenește
+ * nimic — vezi `RETETA_GDPR`.
  *
  * Cele trei paragrafe rămase cu spațiu sunt o abatere de trei rânduri, față de
  * 126 — se scriu cu `ritm({ dupa: 10 })` în șablon, dacă se dovedește că se văd.
  */
 const RETETA_CADRU: Reteta = { ...RETETA_COMUNA, dupaParagrafPt: 0 };
 
+/**
+ * Acordul GDPR — singurul draft scris pe alte stiluri, cu **rânduri simple**.
+ *
+ * # Ce se vedea
+ *
+ * Acordul ieșea răsfirat: rândurile la 4,95 mm, iar la partener 4,3–4,5 mm.
+ * Aceeași măsurătoare părea o vreme „un document cu două ritmuri, cauză
+ * necunoscută". Nu era: erau rândurile de listă, cu 1,5 pt puși din senin de
+ * foaia de stil (reparat separat) — plus ritmul de bază, care e chiar altul.
+ *
+ * # De ce e altul
+ *
+ * Celelalte cinci drafturi sunt scrise pe stilul „Normal", cu rețeta de plecare
+ * a documentului (`w:line="276"` = multiplu 1,15). Acordul GDPR e scris pe
+ * stilurile „Compact" / „BodyText" / „FirstParagraph", care își scriu ele
+ * `w:line="240"` — adică **rânduri simple, multiplu 1**.
+ *
+ * Măsurat paragraf cu paragraf, cu lanțul de stiluri rezolvat (o citire care se
+ * uită numai la paragraf ratează stilul și minte — de acolo venea afirmația
+ * greșită „84 din 110 moștenesc rețeta de plecare"):
+ *
+ * | interlinie | câte paragrafe |
+ * |---|---|
+ * | **240 = simplu** | **86** |
+ * | 276 = 1,15 | 24 |
+ *
+ * # De ce spațiul dintre paragrafe rămâne 10 pt
+ *
+ * Golurile măsurate între vecini, pe felul lor:
+ *
+ * | pereche | gol |
+ * |---|---|
+ * | listă ↔ text (marginea listei) | **10,8 pt × 23** |
+ * | text → text | 0 × 8 · 6 pt × 7 · 9 pt × 4 |
+ * | listă → listă | 3,6 pt × 39 |
+ *
+ * Modelul nostru are o singură cifră pentru „după paragraf", iar cel mai mare
+ * grup de goluri (23) e chiar 10,8 pt. Deci 10 pt rămâne cea mai bună
+ * aproximare; cele 19 perechi text→text sunt împrăștiate între 0 și 9 și nu au
+ * un câștigător. Dacă vreodată se cer exact, se scriu pe paragraf cu `ritm()`.
+ *
+ * # 🟥 De ce bulinele rămân LIPITE, deși XML-ul cere 3,6 pt
+ *
+ * Stilul „Compact" scrie 1,8 pt înainte + 1,8 pt după și NU are
+ * `contextualSpacing`. Pe hârtie însă, pasul dintre două buline vecine ale
+ * draftului e de un singur rând:
+ *
+ * | | pas listă→listă, măsurat pe PDF |
+ * |---|---|
+ * | draftul partenerului | **4,45 mm × 30 · 4,70 × 12 · 4,25 × 10** |
+ * | noi, cu 3,6 pt puși | 5,65 mm × 30 · 5,40 × 17 ← cu 1,2 mm prea rar |
+ * | noi, cu 0 | 4,25 mm ← un rând, ca draftul |
+ *
+ * Explicația: cele două programe adună altfel. Word adună spațiul de după al
+ * paragrafului de sus cu cel de dinainte al celui de jos; LibreOffice ia
+ * MAXIMUL. Verificat pe același draft, pe perechile cu 9 pt + 9 pt: dacă s-ar
+ * aduna, golul ar fi 18 pt (10,6 mm cu tot cu rândul) — pe hârtie e 7,55 mm,
+ * adică rând + 9 pt. Deci PDF-ul draftului e citirea LibreOffice.
+ *
+ * Rămâne deschis: dacă partenerul tipărește din Word, la el bulinele ar fi cu
+ * 1,27 mm mai rare. N-avem cum să tipărim din Word ca să verificăm, așa că
+ * urmăm singura hârtie pe care o putem măsura — și pe care celelalte patru
+ * drafturi o confirmă (0 pt, prin `contextualSpacing`). Dacă apare vreodată un
+ * PDF făcut de el, se schimbă o cifră: `intreBulinePt`.
+ */
+const RETETA_GDPR: Reteta = {
+  ...RETETA_COMUNA,
+  interlinie: caWord(1, INALTIMEA_NATURALA.montserrat),
+};
+
 const RETETE: Readonly<Record<string, Reteta>> = {
   cvc_national: RETETA_FORMULAR,
   cvc_cadru: RETETA_CADRU,
+  gdpr: RETETA_GDPR,
 };
 
 export function reteta(documentType: string): Reteta {
