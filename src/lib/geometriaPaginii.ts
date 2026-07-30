@@ -75,6 +75,13 @@ export interface Reteta {
   pt: number;
   interlinie: number;
   dupaParagrafPt: number;
+  /**
+   * Spațiul dintre două rânduri de listă vecine, în puncte. Măsurat în
+   * drafturi: 0 la patru din cinci (stilul „ListParagraph" are
+   * `contextualSpacing`), 3,6 pt la acordul GDPR. Explicația lungă stă în
+   * fișierul-pereche din `api/`.
+   */
+  intreBulinePt: number;
 }
 
 // Înălțimea naturală a literei — cât loc cere un rând când nu-i spune nimeni
@@ -94,6 +101,7 @@ const RETETA_COMUNA: Reteta = {
   pt: 10,
   interlinie: caWord(1.15, INALTIMEA_NATURALA.montserrat),
   dupaParagrafPt: 10,
+  intreBulinePt: 0,
 };
 
 const RETETA_FORMULAR: Reteta = {
@@ -109,6 +117,7 @@ const RETETA_FORMULAR: Reteta = {
   // tipărește „simplu" = multiplu 1 din înălțimea naturală a literei lui.
   interlinie: caWord(1, INALTIMEA_NATURALA.liberationSerif),
   dupaParagrafPt: 0,
+  intreBulinePt: 0,
 };
 
 // Contractul cadru rupe rețeta de plecare aproape peste tot: 126 din cele 129 de
@@ -142,6 +151,8 @@ export function retetaFoii(documentType: string | null | undefined) {
     // Marginile nu se moștenesc, deci spațiul de după paragraf călătorește
     // printr-o variabilă CSS, pe care regulile din `index.css` o citesc.
     '--spatiu-paragraf': `${r.dupaParagrafPt}pt`,
+    // Tot o margine, tot netransmisibilă prin moștenire — vezi mai sus.
+    '--intre-buline': `${r.intreBulinePt}pt`,
   } as React.CSSProperties;
 }
 

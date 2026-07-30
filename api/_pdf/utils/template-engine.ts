@@ -417,8 +417,20 @@ ${blocFonturi(filledBodyHtml, documentType)}
     body ol[type="a"] > li::marker {
       content: counter(list-item, lower-alpha) ") ";
     }
+    /* Golul dintre două buline vine din rețeta documentului, nu din foaie.
+       Înainte scria 0.15em — o cifră inventată (≈1,5 pt), pe care ecranul n-o
+       avea. Măsurat în drafturi: 0 pt la patru din cinci (stilul
+       „ListParagraph" are w:contextualSpacing, adică „nu adăuga spațiu între
+       paragrafe de același stil"), 3,6 pt la acordul GDPR.
+       Se pune pe „li + li", nu pe „li", ca să nu atârne spațiu și după ultima
+       bulină și ca să nu depindă de prăbușirea marginilor.
+       ⚠️ Fără accente grave în comentariul ăsta: e într-un șir-șablon
+       JavaScript, iar un accent grav îl închide în mijloc. */
     body li {
-      margin: 0.15em 0;
+      margin: 0;
+    }
+    body li + li {
+      margin-top: ${r.intreBulinePt}pt;
     }
     body li > p {
       margin: 0;

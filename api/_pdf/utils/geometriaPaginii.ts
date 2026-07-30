@@ -151,6 +151,33 @@ export interface Reteta {
   interlinie: number;
   /** Spațiul de după fiecare paragraf, în puncte. */
   dupaParagrafPt: number;
+  /**
+   * Spațiul dintre două rânduri de listă vecine, în puncte.
+   *
+   * # Ce se vedea
+   *
+   * Bulinele ieșeau mai rărite pe hârtie decât în editor — și decât în draft.
+   * Foaia tipărită punea `margin: 0.15em` pe fiecare rând de listă (≈1,5 pt), o
+   * cifră care nu venea de nicăieri; ecranul nu punea nimic. Același document,
+   * două ritmuri.
+   *
+   * # Cifra adevărată, măsurată în drafturi
+   *
+   * Patru din cinci drafturi pun listele pe stilul „ListParagraph", care are
+   * `<w:contextualSpacing/>` — „nu adăuga spațiu între paragrafe de același
+   * stil". Golul dintre două buline vecine, numărat pe documente:
+   *
+   * | draft | listă→listă |
+   * |---|---|
+   * | Anexa 1 | 0 pt × 6 |
+   * | Proces-verbal | 0 pt × 5 |
+   * | Ofertă | 0 pt × 6 |
+   * | **Acordul GDPR** | **3,6 pt × 39** (1,8 înainte + 1,8 după), 0 × 9 |
+   *
+   * Acordul GDPR e singurul scris pe alte stiluri („Compact"), care chiar cer
+   * spațiu. De aceea cifra stă în rețetă, nu în foaia de stil.
+   */
+  intreBulinePt: number;
 }
 
 /**
@@ -194,6 +221,7 @@ const RETETA_COMUNA: Reteta = {
   // multiplu 276/240 = 1,15. Convertit, nu copiat — vezi `caWord`.
   interlinie: caWord(1.15, INALTIMEA_NATURALA.montserrat),
   dupaParagrafPt: 10,
+  intreBulinePt: 0,
 };
 
 /** Rețeta formularului de ghișeu ITL 054. */
@@ -210,6 +238,9 @@ const RETETA_FORMULAR: Reteta = {
   // tipărește „simplu" = multiplu 1 din înălțimea naturală a literei lui.
   interlinie: caWord(1, INALTIMEA_NATURALA.liberationSerif),
   dupaParagrafPt: 0,
+  // Formularul n-are liste cu buline: notele lui sunt numerotate „1)". Zero, ca
+  // la celelalte, până se dovedește altceva.
+  intreBulinePt: 0,
 };
 
 /**

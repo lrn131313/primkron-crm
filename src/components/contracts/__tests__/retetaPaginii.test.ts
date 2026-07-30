@@ -96,6 +96,11 @@ describe('rețeta documentului', () => {
       // rândurile: măsurat pe hârtie, 4,03 mm la noi față de 4,95 la partener.
       interlinie: 1.4019,
       dupaParagrafPt: 10,
+      // Bulinele nu se răresc: stilul „ListParagraph" din draft are
+      // `contextualSpacing`, adică „nu adăuga spațiu între paragrafe de același
+      // stil". Numărat pe documente: Anexa 1 → 6 goluri de 0 pt, procesul-verbal
+      // 5, oferta 6. Foaia tipărită punea 1,5 pt din senin.
+      intreBulinePt: 0,
     });
   });
 
@@ -122,6 +127,7 @@ describe('rețeta documentului', () => {
       pt: 10,
       interlinie: 1.4019,
       dupaParagrafPt: 0,
+      intreBulinePt: 0,
     });
     // Litera și interlinia rămân ale rețetei comune — se schimbă DOAR spațiul.
     expect(reteta('cvc_cadru').familie).toBe(reteta('anexa_spec').familie);
@@ -147,6 +153,7 @@ describe('rețeta documentului', () => {
       // adică multiplu 1 din înălțimea naturală a Liberation Serif (1,1499).
       interlinie: 1.1499,
       dupaParagrafPt: 0,
+      intreBulinePt: 0,
     });
   });
 
@@ -160,6 +167,7 @@ describe('rețeta documentului', () => {
       'caWord(1, INALTIMEA_NATURALA.liberationSerif)',
       'dupaParagrafPt: 10',
       'dupaParagrafPt: 0',
+      'intreBulinePt: 0',
       'cvc_national: RETETA_FORMULAR',
     ]) {
       expect(RETETA_HARTIEI).toContain(bucata);
@@ -215,6 +223,19 @@ describe('ce nu se poate moșteni călătorește prin variabilă', () => {
     expect(HARTIA).toMatch(/font-family: \$\{r\.familie\}/);
     expect(HARTIA).toMatch(/font-size: \$\{r\.pt\}pt/);
     expect(HARTIA).toMatch(/line-height: \$\{r\.interlinie\}/);
+  });
+
+  it('golul dintre buline vine din rețetă, pe hârtie ȘI pe ecran', () => {
+    // Ce se vedea: foaia tipărită punea `margin: 0.15em` pe fiecare rând de
+    // listă (≈1,5 pt), ecranul nu punea nimic — același document, două ritmuri.
+    // Nicio suprafață n-are voie să scrie cifra de mână.
+    expect(HARTIA).toMatch(/body li \+ li \{\s*margin-top: \$\{r\.intreBulinePt\}pt;/);
+    // Și rândul de listă în sine nu mai poartă nicio cifră scrisă de mână.
+    expect(HARTIA).toMatch(/body li \{\s*margin: 0;\s*\}/);
+    expect(reguliCss('.document-preview-body li + li')).toContain('var(--intre-buline');
+    expect(reguliCss('.document-sheet .ProseMirror li + li')).toContain('var(--intre-buline');
+    // Și foaia chiar duce valoarea mai departe.
+    expect(citeste('src/lib/geometriaPaginii.ts')).toContain("'--intre-buline'");
   });
 
   it('listele sunt retrase cu 1,27 cm pe toate trei suprafețele', () => {

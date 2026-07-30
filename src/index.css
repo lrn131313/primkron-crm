@@ -116,6 +116,16 @@
 .document-sheet .ProseMirror ol {
   margin: 0 0 var(--spatiu-paragraf, 10pt);
 }
+/* Golul dintre două buline vecine. AMBELE suprafețe, ca hârtia și ecranul să
+   arate la fel: foaia tipărită punea 1,5 pt, ecranul nimic. Cifra vine din
+   rețeta documentului (0 pt la patru drafturi, 3,6 pt la acordul GDPR) prin
+   variabila pusă de `retetaFoii`. Perechea e în
+   `api/_pdf/utils/template-engine.ts`; dacă una se schimbă fără cealaltă,
+   ecranul și hârtia încep să difere. */
+.document-preview-body li + li,
+.document-sheet .ProseMirror li + li {
+  margin-top: var(--intre-buline, 0);
+}
 .document-preview-body ol[type='a'],
 .ProseMirror ol[type='a'] {
   list-style-type: lower-alpha;
