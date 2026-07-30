@@ -89,6 +89,32 @@ describe('rețeta documentului', () => {
     });
   });
 
+  it('contractul cadru are litera comună dar ZERO spațiu între paragrafe', () => {
+    // Măsurat paragraf cu paragraf în draft: 126 din cele 129 de paragrafe scriu
+    // anume `w:after="0"`, doar TREI moștenesc cei 10 pt din rețeta de plecare.
+    // Deci pentru cadru zero e regula, nu excepția. Cu 10 pt peste tot, actul
+    // ieșea pe 6 pagini; la partener are 5. Măsurat pe PDF-ul tipărit după
+    // reparație: 5 pagini.
+    expect(reteta('cvc_cadru')).toEqual({
+      familie: "'Montserrat', 'Noto Sans', sans-serif",
+      pt: 10,
+      interlinie: 1.15,
+      dupaParagrafPt: 0,
+    });
+    // Litera și interlinia rămân ale rețetei comune — se schimbă DOAR spațiul.
+    expect(reteta('cvc_cadru').familie).toBe(reteta('anexa_spec').familie);
+    expect(reteta('cvc_cadru').interlinie).toBe(reteta('anexa_spec').interlinie);
+    expect(reteta('cvc_cadru').dupaParagrafPt).not.toBe(reteta('anexa_spec').dupaParagrafPt);
+  });
+
+  it('celelalte patru drafturi cu Montserrat PĂSTREAZĂ cei 10pt după paragraf', () => {
+    // Contrar cadrului, la ele moștenirea e majoritară: Anexa 1 35 din 51,
+    // GDPR 84 din 110, oferta 35 din 50, procesul-verbal 13 din 24.
+    for (const tip of ['anexa_spec', 'gdpr', 'oferta', 'pvr']) {
+      expect(reteta(tip).dupaParagrafPt).toBe(10);
+    }
+  });
+
   it('formularul de ghișeu are litera lui, mărimea lui și ZERO spațiu', () => {
     // 97 din cele 101 de paragrafe ale draftului n-au niciun spațiu. Cu 10pt
     // moșteniți, formularul n-ar mai încăpea pe o foaie.
@@ -112,6 +138,24 @@ describe('rețeta documentului', () => {
     ]) {
       expect(RETETA_HARTIEI).toContain(bucata);
     }
+  });
+
+  it('copia din api leagă FIECARE tip cu rețetă proprie, nu doar formularul', () => {
+    // Gaura pe care a găsit-o un control negativ: ștergeam `cvc_cadru` DOAR din
+    // copia de pe hârtie și niciun test nu se plângea. Pe ecran documentul ar fi
+    // arătat strâns, iar la imprimantă ar fi ieșit răsfirat, pe 6 pagini în loc
+    // de 5 — adică exact bug-ul reparat, întors pe furiș și doar pe hârtie.
+    //
+    // Fișierele sunt copii deliberate (`api/` nu are voie să importe din `src/`,
+    // din pricina limitei de funcții de pe Vercel), deci singurul lucru care le
+    // ține în acord e verificarea asta.
+    for (const legatura of ['cvc_national: RETETA_FORMULAR', 'cvc_cadru: RETETA_CADRU']) {
+      expect(RETETA_HARTIEI).toContain(legatura);
+    }
+    // Și rețeta cadrului trebuie să fie chiar cea comună cu spațiul stins.
+    expect(RETETA_HARTIEI).toMatch(
+      /RETETA_CADRU: Reteta = \{ \.\.\.RETETA_COMUNA, dupaParagrafPt: 0 \}/
+    );
   });
 });
 

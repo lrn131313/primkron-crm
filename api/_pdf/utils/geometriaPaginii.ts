@@ -175,7 +175,42 @@ const RETETA_FORMULAR: Reteta = {
   dupaParagrafPt: 0,
 };
 
-const RETETE: Readonly<Record<string, Reteta>> = { cvc_national: RETETA_FORMULAR };
+/**
+ * Contractul cadru — ca rețeta comună, dar **fără spațiu între paragrafe**.
+ *
+ * # Ce se vedea
+ *
+ * Contractul ieșea pe 6 pagini; la partener are 5. Oferta ieșea cu 35,5 mm mai
+ * lungă, Anexa 1 cu 35,9 mm.
+ *
+ * # De ce
+ *
+ * `docDefaults` al draftului spune „10 pt după fiecare paragraf" (`w:after=200`),
+ * și de acolo am luat rețeta. Dar rețeta de plecare din Word e doar punctul de
+ * plecare: draftul o rupe local, iar contractul cadru o rupe aproape peste tot —
+ * **126 din cele 129 de paragrafe scriu anume `w:after="0"`**. Doar trei
+ * moștenesc cei 10 pt.
+ *
+ * Deci pentru cadru „zero" e regula și „10 pt" e excepția, invers decât la
+ * celelalte. Măsurat pe 30 iulie 2026, paragraf cu paragraf:
+ *
+ * | draft | moștenesc 10 pt | scriu 0 |
+ * |---|---|---|
+ * | **Contract cadru** | **3** | **126** |
+ * | Anexa 1 | 35 | 16 |
+ * | GDPR | 84 | 26 |
+ * | Ofertă | 35 | 15 |
+ * | Proces-verbal | 13 | 11 |
+ *
+ * Cele trei paragrafe rămase cu spațiu sunt o abatere de trei rânduri, față de
+ * 126 — se scriu cu `ritm({ dupa: 10 })` în șablon, dacă se dovedește că se văd.
+ */
+const RETETA_CADRU: Reteta = { ...RETETA_COMUNA, dupaParagrafPt: 0 };
+
+const RETETE: Readonly<Record<string, Reteta>> = {
+  cvc_national: RETETA_FORMULAR,
+  cvc_cadru: RETETA_CADRU,
+};
 
 export function reteta(documentType: string): Reteta {
   return RETETE[documentType] ?? RETETA_COMUNA;

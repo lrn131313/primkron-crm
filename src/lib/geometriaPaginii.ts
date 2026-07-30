@@ -97,7 +97,15 @@ const RETETA_FORMULAR: Reteta = {
   dupaParagrafPt: 0,
 };
 
-const RETETE: Readonly<Record<string, Reteta>> = { cvc_national: RETETA_FORMULAR };
+// Contractul cadru rupe rețeta de plecare aproape peste tot: 126 din cele 129 de
+// paragrafe ale draftului scriu anume `w:after="0"`, doar trei moștenesc cei
+// 10 pt. Vezi explicația lungă din `api/_pdf/utils/geometriaPaginii.ts`.
+const RETETA_CADRU: Reteta = { ...RETETA_COMUNA, dupaParagrafPt: 0 };
+
+const RETETE: Readonly<Record<string, Reteta>> = {
+  cvc_national: RETETA_FORMULAR,
+  cvc_cadru: RETETA_CADRU,
+};
 
 export function reteta(documentType: string | null | undefined): Reteta {
   return (documentType ? RETETE[documentType] : undefined) ?? RETETA_COMUNA;
