@@ -24,6 +24,31 @@ export const DOCUMENT_TYPE_LABELS: Record<string, string> = {
   stock_number: 'Număr de Stoc',
 };
 
+/**
+ * Tipurile din `document_series` care CHIAR schimbă un număr când le editezi.
+ *
+ * # De ce nu sunt toate șase
+ *
+ * Tabelul ține șase tipuri, dar o singură funcție din bază îl citește:
+ * `next_stock_number`. Restul rândurilor nu sunt citite de nimeni.
+ *
+ * Numerele adevărate vin din altă parte:
+ *   · **documentele** — dintr-un declanșator, `generate_contract_number`, care
+ *     are prefixele scrise în el (CVC, CC, OFR, PVR, GDPR, CVCN…), unul pe tip
+ *     de document, și numără `MAX(...) + 1` din contractele dealerului;
+ *   · **facturile** — din `invoice_series`, tabel separat, fiindcă seria de
+ *     facturi se declară la ANAF de către dealer și nu se inventează aici.
+ *
+ * Măsurat pe 2026-07-30, ca să nu rămână o presupunere: am pus în Setări
+ * prefixul „ZZTEST-" cu start 500 pe tipul `contract`, apoi am creat un
+ * document. A ieșit `CC-2026-0001`. Adică ecranul promitea ceva ce nu livra:
+ * dealerul își seta numerotarea și pe hârtia clientului apărea altceva.
+ *
+ * De aceea se arată doar ce e legat. Când un tip chiar ajunge să fie citit de
+ * bază, se adaugă aici — lista e poarta, nu o preferință de afișare.
+ */
+export const SERII_CARE_CHIAR_NUMEROTEAZA: readonly string[] = ['stock_number'];
+
 export const useDocumentSeries = () => {
   const { profile } = useAuth();
 

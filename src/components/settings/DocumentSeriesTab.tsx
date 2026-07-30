@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/table';
 import {
   DOCUMENT_TYPE_LABELS,
+  SERII_CARE_CHIAR_NUMEROTEAZA,
   useDocumentSeries,
   useUpdateDocumentSeries,
 } from '@/hooks/useDocumentSeries';
@@ -30,9 +31,16 @@ interface SeriesEdit {
 }
 
 export function DocumentSeriesTab() {
-  const { data: series, isLoading } = useDocumentSeries();
+  const { data: toateSeriile, isLoading } = useDocumentSeries();
   const updateSeries = useUpdateDocumentSeries();
   const [edits, setEdits] = useState<Record<string, SeriesEdit>>({});
+
+  // Se arată DOAR seriile pe care le citește cineva. Vezi
+  // SERII_CARE_CHIAR_NUMEROTEAZA: celelalte cinci rânduri erau căsuțe care se
+  // salvau frumos și nu schimbau nimic pe hârtia clientului.
+  const series = toateSeriile?.filter((s) =>
+    SERII_CARE_CHIAR_NUMEROTEAZA.includes(s.document_type)
+  );
 
   // Initialize edits from data — only on first load, not on background refetch
   useEffect(() => {
@@ -95,34 +103,40 @@ export function DocumentSeriesTab() {
           <Skeleton className="h-6 w-48" />
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
-            {[...Array(5)].map((_, i) => (
-              <div key={i} className="flex items-center gap-4">
-                <Skeleton className="h-10 w-40" />
-                <Skeleton className="h-10 w-24" />
-                <Skeleton className="h-10 w-24" />
-                <Skeleton className="h-6 w-32" />
-              </div>
-            ))}
+          {/* Un singur rând, cât se și arată după încărcare. Cu cinci, ecranul
+              sărea vizibil: cinci dungi gri, apoi un rând. */}
+          <div className="flex items-center gap-4">
+            <Skeleton className="h-10 w-40" />
+            <Skeleton className="h-10 w-24" />
+            <Skeleton className="h-10 w-24" />
+            <Skeleton className="h-6 w-32" />
           </div>
         </CardContent>
       </Card>
     );
   }
 
+  // Fără serie de stoc nu se ascunde tot ecranul: seria facturilor stă în
+  // cardul de dedesubt și trebuie să rămână la vedere, altfel dealerul nu poate
+  // emite facturi fiscale.
   if (!series || series.length === 0) {
     return (
-      <Card>
-        <CardContent className="py-16 text-center">
-          <div className="rounded-full bg-muted p-4 mx-auto w-fit">
-            <FileText className="h-12 w-12 text-muted-foreground" />
-          </div>
-          <h3 className="mt-4 text-lg font-semibold">Nicio serie configurată</h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Seriile de documente vor fi create automat.
-          </p>
-        </CardContent>
-      </Card>
+      <div className="space-y-5">
+        <Card>
+          <CardContent className="py-10 text-center">
+            <div className="rounded-full bg-muted p-4 mx-auto w-fit">
+              <FileText className="h-10 w-10 text-muted-foreground" />
+            </div>
+            <h3 className="mt-4 text-base font-semibold">
+              Numerotarea stocului se creează automat
+            </h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Prima mașină adăugată își primește numărul de stoc singură.
+            </p>
+          </CardContent>
+        </Card>
+        <InvoiceSeriesCard />
+      </div>
     );
   }
 
@@ -133,9 +147,16 @@ export function DocumentSeriesTab() {
           <div className="flex items-center justify-between mb-4 h-8">
             <h3 className="text-sm font-semibold flex items-center gap-2">
               <FileText className="h-4 w-4 text-primary" />
-              Serii Documente
+              Numerotarea mașinilor din stoc
             </h3>
           </div>
+          <p className="mb-4 text-sm text-muted-foreground">
+            Numerele documentelor se dau automat, câte un prefix pe fiecare tip — contractul cadru
+            primește <span className="font-mono">CC</span>, oferta{' '}
+            <span className="font-mono">OFR</span>, procesul-verbal{' '}
+            <span className="font-mono">PVR</span> — și nu se pot schimba de aici. Seria facturilor
+            se declară la ANAF, deci se configurează mai jos.
+          </p>
           {/* Desktop Table */}
           <div className="hidden md:block rounded-md border overflow-auto">
             <Table className="table-fixed w-full">
