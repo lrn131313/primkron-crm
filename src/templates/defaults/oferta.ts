@@ -1,5 +1,5 @@
 import { bold, br, center, chip, p, text } from './builders';
-import { specBlocks } from './specBlocks';
+import { ETICHETA, specBlocks } from './specBlocks';
 import type { DefaultTemplate } from './types';
 
 /**
@@ -33,9 +33,14 @@ export const ofertaTemplate: DefaultTemplate = {
       // între ele marginea de 0,4em a fiecăruia — spațiu pe care draftul nu-l
       // are. Chip-urile poartă `bold: true` fiindcă resetul de chip din PDF
       // forțează `font-weight: inherit`.
+      // Titlul e GRI (#404040) ȘI îngroșat în draft — măsurat rulă cu rulă în
+      // paragraful [p000]: prima rulă e `404040` + `<w:b/>`, iar a doua (numele
+      // mașinii) e `EE0000`, adică un câmp de completat, deci chip la noi.
+      // Griul se pune DOAR pe literal, ca în titlul Anexei 1, unde numărul și
+      // data contractului rămân la culoarea implicită. Îl scriam negru.
       center(
         p(
-          text('Ofertă Autoturism Rulat', bold),
+          text('Ofertă Autoturism Rulat', [...bold, ...ETICHETA]),
           br(),
           chip('car', 'make', 'Marca', { bold: true }),
           text(' ', bold),
