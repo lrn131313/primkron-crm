@@ -18,10 +18,11 @@ export const chip = (
   sourceTable: string,
   sourceField: string,
   label: string,
-  opts?: { bold?: boolean }
+  opts?: { bold?: boolean; semne?: Marks }
 ): JSONContent => ({
   type: 'contractVariable',
   attrs: { sourceTable, sourceField, label, ...(opts?.bold ? { bold: true } : {}) },
+  ...(opts?.semne ? { marks: opts.semne } : {}),
 });
 
 /** A paragraph node. */
@@ -77,6 +78,27 @@ export const italic: Marks = [{ type: 'italic' }];
  * Underline extension, serialized to `<u>` by generateHTML.
  */
 export const boldUnderline: Marks = [{ type: 'bold' }, { type: 'underline' }];
+
+/**
+ * Adresa de internet: **albastru #0000FF, subliniat**.
+ *
+ * # Cum s-a măsurat
+ *
+ * În acordul GDPR, rula „www.hardtech.ro" nu-și scrie nicio culoare — o ia din
+ * stilul de caracter `Hyperlink`, care în `word/styles.xml` are `color=0000FF` și
+ * `u=single`. O căutare care se uită doar la rulă (`w:rPr/w:color`) raportează
+ * „zero rule albastre" și ratează tot — a treia dată în aceeași zi când stratul
+ * de stiluri păcălește o măsurătoare.
+ *
+ * Albastrul ăsta E stil adevărat, nu marcaj de câmp: roșul și galbenul din
+ * drafturi însemnează „aici se completează" și devin chip-uri la noi, dar un
+ * link e albastru și subliniat în orice document tipărit.
+ *
+ * Se pune pe CHIP, fiindcă adresa e o valoare adusă din datele dealerului. Merge
+ * pentru că foaia tipărită scrie `color: inherit` pe chip-uri: culoarea
+ * ambalajului ajunge la text, iar sublinierea se moștenește oricum.
+ */
+export const LINK_ALBASTRU: Marks = [{ type: 'underline' }, ...stil({ culoare: '0000FF' })];
 
 /**
  * Îngroșat ȘI înclinat. Îl cere „Conform cu originalul" de pe formularul ITL

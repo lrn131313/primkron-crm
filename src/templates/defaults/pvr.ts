@@ -1,6 +1,20 @@
-import { bold, br, center, chip, jp, p, text } from './builders';
+import { bold, br, center, chip, indent, jp, p, text } from './builders';
 import { signatoryCols } from './specBlocks';
 import type { DefaultTemplate } from './types';
+
+/**
+ * Aliniatul procesului-verbal: **0,635 cm**, jumătate din cât are contractul
+ * cadru.
+ *
+ * Măsurat în draft (`w:ind w:firstLine="360"` twips = 0,635 cm), pe patru
+ * paragrafe: cel cu „Clientul preia bunul…", rândul gol de după el, „*Observații"
+ * și „Predarea s-a efectuat azi…". Restul actului începe de la marginea din
+ * stânga.
+ *
+ * Unealta exista de la contractul cadru, dar niciun paragraf de aici n-o folosea:
+ * cele trei rânduri ieșeau lipite de margine, iar draftul le retrage.
+ */
+const ALINIAT = '0.635cm';
 
 /**
  * Anexa 3 — Proces Verbal Predare-Primire autoturism rulat.
@@ -113,27 +127,36 @@ export const pvrTemplate: DefaultTemplate = {
         text('\n– Un exemplar semnat al contractului de vânzare-cumpărare;'),
         text('\n– Factura fiscală;')
       ),
-      jp(
-        text(
-          'Clientul preia bunul fiind conștient de faptul că este rulat și a acceptat viciile estetice și numărul de km exprimați în scris la data semnării prezentului document.'
-        )
+      indent(
+        jp(
+          text(
+            'Clientul preia bunul fiind conștient de faptul că este rulat și a acceptat viciile estetice și numărul de km exprimați în scris la data semnării prezentului document.'
+          )
+        ),
+        ALINIAT
       ),
       p(),
-      jp(
-        text('*Observații: '),
-        text(
-          '................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................'
-        )
+      indent(
+        jp(
+          text('*Observații: '),
+          text(
+            '................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................'
+          )
+        ),
+        ALINIAT
       ),
       p(),
-      jp(
-        text('Predarea s-a efectuat azi '),
-        chip('contract', 'signed_date', 'Data semnării'),
-        text(' la sediul '),
-        chip('dealership', 'company_name', 'Firma'),
-        text(' din '),
-        chip('dealership', 'city', 'Oraș'),
-        text('.')
+      indent(
+        jp(
+          text('Predarea s-a efectuat azi '),
+          chip('contract', 'signed_date', 'Data semnării'),
+          text(' la sediul '),
+          chip('dealership', 'company_name', 'Firma'),
+          text(' din '),
+          chip('dealership', 'city', 'Oraș'),
+          text('.')
+        ),
+        ALINIAT
       ),
       jp(
         text('Prezentul proces verbal s-a întocmit în 2 exemplare, câte unul pentru fiecare parte.')

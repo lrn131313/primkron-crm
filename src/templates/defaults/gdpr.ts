@@ -1,4 +1,4 @@
-import { center, chip, jp, li, liJ, ol, p, text, ul } from './builders';
+import { center, chip, jp, LINK_ALBASTRU, li, liJ, ol, p, text, ul } from './builders';
 import type { DefaultTemplate } from './types';
 
 /**
@@ -61,8 +61,9 @@ import type { DefaultTemplate } from './types';
  *     capitol sunt liste NUMEROTATE 1.–11. în draft, nu `h(2)`; lista
  *     scopurilor e cu litere a)–k), nu cu buline; toate rândurile de
  *     listă sunt justificate în draft, ale noastre nu; „Companie" și
- *     „Adresă" sunt UN paragraf cu rând nou, nu două paragrafe; valoarea
- *     Website e subliniată albastru (stil „Hyperlink").
+ *     „Adresă" sunt UN paragraf cu rând nou, nu două paragrafe.
+ *   - ÎNCHIS 2026-07-30: valoarea Website e acum albastră (#0000FF) și
+ *     subliniată, ca stilul „Hyperlink" din draft — vezi `LINK_ALBASTRU`.
  */
 export const gdprTemplate: DefaultTemplate = {
   documentType: 'gdpr',
@@ -103,7 +104,10 @@ export const gdprTemplate: DefaultTemplate = {
       ),
       p(text('Telefon: '), chip('dealership', 'phone', 'Telefon firma', { bold: true })),
       p(text('E-mail: '), chip('dealership', 'email', 'Email firma', { bold: true })),
-      p(text('Website: '), chip('dealership', 'website', 'Website')),
+      // Adresa e albastră și subliniată în draft — nu scris pe rulă, ci prin
+      // stilul de caracter `Hyperlink` (`color=0000FF`, `u=single`). Vezi
+      // `LINK_ALBASTRU`. Eticheta „Website: " rămâne neagră, ca în draft.
+      p(text('Website: '), chip('dealership', 'website', 'Website', { semne: LINK_ALBASTRU })),
       p(),
       ol(2, undefined, li(text('CATEGORIILE DE DATE PRELUCRATE'))),
       jp(
