@@ -158,6 +158,69 @@
 .document-preview-body table.signatory-cols th {
   border: none;
 }
+/* Cartușele formularului ITL 054 — casetele cu chenar ale organului fiscal.
+   Lățimile vin din măsurătoare (caseta A 57,1 mm, gol 78 mm, caseta B 53,1 mm,
+   dintr-o coloană de 185 mm). Coloana din mijloc e doar aer, deci fără chenar.
+   Perechea e în `api/_pdf/utils/template-engine.ts`. */
+.document-preview-body table.cartuse,
+.document-sheet .ProseMirror table.cartuse {
+  table-layout: fixed;
+  margin: 0 0 4pt;
+}
+.document-preview-body table.cartuse td,
+.document-sheet .ProseMirror table.cartuse td {
+  border: 0.75pt solid #000;
+  padding: 1mm 1.5mm;
+  vertical-align: top;
+  width: 31%;
+}
+.document-preview-body table.cartuse td:nth-child(2),
+.document-sheet .ProseMirror table.cartuse td:nth-child(2) {
+  border: none;
+  width: 41%;
+  padding: 0;
+}
+.document-preview-body table.cartuse td:nth-child(3),
+.document-sheet .ProseMirror table.cartuse td:nth-child(3) {
+  width: 28%;
+}
+/* Antetul formularului: două casete mici, lipite una de alta spre mijloc.
+   Măsurat: „Model 2016 ITL 054" 62,8 → 99,3 mm și „Anexa nr. 2" 104,6 → 130,5
+   mm, dintr-o coloană de 185 mm. */
+.document-preview-body table.cartuse-antet,
+.document-sheet .ProseMirror table.cartuse-antet {
+  table-layout: fixed;
+  margin: 0 0 1pt;
+}
+.document-preview-body table.cartuse-antet td,
+.document-sheet .ProseMirror table.cartuse-antet td {
+  border: none;
+  padding: 0;
+}
+.document-preview-body table.cartuse-antet td:nth-child(1),
+.document-sheet .ProseMirror table.cartuse-antet td:nth-child(1) {
+  width: 34%;
+}
+.document-preview-body table.cartuse-antet td:nth-child(2),
+.document-sheet .ProseMirror table.cartuse-antet td:nth-child(2) {
+  width: 20%;
+  border: 0.75pt solid #000;
+  padding: 1mm 1.5mm;
+}
+.document-preview-body table.cartuse-antet td:nth-child(3),
+.document-sheet .ProseMirror table.cartuse-antet td:nth-child(3) {
+  width: 3%;
+}
+.document-preview-body table.cartuse-antet td:nth-child(4),
+.document-sheet .ProseMirror table.cartuse-antet td:nth-child(4) {
+  width: 14%;
+  border: 0.75pt solid #000;
+  padding: 1mm 1.5mm;
+}
+.document-preview-body table.cartuse-antet td:nth-child(5),
+.document-sheet .ProseMirror table.cartuse-antet td:nth-child(5) {
+  width: 29%;
+}
 
 /* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
 All colors MUST be HSL.

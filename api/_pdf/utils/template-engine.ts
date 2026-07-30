@@ -485,6 +485,33 @@ ${blocFonturi(filledBodyHtml, documentType)}
     /* EXCEPTION: the signatory block (VÂNZĂTOR / CUMPĂRĂTOR) is a layout-only
        table — aligned columns, NO visible grid (user 2026-06-30). */
     body table.signatory-cols td, body table.signatory-cols th { border: none; }
+    /* Cartușele oficiale ale formularului ITL 054 — casetele cu chenar în care
+       organul fiscal scrie. In draft sunt cutii care PLUTESC peste pagina, cu
+       chenar de 0,75 pt; la noi sunt un tabel cu trei coloane, fiindcă tabelul
+       curge cu textul si se vede la fel pe toate cele trei suprafete.
+       Latimile vin din masuratoare: caseta A 57,1 mm, golul dintre ele 78 mm,
+       caseta B 53,1 mm, dintr-o coloana de 185 mm.
+       Coloana din mijloc e doar aer: fara chenar. */
+    body table.cartuse { table-layout: fixed; margin: 0 0 4pt; }
+    body table.cartuse td {
+      border: 0.75pt solid #000;
+      padding: 1mm 1.5mm;
+      vertical-align: top;
+      width: 31%;
+    }
+    body table.cartuse td:nth-child(2) { border: none; width: 41%; padding: 0; }
+    body table.cartuse td:nth-child(3) { width: 28%; }
+    /* Antetul formularului: doua casete mici, lipite una de alta spre mijloc.
+       Masurat: „Model 2016 ITL 054" 62,8 → 99,3 mm si „Anexa nr. 2"
+       104,6 → 130,5 mm, dintr-o coloana de 185 mm. Deci nu la marginile foii,
+       cum ieseau cu tabelul de trei coloane, ci in treimea din mijloc. */
+    body table.cartuse-antet { table-layout: fixed; margin: 0 0 1pt; }
+    body table.cartuse-antet td { border: none; padding: 0; }
+    body table.cartuse-antet td:nth-child(1) { width: 34%; }
+    body table.cartuse-antet td:nth-child(2) { width: 20%; border: 0.75pt solid #000; padding: 1mm 1.5mm; }
+    body table.cartuse-antet td:nth-child(3) { width: 3%; }
+    body table.cartuse-antet td:nth-child(4) { width: 14%; border: 0.75pt solid #000; padding: 1mm 1.5mm; }
+    body table.cartuse-antet td:nth-child(5) { width: 29%; }
     body th { font-weight: 700; text-align: left; }
     body td > p, body th > p { margin: 0; }
     /* Signature anchors — base: a signing space (margin-top) above a line

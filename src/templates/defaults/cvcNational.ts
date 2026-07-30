@@ -12,7 +12,9 @@ import {
   p,
   ritm,
   stil,
+  td,
   text,
+  tr,
 } from './builders';
 import type { DefaultTemplate } from './types';
 
@@ -163,39 +165,76 @@ export const cvcNationalTemplate: DefaultTemplate = {
     type: 'doc',
     content: [
       /* Cartușele oficiale ale formularului ITL 054 (decizie utilizator 29 iul
-         2026: „se transcrie tot”). În draft sunt 11 casete care PLUTESC peste
-         pagină; editorul nostru nu are casetă plutitoare, așa că intră în
-         curgerea paginii, în ordinea din word/document.xml — singura ordine pe
-         care o putem măsura (poziția lor nu se poate exprima, vezi blocaje).
+         2026: „se transcrie tot”).
+
+         În draft sunt 13 casete care PLUTESC peste pagină, fiecare cu chenar de
+         0,75 pt. Măsurate (`scripts/fidelitate/masoara-cutiile.py`), cele de sus
+         stau UNA LÂNGĂ ALTA, nu una sub alta:
+
+           caseta A (organul fiscal)  x = −2,3 mm, lățime 57,1 mm
+           caseta B (fără debite)     x = 135,8 mm, lățime 53,1 mm
+           antetul „Anexa nr. 2"      x = 104,6 mm · „Model 2016 ITL 054" x = 62,8 mm
+
+         Le tipăream una sub alta, ca pe niște paragrafe obișnuite — actul nu mai
+         semăna cu formularul de la ghișeu. Acum sunt un tabel cu chenar (clasa
+         `cartuse`), fiindcă un tabel curge cu pagina și arată la fel pe toate
+         cele trei suprafețe; o casetă cu adevărat plutitoare ar cere un nod nou
+         în editor, ceea ce nu aduce nimic în plus aici.
+
+         Coloana din mijloc e golul de 78 mm dintre casete: fără chenar.
+
          Rândurile punctate rămân punctate: le completează funcționarul de la
          fisc cu pixul, nu aplicația. */
-      p(text('B', bold)),
-      p(text('A', bold)),
-      p(
-        text(
-          'Vânzătorul nu are debite la data de întâi a lunii următoare înregistrării actului de înstrăinare-dobândire2)',
-          bold
-        )
-      ),
-      center(p(text('(se completează și pe copii):'))),
-      jp(text('Prenumele …………………...', bold)),
-      jp(text('Numele ……………………….', bold)),
-      jp(text('Funcția ……………………..', bold)),
-      jp(text('LS.', bold)),
-      p(text('Anexa nr. 2', bold)),
-      p(text('Model 2016 ITL 054', bold)),
-      p(),
-      p(text('CIF/Cod SIRIUTA', bold)),
-      p(text('Adresa', bold)),
-      p(text('Tel/fax.e-mail', bold)),
-      p(text(' REMTII', bold), trimitere('1)')),
-      p(),
-      p(text('Nr. ............................/.....................2016', bold)),
-      p(),
-      p(text('Rol nr.: ..........................................', bold)),
-      p(),
-      p(),
-      p(text('         Original             Copie', bold)),
+      {
+        type: 'table',
+        attrs: { class: 'cartuse-antet' },
+        content: [
+          tr(td(), td(text('Model 2016 ITL 054', bold)), td(), td(text('Anexa nr. 2', bold)), td()),
+        ],
+      },
+      {
+        type: 'table',
+        attrs: { class: 'cartuse' },
+        content: [
+          tr(
+            {
+              type: 'tableCell',
+              content: [
+                p(text('A', bold)),
+                p(text('CIF/Cod SIRIUTA', bold)),
+                p(text('Adresa', bold)),
+                p(text('Tel/fax.e-mail', bold)),
+                p(text(' REMTII', bold), trimitere('1)')),
+                p(),
+                p(text('Nr. ............................/.....................2016', bold)),
+                p(text('Rol nr.: ..........................................', bold)),
+              ],
+            },
+            td(),
+            {
+              type: 'tableCell',
+              content: [
+                p(text('B', bold)),
+                p(
+                  text(
+                    'Vânzătorul nu are debite la data de întâi a lunii următoare înregistrării actului de înstrăinare-dobândire2)',
+                    bold
+                  )
+                ),
+                center(p(text('(se completează și pe copii):'))),
+                p(text('Prenumele …………………...', bold)),
+                p(text('Numele ……………………….', bold)),
+                p(text('Funcția ……………………..', bold)),
+                p(text('LS.', bold)),
+              ],
+            }
+          ),
+        ],
+      },
+      /* Cele două pătrățele de bifat („Original" / „Copie") sunt, în draft, două
+         casete goale de 2,5 × 2,5 mm. Se scriu cu semnul „□", ca bifele
+         acordului GDPR — aceeași hotărâre, același semn. */
+      p(text('         □ Original             □ Copie', bold)),
       p(),
       // Titlul e 14pt ÎNGROȘAT în draft, măsurat rulă cu rulă. `h(1)` îl scotea
       // la 12pt (regula din `template-engine.ts`) — cu două puncte mai mic
