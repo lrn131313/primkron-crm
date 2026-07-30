@@ -27,10 +27,13 @@ import type { DefaultTemplate } from './types';
  * (`api/_pdf/utils/geometriaPaginii.ts`). Aici se scriu doar abaterile:
  *
  *   * **14pt** titlul, pe trei rânduri;
- *   * **9pt** blocurile (1) și (2), cele cu datele părților;
- *   * **8pt** declarațiile de la (5) încoace;
- *   * **7pt** o linie de despărțire și rândul „Prenumele / Numele / Funcția";
- *   * **6pt** cele șase note de subsol și blocul „Copie 1 – 4".
+ *   * **12pt** „CIF/Cod SIRIUTA" și „REMTII¹⁾" din cartușul A — rubricile-cap;
+ *   * **9pt** blocurile (1) și (2), cele cu datele părților, plus tot cartușul
+ *     C, „Model 2016 ITL 054", literele „B"/„C" și bifele Original/Copie;
+ *   * **8pt** declarațiile de la (5) încoace, litera „A" și „(Se semnează doar
+ *     pe copii)";
+ *   * **7pt** o linie de despărțire;
+ *   * **6pt** cele șase note de subsol și nota 7).
  *
  * Mărimea se pune pe PARAGRAF, nu pe fiecare bucată de text: blocurile (1) și
  * (2) au peste patruzeci de bucăți fiecare, iar o singură scăpare ar fi lăsat
@@ -62,6 +65,17 @@ const notaLista = (...continut: JSONContent[]): JSONContent => ({
  * „Subsemnatul(a)3" ca și cum ar fi al treilea subsemnat.
  */
 const trimitere = (semn: string): JSONContent => text(semn, [...bold, ...stil({ ridicat: true })]);
+
+/**
+ * Celulă de tabel cu paragrafe gata făcute.
+ *
+ * `td(...)` din `builders` primește text și-i face UN paragraf; cartușele
+ * formularului au câte șase-șapte rânduri, fiecare cu mărimea lui măsurată.
+ */
+const celula = (...paragrafe: JSONContent[]): JSONContent => ({
+  type: 'tableCell',
+  content: paragrafe,
+});
 
 /**
  * Contract de înstrăinare-dobândire a unui mijloc de transport
@@ -114,9 +128,13 @@ const trimitere = (semn: string): JSONContent => text(semn, [...bold, ...stil({ 
  *   - CVCN-05 RĂSTURNAT, apoi ÎNCHIS: notele 1)–6) se transcriu (decizie
  *     utilizator, 29 iulie 2026: „se transcrie tot"), iar din 30 iulie sunt
  *     LISTĂ NUMEROTATĂ cu semnul „1)" și prima linie ieșită în afară, ca în
- *     draft. Rămân nereproduse doar cutiile plutitoare ale formularului
- *     (casetele A/B, antetul „Anexa nr. 2 / Model 2016 ITL 054", cartușul
- *     REMTII) — vezi blocaje
+ *     draft. Din 30 iulie sunt transcrise și cele treisprezece cutii
+ *     plutitoare ale formularului — casetele A/B, antetul „Anexa nr. 2 /
+ *     Model 2016 ITL 054" și cele patru de la picior — ca tabele cu chenar
+ *     (`cartuse`, `cartuse-antet`, `cartuse-jos`, `cartus-lat`). Rămâne o
+ *     singură deosebire: la partener ele plutesc PESTE pagină, deci titlul
+ *     stă între casetele A și B; la noi curg cu textul, deci titlul vine sub
+ *     ele. Un nod plutitor nou în editor n-ar aduce nimic altceva.
  *
  * COMPLETE deviation log vs the source text — nothing else differs:
  *   - diacritics normalized (ş/ţ cedilla → ș/ț; „numar document" →
@@ -187,7 +205,13 @@ export const cvcNationalTemplate: DefaultTemplate = {
         type: 'table',
         attrs: { class: 'cartuse-antet' },
         content: [
-          tr(td(), td(text('Model 2016 ITL 054', bold)), td(), td(text('Anexa nr. 2', bold)), td()),
+          tr(
+            td(),
+            celula(marime(9, p(text('Model 2016 ITL 054', bold)))),
+            td(),
+            td(text('Anexa nr. 2', bold)),
+            td()
+          ),
         ],
       },
       {
@@ -195,44 +219,43 @@ export const cvcNationalTemplate: DefaultTemplate = {
         attrs: { class: 'cartuse' },
         content: [
           tr(
-            {
-              type: 'tableCell',
-              content: [
-                p(text('A', bold)),
-                p(text('CIF/Cod SIRIUTA', bold)),
-                p(text('Adresa', bold)),
-                p(text('Tel/fax.e-mail', bold)),
-                p(text(' REMTII', bold), trimitere('1)')),
-                p(),
-                p(text('Nr. ............................/.....................2016', bold)),
-                p(text('Rol nr.: ..........................................', bold)),
-              ],
-            },
+            celula(
+              marime(8, p(text('A', bold))),
+              marime(12, p(text('CIF/Cod SIRIUTA', bold))),
+              marime(9, p(text('Adresa', bold))),
+              marime(9, p(text('Tel/fax.e-mail', bold))),
+              marime(12, p(text(' REMTII', bold), trimitere('1)'))),
+              p(),
+              marime(
+                9,
+                p(text('Nr. ............................/.....................2016', bold))
+              ),
+              marime(9, p(text('Rol nr.: ..........................................', bold))),
+              /* Cele două pătrățele de bifat („Original" / „Copie") stau ÎN
+                 caseta A, sub „Rol nr.", nu sub tot capul formularului: în
+                 draft sunt două casete goale de 2,5 × 2,5 mm, așezate acolo.
+                 Semnul e „□", ca bifele acordului GDPR. */
+              marime(9, p(text('  □ Original             □ Copie', bold)))
+            ),
             td(),
-            {
-              type: 'tableCell',
-              content: [
-                p(text('B', bold)),
-                p(
-                  text(
-                    'Vânzătorul nu are debite la data de întâi a lunii următoare înregistrării actului de înstrăinare-dobândire2)',
-                    bold
-                  )
+            celula(
+              marime(9, p(text('B', bold))),
+              p(
+                text(
+                  'Vânzătorul nu are debite la data de întâi a lunii următoare înregistrării actului de înstrăinare-dobândire',
+                  bold
                 ),
-                center(p(text('(se completează și pe copii):'))),
-                p(text('Prenumele …………………...', bold)),
-                p(text('Numele ……………………….', bold)),
-                p(text('Funcția ……………………..', bold)),
-                p(text('LS.', bold)),
-              ],
-            }
+                trimitere('2)')
+              ),
+              center(p(text('(se completează și pe copii):'))),
+              p(text('Prenumele …………………...', bold)),
+              p(text('Numele ……………………….', bold)),
+              p(text('Funcția ……………………..', bold)),
+              p(text('LS.', bold))
+            )
           ),
         ],
       },
-      /* Cele două pătrățele de bifat („Original" / „Copie") sunt, în draft, două
-         casete goale de 2,5 × 2,5 mm. Se scriu cu semnul „□", ca bifele
-         acordului GDPR — aceeași hotărâre, același semn. */
-      p(text('         □ Original             □ Copie', bold)),
       p(),
       // Titlul e 14pt ÎNGROȘAT în draft, măsurat rulă cu rulă. `h(1)` îl scotea
       // la 12pt (regula din `template-engine.ts`) — cu două puncte mai mic
@@ -528,7 +551,7 @@ export const cvcNationalTemplate: DefaultTemplate = {
                     text('„Conform cu originalul”', [{ type: 'bold' }, { type: 'italic' }])
                   )
                 ),
-                center(p(text('(Se semnează doar pe copii)', bold))),
+                marime(8, center(p(text('(Se semnează doar pe copii)', bold)))),
                 center(p(text('Semnătură', bold))),
                 p(text('     Vânzător                           Cumpărător', bold)),
                 p(text(' …………………                ……………….', bold)),
@@ -555,42 +578,46 @@ export const cvcNationalTemplate: DefaultTemplate = {
         attrs: { class: 'cartuse-jos' },
         content: [
           tr(
-            {
-              type: 'tableCell',
-              content: [
-                p(text('C     Denumirea organului fiscal local', bold)),
-                p(text('      CIF/Cod SIRUTA', bold)),
-                p(text('      Adresa', bold)),
+            celula(
+              marime(9, p(text('C     Denumirea organului fiscal local', bold))),
+              marime(9, p(text('      CIF/Cod SIRUTA', bold))),
+              marime(9, p(text('      Adresa', bold))),
+              marime(
+                9,
                 p(
                   text(
-                    '      Tel/fax/e-mail                                            REMTII7)',
+                    '      Tel/fax/e-mail                                            REMTII',
                     bold
-                  )
-                ),
+                  ),
+                  trimitere('7)')
+                )
+              ),
+              marime(
+                9,
                 p(
                   text(
                     '                                            Nr. ……..............…../……….…..20…...',
                     bold
                   )
-                ),
+                )
+              ),
+              marime(
+                9,
                 p(
                   text(
                     '                                            Rol nr.: ….................…………….…….',
                     bold
                   )
-                ),
-              ],
-            },
+                )
+              )
+            ),
             td(),
-            {
-              type: 'tableCell',
-              content: [
-                p(text('Prenumele …………………...', bold)),
-                p(text('Numele ……………………….', bold)),
-                p(text('Funcția ……………………..', bold)),
-                p(text('LS.', bold)),
-              ],
-            }
+            celula(
+              p(text('Prenumele …………………...', bold)),
+              p(text('Numele ……………………….', bold)),
+              p(text('Funcția ……………………..', bold)),
+              p(text('LS.', bold))
+            )
           ),
         ],
       },
@@ -604,10 +631,13 @@ export const cvcNationalTemplate: DefaultTemplate = {
           tr({
             type: 'tableCell',
             content: [
-              p(
-                text(
-                  '7)  REMTII - registrul de evidență a mijloacelor de transport supuse înmatriculării/înregistrării de la organul fiscal local al persoanei care dobândește. Se completează pe exemplarul original care rămâne la dobânditor, pe exemplarul-copie care însoțește declarația de impunere și pe exemplarul-copie care se depune la organul competent privind înmatricularea/înregistrarea/radierea mijloacelor de transport. Cartușul C se completează de organul fiscal local de la domiciliul persoanei care a dobândit mijlocul de transport. Informațiile referitoare la transmiterea dreptului de proprietate se comunică și se menționează în Registrul național de evidență a permiselor de conducere și a vehiculelor înmatriculate; această mențiune nu produce efectul juridic al transcrierii transmiterii dreptului de proprietate.',
-                  bold
+              marime(
+                6,
+                p(
+                  text(
+                    '7)  REMTII - registrul de evidență a mijloacelor de transport supuse înmatriculării/înregistrării de la organul fiscal local al persoanei care dobândește. Se completează pe exemplarul original care rămâne la dobânditor, pe exemplarul-copie care însoțește declarația de impunere și pe exemplarul-copie care se depune la organul competent privind înmatricularea/înregistrarea/radierea mijloacelor de transport. Cartușul C se completează de organul fiscal local de la domiciliul persoanei care a dobândit mijlocul de transport. Informațiile referitoare la transmiterea dreptului de proprietate se comunică și se menționează în Registrul național de evidență a permiselor de conducere și a vehiculelor înmatriculate; această mențiune nu produce efectul juridic al transcrierii transmiterii dreptului de proprietate.',
+                    bold
+                  )
                 )
               ),
             ],
