@@ -76,8 +76,23 @@ function buildHeaderTemplate(chrome: PdfRenderChrome, stangaMm: number): string 
  * Page numbers are a deliberate deviation from the partner draft —
  * multi-page legal contracts need them. The identity block keeps 22mm
  * side margins so a wrapped line never collides with the page counter.
+ *
+ * ⚠️ **Subsolul primește marginile documentului, ca antetul.** Erau bătute în
+ * cuie la 15 mm de fiecare parte — cifra veche, dinainte ca fiecare document
+ * să-și aibă marginile lui. Cât timp toate documentele aveau 15 mm, se
+ * potrivea din întâmplare; de când Anexa 1, GDPR, oferta, cadrul și
+ * procesul-verbal au 25,4 mm la stânga și ~10 mm la dreapta, subsolul rămăsese
+ * singur pe cifra veche:
+ *
+ *   · cutia subsolului ținea de la 15 la 195 mm, cu mijlocul la 105 mm, în timp
+ *     ce coloana de text ține de la 25,4 la 200 mm, cu mijlocul la 112,7 —
+ *     deci blocul „centrat" cu datele firmei era descentrat cu 7,7 mm;
+ *   · „Pagina X din Y" se opreau la 15 mm de muchie, iar coloana se termină la
+ *     ~10 mm, deci numărul rata marginea dreaptă a textului cu ~5 mm.
+ *
+ * Se vedea pe FIECARE document tipărit, fiindcă numerotarea e mereu pornită.
  */
-function buildFooterTemplate(chrome: PdfRenderChrome): string {
+function buildFooterTemplate(chrome: PdfRenderChrome, stangaMm: number, dreaptaMm: number): string {
   // Măsurat rulă cu rulă în `word/footer1.xml`: subsolul draftului are o siglă
   // de 12,7 × 10,0 mm și TREI rânduri, toate la **7 puncte** și toate NEGRE.
   // Primul rând — firma, sediul, nr. reg. com. și CUI — e ÎNGROȘAT; celelalte
@@ -95,11 +110,11 @@ function buildFooterTemplate(chrome: PdfRenderChrome): string {
           .join('')}</div>`
       : '';
   const pageNumbers = chrome.showPageNumbers
-    ? `<div style="position:absolute;right:15mm;bottom:4mm;color:#888;">Pagina <span class="pageNumber"></span> din <span class="totalPages"></span></div>`
+    ? `<div style="position:absolute;right:${dreaptaMm}mm;bottom:4mm;color:#888;">Pagina <span class="pageNumber"></span> din <span class="totalPages"></span></div>`
     : '';
   if (!logoBlock && !identityBlock && !pageNumbers) return '<div></div>';
   return `
-    <div style="font-size:7pt;line-height:1.15;font-family:'Helvetica',sans-serif;width:100%;padding:0 15mm 2mm;box-sizing:border-box;position:relative;color:#000;">
+    <div style="font-size:7pt;line-height:1.15;font-family:'Helvetica',sans-serif;width:100%;padding:0 ${dreaptaMm}mm 2mm ${stangaMm}mm;box-sizing:border-box;position:relative;color:#000;">
       ${logoBlock}${identityBlock}${pageNumbers}
     </div>`;
 }
@@ -174,7 +189,11 @@ export async function renderHtmlToPdf(
               printBackground: true,
               displayHeaderFooter: true,
               headerTemplate: buildHeaderTemplate(chrome, marginile(documentType ?? '').stanga),
-              footerTemplate: buildFooterTemplate(chrome),
+              footerTemplate: buildFooterTemplate(
+                chrome,
+                marginile(documentType ?? '').stanga,
+                marginile(documentType ?? '').dreapta
+              ),
             }
           : {
               format: 'A4',

@@ -38,7 +38,10 @@ function dinLetter(sus: number, jos: number, stanga: number, dreapta: number): M
   };
 }
 
-const FORMULARUL_NATIONAL: Margini = { sus: 7.5, jos: 1, stanga: 6, dreapta: 10 };
+// ⚠️ Stânga e 15, nu 6: în fișierul Word scrie `w:left="340"` (6 mm) ȘI
+// `w:gutter="510"` (9 mm), iar Word adună marginea de legătorie la cea din
+// stânga. Vezi explicația lungă din `api/_pdf/utils/geometriaPaginii.ts`.
+const FORMULARUL_NATIONAL: Margini = { sus: 7.5, jos: 1, stanga: 15, dreapta: 10 };
 const PROCESUL_VERBAL: Margini = dinLetter(25.4, 25.4, 25.4, 25.4);
 const RESTUL: Margini = dinLetter(25.4, 25.4, 25.4, 15.9);
 

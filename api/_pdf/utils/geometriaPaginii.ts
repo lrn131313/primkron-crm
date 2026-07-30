@@ -11,7 +11,7 @@
  * |---|---|---|---|---|---|---|
  * | Anexa 1, GDPR, ofertă, cadru | US Letter | 25,4 | 25,4 | 25,4 | 15,9 | **174,6 mm** |
  * | Proces-verbal | US Letter | 25,4 | 25,4 | 25,4 | 25,4 | 165,1 mm |
- * | Formular național ITL 054 | **A4** | 7,5 | 1,0 | 6,0 | 10,0 | 194,0 mm |
+ * | Formular național ITL 054 | **A4** | 7,5 | 1,0 | **15,0** | 10,0 | 185,0 mm |
  * | noi, până acum | A4 | 28 | 24 | 15 | 15 | 180,0 mm |
  *
  * # De ce A4, deși patru din cinci drafturi sunt pe hârtie americană
@@ -70,10 +70,23 @@ function dinLetter(sus: number, jos: number, stanga: number, dreapta: number): M
 
 /**
  * Formularul ITL 054 e SINGURUL draft deja pe A4 — e un formular de ghișeu,
- * tipizat, făcut să intre pe o foaie. Marginile lui de milimetri se transcriu
- * ca atare: nu e nimic de convertit.
+ * tipizat, făcut să intre pe o foaie. Nu e nimic de convertit.
+ *
+ * ⚠️ **Stânga e 15 mm, nu 6.** În fișierul Word scrie `w:left="340"` (6 mm),
+ * dar și `w:gutter="510"` (9 mm) — iar Word ADUNĂ marginea de legătorie la cea
+ * din stânga. Legătoria e spațiul lăsat pentru cusătura unui dosar: pe hârtie,
+ * textul începe la 6 + 9 = 15 mm de muchie, iar coloana are 185 mm, nu 194.
+ *
+ * Prima transcriere a citit doar `w:left` și a mutat TOT formularul cu 9 mm
+ * spre stânga, lățind coloana — deci rândurile se rupeau la alte vorbe decât
+ * la partener. Se vedea cu atât mai prost că înainte nimerea 15 mm din
+ * întâmplare, fiindcă atâta aveau toate documentele.
+ *
+ * Dovada, din chiar fișierul lui: 210 − 15 − 10 = 185,01 mm coloană. Și
+ * LibreOffice, citind același draft, scrie singur „margine stânga = 15,00 mm".
+ * Celelalte cinci drafturi au `w:gutter="0"`, deci pe ele nu schimbă nimic.
  */
-const FORMULARUL_NATIONAL: Margini = { sus: 7.5, jos: 1, stanga: 6, dreapta: 10 };
+const FORMULARUL_NATIONAL: Margini = { sus: 7.5, jos: 1, stanga: 15, dreapta: 10 };
 
 /** Procesul-verbal are marginile egale, spre deosebire de celelalte patru. */
 const PROCESUL_VERBAL: Margini = dinLetter(25.4, 25.4, 25.4, 25.4);
