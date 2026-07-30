@@ -77,3 +77,20 @@ tests/smoke/screenshots/
 
 # Python bytecode (scripturile din scripts/fidelitate/)
 __pycache__/
+
+# Drafturile partenerului și orice text scos din ele.
+#
+# Fișierele .docx din „~/Desktop/PRIMKRON DOCUMENTS" conțin CNP-ul VALID al unei
+# persoane reale. Se citesc pe loc, nu se copiază niciodată în depozit. Regula de
+# mai jos e plasa de siguranță pentru cazul în care cineva le aduce totuși aici.
+*.docx
+*.doc
+*.odt
+
+# Fișierele de probă pe care le lasă uneltele de măsurat în rădăcină. Sunt
+# trecătoare (se scriu și se șterg în timpul unei măsurători), dar cât trăiesc
+# conțin bucăți de text din drafturi — deci un „git add -A" nemeritat le-ar
+# trimite în istorie, cu CNP și tot.
+.proba-*
+acum-*.html
+acum-*.pdf
