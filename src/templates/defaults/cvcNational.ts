@@ -196,7 +196,8 @@ export const cvcNationalTemplate: DefaultTemplate = {
          cele trei suprafețe; o casetă cu adevărat plutitoare ar cere un nod nou
          în editor, ceea ce nu aduce nimic în plus aici.
 
-         Coloana din mijloc e golul de 78 mm dintre casete: fără chenar.
+         Coloana din mijloc e golul de 81 mm dintre casete: fără chenar, cu
+         titlul înăuntru.
 
          Rândurile punctate rămân punctate: le completează funcționarul de la
          fisc cu pixul, nu aplicația. */
@@ -236,7 +237,24 @@ export const cvcNationalTemplate: DefaultTemplate = {
                  Semnul e „□", ca bifele acordului GDPR. */
               marime(9, p(text('  □ Original             □ Copie', bold)))
             ),
-            td(),
+            /* Coloana din mijloc e golul de 78 mm dintre casete — și acolo stă
+               TITLUL, ca în draft, nu sub casete.
+
+               Nu e o mutare de dragul asemănării: titlul are trei rânduri de
+               14pt, adică vreo 17 mm. Puse sub casete, împingeau formularul
+               umplut pe pagina a doua — se vede pe previzualizare, „Pagina 2
+               din 2". În golul dintre casete nu costă niciun milimetru, fiindcă
+               oricum e aer. */
+            celula(
+              /* Fără spațiile de la începutul rândurilor: în draft ele făceau
+                 centrarea cu mâna, dar aici paragrafele sunt deja centrate, iar
+                 spațiile (pe care foaia le păstrează, `pre-wrap`) împingeau
+                 „A UNUI MIJLOC DE TRANSPORT" peste lățimea golului, deci pe
+                 două rânduri. */
+              marime(14, center(p(text('CONTRACT DE', bold)))),
+              marime(14, center(p(text('ÎNSTRĂINARE - DOBÂNDIRE', bold)))),
+              marime(14, center(p(text('A UNUI MIJLOC DE TRANSPORT', bold))))
+            ),
             celula(
               marime(9, p(text('B', bold))),
               p(
@@ -255,13 +273,6 @@ export const cvcNationalTemplate: DefaultTemplate = {
           ),
         ],
       },
-      p(),
-      // Titlul e 14pt ÎNGROȘAT în draft, măsurat rulă cu rulă. `h(1)` îl scotea
-      // la 12pt (regula din `template-engine.ts`) — cu două puncte mai mic
-      // decât pe formularul de la ghișeu.
-      marime(14, center(p(text('CONTRACT DE', bold)))),
-      marime(14, center(p(text(' ÎNSTRĂINARE - DOBÂNDIRE', bold)))),
-      marime(14, center(p(text('    A UNUI MIJLOC DE TRANSPORT', bold)))),
       /* Tot corpul formularului — de la „(1) PERSOANA CARE ÎNSTRĂINEAZĂ" până
          la rândul semnăturilor — stă ÎNTR-O RAMĂ, ca la ghișeu.
 

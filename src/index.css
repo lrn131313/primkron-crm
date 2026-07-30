@@ -159,8 +159,13 @@
   border: none;
 }
 /* Cartușele formularului ITL 054 — casetele cu chenar ale organului fiscal.
-   Lățimile vin din măsurătoare (caseta A 57,1 mm, gol 78 mm, caseta B 53,1 mm,
-   dintr-o coloană de 185 mm). Coloana din mijloc e doar aer, deci fără chenar.
+   Lățimile vin din măsurătoare: caseta A 57,1 mm, golul dintre ele 81,0 mm
+   (69,8 → 150,8 mm pe foaie), caseta B 53,1 mm — 191,2 mm cap la cap, dintr-o
+   coloană de 185 mm, fiindcă în draft casetele ies puțin peste text în ambele
+   părți. În procente: 30 / 43 / 27.
+   Golul NU e doar aer: acolo stă titlul. Cel mai lat rând al lui măsoară
+   77,8 mm, deci coloana din mijloc trebuie să rămână peste atât — la 41 % (75,9
+   mm) „A UNUI MIJLOC DE TRANSPORT" se rupea în două.
    Perechea e în `api/_pdf/utils/template-engine.ts`. */
 .document-preview-body table.cartuse,
 .document-sheet .ProseMirror table.cartuse {
@@ -172,17 +177,20 @@
   border: 0.75pt solid #000;
   padding: 1mm 1.5mm;
   vertical-align: top;
-  width: 31%;
+  width: 30%;
 }
+/* Coloana din mijloc e golul dintre casete, și acolo stă titlul: fără chenar,
+   așezat la mijlocul înălțimii, ca în draft. */
 .document-preview-body table.cartuse td:nth-child(2),
 .document-sheet .ProseMirror table.cartuse td:nth-child(2) {
   border: none;
-  width: 41%;
+  width: 43%;
   padding: 0;
+  vertical-align: middle;
 }
 .document-preview-body table.cartuse td:nth-child(3),
 .document-sheet .ProseMirror table.cartuse td:nth-child(3) {
-  width: 28%;
+  width: 27%;
 }
 /* Antetul formularului: două casete mici, lipite una de alta spre mijloc.
    Măsurat: „Model 2016 ITL 054" 62,8 → 99,3 mm și „Anexa nr. 2" 104,6 → 130,5

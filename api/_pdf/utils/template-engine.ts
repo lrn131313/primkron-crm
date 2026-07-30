@@ -497,10 +497,20 @@ ${blocFonturi(filledBodyHtml, documentType)}
       border: 0.75pt solid #000;
       padding: 1mm 1.5mm;
       vertical-align: top;
-      width: 31%;
+      width: 30%;
     }
-    body table.cartuse td:nth-child(2) { border: none; width: 41%; padding: 0; }
-    body table.cartuse td:nth-child(3) { width: 28%; }
+    /* Coloana din mijloc e golul dintre casete, si acolo sta TITLUL: fara
+       chenar, asezat la mijlocul inaltimii, ca in draft.
+       Masurat: golul e 69,8 → 150,8 mm = 81,0 mm, iar cel mai lat rand al
+       titlului („A UNUI MIJLOC DE TRANSPORT") are 77,8 mm. De aceea coloana
+       nu poate scadea sub ~43 %: la 41 % (75,9 mm) titlul se rupea in doua. */
+    body table.cartuse td:nth-child(2) {
+      border: none;
+      width: 43%;
+      padding: 0;
+      vertical-align: middle;
+    }
+    body table.cartuse td:nth-child(3) { width: 27%; }
     /* Antetul formularului: doua casete mici, lipite una de alta spre mijloc.
        Masurat: „Model 2016 ITL 054" 62,8 → 99,3 mm si „Anexa nr. 2"
        104,6 → 130,5 mm, dintr-o coloana de 185 mm. Deci nu la marginile foii,
