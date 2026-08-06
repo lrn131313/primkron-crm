@@ -69,13 +69,40 @@ export function EfacturaSettingsTab() {
     }
   }, []);
 
-  const isConnected =
+  /**
+   * Avem o legătură salvată. Atât — NU înseamnă că merge.
+   *
+   * 🟥 Aici stătea minciuna. Ecranul spunea „Firma ta e conectată" doar fiindcă
+   * găsea o dată în viitor lângă token. Pe dealerul de probă, tokenul e literal
+   * `FAKE…`: banda ieșea verde, iar butonul de verificare răspundea roșu, în
+   * aceeași clipă, pe același ecran.
+   *
+   * E ca și cum ai spune că mașina merge fiindcă scrie pe talon că are ITP
+   * valabil. Talonul e un act despre mașină, nu mașina.
+   */
+  const areLegaturaSalvata =
     !!spvSettings?.are_token &&
     !!spvSettings.spv_token_expires_at &&
     new Date(spvSettings.spv_token_expires_at) > new Date();
 
   const isExpired =
     !!spvSettings?.spv_token_expires_at && new Date(spvSettings.spv_token_expires_at) <= new Date();
+
+  /**
+   * Ce a răspuns ANAF ultima oară.
+   *
+   * Trei stări, nu două — și se arată diferit, fiindcă îi cer dealerului lucruri
+   * diferite:
+   *   `true`  → merge. Nu are nimic de făcut.
+   *   `false` → ANAF a refuzat. Trebuie să reconecteze, ACUM.
+   *   `null`  → n-am întrebat niciodată. Nu știm, și spunem că nu știm.
+   *
+   * Cine turtește `null` peste `true` promite ceva ce n-a verificat. Cine îl
+   * turtește peste `false` sperie degeaba un dealer care e în regulă.
+   */
+  const verificareaAPicat = spvSettings?.anaf_verificare_ok === false;
+  const neverificata = areLegaturaSalvata && spvSettings?.anaf_verificare_ok == null;
+  const isConnected = areLegaturaSalvata && !verificareaAPicat;
 
   /**
    * Câte zile mai are dreptul de reînnoire.
@@ -173,16 +200,30 @@ export function EfacturaSettingsTab() {
         <CardContent className="space-y-4">
           {isConnected ? (
             <>
-              <div className="flex items-start gap-2.5 rounded-md border border-green-200 bg-green-50 p-3">
-                <CheckCircle2 className="h-5 w-5 shrink-0 text-green-600 mt-px" />
-                <div className="space-y-0.5">
-                  <p className="text-sm font-medium text-green-900">Firma ta e conectată.</p>
-                  <p className="text-sm text-green-800">
-                    Nu mai ai nimic de făcut. Stick-ul îl poți pune deoparte
-                    {conectatLaText ? `, l-ai folosit pe ${conectatLaText}.` : '.'}
-                  </p>
+              {neverificata ? (
+                /* Nu promitem ce n-am verificat. Banda e neutră, nu verde, iar
+                   omul are un singur lucru de făcut: să apese butonul. */
+                <div className="flex items-start gap-2.5 rounded-md border bg-muted/50 p-3">
+                  <ShieldCheck className="h-5 w-5 shrink-0 text-muted-foreground mt-px" />
+                  <div className="space-y-0.5">
+                    <p className="text-sm font-medium">Legătura e salvată, dar n-am probat-o.</p>
+                    <p className="text-sm text-muted-foreground">
+                      Apasă „Verifică legătura" ca să fim siguri că facturile chiar pleacă.
+                    </p>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div className="flex items-start gap-2.5 rounded-md border border-green-200 bg-green-50 p-3">
+                  <CheckCircle2 className="h-5 w-5 shrink-0 text-green-600 mt-px" />
+                  <div className="space-y-0.5">
+                    <p className="text-sm font-medium text-green-900">Firma ta e conectată.</p>
+                    <p className="text-sm text-green-800">
+                      Nu mai ai nimic de făcut. Stick-ul îl poți pune deoparte
+                      {conectatLaText ? `, l-ai folosit pe ${conectatLaText}.` : '.'}
+                    </p>
+                  </div>
+                </div>
+              )}
 
               {/* Comutatorul de mediu apare DOAR când e conectat. Înainte n-ai ce
                   trimite, deci ar fi o întrebare fără rost pusă la un om care
@@ -208,7 +249,28 @@ export function EfacturaSettingsTab() {
             </>
           ) : (
             <>
-              {isExpired && (
+              {/* 🟥 Cazul pentru care există toată treaba asta: ANAF a spus NU.
+                  Înainte, răspunsul lui trăia cinci secunde într-o notificare şi
+                  apoi ecranul se întorcea la verde. Acum rămâne pe card până se
+                  repară, fiindcă până atunci facturile chiar nu pleacă. */}
+              {verificareaAPicat && (
+                <div className="flex items-start gap-2.5 rounded-md border border-red-200 bg-red-50 p-3">
+                  <AlertCircle className="h-5 w-5 shrink-0 text-red-600 mt-px" />
+                  <div className="space-y-0.5">
+                    <p className="text-sm font-medium text-red-900">
+                      ANAF nu mai recunoaște legătura.
+                    </p>
+                    <p className="text-sm text-red-800">
+                      Facturile nu pleacă până nu conectezi firma din nou.
+                      {spvSettings?.anaf_verificare_mesaj
+                        ? ` ANAF a răspuns: „${spvSettings.anaf_verificare_mesaj}"`
+                        : ''}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {isExpired && !verificareaAPicat && (
                 <div className="flex items-start gap-2.5 rounded-md border border-orange-200 bg-orange-50 p-3">
                   <AlertCircle className="h-5 w-5 shrink-0 text-orange-600 mt-px" />
                   <div className="space-y-0.5">
@@ -263,7 +325,7 @@ export function EfacturaSettingsTab() {
                   {isConnecting && <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />}
                   {isConnecting
                     ? 'Se deschide ANAF…'
-                    : isExpired
+                    : isExpired || verificareaAPicat
                       ? 'Conectează din nou'
                       : 'Conectează firma'}
                 </Button>
@@ -292,9 +354,9 @@ export function EfacturaSettingsTab() {
             </div>
           )}
 
-          {(isConnected || isExpired) && (
+          {(areLegaturaSalvata || isExpired) && (
             <div className="flex flex-wrap gap-2 pt-1">
-              {isConnected && (
+              {areLegaturaSalvata && (
                 <Button
                   variant="outline"
                   size="sm"

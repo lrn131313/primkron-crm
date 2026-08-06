@@ -44,20 +44,34 @@ export interface SpvSettings {
   anaf_token_type: 'manual' | 'oauth2';
   /** Când s-a făcut legătura OAuth. De aici se numără cele 365 de zile. */
   anaf_conectat_la: string | null;
+  /**
+   * Ce a răspuns ANAF ultima oară când l-am întrebat.
+   *
+   * 🟥 `null` la `anaf_verificare_ok` NU înseamnă „stricat" şi nici „bun" —
+   * înseamnă **n-am întrebat niciodată**. Cele trei stări se arată diferit:
+   * a mers · a refuzat · nu ştim. Cine le turteşte în două minte pe una dintre
+   * ele.
+   */
+  anaf_verificat_la: string | null;
+  anaf_verificare_ok: boolean | null;
+  anaf_verificare_mesaj: string | null;
 }
 
 export const useSpvSettings = () => {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ['spv-settings', profile?.dealership_id],
+    /* Cheia se ia din `queryKeys`, nu se scrie de mână. Scrisă de mână aici şi
+       construită acolo, cele două au driftat şi invalidarea nu mai nimerea
+       nimic — vezi `src/lib/__tests__/queryKeys.test.ts`. */
+    queryKey: queryKeys.spvSettings(profile?.dealership_id),
     queryFn: async (): Promise<SpvSettings | null> => {
       if (!profile?.dealership_id) return null;
 
       const { data, error } = await supabase
         .from('spv_connection_status')
         .select(
-          'are_token, spv_token_saved_at, spv_token_expires_at, spv_test_mode, are_client_id, are_client_secret, are_refresh_token, anaf_token_type, anaf_conectat_la'
+          'are_token, spv_token_saved_at, spv_token_expires_at, spv_test_mode, are_client_id, are_client_secret, are_refresh_token, anaf_token_type, anaf_conectat_la, anaf_verificat_la, anaf_verificare_ok, anaf_verificare_mesaj'
         )
         .eq('dealership_id', profile.dealership_id)
         .single();
@@ -239,8 +253,33 @@ export const useSaveSpvToken = () => {
  * `dealership_spv_credentials.anaf_client_secret`), intenţionat fără interfaţă.
  */
 
+/**
+ * Întreabă ANAF dacă legătura chiar merge — şi ŢINE MINTE răspunsul.
+ *
+ * ## Ce se vedea
+ *
+ * Bandă verde, „Firma ta e conectată", pe un dealer al cărui token e literal
+ * `FAKE…`. Apeşi „Verifică legătura" şi primeşti roşu: „Token SPV invalid sau
+ * expirat". Două afirmaţii contrare pe acelaşi ecran, în aceeaşi clipă.
+ *
+ * ## De ce
+ *
+ * Verdele se lua din `spv_token_expires_at > now()` — din data scrisă lângă
+ * token, nu din token. E ca şi cum ai spune că maşina merge fiindcă scrie pe
+ * talon că are ITP valabil.
+ *
+ * Iar butonul afla adevărul de la ANAF şi îl arunca într-o notificare care
+ * dispare în cinci secunde. Nimic nu se scria înapoi, deci la următoarea
+ * deschidere a paginii ecranul minţea din nou.
+ *
+ * ## Acum
+ *
+ * Răspunsul se scrie în bază. Ecranul îl citeşte. Dacă ANAF a refuzat, dealerul
+ * VEDE asta pe card, nu află la prima factură care nu pleacă.
+ */
 export const useTestAnafConnection = () => {
   const { profile } = useAuth();
+  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async () => {
@@ -254,7 +293,7 @@ export const useTestAnafConnection = () => {
       });
 
       if (error) throw error;
-      return data as {
+      const raspuns = data as {
         connected: boolean;
         error?: string;
         details?: string;
@@ -262,19 +301,34 @@ export const useTestAnafConnection = () => {
         messageCount?: number;
         cui?: string;
       };
+
+      /* Se scrie ÎNAINTE de notificare, ca ecranul să spună acelaşi lucru şi
+         după ce notificarea dispare. Dacă scrierea pică, nu ascundem: mai jos
+         se vede că verificarea n-a lăsat urmă. */
+      await supabase
+        .from('dealership_settings')
+        .update({
+          anaf_verificat_la: new Date().toISOString(),
+          anaf_verificare_ok: raspuns.connected,
+          anaf_verificare_mesaj: raspuns.connected
+            ? null
+            : (raspuns.error ?? 'ANAF nu a confirmat legătura.'),
+        } as Record<string, unknown>)
+        .eq('dealership_id', profile.dealership_id);
+
+      return raspuns;
     },
     onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.spvSettings() });
       if (data.connected) {
-        toast.success(
-          `Conexiune reușită! ${data.testMode ? '(mod test)' : '(producție)'} — CUI: ${data.cui}`
-        );
+        toast.success('Legătura cu ANAF merge.');
       } else {
-        toast.error(data.error || 'Conexiune eșuată');
+        toast.error(data.error || 'ANAF nu a confirmat legătura.');
       }
     },
     onError: (error) => {
       console.error('Error testing ANAF connection:', error);
-      toast.error('Eroare la testarea conexiunii');
+      toast.error('Nu am putut întreba ANAF. Încearcă din nou.');
     },
   });
 };
