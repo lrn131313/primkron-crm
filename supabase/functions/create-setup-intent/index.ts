@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import Stripe from 'https://esm.sh/stripe@14.x?target=deno';
+import { abonamenteDeMutat, potPromovaCardul } from './promovare.ts';
 
 // ---------- CORS ----------
 
@@ -86,6 +87,75 @@ Deno.serve(async (req) => {
     const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY')!, {
       apiVersion: '2024-12-18.acacia',
     });
+
+    /* Ce ni se cere. Corpul poate lipsi de tot (aşa cheamă dialogul la
+       deschidere), deci o citire picată înseamnă „fă ce făceai şi până acum". */
+    let cerere: { action?: string; setup_intent_id?: string } = {};
+    try {
+      cerere = (await req.json()) ?? {};
+    } catch {
+      cerere = {};
+    }
+
+    // ---------- Cardul proaspăt confirmat devine cardul implicit ----------
+    //
+    // Stripe ataşează cardul, dar NU-l face automat cardul de pe care se ia
+    // banii. Până acum o spunea un webhook — care e oprit în Stripe din
+    // 24 mai 2026 (măsurat 7 aug 2026: punctul `stripe-webhook` e DISABLED,
+    // iar cel activ, al site-ului, nu ascultă `setup_intent.succeeded`).
+    // Rezultat: dealerul îşi trecea cardul nou, vedea „salvat cu succes", şi
+    // următoarea factură se încerca tot pe cardul vechi.
+    //
+    // Acum o spunem noi, în clipa în care ştim — nu aşteptăm un mesaj.
+    if (cerere.action === 'promoveaza') {
+      if (!cerere.setup_intent_id) {
+        return new Response(JSON.stringify({ error: 'Lipseşte confirmarea cardului' }), {
+          status: 400,
+          headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
+        });
+      }
+
+      /* Un id inventat aruncă din Stripe. Fără prinderea asta, ajungea în
+         plasa de la coadă şi ieşea „eroare de server" — adică vina noastră
+         pentru ceva ce e, de fapt, o cerere greşită. `null` îl duce pe drumul
+         cinstit: „nu există". */
+      let intentie = null;
+      try {
+        intentie = await stripe.setupIntents.retrieve(cerere.setup_intent_id);
+      } catch (eroareStripe) {
+        console.warn('setupIntents.retrieve a picat:', eroareStripe);
+      }
+
+      const verdict = potPromovaCardul(intentie, sub?.stripe_customer_id);
+      if (verdict.fel === 'nu-poate') {
+        return new Response(JSON.stringify({ error: verdict.motiv }), {
+          status: verdict.codHttp,
+          headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
+        });
+      }
+
+      await stripe.customers.update(verdict.customerId, {
+        invoice_settings: { default_payment_method: verdict.paymentMethodId },
+      });
+
+      /* Şi pe abonamentele vii: cardul pus pe abonament bate cardul pus pe
+         client, deci dacă rămâne acolo unul vechi, tot pe el se încearcă. */
+      const abonamente = await stripe.subscriptions.list({
+        customer: verdict.customerId,
+        status: 'all',
+        limit: 10,
+      });
+      for (const id of abonamenteDeMutat(abonamente.data)) {
+        await stripe.subscriptions.update(id, {
+          default_payment_method: verdict.paymentMethodId,
+        });
+      }
+
+      return new Response(JSON.stringify({ promovat: true }), {
+        status: 200,
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
+      });
+    }
 
     // Get-or-create Stripe Customer.
     // - If we already have a stripe_customer_id, use it (don't recreate).
