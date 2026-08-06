@@ -129,11 +129,35 @@ function alegeFacturaDinArhiva(fisiere: Record<string, Uint8Array>): string | nu
   const candidati = Object.keys(fisiere).filter(
     (n) => n.toLowerCase().endsWith('.xml') && !/semnatura|signature/i.test(n)
   );
-  if (candidati.length === 1) return candidati[0];
+  /* Rădăcina se verifică ÎNTOTDEAUNA, chiar când e un singur candidat: la
+     mesajele de tip „ERORI FACTURA" arhiva conţine un `<header>` cu erori, nu
+     o factură. Fără verificare, ar intra în bază nouă câmpuri goale şi nimeni
+     n-ar şti de ce. */
   for (const n of candidati) {
     if (/<(?:\w+:)?(Invoice|CreditNote)[\s>]/.test(strFromU8(fisiere[n]))) return n;
   }
   return null;
+}
+
+/**
+ * Momentul trimis de ANAF: `202607261030` — an, lună, zi, oră, minut, lipite.
+ *
+ * Postgres refuză şirul aşa cum vine (`22008: timestamp out of range`), deci
+ * ORICE mesaj pica la scriere. Probat.
+ *
+ * Se întoarce cu numele zonei, nu cu un decalaj scris de mână: ANAF dă ora
+ * României, iar România mută ceasul de două ori pe an. Cu „+02:00" fix,
+ * facturile de dimineaţă ar sări cu o zi jumătate de an. Postgres ştie singur
+ * când e ora de vară dacă îi dai `Europe/Bucharest`.
+ *
+ * Ce nu se potriveşte cu tiparul iese `null` — nu se ghiceşte o dată.
+ */
+function momentulAnaf(brut: unknown): string | null {
+  const t = typeof brut === 'string' ? brut.trim() : '';
+  const m = t.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})$/);
+  if (!m) return null;
+  const [, an, luna, zi, ora, minut] = m;
+  return `${an}-${luna}-${zi} ${ora}:${minut}:00 Europe/Bucharest`;
 }
 
 /** Conţinutul unei etichete, indiferent de prefixul de namespace. */
@@ -153,10 +177,29 @@ function numarSauNull(text: string | null): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+/** Toate apariţiile unei secţiuni, în ordinea din document. */
+function toateSectiunile(xml: string, nume: string): string[] {
+  const re = new RegExp(`<(?:\\w+:)?${nume}\\b[^>]*>([\\s\\S]*?)</(?:\\w+:)?${nume}>`, 'g');
+  return [...xml.matchAll(re)].map((m) => m[1]);
+}
+
 function citesteFacturaPrimita(xml: string) {
   const furnizor = sectiune(xml, 'AccountingSupplierParty');
   const totaluri = sectiune(xml, 'LegalMonetaryTotal');
-  const primaTaxa = sectiune(xml, 'TaxTotal');
+  const moneda = eticheta(xml, 'DocumentCurrencyCode');
+
+  /* 🟥 TVA-ul se alege după MONEDĂ, nu după poziţie.
+   *
+   * O factură în valută are DOUĂ blocuri de taxă: al doilea e acelaşi TVA spus
+   * în lei (BT-111). Cine ia „primul găsit" merge din noroc — ordinea nu e
+   * garantată de nimic. Cine ia ultimul scrie lei într-un câmp de euro.
+   *
+   * Se ia blocul al cărui `currencyID` e chiar moneda documentului. Dacă niciunul
+   * nu se potriveşte (factură în lei, unde `currencyID` poate lipsi), rămâne
+   * primul — acolo nu există ambiguitate, e un singur bloc. */
+  const taxe = toateSectiunile(xml, 'TaxTotal');
+  const primaTaxa =
+    (moneda && taxe.find((t) => new RegExp(`currencyID="${moneda}"`).test(t))) ?? taxe[0] ?? '';
 
   return {
     // Denumirea legală (BT-27) are întâietate; numele comercial (BT-28) e rezerva.
@@ -681,17 +724,29 @@ serve(async (req) => {
               message_details: (msg.detalii as string) || null,
               sender_cui: msg.cif_emitent ? String(msg.cif_emitent) : null,
               receiver_cui: msg.cif_beneficiar ? String(msg.cif_beneficiar) : null,
-              anaf_created_at: (msg.data_creare as string) || null,
+              anaf_created_at: momentulAnaf(msg.data_creare),
             }));
 
-            const { error: upsertErr } = await supabaseAdmin
-              .from('received_invoices')
-              .upsert(records, { onConflict: 'dealership_id,anaf_message_id' });
-
-            if (upsertErr) {
-              errors.push(`Bulk upsert error: ${upsertErr.message}`);
-            } else {
-              synced = records.length;
+            /* Scrierea se face pe pachete mici, nu într-un bloc.
+             *
+             * ANAF trimite şi etichete pe care baza le-ar putea refuza, iar cu
+             * o singură scriere în bloc UN rând stricat anula TOATE facturile
+             * din sincronizarea aceea. Ca şi cum ai refuza tot coşul fiindcă un
+             * cod de bare nu se scanează.
+             *
+             * Pe pachete de 20, o problemă costă cel mult 20 de rânduri, iar
+             * eroarea spune care pachet — nu „a picat tot". */
+            const MARIME_PACHET = 20;
+            for (let i = 0; i < records.length; i += MARIME_PACHET) {
+              const pachet = records.slice(i, i + MARIME_PACHET);
+              const { error: upsertErr } = await supabaseAdmin
+                .from('received_invoices')
+                .upsert(pachet, { onConflict: 'dealership_id,anaf_message_id' });
+              if (upsertErr) {
+                errors.push(`Scriere mesaje ${i + 1}-${i + pachet.length}: ${upsertErr.message}`);
+              } else {
+                synced += pachet.length;
+              }
             }
 
             /* ── Faza a doua: citirea facturilor, nu doar a antetelor ──────
@@ -705,11 +760,23 @@ serve(async (req) => {
              * cronul trece zilnic — restul se prind la următoarea tură. Mai bine
              * 15 citite sigur decât 200 începute şi tăiate la jumătate.
              */
+            /* Filtrul e `xml_storage_path`, NU `invoice_number`.
+             *
+             * ANAF limitează la 10 descărcări pe zi pentru un anumit mesaj, iar
+             * „ignorarea repetată poate duce la blocarea accesului la API".
+             * Dacă am filtra după numărul facturii, un mesaj pe care nu-l putem
+             * citi (arhivă de erori, XML care nu e factură) ar fi re-descărcat
+             * la fiecare rulare, degeaba, până la blocare.
+             *
+             * Cu XML-ul salvat drept semn, fiecare mesaj se descarcă O DATĂ.
+             * Dacă mâine îmbunătăţim cititorul, re-citim din Storage — fără să
+             * mai atingem ANAF. */
             const { data: necitite } = await supabaseAdmin
               .from('received_invoices')
               .select('id, anaf_message_id')
               .eq('dealership_id', dId)
-              .is('invoice_number', null)
+              .is('xml_storage_path', null)
+              .order('anaf_created_at', { ascending: true, nullsFirst: false })
               .limit(15);
 
             for (const rand of necitite ?? []) {
@@ -723,10 +790,33 @@ serve(async (req) => {
                 }
 
                 const octeti = new Uint8Array(await arhivaResp.arrayBuffer());
+
+                /* `unzipSync` ţine tot în memorie. O arhivă anormal de mare —
+                   greşeală de-a cuiva sau arhivă-bombă — ar doborî funcţia
+                   pentru toţi. O factură electronică are zeci de kiloocteţi;
+                   10 MB e deja de o mie de ori mai mult. */
+                if (octeti.byteLength > 10 * 1024 * 1024) {
+                  const motiv = `Arhivă prea mare (${Math.round(octeti.byteLength / 1024)} kB)`;
+                  errors.push(`${rand.anaf_message_id}: ${motiv}`);
+                  await supabaseAdmin
+                    .from('received_invoices')
+                    .update({ status: 'error', import_error: motiv })
+                    .eq('id', rand.id);
+                  continue;
+                }
+
                 const fisiere = unzipSync(octeti);
                 const numeFactura = alegeFacturaDinArhiva(fisiere);
                 if (!numeFactura) {
-                  errors.push(`Arhiva ${rand.anaf_message_id} n-are factură`);
+                  /* Se întâmplă legitim: la mesajele „ERORI FACTURA" arhiva
+                     conţine un antet cu erori, nu o factură. Rândul rămâne, cu
+                     datele reale din listă, şi spune de ce n-are restul. */
+                  const motiv = 'Arhiva nu conţine o factură UBL (probabil mesaj de erori)';
+                  errors.push(`${rand.anaf_message_id}: ${motiv}`);
+                  await supabaseAdmin
+                    .from('received_invoices')
+                    .update({ status: 'error', import_error: motiv })
+                    .eq('id', rand.id);
                   continue;
                 }
 
@@ -744,6 +834,24 @@ serve(async (req) => {
                     upsert: true,
                   });
 
+                /* Sigiliul ANAF se păstrează lângă factură, la o cale
+                   previzibilă — e dovada că documentul e autentic, şi nu mai
+                   poate fi cerut a doua oară fără să consumi din cele 10
+                   descărcări pe zi. Nu cere coloană: se deduce din calea
+                   facturii. */
+                const numeSemnatura = Object.keys(fisiere).find((n) =>
+                  /semnatura|signature/i.test(n)
+                );
+                if (numeSemnatura) {
+                  await supabaseAdmin.storage
+                    .from('efactura-xml')
+                    .upload(
+                      `${dId}/primite/semnatura_${rand.anaf_message_id}.xml`,
+                      new Blob([strFromU8(fisiere[numeSemnatura])], { type: 'application/xml' }),
+                      { contentType: 'application/xml', upsert: true }
+                    );
+                }
+
                 await supabaseAdmin
                   .from('received_invoices')
                   .update({
@@ -755,6 +863,10 @@ serve(async (req) => {
                   .eq('id', rand.id);
               } catch (e) {
                 errors.push(`Citire ${rand.anaf_message_id}: ${e.message}`);
+                await supabaseAdmin
+                  .from('received_invoices')
+                  .update({ status: 'error', import_error: String(e.message).slice(0, 500) })
+                  .eq('id', rand.id);
               }
             }
 
