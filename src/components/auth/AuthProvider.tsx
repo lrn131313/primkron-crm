@@ -393,8 +393,14 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
    *
    * `mfaRequired` se stinge şi el: altfel un om prins la jumătatea verificării
    * în doi paşi ar rămâne pe ecranul cu codul, fără sesiune sub el.
+   *
+   * Şi aici se lasă un bilet. Măsurat pe 7 aug 2026: fără el, omul era scos în
+   * 8 secunde pe ecranul de login, fără o vorbă. Uneori ştie de ce (tocmai s-a
+   * delogat pe site), dar dacă doar i-a expirat cookie-ul, din locul lui
+   * aplicaţia s-a închis singură.
    */
   const laSesiuneDisparuta = useCallback(() => {
+    scrieMotivulDelogarii('Te-am delogat: sesiunea s-a încheiat în altă filă sau pe primkron.ro.');
     setUser(null);
     setSession(null);
     setProfile(null);
