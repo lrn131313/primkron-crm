@@ -1,6 +1,15 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { strFromU8, unzipSync } from 'https://esm.sh/fflate@0.8.2';
+/* Cititorii de răspunsuri stau în fişier separat ca să poată fi probaţi FĂRĂ
+   ANAF — vezi `src/lib/efactura/__tests__/anafParsers.test.ts`. Acelaşi fişier,
+   nu o copie: o copie s-ar desincroniza şi testele ar păzi codul mort. */
+import {
+  alegeFacturaDinArhiva,
+  citesteFacturaPrimita,
+  citesteRaspunsulAnaf,
+  momentulAnaf,
+} from './parsers.ts';
 
 const ANAF_EFACTURA_PROD = 'https://api.anaf.ro/prod/FCTEL/rest';
 const ANAF_EFACTURA_TEST = 'https://api.anaf.ro/test/FCTEL/rest';
@@ -32,186 +41,6 @@ function getCorsHeaders(req?: Request) {
     'Access-Control-Allow-Origin': allowedOrigin,
     'Access-Control-Allow-Headers':
       'authorization, x-client-info, apikey, content-type, baggage, sentry-trace',
-  };
-}
-
-/**
- * Răspunsul ANAF la `upload` şi `stareMesaj` e XML, NU JSON.
- *
- * ## Ce s-ar fi văzut
- *
- * Prima factură trimisă vreodată ar fi picat cu o eroare de sintaxă, iar
- * dealerul ar fi rămas cu un număr fiscal consumat şi un mesaj tehnic fără
- * înţeles. Codul făcea `await response.json()` pe amândouă.
- *
- * ## Forma răspunsului
- *
- * Un singur element, cu totul în atribute:
- *
- *   <header dateResponse="202608061430" ExecutionStatus="0" index_incarcare="5024331779"/>
- *   <header stare="ok" id_descarcare="..."/>
- *
- * iar la respingere apar copii `<Errors errorMessage="[BR-RO-010]-..."/>`.
- *
- * ## De ce expresii regulate şi nu un parser de XML
- *
- * Deno nu are `DOMParser`, iar aducerea unei biblioteci pentru un element fără
- * copii imbricaţi ar fi disproporţionată. Forma e fixată de schema ANAF: un
- * antet cu atribute plus o listă plată de erori. Dacă ANAF schimbă structura,
- * `index_incarcare` iese `null` şi apelantul semnalează — nu ghiceşte.
- */
-function citesteRaspunsulAnaf(xmlText: string): Record<string, unknown> {
-  const atribut = (nume: string): string | null => {
-    const m = xmlText.match(new RegExp(`${nume}\\s*=\\s*"([^"]*)"`));
-    return m ? m[1] : null;
-  };
-
-  const erori = [...xmlText.matchAll(/errorMessage\s*=\s*"([^"]*)"/g)].map((m) =>
-    m[1]
-      .replace(/&quot;/g, '"')
-      .replace(/&amp;/g, '&')
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
-  );
-
-  const index = atribut('index_incarcare');
-  const stare = atribut('stare');
-
-  return {
-    index_incarcare: index,
-    id_descarcare: atribut('id_descarcare'),
-    stare,
-    ExecutionStatus: atribut('ExecutionStatus'),
-    dateResponse: atribut('dateResponse'),
-    // O respingere e o respingere indiferent ce spune `ExecutionStatus`: ANAF a
-    // folosit acelaşi „0" şi pe răspunsuri care conţineau erori.
-    errors: erori,
-    /* `ok` cere DOVADĂ, nu doar lipsa erorilor.
-     *
-     * Probat pe formele reale (6 aug 2026): cu regula „fără erori = ok", un
-     * `<html>502 Bad Gateway</html>` de la un proxy căzut ieşea `ok: true` şi
-     * factura s-ar fi marcat ca trimisă fără să fi plecat nicăieri. Tăcerea nu
-     * e confirmare. */
-    ok: erori.length === 0 && (index !== null || stare !== null),
-    raw: xmlText.slice(0, 2000),
-  };
-}
-
-/**
- * Ce scoatem dintr-o factură primită de la un furnizor prin SPV.
- *
- * ## Ce se vedea
- *
- * Fila „Primite" arăta rânduri cu coloanele goale: fără furnizor, fără număr,
- * fără sume. Nu era un defect de afişare — datele chiar nu existau. Lista de la
- * ANAF (`listaMesajeFactura`) dă doar ANTETUL mesajului: cine, când, ce fel.
- * Factura însăşi stă într-o arhivă, care trebuie cerută şi desfăcută separat.
- *
- * ## Trei capcane, toate probate
- *
- * 1. **Arhiva are DOUĂ fişiere**: factura şi semnătura. Luat primul la
- *    întâmplare, ajungi să citeşti semnătura.
- * 2. **Furnizorul şi clientul arată la fel** în XML — aceleaşi etichete, alt
- *    părinte. Se caută întâi SECŢIUNEA furnizorului, apoi eticheta în ea;
- *    altfel scrii numele propriului dealer ca furnizor.
- * 3. **Factura în valută are DOUĂ blocuri de taxă**: al doilea e acelaşi TVA
- *    spus în lei. Se ia PRIMUL — altfel o factură de 1.000 € raportează 1.071
- *    ca fiind euro.
- *
- * Prefixele de namespace (`cbc:`, `cac:`) NU sunt garantate — fiecare furnizor
- * îşi alege ale lui, sau niciunul. De asta se potriveşte pe numele local.
- *
- * 🟥 Ce nu se poate citi rămâne `null`. Nu se pune zero şi nu se ghiceşte: un
- * câmp gol se arată ca „date lipsă", iar o sumă inventată arată exact ca una
- * adevărată.
- */
-function alegeFacturaDinArhiva(fisiere: Record<string, Uint8Array>): string | null {
-  const candidati = Object.keys(fisiere).filter(
-    (n) => n.toLowerCase().endsWith('.xml') && !/semnatura|signature/i.test(n)
-  );
-  /* Rădăcina se verifică ÎNTOTDEAUNA, chiar când e un singur candidat: la
-     mesajele de tip „ERORI FACTURA" arhiva conţine un `<header>` cu erori, nu
-     o factură. Fără verificare, ar intra în bază nouă câmpuri goale şi nimeni
-     n-ar şti de ce. */
-  for (const n of candidati) {
-    if (/<(?:\w+:)?(Invoice|CreditNote)[\s>]/.test(strFromU8(fisiere[n]))) return n;
-  }
-  return null;
-}
-
-/**
- * Momentul trimis de ANAF: `202607261030` — an, lună, zi, oră, minut, lipite.
- *
- * Postgres refuză şirul aşa cum vine (`22008: timestamp out of range`), deci
- * ORICE mesaj pica la scriere. Probat.
- *
- * Se întoarce cu numele zonei, nu cu un decalaj scris de mână: ANAF dă ora
- * României, iar România mută ceasul de două ori pe an. Cu „+02:00" fix,
- * facturile de dimineaţă ar sări cu o zi jumătate de an. Postgres ştie singur
- * când e ora de vară dacă îi dai `Europe/Bucharest`.
- *
- * Ce nu se potriveşte cu tiparul iese `null` — nu se ghiceşte o dată.
- */
-function momentulAnaf(brut: unknown): string | null {
-  const t = typeof brut === 'string' ? brut.trim() : '';
-  const m = t.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})$/);
-  if (!m) return null;
-  const [, an, luna, zi, ora, minut] = m;
-  return `${an}-${luna}-${zi} ${ora}:${minut}:00 Europe/Bucharest`;
-}
-
-/** Conţinutul unei etichete, indiferent de prefixul de namespace. */
-function eticheta(xml: string, nume: string): string | null {
-  const m = xml.match(new RegExp(`<(?:\\w+:)?${nume}\\b[^>]*>([\\s\\S]*?)</(?:\\w+:)?${nume}>`));
-  return m ? m[1].trim() : null;
-}
-
-/** O secţiune întreagă, ca să nu confundăm furnizorul cu clientul. */
-function sectiune(xml: string, nume: string): string {
-  return eticheta(xml, nume) ?? '';
-}
-
-function numarSauNull(text: string | null): number | null {
-  if (text == null) return null;
-  const n = Number(text.replace(/\s/g, ''));
-  return Number.isFinite(n) ? n : null;
-}
-
-/** Toate apariţiile unei secţiuni, în ordinea din document. */
-function toateSectiunile(xml: string, nume: string): string[] {
-  const re = new RegExp(`<(?:\\w+:)?${nume}\\b[^>]*>([\\s\\S]*?)</(?:\\w+:)?${nume}>`, 'g');
-  return [...xml.matchAll(re)].map((m) => m[1]);
-}
-
-function citesteFacturaPrimita(xml: string) {
-  const furnizor = sectiune(xml, 'AccountingSupplierParty');
-  const totaluri = sectiune(xml, 'LegalMonetaryTotal');
-  const moneda = eticheta(xml, 'DocumentCurrencyCode');
-
-  /* 🟥 TVA-ul se alege după MONEDĂ, nu după poziţie.
-   *
-   * O factură în valută are DOUĂ blocuri de taxă: al doilea e acelaşi TVA spus
-   * în lei (BT-111). Cine ia „primul găsit" merge din noroc — ordinea nu e
-   * garantată de nimic. Cine ia ultimul scrie lei într-un câmp de euro.
-   *
-   * Se ia blocul al cărui `currencyID` e chiar moneda documentului. Dacă niciunul
-   * nu se potriveşte (factură în lei, unde `currencyID` poate lipsi), rămâne
-   * primul — acolo nu există ambiguitate, e un singur bloc. */
-  const taxe = toateSectiunile(xml, 'TaxTotal');
-  const primaTaxa =
-    (moneda && taxe.find((t) => new RegExp(`currencyID="${moneda}"`).test(t))) ?? taxe[0] ?? '';
-
-  return {
-    // Denumirea legală (BT-27) are întâietate; numele comercial (BT-28) e rezerva.
-    supplier_name:
-      eticheta(sectiune(furnizor, 'PartyLegalEntity'), 'RegistrationName') ??
-      eticheta(sectiune(furnizor, 'PartyName'), 'Name'),
-    invoice_number: eticheta(xml, 'ID'),
-    invoice_date: eticheta(xml, 'IssueDate'),
-    currency: eticheta(xml, 'DocumentCurrencyCode'),
-    total_without_vat: numarSauNull(eticheta(totaluri, 'TaxExclusiveAmount')),
-    vat_total: numarSauNull(eticheta(primaTaxa, 'TaxAmount')),
-    total_with_vat: numarSauNull(eticheta(totaluri, 'TaxInclusiveAmount')),
   };
 }
 
@@ -548,11 +377,12 @@ serve(async (req) => {
           body: xml,
         });
         const textUpload = await response.text();
-        result = citesteRaspunsulAnaf(textUpload);
-        if (!response.ok && (result as { errors: string[] }).errors.length === 0) {
-          (result as Record<string, unknown>).errors = [`ANAF a răspuns ${response.status}`];
-          (result as Record<string, unknown>).ok = false;
+        const raspunsUpload = citesteRaspunsulAnaf(textUpload);
+        if (!response.ok && raspunsUpload.errors.length === 0) {
+          raspunsUpload.errors = [`ANAF a răspuns ${response.status}`];
+          raspunsUpload.ok = false;
         }
+        result = raspunsUpload;
         break;
       }
 
@@ -566,11 +396,7 @@ serve(async (req) => {
         const response = await fetch(`${base}/stareMesaj?id_incarcare=${indexIncarcare}`, {
           headers: { Authorization: `Bearer ${creds.token}` },
         });
-        const stareRaspuns = citesteRaspunsulAnaf(await response.text()) as {
-          stare: string | null;
-          id_descarcare: string | null;
-          errors: string[];
-        };
+        const stareRaspuns = citesteRaspunsulAnaf(await response.text());
 
         /* ── Motivul unei respingeri ÎNTÂRZIATE ──────────────────────────
          *
@@ -602,9 +428,7 @@ serve(async (req) => {
                 for (const nume of Object.keys(fisiere)) {
                   if (!nume.toLowerCase().endsWith('.xml')) continue;
                   if (/semnatura|signature/i.test(nume)) continue;
-                  const motive = citesteRaspunsulAnaf(strFromU8(fisiere[nume])) as {
-                    errors: string[];
-                  };
+                  const motive = citesteRaspunsulAnaf(strFromU8(fisiere[nume]));
                   if (motive.errors.length > 0) {
                     stareRaspuns.errors = motive.errors;
                     break;
@@ -862,7 +686,14 @@ serve(async (req) => {
                 }
 
                 const fisiere = unzipSync(octeti);
-                const numeFactura = alegeFacturaDinArhiva(fisiere);
+                /* Alegerea lucrează pe TEXT, nu pe octeţi, ca să poată fi
+                   probată fără biblioteca de dezarhivare. Descifrăm doar
+                   XML-urile — semnătura binară n-are ce căuta acolo. */
+                const textele: Record<string, string> = {};
+                for (const [nume, date] of Object.entries(fisiere)) {
+                  if (nume.toLowerCase().endsWith('.xml')) textele[nume] = strFromU8(date);
+                }
+                const numeFactura = alegeFacturaDinArhiva(textele);
                 if (!numeFactura) {
                   /* Se întâmplă legitim: la mesajele „ERORI FACTURA" arhiva
                      conţine un antet cu erori, nu o factură. Rândul rămâne, cu
@@ -876,7 +707,7 @@ serve(async (req) => {
                   continue;
                 }
 
-                const xmlFactura = strFromU8(fisiere[numeFactura]);
+                const xmlFactura = textele[numeFactura];
                 const campuri = citesteFacturaPrimita(xmlFactura);
 
                 /* XML-ul se păstrează ÎNTOTDEAUNA, chiar dacă n-am putut citi
