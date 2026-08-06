@@ -1,0 +1,54 @@
+-- Se șterg trei funcții pe care nu le cheamă nimeni.
+--
+-- ## Ce sunt
+--
+-- `get_leaderboard`, `get_agent_performance`, `get_dealership_stats` — scrise
+-- pentru un clasament al agenților și niște statistici de dealer. Între timp,
+-- fila „Agenți" din Rapoarte și-a făcut clasamentul singură, din tabele, în
+-- browser (`AgentsTab.tsx` → `useSalesReport` + `useProfiles` + `useAllCars`).
+-- Funcțiile au rămas în bază, nefolosite.
+--
+-- Modulul Rapoarte cheamă din bază exact două funcții: `get_monthly_sales` și
+-- `get_top_brands_sold`. Atât.
+--
+-- ## Cum s-a stabilit că sunt moarte (două căi independente)
+--
+--  1. **În cod**: lista COMPLETĂ a numelor date lui `.rpc(` în tot proiectul
+--     (`src/`, `api/`, `supabase/functions/`, `scripts/`, `e2e/`) — 92 de nume —
+--     nu conține niciunul dintre cele trei. Apar doar în `types.ts`, fișier
+--     GENERAT din schema bazei, deci o oglindă, nu un apelant.
+--  2. **În bază**: nicio altă funcție, niciun view, nicio politică RLS nu le
+--     pomenește. Interogat direct peste `pg_get_functiondef` / `pg_get_viewdef` /
+--     `pg_get_expr` pe politici.
+--
+-- A doua verificare e cea care contează. Data trecută am declarat moartă și
+-- `check_and_update_streak` fiindcă nu era în `src/` — dar o cheamă
+-- `fn_gamification_streak_trigger` din bază. Căutarea în cod singură minte:
+-- Postgres își cheamă funcțiile pe dinăuntru, unde `grep` nu ajunge.
+--
+-- ## De ce se șterg, nu se lasă „că poate le folosim"
+--
+-- Sunt `SECURITY DEFINER`, adică rulează cu drepturile proprietarului bazei.
+-- O funcție privilegiată pe care n-o cheamă nimeni e o ușă către o cameră în
+-- care nu mai intră nimeni: n-o verifică nimeni, dar rămâne în perete.
+--
+-- Și mai important, **conțin o rețetă veche**: adună `sale_price` fără să
+-- consulte vreo monedă (`SUM(c.sale_price)` peste `contracts` — vezi
+-- `20260514150000_rapoarte_rpc_hardening.sql:80` și
+-- `20260302100000_update_dealership_stats_rpc.sql:37`). Azi nu produc o cifră
+-- greșită, fiindcă nimeni nu le cheamă și fiindcă prețul contractelor e într-o
+-- singură monedă. Dar aceeași formă a produs o cifră greșită într-o funcție
+-- VIE: `fn_rollup_sale_payments` bifa „achitat integral" o mașină de 49.500 €
+-- pe baza unei plăți de 49.500 **lei**.
+--
+-- Cod mort care poartă o regulă depășită nu e neutru: e o capcană care așteaptă
+-- pe cineva care va zice „există deja o funcție pentru asta". Se scoate acum,
+-- cât se știe de ce.
+--
+-- Dacă vreodată e nevoie de clasament calculat pe server, se scrie din nou,
+-- peste modelul de monedă de azi — nu se reînvie unul din 2025. Corpurile
+-- rămân în istoricul git, în migrațiile care le-au creat.
+
+DROP FUNCTION IF EXISTS public.get_leaderboard(uuid, text, date, date);
+DROP FUNCTION IF EXISTS public.get_agent_performance(uuid, uuid, date, date);
+DROP FUNCTION IF EXISTS public.get_dealership_stats(uuid);
