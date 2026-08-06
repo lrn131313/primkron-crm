@@ -34,7 +34,26 @@
  * `anaf-proxy` nu deschide ZIP-ul descărcat — de asta coloanele cu furnizor și
  * sume din „Primite" sunt goale la orice dealer real.
  */
-export const CONEXIUNE_SPV_ACTIVA = false;
+export const SPV_IN_PRODUCTIE = false;
+
+/**
+ * Pe calculatorul nostru se vede oricum.
+ *
+ * Comutatorul înseamnă „nu arăta clienților un drum pe care nu l-am probat" —
+ * nu „ascunde-l și de noi". Stins peste tot, singurul fel de a te uita la ecran
+ * era să-l aprinzi de mână, să te uiți, și să-l stingi la loc. Cine uită pasul
+ * al treilea îl trimite aprins în producție, exact ce trebuia oprit.
+ *
+ * `import.meta.env.DEV` e adevărat doar când rulezi `npm run dev`. La `vite
+ * build` — deci în ORICE lucru care ajunge la un client, inclusiv
+ * previzualizările de pe Vercel — Vite îl înlocuiește cu `false` înainte să
+ * existe fișierul. Nu e o verificare care se poate ocoli la rulare; pur și
+ * simplu codul nu mai e acolo.
+ *
+ * Când proba cu certificat real trece, se schimbă `SPV_IN_PRODUCTIE` în `true`
+ * și rândul ăsta rămâne cum e.
+ */
+export const CONEXIUNE_SPV_ACTIVA = SPV_IN_PRODUCTIE || import.meta.env.DEV;
 
 /**
  * Fila „e-Transport" dintr-o vânzare.

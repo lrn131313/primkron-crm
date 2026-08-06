@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CONEXIUNE_SPV_ACTIVA, ETRANSPORT_ACTIV, TRADE_IN_ACTIV } from '@/lib/features/launchScope';
+import { ETRANSPORT_ACTIV, SPV_IN_PRODUCTIE, TRADE_IN_ACTIV } from '@/lib/features/launchScope';
 
 /**
  * Un comutator de lansare se strică într-un singur fel: cineva îl stinge într-un
@@ -18,11 +18,17 @@ const sursa = (cale: string) =>
     .replace(/(^|[^:])\/\/.*$/gm, '$1');
 
 describe('domeniul de lansare', () => {
-  it('ambele integrări ANAF sunt stinse până le testăm pe bune', () => {
+  it('ambele integrări ANAF sunt stinse pentru CLIENŢI până le testăm pe bune', () => {
     // Dacă pică, cineva reaprinde înainte de lansare. Nu „repara" testul:
     // întreabă dacă integrarea a fost exersată contra SPV-ului real.
     expect(ETRANSPORT_ACTIV).toBe(false);
-    expect(CONEXIUNE_SPV_ACTIVA).toBe(false);
+
+    /* Se verifică `SPV_IN_PRODUCTIE`, nu `CONEXIUNE_SPV_ACTIVA`. Al doilea e
+       adevărat şi pe `npm run dev`, intenţionat: altfel nu ne-am putea uita la
+       ecran fără să aprindem comutatorul de mână şi să riscăm să uităm să-l
+       stingem. Ce ajunge la client trece prin `vite build`, unde
+       `import.meta.env.DEV` devine `false` la compilare. */
+    expect(SPV_IN_PRODUCTIE).toBe(false);
   });
 
   it('trade-in-ul e stins până se termină modulul', () => {
