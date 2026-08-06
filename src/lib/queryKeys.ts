@@ -1,8 +1,50 @@
+/**
+ * O cheie care se scurtează singură când nu-i dai valoarea.
+ *
+ * ## Ce se vedea
+ *
+ * Apeși comutatorul „Trimite facturile pe bune". Apare notificarea verde „ai
+ * trecut pe mediul real". Comutatorul rămâne stins, iar textul de sub el spune
+ * în continuare „ești pe probă". Dai refresh — abia atunci se mută.
+ *
+ * ## De ce
+ *
+ * Interogarea se înregistrează cu `['spv-settings', '<id-dealer>']`. Invalidarea
+ * chema `queryKeys.spvSettings()`, adică fără id, care dădea
+ * `['spv-settings', undefined]`.
+ *
+ * TanStack compară cheile element cu element. La al doilea element pune
+ * `undefined` lângă `'<id-dealer>'`, vede că nu-s la fel, și renunță. Deci
+ * invalidarea nu nimerea NIMIC — tăcut, fără nicio eroare.
+ *
+ * E ca și cum ai striga într-o clasă „Popescu, cel fără prenume!". Există un
+ * Popescu Ion, dar nu se ridică nimeni: n-ai strigat numele lui.
+ *
+ * Probat (6 aug 2026), cu un `QueryClient` adevărat:
+ *   `['spv-settings', undefined]` → interogarea cu id NU se invalidează
+ *   `['spv-settings']`            → se invalidează
+ *
+ * ## Regula
+ *
+ * Fără argument înseamnă **toate**, deci cheia se scurtează la prefix. Cu
+ * argument înseamnă **una anume**, deci rămâne întreagă.
+ *
+ * 🟥 Se aplică doar cheilor chemate şi fără argument undeva în cod. Testul
+ * `__tests__/queryKeys.test.ts` scanează codul și cere ca ORICE cheie chemată
+ * fără argument să treacă pe aici — altfel bug-ul se naşte din nou, la fel de
+ * tăcut. Semnul că cineva a lovit-o deja înainte: cheile `...Prefix` de mai
+ * jos, adăugate ca ocolire.
+ */
+const prefixSauIntreaga = <const P extends string>(prefix: P, valoare?: string | null) =>
+  (valoare === undefined || valoare === null ? [prefix] : [prefix, valoare]) as
+    | readonly [P]
+    | readonly [P, string];
+
 export const queryKeys = {
   // Cars
   cars: ['cars'] as const,
   car: (id: string) => ['car', id] as const,
-  carActivityLog: (carId?: string) => ['car-activity-log', carId] as const,
+  carActivityLog: (carId?: string) => prefixSauIntreaga('car-activity-log', carId),
   carActivityLogPrefix: ['car-activity-log'] as const,
   carAlerts: (dealershipId?: string) => ['car-alerts', dealershipId] as const,
   alerts: ['alerts'] as const,
@@ -24,7 +66,8 @@ export const queryKeys = {
   // Customers
   customers: ['customers'] as const,
   customer: (id: string) => ['customer', id] as const,
-  customerActivityLog: (customerId?: string) => ['customer-activity-log', customerId] as const,
+  customerActivityLog: (customerId?: string) =>
+    prefixSauIntreaga('customer-activity-log', customerId),
   customerNotes: (customerId?: string) => ['customer-notes', customerId] as const,
   customerSales: (customerId: string) => ['customer-sales', customerId] as const,
   saleNotes: (saleId?: string | null) => ['sale-notes', saleId] as const,
@@ -74,13 +117,14 @@ export const queryKeys = {
     ['all-test-drives', 'paginated', dealershipId, filters] as const,
   testDrive: (id?: string, dealershipId?: string) => ['test-drive', id, dealershipId] as const,
   testDriveNotes: (id?: string) => ['test-drive-notes', id] as const,
-  testDriveKpis: (dealershipId?: string) => ['test-drive-kpis', dealershipId] as const,
+  testDriveKpis: (dealershipId?: string) => prefixSauIntreaga('test-drive-kpis', dealershipId),
   testDriveActivity: (testDriveId?: string) => ['test-drive-activity', testDriveId] as const,
   testDriveActivityPrefix: ['test-drive-activity'] as const,
   testDrivesByCar: (carId?: string, dealershipId?: string) =>
     ['test-drives-by-car', carId, dealershipId] as const,
   testDrivesByCarPrefix: ['test-drives-by-car'] as const,
-  upcomingTestDrives: (dealershipId?: string) => ['upcoming-test-drives', dealershipId] as const,
+  upcomingTestDrives: (dealershipId?: string) =>
+    prefixSauIntreaga('upcoming-test-drives', dealershipId),
   upcomingTestDrivesPrefix: ['upcoming-test-drives'] as const,
   activeTestDriveForCar: (carId?: string, dealershipId?: string) =>
     ['active-test-drive-for-car', carId, dealershipId] as const,
@@ -112,23 +156,24 @@ export const queryKeys = {
   salesKpisPrefix: ['sales-kpis'] as const,
 
   // Invoices
-  invoices: (dealershipId?: string) => ['invoices', dealershipId] as const,
-  invoice: (id?: string) => ['invoice', id] as const,
+  invoices: (dealershipId?: string) => prefixSauIntreaga('invoices', dealershipId),
+  invoice: (id?: string) => prefixSauIntreaga('invoice', id),
   invoicesByCustomer: (customerId?: string, dealershipId?: string) =>
     ['invoices-by-customer', customerId, dealershipId] as const,
   invoiceNotes: (invoiceId?: string | null) => ['invoice-notes', invoiceId] as const,
   receivedInvoices: ['received-invoices'] as const,
 
   // Branches
-  branches: (dealershipId?: string) => ['branches', dealershipId] as const,
+  branches: (dealershipId?: string) => prefixSauIntreaga('branches', dealershipId),
 
   // Calendar
   calendarEvents: ['calendar-events'] as const,
 
   // Settings
-  spvSettings: (dealershipId?: string) => ['spv-settings', dealershipId] as const,
+  spvSettings: (dealershipId?: string) => prefixSauIntreaga('spv-settings', dealershipId),
   spvSyncInfo: (dealershipId?: string) => ['spv-sync-info', dealershipId] as const,
-  dealershipSettings: (dealershipId?: string) => ['dealership-settings', dealershipId] as const,
+  dealershipSettings: (dealershipId?: string) =>
+    prefixSauIntreaga('dealership-settings', dealershipId),
   dealership: (dealershipId?: string) => ['dealership', dealershipId] as const,
   fullDealershipData: (dealershipId?: string) => ['full-dealership-data', dealershipId] as const,
   signatureUrl: (signaturePath?: string, dealershipId?: string) =>
@@ -193,8 +238,8 @@ export const queryKeys = {
   saleForCar: (carId?: string) => ['sale-for-car', carId] as const,
 
   // Reports
-  reportCars: (dealershipId?: string) => ['report-cars', dealershipId] as const,
-  reportContracts: (dealershipId?: string) => ['report-contracts', dealershipId] as const,
+  reportCars: (dealershipId?: string) => prefixSauIntreaga('report-cars', dealershipId),
+  reportContracts: (dealershipId?: string) => prefixSauIntreaga('report-contracts', dealershipId),
   reportCustomerActivity: (dealershipId?: string) =>
     ['report-customer-activity', dealershipId] as const,
   reportCustomers: (dealershipId?: string) => ['report-customers', dealershipId] as const,
