@@ -566,7 +566,63 @@ serve(async (req) => {
         const response = await fetch(`${base}/stareMesaj?id_incarcare=${indexIncarcare}`, {
           headers: { Authorization: `Bearer ${creds.token}` },
         });
-        result = citesteRaspunsulAnaf(await response.text());
+        const stareRaspuns = citesteRaspunsulAnaf(await response.text()) as {
+          stare: string | null;
+          id_descarcare: string | null;
+          errors: string[];
+        };
+
+        /* ── Motivul unei respingeri ÎNTÂRZIATE ──────────────────────────
+         *
+         * La trimitere, ANAF spune pe loc ce e greşit. Dar poate respinge şi
+         * mai târziu, după ce a apucat să răspundă „am primit" — iar atunci
+         * `stareMesaj` dă doar cuvântul `nok`. Motivul stă într-o arhivă
+         * separată, pe care trebuie s-o ceri.
+         *
+         * Fără pasul ăsta, dealerul rămâne cu „ANAF a respins factura" şi
+         * atât — pe un document cu număr fiscal deja consumat, care nu se
+         * poate lăsa cu goluri. Un „nu" fără motiv nu e o informaţie, e o
+         * fundătură: nu ştie ce să repare şi nici măcar dacă e vina lui.
+         *
+         * Se cere DOAR la respingere. Pe o factură acceptată n-ar aduce nimic
+         * şi ar consuma degeaba din cele 10 descărcări pe zi pe care le
+         * permite ANAF pentru un mesaj.
+         */
+        if (stareRaspuns.stare === 'nok' && stareRaspuns.id_descarcare) {
+          try {
+            const arh = await fetch(`${base}/descarcare?id=${stareRaspuns.id_descarcare}`, {
+              headers: { Authorization: `Bearer ${creds.token}` },
+            });
+            if (arh.ok) {
+              const octeti = new Uint8Array(await arh.arrayBuffer());
+              if (octeti.byteLength <= 10 * 1024 * 1024) {
+                const fisiere = unzipSync(octeti);
+                /* Aici NU căutăm o factură, ci antetul cu erori — deci se
+                   citeşte orice XML care nu e semnătura. */
+                for (const nume of Object.keys(fisiere)) {
+                  if (!nume.toLowerCase().endsWith('.xml')) continue;
+                  if (/semnatura|signature/i.test(nume)) continue;
+                  const motive = citesteRaspunsulAnaf(strFromU8(fisiere[nume])) as {
+                    errors: string[];
+                  };
+                  if (motive.errors.length > 0) {
+                    stareRaspuns.errors = motive.errors;
+                    break;
+                  }
+                }
+              }
+            }
+          } catch (e) {
+            /* Motivul lipseşte, dar respingerea rămâne adevărată. Se spune pe
+               faţă că n-am putut afla de ce, în loc să tăcem. */
+            console.error('Nu am putut citi motivul respingerii', e);
+            stareRaspuns.errors = [
+              'ANAF a respins factura, dar motivul nu a putut fi descărcat. Încearcă din nou.',
+            ];
+          }
+        }
+
+        result = stareRaspuns;
         break;
       }
 

@@ -4167,6 +4167,7 @@ export type Database = {
           dealership_id: string
           downloaded_at: string | null
           id: string
+          import_error: string | null
           invoice_date: string | null
           invoice_number: string | null
           message_details: string | null
@@ -4192,6 +4193,7 @@ export type Database = {
           dealership_id: string
           downloaded_at?: string | null
           id?: string
+          import_error?: string | null
           invoice_date?: string | null
           invoice_number?: string | null
           message_details?: string | null
@@ -4217,6 +4219,7 @@ export type Database = {
           dealership_id?: string
           downloaded_at?: string | null
           id?: string
+          import_error?: string | null
           invoice_date?: string | null
           invoice_number?: string | null
           message_details?: string | null

@@ -684,9 +684,11 @@ export const useVerificaStareaLaAnaf = () => {
           .from('invoices')
           .update({
             anaf_status: 'rejected',
+            /* Motivele vin acum odată cu starea: `anaf-proxy` descarcă arhiva
+               de respingere şi scoate erorile. Textul de rezervă rămâne pentru
+               cazul în care chiar ANAF n-a spus nimic. */
             anaf_error_message:
-              raspuns.errors.join('\n') ||
-              'ANAF a respins factura. Descarcă răspunsul pentru motivul complet.',
+              raspuns.errors.join('\n') || 'ANAF a respins factura, fără să precizeze motivul.',
           })
           .eq('id', invoiceId);
       }
