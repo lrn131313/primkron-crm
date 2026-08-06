@@ -3,6 +3,7 @@ import logo from '@/assets/logos/logo-primkron.png';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/hooks/useAuth';
+import { LINK_PRETURI } from '@/lib/marketingLinks';
 
 interface NoSubscriptionPageProps {
   onRefresh: () => void;
@@ -26,7 +27,7 @@ export function NoSubscriptionPage({ onRefresh }: NoSubscriptionPageProps) {
         </CardHeader>
         <CardContent className="space-y-4">
           <Button className="w-full" asChild>
-            <a href="https://primkron.ro/planuri" target="_blank" rel="noopener noreferrer">
+            <a href={LINK_PRETURI} target="_blank" rel="noopener noreferrer">
               <ExternalLink className="h-4 w-4 mr-2" />
               Vezi planurile
             </a>
