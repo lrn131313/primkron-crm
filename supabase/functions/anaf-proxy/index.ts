@@ -1,5 +1,6 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { strFromU8, unzipSync } from 'https://esm.sh/fflate@0.8.2';
 
 const ANAF_EFACTURA_PROD = 'https://api.anaf.ro/prod/FCTEL/rest';
 const ANAF_EFACTURA_TEST = 'https://api.anaf.ro/test/FCTEL/rest';
@@ -93,6 +94,81 @@ function citesteRaspunsulAnaf(xmlText: string): Record<string, unknown> {
      * e confirmare. */
     ok: erori.length === 0 && (index !== null || stare !== null),
     raw: xmlText.slice(0, 2000),
+  };
+}
+
+/**
+ * Ce scoatem dintr-o factură primită de la un furnizor prin SPV.
+ *
+ * ## Ce se vedea
+ *
+ * Fila „Primite" arăta rânduri cu coloanele goale: fără furnizor, fără număr,
+ * fără sume. Nu era un defect de afişare — datele chiar nu existau. Lista de la
+ * ANAF (`listaMesajeFactura`) dă doar ANTETUL mesajului: cine, când, ce fel.
+ * Factura însăşi stă într-o arhivă, care trebuie cerută şi desfăcută separat.
+ *
+ * ## Trei capcane, toate probate
+ *
+ * 1. **Arhiva are DOUĂ fişiere**: factura şi semnătura. Luat primul la
+ *    întâmplare, ajungi să citeşti semnătura.
+ * 2. **Furnizorul şi clientul arată la fel** în XML — aceleaşi etichete, alt
+ *    părinte. Se caută întâi SECŢIUNEA furnizorului, apoi eticheta în ea;
+ *    altfel scrii numele propriului dealer ca furnizor.
+ * 3. **Factura în valută are DOUĂ blocuri de taxă**: al doilea e acelaşi TVA
+ *    spus în lei. Se ia PRIMUL — altfel o factură de 1.000 € raportează 1.071
+ *    ca fiind euro.
+ *
+ * Prefixele de namespace (`cbc:`, `cac:`) NU sunt garantate — fiecare furnizor
+ * îşi alege ale lui, sau niciunul. De asta se potriveşte pe numele local.
+ *
+ * 🟥 Ce nu se poate citi rămâne `null`. Nu se pune zero şi nu se ghiceşte: un
+ * câmp gol se arată ca „date lipsă", iar o sumă inventată arată exact ca una
+ * adevărată.
+ */
+function alegeFacturaDinArhiva(fisiere: Record<string, Uint8Array>): string | null {
+  const candidati = Object.keys(fisiere).filter(
+    (n) => n.toLowerCase().endsWith('.xml') && !/semnatura|signature/i.test(n)
+  );
+  if (candidati.length === 1) return candidati[0];
+  for (const n of candidati) {
+    if (/<(?:\w+:)?(Invoice|CreditNote)[\s>]/.test(strFromU8(fisiere[n]))) return n;
+  }
+  return null;
+}
+
+/** Conţinutul unei etichete, indiferent de prefixul de namespace. */
+function eticheta(xml: string, nume: string): string | null {
+  const m = xml.match(new RegExp(`<(?:\\w+:)?${nume}\\b[^>]*>([\\s\\S]*?)</(?:\\w+:)?${nume}>`));
+  return m ? m[1].trim() : null;
+}
+
+/** O secţiune întreagă, ca să nu confundăm furnizorul cu clientul. */
+function sectiune(xml: string, nume: string): string {
+  return eticheta(xml, nume) ?? '';
+}
+
+function numarSauNull(text: string | null): number | null {
+  if (text == null) return null;
+  const n = Number(text.replace(/\s/g, ''));
+  return Number.isFinite(n) ? n : null;
+}
+
+function citesteFacturaPrimita(xml: string) {
+  const furnizor = sectiune(xml, 'AccountingSupplierParty');
+  const totaluri = sectiune(xml, 'LegalMonetaryTotal');
+  const primaTaxa = sectiune(xml, 'TaxTotal');
+
+  return {
+    // Denumirea legală (BT-27) are întâietate; numele comercial (BT-28) e rezerva.
+    supplier_name:
+      eticheta(sectiune(furnizor, 'PartyLegalEntity'), 'RegistrationName') ??
+      eticheta(sectiune(furnizor, 'PartyName'), 'Name'),
+    invoice_number: eticheta(xml, 'ID'),
+    invoice_date: eticheta(xml, 'IssueDate'),
+    currency: eticheta(xml, 'DocumentCurrencyCode'),
+    total_without_vat: numarSauNull(eticheta(totaluri, 'TaxExclusiveAmount')),
+    vat_total: numarSauNull(eticheta(primaTaxa, 'TaxAmount')),
+    total_with_vat: numarSauNull(eticheta(totaluri, 'TaxInclusiveAmount')),
   };
 }
 
@@ -616,6 +692,70 @@ serve(async (req) => {
               errors.push(`Bulk upsert error: ${upsertErr.message}`);
             } else {
               synced = records.length;
+            }
+
+            /* ── Faza a doua: citirea facturilor, nu doar a antetelor ──────
+             *
+             * Lista de la ANAF spune doar CINE ţi-a trimis ceva şi CÂND. Ca să
+             * ştii ce scrie pe factură — furnizor, număr, sume — trebuie cerută
+             * arhiva fiecărui mesaj şi desfăcută. De asta coloanele erau goale.
+             *
+             * Se citesc doar rândurile NECITITE încă (`invoice_number` gol) şi
+             * cel mult 15 pe rulare: o funcţie de margine are timp limitat, iar
+             * cronul trece zilnic — restul se prind la următoarea tură. Mai bine
+             * 15 citite sigur decât 200 începute şi tăiate la jumătate.
+             */
+            const { data: necitite } = await supabaseAdmin
+              .from('received_invoices')
+              .select('id, anaf_message_id')
+              .eq('dealership_id', dId)
+              .is('invoice_number', null)
+              .limit(15);
+
+            for (const rand of necitite ?? []) {
+              try {
+                const arhivaResp = await fetch(`${base}/descarcare?id=${rand.anaf_message_id}`, {
+                  headers: { Authorization: `Bearer ${creds.token}` },
+                });
+                if (!arhivaResp.ok) {
+                  errors.push(`Descărcare ${rand.anaf_message_id}: ${arhivaResp.status}`);
+                  continue;
+                }
+
+                const octeti = new Uint8Array(await arhivaResp.arrayBuffer());
+                const fisiere = unzipSync(octeti);
+                const numeFactura = alegeFacturaDinArhiva(fisiere);
+                if (!numeFactura) {
+                  errors.push(`Arhiva ${rand.anaf_message_id} n-are factură`);
+                  continue;
+                }
+
+                const xmlFactura = strFromU8(fisiere[numeFactura]);
+                const campuri = citesteFacturaPrimita(xmlFactura);
+
+                /* XML-ul se păstrează ÎNTOTDEAUNA, chiar dacă n-am putut citi
+                   toate câmpurile: e documentul fiscal primit, iar dacă mâine
+                   îmbunătăţim cititorul, sursa trebuie să fie încă acolo. */
+                const caleXml = `${dId}/primite/${rand.anaf_message_id}.xml`;
+                await supabaseAdmin.storage
+                  .from('efactura-xml')
+                  .upload(caleXml, new Blob([xmlFactura], { type: 'application/xml' }), {
+                    contentType: 'application/xml',
+                    upsert: true,
+                  });
+
+                await supabaseAdmin
+                  .from('received_invoices')
+                  .update({
+                    ...campuri,
+                    xml_storage_path: caleXml,
+                    downloaded_at: new Date().toISOString(),
+                    processed_at: campuri.invoice_number ? new Date().toISOString() : null,
+                  })
+                  .eq('id', rand.id);
+              } catch (e) {
+                errors.push(`Citire ${rand.anaf_message_id}: ${e.message}`);
+              }
             }
 
             // Update last sync time
