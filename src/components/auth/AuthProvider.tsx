@@ -9,9 +9,11 @@ import {
   useState,
 } from 'react';
 import { useDealershipRealtime } from '@/hooks/useDealershipRealtime';
+import { reseteazaCeasulSesiunii, useExpirareSesiune } from '@/hooks/useExpirareSesiune';
 import { useSesiuneImpartita } from '@/hooks/useSesiuneImpartita';
 import { authReady, supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
+import { scrieMotivulDelogarii } from '@/lib/motivDelogare';
 
 type AppRole = Database['public']['Enums']['app_role'];
 
@@ -374,6 +376,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
   const signOut = useCallback(async () => {
     await supabase.auth.signOut();
+    reseteazaCeasulSesiunii();
     setUser(null);
     setSession(null);
     setProfile(null);
@@ -400,6 +403,29 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   }, []);
 
   useSesiuneImpartita(!!session, laSesiuneDisparuta);
+
+  /**
+   * Sesiunea a stat prea mult — n-a mai atins-o nimeni de două săptămâni, sau a
+   * trecut plafonul de 90 de zile.
+   *
+   * Aici se cheamă `signOut()` adevărat, cu `scope` implicit, ca tokenul să fie
+   * anulat şi PE SERVER. Altfel ar rămâne valabil în cookie, iar delogarea ar fi
+   * doar un ecran schimbat — exact felul de siguranţă care arată bine şi nu
+   * apără nimic.
+   */
+  const laSesiuneExpirata = useCallback(
+    (motiv: string) => {
+      /* Motivul se SCRIE, nu se strigă. La pornirea aplicaţiei, componenta care
+         afişează notificări încă nu ascultă, iar biblioteca nu reia mesajele
+         pierdute — măsurat: zero noduri pe ecran, deşi mesajul fusese trimis.
+         Ecranul de login îl citeşte când ajunge acolo. */
+      scrieMotivulDelogarii(motiv);
+      void signOut();
+    },
+    [signOut]
+  );
+
+  useExpirareSesiune(!!session, laSesiuneExpirata);
 
   const resendConfirmation = async (email: string) => {
     const { error } = await supabase.auth.resend({

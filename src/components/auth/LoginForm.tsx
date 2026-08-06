@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { useAuth } from '@/hooks/useAuth';
 import { useResendEmail } from '@/hooks/useResendEmail';
 import { supabase } from '@/integrations/supabase/client';
+import { preiaMotivulDelogarii } from '@/lib/motivDelogare';
 
 const loginSchema = z.object({
   email: z.string().email('Adresa de email invalidă'),
@@ -46,6 +47,14 @@ export const LoginForm = ({ onForgotPassword, variant = 'dealer' }: LoginFormPro
   const { signIn } = useAuth();
   const navigate = useNavigate();
   const { resend, isResending, cooldown } = useResendEmail(email);
+
+  /* Biletul lăsat de o delogare automată (sesiune expirată). Se citeşte AICI,
+     la montarea ecranului de login, fiindcă în clipa deciziei ecranul ăsta încă
+     nu exista — vezi `src/lib/motivDelogare.ts`. */
+  useEffect(() => {
+    const motiv = preiaMotivulDelogarii();
+    if (motiv) toast.info(motiv, { duration: 10000 });
+  }, []);
 
   useEffect(() => {
     const deactivatedHandler = () => {
