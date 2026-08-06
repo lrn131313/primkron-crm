@@ -5,6 +5,35 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 const ANAF_TOKEN_URL = 'https://logincert.anaf.ro/anaf-oauth2/v1/token';
 
 /**
+ * Unde trimitem omul înapoi, după ce ANAF ne-a răspuns.
+ *
+ * ## Ce s-ar fi văzut
+ *
+ * Dealerul îşi bagă stick-ul, se autentifică la ANAF, ANAF confirmă — şi
+ * browserul lui aterizează pe `http://localhost:8080`, o adresă care există
+ * doar pe calculatorul unui programator. Pagina nu se încarcă. Omul crede că
+ * n-a mers şi încearcă din nou, deşi tokenul fusese deja salvat.
+ *
+ * Măsurat pe 6 aug 2026: `SITE_URL` nu e setat pe proiect, iar răspunsul real
+ * al funcţiei conţinea `location: http://localhost:8080/setari/integrari`.
+ *
+ * ## Regula
+ *
+ * `SITE_URL` rămâne prima alegere — e singura care ştie de adrese de probă sau
+ * de previzualizare. Când lipseşte, ne uităm la Supabase: dacă Supabase însuşi
+ * rulează local, suntem pe calculatorul cuiva şi `localhost` e corect. Dacă
+ * Supabase e în cloud, `localhost` e sigur greşit.
+ */
+function adresaAplicatiei(): string {
+  const setat = Deno.env.get('SITE_URL');
+  if (setat) return setat;
+
+  const supabase = Deno.env.get('SUPABASE_URL') ?? '';
+  const local = supabase.includes('localhost') || supabase.includes('127.0.0.1');
+  return local ? 'http://localhost:8080' : 'https://app.primkron.ro';
+}
+
+/**
  * Verify HMAC-signed OAuth state to prevent CSRF.
  * State format: "dealership_id:user_id:timestamp:signature"
  * Signature = HMAC-SHA256(dealership_id:user_id:timestamp, secret)
@@ -57,6 +86,17 @@ async function verifyOAuthState(
  *     🟥 Ruta e ROMÂNEASCĂ. `/settings` nu există — `DealerRoutes.tsx` o prinde
  *     cu <NotFound />, deci tokenurile se salvau dar omul vedea „pagina nu
  *     există" şi credea că a eşuat.
+ *
+ * 🟥 `verify_jwt` TREBUIE să rămână `false` (vezi `supabase/config.toml`).
+ * ANAF redirectează BROWSERUL aici — o navigare simplă, fără antet
+ * `Authorization`. Cu poarta pornită, Supabase răspunde 401 înainte ca vreo
+ * linie de mai jos să ruleze, iar conexiunea nu se poate încheia NICIODATĂ.
+ * Măsurat pe 6 aug 2026, pe funcţia publicată: fără antet → 401
+ * `UNAUTHORIZED_NO_AUTH_HEADER`; cu antet → 302.
+ *
+ * Poarta adevărată e semnătura HMAC din `state`, verificată mai jos. Probat în
+ * aceeaşi zi: cu poarta închisă, un `state` inventat primeşte „Sesiune OAuth
+ * invalidă" şi funcţia nu atinge baza.
  */
 serve(async (req: Request) => {
   // Only GET is expected (ANAF redirects via GET)
@@ -149,7 +189,7 @@ serve(async (req: Request) => {
       );
     }
 
-    const siteUrl = Deno.env.get('SITE_URL') ?? 'http://localhost:8080';
+    const siteUrl = adresaAplicatiei();
     const redirectUri = `${Deno.env.get('SUPABASE_URL')}/functions/v1/anaf-oauth-callback`;
 
     // Exchange authorization code for tokens
@@ -229,7 +269,7 @@ serve(async (req: Request) => {
 });
 
 function redirectWithError(message: string): Response {
-  const siteUrl = Deno.env.get('SITE_URL') ?? 'http://localhost:8080';
+  const siteUrl = adresaAplicatiei();
   const encodedMessage = encodeURIComponent(message);
   return new Response(null, {
     status: 302,
