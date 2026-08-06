@@ -17,6 +17,7 @@ import {
   Loader2,
   MessageSquare,
   ReceiptText,
+  RefreshCw,
   RotateCcw,
   Send,
   Trash2,
@@ -71,8 +72,14 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useAuth } from '@/hooks/useAuth';
+import { useBnrRateLaData } from '@/hooks/useBnrRate';
 import { useDealershipInfo } from '@/hooks/useDealershipSettings';
-import { useDownloadStoredXml, useStoreAuditXml } from '@/hooks/useEfactura';
+import {
+  useDownloadStoredXml,
+  useStoreAuditXml,
+  useTrimiteFacturaLaAnaf,
+  useVerificaStareaLaAnaf,
+} from '@/hooks/useEfactura';
 import { useEmiteFactura } from '@/hooks/useEmiteFactura';
 import { useInvoiceNotes } from '@/hooks/useInvoiceNotes';
 import { useInvoiceSeries } from '@/hooks/useInvoiceSeries';
@@ -85,12 +92,14 @@ import {
   useInvoices,
 } from '@/hooks/useInvoices';
 import { useSalePayments } from '@/hooks/useSalePayments';
+import { useTvaLaMarjaFactura } from '@/hooks/useTvaLaMarjaFactura';
 import { generateInvoiceXml } from '@/lib/efactura/generateInvoiceXml';
 import {
   type DealershipXmlFallback,
   mapInvoiceToXmlData,
 } from '@/lib/efactura/mapInvoiceToXmlData';
 import { type ValidationError, validateInvoiceForAnaf } from '@/lib/efactura/validateInvoice';
+import { CONEXIUNE_SPV_ACTIVA } from '@/lib/features/launchScope';
 import { areNumarFiscal, ETICHETA_FARA_NUMAR, numarAfisat } from '@/lib/invoices/numarFactura';
 import { convertAmount, invoiceCurrency } from '@/lib/money';
 import { canStorno } from '@/lib/stornoValidation';
@@ -202,6 +211,8 @@ export default function InvoiceDetailPage() {
   const { updateInvoice, deleteInvoice } = useInvoices();
   const downloadStoredXml = useDownloadStoredXml();
   const storeAuditXml = useStoreAuditXml();
+  const trimiteLaAnaf = useTrimiteFacturaLaAnaf();
+  const verificaStarea = useVerificaStareaLaAnaf();
   const { data: dealershipInfo } = useDealershipInfo();
 
   const { activeTab, changeTab } = useDetailPageTabs({ validTabs: VALID_TABS });
@@ -229,6 +240,32 @@ export default function InvoiceDetailPage() {
   const { payments } = useSalePayments(invoice?.sale_id ?? undefined);
   const { data: invoiceSeries } = useInvoiceSeries();
   const emiteFactura = useEmiteFactura();
+  // Cursul se cere pentru DATA FACTURII, nu pentru ziua în care se apasă
+  // butonul: art. 290 alin. (2) leagă cursul de data la care taxa devine
+  // exigibilă, iar pentru o livrare aia e data facturii. O ciornă făcută vineri
+  // și emisă luni ar îngheța altfel un curs de luni pe un document de vineri.
+  const { data: cursFactura } = useBnrRateLaData(invoice?.issue_date);
+
+  // ── Regimul marjei (art. 312) ────────────────────────────────────────────
+  //
+  // Pe factura clientului nu apare TVA — aia e regula. Dar dealerul datorează
+  // taxă pe MARJĂ, iar cifra aia nu e nicăieri pe hârtia clientului, fiindcă se
+  // calculează din prețul lui de achiziție. Se aduce separat și se arată doar
+  // lui.
+  //
+  // 🟥 Stă AICI, sus, nu jos lângă restul socotelilor de factură: mai jos e un
+  // `return` timpuriu pentru ruta „factură nouă". Un hook chemat după el s-ar
+  // executa pe unele randări şi pe altele nu, iar React ţine minte hook-urile
+  // după ORDINE, nu după nume — al doilea hook ar primi starea primului.
+  // Cursul îngheţat pe care îl foloseşte se recalculează mai jos; aici se
+  // trimite direct, fiindcă e aceeaşi expresie.
+  const { data: marja } = useTvaLaMarjaFactura({
+    saleId: invoice?.sale_id,
+    regimMarja: invoice?.regim_marja === true,
+    total: invoice?.total_with_vat,
+    moneda: invoice ? invoiceCurrency(invoice.currency) : 'RON',
+    curs: invoice?.exchange_rate_used ?? cursFactura?.rate ?? null,
+  });
 
   // --- Validation helper ---
   const runValidation = (inv: InvoiceWithLines): { hasErrors: boolean; hasWarnings: boolean } => {
@@ -434,11 +471,51 @@ export default function InvoiceDetailPage() {
     !(invoice.payment_terms ?? '').trim();
   const seriiActive = (invoiceSeries ?? []).filter((s) => s.is_active);
   const seriaAleasa = seriaSelectata ?? (seriiActive.length === 1 ? seriiActive[0].id : undefined);
+
+  // ── Cursul, fără de care o factură în valută nu poate deveni act ──────────
+  //
+  // ANAF cere taxa raportată ȘI în lei (`BR-RO-030`), deci o factură în euro
+  // fără curs e un document pe care statul îl respinge fără să se uite la el.
+  // Butonul se stinge aici, ca dealerul să vadă cauza scrisă, nu o eroare
+  // întoarsă de bază după clic. Baza refuză oricum — asta e doar explicația.
+  const cursulDeInghetat = invoice?.exchange_rate_used ?? cursFactura?.rate ?? null;
+
+  const cursLipsaLaEmitere =
+    invoice != null &&
+    invoiceCurrency(invoice.currency) !== 'RON' &&
+    !(cursulDeInghetat != null && cursulDeInghetat > 0);
+
   const poateEmite =
     invoice != null &&
     numarEsteSubstituent &&
     invoice.invoice_type !== 'proforma' &&
-    seriaAleasa != null;
+    seriaAleasa != null &&
+    !cursLipsaLaEmitere;
+
+  // ── Avansul luat mai devreme, la alt curs ────────────────────────────────
+  //
+  // Un singur curs pe cap de factură nu poate exprima corect situația în care
+  // s-au luat bani ÎNAINTE de livrare: partea aia rămâne la cursul din ziua în
+  // care au intrat banii (art. 282 alin. (2) lit. b) + normele pct. 35
+  // alin. (2)), restul la cursul livrării. Normele dau chiar un exemplu cu un
+  // autoturism, socotit exact așa.
+  //
+  // Aplicația nu socotește încă amestecul. Ce face în schimb e să-l SPUNĂ: un
+  // total tăcut și greșit arată exact ca unul corect, iar diferența o descoperă
+  // contabilul sau ANAF. Comparație: e semnalizatorul care se aprinde când
+  // frâna are lichid puțin — nu frânează în locul tău, dar nu te lasă să afli
+  // abia în intersecție.
+  const avansuriCuAltCurs =
+    invoice == null
+      ? []
+      : payments.filter(
+          (p) =>
+            p.type !== 'refund' &&
+            p.payment_date < invoice.issue_date &&
+            p.exchange_rate != null &&
+            cursulDeInghetat != null &&
+            Math.abs(p.exchange_rate - cursulDeInghetat) > 0.0001
+        );
   const isOverdue =
     invoice?.due_date &&
     new Date(invoice.due_date) < new Date() &&
@@ -448,17 +525,31 @@ export default function InvoiceDetailPage() {
   // totalul facturii. Amândouă susțineau că nu s-a plătit nimic, indiferent de
   // realitate — deși plățile există și se vedeau în fila alăturată.
   //
-  // `sale_payments.amount` e în EURO, iar factura poate fi în lei: suma cere
-  // conversie, cu cursul ÎNGHEȚAT pe factură (altfel cel curent). Fără curs nu
-  // există răspuns, deci „—" — dar acum „—" înseamnă doar asta, nu și zero.
+  // Fiecare încasare își poartă acum moneda și cursul ÎNGHEȚAT la data plății,
+  // deci se aduce în moneda facturii cu cursul EI. Nu cu al facturii, nu cu cel
+  // de azi: cursul plății e chiar înțelegerea după care s-au stins banii ăia.
+  //
+  // Consecința care se vede: o plată de 5.000 € pe o factură în euro se scrie
+  // „5.000 €", nu 4.747. Trecerea prin lei și înapoi cu ALT curs schimba o sumă
+  // pe care n-avea ce s-o schimbe — clientul a dat cinci mii de euro, atât.
+  // `convertAmount` întoarce suma neatinsă când monedele coincid, deci cazul
+  // ăsta nici nu atinge vreun curs.
+  //
+  // O plată necalculabilă (în altă monedă, fără niciun curs) iese din total în
+  // loc să fie numărată cu unitatea greșită — aceeași alegere ca peste tot în
+  // `lib/money`.
   const monedaFactura = invoice ? invoiceCurrency(invoice.currency) : 'RON';
   const achitat = invoice
-    ? convertAmount(
-        payments.reduce((s, p) => s + (p.type === 'refund' ? -1 : 1) * (p.amount ?? 0), 0),
-        'EUR',
-        monedaFactura,
-        invoice.exchange_rate_used ?? exchangeRate
-      )
+    ? payments.reduce((total, p) => {
+        const inMonedaFacturii = convertAmount(
+          p.amount ?? 0,
+          invoiceCurrency(p.currency),
+          monedaFactura,
+          p.exchange_rate ?? exchangeRate
+        );
+        if (inMonedaFacturii == null) return total;
+        return total + (p.type === 'refund' ? -1 : 1) * inMonedaFacturii;
+      }, 0)
     : null;
   const restDePlata = invoice && achitat != null ? invoice.total_with_vat - achitat : null;
 
@@ -515,6 +606,23 @@ export default function InvoiceDetailPage() {
             setSendDialogOpen(true);
           },
         },
+        /* „Întreabă ANAF" apare doar pe o factură care CHIAR a plecat şi are
+           număr de încărcare. Fără el n-avem ce întreba, iar un buton care
+           întreabă în gol e mai rău decât lipsa lui. */
+        ...(CONEXIUNE_SPV_ACTIVA && invoice.anaf_index_incarcare
+          ? [
+              {
+                label: 'Verifică starea la ANAF',
+                icon: RefreshCw,
+                onClick: () => {
+                  const index = invoice.anaf_index_incarcare;
+                  if (!index) return;
+                  verificaStarea.mutate({ invoiceId: invoice.id, indexIncarcare: index });
+                },
+                visibleStatuses: ['sent'] as AnafStatus[],
+              },
+            ]
+          : []),
         {
           label: 'Descarcă XML salvat',
           icon: Download,
@@ -1038,6 +1146,36 @@ export default function InvoiceDetailPage() {
                       </div>
                     )}
 
+                    {invoice.regim_marja && (
+                      <div className="space-y-2 rounded-md border border-sky-300 bg-sky-50 p-2.5 dark:border-sky-800 dark:bg-sky-950/40">
+                        <p className="text-xs font-medium text-sky-900 dark:text-sky-200">
+                          Regimul marjei — bunuri second-hand (art. 312)
+                        </p>
+                        <p className="text-xs leading-relaxed text-sky-900 dark:text-sky-200">
+                          Pe factura clientului <strong>nu apare TVA separat</strong> — așa cere
+                          legea. Taxa se datorează doar pe cât ai câștigat, nu pe cât ai încasat.
+                        </p>
+                        {marja?.rezultat.fel === 'marja' && (
+                          <p className="text-xs text-sky-900 dark:text-sky-200">
+                            Marjă: <strong>{fmt(marja.rezultat.marjaRon, 'RON')}</strong> · TVA de
+                            plată: <strong>{fmt(marja.rezultat.tvaRon, 'RON')}</strong>
+                          </p>
+                        )}
+                        {marja?.rezultat.fel === 'marja-negativa' && (
+                          <p className="text-xs text-sky-900 dark:text-sky-200">
+                            Mașina s-a vândut în pierdere ({fmt(marja.rezultat.marjaRon, 'RON')}),
+                            deci nu se colectează TVA.
+                          </p>
+                        )}
+                        {marja?.rezultat.fel === 'lipseste-pretul-achizitie' && (
+                          <p className="text-xs font-medium text-amber-900 dark:text-amber-300">
+                            Prețul de achiziție al mașinii nu e completat, deci marja nu se poate
+                            calcula. Completează-l pe fișa mașinii, la „Preț".
+                          </p>
+                        )}
+                      </div>
+                    )}
+
                     {numarEsteSubstituent && invoice.invoice_type !== 'proforma' && (
                       <div className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-2.5 dark:border-amber-800 dark:bg-amber-950/40">
                         <p className="text-xs leading-relaxed text-amber-900 dark:text-amber-200">
@@ -1072,12 +1210,56 @@ export default function InvoiceDetailPage() {
                             ))}
                           </select>
                         )}
+                        {invoiceCurrency(invoice.currency) !== 'RON' &&
+                          (cursLipsaLaEmitere ? (
+                            <p className="text-xs text-amber-800 dark:text-amber-300">
+                              Cursul BNR din{' '}
+                              {format(new Date(invoice.issue_date), 'd MMMM yyyy', {
+                                locale: ro,
+                              })}{' '}
+                              nu a putut fi adus. Fără el factura nu se poate emite: ANAF cere taxa
+                              raportată și în lei.
+                            </p>
+                          ) : (
+                            <p className="text-xs text-amber-800 dark:text-amber-300">
+                              La emitere se îngheață {cursulDeInghetat} lei/€
+                              {cursFactura?.date && invoice.exchange_rate_used == null
+                                ? ` — cursul BNR din ${cursFactura.date}`
+                                : ''}
+                              . După aceea nu se mai schimbă.
+                            </p>
+                          ))}
+                        {avansuriCuAltCurs.length > 0 && (
+                          <div className="rounded-md border border-orange-300 bg-orange-50 p-2 dark:border-orange-800 dark:bg-orange-950/40">
+                            <p className="text-xs leading-relaxed text-orange-900 dark:text-orange-200">
+                              <strong>Avans încasat înainte de livrare, la alt curs.</strong>{' '}
+                              {avansuriCuAltCurs
+                                .map(
+                                  (p) =>
+                                    `${fmt(p.amount, invoiceCurrency(p.currency), 2)} pe ${format(
+                                      new Date(p.payment_date),
+                                      'd MMM yyyy',
+                                      { locale: ro }
+                                    )} la ${p.exchange_rate} lei/€`
+                                )
+                                .join('; ')}
+                              . Pentru partea aceea TVA-ul se socotește la cursul de ATUNCI, nu la
+                              cel al facturii (art. 282 alin. (2) lit. b), norme pct. 35). Factura
+                              de aici folosește un singur curs — verifică suma cu contabilul înainte
+                              de transmitere.
+                            </p>
+                          </div>
+                        )}
                         <Button
                           size="sm"
                           className="w-full justify-start gap-2"
                           disabled={!poateEmite || emiteFactura.isPending}
                           onClick={() =>
-                            emiteFactura.mutate({ invoiceId: invoice.id, seriesId: seriaAleasa })
+                            emiteFactura.mutate({
+                              invoiceId: invoice.id,
+                              seriesId: seriaAleasa,
+                              exchangeRate: cursulDeInghetat,
+                            })
                           }
                         >
                           {emiteFactura.isPending ? (
@@ -1331,22 +1513,34 @@ export default function InvoiceDetailPage() {
           <DialogHeader>
             <DialogTitle>Trimite la ANAF</DialogTitle>
             <DialogDescription>
-              Trimiterea automată la ANAF necesită configurarea unei Edge Function cu certificat
-              digital. Între timp, poți descărca XML-ul și îl poți încărca manual în{' '}
-              <a
-                href="https://www.anaf.ro/anaf/internet/ANAF/servicii_online/e_factura"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary underline"
-              >
-                portalul e-Factura ANAF
-              </a>
-              .
+              {CONEXIUNE_SPV_ACTIVA
+                ? 'Factura pleacă direct din aplicație. Numărul de încărcare primit de la ANAF se salvează singur pe factură.'
+                : 'Trimiterea directă e încă stinsă. Până o aprindem, descarcă XML-ul și încarcă-l în portalul ANAF, apoi notează aici numărul de încărcare.'}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
+            {/* Calea directă apare doar când comutatorul de lansare e aprins:
+                un buton care promite că trimite, dar nu poate, e mai rău decât
+                niciun buton. */}
+            {CONEXIUNE_SPV_ACTIVA && (
+              <Button
+                variant="default"
+                className="w-full gap-2"
+                disabled={trimiteLaAnaf.isPending || !dealershipInfo}
+                onClick={() => {
+                  if (!invoice || !dealershipInfo) return;
+                  trimiteLaAnaf.mutate(
+                    { invoice, dealership: dealershipInfo },
+                    { onSuccess: () => setSendDialogOpen(false) }
+                  );
+                }}
+              >
+                <Send className="h-4 w-4" />
+                {trimiteLaAnaf.isPending ? 'Se trimite...' : 'Trimite acum la ANAF'}
+              </Button>
+            )}
             <Button
-              variant="outline"
+              variant={CONEXIUNE_SPV_ACTIVA ? 'outline' : 'default'}
               className="w-full gap-2"
               onClick={() => {
                 handleDownloadXml();
@@ -1357,7 +1551,7 @@ export default function InvoiceDetailPage() {
               Descarcă XML pentru upload manual
             </Button>
             <Button
-              variant="default"
+              variant="outline"
               className="w-full gap-2"
               onClick={() => {
                 setSendDialogOpen(false);

@@ -42,6 +42,8 @@ export interface SpvSettings {
   are_client_secret: boolean;
   are_refresh_token: boolean;
   anaf_token_type: 'manual' | 'oauth2';
+  /** Când s-a făcut legătura OAuth. De aici se numără cele 365 de zile. */
+  anaf_conectat_la: string | null;
 }
 
 export const useSpvSettings = () => {
@@ -55,7 +57,7 @@ export const useSpvSettings = () => {
       const { data, error } = await supabase
         .from('spv_connection_status')
         .select(
-          'are_token, spv_token_saved_at, spv_token_expires_at, spv_test_mode, are_client_id, are_client_secret, are_refresh_token, anaf_token_type'
+          'are_token, spv_token_saved_at, spv_token_expires_at, spv_test_mode, are_client_id, are_client_secret, are_refresh_token, anaf_token_type, anaf_conectat_la'
         )
         .eq('dealership_id', profile.dealership_id)
         .single();
@@ -66,6 +68,58 @@ export const useSpvSettings = () => {
       return data as unknown as SpvSettings;
     },
     enabled: !!profile?.dealership_id,
+  });
+};
+
+/**
+ * Comută între mediul de PROBĂ al ANAF și cel REAL.
+ *
+ * ## Ce se vedea
+ *
+ * Un dealer conectat cu certificatul trimitea facturi către mediul de probă al
+ * ANAF și nu avea de unde să afle. Nicio eroare, nicio pastilă — facturile
+ * „plecau", dar nu ajungeau nicăieri unde contează. Singurul indiciu era un
+ * cuvânt din mesajul butonului „Testează conexiunea": „(mod test)".
+ *
+ * ## De ce
+ *
+ * `spv_test_mode` pornește pe `true` și era scris DOAR de `useSaveSpvToken`,
+ * adică doar pe calea tokenului manual. Cine se conecta cu certificatul nu
+ * atingea niciodată coloana, deci rămânea pe probă pe vecie. Toate cele 8
+ * dealership-uri din bază sunt azi pe `true`.
+ *
+ * Comparație: un întrerupător care se poate apăsa doar din camera în care nu
+ * intri niciodată.
+ *
+ * De aceea comutatorul își primește propria mutație și stă pe cardul de
+ * conexiune, unde îl vede oricine — indiferent pe ce cale s-a conectat.
+ */
+export const useSetSpvTestMode = () => {
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (testMode: boolean) => {
+      if (!profile?.dealership_id) throw new Error('No dealership');
+      const { error } = await supabase
+        .from('dealership_settings')
+        .update({ spv_test_mode: testMode })
+        .eq('dealership_id', profile.dealership_id);
+      if (error) throw error;
+      return testMode;
+    },
+    onSuccess: (testMode) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.spvSettings() });
+      toast.success(
+        testMode
+          ? 'Ai trecut pe mediul de probă ANAF. Facturile NU ajung la Fisc.'
+          : 'Ai trecut pe mediul real ANAF. Facturile trimise de acum sunt oficiale.'
+      );
+    },
+    onError: (error) => {
+      console.error('Error setting SPV test mode:', error);
+      toast.error('Eroare la schimbarea mediului ANAF');
+    },
   });
 };
 
@@ -173,60 +227,17 @@ export const useSaveSpvToken = () => {
   });
 };
 
-// ============================================================================
-// ANAF OAuth2 Credentials
-// ============================================================================
-
-export const useSaveAnafCredentials = () => {
-  const { profile } = useAuth();
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async ({ clientId, clientSecret }: { clientId: string; clientSecret: string }) => {
-      if (!profile?.dealership_id) throw new Error('No dealership');
-
-      const { data: existing } = await supabase
-        .from('dealership_settings')
-        .select('id')
-        .eq('dealership_id', profile.dealership_id)
-        .single();
-
-      // `client_id` e public în OAuth şi rămâne în setări; `client_secret` nu.
-      const updateData = { anaf_client_id: clientId } as Record<string, unknown>;
-
-      if (existing) {
-        const { error } = await supabase
-          .from('dealership_settings')
-          .update(updateData)
-          .eq('dealership_id', profile.dealership_id);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.from('dealership_settings').insert([
-          {
-            dealership_id: profile.dealership_id,
-            ...updateData,
-          },
-        ]);
-        if (error) throw error;
-      }
-
-      const { error: secretError } = await supabase
-        .from('dealership_spv_credentials')
-        .update({ anaf_client_secret: clientSecret })
-        .eq('dealership_id', profile.dealership_id);
-      if (secretError) throw secretError;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.spvSettings() });
-      // No toast here — credentials are saved as an intermediate step before OAuth redirect.
-      // Success toast is shown only after OAuth callback confirms the connection.
-    },
-    onError: (error) => {
-      console.error('Error saving ANAF credentials:', error);
-      toast.error('Eroare la salvarea credențialelor ANAF');
-    },
-  });
-};
+/* Aici stătea `useSaveAnafCredentials`, prin care fiecare dealer îşi salva
+ * propriul Client ID / Client Secret. A fost scos: perechea e a PLATFORMEI,
+ * una singură pentru toţi clienţii, fiindcă procedura oficială ANAF o cere ca
+ * regulă de securitate — „dezvoltatorul software să fie identificat unic
+ * printr-un client id şi nu utilizatorii". Ce deosebeşte dealerii e
+ * certificatul cu care se autentifică, nu client id-ul.
+ *
+ * Portiţa pentru un dealer care chiar vrea aplicaţia lui rămâne la nivel de
+ * bază (`dealership_settings.anaf_client_id` +
+ * `dealership_spv_credentials.anaf_client_secret`), intenţionat fără interfaţă.
+ */
 
 export const useTestAnafConnection = () => {
   const { profile } = useAuth();
@@ -520,6 +531,177 @@ export const useStoreAuditXml = () => {
     onError: (error) => {
       console.error('Error storing audit XML:', error);
       // Non-blocking: don't prevent the status change
+    },
+  });
+};
+
+/**
+ * Trimite factura la ANAF, cu adevărat.
+ *
+ * ## Ce înlocuiește
+ *
+ * Până acum, „Trimite e-Factura" descărca XML-ul pe calculator și deschidea un
+ * dialog în care omul lipea de mână indexul primit din portalul ANAF. Adică
+ * portalul rămânea deschis lângă aplicație, iar aplicația credea pe cuvânt ce
+ * i se tasta.
+ *
+ * ## Ordinea contează
+ *
+ * Copia de audit se urcă **înainte** de trimitere. Dacă ANAF acceptă, trebuie
+ * să putem arăta peste ani exact ce am trimis; dacă urcarea ar fi după, o pană
+ * de rețea la momentul greșit ne-ar lăsa cu o factură la Fisc și fără dovadă.
+ * Invers e ieftin: o copie în plus pentru o factură care n-a plecat.
+ *
+ * ## Respingerea se scrie pe factură, nu doar în ecran
+ *
+ * Un refuz de la ANAF vine pe o factură cu **număr fiscal deja consumat**, care
+ * nu se poate lăsa cu goluri. Motivul se salvează în `anaf_error_message`, ca
+ * să fie acolo și mâine, nu doar în notificarea care dispare în trei secunde.
+ */
+export const useTrimiteFacturaLaAnaf = () => {
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      invoice,
+      dealership,
+    }: {
+      invoice: InvoiceWithLines;
+      dealership: DealershipInfo;
+    }) => {
+      if (!profile?.dealership_id) throw new Error('No dealership');
+
+      const xml = generateInvoiceXml(mapInvoiceToXmlData(invoice, dealership));
+      const storagePath = await uploadXmlToStorage(
+        profile.dealership_id,
+        `${invoice.invoice_number}_sent`,
+        xml
+      );
+
+      const { data, error } = await supabase.functions.invoke('anaf-proxy', {
+        body: { action: 'upload', xml, dealershipId: profile.dealership_id },
+      });
+      if (error) throw new Error(error.message || 'Nu am putut ajunge la ANAF');
+      if (data?.error) throw new Error(String(data.error));
+
+      const raspuns = data as {
+        ok: boolean;
+        index_incarcare: string | null;
+        errors: string[];
+      };
+
+      if (!raspuns.ok) {
+        const motiv = raspuns.errors.join('\n') || 'ANAF a respins factura fără să spună de ce.';
+        await supabase
+          .from('invoices')
+          .update({
+            anaf_status: 'rejected',
+            anaf_error_message: motiv,
+            xml_storage_path: storagePath,
+          })
+          .eq('id', invoice.id);
+        throw new Error(motiv);
+      }
+
+      await supabase
+        .from('invoices')
+        .update({
+          anaf_status: 'sent',
+          anaf_index_incarcare: raspuns.index_incarcare,
+          anaf_upload_time: new Date().toISOString(),
+          anaf_error_message: null,
+          xml_storage_path: storagePath,
+        })
+        .eq('id', invoice.id);
+
+      return raspuns;
+    },
+    onSuccess: (raspuns) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.invoices() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.invoice() });
+      toast.success(
+        `Factura a plecat la ANAF. Număr de încărcare: ${raspuns.index_incarcare ?? '—'}`
+      );
+    },
+    onError: (error: Error) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.invoices() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.invoice() });
+      toast.error(error.message, { duration: 12000 });
+    },
+  });
+};
+
+/**
+ * Întreabă ANAF ce s-a întâmplat cu o factură trimisă.
+ *
+ * ANAF răspunde cu un singur cuvânt în `stare`:
+ *   `ok`             → primită și validată
+ *   `nok`            → respinsă; motivul se descarcă separat
+ *   `in prelucrare`  → încă se uită la ea; nu e nici bine, nici rău
+ *
+ * Doar primele două schimbă ceva. „În prelucrare" lasă factura pe `sent` — a
+ * scrie altceva ar însemna să inventăm un răspuns pe care nu l-am primit.
+ */
+export const useVerificaStareaLaAnaf = () => {
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      invoiceId,
+      indexIncarcare,
+    }: {
+      invoiceId: string;
+      indexIncarcare: string;
+    }) => {
+      if (!profile?.dealership_id) throw new Error('No dealership');
+
+      const { data, error } = await supabase.functions.invoke('anaf-proxy', {
+        body: { action: 'status', indexIncarcare, dealershipId: profile.dealership_id },
+      });
+      if (error) throw new Error(error.message || 'Nu am putut ajunge la ANAF');
+      if (data?.error) throw new Error(String(data.error));
+
+      const raspuns = data as {
+        ok: boolean;
+        stare: string | null;
+        id_descarcare: string | null;
+        errors: string[];
+      };
+
+      if (!raspuns.ok && raspuns.stare === null) {
+        throw new Error(raspuns.errors.join('\n') || 'ANAF a răspuns ceva ce nu am putut citi.');
+      }
+
+      if (raspuns.stare === 'ok') {
+        await supabase
+          .from('invoices')
+          .update({ anaf_status: 'accepted', anaf_error_message: null })
+          .eq('id', invoiceId);
+      } else if (raspuns.stare === 'nok') {
+        await supabase
+          .from('invoices')
+          .update({
+            anaf_status: 'rejected',
+            anaf_error_message:
+              raspuns.errors.join('\n') ||
+              'ANAF a respins factura. Descarcă răspunsul pentru motivul complet.',
+          })
+          .eq('id', invoiceId);
+      }
+
+      return raspuns;
+    },
+    onSuccess: (raspuns) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.invoices() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.invoice() });
+      if (raspuns.stare === 'ok') toast.success('ANAF a acceptat factura.');
+      else if (raspuns.stare === 'nok') toast.error('ANAF a respins factura.');
+      else toast.info('ANAF încă se uită la factură. Mai încearcă peste câteva minute.');
+    },
+    onError: (error: Error) => {
+      toast.error(error.message);
     },
   });
 };

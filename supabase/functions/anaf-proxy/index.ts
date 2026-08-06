@@ -34,6 +34,68 @@ function getCorsHeaders(req?: Request) {
   };
 }
 
+/**
+ * Răspunsul ANAF la `upload` şi `stareMesaj` e XML, NU JSON.
+ *
+ * ## Ce s-ar fi văzut
+ *
+ * Prima factură trimisă vreodată ar fi picat cu o eroare de sintaxă, iar
+ * dealerul ar fi rămas cu un număr fiscal consumat şi un mesaj tehnic fără
+ * înţeles. Codul făcea `await response.json()` pe amândouă.
+ *
+ * ## Forma răspunsului
+ *
+ * Un singur element, cu totul în atribute:
+ *
+ *   <header dateResponse="202608061430" ExecutionStatus="0" index_incarcare="5024331779"/>
+ *   <header stare="ok" id_descarcare="..."/>
+ *
+ * iar la respingere apar copii `<Errors errorMessage="[BR-RO-010]-..."/>`.
+ *
+ * ## De ce expresii regulate şi nu un parser de XML
+ *
+ * Deno nu are `DOMParser`, iar aducerea unei biblioteci pentru un element fără
+ * copii imbricaţi ar fi disproporţionată. Forma e fixată de schema ANAF: un
+ * antet cu atribute plus o listă plată de erori. Dacă ANAF schimbă structura,
+ * `index_incarcare` iese `null` şi apelantul semnalează — nu ghiceşte.
+ */
+function citesteRaspunsulAnaf(xmlText: string): Record<string, unknown> {
+  const atribut = (nume: string): string | null => {
+    const m = xmlText.match(new RegExp(`${nume}\\s*=\\s*"([^"]*)"`));
+    return m ? m[1] : null;
+  };
+
+  const erori = [...xmlText.matchAll(/errorMessage\s*=\s*"([^"]*)"/g)].map((m) =>
+    m[1]
+      .replace(/&quot;/g, '"')
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+  );
+
+  const index = atribut('index_incarcare');
+  const stare = atribut('stare');
+
+  return {
+    index_incarcare: index,
+    id_descarcare: atribut('id_descarcare'),
+    stare,
+    ExecutionStatus: atribut('ExecutionStatus'),
+    dateResponse: atribut('dateResponse'),
+    // O respingere e o respingere indiferent ce spune `ExecutionStatus`: ANAF a
+    // folosit acelaşi „0" şi pe răspunsuri care conţineau erori.
+    errors: erori,
+    /* `ok` cere DOVADĂ, nu doar lipsa erorilor.
+     *
+     * Probat pe formele reale (6 aug 2026): cu regula „fără erori = ok", un
+     * `<html>502 Bad Gateway</html>` de la un proxy căzut ieşea `ok: true` şi
+     * factura s-ar fi marcat ca trimisă fără să fi plecat nicăieri. Tăcerea nu
+     * e confirmare. */
+    ok: erori.length === 0 && (index !== null || stare !== null),
+    raw: xmlText.slice(0, 2000),
+  };
+}
+
 // jsonResponse is created per-request to capture the correct req for CORS
 function createJsonResponse(req: Request) {
   return (data: unknown, status = 200) =>
@@ -73,24 +135,36 @@ async function getSpvToken(
 
   const testMode = settings?.spv_test_mode ?? true;
 
+  /* Credenţialele PLATFORMEI au întâietate — vezi comentariul lung din
+   * `anaf-oauth-init`. Geamăn în `anaf-oauth-init` şi `anaf-oauth-callback`:
+   * se schimbă toate trei odată. */
+  const clientId = Deno.env.get('ANAF_CLIENT_ID') || settings?.anaf_client_id;
+  const clientSecret = Deno.env.get('ANAF_CLIENT_SECRET') || cred.anaf_client_secret;
+
   // Check if token expired or about to expire (5 min buffer) and try auto-refresh
   const expiresAt = settings?.spv_token_expires_at ? new Date(settings.spv_token_expires_at) : null;
   const bufferMs = 5 * 60 * 1000; // 5 minutes before expiry
-  if (
-    expiresAt &&
-    expiresAt.getTime() - bufferMs < Date.now() &&
-    cred.anaf_refresh_token &&
-    settings?.anaf_client_id &&
-    cred.anaf_client_secret
-  ) {
+  const trebuieReinnoit = Boolean(expiresAt && expiresAt.getTime() - bufferMs < Date.now());
+
+  /* Un token expirat fără cu ce să fie reînnoit e o pană TĂCUTĂ: până acum
+   * condiţia de mai jos pica pe negândite, iar dealerul primea de la ANAF un
+   * 401 fără explicaţie. Cazul are exact două cauze şi merită spuse pe nume. */
+  if (trebuieReinnoit && !cred.anaf_refresh_token) {
+    console.error('Token expirat şi fără refresh token', { dealershipId });
+  }
+  if (trebuieReinnoit && (!clientId || !clientSecret)) {
+    console.error('Token expirat şi fără credenţiale de platformă', { dealershipId });
+  }
+
+  if (trebuieReinnoit && cred.anaf_refresh_token && clientId && clientSecret) {
     const tokenResponse = await fetch(ANAF_TOKEN_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
         grant_type: 'refresh_token',
         refresh_token: cred.anaf_refresh_token,
-        client_id: settings.anaf_client_id,
-        client_secret: cred.anaf_client_secret,
+        client_id: clientId,
+        client_secret: clientSecret,
       }).toString(),
     });
 
@@ -175,7 +249,9 @@ serve(async (req) => {
 
     // `token` şi `testMode` NU se mai citesc din corpul cererii — vezi
     // `credentialeSpv` mai jos. Dacă un client vechi le mai trimite, sunt ignorate.
-    const { cui, xml, indexIncarcare, idDescarcare, dealershipId, zile, filtru } = body;
+    /* `cui` NU se mai citeşte din corpul cererii — vezi `cuiDealer` mai jos.
+       Dacă un client vechi îl mai trimite, e ignorat. */
+    const { xml, indexIncarcare, idDescarcare, dealershipId, zile, filtru } = body;
 
     // Ownership check: non-cron callers MUST have a valid dealership
     if (!isCronCall) {
@@ -199,6 +275,31 @@ serve(async (req) => {
       if (featErr || !hasFeature) {
         return jsonResponse({ error: 'feature_not_in_plan', feature: 'module.invoices' }, 403);
       }
+    }
+
+    /**
+     * CUI-ul pe care îl vede ANAF se ia din BAZĂ, nu din cererea browserului.
+     *
+     * Înainte, `upload` punea în adresă `cif=${cui}` cu valoarea venită din
+     * corpul cererii. Proprietatea se verifica pe `dealershipId`, dar `cui`
+     * nu se verifica NICIODATĂ — deci un utilizator putea trimite facturi sub
+     * CUI-ul altei firme, folosind cheia firmei lui la ANAF.
+     *
+     * Comparaţie: verificam că omul are voie să intre pe uşă, dar îl lăsam să
+     * scrie singur ce nume trece în registru.
+     *
+     * Aceeaşi scăpare era la `list_messages` (citea facturile primite ale
+     * oricui) şi la `etransport_*`. `sync_inbox` şi `test_connection` o făceau
+     * deja corect; acum o fac toate la fel, într-un singur loc.
+     */
+    let cuiDealer: string | null = null;
+    if (!isCronCall && userDealershipId) {
+      const { data: dealerCui } = await supabaseAdmin
+        .from('dealerships')
+        .select('cui')
+        .eq('id', userDealershipId)
+        .single();
+      cuiDealer = dealerCui?.cui ?? null;
     }
     /**
      * Credenţialele SPV se rezolvă pe SERVER, din dealership-ul apelantului.
@@ -319,7 +420,7 @@ serve(async (req) => {
         const creds = await credentialeSpv();
         if (!creds) return jsonResponse({ error: 'SPV token not configured' }, 400);
         const base = creds.testMode ? ANAF_EFACTURA_TEST : ANAF_EFACTURA_PROD;
-        const response = await fetch(`${base}/upload?standard=UBL&cif=${cui}`, {
+        const response = await fetch(`${base}/upload?standard=UBL&cif=${cuiDealer}`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/xml',
@@ -327,7 +428,12 @@ serve(async (req) => {
           },
           body: xml,
         });
-        result = await response.json();
+        const textUpload = await response.text();
+        result = citesteRaspunsulAnaf(textUpload);
+        if (!response.ok && (result as { errors: string[] }).errors.length === 0) {
+          (result as Record<string, unknown>).errors = [`ANAF a răspuns ${response.status}`];
+          (result as Record<string, unknown>).ok = false;
+        }
         break;
       }
 
@@ -341,7 +447,7 @@ serve(async (req) => {
         const response = await fetch(`${base}/stareMesaj?id_incarcare=${indexIncarcare}`, {
           headers: { Authorization: `Bearer ${creds.token}` },
         });
-        result = await response.json();
+        result = citesteRaspunsulAnaf(await response.text());
         break;
       }
 
@@ -381,7 +487,8 @@ serve(async (req) => {
       // e-Factura: list messages from SPV (listaMesajeFactura)
       // ================================================================
       case 'list_messages': {
-        if (!cui) return jsonResponse({ error: 'cui required' }, 400);
+        if (!cuiDealer)
+          return jsonResponse({ error: 'Dealershipul nu are CUI completat în setări' }, 400);
 
         const days = zile ?? 30;
         const creds = await credentialeSpv();
@@ -389,7 +496,7 @@ serve(async (req) => {
         const spvToken = creds.token;
 
         const base = creds.testMode ? ANAF_EFACTURA_TEST : ANAF_EFACTURA_PROD;
-        let url = `${base}/listaMesajeFactura?zile=${days}&cif=${cui}`;
+        let url = `${base}/listaMesajeFactura?zile=${days}&cif=${cuiDealer}`;
         if (filtru) url += `&filtru=${filtru}`;
 
         const response = await fetch(url, {
@@ -534,14 +641,15 @@ serve(async (req) => {
       // e-Transport: upload declaration XML
       // ================================================================
       case 'etransport_upload': {
-        if (!cui || !xml) return jsonResponse({ error: 'cui and xml required' }, 400);
+        if (!cuiDealer || !xml)
+          return jsonResponse({ error: 'Lipseşte CUI-ul dealershipului sau XML-ul' }, 400);
 
         const creds = await credentialeSpv();
         if (!creds) return jsonResponse({ error: 'SPV token not configured' }, 400);
         const spvToken = creds.token;
 
         const base = creds.testMode ? ANAF_ETRANSPORT_TEST : ANAF_ETRANSPORT_PROD;
-        const response = await fetch(`${base}/upload/ETRANSPORT/${cui}`, {
+        const response = await fetch(`${base}/upload/ETRANSPORT/${cuiDealer}`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/xml',
@@ -575,7 +683,8 @@ serve(async (req) => {
       // e-Transport: list declarations
       // ================================================================
       case 'etransport_list': {
-        if (!cui) return jsonResponse({ error: 'cui required' }, 400);
+        if (!cuiDealer)
+          return jsonResponse({ error: 'Dealershipul nu are CUI completat în setări' }, 400);
 
         const creds = await credentialeSpv();
         if (!creds) return jsonResponse({ error: 'SPV token not configured' }, 400);
@@ -583,7 +692,7 @@ serve(async (req) => {
 
         const days = zile ?? 30;
         const base = creds.testMode ? ANAF_ETRANSPORT_TEST : ANAF_ETRANSPORT_PROD;
-        const response = await fetch(`${base}/lista/${days}/${cui}`, {
+        const response = await fetch(`${base}/lista/${days}/${cuiDealer}`, {
           headers: { Authorization: `Bearer ${spvToken}` },
         });
         result = await response.json();

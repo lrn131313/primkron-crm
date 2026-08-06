@@ -87,21 +87,42 @@ serve(async (req) => {
       });
     }
 
-    // Get client_id from dealership settings
+    /* Client ID-ul e al PLATFORMEI, nu al dealerului.
+     *
+     * Procedura oficială ANAF o cere explicit, ca regulă de securitate:
+     * „este fundamental ca dezvoltatorul software să fie identificat unic
+     * printr-un client id și nu utilizatorii […] Utilizatorii înregistrați în
+     * SPV nu trebuie să își creeze cont prin intermediul acestei aplicații".
+     *
+     * Ce deosebește dealerii între ei nu e client id-ul, ci CERTIFICATUL cu
+     * care se autentifică: ANAF emite tokenul pe serialul lui. Client id-ul
+     * spune „cine a scris programul", certificatul spune „cine e firma".
+     *
+     * Rândul per-dealership rămâne ca portiță, pentru un dealer care insistă
+     * cu aplicația lui. Geamăn în `anaf-oauth-callback` și `anaf-proxy` — se
+     * schimbă toate trei odată.
+     */
+    const clientIdPlatforma = Deno.env.get('ANAF_CLIENT_ID');
+
     const { data: settings } = await admin
       .from('dealership_settings')
       .select('anaf_client_id')
       .eq('dealership_id', profile.dealership_id)
       .single();
 
-    const body = await req.json().catch(() => ({}));
-    const clientId = body.clientId || settings?.anaf_client_id;
+    const clientId = clientIdPlatforma || settings?.anaf_client_id;
 
     if (!clientId) {
-      return new Response(JSON.stringify({ error: 'Client ID neconfigurat' }), {
-        status: 400,
-        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
-      });
+      return new Response(
+        JSON.stringify({
+          error:
+            'Integrarea ANAF nu e configurată încă pe platformă. Contactează administratorul Primkron.',
+        }),
+        {
+          status: 400,
+          headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
+        }
+      );
     }
 
     const redirectUri = `${supabaseUrl}/functions/v1/anaf-oauth-callback`;

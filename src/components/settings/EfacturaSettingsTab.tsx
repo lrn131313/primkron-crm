@@ -22,8 +22,8 @@ import { Switch } from '@/components/ui/switch';
 import {
   useDisconnectAnaf,
   useRefreshAnafToken,
-  useSaveAnafCredentials,
   useSaveSpvToken,
+  useSetSpvTestMode,
   useSpvSettings,
   useTestAnafConnection,
 } from '@/hooks/useEfactura';
@@ -32,18 +32,18 @@ import { supabase } from '@/integrations/supabase/client';
 export function EfacturaSettingsTab() {
   const { data: spvSettings, isLoading } = useSpvSettings();
   const saveToken = useSaveSpvToken();
-  const saveCredentials = useSaveAnafCredentials();
   const disconnectAnaf = useDisconnectAnaf();
   const refreshToken = useRefreshAnafToken();
   const testConnection = useTestAnafConnection();
+  const schimbaMediu = useSetSpvTestMode();
 
   const [token, setToken] = useState('');
-  const [testMode, setTestMode] = useState(true);
   const [isConnecting, setIsConnecting] = useState(false);
 
-  // OAuth2 credential fields
-  const [clientId, setClientId] = useState('');
-  const [clientSecret, setClientSecret] = useState('');
+  /* Nu mai există câmpuri de Client ID / Client Secret: sunt ale platformei.
+   * Un dealer care chiar vrea aplicaţia lui poate primi valorile pe rândul din
+   * `dealership_settings` / `dealership_spv_credentials` — portiţă la nivel de
+   * bază, intenţionat neexpusă în interfaţă. */
 
   // Check for OAuth callback result in URL hash
   useEffect(() => {
@@ -69,38 +69,60 @@ export function EfacturaSettingsTab() {
 
   const isOAuth2 = spvSettings?.anaf_token_type === 'oauth2';
 
+  /**
+   * Câte zile mai are dreptul de reînnoire.
+   *
+   * ANAF dă două chei: una de zi cu zi (90 de zile, se reînnoiește singură) și
+   * una CU CARE se reînnoiește (365 de zile, pe care n-o poate reînnoi nimeni
+   * în locul omului). Când se termină a doua, trimiterea se oprește — și nu dă
+   * niciun semn până la prima factură.
+   *
+   * Ca inspecția tehnică: mașina merge perfect până în ziua în care nu mai ai
+   * voie cu ea pe drum.
+   *
+   * `null` pe legăturile făcute înainte ca data să fie reținută. Atunci nu
+   * inventăm o socoteală — nu spunem nimic.
+   */
+  const zileRamase = (() => {
+    if (!spvSettings?.anaf_conectat_la) return null;
+    const conectatLa = new Date(spvSettings.anaf_conectat_la);
+    if (Number.isNaN(conectatLa.getTime())) return null;
+    const expira = new Date(conectatLa);
+    expira.setDate(expira.getDate() + 365);
+    return Math.ceil((expira.getTime() - Date.now()) / (24 * 60 * 60 * 1000));
+  })();
+  const trebuieReconectat = zileRamase !== null && zileRamase <= 30;
+
   const handleSaveToken = () => {
     if (!token.trim()) {
       toast.error('Introdu un token valid');
       return;
     }
-    saveToken.mutate({ token: token.trim(), testMode });
+    // Mediul se comută de pe cardul de conexiune; aici doar se păstrează.
+    saveToken.mutate({ token: token.trim(), testMode: spvSettings?.spv_test_mode ?? true });
     setToken('');
   };
 
+  /**
+   * Conectarea nu mai cere dealerului niciun secret.
+   *
+   * Client ID-ul și Client Secret-ul sunt ale PLATFORMEI, o singură pereche
+   * pentru toți clienții. Nu e alegerea noastră de arhitectură — procedura
+   * oficială ANAF o impune ca regulă de securitate: „este fundamental ca
+   * dezvoltatorul software să fie identificat unic printr-un client id și nu
+   * utilizatorii […] Utilizatorii înregistrați în SPV nu trebuie să își creeze
+   * cont prin intermediul acestei aplicații".
+   *
+   * Ce deosebește dealerii între ei e CERTIFICATUL cu care se autentifică la
+   * ANAF: tokenul se emite pe serialul lui. Client id-ul spune „cine a scris
+   * programul", certificatul spune „cine e firma".
+   */
   const handleConnectOAuth = async () => {
-    const id = clientId.trim();
-    const secret = clientSecret.trim();
-
-    if (!id || !secret) {
-      toast.error('Completează Client ID și Client Secret');
-      return;
-    }
-
     setIsConnecting(true);
 
     try {
-      // Save credentials to DB
-      await new Promise<void>((resolve, reject) => {
-        saveCredentials.mutate(
-          { clientId: id, clientSecret: secret },
-          { onSuccess: () => resolve(), onError: (err) => reject(err) }
-        );
-      });
-
-      // Get authorize URL from edge function
       const { data, error } = await supabase.functions.invoke('anaf-oauth-init', {
-        body: { clientId: id },
+        body: {},
       });
 
       if (error || data?.error) {
@@ -179,6 +201,48 @@ export function EfacturaSettingsTab() {
                 Neconectat
               </Badge>
             )}
+            {spvSettings?.spv_test_mode && (
+              <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">
+                Mediu de probă
+              </Badge>
+            )}
+          </div>
+
+          {trebuieReconectat && (
+            <div className="mt-3 rounded-md border border-orange-200 bg-orange-50 p-3">
+              <p className="text-sm font-medium text-orange-900">
+                {zileRamase !== null && zileRamase > 0
+                  ? `Mai ai ${zileRamase} ${zileRamase === 1 ? 'zi' : 'zile'} până când legătura cu ANAF expiră.`
+                  : 'Legătura cu ANAF a expirat.'}
+              </p>
+              <p className="text-sm text-orange-800 mt-1">
+                Dreptul de reînnoire automată ține un an. Pregătește certificatul digital și apasă
+                „Deconectare", apoi „Conectează" din nou. Durează două minute și se face o singură
+                dată pe an — dar dacă îl lași să treacă, facturile nu mai pleacă.
+              </p>
+            </div>
+          )}
+
+          {/* Comutatorul de mediu stă AICI, pe cardul de conexiune, nu jos la
+              tokenul manual: altfel un dealer conectat cu certificatul n-are de
+              unde să-l apese şi rămâne pe probă pentru totdeauna. */}
+          <div className="mt-3 flex items-start gap-3 rounded-md border bg-muted/50 p-3">
+            <Switch
+              id="spv-mediu"
+              checked={!spvSettings?.spv_test_mode}
+              onCheckedChange={(real) => schimbaMediu.mutate(!real)}
+              disabled={schimbaMediu.isPending}
+            />
+            <div className="space-y-0.5">
+              <Label htmlFor="spv-mediu" className="cursor-pointer">
+                Trimite facturi la ANAF pe bune
+              </Label>
+              <p className="text-xs text-muted-foreground">
+                {spvSettings?.spv_test_mode
+                  ? 'Acum ești pe mediul de probă: facturile pleacă, dar NU ajung la Fisc. Bun pentru primele teste.'
+                  : 'Ești pe mediul real. Tot ce trimiți de aici înainte are valoare oficială.'}
+              </p>
+            </div>
           </div>
 
           {spvSettings?.spv_token_expires_at && (
@@ -271,58 +335,41 @@ export function EfacturaSettingsTab() {
               Conectare automată (OAuth2)
             </CardTitle>
             <CardDescription>
-              Introdu credențialele OAuth2 și apasă Conectare. Obții Client ID și Client Secret din{' '}
-              <a
-                href="https://www.anaf.ro/anaf/internet/ANAF/servicii_online/spv"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary underline underline-offset-2"
-              >
-                portalul SPV ANAF
-              </a>
-              .
+              Te conectezi o singură dată, cu certificatul digital al firmei. După aceea legătura se
+              reînnoiește singură.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="anaf-client-id">Client ID</Label>
-              <Input
-                id="anaf-client-id"
-                value={clientId}
-                onChange={(e) => setClientId(e.target.value)}
-                placeholder="Client ID de la ANAF..."
-                className="h-8 font-mono text-sm"
-              />
+            <div className="rounded-md border bg-muted/50 p-3">
+              <p className="text-sm font-medium mb-2">Înainte să apeși, verifică:</p>
+              <ul className="list-disc list-inside space-y-1 text-sm text-muted-foreground">
+                <li>
+                  <span className="font-medium text-foreground">Certificatul digital</span> e
+                  disponibil pe calculatorul ăsta — stick USB introdus, sau aplicația de certificat
+                  în cloud pornită.
+                </li>
+                <li>
+                  Folosești <span className="font-medium text-foreground">Chrome sau Edge</span>.
+                  ANAF nu suportă Firefox.
+                </li>
+                <li>
+                  <span className="font-medium text-foreground">CUI-ul firmei</span> e corect în
+                  Setări → Firmă. ANAF trimite facturile pe CUI, nu pe denumire.
+                </li>
+              </ul>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="anaf-client-secret">Client Secret</Label>
-              <Input
-                id="anaf-client-secret"
-                type="password"
-                value={clientSecret}
-                onChange={(e) => setClientSecret(e.target.value)}
-                placeholder="Client Secret de la ANAF..."
-                className="h-8 font-mono text-sm"
-              />
-            </div>
-
-            <Button
-              size="sm"
-              className="h-8"
-              onClick={handleConnectOAuth}
-              disabled={!clientId.trim() || !clientSecret.trim() || isConnecting}
-            >
+            <Button size="sm" className="h-8" onClick={handleConnectOAuth} disabled={isConnecting}>
               {isConnecting ? (
                 <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
               ) : (
                 <ExternalLink className="h-4 w-4 mr-1.5" />
               )}
-              {isConnecting ? 'Se conectează...' : 'Conectare'}
+              {isConnecting ? 'Se conectează...' : 'Conectează'}
             </Button>
             <p className="text-xs text-muted-foreground mt-2">
-              Vei fi redirecționat către ANAF pentru autentificare cu certificat digital. Dacă
-              credențialele nu sunt valide, ANAF va afișa o eroare — revino aici pentru a reîncerca.
+              Vei fi dus pe site-ul ANAF, unde îți alegi certificatul și introduci PIN-ul.
+              Certificatul rămâne la tine — nu trece prin aplicație și nu îl păstrăm.
             </p>
           </CardContent>
         </Card>
@@ -385,13 +432,6 @@ export function EfacturaSettingsTab() {
             />
           </div>
 
-          <div className="flex items-center gap-3">
-            <Switch id="test-mode" checked={testMode} onCheckedChange={setTestMode} />
-            <Label htmlFor="test-mode" className="cursor-pointer">
-              Mod test (folosește endpoint-ul de test ANAF)
-            </Label>
-          </div>
-
           <Button
             size="sm"
             className="h-8"
@@ -403,11 +443,14 @@ export function EfacturaSettingsTab() {
             ) : (
               <Wifi className="h-4 w-4 mr-1.5" />
             )}
+            {/* NU „Conectează": ăla e butonul OAuth de mai sus. Două butoane cu
+                acelaşi nume, pe două căi diferite, trimit omul pe calea greşită
+                — iar asta e tocmai calea pe care NU vrem să meargă. */}
             {saveToken.isPending
               ? 'Se verifică...'
               : isConnected
                 ? 'Actualizează token'
-                : 'Conectează'}
+                : 'Salvează token'}
           </Button>
         </CardContent>
       </Card>
@@ -420,32 +463,29 @@ export function EfacturaSettingsTab() {
         <CardContent>
           <div className="space-y-4">
             <div>
-              <p className="text-sm font-medium mb-2">Metoda 1: Conectare automată (recomandat)</p>
+              <p className="text-sm font-medium mb-2">Conectare cu certificat (recomandat)</p>
               <ol className="list-decimal list-inside space-y-1.5 text-sm text-muted-foreground">
-                <li>Înregistrează o aplicație OAuth2 în portalul SPV ANAF</li>
-                <li>Copiază Client ID și Client Secret în câmpurile de mai sus</li>
-                <li>
-                  Apasă &quot;Conectare cu ANAF SPV&quot; și autentifică-te cu certificatul digital
-                </li>
-                <li>Token-ul se salvează automat și poate fi reînnoit din aplicație</li>
+                <li>Apasă „Conectează" — te ducem pe site-ul ANAF</li>
+                <li>Îți alegi certificatul digital și introduci PIN-ul</li>
+                <li>Revii aici, conectat. Legătura se reînnoiește singură</li>
               </ol>
+              <p className="text-sm text-muted-foreground mt-2">
+                Certificatul e nevoie doar acum. După aceea îl poți pune deoparte — revii la el o
+                dată pe an, sau dacă îți reînnoiești certificatul.
+              </p>
             </div>
 
             <div>
-              <p className="text-sm font-medium mb-2">Metoda 2: Token manual</p>
-              <ol className="list-decimal list-inside space-y-1.5 text-sm text-muted-foreground">
-                <li>Accesează portalul SPV ANAF și generează un token OAuth2</li>
-                <li>Copiază tokenul și lipește-l în câmpul de mai sus</li>
-                <li>Tokenul expiră după 90 de zile și trebuie reînnoit manual</li>
-              </ol>
+              <p className="text-sm font-medium mb-2">Token manual (doar dacă prima nu merge)</p>
+              <p className="text-sm text-muted-foreground">
+                Generezi tokenul din portalul ANAF și îl lipești mai sus.{' '}
+                <span className="font-medium text-foreground">
+                  Tokenul expiră în 90 de zile și nu se poate reînnoi singur
+                </span>{' '}
+                — refaci toată operațiunea de patru ori pe an. Folosește-o doar ca soluție
+                temporară.
+              </p>
             </div>
-          </div>
-
-          <div className="mt-4 p-3 bg-muted/50 rounded-md">
-            <p className="text-xs text-muted-foreground">
-              <strong>Notă:</strong> Conectarea automată permite reînnoirea token-ului fără a accesa
-              portalul ANAF. Metoda manuală necesită re-generarea periodică a token-ului.
-            </p>
           </div>
         </CardContent>
       </Card>

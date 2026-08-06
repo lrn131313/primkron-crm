@@ -53,7 +53,10 @@ async function verifyOAuthState(
  *  3. After authentication, ANAF redirects here with ?code=XXX
  *  4. This function exchanges the code for access_token + refresh_token
  *  5. Tokens are stored in dealership_settings
- *  6. User is redirected back to /settings#efactura
+ *  6. User is redirected back to /setari/integrari
+ *     🟥 Ruta e ROMÂNEASCĂ. `/settings` nu există — `DealerRoutes.tsx` o prinde
+ *     cu <NotFound />, deci tokenurile se salvau dar omul vedea „pagina nu
+ *     există" şi credea că a eşuat.
  */
 serve(async (req: Request) => {
   // Only GET is expected (ANAF redirects via GET)
@@ -131,8 +134,19 @@ serve(async (req: Request) => {
         .maybeSingle(),
     ]);
 
-    if (settingsError || !settings?.anaf_client_id || !cred?.anaf_client_secret) {
-      return redirectWithError('Client ID sau Client Secret lipsă. Configurează-le mai întâi.');
+    /* Credenţialele PLATFORMEI au întâietate — vezi comentariul lung din
+     * `anaf-oauth-init`. Rândul per-dealership rămâne portiţă. Geamăn în
+     * `anaf-oauth-init` şi `anaf-proxy`: se schimbă toate trei odată. */
+    const clientId = Deno.env.get('ANAF_CLIENT_ID') || settings?.anaf_client_id;
+    const clientSecret = Deno.env.get('ANAF_CLIENT_SECRET') || cred?.anaf_client_secret;
+
+    if (settingsError && !Deno.env.get('ANAF_CLIENT_ID')) {
+      return redirectWithError('Nu am putut citi setările dealershipului.');
+    }
+    if (!clientId || !clientSecret) {
+      return redirectWithError(
+        'Integrarea ANAF nu e configurată pe platformă. Contactează administratorul Primkron.'
+      );
     }
 
     const siteUrl = Deno.env.get('SITE_URL') ?? 'http://localhost:8080';
@@ -147,8 +161,8 @@ serve(async (req: Request) => {
       body: new URLSearchParams({
         grant_type: 'authorization_code',
         code,
-        client_id: settings.anaf_client_id,
-        client_secret: cred.anaf_client_secret,
+        client_id: clientId,
+        client_secret: clientSecret,
         redirect_uri: redirectUri,
       }).toString(),
     });
@@ -188,6 +202,10 @@ serve(async (req: Request) => {
           spv_token_saved_at: now.toISOString(),
           spv_token_expires_at: expiresAt.toISOString(),
           anaf_token_type: 'oauth2',
+          /* Ziua din care se numără anul. Se scrie DOAR aici, la conectarea cu
+             certificatul — `anaf-proxy` nu o atinge la reînnoirile automate,
+             altfel s-ar împinge la infinit şi n-ar mai anunţa niciodată. */
+          anaf_conectat_la: now.toISOString(),
         })
         .eq('dealership_id', dealershipId),
     ]);
@@ -201,7 +219,7 @@ serve(async (req: Request) => {
     return new Response(null, {
       status: 302,
       headers: {
-        Location: `${siteUrl}/settings#efactura?oauth=success`,
+        Location: `${siteUrl}/setari/integrari#oauth=success`,
       },
     });
   } catch (error) {
@@ -216,7 +234,7 @@ function redirectWithError(message: string): Response {
   return new Response(null, {
     status: 302,
     headers: {
-      Location: `${siteUrl}/settings#efactura?oauth=error&message=${encodedMessage}`,
+      Location: `${siteUrl}/setari/integrari#oauth=error&message=${encodedMessage}`,
     },
   });
 }

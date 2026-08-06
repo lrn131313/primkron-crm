@@ -21,6 +21,7 @@
 // Import relativ, nu prin alias `@/`: modulul trebuie să poată fi rulat și de
 // `scripts/validate-efactura-xml.ts` sub tsx, în afara Vite.
 import { parseBankAccounts, primaryBankAccount } from '../bankAccounts';
+import { MENTIUNE_MARJA, MENTIUNE_SCUTIT } from '../fiscal/regimMarja';
 import { esteDocumentFiscal, type TipFiscal } from '../invoices/tipDocument';
 import { cuiVatId } from './cui';
 import type { InvoiceXmlData } from './generateInvoiceXml';
@@ -54,6 +55,8 @@ export interface InvoiceForXml {
   currency: string;
   /** Cursul înghețat la emitere. Obligatoriu când `currency` nu e RON. */
   exchange_rate_used?: number | null;
+  /** `invoices.regim_marja` — factura e emisă sub regimul marjei (art. 312). */
+  regim_marja?: boolean | null;
   invoice_type: string;
   payment_method?: string | null;
   payment_terms?: string | null;
@@ -99,9 +102,51 @@ export interface InvoiceForXml {
 /**
  * Codurile de tip document (BT-3, listă UNTDID 1001).
  *
- * `storno` → **381** (notă de creditare). Cele două traduceri vechi se
- * contraziceau; 381 e forma pe care validatorul ANAF o acceptă împreună cu
- * `cac:BillingReference` către factura originală.
+ * România acceptă DOAR cinci din lista internațională — Ordinul MF 1366/2021
+ * (RO_CIUS), regula `BR-RO-020`, severitate Fatal:
+ * **380** (factură), **384** (factură corectată), **389** (autofactură),
+ * **381** (notă de creditare), **751** (informații în scopuri contabile).
+ *
+ * 🟥 `storno` → **380**, NU 381. Aici comentariul de dinainte spunea că „381 e
+ * forma pe care validatorul ANAF o acceptă". Fals — probat pe validatorul
+ * public, cu o factură de stornare având valorile negative pe care le scrie
+ * chiar `create_storno_invoice` (6 aug 2026):
+ *
+ *     cod 381 → nok, `BR-CL-01` + `BR-RO-020`
+ *     cod 380 → ok
+ *     cod 384 → ok
+ *
+ * Motivul stă în expresia pe care o evaluează validatorul: **381 e cod de notă
+ * de creditare** și e valid doar într-un document `<CreditNote>`, sub eticheta
+ * `<cbc:CreditNoteTypeCode>`. Aplicația generează un document `<Invoice>`, unde
+ * lista permisă e `380 384 389 751` — fără 381. E ca și cum ai scrie numărul de
+ * buletin în rubrica de pașaport: numărul e real, rubrica nu e a lui.
+ *
+ * Ghidul ANAF spune exact forma bună: „**Facturile de stornare emise cu codul
+ * 380** se emit întotdeauna cu semnul minus (cu excepția prețului net al
+ * articolului, care se înregistrează întotdeauna pozitiv)". Baza face deja
+ * partea grea — `create_storno_invoice` neagă cantitățile, valorile de linie și
+ * TVA-ul, păstrând prețul unitar pozitiv (BT-146). Doar codul era pus greșit.
+ *
+ * ⚠️ Rămâne de adăugat `cac:BillingReference` (BT-25 + BT-26) către factura
+ * anulată. Validatorul NU-l cere — probat, trece și fără — dar Ghidul ANAF îl
+ * cere („referințe clare la factura inițială"), iar legătura există deja în
+ * bază: `invoices.original_invoice_id`.
+ *
+ * 🟥 `advance` → **380**, NU 386. În nomenclatorul internațional 386 chiar
+ * înseamnă „factură de avans", e corect în alte țări și arată exact ca
+ * răspunsul bun — dar România nu-l acceptă. Întrebat direct validatorul public
+ * ANAF, aceeași factură trimisă de trei ori, schimbând doar codul (6 aug 2026):
+ *
+ *     cod 380 → ok
+ *     cod 386 → nok, `BR-RO-020` — „trebuie să fie unul dintre: 380, 389, 384,
+ *                                   381, 751"
+ *     cod 389 → ok
+ *
+ * Ce face o factură „de avans" nu e codul, ci conținutul: data încasării
+ * avansului (BT-7 / art. 319 alin. (20) lit. c) și, pe factura finală, linia de
+ * stornare cu trimitere înapoi prin `cac:BillingReference` (BT-25 + BT-26),
+ * cum cere pct. 95 alin. (2) din normele metodologice.
  *
  * `proforma` NU are cod aici: proforma nu e document fiscal și nu se transmite
  * prin e-Factura. Vezi `esteDocumentFiscal()`.
@@ -112,8 +157,8 @@ export interface InvoiceForXml {
  */
 const COD_TIP_DOCUMENT: Record<TipFiscal, string> = {
   standard: '380',
-  advance: '386',
-  storno: '381',
+  advance: '380',
+  storno: '380',
 };
 
 /** Coduri UNTDID 4461 pentru modalitatea de plată (BT-81). */
@@ -189,12 +234,24 @@ export function mapInvoiceToXmlData(
     peCota.set(line.vat_rate, existing);
   }
 
-  const vatBreakdown = Array.from(peCota.entries()).map(([rate, sume]) => ({
-    taxableAmount: sume.taxable,
-    taxAmount: sume.tax,
-    vatRate: rate,
-    vatCategoryCode: categorieTva(rate),
-  }));
+  const vatBreakdown = Array.from(peCota.entries()).map(([rate, sume]) => {
+    const categorie = categorieTva(rate);
+    return {
+      taxableAmount: sume.taxable,
+      taxAmount: sume.tax,
+      vatRate: rate,
+      vatCategoryCode: categorie,
+      // ANAF respinge o categorie `E` fără motiv (`BR-E-10`) — verificat pe
+      // validatorul public, 4 aug 2026. Textul e cel al regimului de marjă
+      // când factura e emisă sub el, altfel unul general de scutire.
+      taxExemptionReason:
+        categorie === 'E'
+          ? invoice.regim_marja === true
+            ? MENTIUNE_MARJA
+            : MENTIUNE_SCUTIT
+          : undefined,
+    };
+  });
 
   const adresaFurnizor = invoice.supplier_address || dealership?.address || '';
   const judetFurnizor = codJudet(invoice.supplier_county || dealership?.county);

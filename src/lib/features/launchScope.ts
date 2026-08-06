@@ -8,9 +8,16 @@
  * interfață dispar, ca dealerul să nu poată porni un flux pe care nu-l putem
  * garanta.
  *
- * Sunt două comutatoare, nu unul, pentru că se reaprind în momente diferite:
+ * Aceeași regulă se aplică și lucrurilor pur și simplu neterminate, nu doar
+ * celor netestate: trade-in-ul (mașina primită la schimb) e construit pe
+ * jumătate, așa că se stinge cu același fel de întrerupător.
+ *
+ * Sunt trei comutatoare, nu unul, pentru că se reaprind în momente diferite:
  * conexiunea SPV are nevoie doar de o rundă de probe cu un certificat real,
- * pe când e-Transport are nevoie de rescriere (vezi mai jos).
+ * e-Transport are nevoie de rescriere (vezi mai jos), iar trade-in-ul are
+ * nevoie de restul modulului. Sunt trei întrerupătoare pe perete, nu unul
+ * singur pentru toată casa: stingi camera nezugrăvită fără să lași pe
+ * întuneric și bucătăria.
  */
 
 /**
@@ -40,3 +47,77 @@ export const CONEXIUNE_SPV_ACTIVA = false;
  * intracomunitară e scris, nu înainte.
  */
 export const ETRANSPORT_ACTIV = false;
+
+/**
+ * Rubricile de trade-in (mașina primită la schimb) din CINCI ecrane. Patru doar
+ * AFIȘEAZĂ; al cincilea e singurul prin care se pot CREA date noi, și de-aia e
+ * cel mai important:
+ *
+ * - `src/components/sales/SaleFormBasicsTab.tsx` — 🟥 **poarta de intrare**:
+ *   opțiunea „Trade-in" din lista „Tip vânzare". Cât timp rămâne selectabilă,
+ *   ascunderea celorlalte patru e degeaba: omul tot poate crea vânzări de
+ *   trade-in, doar că apoi nu le mai vede nicăieri. Prima încercare de stingere
+ *   (4 aug 2026) a ratat exact ecranul ăsta.
+ * - `src/features/car-form/components/pricing/PricingTab.tsx` — „Valoare la
+ *   Schimb (RON)", fila „Prețuri", cardul „Valoare & Piață".
+ * - `src/features/customer-form/components/contact/VehicleInterestSection.tsx`
+ *   — bifa „Dorește trade-in" + „Descriere trade-in", cardul „Interes Vehicul".
+ * - `src/components/customers/DealContextBlock.tsx` — aceleași două, în blocul
+ *   „Context Vânzare" de pe fișa clientului (două locuri: editare și citire,
+ *   plus condiția `hasData`).
+ * - `src/components/sales/detail/SaleInfoTab.tsx` — bara laterală „Trade-in"
+ *   din fila „Info" a unei vânzări.
+ *
+ * Lista asta e ținută în viață de `__tests__/launchScope.test.ts`, care cere ca
+ * fiecare fișier de mai sus să pomenească `TRADE_IN_ACTIV`. Adaugi un al șaselea
+ * ecran, îl adaugi și acolo — altfel nimic nu te oprește să-l uiți aprins.
+ *
+ * CE RĂMÂNE VIZIBIL, INTENȚIONAT: pe lista de vânzări, pastila și coloana „Tip"
+ * arată în continuare eticheta „Trade-in" pe vânzările VECHI
+ * (`SalesList.tsx:288` și `:447`, prin `getSaleTypeLabel`). E corect: rândul
+ * chiar are tipul ăla, iar a-l ascunde ar însemna să minți despre o vânzare
+ * existentă. Ce nu se mai poate e să faci una nouă.
+ *
+ * Aici nu e vorba de netestat, ci de neterminat: nu există niciun ecran care să
+ * SCRIE `sales.trade_in_car_id` sau `sales.trade_in_value` — mapperul
+ * `formValuesToSalePayload` nu le trimite deloc, deci bara laterală se aprinde
+ * doar pentru rânduri puse de mână în bază. E jumătate de modul, iar până la
+ * lansare nu mai e timp să-l ducem la capăt. De asta se stinge, NU se șterge.
+ *
+ * Rămân neatinse coloanele (`cars.trade_in_value`, `customers.trade_in` și
+ * `customers.trade_in_descriere`, `sales.trade_in_value`), migrările, schemele
+ * Zod, mapperele și testele. Dispar doar intrările din interfață. Regula asta
+ * nu e cosmetică: dacă scoți câmpul din schemă sau din mapper, prima editare a
+ * unui client care avea bifa pusă i-o rescrie pe `false`, iar
+ * `formValuesToInsert` îi șterge și descrierea — datele vechi se pierd tăcut.
+ * Cât timp ascunderea e doar pe randare, valorile se reîncarcă din bază și se
+ * rescriu identic.
+ *
+ * De reținut la reaprindere:
+ * - `trade_in` RĂMÂNE în `SALE_TYPES` (`src/features/sale-form/schema.ts`); se
+ *   filtrează doar la randarea listei din `SaleFormBasicsTab`. Scos din array,
+ *   `getSaleTypeLabel` tipărește slug-ul brut `trade_in` în lista de vânzări,
+ *   iar `Select`-ul Radix arată placeholderul „Selectează tipul" pe vânzările
+ *   vechi și le rescrie tipul tăcut la prima salvare.
+ * - În `SaleInfoTab`, comutatorul de layout e `hasSidebar`
+ *   (`!!sale.trade_in_car_id`), nu cardul. Ascunzi doar cardul și grid-ul
+ *   păstrează o coloană goală de 360 px.
+ * - În `DealContextBlock`, `customer.trade_in` face parte din condiția
+ *   `hasData`. Lăsată acolo, un client care are DOAR trade-in bifat deschide un
+ *   card cu antet și corp complet gol.
+ * - Cele două grid-uri de câte două coloane (vecinii „Valoare Estimată Piață"
+ *   la mașină și „Competitor" la client) au fost trecute pe o coloană ca să nu
+ *   rămână jumătate de rând gol; la reaprindere se pun la loc pe două.
+ * - `TAB_FIELDS.pret` (`src/features/car-form/schema.ts`) încă listează
+ *   `trade_in_value`, iar validarea `.max(10000000)` rămâne activă. Dacă o
+ *   valoare veche din bază o încalcă, formularul duce omul pe fila „Prețuri",
+ *   unde rubrica e ascunsă — fundătură invizibilă cât timp comutatorul e stins.
+ * - `currencyRegistry` păstrează ambele coloane declarate (`cars.trade_in_value`
+ *   în RON, `sales.trade_in_value` în EUR): testul cere ca orice coloană de bani
+ *   din bază să-și declare moneda. Cât e stins, comentariul de acolo citează
+ *   eticheta „Valoare la Schimb (RON)", care nu se mai vede pe ecran.
+ * - Nimic de refăcut în documente sau rapoarte: trade-in-ul nu apare în niciun
+ *   chip, în niciun PDF și în nicio formulă de venit, cost sau marjă. Stins sau
+ *   aprins, nu se schimbă niciun număr raportat dealerului.
+ */
+export const TRADE_IN_ACTIV = false;
