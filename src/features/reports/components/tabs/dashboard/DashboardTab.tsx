@@ -57,7 +57,7 @@ export const DashboardTab = () => {
       subtitle: 'Primkron CRM',
       currency,
       kpis: [
-        { label: 'Valoare Stoc', value: fmt(totalStockValue, 'EUR') },
+        { label: 'Valoare Stoc', value: fmt(totalStockValue, 'RON') },
         { label: 'Cost Total Stoc', value: fmt(totalStockCost, 'RON') },
         { label: 'Cash Blocat >90 Zile', value: fmt(cashBlocked90, 'RON') },
         { label: 'Marjă Medie', value: fmt(avgMargin, 'RON') },
@@ -127,14 +127,14 @@ export const DashboardTab = () => {
             icon: TrendingUp,
             iconColor: 'text-blue-600',
             iconBg: 'bg-blue-100 dark:bg-blue-950',
-            value: fmt(totalStockValue, 'EUR'),
+            value: fmt(totalStockValue, 'RON'),
             label: `Valoare Stoc · ${availableCount}/${totalCars} disp.`,
           },
           {
             icon: Euro,
             iconColor: 'text-emerald-600',
             iconBg: 'bg-emerald-100 dark:bg-emerald-950',
-            value: fmt(monthRevenue, 'EUR'),
+            value: fmt(monthRevenue, 'RON'),
             label: `Venit luna · ${monthSalesCount} vânzări`,
           },
           {

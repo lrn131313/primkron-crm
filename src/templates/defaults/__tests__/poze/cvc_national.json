@@ -1,0 +1,1389 @@
+{
+  "tip": "cvc_national",
+  "sursa": "Draft - CVC Cadru National.docx",
+  "sha256": "c44c451698d611bed9e384f75f2be6dcf12de9d93ae278a01c3344769825d411",
+  "generatDe": "scripts/fidelitate/extrage-draft.py",
+  "marcajCamp": "«»",
+  "masuratori": {
+    "paragrafeCorp": 101,
+    "paragrafeMargini": 0,
+    "ruleBrute": 540,
+    "bucatiUnite": 237,
+    "ruleInclinate": 92,
+    "ruleIngrosate": 257,
+    "bucatiInclinate": 69,
+    "bucatiIngrosate": 121,
+    "randuriGoale": 37,
+    "campuri": 83,
+    "identitatiAscunse": 0,
+    "ruleRosiiNeevidentiate": 1,
+    "ruleInclinateFaraStiluri": 92,
+    "ruleIngrosateFaraStiluri": 257,
+    "bucatiInclinateFaraStiluri": 69,
+    "bucatiIngrosateFaraStiluri": 121
+  },
+  "randuri": [
+    {
+      "bucati": [
+        {
+          "t": "B",
+          "b": true
+        }
+      ],
+      "caseta": 1
+    },
+    {
+      "bucati": [
+        {
+          "t": "A",
+          "b": true
+        }
+      ],
+      "caseta": 2
+    },
+    {
+      "goale": 2,
+      "bucati": [
+        {
+          "t": "Vânzătorul nu are debite la data de întâi a lunii următoare înregistrării actului de înstrăinare-dobândire",
+          "b": true
+        },
+        {
+          "t": "2)",
+          "b": true,
+          "sus": true
+        }
+      ],
+      "caseta": 3
+    },
+    {
+      "bucati": [
+        {
+          "t": "(se completează și pe copii):"
+        }
+      ],
+      "aliniere": "center",
+      "caseta": 3
+    },
+    {
+      "bucati": [
+        {
+          "t": "Prenumele …………………...",
+          "b": true
+        }
+      ],
+      "aliniere": "justify",
+      "caseta": 3
+    },
+    {
+      "bucati": [
+        {
+          "t": "Numele ……………………….",
+          "b": true
+        }
+      ],
+      "aliniere": "justify",
+      "caseta": 3
+    },
+    {
+      "bucati": [
+        {
+          "t": "Funcția ……………………..",
+          "b": true
+        }
+      ],
+      "aliniere": "justify",
+      "caseta": 3
+    },
+    {
+      "bucati": [
+        {
+          "t": "LS.",
+          "b": true
+        }
+      ],
+      "aliniere": "justify",
+      "caseta": 3
+    },
+    {
+      "bucati": [
+        {
+          "t": "Anexa nr. 2",
+          "b": true
+        }
+      ],
+      "caseta": 4
+    },
+    {
+      "bucati": [
+        {
+          "t": "Model 2016 ITL 054",
+          "b": true
+        }
+      ],
+      "caseta": 5
+    },
+    {
+      "goale": 2,
+      "bucati": [
+        {
+          "t": "CIF/Cod SIRIUTA",
+          "b": true
+        }
+      ],
+      "caseta": 6
+    },
+    {
+      "bucati": [
+        {
+          "t": "Adresa",
+          "b": true
+        }
+      ],
+      "caseta": 6
+    },
+    {
+      "bucati": [
+        {
+          "t": "Tel/fax.e-mail",
+          "b": true
+        }
+      ],
+      "caseta": 6
+    },
+    {
+      "bucati": [
+        {
+          "t": " REMTII",
+          "b": true
+        },
+        {
+          "t": "1)",
+          "b": true,
+          "sus": true
+        }
+      ],
+      "caseta": 6
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "Nr. ............................/.....................2016",
+          "b": true
+        }
+      ],
+      "caseta": 6
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "Rol nr.: ..........................................",
+          "b": true
+        }
+      ],
+      "caseta": 6
+    },
+    {
+      "goale": 2,
+      "bucati": [
+        {
+          "t": "         Original             Copie",
+          "b": true
+        }
+      ],
+      "caseta": 6
+    },
+    {
+      "goale": 2,
+      "bucati": [
+        {
+          "t": "CONTRACT DE",
+          "b": true
+        }
+      ],
+      "aliniere": "center"
+    },
+    {
+      "bucati": [
+        {
+          "t": " ÎNSTRĂINARE - DOBÂNDIRE",
+          "b": true
+        }
+      ],
+      "aliniere": "center"
+    },
+    {
+      "bucati": [
+        {
+          "t": "    A UNUI MIJLOC DE TRANSPORT",
+          "b": true
+        }
+      ],
+      "aliniere": "center"
+    },
+    {
+      "goale": 7,
+      "bucati": [
+        {
+          "t": "(1) PERSOANA CARE ÎNSTRĂINEAZĂ ",
+          "b": true
+        },
+        {
+          "t": "Subsemnatul(a)"
+        },
+        {
+          "t": "3",
+          "b": true,
+          "sus": true
+        },
+        {
+          "t": " ",
+          "b": true
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": " Subscrisa",
+          "i": true
+        },
+        {
+          "t": "."
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": " "
+        },
+        {
+          "t": "cu sediul în ROMÂNIA",
+          "i": true
+        },
+        {
+          "t": "«»",
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": " judeţul: ",
+          "i": true
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": " codul poştal",
+          "i": true
+        },
+        {
+          "t": " ",
+          "b": true
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": " ",
+          "b": true
+        },
+        {
+          "t": "municipiul/oraşul/comuna: ",
+          "i": true
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": "  satul/sectorul",
+          "i": true
+        },
+        {
+          "t": "«»",
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": " str. ",
+          "i": true
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": "  nr. ",
+          "i": true
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": " bl",
+          "i": true
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": " sc",
+          "i": true
+        },
+        {
+          "t": "«»",
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": " et",
+          "i": true
+        },
+        {
+          "t": "«»",
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": " ap",
+          "i": true
+        },
+        {
+          "t": "«»",
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": " identificat prin B.I./",
+          "i": true
+        },
+        {
+          "t": "C.I./",
+          "b": true
+        },
+        {
+          "t": "C.I.P./Paşaport numar document seria: ",
+          "i": true
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": " C.N.P/C.I.F",
+          "i": true
+        },
+        {
+          "t": "4 ",
+          "b": true,
+          "sus": true
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": " tel./fax: ",
+          "i": true
+        },
+        {
+          "t": "«»",
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": " e-mail",
+          "i": true
+        },
+        {
+          "t": "«»",
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": " , reprezentată prin ",
+          "i": true
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": "5)",
+          "b": true,
+          "sus": true
+        },
+        {
+          "t": ", în calitate de proprietar/coproprietar/moştenitor"
+        },
+        {
+          "t": "6)",
+          "b": true,
+          "sus": true
+        },
+        {
+          "t": "/mandatar/"
+        },
+        {
+          "t": "acţionar unic/asoci...........at/administrator/împuternicit",
+          "i": true
+        },
+        {
+          "t": " cu domiciliul fiscal în ROMÂNIA/................., judeţul:..............., codul poştal ....................., municipiul/oraşul/comuna, satul/sectorul ........................, str....................., nr........ bl......., sc., et. .., ap...., identificat prin B.I./C.I./C.I.P./Paşaport seria........, nr.........., C.I.F..........................., tel./fax......................., e-mail:........................................"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "____________________________________________________________________________________________________________________",
+          "b": true
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "(2) PERSOANA CARE DOBÂNDEȘTE ",
+          "b": true
+        },
+        {
+          "t": "Subsemnatul(a)"
+        },
+        {
+          "t": "3",
+          "b": true,
+          "sus": true
+        },
+        {
+          "t": ": ",
+          "sus": true
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": " Subscrisa",
+          "i": true
+        },
+        {
+          "t": " ",
+          "b": true
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": "cu sediul în ROMÂNIA",
+          "i": true
+        },
+        {
+          "t": "«»",
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": " judeţul: ",
+          "i": true
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": " codul poştal",
+          "i": true
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": " municipiul/oraşul/comuna: ",
+          "i": true
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": "  satul/sectorul",
+          "i": true
+        },
+        {
+          "t": "«»",
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": " str. ",
+          "i": true
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": "  nr",
+          "i": true
+        },
+        {
+          "t": "«»",
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": " , bl",
+          "i": true
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": " sc",
+          "i": true
+        },
+        {
+          "t": "«»",
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": " et",
+          "i": true
+        },
+        {
+          "t": "«»",
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": " ap. ",
+          "i": true
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": " identificat prin B.I./C.I./C.I.P./Paşaport seria ",
+          "i": true
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": " nr. ",
+          "i": true
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": " , C.N.P/C.I.F",
+          "i": true
+        },
+        {
+          "t": "4 ",
+          "b": true,
+          "sus": true
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": " tel./fax: ",
+          "i": true
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": " e-mail: ",
+          "i": true
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": " reprezentată prin",
+          "i": true
+        },
+        {
+          "t": "5)",
+          "b": true,
+          "sus": true
+        },
+        {
+          "t": ", în calitate de proprietar/coproprietar/moştenitor"
+        },
+        {
+          "t": "6)",
+          "b": true,
+          "sus": true
+        },
+        {
+          "t": "/mandatar/"
+        },
+        {
+          "t": "acţionar unic/asociat/administrator/",
+          "i": true
+        },
+        {
+          "t": "împuternicit cu domiciliul fiscal în ROMÂNIA/............., judeţul.................., codul poştal ....................., municipiul/oraşul/comuna, satul/sectorul ..........................., str. ............................., nr. .., bl. .. , sc. .., et. .., ap. .., identificat prin B.I./C.I./C.I.P./Paşaport seria..., nr...., C.I.F............................., tel./fax..............................., e-mail:..........................."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "__________________________________________________________________________________________________________________",
+          "b": true
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "(3) OBIECTUL CONTRACTULUI",
+          "b": true
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "Mijlocul de transport: marca"
+        },
+        {
+          "t": ": ",
+          "b": true
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": " tipul: "
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": " număr de identificare:"
+        },
+        {
+          "t": " ",
+          "b": true
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": " Serie motor: "
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": " seria şasiu: "
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": ". capacitatea cilindrică: "
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": " cm",
+          "b": true
+        },
+        {
+          "t": "³, greutate maximă admisă (pentru remorci/semiremorci) …....….… tone, număr de înmatriculare/înregistrare ……...….…, data la care expiră inspecția tehnică periodică: "
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": " numărul cărții de identitate a vehiculului: "
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": " anul de fabricație "
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": " norma euro "
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": " dobândit la data de "
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": " ",
+          "b": true
+        },
+        {
+          "t": "conform Certificat de Inmatriculare Vehicul"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "________________________________________________________________________________________________________"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "(4) PREȚUL  ",
+          "b": true
+        },
+        {
+          "t": "în cifre"
+        },
+        {
+          "t": " ",
+          "b": true
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": " lei ",
+          "b": true
+        },
+        {
+          "t": " , în litere"
+        },
+        {
+          "t": ": ",
+          "b": true
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": " lei",
+          "b": true
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "____________________________________________________________________________________________________________________________________________________"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "(5)",
+          "b": true
+        },
+        {
+          "t": " "
+        },
+        {
+          "t": "Persoana care înstrăinează menționată la punctul (1) declară ca mijlocul de transport este proprietatea sa, liber de orice sarcini.",
+          "b": true
+        },
+        {
+          "t": " "
+        },
+        {
+          "t": "De asemenea, declară ca a predat persoanei care dobândește menționat la punctul (2) vehiculul, cheile, certificatul de înmatriculare și cartea de identitate a vehiculului, primind de la acesta prețul prevăzut la punctul (4).",
+          "b": true
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "   Persoana care dobândește menționată la punctul (2) declară ca a primit de la vânzătorul menționat la punctul (1) mijlocului de transport, cheile, certificatul de înmatriculare și cartea de identitate a vehiculului, achitând persoanei care înstrăinează prețul menționat la punctul (4).",
+          "b": true
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "   Anexe la contract : ⟦sym:Symbol/F09B⟧ Da       ⟦sym:Symbol/F09B⟧ Nu",
+          "b": true
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "   Atât persoana care înstrăinează, cât și dobânditorul declară, cunoscând prevederile Codului penal privind falsul și uzul de fals că toate informațiile înscrise în prezentul document corespund realității.",
+          "b": true
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "  Începând cu data semnării, dobânditorul are calitatea de proprietar de drept și de fapt asupra mijlocului de transport ce face obiectul prezentului contract de înstrăinare-dobândire, preluând toate obligațiile prevăzute de lege, inclusiv cele legate de transcrierea vehiculului pe numele sau, în ",
+          "b": true
+        },
+        {
+          "t": "maxim 30 de zile",
+          "b": true,
+          "u": true
+        },
+        {
+          "t": ", de la data încheierii prezentului act.",
+          "b": true
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "   Data si locul incheierii prezentului contract ",
+          "b": true
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": " / Brasov",
+          "b": true
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "Semnătura persoanei care înstrăinează ……………….. \tSemnătura persoanei care dobândește ………………",
+          "b": true
+        }
+      ]
+    },
+    {
+      "bucati": [
+        {
+          "t": "REMTII - Registrul de evidenta a mijloacelor de transport supuse înmatriculării/înregistrării de la organul fiscal local al persoanei care înstrăinează;",
+          "b": true
+        }
+      ],
+      "aliniat": -218,
+      "retras": 142,
+      "lista": {
+        "nivel": 0,
+        "format": "decimal",
+        "semn": "1)"
+      },
+      "caseta": 7
+    },
+    {
+      "bucati": [
+        {
+          "t": "Prin completarea de către organul fiscal local a cartuşului B se atestă îndeplinirea prevederilor art. 159 alin. (5) din Legea nr. 207/2015 privind Codul de procedură fiscală, cu modificările și completările ulterioare, nemaifiind necesară eliberarea unui certificat de atestare fiscală. Cartuşele  A și B se completează de organul fiscal local unde este înregistrat mijlocul de transport al persoanei care înstrăinează;",
+          "b": true
+        }
+      ],
+      "aliniat": -218,
+      "retras": 142,
+      "lista": {
+        "nivel": 0,
+        "format": "decimal",
+        "semn": "2)"
+      },
+      "caseta": 7
+    },
+    {
+      "bucati": [
+        {
+          "t": "Se completează în cazul persoanelor fizice;",
+          "b": true
+        }
+      ],
+      "aliniat": -218,
+      "retras": 142,
+      "lista": {
+        "nivel": 0,
+        "format": "decimal",
+        "semn": "3)"
+      },
+      "caseta": 7
+    },
+    {
+      "bucati": [
+        {
+          "t": "Se completează: codul de identificare fiscală (codul numeric personal, numărul de identificare fiscală, după caz);.",
+          "b": true
+        }
+      ],
+      "aliniat": -218,
+      "retras": 142,
+      "lista": {
+        "nivel": 0,
+        "format": "decimal",
+        "semn": "4)"
+      },
+      "caseta": 7
+    },
+    {
+      "bucati": [
+        {
+          "t": "Se completează în cazul persoanelor juridice;",
+          "b": true
+        }
+      ],
+      "aliniat": -218,
+      "retras": 142,
+      "lista": {
+        "nivel": 0,
+        "format": "decimal",
+        "semn": "5)"
+      },
+      "caseta": 7
+    },
+    {
+      "bucati": [
+        {
+          "t": "Moştenitorii trebuie să facă dovada proprietăţii cu certificatul de moşt enitor sau, în lipsa acestuia cu sentinţa judecătorească, după caz;",
+          "b": true
+        }
+      ],
+      "aliniat": -218,
+      "retras": 142,
+      "lista": {
+        "nivel": 0,
+        "format": "decimal",
+        "semn": "6)"
+      },
+      "caseta": 7
+    },
+    {
+      "bucati": [
+        {
+          "t": "Copie 1 – 4 ",
+          "b": true
+        },
+        {
+          "t": "„Conform cu originalul”",
+          "b": true,
+          "i": true
+        }
+      ],
+      "aliniere": "center",
+      "caseta": 8
+    },
+    {
+      "bucati": [
+        {
+          "t": "(Se semnează doar pe copii)",
+          "b": true
+        }
+      ],
+      "aliniere": "center",
+      "caseta": 8
+    },
+    {
+      "bucati": [
+        {
+          "t": "Semnătură",
+          "b": true
+        }
+      ],
+      "aliniere": "center",
+      "caseta": 8
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "     Vânzător                           Cumpărător",
+          "b": true
+        }
+      ],
+      "caseta": 8
+    },
+    {
+      "bucati": [
+        {
+          "t": " …………………                ……………….",
+          "b": true
+        }
+      ],
+      "caseta": 8
+    },
+    {
+      "goale": 9,
+      "bucati": [
+        {
+          "t": "- ",
+          "b": true
+        }
+      ],
+      "aliniere": "center"
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "Prenumele …………………...",
+          "b": true
+        }
+      ],
+      "aliniere": "justify",
+      "caseta": 9
+    },
+    {
+      "bucati": [
+        {
+          "t": "Numele ……………………….",
+          "b": true
+        }
+      ],
+      "aliniere": "justify",
+      "caseta": 9
+    },
+    {
+      "bucati": [
+        {
+          "t": "Funcția ……………………..",
+          "b": true
+        }
+      ],
+      "aliniere": "justify",
+      "caseta": 9
+    },
+    {
+      "bucati": [
+        {
+          "t": "LS.",
+          "b": true
+        }
+      ],
+      "aliniere": "justify",
+      "caseta": 9
+    },
+    {
+      "bucati": [
+        {
+          "t": "            Denumirea organului fiscal local",
+          "b": true
+        }
+      ],
+      "caseta": 10
+    },
+    {
+      "bucati": [
+        {
+          "t": "            CIF/Cod SIRUTA",
+          "b": true
+        }
+      ],
+      "caseta": 10
+    },
+    {
+      "bucati": [
+        {
+          "t": "            Adresa",
+          "b": true
+        }
+      ],
+      "caseta": 10
+    },
+    {
+      "bucati": [
+        {
+          "t": "            Tel/fax/e-mail                                                 REMTII",
+          "b": true
+        },
+        {
+          "t": "7)",
+          "b": true,
+          "sus": true
+        }
+      ],
+      "caseta": 10
+    },
+    {
+      "bucati": [
+        {
+          "t": "                                                  Nr. ……..............…../……….…..20…...",
+          "b": true
+        }
+      ],
+      "caseta": 10
+    },
+    {
+      "bucati": [
+        {
+          "t": "                                                  Rol nr.: ….................…………….…….",
+          "b": true
+        }
+      ],
+      "caseta": 10
+    },
+    {
+      "bucati": [
+        {
+          "t": "C",
+          "b": true
+        }
+      ],
+      "caseta": 11
+    },
+    {
+      "goale": 8,
+      "bucati": [
+        {
+          "t": "7)  REMTII - registrul de evidenta a mijloacelor de transport supuse înmatriculării/înregistrării de la organul fiscal local al persoanei care dobândește. Se completează pe exemplarul original care rămâne la dobânditor, pe exemplarul-copie care însoțește declarația de impunere și pe exemplarul-copie care se depune la organul competent privind înmatricularea/înregistrarea/radierea mijloacelor de transport. Cartuşul C se completează de organul fiscal local de la domiciliul persoanei care a dobândit  mijlocul de transport. Informatiile referitoare la transmiterea dreptului de proprietate se comunica si se mentioneaza in Registrul national de evidenta a permiselor de conducere si a vehuculelor inmatriculate; aceasta mentiune nu produce efectul juridic al transcrierii transmiteriidreptului de proprietate.",
+          "b": true
+        }
+      ]
+    }
+  ],
+  "margini": []
+}

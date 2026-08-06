@@ -31,7 +31,7 @@ export const AgentKPIGrid = ({ agent, teamAvg }: AgentKPIGridProps) => {
         </CardHeader>
         <CardContent>
           <p className="text-2xl font-bold">
-            {fmt(agent.totalRevenue, 'EUR')}
+            {fmt(agent.totalRevenue, 'RON')}
             <CompareIndicator value={agent.totalRevenue} avg={teamAvg.totalRevenue} />
           </p>
         </CardContent>
@@ -42,8 +42,6 @@ export const AgentKPIGrid = ({ agent, teamAvg }: AgentKPIGridProps) => {
         </CardHeader>
         <CardContent>
           <p className="text-2xl font-bold">
-            {/* ⚠️ AMESTEC: avgMargin = Σ(contracts.sale_price EUR −
-                contracts.cost_at_signing RON) / nr. vânzări. `'RON'` = termenul dominant. */}
             {fmt(agent.avgMargin, 'RON')}
             <CompareIndicator value={agent.avgMargin} avg={teamAvg.avgMargin} />
           </p>

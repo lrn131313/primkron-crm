@@ -1,0 +1,358 @@
+{
+  "tip": "pvr",
+  "sursa": "Draft - Anexa 3 - Proces Verbal Predare Primire auto rulat P.F.docx",
+  "sha256": "a75ab02fa2171a4c4ea0cf05583b4da6e513d1485555ac122f11aca3603083ea",
+  "generatDe": "scripts/fidelitate/extrage-draft.py",
+  "marcajCamp": "«»",
+  "masuratori": {
+    "paragrafeCorp": 24,
+    "paragrafeMargini": 3,
+    "ruleBrute": 136,
+    "bucatiUnite": 50,
+    "ruleInclinate": 0,
+    "ruleIngrosate": 24,
+    "bucatiInclinate": 0,
+    "bucatiIngrosate": 14,
+    "randuriGoale": 3,
+    "campuri": 19,
+    "identitatiAscunse": 11,
+    "ruleRosiiNeevidentiate": 0,
+    "ruleInclinateFaraStiluri": 0,
+    "ruleIngrosateFaraStiluri": 24,
+    "bucatiInclinateFaraStiluri": 0,
+    "bucatiIngrosateFaraStiluri": 14
+  },
+  "randuri": [
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "Proces Verbal Predare-Primire \nAutoturism Rulat",
+          "b": true
+        }
+      ],
+      "aliniere": "center"
+    },
+    {
+      "bucati": [
+        {
+          "t": "Incheiat azi "
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": " la sediu societatii noastre «» cu sediul in Brasov, str. Buzesti, nr.11, Jud. Brasov."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "Intre:"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "«», ",
+          "b": true
+        },
+        {
+          "t": "cu sediul in Brasov, str. Buzesti, nr. 11, Jud. Brasov, cod identificare fiscala: «», reprezentata de Udrea Ionut Alexandru in calitate de Administrator al societatii"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "Si"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": " ",
+          "b": true
+        },
+        {
+          "t": "cu domiciliul "
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": " legitimat cu "
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": " CNP: "
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": " in calitate de cumparator."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "Cu ocazia predarii autoturismului RULAT marca: "
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": " model: "
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": " ",
+          "b": true
+        },
+        {
+          "t": "fabricat in anul "
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": " ",
+          "b": true
+        },
+        {
+          "t": "identificat cu serie de sasiu: "
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": " ",
+          "b": true
+        },
+        {
+          "t": "rulaj parcurs: "
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": " Km."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "Odata cu predarea autoturismului au fost predate si urmatoarele Documente:",
+          "b": true
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ],
+      "aliniere": "justify",
+      "retras": 720,
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "o"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ],
+      "aliniere": "justify",
+      "retras": 720,
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "o"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ],
+      "retras": 720,
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "o"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ],
+      "retras": 720,
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "o"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ],
+      "retras": 720,
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "o"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": "\n"
+        }
+      ],
+      "retras": 720,
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "o"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Clientul preia bunul fiind constient de faptul ca este rulat si a acceptat viciile estetice si numarul de km. exprimati in scris la data semnarii prezentului document."
+        }
+      ],
+      "aliniere": "justify",
+      "aliniat": 360
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "*Observatii: ................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................"
+        }
+      ],
+      "aliniere": "justify",
+      "aliniat": 360
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "Predarea s-a efectuat azi 06.06.2026 la sediul «» din Brasov."
+        }
+      ],
+      "aliniere": "justify",
+      "aliniat": 360
+    },
+    {
+      "bucati": [
+        {
+          "t": "Prezentul proces verbal s-a intocmit in 2 exemplare, cate unul pentru fiecare parte.\t\t\t\t\t\t\t"
+        }
+      ],
+      "aliniere": "justify",
+      "retras": 360
+    },
+    {
+      "bucati": [
+        {
+          "t": "Furnizor:                                                                                                     Cumparator:"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "«»\t                                                           ",
+          "b": true
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        }
+      ],
+      "aliniere": "justify"
+    }
+  ],
+  "margini": [
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "«» • Brasov, Str. Buzesti 11 • «» • «»\n",
+          "b": true
+        },
+        {
+          "t": "Cont BT: «» • Cont Raiffeisen: «» • hardtech.ro • «»"
+        }
+      ],
+      "aliniere": "center",
+      "zona": "subsol"
+    }
+  ]
+}

@@ -46,6 +46,16 @@ export function exportToCSV<T>(rows: T[], columns: CsvColumn<T>[], filename: str
  * Acum moneda sursă e obligatorie, iar fără curs real întoarce `null`. Coloana
  * din CSV rămâne goală în loc să conțină o cifră inventată — un gol se observă
  * și se întreabă, o cifră plauzibilă se folosește.
+ *
+ * Al treilea defect, prins pe 2026-08-04: `v ?? 0` contrazicea chiar fraza de
+ * mai sus. O SUMĂ lipsă (nu un curs lipsă) se exporta ca „0". De când costul
+ * unei vânzări poate fi legitim necunoscut (`lib/money/costulVanzarii`), acel
+ * zero e diferența dintre „n-a costat nimic" și „nu se știe cât a costat" —
+ * scrisă în fișierul pe care contabilul îl deschide în Excel și îl adună.
+ *
+ * Acum `null` trece mai departe și iese „—", exact ca pe ecran, unde
+ * `formatPrice` întoarce de mult `'—'` pentru `null`. Cele două nu se mai
+ * contrazic.
  */
 export function currencyVal(
   v: number | null | undefined,
@@ -54,7 +64,8 @@ export function currencyVal(
   targetCurrency: Currency,
   exchangeRate?: number
 ): number | null {
-  return convertAmount(v ?? 0, sourceCurrency, targetCurrency, exchangeRate);
+  if (v == null) return null;
+  return convertAmount(v, sourceCurrency, targetCurrency, exchangeRate);
 }
 
 /**

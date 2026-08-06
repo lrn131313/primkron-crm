@@ -40,18 +40,25 @@ export function InvoicesKpiCards() {
     },
     {
       label: 'De încasat',
-      // Ambii termeni în lei de pe 2026-07-27. Înainte era facturat (lei) minus
-      // încasat (euro), deci restul de încasat ieșea sistematic prea mare.
+      // Soldul se socotește pe TOT istoricul, nu pe perioada aleasă: banii
+      // intrați în august pot plăti o factură din mai, iar factura din august
+      // se încasează în octombrie. „Facturat în perioadă − încasat în perioadă"
+      // scădea două grupuri de dosare diferite și nu era un sold.
       value: data ? fmt(data.total_outstanding, 'RON') : null,
       icon: Receipt,
       color: 'text-amber-700 dark:text-amber-300',
       bg: 'bg-amber-100 dark:bg-amber-950',
-      // Când o plată n-a putut fi convertită, ea lipsește din „încasat", deci
-      // restul de încasat e mai mare decât în realitate. Se spune, nu se ascunde.
       nota:
         data && data.plati_fara_curs > 0
-          ? `${data.plati_fara_curs} ${data.plati_fara_curs === 1 ? 'plată necontabilizată' : 'plăți necontabilizate'} (curs indisponibil)`
-          : null,
+          ? // Când o plată n-a putut fi convertită, ea lipsește din „încasat",
+            // deci restul de încasat e mai mare decât în realitate.
+            `${data.plati_fara_curs} ${data.plati_fara_curs === 1 ? 'plată necontabilizată' : 'plăți necontabilizate'} (curs indisponibil)`
+          : data && data.total_outstanding < 0
+            ? // Negativ e o stare reală, nu un defect: s-au încasat bani pentru
+              // care încă nu s-a emis factură. Vechea formulă îl tăia la zero,
+              // adică arăta exact ca „totul e la zi".
+              'Încasat mai mult decât s-a facturat — sunt avansuri fără factură emisă'
+            : null,
     },
     {
       label: 'Trimise la ANAF',

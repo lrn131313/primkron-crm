@@ -21,6 +21,10 @@ Checks that `tsc` and AI reviewers miss:
 5. **Runtime reachability** — Supabase edge functions deployed, RLS applied, env vars set on target platform
 
 ## Rules
+- **🟥 Datele existente NU sunt criteriu de design** (regulă de proiect, 4 aug 2026). Ce e în bază acum a fost adăugat haotic, înainte ca regulile să existe. Nu proiecta în jurul lui și nu-l invoca drept contraargument: „dar avem 15 mașini fără preț de achiziție" nu e un motiv să nu faci câmpul obligatoriu. Concret, pentru **orice** funcție din **orice** modul:
+  - Regula se impune pentru **intrările NOI** și se pune în **BAZĂ**, nu doar în formular. Măsurat: `price_ron` e obligatoriu în schema Zod, dar 15 din 54 de mașini disponibile n-au valoare — au intrat prin seed/import/API, pe lângă formular. O regulă care trăiește doar în interfață e o sugestie pentru cine intră pe ușa din față.
+  - Rândurile vechi rămân neatinse, dar se **arată ca incomplete** („date lipsă", nu „—" și nu zero).
+  - **Fără migrări care ghicesc** valori lipsă, fără cursuri istorice reconstituite, fără arheologie de date.
 - **UI text**: Romanian
 - **Cum explici (obligatoriu)**: scrie ca pentru un copil de 10 ani deștept. Nu simplifica adevărul — simplifică *vorbele*. Concret:
   - **Spune ÎNTÂI ce se vede**, apoi cauza. „Pe hârtia clientului scria «Lorem ipsum»" înainte de „`collectEmptyChips` intră doar pe nodurile `contractVariable`".
@@ -30,6 +34,8 @@ Checks that `tsc` and AI reviewers miss:
   - Fără jargon nepregătit: „Schematron", „resolver", „idempotent" se explică o dată, la prima folosire, sau se înlocuiesc.
 - **Commit + push**: only on explicit user request, never proactive
 - **SQL migrations**: Claude writes AND runs them directly. **Primary path: Supabase MCP server** (`mcp__supabase__apply_migration` / `execute_sql` / `list_migrations` / `get_advisors` / `get_logs` / `deploy_edge_function`) — scoped to ref `rlimecnytanppzmgbtlp` via project `.mcp.json` (OAuth, no PAT). Fallback when MCP is down: Management API curl (`POST /v1/projects/{ref}/database/query`, see MEMORY.md). Old `supabase db push` still SASL-fails (DB_PASSWORD stale)
+- **🔒 Funcțiile noi din `public` pornesc ÎNCHISE pentru `anon`** (de la 6 aug 2026). Un event trigger — `trg_functiile_noi_pornesc_inchise` — ia dreptul PUBLIC+anon la fiecare `CREATE FUNCTION`. `authenticated` și `service_role` îl primesc din regulile implicite Supabase, deci **migrările nu trebuie să adauge niciun GRANT**. Excepții în lista albă din funcția santinelă: `get_shared_car`, `get_shared_comparison`. Dacă o funcție nouă chiar trebuie să meargă fără cont, se adaugă acolo — nu cu `GRANT … TO anon`, care ar fi luat înapoi la următoarea recreare. ⚠️ `ALTER DEFAULT PRIVILEGES … REVOKE … FROM PUBLIC` **nu** rezolvă asta (implicitul Postgres se notează prin absență) — probat.
+- **Migrațiile aplicate prin MCP NU ajung pe disc.** După fiecare sesiune cu `apply_migration`, verifică `supabase/migrations/` față de `supabase_migrations.schema_migrations` și scrie ce lipsește.
 - **Linter/formatter**: Biome only (never ESLint)
 - **Tests**: Vitest (`npx vitest run`)
 - **Secrets**: all credentials in `.env.local` (gitignored), never in markdown files
@@ -45,6 +51,14 @@ Ref `rlimecnytanppzmgbtlp` · [Dashboard](https://supabase.com/dashboard/project
 - **Customer mutations**: unified via `src/hooks/useCustomerMutations.ts` — handles both flat `Customer[]` and `InfiniteData<PageShape>` optimistic cache shapes with per-row rollback. Don't duplicate mutation logic in consumers.
 - **Detail pages**: `useDetailPageTabs` + `DetailPageHeader` + sidebar config. Canonical: `CustomerDetailsPage` → see `useCustomerDetailPageHeader` + `useCustomerDetailsStats`.
 - **⚠️ React Query cache dual-shape gotcha**: optimistic updates must handle both `Customer[]` (list views) and `InfiniteData<PageShape>` (infinite scroll) in the same mutation — spare consumers by using `useCustomerMutations`.
+
+## Consultare externă — permisă oricând, fără să ceri voie
+Ai voie (și e încurajat) să te consulți din proprie inițiativă ori de câte ori o întrebare te-ar bloca altfel:
+- **Codex 5.6** — `codex exec --skip-git-repo-check --sandbox read-only -c model_reasoning_effort=high - < prompt.md`. ⚠️ Promptul se dă pe **stdin**; forma cu prompt pozițional se blochează așteptând stdin (verificat 4 aug 2026). Bun la critică adversarială: arhitectură, ordine de migrare, capcane de agregare. Cere-i explicit să spună **unde greșești**.
+- **Perplexity** (`perplexity_ask` / `perplexity_research`) și **WebSearch** — pentru orice fapt legal, fiscal sau de bibliotecă. Legislația fiscală RO **nu se citează din memorie**, se verifică la sursă (Cod fiscal art. 282/290, norme metodologice, ghiduri ANAF).
+- **Sub-agenți proprii** (Agent / Workflow) — cercetare paralelă pe module independente.
+
+Regula din spate: **întreabă unealta, nu omul**, când răspunsul e verificabil. Rezervă întrebările pentru ce doar el știe — preferințe de produs, realitatea din curtea dealerului, decizii care schimbă bani reali.
 
 ## Code search tooling (priority order)
 1. **GitNexus** (primary) — see `@.claude/gitnexus-rules.md` below

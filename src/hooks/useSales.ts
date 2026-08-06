@@ -391,7 +391,14 @@ function invalidateSaleCaches(
     queryClient.invalidateQueries({ queryKey: queryKeys.carSale(data.car_id) });
     queryClient.invalidateQueries({ queryKey: queryKeys.carSales(data.car_id) });
     queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(data.car_id) });
+    queryClient.invalidateQueries({ queryKey: queryKeys.carPipelineDeals(data.car_id) });
   }
+  // Pipeline-ul se poate schimba fără ca aplicația să fi cerut-o: trigger-ul
+  // `fn_vanzarea_inchide_dealul_deschis` din bază trece pe „Câștigat" dealul
+  // deschis cu aceeași pereche client+mașină. Fără rândul ăsta, tabla din
+  // Pipeline ar arăta mai departe „Negociere" pentru o mașină deja vândută,
+  // până la o reîncărcare a paginii.
+  queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
   // Reports cache — match by prefix so every (role, profileId) variant clears.
   queryClient.invalidateQueries({ queryKey: ['sales-report-raw'] });
   // KPI cache — same prefix story so the count cards on /vanzari refresh

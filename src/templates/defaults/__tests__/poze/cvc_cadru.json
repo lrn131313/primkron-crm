@@ -1,0 +1,1070 @@
+{
+  "tip": "cvc_cadru",
+  "sursa": "Draft Contract Cadru - Autoturism rulat.docx",
+  "sha256": "db7561ac41a4def6bf551e0e10ec24b08804965ac2f8af6c1c63bf5f56a8a51f",
+  "generatDe": "scripts/fidelitate/extrage-draft.py",
+  "marcajCamp": "«»",
+  "masuratori": {
+    "paragrafeCorp": 129,
+    "paragrafeMargini": 3,
+    "ruleBrute": 1103,
+    "bucatiUnite": 152,
+    "ruleInclinate": 22,
+    "ruleIngrosate": 68,
+    "bucatiInclinate": 6,
+    "bucatiIngrosate": 41,
+    "randuriGoale": 28,
+    "campuri": 19,
+    "identitatiAscunse": 16,
+    "ruleRosiiNeevidentiate": 0,
+    "ruleInclinateFaraStiluri": 1,
+    "ruleIngrosateFaraStiluri": 68,
+    "bucatiInclinateFaraStiluri": 3,
+    "bucatiIngrosateFaraStiluri": 41
+  },
+  "randuri": [
+    {
+      "bucati": [
+        {
+          "t": "CONTRACT DE VANZARE-CUMPARARE A UNUI AUTOVEHICUL RULAT",
+          "b": true
+        }
+      ],
+      "aliniere": "center"
+    },
+    {
+      "bucati": [
+        {
+          "t": "Nr. ...................../.......................",
+          "b": true
+        }
+      ],
+      "aliniere": "center"
+    },
+    {
+      "bucati": [
+        {
+          "t": "Preambul",
+          "b": true
+        }
+      ],
+      "aliniere": "center"
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "Societatea Comerciala: "
+        },
+        {
+          "t": "«»",
+          "b": true
+        },
+        {
+          "t": "\t                                              "
+        }
+      ]
+    },
+    {
+      "bucati": [
+        {
+          "t": "Numar de inregistrare Registrul Comertului: «»"
+        }
+      ]
+    },
+    {
+      "bucati": [
+        {
+          "t": "Cod unic de inregistrare: «»\t"
+        }
+      ]
+    },
+    {
+      "bucati": [
+        {
+          "t": "Sediu social: Brasov, str. Buzesti, nr. 11, cod postal: «», Jud. Brasov\t\t"
+        }
+      ]
+    },
+    {
+      "bucati": [
+        {
+          "t": "Telefon: +40 723-114.114"
+        }
+      ]
+    },
+    {
+      "bucati": [
+        {
+          "t": "Cont IBAN: «» deschis la Banca Transilvania, Sucursala Brasov"
+        }
+      ]
+    },
+    {
+      "bucati": [
+        {
+          "t": "Reprezentata prin Ionut Alexandru UDDREA in calitate de Administrator, numita in cele ce urmeaza "
+        },
+        {
+          "t": "„Vanzatorul",
+          "b": true
+        },
+        {
+          "t": "”, pe de o parte"
+        }
+      ]
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": " si"
+        }
+      ]
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "Persoana Fizica: "
+        },
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ]
+    },
+    {
+      "bucati": [
+        {
+          "t": "CNP: "
+        },
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ]
+    },
+    {
+      "bucati": [
+        {
+          "t": "Serie si numar C.I.: "
+        },
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ]
+    },
+    {
+      "bucati": [
+        {
+          "t": "Adresa: \t"
+        },
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ]
+    },
+    {
+      "bucati": [
+        {
+          "t": "Telefon: "
+        },
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ]
+    },
+    {
+      "bucati": [
+        {
+          "t": "Cont IBAN: "
+        }
+      ]
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "In ziua, luna si anul mentionate in prezentul inscris, partile au incheiat urmatorul Contract de Vanzare-Cumparare (numit in cele ce urmeaza "
+        },
+        {
+          "t": "„Contractul”",
+          "b": true
+        },
+        {
+          "t": "), ce contine clauze suplimentare, fata de  Contractul Standard Obligatoriu de Vanzare-Cumparare cerut de Politia Romana pentru inregistrarea transferului de proprietate a unui autovehicul in evidentele sale, precum si la autoritatile fiscale (numit in cele ce urmeaza "
+        },
+        {
+          "t": "„Contractul Standard”",
+          "b": true
+        },
+        {
+          "t": "):"
+        }
+      ],
+      "aliniere": "justify",
+      "aliniat": 720
+    },
+    {
+      "bucati": [
+        {
+          "t": "Cap. I.",
+          "b": true
+        }
+      ]
+    },
+    {
+      "bucati": [
+        {
+          "t": "Prevederi Initiale:",
+          "b": true,
+          "u": true
+        }
+      ]
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "Vanzatorul este o societate comerciala romana inregistrata la Oficiul Registrului Comertului de pe langa Tribunalul Brasov avand ca obiect principal de activitate comertul cu autoturisme si autovehicule usoare (sub 3,5 tone)."
+        }
+      ],
+      "aliniere": "justify",
+      "aliniat": 720
+    },
+    {
+      "bucati": [
+        {
+          "t": "Vanzatorul declara ca este proprietarul exclusiv si neconditionat al autovehiculului descris in cele ce urmeaza:"
+        }
+      ],
+      "aliniere": "justify",
+      "aliniat": 720
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "a) \tMarca: "
+        },
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "b)\tModel: "
+        },
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "c)\tAnul fabricatiei: "
+        },
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "d)\tCuloare: "
+        },
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "e)\tNumar motor: "
+        },
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ]
+    },
+    {
+      "bucati": [
+        {
+          "t": "f)\tSerie Sasiu: "
+        },
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ]
+    },
+    {
+      "bucati": [
+        {
+          "t": "g)\tKilometraj Certificat: "
+        },
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ]
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "(numit in cele ce urmeaza „"
+        },
+        {
+          "t": "Vehiculul",
+          "b": true
+        },
+        {
+          "t": "”)."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "Cap. II.",
+          "b": true
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "Obiectul Contractului:",
+          "b": true,
+          "u": true
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "Obiectul contractului consta in transmiterea dreptului de proprietate asupra Vehiculului mentionat in Cap. I de la Vanzator la Cumparator in schimbul pretului stabilit conform cap. IV. Astfel, ambele parti convin ca Vanzatorul vinde catre Cumparator, vehiculul specificat la Cap. I si a cărui specificaţie tehnică este prevăzuta în Anexa nr. 1, inclusiv componentele adiacente si accesoriile, in schimbul pretului de vanzare negociat si convenit, iar Cumparatorul cumpara vehiculul de la Vanzator si se obliga sa-i plateasca pretul stabilit prin contract, asa cum este prevazut in cele ce urmeaza."
+        }
+      ],
+      "aliniere": "justify",
+      "aliniat": 720
+    },
+    {
+      "bucati": [
+        {
+          "t": "Cap. III. ",
+          "b": true
+        }
+      ]
+    },
+    {
+      "bucati": [
+        {
+          "t": "Obligatiile  Partilor:",
+          "b": true,
+          "u": true
+        }
+      ]
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "3.1.\tVanzatorul va preda la sediul sau autovehiculul descris mai sus, precum si cheile acestuia, accesoriile (daca este cazul) si documentele care il insotesc."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "3.2\tToate procedurile de inmatriculare a Vehiculului urmeaza a fi indeplinite de catre Cumparator,  dupa primirea de la Vanzator a tuturor documentelor Vehiculului, asa cum sunt descrise in art. 3.3. de mai jos. "
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "3.3.\tLa livrarea autoturismului descris mai sus, Vanzatorul este obligat sa remita Cumparatorului urmatoarele documente:"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "-\t"
+        },
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ]
+    },
+    {
+      "bucati": [
+        {
+          "t": "- \t"
+        },
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ]
+    },
+    {
+      "bucati": [
+        {
+          "t": "- \t"
+        },
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ]
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "3.4\tVanzatorul se obliga prin prezentul sa remita Cumparatorului orice alte documente specifice pe care le are in posesie si care ar putea fi solicitate in mod rezonabil de Politia Romana, Registrul Auto Roman, sau alte autoritati competente in prezent sau in viitor, in functie de clasificarea Vehiculului si cerintele specifice pentru orice procedura de inregistrare sau identificare obligatorie a Vehiculului."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "3.5.\tCumparatorul, persoana fizica, este obligat sa se prezinte personal sau prin imputernicit cu procura autentica speciala (notariala) la ridicarea autoturismului de la Vanzator, iar in cazul persoanelor juridice cel care ridica vehiculul trebuie sa prezinte imputernicirea (delegatie) din partea societatii, certificatul constatator nu mai vechi de 30 de zile, hotararea adunarii generale a asociatilor/actionarilor cu privire la cumpararea Vehiculului si stampila persoanei juridice cumparatoare."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "Cap. IV. \t",
+          "b": true
+        }
+      ]
+    },
+    {
+      "bucati": [
+        {
+          "t": "Pretul, conditiile de plata si alte cheltuieli:",
+          "b": true,
+          "u": true
+        }
+      ]
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "4.1.\tPretul total de vanzare al Vehiculului este convenit de Parti la suma de "
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": ". Cursul valutar folosit pentru emiterea facturii va fi cursul "
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": " euro din ziua efectuarii platii."
+        }
+      ]
+    },
+    {
+      "bucati": [
+        {
+          "t": "4.2.\tCheltuielile necesare pentru radierea Vehiculului si pentru obtinerea oricarui document ce trebuie remis Cumparatorului dupa incheierea procedurii de radiere sunt in sarcina Vanzatorului, in timp ce cheltuielile necesare inmatricularii Vehiculului pe numele Cumparatorului cad in sarcina acestuia din urma."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "4.3.       În cazul în care,  ulterior semnării prezentului contract şi până la data stabilită ca dată de livrare a obiectului contractual,  intervin modificări legislative în domeniul taxelor şi impozitelor de natură să modifice preţul vânzării, partile sunt de acord ca acesta sa fie recalculat de Vânzător în conformitate cu noile reglementări, iar Cumpărătorul se obligă să achite preţul astfel modificat in aceiasi termeni conveniti contractual, în caz contrar, Vânzătorul rezervâdu-şi dreptul de a nu livra obiectul contractual la termenul convenit, considerând că preţul acestuia nu a fost achitat integral."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "Cap. V.",
+          "b": true
+        }
+      ]
+    },
+    {
+      "bucati": [
+        {
+          "t": "Transferul proprietatii, predarea Vehiculului si alte prevederi:",
+          "b": true,
+          "u": true
+        }
+      ]
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "5.1.\tCumparatorul este de acord ca indiferent de data semnarii contractului, Vanzatorul ramane proprietarul Vehiculului pana cand pretul vanzarii este achitat integral, iar transferul proprietatii asupra Vehicului catre Cumparator se produce la momentul platii integrale a pretului in modalitatile prevazute in Cap.IV  al prezentului Contract. Daca Vehiculul intra in posesia Cumparatorului inainte de data platii efective si complete a pretului, riscul pieirii sau reducerii valorii Vehicului va fi in sarcina Cumparatorului,  chiar daca acesta nu este inca proprietar.  "
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "5.2.\tVehiculul si toate cheile acestuia vor fi predate Cumparatorului la cererea acestuia in orice moment dupa plata integrala a pretului de cumparare in conformitate cu Cap. 4 al prezentului Contract, in baza unui Proces Verbal de constatare a starii vehiculului si de Predare-Primire, care constituie Anexa a prezentului Contract.  "
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "5.3.\tLa data livrarii, Cumparatorul este"
+        },
+        {
+          "t": " ",
+          "i": true
+        },
+        {
+          "t": "informat de catre Vanzator ca acesta este obligat sa incheie pe cheltuiala sa o polita de asigurare pentru raspundere civila auto obligatorie (RCA) a Vehiculului, pe o perioada de minim 6 luni."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "5.4.\tTermenul de livrare a  obiectului contractual este de circa 1 zile de la data incasarii de catre Vânzător a pretului integral din prezentul contract. Data ferma a livrarii va fi notificata de catre Vânzător catre Cumpărător prin apel telefonic, e-mail sau orice alta forma de comunicare electronica."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "5.5.\tPărţile convin asupra locului de livrare ca fiind punctul de lucru al Vânzătorului;"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "5.6.\tPartile convin ca termenul de livrare a obiectului contractual convenit prin prezentul contract sa poata fi decalat fara a se percepe penalitati sau daune in situatia aparitiei unor evenimente neimputabile Vânzătorului sau neprevazute (ex: forta majora)."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "Cap. VI.",
+          "b": true
+        }
+      ]
+    },
+    {
+      "bucati": [
+        {
+          "t": "Situatia juridica a Vehiculului si garantii exprese:",
+          "b": true,
+          "u": true
+        }
+      ]
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "6.1.\tVanzatorul declara prin prezenta ca la cunostinta sa Vehiculul este liber de orice sarcina care ar putea limita, in orice fel,  posesia, folosinta sau dispozitia asupra Vehiculului. De asemenea, declara ca  Vehiculul nu face obiectul unui contract de leasing  valabil, care produce efecte si care nu a incetat inca. "
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "6.2.\tVanzatorul declara Cumparatorului ca dupa cunostinta sa provenienta autovehiculului este una legala, ca nu este detinut sau achizitionat printr-o activitate ilicita, ca nu au fost modificate sau schimbate seriile sasiului si motorului, ca nu a fost modificat numarul de kilometri afisati la bord, garantiile date prin prezentul articol fiind aplicabile de la data la care Vanzatorul a devenit proprietar. "
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": " "
+        },
+        {
+          "t": "6.3.",
+          "i": true
+        },
+        {
+          "t": "       Vanzatorul l-a informat pe Cumparator iar acesta intelege si este de acord ca autovehiculul cumparat este unul deja folosit si in orice moment in viitor piesele sale pot ceda datorita uzurii normale a bunului. Acest fapt nu constituie un viciu ascuns ci reprezinta uzura masinii si a pieselor sale in conditii de folosinta normala, pentru care vanzatorul nu poate fi tinut raspunzator. Cumparatorul intelege ca «», nu poate fi tinut responsabil pentru uzarea, ulterioara transferului"
+        },
+        {
+          "t": " dreptului de proprietate",
+          "i": true
+        },
+        {
+          "t": " a automobilului. Riscul deteriorarii automobilului precum si riscul pierderilor accidentale sau inrautatirea conditiilor tehnice ale automobilului sau ale pieselor se transfera asupra Cumparatorului o data cu transferul dreptului de proprietate asupra autovehiculului. Informand Cumparatorul despre faptul ca autoturismul pe care il vinde este unul uzat, Vanzatorul recomanda acestuia insistent"
+        },
+        {
+          "t": " ",
+          "i": true
+        },
+        {
+          "t": "efectuarea unui control tehnic, a reparatiilor partilor esentiale cum ar fi, dar nelimitandu-se, la motor, ambreiaj, frane, radiator, sistem de directie etc. precum si schimbarea tuturor consumabilelor (fluide, ulei, lichid de frana, parti detasabile, etc). Semnand prezentul contract Cumparatorul intelege si declara ca a fost informat in mod"
+        },
+        {
+          "t": " ",
+          "b": true
+        },
+        {
+          "t": "explicit asupra conditiilor tehnice prezente sau posibil a se intalni in viitor, ca a fost de acord cu acestea si realizeaza ca automobilul pe care il cumpara poate avea in viitor defecte, datorate in special folosirii necorespunzatoare sau neefectuarii la timp a reviziilor tehnice. Totodata vanzatorul recomanda explicit cumparatorului sa foloseasca autovehiculul numai in concordanta cu instructiunile producatorului si cu recomandarile sale."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "Cap. VII.",
+          "b": true
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "Starea actuala a Vehiculului transferat si garantii expres:",
+          "b": true,
+          "u": true
+        }
+      ]
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "7.1.\tCumparatorul declara ca, Vehiculul si componentele sale au fost atent analizate de catre el inainte de preluarea acestuia de la Vanzator. Cumparatorul confirma ca a efectuat un test-drive pentru a cunoaste starea tehnica si functionarea Vehiculului. Cumparatorul cumpara Vehiculul in starea pe care a constatat-o dupa verificare, fie personal, fie prin intermediul unui reprezentant, realizand faptul ca Vehiculul este un vehicul folosit, si avand cunostinta de vechimea si numarul de kilometrii parcursi deja de Vehicul."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "7.2.\tPrin luarea in posesie a Vehiculului, Cumparatorul preia toate riscurile de distrugere sau avariere accidentala, sau incetare a functionarii Vehiculului. Prin semnarea prezentului Contract, Cumparatorul confirma ca a luat cunostinta de starea Vehiculului in raport cu test-drive-ul, stare confirmata in Procesul–verbal de constatare a starii vehiculului si de Predare-Primire si ca a fost informat asupra conditiilor si modalitatilor de intretinere a Vehiculului si ca a cumparat Vehiculul pe deplin constient de starea sa."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "Cap. VIII.",
+          "b": true
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "Raspunderea Vanzatorului pentru defectele Vehiculului:",
+          "b": true,
+          "u": true
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "8.1.\tVanzatorul este responsabil de defectele Vehiculului in limita dispozitiilor certificatului de conformitate. "
+        }
+      ]
+    },
+    {
+      "bucati": [
+        {
+          "t": "8.2.\t"
+        },
+        {
+          "t": "In cazul in care Vehiculul este inca in perioada de garantie oferita de producator, iar Vehiculul sufera o defectiune, avarie sau distrugere ce face obiectul acestei garantii, reparatiile se vor efectua de catre un reparator autorizat al marcii.",
+          "i": true
+        }
+      ]
+    },
+    {
+      "bucati": [
+        {
+          "t": "8.3.\tOrice reclamatie a Cumparatorului privind defectele Vehiculului intervenite in perioada de garantie vor fi adresate la punctul de lucru al Vanzatorului situat in Brasov, str. Buzesti, nr.11, cod postal: «», Jud. Brasov, catre reprezentantul companiei care va analiza si va lua masurile care se impun cu privire la fiecare reclamatie in legatura cu defectele Vehiculului."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "Cap",
+          "b": true
+        },
+        {
+          "t": ". ",
+          "b": true,
+          "i": true
+        },
+        {
+          "t": "IX.",
+          "b": true
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "Consecintele nerespectarii obligatiilor:",
+          "b": true,
+          "u": true
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "9.1"
+        },
+        {
+          "t": ".\t",
+          "b": true
+        },
+        {
+          "t": "In cazul in care Vanzatorul nu isi va respecta obligatiile asumate prin contract, obligatiile asumate de Cumparator fiind indeplinite, contractul se va considera rezolvit de plin drept fara punere in intarziere, fara interventia instantei judecatoresti si fara vreo alta formalitate."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "9.2.\tIn cazul in care Cumparatorul nu isi va respecta obligatiile asumate prin contract obligatiile asumate de Vanzator fiind indeplinite, contractul va fi considerat rezolvit de plin drept, fara punere in intarziere, fara interventia instantei judecatoresti si fara nici o alta formalitate, iar Cumparatorul va fi obligat la plata unei sume reprezentand 5% din pretul Vehiculului, cu titlu de daune interese pentru neexecutarea obligatiilor, precum si cheltuielile efectuate de Vanzator in vederea incheierii prezentului contract de vanzare cumparare. "
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "9.3.\tDin ziua in care a operat rezolutiunea contractului, Partile vor fi repuse in situatia anterioara incheierii acestui contract, Vanzatorul avand dreptul sa vanda Vehiculul impreuna cu Accesoriile acestuia, oricarei alte persoane fara sa aiba nici un fel de obligatii fata de Cumparator."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "9.4. \tPentru neîndeplinirea sau îndeplinirea cu întârziere a obligaţiilor de plată a preţului convenit si/ sau la termenele convenite, Cumpărătorul se obligă să achite Vânzătorului penalităţi de întârziere în cuantum de 0,1%/zi intarziere, calculate asupra sumei scadente şi neachitate, fără ca totalul penalităţilor să poată depăşi suma asupra căreia au fost calculate."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "Cap. X",
+          "b": true
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "Forta Majora:",
+          "b": true,
+          "u": true
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "10.1.\tNici una dintre Parti nu raspunde, in cazul oricarei intarzieri sau neexecutari a obligatiilor ce-i revin potrivit contractului, daca o astfel de intarziere sau neexecutare se datoreaza vreunui caz de forta majora."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "10.2.\tPartile convin si declara ca, pentru scopul contractului, prin caz de forta majora se intelege orice eveniment exterior, extraordinar, invincibil si imprevizibil, care trebuie sa fie certificat de autoritatile sau institutiile competente, petrecut dupa semnarea contractului, care impiedica Partea sau Partile sa-si indeplineasca obligatiile contractuale si care exonereaza de orice raspundere Partea care invoca forta majora, sub conditia ca aceasta sa fie complet lipsita de culpa."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "10.3.\tPentru ca forta majora sa exonereze de raspundere, Partea care o invoca are obligatia:"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "-\tSa aduca la cunostinta celeilalte Parti, in scris, aparitia cazului de forta majora in termen de 1 zile de la intervenirea acestuia;"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "-\tIn termen de 5 zile de la ivirea cazului de forta majora sa solicite autoritatii sau institutiei competente un certificat oficial de constatare a cazului de forta majora respective;"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "-\tSa comunice in scris celeilalte Parti, in termen de 5 zile de la data primirii certificatului oficial constatator din partea autoritatii sau institutiei competente, o copie a acestui certificat;"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "-\tSa comunice celeilalte Parti incetarea cazului de forta majora in termen de 5 zile de la incetarea acestuia;"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "10.4.\tPe perioada cat dureaza cazul de forta majora, derularea contractului este suspendata, aceasta prelungindu-se cu durata existentei cazului de forta majora."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "Cap. XI",
+          "b": true
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "Dispozitii Finale:",
+          "b": true,
+          "u": true
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "11.1.\tCumparatorul  declara ca isi asuma obligatia sa cumpere de la Vanzator dreptul de proprietate asupra Vehiculului asa cum a fost descris in Cap.I,  ca va achita pretul vanzarii asa cum s-a mentionat in Cap. IV si ca este intru totul de acord cu prevederile clauzelor contractului."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "11. 2.\tVanzatorul  declara ca isi asuma obligatia sa predea cumparatorului dreptul de proprietate asupra Vehiculului in starea ce a fost constatata in Procesul verbal de constatare si ca este  intru-totul   de acord cu prevederile clauzelor contractului."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "11.3.\tUrmatoarele anexe fac  parte integranta din  prezentul Contract:  "
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "Anexa 1 –  Specificatie oferta autoturism;"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "Anexa 2 – Acord GDPR;"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "Anexa 3 – Proces verbal de predare primire autoturism;\t "
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "11.4.\tPrin semnarea prezentului Contract de vanzare-cumparare, Cumparatorul isi da acordul ca datele sale personale sa fie prelucrate si utilizate de Vanzator numai in limita prevederilor Legii nr. 677/2001 privind protectia datelor personale. «» este inregistrata in registrul de evidenta a prelucrarii datelor cu caracter personal."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "11.5.\tLegea aplicabila contractului este legea romana. Litigiile aparute in legatura cu incheierea, interpretarea, executarea, anularea, rezolutiunea prezentului contract vor fi deduse spre solutionare instantelor judecatoresti material competente de la sediul vanzatoarei. "
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "11.6. \tOrice modificari sau acte aditionale la prezentul Contract vor fi facute numai in forma scrisa, semnate de reprezentantii ambelor parti contractante, sub sanctiunea nevaliditatii"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "11.7.\tGaranţia aferentă produsului se acordă în condiţiile şi în conformitate cu prevederile legislatiei in vigoare, fiind excluse orice alte despăgubiri, pretenţii, daune, de orice altă natură."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "Prezentul Contract  a fost semnat azi"
+        },
+        {
+          "t": ", ",
+          "b": true
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": " ",
+          "b": true
+        },
+        {
+          "t": "la sediul Vanzatorului situat in Brasov, str. Buzesti, nr.11, cod postal: «», Jud. Brasov in doua (2) exemplare originale in limba romana, cate un exemplar pentru fiecare parte contractanta. "
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "VANZATOR:                                                                                                                         CUMPARATOR:",
+          "b": true
+        }
+      ]
+    },
+    {
+      "bucati": [
+        {
+          "t": "«»\t\t\t\t\t\t                ",
+          "b": true
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        }
+      ]
+    }
+  ],
+  "margini": [
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "«» • Brasov, Str. Buzesti 11 • «» • «»\n",
+          "b": true
+        },
+        {
+          "t": "Cont BT: «» • Cont Raiffeisen: «» • hardtech.ro • «»"
+        }
+      ],
+      "aliniere": "center",
+      "zona": "subsol"
+    }
+  ]
+}

@@ -51,14 +51,10 @@ export const ServiceTab = ({ filters, exportSlotRef }: ServiceTabProps) => {
 
   const fmt = useCurrencyFormat();
 
-  // ⚠️ MONEDĂ AMESTECATĂ — toate sumele de mai jos vin din `useServiceReport`,
-  // care adună `service_orders.total_amount` / `labor_total` / `parts_total`
-  // FĂRĂ să citească `service_orders.currency`. Coloanele sunt declarate
-  // `{ perRow: 'currency' }` în `currencyRegistry`, iar baza chiar are ambele
-  // monede (măsurat 2026-07-27: 15 comenzi RON + 2 comenzi EUR), deci
-  // agregatele sunt lei adunați cu euro. `'RON'` de mai jos descrie termenul
-  // dominant, NU o unitate onestă. Reparația cere ca hook-ul să convertească
-  // pe rând, la `exchange_rate`, înainte de însumare.
+  // Sumele de mai jos sunt ÎN LEI: `useServiceReport` aduce fiecare comandă în
+  // lei cu propria ei `currency` + `exchange_rate` înainte de a o aduna
+  // (`sumaRandurilorInLei`). O comandă în euro fără niciun curs nu intră în
+  // total. Deci `'RON'` de mai jos e unitatea reală, nu o aproximație.
   if (isLoading) {
     return (
       <div className="space-y-4">

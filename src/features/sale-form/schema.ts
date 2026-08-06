@@ -40,11 +40,18 @@ export const saleFormSchema = z
     // Defaults to `null` (empty input) — user must type a value. Submitting
     // an empty field would coerce NaN; the preprocess + nullable guard
     // surfaces a clean validation message instead.
+    //
+    // Zero NU mai e permis. Până acum scria explicit „pozitiv sau zero", iar
+    // rândul cu „0,00 €" arăta în listă exact ca o vânzare adevărată: intra la
+    // numărătoare, în rapoartele agentului, în cifra de afaceri. Nu era o
+    // vânzare — era o rubrică necompletată deghizată în cifră. Aceeași regulă
+    // stă și în bază (`sales_noi_au_pret_de_vanzare`), ca să nu depindă de ușa
+    // pe care intri.
     sale_price: z.preprocess(
       (v) => (v === '' || v === null || v === undefined ? null : v),
       z.coerce
         .number({ invalid_type_error: 'Introduceți prețul' })
-        .min(0, 'Prețul trebuie să fie pozitiv sau zero')
+        .gt(0, 'Prețul de vânzare trebuie să fie mai mare ca zero')
         .nullable()
         .refine((v) => v !== null, 'Introduceți prețul')
     ),

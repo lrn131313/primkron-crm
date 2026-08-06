@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
+import { TRADE_IN_ACTIV } from '@/lib/features/launchScope';
 import { cn } from '@/lib/utils';
 
 interface DealContext {
@@ -122,11 +123,15 @@ export const DealContextBlock = ({
     });
   };
 
+  // Trade-in-ul intră în socoteala „are omul ceva de arătat?" doar cât timp
+  // rubrica lui se vede. Cât e stinsă de `TRADE_IN_ACTIV`, un client care are
+  // DOAR bifa de trade-in pusă ar deschide un card cu antet și corp gol; așa,
+  // vede în loc butonul „Adaugă context vânzare...".
   const hasData =
     customer.model_interes ||
     customer.buget ||
     customer.tip_finantare ||
-    customer.trade_in ||
+    (TRADE_IN_ACTIV && customer.trade_in) ||
     customer.competitor ||
     customer.data_estimata_cumparare;
 
@@ -194,25 +199,33 @@ export const DealContextBlock = ({
             />
           </div>
 
-          <div className="space-y-2">
-            <label
-              className={`flex items-center gap-3 rounded-md border h-8 px-3 cursor-pointer transition-all ${form.trade_in ? 'border-foreground/80 bg-white shadow-sm dark:bg-background dark:border-foreground/60' : 'border-border/60 bg-white hover:border-border hover:bg-muted/20 dark:bg-background dark:hover:bg-muted/30'}`}
-            >
-              <Checkbox
-                checked={form.trade_in}
-                onCheckedChange={(checked) => setForm((f) => ({ ...f, trade_in: !!checked }))}
-              />
-              <span className="text-sm leading-none">Dorește trade-in</span>
-            </label>
-            {form.trade_in && (
-              <Textarea
-                className="text-sm min-h-[56px] resize-none"
-                placeholder="ex: Dacia Logan 2018, 80.000 km, stare bună"
-                value={form.trade_in_descriere}
-                onChange={(e) => setForm((f) => ({ ...f, trade_in_descriere: e.target.value }))}
-              />
-            )}
-          </div>
+          {/* Bifa „Dorește trade-in" și descrierea ei sunt ASCUNSE, nu șterse:
+              comutatorul e `TRADE_IN_ACTIV` din `src/lib/features/launchScope.ts`
+              și tot de acolo se reaprind. Starea formularului, salvarea și
+              coloanele rămân neatinse dinadins — așa, la editarea unui client
+              care avea deja bifa pusă, valorile vechi se rescriu identic în bază
+              în loc să fie șterse tăcut. */}
+          {TRADE_IN_ACTIV && (
+            <div className="space-y-2">
+              <label
+                className={`flex items-center gap-3 rounded-md border h-8 px-3 cursor-pointer transition-all ${form.trade_in ? 'border-foreground/80 bg-white shadow-sm dark:bg-background dark:border-foreground/60' : 'border-border/60 bg-white hover:border-border hover:bg-muted/20 dark:bg-background dark:hover:bg-muted/30'}`}
+              >
+                <Checkbox
+                  checked={form.trade_in}
+                  onCheckedChange={(checked) => setForm((f) => ({ ...f, trade_in: !!checked }))}
+                />
+                <span className="text-sm leading-none">Dorește trade-in</span>
+              </label>
+              {form.trade_in && (
+                <Textarea
+                  className="text-sm min-h-[56px] resize-none"
+                  placeholder="ex: Dacia Logan 2018, 80.000 km, stare bună"
+                  value={form.trade_in_descriere}
+                  onChange={(e) => setForm((f) => ({ ...f, trade_in_descriere: e.target.value }))}
+                />
+              )}
+            </div>
+          )}
 
           <div className="flex items-center justify-end gap-2 pt-2">
             <Button
@@ -287,7 +300,10 @@ export const DealContextBlock = ({
                   </div>
                 </div>
               )}
-              {customer.trade_in && (
+              {/* Aceeași rubrică la citire, ascunsă prin același comutator.
+                  Ocupa un rând întreg (`col-span-2`), deci dispariția ei nu lasă
+                  jumătate de rând gol — rândurile de sub ea urcă la locul lor. */}
+              {TRADE_IN_ACTIV && customer.trade_in && (
                 <div className="group col-span-2 flex flex-col gap-0.5 py-2.5 px-2 rounded-md transition-colors hover:bg-muted/50">
                   <span className="text-xs text-muted-foreground uppercase tracking-wide">
                     Trade-in

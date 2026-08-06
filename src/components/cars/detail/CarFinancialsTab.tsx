@@ -1,4 +1,4 @@
-import { BarChart3, ChevronDown, DollarSign, Receipt, X } from 'lucide-react';
+import { BarChart3, ChevronDown, DollarSign, Receipt, TrendingUp, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FieldGrid } from '@/components/customers/FieldGrid';
@@ -6,6 +6,7 @@ import { Separator } from '@/components/ui/separator';
 import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useCarSaleSummary } from '@/hooks/useCarSaleSummary';
 import type { Car } from '@/hooks/useCars';
+import { castigEstimatMasina } from '@/lib/cars/castigEstimat';
 import { marginRon } from '@/lib/money';
 import { cn, safeFormatDate } from '@/lib/utils';
 import { DetailRow } from './DetailRow';
@@ -19,8 +20,19 @@ const STORAGE_KEY_PREFIX = 'crm:car_financials_expanded:';
 
 export function CarFinancialsTab({ car, onUpdateCar }: CarFinancialsTabProps) {
   const fmt = useCurrencyFormat();
-  const { exchangeRate } = useCurrency();
+  const { exchangeRate, rateLastUpdated } = useCurrency();
   const { data: sale } = useCarSaleSummary(car.id, car.status);
+
+  // Cât ar rămâne dacă s-ar vinde azi la prețul cerut. Calculul stă în
+  // `lib/cars/castigEstimat`, nu aici: aceeași întrebare o pun și KPI-urile din
+  // capul fișei, iar o formulă scrisă de două ori se desparte în timp.
+  const castig = castigEstimatMasina({
+    listPriceEur: car.list_price,
+    priceRon: car.price_ron,
+    totalCostRon: car.total_cost,
+    curs: exchangeRate,
+    dataCursului: rateLastUpdated ? rateLastUpdated.toISOString().slice(0, 10) : null,
+  });
 
   // `contracts.sale_price` e în euro, `cars.total_cost` în lei.
   const marjaRealizataRon = marginRon({
@@ -270,6 +282,60 @@ export function CarFinancialsTab({ car, onUpdateCar }: CarFinancialsTabProps) {
           </div>
         </div>
       </div>
+
+      {/* Cât AR ieși dacă s-ar vinde azi la prețul cerut — doar cât timp NU s-a
+          vândut. E o etichetă de vitrină, nu bani din sertar: nimeni n-a plătit
+          nimic, iar cursul de care depinde cifra se schimbă în fiecare
+          dimineață. De-aia scrie „estimat" și de-aia spune din ce zi e cursul.
+          Când datele lipsesc, scrie CE lipsește — „—" ar arăta exact ca un
+          câștig de zero. */}
+      {!sale && (
+        <div className="rounded-xl border border-border bg-card p-5">
+          <div className="flex items-center justify-between mb-4 h-8">
+            <h3 className="text-sm font-semibold flex items-center gap-2">
+              <TrendingUp className="h-4 w-4 text-primary" />
+              Câștig estimat
+            </h3>
+          </div>
+          {castig.fel === 'lipsesc-date' && (
+            <div className="rounded-md border border-amber-300 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-950/40">
+              <p className="text-xs leading-relaxed text-amber-900 dark:text-amber-200">
+                <strong>Date lipsă.</strong> Nu se poate estima cât aduce mașina fiindcă nu e
+                completat {castig.ceLipseste.join(' și ')}. Completează în fila „Preț".
+              </p>
+            </div>
+          )}
+          {castig.fel === 'fara-curs' && (
+            <p className="text-xs text-muted-foreground">
+              Cursul BNR nu e disponibil acum, iar prețul cerut e în euro. Estimarea apare când
+              revine cursul.
+            </p>
+          )}
+          {castig.fel === 'estimare' && (
+            <div className="space-y-2">
+              <DetailRow label="Preț cerut" value={fmt(car.list_price, 'EUR')} />
+              <DetailRow label="Cost total" value={fmt(car.total_cost, 'RON')} />
+              <Separator className="my-2" />
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">Ar rămâne</span>
+                <span
+                  className={cn(
+                    'text-base font-bold',
+                    castig.castigRon >= 0 ? 'text-green-600' : 'text-destructive'
+                  )}
+                >
+                  {fmt(castig.castigRon, 'RON')}
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground pt-1">
+                Estimare la cursul {castig.curs.toFixed(4)} lei/€
+                {castig.dataCursului ? ` din ${castig.dataCursului}` : ''}. Mașina nu s-a vândut —
+                cifra nu e venit și se schimbă odată cu cursul.
+              </p>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Cu cât s-a vândut, și cui — DOAR după vânzare. Înainte de ea, mașina
           are oferte către mai mulți prospecți cu prețuri diferite, deci un

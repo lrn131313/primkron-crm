@@ -22,22 +22,11 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import type { CarReservation } from '@/hooks/useCarReservations';
 import { safeFormatDate } from '@/lib/utils';
 
 // --- Helpers ---
-
-/**
- * `car_reservations.deposit_amount` e în EURO — e un avans din prețul de
- * vânzare, care se introduce în euro. Formatterul scria „RON" fix, deci un
- * avans de 5.000 € apărea drept „5.000 RON".
- */
-const formatDeposit = (price: number) =>
-  new Intl.NumberFormat('ro-RO', {
-    style: 'currency',
-    currency: 'EUR',
-    minimumFractionDigits: 0,
-  }).format(price);
 
 function getCustomerLabel(res: CarReservation): string {
   if (!res.customer) return 'Rezervare generală';
@@ -124,6 +113,7 @@ export function ReservationViewDialog({
   context = 'customer',
 }: ReservationViewDialogProps) {
   const navigate = useNavigate();
+  const fmt = useCurrencyFormat();
 
   if (!res) return null;
 
@@ -216,8 +206,11 @@ export function ReservationViewDialog({
 
           {/* Deposit amount (only for deposit type) */}
           <MetadataRow icon={Banknote} label="Avans">
+            {/* Avansul e în LEI, ca pe formularele care îl cer („Sumă avans
+                (RON)"). Aici era un formatter local cu euro fix: pe lângă
+                unitatea greșită, nu asculta nici comutatorul din antet. */}
             {res.reservation_type === 'deposit' && res.deposit_amount != null
-              ? formatDeposit(res.deposit_amount)
+              ? fmt(res.deposit_amount, 'RON')
               : null}
           </MetadataRow>
 

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
+import { castigEstimatMasina } from '@/lib/cars/castigEstimat';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -42,6 +43,8 @@ export interface CarDetailKPIsProps {
   activeTab: string;
   car: {
     list_price?: number | null;
+    /** Prețul de achiziție, în LEI. Fără el nu se poate spune ce se câștigă. */
+    price_ron?: number | null;
     total_cost?: number | null;
     mileage?: number | null;
     created_at?: string | null;
@@ -135,11 +138,28 @@ export function CarDetailKPIs(props: CarDetailKPIsProps) {
   // Computed values
   const hasListPrice = car.list_price != null && car.list_price > 0;
   const hasTotalCost = car.total_cost != null && car.total_cost > 0;
-  const listPriceRon = hasListPrice && exchangeRate > 0 ? car.list_price! * exchangeRate : null;
-  const potentialProfit =
-    listPriceRon != null && hasTotalCost ? listPriceRon - car.total_cost! : null;
+
+  // Aceeași întrebare ca pe fila financiară — „cât ar rămâne dacă s-ar vinde azi
+  // la prețul cerut" — deci același calcul, din `lib/cars/castigEstimat`. Era
+  // scris de mână și aici, cu două `!` care ascundeau nullul în loc să-l
+  // trateze; două copii ale unei formule de bani se despart în timp, iar
+  // diferența n-o vede `tsc`.
+  //
+  // O schimbare de comportament, intenționată: dacă mașina n-are preț de
+  // ACHIZIȚIE dar are cheltuieli, vechea formulă afișa un „profit". Nu se poate
+  // ști cât câștigi dacă nu știi cât ai dat — acum scrie „—".
+  const castig = castigEstimatMasina({
+    listPriceEur: car.list_price,
+    priceRon: car.price_ron,
+    totalCostRon: car.total_cost,
+    curs: exchangeRate,
+    dataCursului: null,
+  });
+  const potentialProfit = castig.fel === 'estimare' ? castig.castigRon : null;
   const profitMargin =
-    potentialProfit != null && hasTotalCost ? (potentialProfit / car.total_cost!) * 100 : null;
+    potentialProfit != null && car.total_cost != null && car.total_cost > 0
+      ? (potentialProfit / car.total_cost) * 100
+      : null;
 
   const daysInInventory = (() => {
     if (!car.invoice_date) return null;
@@ -247,7 +267,7 @@ export function CarDetailKPIs(props: CarDetailKPIsProps) {
       },
       {
         label: 'Total avans',
-        value: fmt(totalDepositValue, 'EUR'),
+        value: fmt(totalDepositValue, 'RON'),
         icon: DollarSign,
         iconBg: colors.emerald.bg,
         iconColor: colors.emerald.text,

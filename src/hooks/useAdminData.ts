@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
+import { SALES_CONTRACT_TYPES } from '@/lib/documentTypeGroups';
 import { queryKeys } from '@/lib/queryKeys';
 
 // ─── Audit helper ────────────────────────────────────────────────────────────
@@ -840,10 +841,23 @@ export const useAdminReportData = () =>
             .from('cars')
             .select('dealership_id, status')
             .in('dealership_id', dealerIds.length > 0 ? dealerIds : ['__none__']),
+          // `contracts` nu ține doar contracte: ține fiecare document al unei
+          // vânzări — ofertă, anexă, GDPR, proces-verbal, formular de test
+          // drive — și fiecare moștenește prețul mașinii. Fără filtru, „Venit
+          // Total" aduna cinci hârtii ale aceleiași vânzări: 5.621.546 € în loc
+          // de 689.196 €, adică de 8,2 ori mai mult.
+          //
+          // Aceeași cohortă ca `useSignedContracts` din `useReportData.ts`, unde
+          // capcana e explicată pe larg. Lista de tipuri vine din
+          // `documentTypeGroups`, nu se rescrie aici: o a doua copie se desparte
+          // de prima și nimeni n-o vede.
           supabase
             .from('contracts')
             .select('dealership_id, sale_price, created_at')
-            .in('dealership_id', dealerIds.length > 0 ? dealerIds : ['__none__']),
+            .in('dealership_id', dealerIds.length > 0 ? dealerIds : ['__none__'])
+            .eq('status', 'signed')
+            .in('document_type', SALES_CONTRACT_TYPES)
+            .is('deleted_at', null),
           // Active subscriptions per plan, for the plan distribution card.
           supabase
             .from('subscriptions')

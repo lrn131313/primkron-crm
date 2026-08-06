@@ -16,7 +16,7 @@ import {
   recalculeazaLinieLaCotaNoua,
   totaluriDinLinii,
 } from '@/lib/fiscal/cotaTva';
-import { toRon } from '@/lib/money';
+import { MENTIUNE_MARJA } from '@/lib/fiscal/regimMarja';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuth } from './useAuth';
 
@@ -68,6 +68,12 @@ export interface Invoice {
   total_with_vat: number;
   /** Cursul EUR→RON folosit la creare. NULL când nu s-a convertit nimic. */
   exchange_rate_used: number | null;
+  /**
+   * Factura e emisă sub regimul special al marjei (art. 312): TVA-ul nu se
+   * înscrie separat, iar documentul poartă mențiunea obligatorie. Îngheţat pe
+   * factură — regimul unui act emis nu se schimbă.
+   */
+  regim_marja: boolean;
   payment_method: string | null;
   payment_terms: string | null;
   anaf_status: AnafStatus;
@@ -144,6 +150,7 @@ export interface InvoiceInsert {
   vat_total?: number;
   total_with_vat?: number;
   exchange_rate_used?: number | null;
+  regim_marja?: boolean;
   payment_method?: string | null;
   payment_terms?: string | null;
   notes?: string | null;
@@ -604,26 +611,24 @@ export function useInvoicesPaginated(filters: InvoicesFilters = {}): UseInvoices
  * Pre-fill invoice data from a sale record.
  * Fetches dealership info (supplier) and customer info, plus car as line item.
  *
- * ## Conversia EUR → RON
+ * ## Moneda ciornei
  *
  * `sales.sale_price` e în EURO (copiat din `cars.list_price`, câmpul etichetat
- * „Preț Vânzare (EUR)"). `invoices.currency` are implicitul `'RON'`, iar
- * `total_with_vat` / `total_without_vat` / `vat_total` sunt în moneda facturii.
- * Până pe 2026-07-27 suma se copia BRUT: raportul factură/vânzare era 1,000 pe
- * toate facturile generate din vânzări, adică o vânzare de 45.000 € devenea o
- * factură de 45.000 lei — de ~5,2 ori sub valoare, pe un document care pleacă
- * la ANAF prin e-Factura.
+ * „Preț Vânzare (EUR)"). Ciorna se creează **în euro**, cu suma ca atare și
+ * FĂRĂ curs — exact ca cea făcută automat de `auto_generate_deal_drafts` la
+ * livrare. Două căi spre același tabel, un singur model.
  *
- * `exchangeRate` e OBLIGATORIU și funcția ARUNCĂ dacă lipsește. Pentru un
- * document fiscal, „nu pot calcula" e singurul răspuns acceptabil: o factură cu
- * suma greșită nu se distinge de una corectă până n-o vede contabilul sau ANAF.
+ * Până acum funcția converta în lei cu cursul de AZI și îl îngheța pe ciornă.
+ * Momentul era greșit: o ciornă făcută vineri și emisă miercuri purta cursul de
+ * vineri pe un document datat miercuri. Cursul se îngheață la EMITERE, în RPC-ul
+ * `emite_factura`, la cursul BNR din data facturii — art. 290 alin. (2) leagă
+ * cursul de data la care taxa devine exigibilă, nu de ziua în care cineva a
+ * apăsat „creează ciorna".
+ *
+ * O ciornă fără curs nu e o lipsă: nu e document fiscal, n-are număr, se poate
+ * șterge. Baza refuză să-i dea număr cât timp e în valută și n-are curs.
  */
-export async function createInvoiceDataFromSale(
-  saleId: string,
-  dealershipId: string,
-  /** Curs BNR, lei pentru un euro. Vine din `useCurrency()`. */
-  exchangeRate: number
-) {
+export async function createInvoiceDataFromSale(saleId: string, dealershipId: string) {
   // Fetch sale with relations
   const { data: sale, error: saleError } = await supabase
     .from('sales')
@@ -635,7 +640,7 @@ export async function createInvoiceDataFromSale(
         phone, email, cnp, cui, street, street_number, city, county
       ),
       car:cars!car_id(
-        id, make, model, year, vin, list_price, stock_number
+        id, make, model, year, vin, list_price, stock_number, tva_la_marja
       )
     `
     )
@@ -659,7 +664,11 @@ export async function createInvoiceDataFromSale(
   const supplierAccount = primaryBankAccount(parseBankAccounts(dealership.bank_accounts));
 
   const customer = sale.customer as Record<string, string | null> | null;
-  const car = sale.car as Record<string, string | number | null> | null;
+  // `boolean` intră în tip fiindcă `tva_la_marja` chiar e bifă. Fără el,
+  // comparația `=== true` de mai jos ar fi fost respinsă de compilator ca fiind
+  // între tipuri care nu se ating — adică exact semnalul că mașina nu aducea
+  // câmpul, dat ÎNAINTE ca factura să iasă cu regimul greșit.
+  const car = sale.car as Record<string, string | number | boolean | null> | null;
 
   // Build customer name
   const customerName = customer
@@ -668,20 +677,24 @@ export async function createInvoiceDataFromSale(
       : [customer.first_name, customer.last_name].filter(Boolean).join(' ')
     : '';
 
-  // Prețul vânzării e în EURO; factura se emite în LEI. Se convertește ÎNAINTE
-  // de a calcula TVA-ul, ca baza și taxa să fie în aceeași monedă cu totalul.
-  const salePriceEur = (sale.sale_price as number) || (car?.list_price as number) || 0;
-  const salePrice = toRon(salePriceEur, 'EUR', exchangeRate);
-  if (salePrice == null) {
-    throw new Error(
-      'Cursul BNR nu este disponibil, iar prețul vânzării este în euro. ' +
-        'Factura nu poate fi generată fără curs — suma ar fi greșită.'
-    );
-  }
+  // Prețul vânzării e în EURO și rămâne așa pe ciornă. Baza și taxa se scot DIN
+  // total, ca `bază + taxă = total` exact — regula BR-CO-15 a ANAF verifică fix
+  // egalitatea asta, iar o conversie intermediară ar putea s-o rupă prin
+  // rotunjire.
+  const salePrice = (sale.sale_price as number) || (car?.list_price as number) || 0;
+
+  // Regimul de marjă (art. 312): pe factura clientului NU se scrie TVA separat,
+  // iar documentul poartă mențiunea obligatorie. Taxa există — dealerul o
+  // datorează pe MARJĂ — dar e o socoteală între el și stat, nu o linie pe
+  // factura cumpărătorului. Aceeași regulă o aplică `auto_generate_deal_drafts`
+  // în bază; cele două căi trebuie să producă același document.
+  const regimMarja = car?.tva_la_marja === true;
   // Cota vine din `@/lib/fiscal/cotaTva`, nu scrisă aici: era `19` în trei
   // locuri independente, care trebuiau schimbate împreună și nu erau.
-  const vatRate = COTA_TVA_STANDARD;
-  const { baza: totalWithoutVat, tva: vatTotal } = descompuneDinTotal(salePrice, vatRate);
+  const vatRate = regimMarja ? 0 : COTA_TVA_STANDARD;
+  const { baza: totalWithoutVat, tva: vatTotal } = regimMarja
+    ? { baza: salePrice, tva: 0 }
+    : descompuneDinTotal(salePrice, vatRate);
 
   const invoiceData: InvoiceInsert = {
     dealership_id: dealershipId,
@@ -716,9 +729,15 @@ export async function createInvoiceDataFromSale(
     total_without_vat: totalWithoutVat,
     vat_total: vatTotal,
     total_with_vat: salePrice,
-    // Cursul se înghețață pe factură: un document fiscal trebuie să poată fi
-    // refăcut peste ani, iar cursul zilei respective nu-l mai are nimeni.
-    exchange_rate_used: exchangeRate,
+    // Sumele de mai sus sunt în EURO, deci moneda se declară explicit: coloana
+    // are implicitul `'RON'`, iar o ciornă în euro etichetată „lei" ar fi de
+    // ~5,2 ori sub valoare pe un document care pleacă la ANAF.
+    currency: 'EUR',
+    // Fără curs, intenționat. Se îngheață la EMITERE (`emite_factura`), la
+    // cursul BNR din data facturii. O ciornă nu e document fiscal.
+    exchange_rate_used: null,
+    regim_marja: regimMarja,
+    notes: regimMarja ? MENTIUNE_MARJA : null,
   };
 
   const line: Omit<InvoiceLineInsert, 'invoice_id'> = {

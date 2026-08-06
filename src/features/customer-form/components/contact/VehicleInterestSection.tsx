@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useCustomerFormInstance } from '@/features/customer-form/context/CustomerFormContext';
+import { TRADE_IN_ACTIV } from '@/lib/features/launchScope';
 
 export const VehicleInterestSection = () => {
   const { form } = useCustomerFormInstance();
@@ -104,7 +105,21 @@ export const VehicleInterestSection = () => {
           )}
         />
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {/* Bifa de trade-in și descrierea ei sunt ASCUNSE prin comutatorul
+          `TRADE_IN_ACTIV` (întrerupătorul de lansare) din
+          `src/lib/features/launchScope.ts` — nu e cod mort, de acolo se
+          reaprinde. Se ascunde doar ce se randează: schema Zod, starea
+          formularului și mapperele rămân neatinse, ca bifa și descrierea deja
+          salvate ale unui client vechi să se rescrie identic la următoarea
+          editare, nu să se piardă tăcut.
+          Cât timp e stins, „Competitor" rămâne singur pe rând, așa că grid-ul
+          trece pe o coloană — altfel rămâne o jumătate de rând goală. La
+          reaprindere se pune la loc pe două coloane. */}
+      <div
+        className={
+          TRADE_IN_ACTIV ? 'grid grid-cols-1 sm:grid-cols-2 gap-4' : 'grid grid-cols-1 gap-4'
+        }
+      >
         <FormField
           control={form.control}
           name="competitor"
@@ -118,23 +133,27 @@ export const VehicleInterestSection = () => {
             </FormItem>
           )}
         />
-        <FormField
-          control={form.control}
-          name="trade_in"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="text-transparent select-none">Trade-in</FormLabel>
-              <label
-                className={`flex items-center gap-3 rounded-md border h-8 px-3 cursor-pointer transition-all ${field.value ? 'border-foreground/80 bg-card shadow-sm dark:border-foreground/60' : 'border-border/60 bg-card hover:border-border hover:bg-muted/20 dark:hover:bg-muted/30'}`}
-              >
-                <Checkbox checked={field.value} onCheckedChange={field.onChange} />
-                <span className="text-sm leading-none">Clientul are vehicul de dat la schimb</span>
-              </label>
-            </FormItem>
-          )}
-        />
+        {TRADE_IN_ACTIV && (
+          <FormField
+            control={form.control}
+            name="trade_in"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="text-transparent select-none">Trade-in</FormLabel>
+                <label
+                  className={`flex items-center gap-3 rounded-md border h-8 px-3 cursor-pointer transition-all ${field.value ? 'border-foreground/80 bg-card shadow-sm dark:border-foreground/60' : 'border-border/60 bg-card hover:border-border hover:bg-muted/20 dark:hover:bg-muted/30'}`}
+                >
+                  <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                  <span className="text-sm leading-none">
+                    Clientul are vehicul de dat la schimb
+                  </span>
+                </label>
+              </FormItem>
+            )}
+          />
+        )}
       </div>
-      {tradeIn && (
+      {TRADE_IN_ACTIV && tradeIn && (
         <FormField
           control={form.control}
           name="trade_in_descriere"

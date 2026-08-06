@@ -3,6 +3,7 @@ import type { TestDriveWithRelations } from '@/features/test-drives/hooks/useTes
 import type { CarReservationByCar } from '@/hooks/useCarReservations';
 import type { ServiceOrder } from '@/hooks/useServiceOrders';
 import { normalizeTaskStatus, type TaskWithRelations } from '@/hooks/useTasks';
+import { sumaRandurilorInLei } from '@/lib/money/randCuMoneda';
 
 export interface CarDetailsStats {
   openTasksForCar: number;
@@ -15,6 +16,7 @@ export interface CarDetailsStats {
   testDriveInterestRate: number | null;
   activeServiceOrders: number;
   completedServiceOrders: number;
+  /** Costul comenzilor de service, ÎN LEI. O comandă în euro fără curs nu intră. */
   totalServiceCost: number;
   expiringReservationsToday: number;
   depositReservations: CarReservationByCar[];
@@ -26,6 +28,12 @@ export interface UseCarDetailsStatsInput {
   carTestDrives: TestDriveWithRelations[];
   serviceOrders: ServiceOrder[];
   carActiveReservations: CarReservationByCar[];
+  /**
+   * Cursul de azi, ca rezervă pentru comenzile de service în euro care n-au
+   * unul propriu. Hook-ul e pur, deci cursul vine de afară — vezi
+   * `CurrencyContext`.
+   */
+  exchangeRate: number | null;
 }
 
 /**
@@ -36,7 +44,7 @@ export interface UseCarDetailsStatsInput {
  * needs a new metric, add it here so both tests and CarDetailKPIs see it.
  */
 export function useCarDetailsStats(input: UseCarDetailsStatsInput): CarDetailsStats {
-  const { carTasks, carTestDrives, serviceOrders, carActiveReservations } = input;
+  const { carTasks, carTestDrives, serviceOrders, carActiveReservations, exchangeRate } = input;
 
   return useMemo(() => {
     const openTasksForCar = carTasks.filter(
@@ -65,9 +73,13 @@ export function useCarDetailsStats(input: UseCarDetailsStatsInput): CarDetailsSt
       (so) => so.status !== 'completed' && so.status !== 'cancelled'
     ).length;
     const completedServiceOrders = serviceOrders.filter((so) => so.status === 'completed').length;
-    const totalServiceCost = serviceOrders
-      .filter((so) => so.status !== 'cancelled')
-      .reduce((sum, so) => sum + Number(so.total_amount || 0), 0);
+    // Fiecare comandă își poartă moneda (`service_orders.currency` +
+    // `exchange_rate`). Adunarea directă număra 100 € ca 100 lei.
+    const totalServiceCost = sumaRandurilorInLei(
+      serviceOrders.filter((so) => so.status !== 'cancelled'),
+      (so) => Number(so.total_amount || 0),
+      exchangeRate
+    );
 
     const expiringReservationsToday = carActiveReservations.filter((reservation) => {
       if (reservation.reservation_type !== 'temporary' || !reservation.expires_at) return false;
@@ -97,5 +109,5 @@ export function useCarDetailsStats(input: UseCarDetailsStatsInput): CarDetailsSt
       depositReservations,
       totalDepositValue,
     };
-  }, [carTasks, carTestDrives, serviceOrders, carActiveReservations]);
+  }, [carTasks, carTestDrives, serviceOrders, carActiveReservations, exchangeRate]);
 }

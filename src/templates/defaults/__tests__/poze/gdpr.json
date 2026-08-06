@@ -1,0 +1,1226 @@
+{
+  "tip": "gdpr",
+  "sursa": "Draft - Anexa 2 - Acord Prelucrare Date - GDPR.docx",
+  "sha256": "a517e737b1f8e1f29d244bf06484275558bd7d2443ee8b3994db84abfd121b21",
+  "generatDe": "scripts/fidelitate/extrage-draft.py",
+  "marcajCamp": "«»",
+  "masuratori": {
+    "paragrafeCorp": 110,
+    "paragrafeMargini": 3,
+    "ruleBrute": 616,
+    "bucatiUnite": 111,
+    "ruleInclinate": 0,
+    "ruleIngrosate": 9,
+    "bucatiInclinate": 0,
+    "bucatiIngrosate": 5,
+    "randuriGoale": 7,
+    "campuri": 0,
+    "identitatiAscunse": 15,
+    "ruleRosiiNeevidentiate": 0,
+    "ruleInclinateFaraStiluri": 0,
+    "ruleIngrosateFaraStiluri": 9,
+    "bucatiInclinateFaraStiluri": 0,
+    "bucatiIngrosateFaraStiluri": 5
+  },
+  "randuri": [
+    {
+      "bucati": [
+        {
+          "t": "ANEXA NR. 2 la Contractul de Vanzare – Cumparare "
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "NOTĂ DE INFORMARE PRIVIND PRELUCRAREA DATELOR CU CARACTER PERSONAL ȘI EXPRIMAREA CONSIMȚĂMÂNTULUI"
+        }
+      ],
+      "aliniere": "center"
+    },
+    {
+      "bucati": [
+        {
+          "t": "în conformitate cu Regulamentul (UE) 2016/679 (GDPR)"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "OPERATORUL DE DATE"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "decimal",
+        "semn": "1."
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "«», persoană juridică română, cu sediul social în Brasov, înregistrată la Oficiul Registrului Comerțului sub nr. «», având CUI «», denumită în continuare „Operatorul”, prelucrează datele cu caracter personal în conformitate cu prevederile Regulamentului (UE) 2016/679 („GDPR”), ale Legii nr. 190/2018 și ale legislației aplicabile."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "Date de contact:"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "Companie: "
+        },
+        {
+          "t": "«»",
+          "b": true
+        },
+        {
+          "t": "; \nAdresă: "
+        },
+        {
+          "t": "Brasov, Str. Buzesti, nr.11, Jud. Brasov",
+          "b": true
+        },
+        {
+          "t": ";"
+        }
+      ]
+    },
+    {
+      "bucati": [
+        {
+          "t": "Telefon: "
+        },
+        {
+          "t": "«»",
+          "b": true
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "E-mail: "
+        },
+        {
+          "t": "«»",
+          "b": true
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "Website: "
+        },
+        {
+          "t": "www.hardtech.ro",
+          "u": true
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "CATEGORIILE DE DATE PRELUCRATE"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "decimal",
+        "semn": "2."
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "În cadrul relației comerciale, Operatorul poate colecta și prelucra următoarele categorii de date:"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "Nume și Prenume;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "CNP sau alt identificator legal;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Seria și Numărul actului de identitate;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Domiciliul și/sau reședința;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Cetățenia;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Data și locul nașterii;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Date de contact (telefon, e-mail);"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Semnătura olografă și/sau electronică;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Date bancare necesare efectuării plăților;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Informații privind finanțarea achiziției;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Informații privind polițele de asigurare;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Informații privind vehiculul tranzacționat;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Corespondența purtată cu societatea;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Inregistrări CCTV realizate în sediile sau spațiile Operatorului, dacă este cazul."
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "SCOPURILE PRELUCRĂRII"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "decimal",
+        "semn": "3."
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Datele sunt prelucrate în următoarele scopuri:"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "identificarea și verificarea identității clientului;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "lowerLetter",
+        "semn": "a)"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "negocierea, încheierea și executarea contractului de vânzare-cumpărare;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "lowerLetter",
+        "semn": "b)"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "emiterea facturilor, documentelor fiscale și contabile;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "lowerLetter",
+        "semn": "c)"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "efectuarea formalităților privind înmatricularea, radierea sau transferul dreptului de proprietate;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "lowerLetter",
+        "semn": "d)"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "întocmirea documentelor necesare finanțării prin leasing, credit sau alte produse financiare;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "lowerLetter",
+        "semn": "e)"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "întocmirea documentației necesare emiterii polițelor de asigurare;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "lowerLetter",
+        "semn": "f)"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "îndeplinirea obligațiilor legale impuse de legislația fiscală, contabilă, comercială și de protecție a consumatorilor;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "lowerLetter",
+        "semn": "g)"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "gestionarea solicitărilor, reclamațiilor și cererilor formulate de clienți;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "lowerLetter",
+        "semn": "h)"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "protejarea intereselor legitime ale societății, inclusiv prevenirea fraudelor și apărarea drepturilor în instanță;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "lowerLetter",
+        "semn": "i)"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "îmbunătățirea serviciilor și evaluarea satisfacției clienților;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "lowerLetter",
+        "semn": "j)"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "transmiterea ofertelor comerciale și a comunicărilor de marketing, exclusiv în baza consimțământului exprimat."
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "lowerLetter",
+        "semn": "k)"
+      }
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "TEMEIURILE JURIDICE ALE PRELUCRĂRII"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "decimal",
+        "semn": "4."
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Prelucrarea datelor se realizează în baza:"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "art. 6 alin. (1) lit. b) GDPR – Executarea contractului;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "art. 6 alin. (1) lit. c) GDPR – Obligație legală;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "art. 6 alin. (1) lit. f) GDPR – Interes legitim;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "art. 6 alin. (1) lit. a) GDPR – Consimțământ;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "DESTINATARII DATELOR"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "decimal",
+        "semn": "5."
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Datele pot fi comunicate, atunci când este necesar:"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "ANAF și alte autorități fiscale;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Autorități de înmatriculare și evidență a vehiculelor;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Instituții bancare;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Societăți de leasing;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Societăți de asigurare și brokeri de asigurare;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Notari publici;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Avocați și consultanți;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Furnizori IT și servicii de arhivare;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Organe judiciare și autorități competente."
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Operatorul nu comercializează și nu transferă datele personale către terți în scopuri proprii ale acestora."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "TRANSFERURI INTERNAȚIONALE"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "decimal",
+        "semn": "6."
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "În situația în care anumite servicii informatice sunt furnizate prin platforme localizate în afara Spațiului Economic European, transferul datelor se va realiza exclusiv cu respectarea garanțiilor prevăzute de GDPR."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "PERIOADA DE STOCARE"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "decimal",
+        "semn": "7."
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Datele vor fi păstrate pe durata executării raportului contractual și ulterior pentru perioada impusă de legislația aplicabilă."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "Documentele financiar-contabile și contractuale vor fi păstrate conform termenelor legale în vigoare."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "După expirarea termenelor legale, datele vor fi șterse, anonimizate sau arhivate conform procedurilor interne."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "DREPTURILE PERSOANEI VIZATE"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "decimal",
+        "semn": "8."
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Persoana vizată beneficiază de următoarele drepturi:"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "Dreptul de acces;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Dreptul la rectificare;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Dreptul la ștergere;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Dreptul la restricționarea prelucrării;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Dreptul la portabilitatea datelor;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Dreptul la opoziție;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Dreptul de retragere a consimțământului;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Dreptul de a nu face obiectul unei decizii exclusiv automate;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Dreptul de a formula plângere către ANSPDCP."
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "SECURITATEA DATELOR"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "decimal",
+        "semn": "9."
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "«» aplică măsuri tehnice și organizatorice adecvate pentru protejarea datelor împotriva:"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "Accesului neautorizat;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Distrugerii accidentale;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Pierderii;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Modificării;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Divulgării neautorizate."
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Accesul la date este limitat exclusiv persoanelor autorizate."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "COMUNICĂRI COMERCIALE ȘI MARKETING"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "decimal",
+        "semn": "10."
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Prin bifarea opțiunii de mai jos îmi exprim acordul expres pentru:"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "□ Transmiterea de oferte comerciale;"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "□ Transmiterea de informații privind promoții și campanii;"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "□ Transmiterea de invitații la evenimente organizate de «»;"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "□ Transmiterea de chestionare privind satisfacția clienților."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "Sunt informat(ă) că îmi pot retrage consimțământul în orice moment fără costuri și fără a afecta legalitatea prelucrărilor efectuate anterior retragerii."
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "DECLARAȚIA PERSOANEI VIZATE"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "decimal",
+        "semn": "11."
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Subsemnatul(a), declar că:"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "am primit și am citit prezenta Notă de Informare;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "am înțeles scopurile și condițiile prelucrării datelor mele personale;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "am fost informat(ă) cu privire la drepturile mele;"
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "am avut posibilitatea de a adresa întrebări și de a solicita clarificări."
+        }
+      ],
+      "aliniere": "justify",
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "•"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Data: ___ / ___ / ______"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "CLIENT"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "Nume și Prenume: _______________________"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "Semnătură: ____________________________"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "«»"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "Reprezentant autorizat: __________________"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "Semnătură: ____________________________"
+        }
+      ],
+      "aliniere": "justify"
+    }
+  ],
+  "margini": [
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "«» • Brasov, Str. Buzesti 11 • «» • «»\n",
+          "b": true
+        },
+        {
+          "t": "Cont BT: «» • Cont Raiffeisen: «» • hardtech.ro • «»"
+        }
+      ],
+      "aliniere": "center",
+      "zona": "subsol"
+    }
+  ]
+}

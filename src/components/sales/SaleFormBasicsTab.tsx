@@ -25,6 +25,7 @@ import { useSaleFormInstance } from '@/features/sale-form/context/SaleFormContex
 import { SALE_PAYMENT_METHODS, SALE_TYPES } from '@/features/sale-form/schema';
 import { getStatusLabel, LOST_REASONS, SALE_STATUSES } from '@/hooks/useSales';
 import type { TeamMember } from '@/hooks/useTeamMembers';
+import { TRADE_IN_ACTIV } from '@/lib/features/launchScope';
 import { cn } from '@/lib/utils';
 
 const normalize = (value: string) =>
@@ -253,11 +254,22 @@ export function SaleFormBasicsTab() {
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    {SALE_TYPES.map((type) => (
-                      <SelectItem key={type.value} value={type.value}>
-                        {type.label}
-                      </SelectItem>
-                    ))}
+                    {/* „Trade-in" se FILTREAZĂ la randare, nu se scoate din
+                        `SALE_TYPES`. Scos de acolo, `getSaleTypeLabel` n-ar mai
+                        avea ce traduce și ar tipări slug-ul brut pe vânzările
+                        vechi, iar lista ar arăta placeholderul „Selectează
+                        tipul" pe ele — și le-ar rescrie tipul tăcut la prima
+                        salvare. Comutatorul e `TRADE_IN_ACTIV` din
+                        `src/lib/features/launchScope.ts`.
+                        Ăsta e singurul ecran prin care se pot CREA vânzări de
+                        trade-in; celelalte patru doar le afișează. */}
+                    {SALE_TYPES.filter((type) => TRADE_IN_ACTIV || type.value !== 'trade_in').map(
+                      (type) => (
+                        <SelectItem key={type.value} value={type.value}>
+                          {type.label}
+                        </SelectItem>
+                      )
+                    )}
                   </SelectContent>
                 </Select>
                 <FormMessage />

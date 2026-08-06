@@ -162,9 +162,7 @@ export const LeaderboardTable = ({ rows, onToggleSort, onSelectAgent }: Leaderbo
                     </button>
                   </TableCell>
                   <TableCell className="text-sm">{row.salesCount}</TableCell>
-                  <TableCell className="text-sm">{fmt(row.totalRevenue, 'EUR')}</TableCell>
-                  {/* ⚠️ AMESTEC: totalMargin = Σ(contracts.sale_price EUR −
-                      contracts.cost_at_signing RON). `'RON'` = termenul dominant. */}
+                  <TableCell className="text-sm">{fmt(row.totalRevenue, 'RON')}</TableCell>
                   <TableCell className="text-sm">{fmt(row.totalMargin, 'RON')}</TableCell>
                   <TableCell className="text-sm">{row.dealsOpen}</TableCell>
                   <TableCell className="text-sm">{fmt(row.weightedPipeline, 'EUR')}</TableCell>

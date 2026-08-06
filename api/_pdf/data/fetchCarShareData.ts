@@ -1,13 +1,21 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { urlToBase64 } from '../utils/image-loader.js';
 
+/**
+ * Fișa tehnică pe care o primește CLIENTUL.
+ *
+ * Singurul preț de aici e `list_price` — „Preț Vânzare (EUR)", cel cerut
+ * clientului. `cars.price_ron` („Preț Achiziție") și orice `cost_*` sunt cifre
+ * ale dealerului: nu se selectează, ca să nu poată ajunge din greșeală în
+ * șablon. Fișa se împarte prin link public, deci ce intră aici pleacă din casă.
+ */
 export interface CarSharePdfData {
   car: {
     make: string;
     model: string;
     year: number;
-    price_eur: number | null;
-    price_ron: number | null;
+    /** Prețul cerut clientului, în EURO (`cars.list_price`). */
+    list_price: number | null;
     mileage: number | null;
     fuel_type: string | null;
     transmission: string | null;
@@ -42,7 +50,7 @@ export async function fetchCarShareData(
   const { data: car, error } = await supabase
     .from('cars')
     .select(
-      'id, make, model, year, price_eur, price_ron, mileage, fuel_type, transmission, engine, engine_capacity_cc, horsepower, color_exterior, body_type, doors, seats, drivetrain, vin, features, dealership_id'
+      'id, make, model, year, list_price, mileage, fuel_type, transmission, engine, engine_capacity_cc, horsepower, color_exterior, body_type, doors, seats, drivetrain, vin, features, dealership_id'
     )
     .eq('id', carId)
     .eq('dealership_id', dealershipId)
@@ -79,8 +87,7 @@ export async function fetchCarShareData(
       make: car.make,
       model: car.model,
       year: car.year,
-      price_eur: car.price_eur,
-      price_ron: car.price_ron,
+      list_price: car.list_price,
       mileage: car.mileage,
       fuel_type: car.fuel_type,
       transmission: car.transmission,

@@ -1,0 +1,36 @@
+-- Stornarea unei facturi nu se mai poate cere fără cont.
+--
+-- ## Ce se vedea
+--
+-- Nimic — și tocmai asta e problema. `create_storno_invoice` (funcția care
+-- anulează o factură emisă, printr-o factură inversă) putea fi chemată de rolul
+-- `anon`, adică de oricine trimite o cerere către server fără să fie logat.
+--
+-- Măsurat (4 aug 2026): chemată ca `anon`, funcția răspundea
+-- „User is not associated with any dealership" — un mesaj din INTERIORUL ei.
+-- Deci nu poarta a oprit-o, ci prima verificare dinăuntru. Ușa era descuiată;
+-- doar camera era goală.
+--
+-- ## De ce se repară oricum
+--
+-- Funcția e `SECURITY DEFINER`: rulează cu drepturile proprietarului bazei, nu
+-- ale celui care o cheamă. Un astfel de „lift de serviciu" nu se lasă cu butonul
+-- la vedere în stradă doar fiindcă azi se oprește la un perete. Orice viitoare
+-- rescriere care ar accepta un `dealership_id` primit din afară ar transforma
+-- peretele într-un culoar.
+--
+-- Regula proiectului spune și cum: `REVOKE` trebuie să includă `FROM PUBLIC`,
+-- nu doar `FROM anon` — `anon` moștenește ce se dă lui PUBLIC, deci a-l scoate
+-- doar pe el ar lăsa dreptul intact pe cealaltă cale.
+--
+-- Ce rămâne neatins: `authenticated` (aplicația, cu utilizator logat) și
+-- `service_role` (funcțiile de server).
+--
+-- ## Proba
+--
+-- Înainte:  `anon` → `P0001 User is not associated with any dealership` (a intrat)
+-- După:     `anon` → `42501 permission denied for function create_storno_invoice`
+--           `authenticated` → `P0001 …` (neschimbat, intră mai departe)
+
+REVOKE EXECUTE ON FUNCTION public.create_storno_invoice(uuid, date, text, text) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.create_storno_invoice(uuid, date, text, text) FROM anon;

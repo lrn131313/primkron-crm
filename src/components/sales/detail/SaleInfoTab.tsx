@@ -7,6 +7,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Separator } from '@/components/ui/separator';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import type { SaleWithRelations } from '@/hooks/useSales';
+import { TRADE_IN_ACTIV } from '@/lib/features/launchScope';
+import { getSaleTypeLabel } from '@/lib/saleLabel';
 import { cn, safeFormatDate } from '@/lib/utils';
 import { InfoRow } from './SaleDetailFields';
 
@@ -49,7 +51,12 @@ export function SaleInfoTab({
       ? `${sale.customer.representative_first_name || ''} ${sale.customer.representative_last_name || ''}`.trim()
       : null;
 
-  const hasSidebar = !!sale.trade_in_car_id;
+  /* Bara laterală „Trade-in" e ascunsă prin comutatorul `TRADE_IN_ACTIV`
+     (`@/lib/features/launchScope`) — modulul e neterminat, nu mort; de acolo se
+     reaprinde. Comutatorul se pune aici, nu pe card, pentru că `hasSidebar`
+     decide ȘI numărul de coloane: ascuns doar cardul, grid-ul rămânea cu o
+     coloană goală de 360 px lângă „Detalii Vânzare". */
+  const hasSidebar = TRADE_IN_ACTIV && !!sale.trade_in_car_id;
 
   return (
     <div className="flex flex-col gap-5">
@@ -167,7 +174,10 @@ export function SaleInfoTab({
                   storageKey={`crm:sale_section_vanzare:${sale.id}`}
                   fields={[
                     { label: 'Agent', value: sale.agent?.full_name ?? null },
-                    { label: 'Tip vânzare', value: sale.sale_type || 'retail' },
+                    // Rubrica tipărea valoarea BRUTĂ din coloană: pe o vânzare
+                    // de trade-in, dealerul citea `trade_in` — un slug de cod,
+                    // netradus, pe un ecran în română.
+                    { label: 'Tip vânzare', value: getSaleTypeLabel(sale.sale_type) },
                     { label: 'Metodă plată', value: sale.payment_method ?? null },
                     { label: 'Finanțare', value: sale.financing_type ?? null },
                     {
@@ -226,7 +236,9 @@ export function SaleInfoTab({
           />
         </div>
 
-        {/* RIGHT — aux sidebar (only when trade-in exists) */}
+        {/* DREAPTA — bara auxiliară, doar când vânzarea are trade-in ȘI
+            `TRADE_IN_ACTIV` e aprins (vezi `hasSidebar` mai sus). Codul rămâne
+            întreg: se reaprinde din `launchScope`, nu se rescrie. */}
         {hasSidebar && (
           <div className="flex flex-col gap-5">
             <div className="rounded-xl border border-border bg-card p-5">
