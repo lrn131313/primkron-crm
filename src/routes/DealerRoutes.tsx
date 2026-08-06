@@ -379,9 +379,39 @@ export const DealerRoutes = () => (
             <Route path="cont" element={<SecuritySection />} />
             <Route path="firma" element={<CompanySection />} />
             <Route path="echipa" element={<TeamSection />} />
-            <Route path="documente" element={<DocumentsSection />} />
-            <Route path="documente/sablon/:type" element={<DocumentTemplateEditPage />} />
-            <Route path="integrari" element={<IntegrationsSection />} />
+            {/* Setările şabloanelor şi seriilor sunt setările modulului
+                Documente (Gold). Fără poartă, un dealer Silver îşi configura
+                şabloane pentru un modul pe care nu-l poate deschide. */}
+            <Route
+              path="documente"
+              element={
+                <FeatureGuard feature="module.documents">
+                  <DocumentsSection />
+                </FeatureGuard>
+              }
+            />
+            <Route
+              path="documente/sablon/:type"
+              element={
+                <FeatureGuard feature="module.documents">
+                  <DocumentTemplateEditPage />
+                </FeatureGuard>
+              }
+            />
+            {/* 🟥 Integrările sunt de Platinum, ca toate celelalte module — dar
+                erau singurul ecran fără nicio poartă. Un dealer Silver ajungea
+                aici, pornea conectarea la ANAF, îşi scotea stick-ul din seif, îl
+                băga în calculator, introducea PIN-ul... şi afla abia la prima
+                factură că n-are voie. Lacătul era la barieră, după ce încărcase
+                marfa. Geamăn pe server, în `anaf-oauth-init`. */}
+            <Route
+              path="integrari"
+              element={
+                <FeatureGuard feature="module.integrations">
+                  <IntegrationsSection />
+                </FeatureGuard>
+              }
+            />
             <Route path="automatizari" element={<Navigate to="/setari/integrari" replace />} />
             <Route path="plan" element={<PlanSection />} />
             <Route path="recomanda" element={<ReferralSection />} />

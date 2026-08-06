@@ -19,6 +19,7 @@ import {
   useDocumentSeries,
   useUpdateDocumentSeries,
 } from '@/hooks/useDocumentSeries';
+import { useFeatureGate } from '@/hooks/useFeatureGate';
 import { InvoiceSeriesCard } from './InvoiceSeriesCard';
 
 function formatPreview(prefix: string, nextNumber: number, padding: number): string {
@@ -31,6 +32,15 @@ interface SeriesEdit {
 }
 
 export function DocumentSeriesTab() {
+  /* Seriile de FACTURI sunt de Platinum, dar stau pe ecranul de Documente, care
+     e de Gold. Un dealer Gold vedea aici rubrici pe care n-avea cum să le
+     folosească — o promisiune goală pe propriul ecran de setări.
+
+     Poarta se pune o singură dată, aici sus, şi se foloseşte în amândouă
+     locurile unde se desenează cardul (mobil şi desktop). Pusă în componenta
+     copil, ar fi însemnat un hook după o ieşire timpurie; pusă de două ori în
+     JSX, ar fi driftat la prima schimbare. */
+  const { allowed: areFacturi } = useFeatureGate('module.invoices');
   const { data: toateSeriile, isLoading } = useDocumentSeries();
   const updateSeries = useUpdateDocumentSeries();
   const [edits, setEdits] = useState<Record<string, SeriesEdit>>({});
@@ -135,7 +145,7 @@ export function DocumentSeriesTab() {
             </p>
           </CardContent>
         </Card>
-        <InvoiceSeriesCard />
+        {areFacturi && <InvoiceSeriesCard />}
       </div>
     );
   }
@@ -289,7 +299,7 @@ export function DocumentSeriesTab() {
           </Button>
         </div>
       )}
-      <InvoiceSeriesCard />
+      {areFacturi && <InvoiceSeriesCard />}
     </div>
   );
 }

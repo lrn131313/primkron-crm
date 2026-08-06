@@ -87,6 +87,37 @@ serve(async (req) => {
       });
     }
 
+    /* Poarta de plan stă AICI, la intrare, nu doar la ieşire.
+     *
+     * `anaf-proxy` verifica `module.invoices` (Platinum) la fiecare acţiune, dar
+     * conectarea nu verifica nimic. Deci un dealer Silver îşi scotea stick-ul
+     * din seif, îl băga în calculator, căuta Chrome, introducea PIN-ul, vedea
+     * „Firma ta e conectată" — şi afla abia la PRIMA FACTURĂ că n-are voie.
+     *
+     * Lacătul era la barieră, după ce omul încărcase marfa în maşină. Acum e la
+     * uşă. Aceeaşi funcţie de plan ca peste tot (`dealership_has_feature`), deci
+     * nu se poate ocoli lovind direct funcţia din afara aplicaţiei.
+     */
+    const { data: arePlanul, error: eroarePlan } = await admin.rpc('dealership_has_feature', {
+      p_dealership_id: profile.dealership_id,
+      p_feature_code: 'module.invoices',
+    });
+
+    if (eroarePlan || !arePlanul) {
+      return new Response(
+        JSON.stringify({
+          error: 'feature_not_in_plan',
+          feature: 'module.invoices',
+          message:
+            'Trimiterea facturilor la ANAF este inclusă în planul Platinum. Schimbă planul din Setări → Plan & Facturare.',
+        }),
+        {
+          status: 403,
+          headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
     /* Client ID-ul e al PLATFORMEI, nu al dealerului.
      *
      * Procedura oficială ANAF o cere explicit, ca regulă de securitate:
