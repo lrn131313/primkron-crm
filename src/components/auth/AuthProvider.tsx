@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react';
 import { useDealershipRealtime } from '@/hooks/useDealershipRealtime';
+import { useSesiuneImpartita } from '@/hooks/useSesiuneImpartita';
 import { authReady, supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 
@@ -378,6 +379,27 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     setProfile(null);
     setRole(null);
   }, []);
+
+  /**
+   * Sesiunea a dispărut pe altă ușă — cel mai adesea o delogare de pe
+   * `primkron.ro`, care șterge cookie-ul împărțit.
+   *
+   * NU se cheamă `signOut()` aici: ăla ar încerca să anunțe serverul, folosind
+   * un token care tocmai a dispărut. N-avem ce anunța — sesiunea e deja stinsă
+   * peste tot. Rămâne doar să ne purtăm ca atare.
+   *
+   * `mfaRequired` se stinge şi el: altfel un om prins la jumătatea verificării
+   * în doi paşi ar rămâne pe ecranul cu codul, fără sesiune sub el.
+   */
+  const laSesiuneDisparuta = useCallback(() => {
+    setUser(null);
+    setSession(null);
+    setProfile(null);
+    setRole(null);
+    setMfaRequired(false);
+  }, []);
+
+  useSesiuneImpartita(!!session, laSesiuneDisparuta);
 
   const resendConfirmation = async (email: string) => {
     const { error } = await supabase.auth.resend({
