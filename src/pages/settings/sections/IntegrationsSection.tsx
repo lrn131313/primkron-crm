@@ -20,15 +20,15 @@ const IntegrationsSection = () => (
         </CardHeader>
         <CardContent className="space-y-2">
           <p className="text-sm text-muted-foreground">
-            Facturile se emit normal din aplicație, iar din fiecare factură poți genera și descărca
-            fișierul XML în formatul cerut de ANAF.
+            Facturile le faci normal din aplicație. Din fiecare poți descărca fișierul pe care îl
+            cere ANAF.
           </p>
           <p className="text-sm text-muted-foreground">
             <span className="font-medium text-foreground">
-              Trimiterea automată către SPV nu este încă disponibilă.
+              Trimiterea direct din aplicație nu e pornită încă.
             </span>{' '}
-            Până atunci, încarci XML-ul descărcat în portalul SPV și marchezi factura ca trimisă din
-            pagina ei. Îți spunem când o poți trimite direct de aici.
+            Deocamdată urci fișierul pe portalul ANAF și bifezi factura ca trimisă din pagina ei.
+            Îți spunem când poți sări peste pasul ăsta.
           </p>
         </CardContent>
       </Card>
@@ -47,24 +47,22 @@ const IntegrationsSection = () => (
       </CardHeader>
       <CardContent className="space-y-2">
         <p className="text-sm text-muted-foreground">
-          Vânzarea internă a unei mașini{' '}
-          <span className="font-medium text-foreground">nu se declară</span> în e-Transport:
-          autoturismele (cod NC 8703) nu sunt bunuri cu risc fiscal ridicat (OPANAF 802/2022).
+          Când vinzi o mașină în țară,{' '}
+          <span className="font-medium text-foreground">nu ai nimic de declarat</span> aici.
         </p>
         <p className="text-sm text-muted-foreground">
-          Obligația apare la transportul internațional — de exemplu la aducerea unei mașini din alt
-          stat UE, unde ai nevoie de cod UIT înainte de plecarea transportului.
+          Declarația e obligatorie doar când mașina trece granița — de exemplu când aduci una din
+          altă țară din UE. Atunci ai nevoie de un cod de la ANAF înainte să plece transportul.
         </p>
         {ETRANSPORT_ACTIV ? (
           <p className="text-sm text-muted-foreground">
-            Declarația legată de o vânzare se completează din fila „e-Transport" a vânzării
-            respective și folosește același cont SPV ca e-Factura.
+            O completezi din fila „e-Transport" a vânzării. Folosește aceeași legătură cu ANAF ca
+            facturile.
           </p>
         ) : (
           <p className="text-sm text-muted-foreground">
             <span className="font-medium text-foreground">Nu se depune încă din aplicație.</span>{' '}
-            Până atunci, declarația se face direct în portalul SPV. Îți spunem când o poți trimite
-            de aici.
+            Deocamdată o faci pe portalul ANAF. Îți spunem când o poți trimite de aici.
           </p>
         )}
       </CardContent>
