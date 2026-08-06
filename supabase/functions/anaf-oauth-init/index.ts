@@ -118,30 +118,36 @@ serve(async (req) => {
       );
     }
 
-    /* Client ID-ul e al PLATFORMEI, nu al dealerului.
+    /* Client ID-ul e al PLATFORMEI. Punct — fără portiţă per-dealer.
      *
      * Procedura oficială ANAF o cere explicit, ca regulă de securitate:
      * „este fundamental ca dezvoltatorul software să fie identificat unic
      * printr-un client id și nu utilizatorii […] Utilizatorii înregistrați în
      * SPV nu trebuie să își creeze cont prin intermediul acestei aplicații".
      *
-     * Ce deosebește dealerii între ei nu e client id-ul, ci CERTIFICATUL cu
+     * Ce deosebeşte dealerii între ei nu e client id-ul, ci CERTIFICATUL cu
      * care se autentifică: ANAF emite tokenul pe serialul lui. Client id-ul
      * spune „cine a scris programul", certificatul spune „cine e firma".
      *
-     * Rândul per-dealership rămâne ca portiță, pentru un dealer care insistă
-     * cu aplicația lui. Geamăn în `anaf-oauth-callback` și `anaf-proxy` — se
-     * schimbă toate trei odată.
+     * 🟥 Portiţa per-dealership a fost SCOASĂ pe 6 aug 2026, după ce s-a văzut
+     * ce face. În `dealership_settings.anaf_client_id` rămăsese `fgtyhft` —
+     * şapte litere scrise la întâmplare în vechea rubrică din interfaţă, de
+     * când exista. Apeşi „Conectează", eşti dus pe ANAF, şi acolo primeşti o
+     * pagină albă cu:
+     *
+     *   {"error":"invalid_client","error_description":"Invalid client_id fgtyhft"}
+     *
+     * Fără buton de întoarcere, fără nimic. Iar portiţa nici măcar n-avea cum
+     * să funcţioneze vreodată: ANAF INTERZICE un client id per contribuabil.
+     * Deci singurul lucru pe care îl putea face era ăsta.
+     *
+     * Mai bine îi spunem din prima că nu e configurat, decât să-l trimitem
+     * într-un drum care se termină sigur într-un zid.
+     *
+     * Geamăn în `anaf-oauth-callback` şi `anaf-proxy` — se schimbă toate trei
+     * odată.
      */
-    const clientIdPlatforma = Deno.env.get('ANAF_CLIENT_ID');
-
-    const { data: settings } = await admin
-      .from('dealership_settings')
-      .select('anaf_client_id')
-      .eq('dealership_id', profile.dealership_id)
-      .single();
-
-    const clientId = clientIdPlatforma || settings?.anaf_client_id;
+    const clientId = Deno.env.get('ANAF_CLIENT_ID');
 
     if (!clientId) {
       return new Response(

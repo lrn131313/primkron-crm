@@ -149,13 +149,37 @@ export function EfacturaSettingsTab() {
     setToken('');
   };
 
+  /**
+   * Scoate motivul ADEVĂRAT dintr-un răspuns de eroare al serverului.
+   *
+   * 🟥 Capcană a bibliotecii Supabase: la orice răspuns care nu e 2xx, `data`
+   * rămâne gol şi corpul ajunge într-un `Response` agăţat de `error.context`.
+   * Deci `data?.error` e mereu `undefined` exact atunci când ai nevoie de el, şi
+   * omul primeşte mesajul de rezervă în loc de motiv.
+   *
+   * Măsurat pe 6 aug 2026: serverul răspundea „Integrarea ANAF nu e configurată
+   * încă pe platformă", iar pe ecran apărea „Nu am putut porni conectarea.
+   * Încearcă din nou." — adică sfatul cel mai prost cu putinţă, fiindcă a
+   * încerca din nou nu rezolvă nimic.
+   */
+  const motivulServerului = async (eroare: unknown): Promise<string | null> => {
+    const context = (eroare as { context?: unknown })?.context;
+    if (!(context instanceof Response)) return null;
+    const corp = await context.json().catch(() => null);
+    const mesaj = (corp as { message?: string; error?: string } | null)?.message ?? null;
+    return mesaj ?? (corp as { error?: string } | null)?.error ?? null;
+  };
+
   const handleConnectOAuth = async () => {
     setIsConnecting(true);
     try {
       const { data, error } = await supabase.functions.invoke('anaf-oauth-init', { body: {} });
 
       if (error || data?.error) {
-        toast.error(data?.error || 'Nu am putut porni conectarea. Încearcă din nou.');
+        const motiv = data?.error ?? (await motivulServerului(error));
+        toast.error(motiv ?? 'Nu am putut porni conectarea. Încearcă din nou.', {
+          duration: motiv ? 10000 : 5000,
+        });
         setIsConnecting(false);
         return;
       }

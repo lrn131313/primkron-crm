@@ -59,8 +59,9 @@ function createJsonResponse(req: Request) {
  * Secretele (`spv_token`, `anaf_client_secret`, `anaf_refresh_token`) trăiesc în
  * `dealership_spv_credentials`, o tabelă pe care aplicaţia o poate SCRIE dar nu
  * o poate CITI. Funcţia asta rulează cu `service_role`, deci le vede. Restul —
- * datele, modul test, `anaf_client_id` — au rămas în `dealership_settings`,
- * fiindcă nu sunt secrete şi interfaţa are nevoie de ele.
+ * datele şi modul test au rămas în `dealership_settings`, fiindcă nu sunt
+ * secrete şi interfaţa are nevoie de ele. `anaf_client_id` NU se mai citeşte de
+ * nicăieri: client id-ul e al platformei.
  */
 async function getSpvToken(
   supabaseAdmin: ReturnType<typeof createClient>,
@@ -69,12 +70,12 @@ async function getSpvToken(
   const [{ data: settings }, { data: cred }] = await Promise.all([
     supabaseAdmin
       .from('dealership_settings')
-      .select('spv_token_expires_at, spv_test_mode, anaf_client_id')
+      .select('spv_token_expires_at, spv_test_mode')
       .eq('dealership_id', dealershipId)
       .maybeSingle(),
     supabaseAdmin
       .from('dealership_spv_credentials')
-      .select('spv_token, anaf_client_secret, anaf_refresh_token')
+      .select('spv_token, anaf_refresh_token')
       .eq('dealership_id', dealershipId)
       .maybeSingle(),
   ]);
@@ -83,11 +84,11 @@ async function getSpvToken(
 
   const testMode = settings?.spv_test_mode ?? true;
 
-  /* Credenţialele PLATFORMEI au întâietate — vezi comentariul lung din
-   * `anaf-oauth-init`. Geamăn în `anaf-oauth-init` şi `anaf-oauth-callback`:
-   * se schimbă toate trei odată. */
-  const clientId = Deno.env.get('ANAF_CLIENT_ID') || settings?.anaf_client_id;
-  const clientSecret = Deno.env.get('ANAF_CLIENT_SECRET') || cred.anaf_client_secret;
+  /* Credenţialele sunt ale PLATFORMEI. Portiţa per-dealership a fost SCOASĂ pe
+   * 6 aug 2026 — vezi comentariul lung din `anaf-oauth-init`. Geamăn în
+   * `anaf-oauth-init` şi `anaf-oauth-callback`: se schimbă toate trei odată. */
+  const clientId = Deno.env.get('ANAF_CLIENT_ID');
+  const clientSecret = Deno.env.get('ANAF_CLIENT_SECRET');
 
   // Check if token expired or about to expire (5 min buffer) and try auto-refresh
   const expiresAt = settings?.spv_token_expires_at ? new Date(settings.spv_token_expires_at) : null;
@@ -283,26 +284,26 @@ serve(async (req) => {
       case 'refresh_token': {
         if (!dealershipId) return jsonResponse({ error: 'dealershipId required' }, 400);
 
-        // `anaf_client_id` nu e secret şi a rămas în setări; celelalte două sunt
-        // în `dealership_spv_credentials`, unde numai service_role poate citi.
-        const [{ data: settings, error: settingsErr }, { data: cred }] = await Promise.all([
-          supabaseAdmin
-            .from('dealership_settings')
-            .select('anaf_client_id')
-            .eq('dealership_id', dealershipId)
-            .single(),
-          supabaseAdmin
-            .from('dealership_spv_credentials')
-            .select('anaf_client_secret, anaf_refresh_token')
-            .eq('dealership_id', dealershipId)
-            .maybeSingle(),
-        ]);
+        /* 🟥 Aici era cel mai urât dintre cele trei: reînnoirea folosea
+           `settings.anaf_client_id` DIRECT, nici măcar cu credenţialele
+           platformei ca primă alegere. Adică exact valoarea scrisă de mână care
+           a produs „Invalid client_id fgtyhft". Acum e a platformei, ca peste
+           tot. Ce rămâne al dealerului e doar refresh token-ul — ăla chiar e al
+           lui, emis pe certificatul lui. */
+        const { data: cred } = await supabaseAdmin
+          .from('dealership_spv_credentials')
+          .select('anaf_refresh_token')
+          .eq('dealership_id', dealershipId)
+          .maybeSingle();
 
-        if (settingsErr || !settings) {
-          return jsonResponse({ error: 'Settings not found' }, 404);
+        const clientIdReinnoire = Deno.env.get('ANAF_CLIENT_ID');
+        const clientSecretReinnoire = Deno.env.get('ANAF_CLIENT_SECRET');
+
+        if (!clientIdReinnoire || !clientSecretReinnoire) {
+          return jsonResponse({ error: 'Integrarea ANAF nu e configurată pe platformă.' }, 400);
         }
 
-        if (!cred?.anaf_refresh_token || !settings.anaf_client_id || !cred.anaf_client_secret) {
+        if (!cred?.anaf_refresh_token) {
           return jsonResponse(
             { error: 'OAuth2 credentials incomplete. Re-authenticate with ANAF.' },
             400
@@ -315,8 +316,8 @@ serve(async (req) => {
           body: new URLSearchParams({
             grant_type: 'refresh_token',
             refresh_token: cred.anaf_refresh_token,
-            client_id: settings.anaf_client_id,
-            client_secret: cred.anaf_client_secret,
+            client_id: clientIdReinnoire,
+            client_secret: clientSecretReinnoire,
           }).toString(),
         });
 

@@ -159,30 +159,14 @@ serve(async (req: Request) => {
       return redirectWithError('Nu ai acces la acest dealership.');
     }
 
-    // `anaf_client_id` nu e secret şi a rămas în setări; `anaf_client_secret` e în
-    // `dealership_spv_credentials`, unde numai `service_role` poate citi.
-    const [{ data: settings, error: settingsError }, { data: cred }] = await Promise.all([
-      supabaseAdmin
-        .from('dealership_settings')
-        .select('anaf_client_id')
-        .eq('dealership_id', dealershipId)
-        .single(),
-      supabaseAdmin
-        .from('dealership_spv_credentials')
-        .select('anaf_client_secret')
-        .eq('dealership_id', dealershipId)
-        .maybeSingle(),
-    ]);
+    /* Credenţialele sunt ale PLATFORMEI. Portiţa per-dealership a fost SCOASĂ
+     * pe 6 aug 2026 — vezi comentariul lung din `anaf-oauth-init`: un
+     * `anaf_client_id` scris de mână trimitea dealerul pe o pagină de eroare a
+     * ANAF din care nu se putea întoarce, iar ANAF interzice oricum modelul.
+     * Geamăn în `anaf-oauth-init` şi `anaf-proxy`. */
+    const clientId = Deno.env.get('ANAF_CLIENT_ID');
+    const clientSecret = Deno.env.get('ANAF_CLIENT_SECRET');
 
-    /* Credenţialele PLATFORMEI au întâietate — vezi comentariul lung din
-     * `anaf-oauth-init`. Rândul per-dealership rămâne portiţă. Geamăn în
-     * `anaf-oauth-init` şi `anaf-proxy`: se schimbă toate trei odată. */
-    const clientId = Deno.env.get('ANAF_CLIENT_ID') || settings?.anaf_client_id;
-    const clientSecret = Deno.env.get('ANAF_CLIENT_SECRET') || cred?.anaf_client_secret;
-
-    if (settingsError && !Deno.env.get('ANAF_CLIENT_ID')) {
-      return redirectWithError('Nu am putut citi setările dealershipului.');
-    }
     if (!clientId || !clientSecret) {
       return redirectWithError(
         'Integrarea ANAF nu e configurată pe platformă. Contactează administratorul Primkron.'
