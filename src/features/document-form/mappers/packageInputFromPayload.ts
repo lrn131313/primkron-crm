@@ -22,6 +22,11 @@ export function packageInputFromPayload(
   selection: PackageSelection
 ): CreateContractPackageInput {
   return {
+    // Anexele aparțin ACELEIAȘI afaceri ca contractul cadru din care se nasc.
+    // Fără linia asta, bifezi „Generează și anexa 1" și anexa iese nelegată,
+    // deși cadrul e legat — exact driftul despre care avertizează comentariul
+    // de mai sus, repetat.
+    sale_id: payload.sale_id,
     customer_id: payload.customer_id,
     car_id: payload.car_id,
     list_price_at_signing: payload.list_price_at_signing,

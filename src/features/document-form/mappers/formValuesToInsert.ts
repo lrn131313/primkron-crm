@@ -4,6 +4,10 @@ import type { CreateContractInput, UpdateContractInput } from '@/hooks/useContra
 export function formValuesToInsert(data: DocumentFormData): CreateContractInput {
   const out: CreateContractInput = {
     document_type: data.document_type,
+    // Din ce vânzare vine hârtia. Baza verifică potrivirea (dealership, client,
+    // mașină) — un document agățat de vânzarea altcuiva ar fi mai rău decât unul
+    // nelegat.
+    sale_id: data.sale_id || undefined,
     customer_id: data.customer_id || undefined,
     car_id: data.car_id || undefined,
     assigned_agent_id: data.assigned_agent_id || undefined,

@@ -14,9 +14,14 @@ import {
 import { FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { DuplicateDocumentWarning } from '@/features/document-form/components/DuplicateDocumentWarning';
+import { VanzareSursaPicker } from '@/features/document-form/components/VanzareSursaPicker';
 import { useDocumentFormInstance } from '@/features/document-form/context/DocumentFormContext';
 import { useDuplicateDocumentGuard } from '@/features/document-form/hooks/useDuplicateDocumentGuard';
 import { useDuplicatePickerNotes } from '@/features/document-form/hooks/useDuplicatePickerNotes';
+import {
+  useVanzariPentruDocument,
+  type VanzarePentruDocument,
+} from '@/features/document-form/hooks/useVanzariPentruDocument';
 import { useAuth } from '@/hooks/useAuth';
 import { getContractTypeInfo } from '@/hooks/useContracts';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
@@ -81,6 +86,45 @@ export function PartiTab() {
   const selectedAgentId = form.watch('assigned_agent_id');
   const selectedAgent = teamMembers.find((m) => m.id === selectedAgentId);
 
+  // ── Scurtătura: pornește de la o vânzare ──────────────────────────────────
+  //
+  // Documentul se putea face doar din client + mașină, chiar dacă vânzarea
+  // exista și le știa pe amândouă. Mai rău: prețul venea de pe MAȘINĂ, deci
+  // hârtia putea tipări prețul de listă unui client care negociase o reducere.
+  //
+  // Rămâne OPȚIONAL: contractul cadru trebuie să se poată face și fără vânzare,
+  // fiindcă semnarea lui e ceea ce naște vânzarea. Cerută, ar fi o buclă.
+  //
+  // La editare nu se mai schimbă: cifrele documentului sunt înghețate, iar
+  // mutarea lui pe altă afacere ar rescrie tăcut ce s-a tipărit deja.
+  const saleId = form.watch('sale_id');
+  const esteEditare = Boolean(contract);
+  const { data: vanzari = [], isLoading: vanzariSeIncarca } = useVanzariPentruDocument(
+    !esteEditare
+  );
+
+  const alegeVanzarea = (v: VanzarePentruDocument) => {
+    form.setValue('sale_id', v.id, { shouldDirty: true });
+    form.setValue('customer_id', v.customer_id, { shouldDirty: true, shouldValidate: true });
+    if (v.car_id) {
+      form.setValue('car_id', v.car_id, { shouldDirty: true, shouldValidate: true });
+    }
+    // Cele trei prețuri vin din vânzare, nu de pe mașină. Poza lipsește pe
+    // vânzările de dinainte de 7 aug — atunci se lasă în pace și le completează
+    // `DateTab` din mașină, ca înainte.
+    if (v.list_price != null) {
+      form.setValue('list_price', v.list_price, { shouldDirty: true, shouldValidate: true });
+      form.setValue('discount', v.discount_amount, { shouldDirty: true, shouldValidate: true });
+      form.setValue('sale_price', v.sale_price, { shouldDirty: true, shouldValidate: true });
+    }
+  };
+
+  const renuntaLaVanzare = () => {
+    // Se șterge doar legătura. Clientul și mașina rămân — omul tocmai le-a ales
+    // prin ea, iar golirea lor l-ar pune să caute din nou ce avea deja.
+    form.setValue('sale_id', '', { shouldDirty: true });
+  };
+
   return (
     <div className="rounded-xl border border-border bg-card p-5">
       <div className="flex items-center justify-between mb-4 h-8">
@@ -90,6 +134,17 @@ export function PartiTab() {
       <div className="space-y-4">
         {documentType && (
           <DuplicateDocumentWarning result={duplicateGuard} documentType={documentType} />
+        )}
+
+        {/* Vânzarea-sursă — scurtătură, nu poartă */}
+        {!esteEditare && (
+          <VanzareSursaPicker
+            vanzari={vanzari}
+            seIncarca={vanzariSeIncarca}
+            vanzareAleasaId={saleId || undefined}
+            onAlege={alegeVanzarea}
+            onGoleste={renuntaLaVanzare}
+          />
         )}
 
         {/* Customer */}

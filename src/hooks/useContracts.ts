@@ -282,6 +282,16 @@ export interface CreateContractInput {
   document_type: string;
   /** Task 17: links an annex (anexa_spec/gdpr/pvr) to its cvc_cadru parent. */
   parent_contract_id?: string | null;
+  /**
+   * Din ce vânzare vine documentul (2026-08-07). Multe-la-unu: o vânzare are
+   * contract cadru, anexe, GDPR, proces-verbal. NU se confundă cu
+   * `sales.contract_id`, care e unu-la-unu şi spune care hârtie ESTE vânzarea.
+   *
+   * Opţional: contractul cadru se face şi fără vânzare — semnarea lui e ceea ce
+   * o naşte. Când e completat, baza verifică potrivirea prin
+   * `_contracts_documentul_se_potriveste_cu_vanzarea`.
+   */
+  sale_id?: string;
   customer_id?: string;
   car_id?: string;
   signed_date?: string;

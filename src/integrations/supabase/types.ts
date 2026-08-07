@@ -1852,6 +1852,7 @@ export type Database = {
           parent_contract_id: string | null
           payment_method: string | null
           pdf_url: string | null
+          sale_id: string | null
           sale_price: number
           signed_date: string | null
           signed_pdf_path: string | null
@@ -1903,6 +1904,7 @@ export type Database = {
           parent_contract_id?: string | null
           payment_method?: string | null
           pdf_url?: string | null
+          sale_id?: string | null
           sale_price: number
           signed_date?: string | null
           signed_pdf_path?: string | null
@@ -1954,6 +1956,7 @@ export type Database = {
           parent_contract_id?: string | null
           payment_method?: string | null
           pdf_url?: string | null
+          sale_id?: string | null
           sale_price?: number
           signed_date?: string | null
           signed_pdf_path?: string | null
@@ -2037,6 +2040,13 @@ export type Database = {
             columns: ["parent_contract_id"]
             isOneToOne: false
             referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
             referencedColumns: ["id"]
           },
         ]

@@ -232,7 +232,17 @@ describe('TAB_BY_FIELD / fieldsForTab', () => {
   });
 
   it('„Continuă" on Părți validates exactly the parties fields', () => {
-    expect(fieldsForTab('parti')).toEqual(['customer_id', 'car_id', 'assigned_agent_id']);
+    // `sale_id` s-a adăugat pe 7 aug 2026: e primul control de pe ecranul
+    // „Părți" („Pornește de la o vânzare"), deci acolo îi e locul. Optional în
+    // schemă, deci validarea trece oricum — dar dacă vreodată devine
+    // obligatoriu pentru un tip de document, eroarea trebuie să ducă la tabul
+    // ăsta, nu la altul.
+    expect(fieldsForTab('parti')).toEqual([
+      'sale_id',
+      'customer_id',
+      'car_id',
+      'assigned_agent_id',
+    ]);
   });
 });
 

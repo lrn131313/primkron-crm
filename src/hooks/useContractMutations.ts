@@ -99,6 +99,11 @@ async function createContractRow(input: CreateContractInput, ctx: CreateContract
       contract_number: '',
       document_type: input.document_type,
       parent_contract_id: input.parent_contract_id ?? null,
+      // Din ce vânzare vine hârtia. Baza verifică potrivirea (dealership,
+      // client, mașină) prin `_contracts_documentul_se_potriveste_cu_vanzarea`
+      // — un document agățat de vânzarea altcuiva ar fi mai rău decât unul
+      // nelegat.
+      sale_id: input.sale_id ?? null,
       customer_id: input.customer_id ?? null,
       car_id: input.car_id ?? null,
       // Lăsat NULL, trigger-ul de poză îl umple din mașină. Trimis explicit,
@@ -199,6 +204,8 @@ export interface PackageSelection {
 export interface CreateContractPackageInput {
   /** Existing cvc_cadru to attach to; when absent a new parent is created. */
   parentId?: string;
+  /** Afacerea din care se naște tot pachetul — cadrul ȘI anexele lui. */
+  sale_id?: string;
   customer_id?: string;
   car_id?: string;
   /** Prețul de listă tipărit — se moștenește de la cadru la fiecare anexă. */
@@ -226,6 +233,8 @@ export interface PackageContractRef {
   id: string;
   document_type: string;
   contract_number: string;
+  /** Afacerea cadrului — anexele o moștenesc, ca data și agentul. */
+  sale_id: string | null;
   customer_id: string | null;
   car_id: string | null;
   sale_price: number;
@@ -336,7 +345,7 @@ export const useCreateContractPackage = () => {
         const { data, error } = await supabase
           .from('contracts')
           .select(
-            'id, document_type, contract_number, customer_id, car_id, sale_price, signed_date, discount, down_payment, payment_method, assigned_agent_id, list_price_at_signing'
+            'id, document_type, contract_number, sale_id, customer_id, car_id, sale_price, signed_date, discount, down_payment, payment_method, assigned_agent_id, list_price_at_signing'
           )
           .eq('id', input.parentId)
           .eq('dealership_id', ctx.dealershipId)
@@ -352,6 +361,7 @@ export const useCreateContractPackage = () => {
         parent = await createContractRow(
           {
             document_type: PARENT_CONTRACT_TYPE,
+            sale_id: input.sale_id,
             customer_id: input.customer_id,
             car_id: input.car_id,
             list_price_at_signing: input.list_price_at_signing,
@@ -386,6 +396,9 @@ export const useCreateContractPackage = () => {
             {
               document_type: annexType,
               parent_contract_id: parent.id,
+              // Anexa aparține aceleiași afaceri ca al ei cadru — la fel ca
+              // data, agentul și prețul de listă, moștenite mai jos.
+              sale_id: parent.sale_id ?? undefined,
               customer_id: parent.customer_id ?? undefined,
               car_id: annexType === 'gdpr' ? undefined : (parent.car_id ?? undefined),
               sale_price: parent.sale_price,
