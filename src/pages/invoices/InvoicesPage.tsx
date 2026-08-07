@@ -44,6 +44,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useSpvSettings } from '@/hooks/useEfactura';
 import {
+  areFiltreActive,
   getAnafStatusColor,
   getAnafStatusLabel,
   getInvoiceTypeLabel,
@@ -374,14 +375,8 @@ export default function InvoicesPage() {
     !!spvSettings.spv_token_expires_at &&
     new Date(spvSettings.spv_token_expires_at) > new Date();
 
-  const hasActiveEmiseFilters =
-    !!emiseFilters.search ||
-    (emiseFilters.invoiceType?.length ?? 0) > 0 ||
-    (emiseFilters.anafStatus?.length ?? 0) > 0 ||
-    !!emiseFilters.dateFrom ||
-    !!emiseFilters.dateTo ||
-    typeof emiseFilters.amountMin === 'number' ||
-    typeof emiseFilters.amountMax === 'number';
+  // Citit din obiect, nu dintr-o listă scrisă de mână — vezi `areFiltreActive`.
+  const hasActiveEmiseFilters = areFiltreActive(emiseFilters);
 
   const handleDelete = async (id: string) => {
     await deleteInvoice.mutateAsync(id);

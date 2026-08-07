@@ -496,7 +496,40 @@ export interface InvoicesFilters {
   amountMin?: number;
   /** Inclusive upper bound on `total_with_vat`. */
   amountMax?: number;
+  /**
+   * Cine a emis factura (`created_by`). Patronul trebuie să poată tăia orice
+   * listă pe agent, iar Facturi era unul dintre modulele fără filtrul ăsta.
+   *
+   * Se filtrează pe SERVER, ca restul: dacă s-ar tăia doar pagina adusă,
+   * numărătoarea de sus ar spune 21 iar lista ar arăta 3, şi omul ar crede
+   * că a terminat când mai are patru pagini.
+   */
+  agentIds?: string[];
 }
+
+/**
+ * „E vreun filtru pus?" — întrebat o singură dată, pentru toată lumea.
+ *
+ * ## De ce nu se mai scrie de mână
+ *
+ * Răspunsul se calcula în DOUĂ locuri, fiecare cu lista lui de câmpuri scrisă
+ * de mână: bara de filtre (pentru butonul „Resetează") și pagina (pentru
+ * mesajul de listă goală). La adăugarea filtrului pe agent, al doilea n-a fost
+ * actualizat — și pagina a scris **„Nu există facturi încă. Creează prima
+ * factură"** unui dealer care are 21, doar fiindcă filtrase pe un coleg fără
+ * facturi.
+ *
+ * Comparație: un raft plin, dar cineva a pus în față o placă pe care scrie
+ * „magazin nou, n-avem marfă".
+ *
+ * Aici răspunsul se citește din OBIECT, nu dintr-o listă ținută minte. Un
+ * filtru nou se numără singur, fără să-și amintească nimeni de el.
+ * Vezi [[feedback-hand-written-field-lists-drift]].
+ */
+export const areFiltreActive = (filters: InvoicesFilters): boolean =>
+  Object.values(filters).some((valoare) =>
+    Array.isArray(valoare) ? valoare.length > 0 : valoare !== undefined && valoare !== ''
+  );
 
 export interface UseInvoicesPaginatedResult extends ServerPaginatedResult<InvoiceMaybeStorno> {
   deleteInvoice: ReturnType<typeof useInvoices>['deleteInvoice'];
@@ -528,6 +561,9 @@ export function useInvoicesPaginated(filters: InvoicesFilters = {}): UseInvoices
     if (typeof filters.amountMax === 'number') {
       result.push({ column: 'total_with_vat', op: 'lte', value: filters.amountMax });
     }
+    if (filters.agentIds && filters.agentIds.length > 0) {
+      result.push({ column: 'created_by', op: 'in', value: filters.agentIds });
+    }
 
     return result;
   }, [
@@ -537,6 +573,7 @@ export function useInvoicesPaginated(filters: InvoicesFilters = {}): UseInvoices
     filters.dateTo,
     filters.amountMin,
     filters.amountMax,
+    filters.agentIds,
   ]);
 
   const paginated = useServerPaginatedQuery<Invoice>({
