@@ -17,6 +17,7 @@ import { DuplicateDocumentWarning } from '@/features/document-form/components/Du
 import { useDocumentFormInstance } from '@/features/document-form/context/DocumentFormContext';
 import { useDuplicateDocumentGuard } from '@/features/document-form/hooks/useDuplicateDocumentGuard';
 import { useDuplicatePickerNotes } from '@/features/document-form/hooks/useDuplicatePickerNotes';
+import { useAuth } from '@/hooks/useAuth';
 import { getContractTypeInfo } from '@/hooks/useContracts';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { cn } from '@/lib/utils';
@@ -24,6 +25,17 @@ import { cn } from '@/lib/utils';
 export function PartiTab() {
   const { form, contract } = useDocumentFormInstance();
   const { members: teamMembers } = useTeamMembers();
+  // Agentul se ocupă de dosarele LUI. Doar patronul repartizează.
+  //
+  // Același tipar ca la vânzări (`useSaleForm` → `disableAgentSelect`) și la
+  // test drive. Aici lipsea: oricine putea pune pe document numele altcuiva.
+  // Pe hârtie nu se vede — dar în pagina mașinii, a clientului și în raportul
+  // de agent scrie cine se ocupă, iar cifra aia devenea a altcuiva.
+  //
+  // Regula stă și în bază (`_contracts_agentul_isi_pastreaza_dosarul`): un
+  // câmp dezactivat în interfață e o sugestie pentru cine intră pe ușa din față.
+  const { role } = useAuth();
+  const esteAgent = role === 'agent';
   const [agentSearch, setAgentSearch] = useState('');
   const [agentOpen, setAgentOpen] = useState(false);
 
@@ -111,12 +123,17 @@ export function PartiTab() {
           render={({ field }) => (
             <FormItem>
               <FormLabel>Agent</FormLabel>
-              <Popover open={agentOpen} onOpenChange={setAgentOpen}>
+              <Popover
+                open={esteAgent ? false : agentOpen}
+                onOpenChange={esteAgent ? undefined : setAgentOpen}
+              >
                 <PopoverTrigger asChild>
                   <Button
                     type="button"
                     variant="outline"
                     role="combobox"
+                    disabled={esteAgent}
+                    title={esteAgent ? 'Documentele se întocmesc pe numele tău.' : undefined}
                     className={cn(
                       'w-full justify-between h-8 text-sm font-normal',
                       !field.value && 'text-muted-foreground'
