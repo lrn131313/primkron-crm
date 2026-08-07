@@ -18,7 +18,8 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
-import type { AlertsFiltersType } from '@/hooks/useAlertsPaginated';
+import { type AlertsFiltersType, areFiltreAlerteActive } from '@/hooks/useAlertsPaginated';
+import { useTeamMembers } from '@/hooks/useTeamMembers';
 
 interface AlertsFiltersProps {
   filters: AlertsFiltersType;
@@ -28,6 +29,7 @@ interface AlertsFiltersProps {
 export const AlertsFilters = ({ filters, onFiltersChange }: AlertsFiltersProps) => {
   const [searchValue, setSearchValue] = useState(filters.search || '');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const { members: teamMembers } = useTeamMembers();
 
   // Debounce search — 300ms, identical to CustomersFilters
   useEffect(() => {
@@ -39,9 +41,19 @@ export const AlertsFilters = ({ filters, onFiltersChange }: AlertsFiltersProps) 
     return () => clearTimeout(timeoutId);
   }, [searchValue]);
 
-  const hasActiveFilters = !!filters.search || !!filters.documentType || !!filters.carStatus;
+  const hasActiveFilters = areFiltreAlerteActive(filters);
 
-  const activeFilterCount = [!!filters.documentType, !!filters.carStatus].filter(Boolean).length;
+  const activeFilterCount = [
+    !!filters.documentType,
+    !!filters.carStatus,
+    (filters.agentIds?.length ?? 0) > 0,
+  ].filter(Boolean).length;
+
+  // Alerte e o vedere peste `cars`, deci omul e cine a introdus maşina.
+  // Eticheta o spune cinstit: „Introdusă de", nu „Agent".
+  const handleAgentChange = (value: string) => {
+    onFiltersChange({ ...filters, agentIds: value === 'all' ? undefined : [value] });
+  };
 
   const resetFilters = () => {
     setSearchValue('');
@@ -144,6 +156,25 @@ export const AlertsFilters = ({ filters, onFiltersChange }: AlertsFiltersProps) 
                 </Select>
               </div>
 
+              <div className="space-y-1.5">
+                <p className="text-sm font-medium text-muted-foreground">Introdusă de</p>
+                <Select value={filters.agentIds?.[0] ?? 'all'} onValueChange={handleAgentChange}>
+                  <SelectTrigger className="w-full h-8 text-sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all" className="text-sm">
+                      Oricine
+                    </SelectItem>
+                    {teamMembers.map((m) => (
+                      <SelectItem key={m.id} value={m.id} className="text-sm">
+                        {m.full_name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
               {hasActiveFilters && (
                 <Button variant="secondary" size="sm" onClick={resetFilters} className="w-full h-8">
                   <X className="h-4 w-4 mr-1" />
@@ -198,6 +229,22 @@ export const AlertsFilters = ({ filters, onFiltersChange }: AlertsFiltersProps) 
             <SelectItem value="sold" className="text-sm">
               Vândută
             </SelectItem>
+          </SelectContent>
+        </Select>
+
+        <Select value={filters.agentIds?.[0] ?? 'all'} onValueChange={handleAgentChange}>
+          <SelectTrigger className="w-[160px] text-sm h-8">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all" className="text-sm">
+              Introdusă de oricine
+            </SelectItem>
+            {teamMembers.map((m) => (
+              <SelectItem key={m.id} value={m.id} className="text-sm">
+                {m.full_name}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
 

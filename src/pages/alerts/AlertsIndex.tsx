@@ -4,7 +4,11 @@ import { AlertsFilters } from '@/components/alerts/AlertsFilters';
 import { AlertsKpiCards } from '@/components/alerts/AlertsKpiCards';
 import { AlertsList } from '@/components/alerts/AlertsList';
 import { ErrorCard } from '@/components/ui/error-card';
-import { type AlertsFiltersType, useAlertsPaginated } from '@/hooks/useAlertsPaginated';
+import {
+  type AlertsFiltersType,
+  areFiltreAlerteActive,
+  useAlertsPaginated,
+} from '@/hooks/useAlertsPaginated';
 import { queryKeys } from '@/lib/queryKeys';
 
 const AlertsIndex = () => {
@@ -24,7 +28,8 @@ const AlertsIndex = () => {
     isFetchingNextPage,
   } = useAlertsPaginated(filters);
 
-  const hasActiveFilters = !!filters.search || !!filters.documentType || !!filters.carStatus;
+  // Aceeaşi sursă ca bara de filtre — ţinute separat, cele două driftează.
+  const hasActiveFilters = areFiltreAlerteActive(filters);
 
   if (error) {
     return (

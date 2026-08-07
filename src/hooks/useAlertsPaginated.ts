@@ -13,7 +13,32 @@ export interface AlertsFiltersType {
   search?: string;
   documentType?: 'ITP' | 'RCA';
   carStatus?: 'in_stock' | 'sold';
+  /**
+   * Cine a introdus maşina (`added_by`) — Alerte e o vedere peste `cars`, deci
+   * e exact coloana de la Inventar.
+   *
+   * 🟥 E cel mai slab dintre cele cinci filtre pe om, şi merită spus: un ITP
+   * care expiră e o treabă a dealershipului, nu a celui care a tastat maşina.
+   * L-am pus fiindcă e aceeaşi întrebare pe care patronul o poate pune peste
+   * tot, şi o listă care face excepţie fără motiv pare stricată.
+   */
+  agentIds?: string[];
 }
+
+/**
+ * „E vreun filtru pus?" — citit din OBIECT, nu dintr-o listă ţinută minte.
+ *
+ * Aici mesajul de listă goală era deja corect, dar întrebarea se punea în DOUĂ
+ * locuri cu liste scrise de mână (pagina şi bara de filtre). Exact tiparul care
+ * la facturi a produs „Nu există facturi încă" pentru un dealer cu 21.
+ *
+ * Perechile: `areFiltreActive` (facturi), `areFiltreServiceActive`,
+ * `areFiltreMasiniActive`, `areFiltreClientiActive`.
+ */
+export const areFiltreAlerteActive = (filters: AlertsFiltersType): boolean =>
+  Object.values(filters).some((valoare) =>
+    Array.isArray(valoare) ? valoare.length > 0 : valoare !== undefined && valoare !== ''
+  );
 
 export interface AlertCarCustomer {
   id: string;
@@ -70,8 +95,12 @@ export function useAlertsPaginated(filters: AlertsFiltersType): ServerPaginatedR
       f.push({ column: 'rca_expiry_date', op: 'lte', value: buildDateCutoff(30) });
     }
 
+    if (filters.agentIds && filters.agentIds.length > 0) {
+      f.push({ column: 'added_by', op: 'in', value: filters.agentIds });
+    }
+
     return f;
-  }, [filters.carStatus, filters.documentType]);
+  }, [filters.carStatus, filters.documentType, filters.agentIds]);
 
   // Default view (no documentType): any doc expiring ≤30d
   const rawOrFilter = useMemo(() => {
