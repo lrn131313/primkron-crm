@@ -1,7 +1,9 @@
 import { Banknote, Check, ChevronsUpDown, UserRoundSearch } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useWatch } from 'react-hook-form';
 import { CarCombobox } from '@/components/cars/CarCombobox';
 import { CustomerCombobox } from '@/components/customers/CustomerCombobox';
+import { EchivalentLei } from '@/components/shared/EchivalentLei';
 import { Button } from '@/components/ui/button';
 import {
   Command,
@@ -22,7 +24,9 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useSaleFormInstance } from '@/features/sale-form/context/SaleFormContext';
+import { useMasiniLuateNotes } from '@/features/sale-form/hooks/useMasiniLuateNotes';
 import { SALE_PAYMENT_METHODS, SALE_TYPES } from '@/features/sale-form/schema';
+import { useCarById } from '@/hooks/useCars';
 import { getStatusLabel, LOST_REASONS, SALE_STATUSES } from '@/hooks/useSales';
 import type { TeamMember } from '@/hooks/useTeamMembers';
 import { TRADE_IN_ACTIV } from '@/lib/features/launchScope';
@@ -39,12 +43,62 @@ function getAgentLabel(member: TeamMember) {
 }
 
 export function SaleFormBasicsTab() {
-  const { form, teamMembers, fixedCustomerId, fixedCarId, disableAgentSelect } =
+  const { form, sale, teamMembers, fixedCustomerId, fixedCarId, disableAgentSelect } =
     useSaleFormInstance();
   const [agentOpen, setAgentOpen] = useState(false);
   const [agentSearch, setAgentSearch] = useState('');
 
   const selectedStatus = form.watch('status');
+
+  // Mașinile ținute deja de o vânzare activă — inclusiv de vânzările altui
+  // agent, pe care RLS-ul le ascunde. Fără asta, lista spune „liberă" despre o
+  // mașină pe care salvarea o refuză cu 23505.
+  const masiniLuate = useMasiniLuateNotes({
+    excludeCarId: sale?.car_id,
+    enabled: !fixedCarId,
+  });
+
+  // ── Preț listă − reducere = preț vânzare ──────────────────────────────────
+  //
+  // Până acum „Discount" era o căsuță decorativă: se scria, se afișa pe pagina
+  // vânzării, dar nu intra în niciun calcul. Puteai avea preț 49.500 și discount
+  // 5.000, iar clientul tot 49.500 plătea. Iar prețul de LISTĂ lipsea complet,
+  // deci nu exista nicio cifră față de care reducerea să însemne ceva.
+  //
+  // Acum cele trei se țin una pe alta: schimbi oricare, celelalte se așază.
+  // Aceeași socoteală o face deja asistentul de documente (`DateTab`), doar că
+  // acolo finalul e READ-ONLY. Aici e tastabil în ambele sensuri, fiindcă unitatea
+  // naturală a agentului e cifra pe care o plătește omul, nu reducerea.
+  const carId = useWatch({ control: form.control, name: 'car_id' });
+  const listPrice = useWatch({ control: form.control, name: 'list_price' });
+  const discount = useWatch({ control: form.control, name: 'discount_amount' });
+  const { car: masinaAleasa } = useCarById(carId || undefined);
+  const pretulMasinii = masinaAleasa?.list_price ?? null;
+
+  // Poza se ia o singură dată per mașină. O vânzare salvată își păstrează poza:
+  // ea e adevărul pentru ce s-a negociat atunci, chiar dacă mașina s-a ieftinit
+  // de-atunci.
+  const masinaHidratata = useRef<string | null>(null);
+  useEffect(() => {
+    if (!carId) {
+      masinaHidratata.current = null;
+      return;
+    }
+    if (masinaHidratata.current === carId) return;
+    if (pretulMasinii == null) return;
+    masinaHidratata.current = carId;
+    if (form.getValues('list_price') != null) return;
+    form.setValue('list_price', pretulMasinii, { shouldDirty: false });
+    form.setValue('sale_price', pretulMasinii - (Number(form.getValues('discount_amount')) || 0), {
+      shouldDirty: false,
+    });
+  }, [carId, pretulMasinii, form]);
+
+  /** Agentul a schimbat prețul de listă față de ce scrie pe mașină. */
+  const listaDiferaDeMasina =
+    pretulMasinii != null && listPrice != null && Number(listPrice) !== pretulMasinii;
+
+  const areListaValida = listPrice != null && Number(listPrice) > 0;
 
   const filteredAgents = agentSearch
     ? teamMembers.filter((member) =>
@@ -77,6 +131,7 @@ export function SaleFormBasicsTab() {
                 statuses={['available', 'reserved', 'sold_pending']}
                 clearable
                 disabled={!!fixedCarId}
+                rowNotes={masiniLuate}
               />
             )}
           />
@@ -168,10 +223,50 @@ export function SaleFormBasicsTab() {
         <div className="grid gap-4 md:grid-cols-2">
           <FormField
             control={form.control}
-            name="sale_price"
+            name="list_price"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-sm">Preț vânzare *</FormLabel>
+                <FormLabel className="text-sm">Preț listă (EUR)</FormLabel>
+                <FormControl>
+                  <Input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder={carId ? '0' : '— alege mai întâi mașina'}
+                    className="h-8 text-sm"
+                    value={field.value ?? ''}
+                    onChange={(e) => {
+                      const lista = e.target.value ? Number(e.target.value) : null;
+                      field.onChange(lista);
+                      // Reducerea negociată rămâne; finalul o urmează.
+                      if (lista != null) {
+                        form.setValue('sale_price', Math.max(0, lista - (Number(discount) || 0)), {
+                          shouldDirty: true,
+                          shouldValidate: true,
+                        });
+                      }
+                    }}
+                    onBlur={field.onBlur}
+                    name={field.name}
+                    ref={field.ref}
+                  />
+                </FormControl>
+                <p className="text-xs text-muted-foreground">
+                  {listaDiferaDeMasina
+                    ? `Pe mașină scrie ${pretulMasinii} €. Aici rămâne cifra ta.`
+                    : 'Poza prețului mașinii. Se schimbă doar aici, nu în vitrină.'}
+                </p>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="discount_amount"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="text-sm">Reducere</FormLabel>
                 <FormControl>
                   <Input
                     type="number"
@@ -180,7 +275,17 @@ export function SaleFormBasicsTab() {
                     placeholder="0"
                     className="h-8 text-sm"
                     value={field.value ?? ''}
-                    onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : null)}
+                    onChange={(e) => {
+                      const reducere = e.target.value ? Number(e.target.value) : null;
+                      field.onChange(reducere);
+                      if (areListaValida) {
+                        form.setValue(
+                          'sale_price',
+                          Math.max(0, Number(listPrice) - (reducere ?? 0)),
+                          { shouldDirty: true, shouldValidate: true }
+                        );
+                      }
+                    }}
                     onBlur={field.onBlur}
                     name={field.name}
                     ref={field.ref}
@@ -193,24 +298,49 @@ export function SaleFormBasicsTab() {
 
           <FormField
             control={form.control}
-            name="discount_amount"
+            name="sale_price"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-sm">Discount</FormLabel>
+                <FormLabel className="text-sm">Preț vânzare *</FormLabel>
                 <FormControl>
                   <Input
                     type="number"
                     min="0"
                     step="0.01"
                     placeholder="0"
-                    className="h-8 text-sm"
+                    className="h-8 text-sm font-semibold"
                     value={field.value ?? ''}
-                    onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : null)}
+                    onChange={(e) => {
+                      const final = e.target.value ? Number(e.target.value) : null;
+                      field.onChange(final);
+                      // Scrii cifra pe care o plătește omul; reducerea iese singură.
+                      if (areListaValida && final != null) {
+                        form.setValue('discount_amount', Math.max(0, Number(listPrice) - final), {
+                          shouldDirty: true,
+                          shouldValidate: true,
+                        });
+                      }
+                    }}
                     onBlur={field.onBlur}
                     name={field.name}
                     ref={field.ref}
                   />
                 </FormControl>
+                <p className="text-xs text-muted-foreground">
+                  {areListaValida
+                    ? 'Listă − reducere. Scrii oricare două, a treia se așază.'
+                    : 'Cifra pe care o plătește clientul.'}
+                </p>
+                {/*
+                  Leii de sub preț. NU se adaugă mod de curs (BNR / BNR+1% /
+                  manual) ca la documente: vânzarea nu e un eveniment fiscal.
+                  Cursul se îngheață doar unde se mișcă bani sau hârtie —
+                  `contracts.lei_rate_mode`, `sale_payments.rate_mode`,
+                  `invoices.exchange_rate_used`. Un al patrulea curs, pus aici,
+                  ar arăta oficial și n-ar însemna nimic: factura tot pe al ei
+                  l-ar folosi. De aceea rândul își spune singur „orientativ".
+                */}
+                <EchivalentLei sumaEur={field.value} />
                 <FormMessage />
               </FormItem>
             )}

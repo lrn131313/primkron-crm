@@ -44,6 +44,23 @@ export function SaleInfoTab({
   const financingDetails = (sale.financing_details as Record<string, unknown>) || {};
   const saleExtras = (financingDetails.sale_extras as string[]) || [];
 
+  /**
+   * Prețul mașinii de ACUM, dacă s-a schimbat față de poza din vânzare.
+   *
+   * `sales.list_price` e o fotografie: cifra de la deschiderea afacerii. Mașina
+   * poate fi reprețuită după aceea, iar clientul o vede pe site. Dacă hârtia
+   * spune „listă 25.000, reducere 1.000" și site-ul spune 23.500, clientul te
+   * prinde — nu invers.
+   *
+   * `null` când nu e nimic de spus: fără poză, fără mașină, sau cifre egale.
+   */
+  const pretulSchimbat =
+    sale.list_price != null &&
+    sale.car?.list_price != null &&
+    Number(sale.car.list_price) !== Number(sale.list_price)
+      ? sale.car.list_price
+      : null;
+
   const isBusiness = sale.customer?.customer_type === 'business';
   const repName =
     sale.customer &&
@@ -201,11 +218,47 @@ export function SaleInfoTab({
                   defaultExpanded
                   storageKey={`crm:sale_section_financiar:${sale.id}`}
                   fields={[
-                    { label: 'Preț vânzare', value: fmt(sale.sale_price, 'EUR') },
                     {
-                      label: 'Discount',
+                      // Vânzările de dinainte de 7 aug 2026 n-au poza prețului de
+                      // listă. Nu se ghicește din mașină — mașina s-a putut
+                      // ieftini de-atunci, iar o cifră reconstituită ar arăta ca
+                      // o reducere care n-a existat. Se ARATĂ ca lipsă.
+                      label: 'Preț listă',
+                      value:
+                        sale.list_price != null
+                          ? fmt(sale.list_price, 'EUR')
+                          : sale.car_id
+                            ? 'date lipsă'
+                            : null,
+                      valueClassName:
+                        sale.list_price == null && sale.car_id
+                          ? 'text-muted-foreground italic'
+                          : undefined,
+                    },
+                    // Poza s-a luat la deschiderea vânzării; între timp mașina
+                    // s-a putut reprețui. Rândul se ADAUGĂ doar când cele două
+                    // diferă — `FieldGrid` nu ascunde valorile nule, le arată ca
+                    // „—", iar un rând gol pe fiecare vânzare ar fi zgomot.
+                    //
+                    // Nu se mută niciun ban singur: dacă lista scade sub finalul
+                    // negociat, reducerea ar ieși negativă; iar dacă păstrăm
+                    // reducerea, clientul primește ambele tăieri fără ca cineva
+                    // să fi decis asta. Singura variantă onestă e să se vadă și
+                    // să hotărască agentul.
+                    ...(pretulSchimbat != null
+                      ? [
+                          {
+                            label: 'Pe mașină acum',
+                            value: fmt(pretulSchimbat, 'EUR'),
+                            valueClassName: 'text-amber-600 dark:text-amber-400 font-semibold',
+                          },
+                        ]
+                      : []),
+                    {
+                      label: 'Reducere',
                       value: sale.discount_amount > 0 ? fmt(sale.discount_amount, 'EUR') : null,
                     },
+                    { label: 'Preț vânzare', value: fmt(sale.sale_price, 'EUR') },
                     { label: 'Achitat', value: fmt(sale.total_paid, 'EUR') },
                     {
                       label: 'Rest de plată',

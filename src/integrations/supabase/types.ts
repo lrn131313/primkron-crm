@@ -2752,6 +2752,9 @@ export type Database = {
           anaf_client_id: string | null
           anaf_conectat_la: string | null
           anaf_token_type: string
+          anaf_verificare_mesaj: string | null
+          anaf_verificare_ok: boolean | null
+          anaf_verificat_la: string | null
           contract_template: Json | null
           created_at: string | null
           custom_clauses: string[] | null
@@ -2774,6 +2777,9 @@ export type Database = {
           anaf_client_id?: string | null
           anaf_conectat_la?: string | null
           anaf_token_type?: string
+          anaf_verificare_mesaj?: string | null
+          anaf_verificare_ok?: boolean | null
+          anaf_verificat_la?: string | null
           contract_template?: Json | null
           created_at?: string | null
           custom_clauses?: string[] | null
@@ -2796,6 +2802,9 @@ export type Database = {
           anaf_client_id?: string | null
           anaf_conectat_la?: string | null
           anaf_token_type?: string
+          anaf_verificare_mesaj?: string | null
+          anaf_verificare_ok?: boolean | null
+          anaf_verificat_la?: string | null
           contract_template?: Json | null
           created_at?: string | null
           custom_clauses?: string[] | null
@@ -4741,6 +4750,7 @@ export type Database = {
           invoice_issued: boolean
           is_financially_secured: boolean
           lead_source: string | null
+          list_price: number | null
           lost_reason: string | null
           lost_reason_detail: string | null
           monthly_rate: number | null
@@ -4802,6 +4812,7 @@ export type Database = {
           invoice_issued?: boolean
           is_financially_secured?: boolean
           lead_source?: string | null
+          list_price?: number | null
           lost_reason?: string | null
           lost_reason_detail?: string | null
           monthly_rate?: number | null
@@ -4863,6 +4874,7 @@ export type Database = {
           invoice_issued?: boolean
           is_financially_secured?: boolean
           lead_source?: string | null
+          list_price?: number | null
           lost_reason?: string | null
           lost_reason_detail?: string | null
           monthly_rate?: number | null
@@ -7010,6 +7022,9 @@ export type Database = {
         Row: {
           anaf_conectat_la: string | null
           anaf_token_type: string | null
+          anaf_verificare_mesaj: string | null
+          anaf_verificare_ok: boolean | null
+          anaf_verificat_la: string | null
           are_client_id: boolean | null
           are_client_secret: boolean | null
           are_refresh_token: boolean | null
@@ -7733,6 +7748,13 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      masini_cu_vanzare_activa: {
+        Args: never
+        Returns: {
+          car_id: string
+          stare: string
+        }[]
+      }
       merge_contract_template: {
         Args: { p_dealership_id: string; p_merge_data: Json }
         Returns: undefined
@@ -8005,6 +8027,17 @@ export type Database = {
           p_category: string
           p_message: string
           p_subject: string
+        }
+        Returns: string
+      }
+      sync_subscription_from_site: {
+        Args: {
+          p_period_end?: string
+          p_plan?: string
+          p_stripe_customer_id?: string
+          p_stripe_status?: string
+          p_stripe_subscription_id?: string
+          p_user_id: string
         }
         Returns: string
       }

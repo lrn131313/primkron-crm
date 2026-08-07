@@ -121,6 +121,7 @@ export const MONEY_COLUMNS: Readonly<Record<string, Readonly<Record<string, Colu
     sales: {
       sale_price: { currency: 'EUR', evidence: 'SaleFormPage îl trimite în contract ca EUR' },
       discount_amount: { currency: 'EUR', evidence: 'aceeași unitate cu sale_price' },
+      list_price: { currency: 'EUR', evidence: 'copie a cars.list_price, care e în euro' },
       remaining_amount: { currency: 'EUR', evidence: 'sale_price − total_paid' },
       total_paid: { currency: 'EUR', evidence: 'rulaj din sale_payments.amount' },
       trade_in_value: { currency: 'EUR', evidence: 'scăzut din sale_price' },

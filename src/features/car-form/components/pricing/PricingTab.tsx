@@ -1,6 +1,6 @@
 import { Banknote, Plus, Sparkles, Trash2, TrendingUp, Truck } from 'lucide-react';
 import type { UseFormReturn } from 'react-hook-form';
-
+import { EchivalentLei } from '@/components/shared/EchivalentLei';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -12,7 +12,6 @@ import { useCarFormInstance, useCarFormPricing } from '@/features/car-form/conte
 import type { CarFormValues } from '@/hooks/useCarForm';
 import { TRADE_IN_ACTIV } from '@/lib/features/launchScope';
 import { AvertismentMonedaPret } from './AvertismentMonedaPret';
-import { EchivalentLei } from './EchivalentLei';
 
 export function PricingTab() {
   const { form } = useCarFormInstance();

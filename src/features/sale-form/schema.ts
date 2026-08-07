@@ -57,7 +57,14 @@ export const saleFormSchema = z
     ),
     discount_amount: z.preprocess(
       (v) => (v === '' || v === null || v === undefined ? 0 : v),
-      z.coerce.number().min(0, 'Discountul trebuie să fie pozitiv sau zero')
+      z.coerce.number().min(0, 'Reducerea trebuie să fie pozitivă sau zero')
+    ),
+    // Poza prețului de listă al mașinii, din clipa deschiderii vânzării. Rămâne
+    // `null` pentru vânzările fără mașină — n-ar avea de unde să vină o cifră,
+    // iar a inventa una ar fi o minciună.
+    list_price: z.preprocess(
+      (v) => (v === '' || v === null || v === undefined ? null : v),
+      z.coerce.number().min(0, 'Prețul de listă trebuie să fie pozitiv').nullable()
     ),
     status: z.string().min(1, 'Selectează statusul'),
     payment_method: z.string().optional(),
@@ -72,10 +79,33 @@ export const saleFormSchema = z
     lost_reason_detail: z.string().optional(),
   })
   .superRefine((data, ctx) => {
-    if (data.discount_amount > data.sale_price) {
+    // Cele trei cifre trebuie să se închidă: listă − reducere = final.
+    //
+    // Formularul le ține sincronizate singur (schimbi una, celelalte se așază),
+    // deci verificarea de aici e plasa de siguranță pentru hidratări vechi și
+    // pentru orice cale care ocolește câmpurile. Aceeași regulă stă și în bază
+    // — `sales_cele_trei_preturi_se_inchid` — ca să nu depindă de ușa pe care
+    // intri.
+    if (data.list_price != null) {
+      if (data.discount_amount > data.list_price) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Reducerea nu poate depăși prețul de listă',
+          path: ['discount_amount'],
+        });
+      } else if (data.list_price - data.discount_amount !== data.sale_price) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Listă − reducere trebuie să dea prețul de vânzare',
+          path: ['sale_price'],
+        });
+      }
+    } else if (data.discount_amount > data.sale_price) {
+      // Fără preț de listă, singura relație care se poate verifica e că
+      // reducerea nu înghite tot prețul.
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: 'Discountul nu poate depăși prețul de vânzare',
+        message: 'Reducerea nu poate depăși prețul de vânzare',
         path: ['discount_amount'],
       });
     }
@@ -105,6 +135,7 @@ const FIELD_TAB_MAP: Partial<Record<keyof SaleFormValues, SaleFormTab>> = {
   agent_id: 'general',
   sale_price: 'general',
   discount_amount: 'general',
+  list_price: 'general',
   status: 'general',
   payment_method: 'general',
   sale_type: 'general',
