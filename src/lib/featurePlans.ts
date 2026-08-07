@@ -64,9 +64,13 @@ export const FEATURE_LABELS: Record<
     minPlan: 'Gold',
   },
   'module.service': {
+    // Platinum din 7 aug 2026 (decizie owner). Era 'Gold' și aici, și în
+    // `subscription_plans.features` din bază — dar Service e vândut ca Platinum,
+    // deci dealerii Gold îl primeau fără să fi plătit pentru el.
+    // Impact măsurat la schimbare: 1 abonat Gold, 0 comenzi de service.
     title: 'Service',
     description: 'Atelier auto: comenzi, piese, status.',
-    minPlan: 'Gold',
+    minPlan: 'Platinum',
   },
   'module.invoices': {
     title: 'Facturi',
