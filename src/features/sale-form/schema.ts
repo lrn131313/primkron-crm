@@ -1,13 +1,23 @@
 import { z } from 'zod';
+import { PAYMENT_METHOD_OPTIONS } from '@/lib/paymentMethods';
 
-export const SALE_PAYMENT_METHODS = [
-  { value: 'cash', label: 'Numerar' },
-  { value: 'bank_transfer', label: 'Transfer bancar' },
-  { value: 'financing', label: 'Finanțare' },
-  { value: 'leasing', label: 'Leasing' },
-  { value: 'card', label: 'Card' },
-  { value: 'mixed', label: 'Mixt' },
-] as const;
+/**
+ * Cum se plătește — ACEEAȘI listă ca pe contract (decizie owner, 7 aug 2026).
+ *
+ * Până atunci erau două: vânzarea oferea `financing / card / mixed`, contractul
+ * `credit_bancar / rate_dealer`. Se potriveau doar trei valori din șase, așa că
+ * informația nu putea trece dintr-o parte în alta — deși contractul o are
+ * completată la 131 din 137 de acte, iar vânzarea la 0 din 21.
+ *
+ * De azi contractul semnat își dă metoda vânzării pe care o naște
+ * (`fn_contractul_semnat_isi_face_vanzarea`). Ca să fie posibil, lista trebuie
+ * să fie una singură — de-aia se importă, nu se rescrie.
+ *
+ * 🟥 Nu adăuga aici o opțiune fără migrarea care lărgește AMBELE `CHECK`-uri
+ * (`sales_payment_method_check`, `contracts_payment_method_check`). Exact așa a
+ * apărut bug-ul din 25 iul: formularul oferea ce baza refuza, `23514` la salvare.
+ */
+export const SALE_PAYMENT_METHODS = PAYMENT_METHOD_OPTIONS;
 
 export const SALE_TYPES = [
   { value: 'retail', label: 'Retail' },

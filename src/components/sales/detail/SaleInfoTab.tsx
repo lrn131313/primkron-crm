@@ -8,6 +8,7 @@ import { Separator } from '@/components/ui/separator';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import type { SaleWithRelations } from '@/hooks/useSales';
 import { TRADE_IN_ACTIV } from '@/lib/features/launchScope';
+import { paymentMethodLabel } from '@/lib/paymentMethods';
 import { getSaleTypeLabel } from '@/lib/saleLabel';
 import { cn, safeFormatDate } from '@/lib/utils';
 import { InfoRow } from './SaleDetailFields';
@@ -195,7 +196,7 @@ export function SaleInfoTab({
                     // de trade-in, dealerul citea `trade_in` — un slug de cod,
                     // netradus, pe un ecran în română.
                     { label: 'Tip vânzare', value: getSaleTypeLabel(sale.sale_type) },
-                    { label: 'Metodă plată', value: sale.payment_method ?? null },
+                    { label: 'Metodă plată', value: paymentMethodLabel(sale.payment_method) },
                     { label: 'Finanțare', value: sale.financing_type ?? null },
                     {
                       label: 'Creat',

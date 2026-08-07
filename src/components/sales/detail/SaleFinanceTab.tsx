@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import type { SaleWithRelations } from '@/hooks/useSales';
+import { paymentMethodLabel } from '@/lib/paymentMethods';
 import { DetailRow } from './SaleDetailFields';
 
 interface SaleFinanceTabProps {
@@ -38,7 +39,7 @@ export function SaleFinanceTab({
         </div>
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-x-4">
           <DetailRow label="Tip finanțare" value={sale.financing_type || null} />
-          <DetailRow label="Metodă plată" value={sale.payment_method || null} />
+          <DetailRow label="Metodă plată" value={paymentMethodLabel(sale.payment_method)} />
         </div>
         <div className="mt-3 flex items-center justify-between rounded-md border border-border/60 bg-muted/30 px-3 py-2.5">
           <div className="flex flex-col gap-0.5">
