@@ -11,6 +11,8 @@ import { CustomersMobileCards } from './CustomersMobileCards';
 interface CustomersListProps {
   customers: Customer[];
   isLoading: boolean;
+  /** Ca lista goală să nu spună „n-ai niciun client" când de fapt filtrezi. */
+  areFiltreActive?: boolean;
   onView: (customer: Customer) => void;
   onEdit: (customer: Customer) => void;
   onDelete: (customer: Customer) => void;
@@ -35,6 +37,7 @@ interface CustomersListProps {
 export const CustomersList = ({
   customers,
   isLoading,
+  areFiltreActive = false,
   onView,
   onEdit,
   onDelete,
@@ -125,17 +128,25 @@ export const CustomersList = ({
         <div className="rounded-full bg-muted p-4">
           <Users className="h-12 w-12 text-muted-foreground" />
         </div>
-        <h3 className="mt-4 text-lg font-semibold">Nu există clienți</h3>
-        {onAdd && (
-          <>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Adaugă primul client pentru a începe.
-            </p>
-            <Button className="mt-4" onClick={onAdd}>
-              <Plus className="mr-2 h-4 w-4" />
-              Adaugă client
-            </Button>
-          </>
+        <h3 className="mt-4 text-lg font-semibold">
+          {areFiltreActive ? 'Niciun client nu corespunde filtrelor' : 'Nu există clienți'}
+        </h3>
+        {areFiltreActive ? (
+          <p className="mt-1 text-sm text-muted-foreground">
+            Ai clienți în bază, dar niciunul nu trece de filtrele puse acum.
+          </p>
+        ) : (
+          onAdd && (
+            <>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Adaugă primul client pentru a începe.
+              </p>
+              <Button className="mt-4" onClick={onAdd}>
+                <Plus className="mr-2 h-4 w-4" />
+                Adaugă client
+              </Button>
+            </>
+          )
         )}
       </div>
     );

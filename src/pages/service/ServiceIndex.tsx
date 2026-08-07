@@ -19,6 +19,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { ErrorCard } from '@/components/ui/error-card';
 import {
+  areFiltreServiceActive,
   SERVICE_STATUSES,
   type ServiceFilters,
   type ServiceOrderStatus,
@@ -223,6 +224,8 @@ const ServiceIndex = () => {
       <ServiceList
         orders={orders}
         isLoading={isLoading}
+        areFiltreActive={areFiltreServiceActive(filters)}
+        onResetFilters={() => setFilters({})}
         onViewDetails={handleViewDetails}
         onEdit={handleOpenForm}
         onDelete={handleDelete}

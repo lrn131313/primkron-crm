@@ -23,6 +23,7 @@ import { ErrorCard } from '@/components/ui/error-card';
 import { useAuth } from '@/hooks/useAuth';
 import { useCustomerBatchOps } from '@/hooks/useCustomerBatchOps';
 import {
+  areFiltreClientiActive,
   type Customer,
   type CustomersFilters as FiltersType,
   useCustomersPaginated,
@@ -244,6 +245,7 @@ const CustomersIndex = () => {
       <CustomersList
         customers={customers}
         isLoading={isLoading}
+        areFiltreActive={areFiltreClientiActive(filters)}
         hasMore={hasMore}
         onLoadMore={loadMore}
         isFetchingNextPage={isFetchingNextPage}

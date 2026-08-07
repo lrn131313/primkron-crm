@@ -1,4 +1,4 @@
-import { Plus, Wrench } from 'lucide-react';
+import { Plus, Wrench, X } from 'lucide-react';
 import { useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { ListPaginationFooter } from '@/components/ui/list-pagination-footer';
@@ -22,11 +22,16 @@ interface ServiceListProps {
   onBatchDelete?: () => void;
   onBatchExport?: () => void;
   onClearSelection?: () => void;
+  /** Ca lista goală să nu spună „n-ai nicio comandă" când de fapt filtrezi. */
+  areFiltreActive?: boolean;
+  onResetFilters?: () => void;
 }
 
 export function ServiceList({
   orders,
   isLoading,
+  areFiltreActive = false,
+  onResetFilters,
   onViewDetails,
   onEdit,
   onDelete,
@@ -102,14 +107,27 @@ export function ServiceList({
         <div className="rounded-full bg-muted p-4">
           <Wrench className="h-12 w-12 text-muted-foreground" />
         </div>
-        <h3 className="mt-4 text-lg font-semibold">Nu există comenzi de service</h3>
+        <h3 className="mt-4 text-lg font-semibold">
+          {areFiltreActive
+            ? 'Nicio comandă nu corespunde filtrelor'
+            : 'Nu există comenzi de service'}
+        </h3>
         <p className="mt-1 text-sm text-muted-foreground">
-          Adaugă prima comandă de service pentru a începe.
+          {areFiltreActive
+            ? 'Ai comenzi în service, dar niciuna nu trece de filtrele puse acum.'
+            : 'Adaugă prima comandă de service pentru a începe.'}
         </p>
-        <Button className="mt-4" onClick={onAdd}>
-          <Plus className="mr-2 h-4 w-4" />
-          Adaugă comandă
-        </Button>
+        {areFiltreActive ? (
+          <Button variant="outline" className="mt-4" onClick={onResetFilters}>
+            <X className="mr-2 h-4 w-4" />
+            Resetează filtrele
+          </Button>
+        ) : (
+          <Button className="mt-4" onClick={onAdd}>
+            <Plus className="mr-2 h-4 w-4" />
+            Adaugă comandă
+          </Button>
+        )}
       </div>
     );
   }

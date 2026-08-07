@@ -33,6 +33,7 @@ import { useCarMutations } from '@/hooks/useCarMutations';
 import { useCarReservationMutations } from '@/hooks/useCarReservations';
 import {
   AGE_RANGE_DAYS,
+  areFiltreMasiniActive,
   type Car,
   checkIncidentServiceOrder,
   checkSoldContracts,
@@ -670,6 +671,7 @@ const CarsIndex = () => {
       {/* Cars List / Grid */}
       {viewMode === 'list' ? (
         <CarsList
+          areFiltreActive={areFiltreMasiniActive(filters) || alertFilters.length > 0}
           cars={cars}
           isLoading={isLoading}
           onViewDetails={handleViewDetails}
@@ -690,6 +692,7 @@ const CarsIndex = () => {
         />
       ) : (
         <CarsGridView
+          areFiltreActive={areFiltreMasiniActive(filters) || alertFilters.length > 0}
           cars={cars}
           isLoading={isLoading}
           onViewDetails={handleViewDetails}

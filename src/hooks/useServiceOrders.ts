@@ -173,7 +173,32 @@ export interface ServiceFilters {
   priority?: string[];
   mechanicId?: string;
   carId?: string;
+  /**
+   * Cine a deschis comanda (`created_by`). Patronul taie orice listă pe agent.
+   *
+   * NU e `mechanic_id` — aia e altă întrebare („cine pune mâna pe maşină"),
+   * are deja filtru în hook-ul ăsta, dar nu e scoasă nicăieri în interfaţă şi
+   * e goală pe toate cele 17 comenzi. Am lăsat-o cum e; n-o repar pe furiş.
+   */
+  agentIds?: string[];
 }
+
+/**
+ * „E vreun filtru pus?" — citit din OBIECT, nu dintr-o listă ţinută minte.
+ *
+ * Lista goală de comenzi scria „Nu există comenzi de service. Adaugă prima
+ * comandă" indiferent de ce filtre erau puse. Filtrezi pe un coleg fără
+ * comenzi şi aplicaţia îţi spune că n-ai niciuna — deşi ai 17.
+ *
+ * Comparaţie: cauţi în agendă doar numele care încep cu Q, nu găseşti, iar
+ * agenda îţi spune „eşti om nou, n-ai niciun contact".
+ *
+ * Perechea ei de la facturi e `areFiltreActive` din `useInvoices`.
+ */
+export const areFiltreServiceActive = (filters: ServiceFilters): boolean =>
+  Object.values(filters).some((valoare) =>
+    Array.isArray(valoare) ? valoare.length > 0 : valoare !== undefined && valoare !== ''
+  );
 
 // ============================================================================
 // HOOK
@@ -224,6 +249,10 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
 
       if (filters.mechanicId) {
         query = query.eq('mechanic_id', filters.mechanicId);
+      }
+
+      if (filters.agentIds && filters.agentIds.length > 0) {
+        query = query.in('created_by', filters.agentIds);
       }
 
       const { data, error } = await query;
@@ -331,9 +360,12 @@ export function useServiceOrdersPaginated(
     if (filters.carId) {
       result.push({ column: 'car_id', op: 'eq', value: filters.carId });
     }
+    if (filters.agentIds && filters.agentIds.length > 0) {
+      result.push({ column: 'created_by', op: 'in', value: filters.agentIds });
+    }
 
     return result;
-  }, [filters.status, filters.priority, filters.mechanicId, filters.carId]);
+  }, [filters.status, filters.priority, filters.mechanicId, filters.carId, filters.agentIds]);
 
   const paginated = useServerPaginatedQuery<ServiceOrderWithRelations>({
     table: 'service_orders',

@@ -82,7 +82,28 @@ export interface CustomersFilters {
   leadStatus?: string[];
   leadSource?: string[];
   customerId?: string;
+  /**
+   * Cine a introdus rândul (`added_by`). Patronul taie orice listă pe agent.
+   *
+   * 🟥 Eticheta din interfaţă e „Introdus de", nu „Agent" — şi asta e voit.
+   * Un client care sună şi cade pe cine e liber nu e „al" nimănui. Cine a tastat-o
+   * spune mai puţin decât „cine răspunde de ea", dar e singurul om pe care îl
+   * ştie masa asta. O etichetă care promite mai mult decât e ar fi o minciună
+   * mică pe care omul o descoperă abia când numărul nu-i iese.
+   */
+  agentIds?: string[];
 }
+
+/**
+ * „E vreun filtru pus?" — citit din OBIECT, nu dintr-o listă ţinută minte.
+ * Perechile ei: `areFiltreActive` (facturi), `areFiltreServiceActive`,
+ * `areFiltreMasiniActive`. Toate patru scriau „n-ai nimic încă" unui dealer
+ * care avea, doar fiindcă filtrase pe un coleg fără rânduri.
+ */
+export const areFiltreClientiActive = (filters: CustomersFilters): boolean =>
+  Object.values(filters).some((valoare) =>
+    Array.isArray(valoare) ? valoare.length > 0 : valoare !== undefined && valoare !== ''
+  );
 
 export const CUSTOMER_STATUSES = [
   { value: 'nou', label: 'Nou', color: 'slate' },
@@ -398,9 +419,18 @@ export const useCustomersPaginated = (
     if (filters.customerId) {
       result.push({ column: 'id', op: 'eq', value: filters.customerId });
     }
+    if (filters.agentIds && filters.agentIds.length > 0) {
+      result.push({ column: 'added_by', op: 'in', value: filters.agentIds });
+    }
 
     return result;
-  }, [filters.customerType, filters.leadStatus, filters.leadSource, filters.customerId]);
+  }, [
+    filters.customerType,
+    filters.leadStatus,
+    filters.leadSource,
+    filters.customerId,
+    filters.agentIds,
+  ]);
 
   const paginated = useServerPaginatedQuery<Customer>({
     table: 'customers',

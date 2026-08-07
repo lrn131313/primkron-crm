@@ -31,6 +31,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import type { CarsFilters as FiltersType } from '@/hooks/useCars';
+import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { cn } from '@/lib/utils';
 
 export type AlertFilterType = 'itp_expired' | 'itp_30' | 'rca_expired' | 'rca_30';
@@ -99,6 +100,11 @@ export const CarsFilters = ({
   const [statusOpen, setStatusOpen] = useState(false);
   const [makeOpen, setMakeOpen] = useState(false);
   const [ageOpen, setAgeOpen] = useState(false);
+  // Patronul taie stocul pe om. Pe maşină, singurul om pe care îl ştie masa e
+  // cine a introdus-o (`added_by`) — de-aia eticheta spune „Introdusă de", nu
+  // „Agent": o maşină din curte e a dealershipului, nu a cuiva anume.
+  const [agentOpen, setAgentOpen] = useState(false);
+  const { members: teamMembers } = useTeamMembers();
   const [alertOpen, setAlertOpen] = useState(false);
   const [makeSearch, setMakeSearch] = useState('');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
@@ -254,6 +260,7 @@ export const CarsFilters = ({
     filters.priceMin != null ||
     filters.priceMax != null ||
     (filters.ageRange && filters.ageRange.length > 0) ||
+    (filters.agentIds && filters.agentIds.length > 0) ||
     alertFilters.length > 0;
 
   const activeFilterCount = [
@@ -263,11 +270,27 @@ export const CarsFilters = ({
     filters.yearFrom != null || filters.yearTo != null,
     filters.priceMin != null || filters.priceMax != null,
     filters.ageRange && filters.ageRange.length > 0,
+    filters.agentIds && filters.agentIds.length > 0,
     alertFilters.length > 0,
   ].filter(Boolean).length;
 
   const selectedStatuses = filters.status || [];
   const selectedMakes = filters.make || [];
+  const selectedAgents = filters.agentIds || [];
+
+  const toggleAgent = (id: string) => {
+    const next = selectedAgents.includes(id)
+      ? selectedAgents.filter((a) => a !== id)
+      : [...selectedAgents, id];
+    onFiltersChange({ ...filters, agentIds: next.length > 0 ? next : undefined });
+  };
+
+  const getAgentLabel = () => {
+    if (selectedAgents.length === 0) return 'Introdusă de';
+    if (selectedAgents.length === 1)
+      return teamMembers.find((m) => m.id === selectedAgents[0])?.full_name || '1 coleg';
+    return `${selectedAgents.length} colegi`;
+  };
 
   const normalize = (s: string) =>
     s
@@ -445,6 +468,65 @@ export const CarsFilters = ({
               </button>
             </>
           )}
+        </PopoverContent>
+      </Popover>
+
+      {/* Introdusă de (added_by) */}
+      <Popover open={agentOpen} onOpenChange={setAgentOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            variant="outline"
+            role="combobox"
+            size="sm"
+            className={cn(
+              'sm:w-[150px] justify-between font-normal text-sm h-8',
+              selectedAgents.length > 0 && 'border-primary/50'
+            )}
+          >
+            {getAgentLabel()}
+            <ChevronsUpDown className="h-3.5 w-3.5 ml-1.5 shrink-0 opacity-50" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-[190px] p-0" align="start">
+          <div className="flex max-h-[240px] flex-col overflow-auto">
+            {teamMembers.length === 0 ? (
+              <p className="px-2.5 py-2 text-sm text-muted-foreground">Niciun coleg în echipă.</p>
+            ) : (
+              teamMembers.map((member) => {
+                const idCasuta = `masini-agent-${member.id}`;
+                return (
+                  <label
+                    key={member.id}
+                    htmlFor={idCasuta}
+                    className="flex cursor-pointer items-center gap-2 px-2.5 py-1.5 text-sm transition-colors hover:bg-muted"
+                  >
+                    <Checkbox
+                      id={idCasuta}
+                      checked={selectedAgents.includes(member.id)}
+                      onCheckedChange={() => toggleAgent(member.id)}
+                      className="h-3.5 w-3.5"
+                    />
+                    {member.full_name}
+                  </label>
+                );
+              })
+            )}
+            {selectedAgents.length > 0 && (
+              <>
+                <div className="border-t" />
+                <button
+                  type="button"
+                  className="flex items-center gap-2 px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted"
+                  onClick={() => {
+                    onFiltersChange({ ...filters, agentIds: undefined });
+                    setAgentOpen(false);
+                  }}
+                >
+                  <X className="h-3 w-3" /> Resetează
+                </button>
+              </>
+            )}
+          </div>
         </PopoverContent>
       </Popover>
 
