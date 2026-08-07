@@ -16,7 +16,7 @@ import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { useTeamMembers } from '@/hooks/useTeamMembers';
+import { useDestinatariPermisi } from '@/features/task-form/hooks/useDestinatariPermisi';
 import { cn } from '@/lib/utils';
 
 import type { TaskFormValues } from '../TaskFormFields';
@@ -26,7 +26,8 @@ interface TaskFormSchedulingSectionProps {
 }
 
 export function TaskFormSchedulingSection({ form }: TaskFormSchedulingSectionProps) {
-  const { members } = useTeamMembers();
+  // Aceeași regulă ca în dialogul de task: agentul își dă de lucru doar sieși.
+  const { membri, totiMembrii, indiciu } = useDestinatariPermisi();
   const [assigneesOpen, setAssigneesOpen] = useState(false);
 
   return (
@@ -66,12 +67,12 @@ export function TaskFormSchedulingSection({ form }: TaskFormSchedulingSectionPro
             const getSelectedText = () => {
               if (field.value.length === 0) return 'Selectează agent';
               if (field.value.length === 1) {
-                const member = members.find((m) => m.id === field.value[0]);
+                const member = totiMembrii.find((m) => m.id === field.value[0]);
                 return member?.full_name || '1 agent';
               }
               const names = field.value
                 .slice(0, 2)
-                .map((id) => members.find((m) => m.id === id)?.full_name.split(' ')[0]);
+                .map((id) => totiMembrii.find((m) => m.id === id)?.full_name.split(' ')[0]);
               const remaining = field.value.length - 2;
               return `${names.join(', ')}${remaining > 0 ? ` +${remaining}` : ''}`;
             };
@@ -118,7 +119,7 @@ export function TaskFormSchedulingSection({ form }: TaskFormSchedulingSectionPro
                         <CommandList>
                           <CommandEmpty>Niciun agent găsit.</CommandEmpty>
                           <CommandGroup>
-                            {members.map((member) => {
+                            {membri.map((member) => {
                               const isSelected = field.value.includes(member.id);
                               return (
                                 <CommandItem
@@ -144,6 +145,7 @@ export function TaskFormSchedulingSection({ form }: TaskFormSchedulingSectionPro
                     </ScrollArea>
                   </PopoverContent>
                 </Popover>
+                {indiciu && <p className="text-xs text-muted-foreground">{indiciu}</p>}
                 <FormMessage />
               </FormItem>
             );
