@@ -42,7 +42,6 @@ export const ServiceTab = ({ filters, exportSlotRef }: ServiceTabProps) => {
     totalLaborCost,
     totalPartsCost,
     avgOrderValue,
-    mechanicStats,
     serviceTypeStats,
     statusPie,
     monthlyServiceData,
@@ -65,20 +64,18 @@ export const ServiceTab = ({ filters, exportSlotRef }: ServiceTabProps) => {
     );
   }
 
+  // CSV-ul scotea „performanţă per mecanic". Nu mai există aşa ceva — vezi
+  // comentariul de la tabelul scos. Rămâne defalcarea pe tip de lucrare, adică
+  // exact întrebarea pe care şi-o pune dealerul: pe ce s-au dus banii.
   const handleExportCSV = () => {
     exportToCSV(
-      mechanicStats,
+      serviceTypeStats,
       [
-        { header: 'Mecanic', accessor: (r) => r.mechanicName },
-        { header: 'Total Comenzi', accessor: (r) => r.totalOrders },
-        { header: 'Finalizate', accessor: (r) => r.completedOrders },
+        { header: 'Tip Service', accessor: (r) => r.type },
+        { header: 'Comenzi', accessor: (r) => r.count },
         {
           header: 'Venit Total',
-          accessor: (r) => currencyVal(r.totalRevenue, 'RON', currency, exchangeRate),
-        },
-        {
-          header: 'Valoare Medie',
-          accessor: (r) => currencyVal(r.avgOrderValue, 'RON', currency, exchangeRate),
+          accessor: (r) => currencyVal(r.revenue, 'RON', currency, exchangeRate),
         },
       ],
       'raport_service'
@@ -98,17 +95,6 @@ export const ServiceTab = ({ filters, exportSlotRef }: ServiceTabProps) => {
         { label: 'Valoare Medie Comandă', value: fmt(avgOrderValue, 'RON') },
       ],
       tables: [
-        {
-          title: 'Performanță per Mecanic',
-          headers: ['Mecanic', 'Comenzi', 'Finalizate', 'Venit', 'Val. Medie'],
-          rows: mechanicStats.map((m) => [
-            m.mechanicName,
-            m.totalOrders,
-            m.completedOrders,
-            fmtNum(currencyVal(m.totalRevenue, 'RON', currency, exchangeRate)),
-            fmtNum(currencyVal(m.avgOrderValue, 'RON', currency, exchangeRate)),
-          ]),
-        },
         {
           title: 'Per Tip Service',
           headers: ['Tip', 'Comenzi', 'Venit'],
@@ -335,44 +321,6 @@ export const ServiceTab = ({ filters, exportSlotRef }: ServiceTabProps) => {
                   />
                 </BarChart>
               </ChartContainer>
-            </CardContent>
-          </Card>
-
-          {/* Per Mechanic Table */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">Performanță per Mecanic</CardTitle>
-            </CardHeader>
-            <CardContent className="overflow-x-auto">
-              <Table className="table-fixed w-full">
-                <TableHeader className="sticky top-0 z-10 bg-muted/40">
-                  <TableRow className="[&>th]:py-1.5 [&>th]:text-[12.5px]">
-                    <TableHead>Mecanic</TableHead>
-                    <TableHead className="">Total Comenzi</TableHead>
-                    <TableHead className="">Finalizate</TableHead>
-                    <TableHead className="">Venit Total</TableHead>
-                    <TableHead className="">Val. Medie</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {mechanicStats.map((m) => (
-                    <TableRow key={m.mechanicName} className="hover:bg-muted/50">
-                      <TableCell className="font-medium">{m.mechanicName}</TableCell>
-                      <TableCell className="">{m.totalOrders}</TableCell>
-                      <TableCell className="">{m.completedOrders}</TableCell>
-                      <TableCell className="">{fmt(m.totalRevenue, 'RON')}</TableCell>
-                      <TableCell className="">{fmt(m.avgOrderValue, 'RON')}</TableCell>
-                    </TableRow>
-                  ))}
-                  {mechanicStats.length === 0 && (
-                    <TableRow>
-                      <TableCell colSpan={5} className="text-center text-muted-foreground">
-                        Nu există date.
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
             </CardContent>
           </Card>
 

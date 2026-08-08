@@ -1882,15 +1882,6 @@ const useServiceOrders = () => {
   });
 };
 
-export interface ServiceMechanicStats {
-  /** Cheie de grupare = chiar numele. Nu mai există un ID de mecanic. */
-  mechanicName: string;
-  totalOrders: number;
-  completedOrders: number;
-  totalRevenue: number;
-  avgOrderValue: number;
-}
-
 export interface ServiceTypeStats {
   type: string;
   count: number;
@@ -1903,17 +1894,16 @@ export interface MonthlyServiceData {
   revenue: number;
 }
 
+// Raportul de service NU mai cere lista de profiluri. Îi trebuia doar ca să pună
+// un nume lângă `mechanic_id` — iar tabelul de performanţă pe mecanic a fost
+// scos: la dealerul ăsta nu există „mai mulţi mecanici" de comparat.
 export const useServiceReport = (filters: ReportFilters = EMPTY_FILTERS) => {
   const effectiveFilters = useRoleScopedFilters(filters);
   const ordersQ = useServiceOrders();
-  const profilesQ = useProfiles();
   const { exchangeRate } = useCurrency();
   const allOrders = ordersQ.data || [];
-  const profiles = profilesQ.data || [];
 
   const data = useMemo(() => {
-    const profileMap = new Map(profiles.map((p) => [p.id, p.full_name || 'Mecanic']));
-
     /**
      * Service-ul e singurul modul care își ține moneda pe rând
      * (`service_orders.currency` + `exchange_rate`). Regula trăia doar aici, iar
@@ -1959,38 +1949,6 @@ export const useServiceReport = (filters: ReportFilters = EMPTY_FILTERS) => {
     const totalLaborCost = sumaInLei(finalizate, 'labor_total');
     const totalPartsCost = sumaInLei(finalizate, 'parts_total');
     const avgOrderValue = completedOrders > 0 ? fmt(totalRevenue / completedOrders) : 0;
-
-    // Per mechanic — gruparea se face pe NUMELE afişat, aceeaşi sursă pe care o
-    // citeşte şi lista de comenzi (`service-list-utils.ts`).
-    //
-    // Înainte se grupa pe `mechanic_id`, care e gol pe toate cele 17 comenzi de
-    // când rolul de mecanic a fost scos din aplicaţie. Tabelul „Performanţă
-    // mecanici" avea deci un singur rând — „Neasignat" — deşi 5 comenzi aveau
-    // mecanicul scris. Ca un pontaj care numără doar angajaţii cu legitimaţie,
-    // într-o firmă unde legitimaţiile s-au desfiinţat.
-    const mechMap = new Map<string, { total: number; completed: number; revenue: number }>();
-    orders.forEach((o) => {
-      const numeMecanic =
-        (o.mechanic_id ? profileMap.get(o.mechanic_id) : null) || o.mechanic_text || 'Neasignat';
-      const entry = mechMap.get(numeMecanic) || { total: 0, completed: 0, revenue: 0 };
-      entry.total++;
-      if (o.status === 'completed') {
-        entry.completed++;
-        const venitRon = inLei(o, 'total_amount');
-        if (venitRon != null) entry.revenue += venitRon;
-      }
-      mechMap.set(numeMecanic, entry);
-    });
-
-    const mechanicStats: ServiceMechanicStats[] = Array.from(mechMap.entries())
-      .map(([mechanicName, d]) => ({
-        mechanicName,
-        totalOrders: d.total,
-        completedOrders: d.completed,
-        totalRevenue: d.revenue,
-        avgOrderValue: d.completed > 0 ? fmt(d.revenue / d.completed) : 0,
-      }))
-      .sort((a, b) => b.totalRevenue - a.totalRevenue);
 
     // Per priority breakdown (service_orders has no service_type column)
     const priorityLabels: Record<string, string> = {
@@ -2074,21 +2032,19 @@ export const useServiceReport = (filters: ReportFilters = EMPTY_FILTERS) => {
       totalLaborCost,
       totalPartsCost,
       avgOrderValue,
-      mechanicStats,
       serviceTypeStats,
       statusPie,
       monthlyServiceData,
     };
   }, [
     allOrders,
-    profiles,
     effectiveFilters.from,
     effectiveFilters.to,
     effectiveFilters.agentIds,
     exchangeRate,
   ]);
 
-  return { ...data, isLoading: ordersQ.isLoading || profilesQ.isLoading };
+  return { ...data, isLoading: ordersQ.isLoading };
 };
 
 // ---------- PIPELINE FORECAST REPORT ----------
