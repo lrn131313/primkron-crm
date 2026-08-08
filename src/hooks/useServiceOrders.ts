@@ -171,14 +171,14 @@ export interface ServiceFilters {
   search?: string;
   status?: string[];
   priority?: string[];
-  mechanicId?: string;
   carId?: string;
   /**
    * Cine a deschis comanda (`created_by`). Patronul taie orice listă pe agent.
    *
-   * NU e `mechanic_id` — aia e altă întrebare („cine pune mâna pe maşină"),
-   * are deja filtru în hook-ul ăsta, dar nu e scoasă nicăieri în interfaţă şi
-   * e goală pe toate cele 17 comenzi. Am lăsat-o cum e; n-o repar pe furiş.
+   * NU e `mechanic_id`. Aia e altă întrebare — „cine pune mâna pe maşină" —
+   * şi nu se mai poate răspunde: coloana e goală pe toate cele 17 comenzi, de
+   * când rolul de mecanic a fost scos din aplicaţie. Numele mecanicului se
+   * scrie de mână, în `mechanic_text`.
    */
   agentIds?: string[];
 }
@@ -245,10 +245,6 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
 
       if (filters.priority && filters.priority.length > 0) {
         query = query.in('priority', filters.priority);
-      }
-
-      if (filters.mechanicId) {
-        query = query.eq('mechanic_id', filters.mechanicId);
       }
 
       if (filters.agentIds && filters.agentIds.length > 0) {
@@ -354,9 +350,6 @@ export function useServiceOrdersPaginated(
     if (filters.priority && filters.priority.length > 0) {
       result.push({ column: 'priority', op: 'in', value: filters.priority });
     }
-    if (filters.mechanicId) {
-      result.push({ column: 'mechanic_id', op: 'eq', value: filters.mechanicId });
-    }
     if (filters.carId) {
       result.push({ column: 'car_id', op: 'eq', value: filters.carId });
     }
@@ -365,7 +358,7 @@ export function useServiceOrdersPaginated(
     }
 
     return result;
-  }, [filters.status, filters.priority, filters.mechanicId, filters.carId, filters.agentIds]);
+  }, [filters.status, filters.priority, filters.carId, filters.agentIds]);
 
   const paginated = useServerPaginatedQuery<ServiceOrderWithRelations>({
     table: 'service_orders',

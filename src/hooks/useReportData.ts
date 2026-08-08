@@ -1818,7 +1818,15 @@ interface ServiceOrderRow {
   dealership_id: string;
   order_number: string;
   car_id: string | null;
+  /**
+   * Coloană moartă din martie 2026, când rolul de „mecanic" a fost scos din
+   * lista de roluri (`20260328100000_remove_mechanic_role.sql`). Un mecanic nu
+   * mai e un cont în aplicaţie, deci legătura asta n-are ce arăta: 0 din 17
+   * comenzi o au completată. Numele mecanicului se scrie de mână, în
+   * `mechanic_text`.
+   */
   mechanic_id: string | null;
+  mechanic_text: string | null;
   created_by: string | null;
   status: string;
   priority: string | null;
@@ -1875,7 +1883,7 @@ const useServiceOrders = () => {
 };
 
 export interface ServiceMechanicStats {
-  mechanicId: string;
+  /** Cheie de grupare = chiar numele. Nu mai există un ID de mecanic. */
   mechanicName: string;
   totalOrders: number;
   completedOrders: number;
@@ -1931,13 +1939,12 @@ export const useServiceReport = (filters: ReportFilters = EMPTY_FILTERS) => {
       );
     }
     if (effectiveFilters.agentIds.length > 0) {
-      // RAPO-N1: guard the null on mechanic_id before passing into Array.includes
-      // (the field is `string | null` in the schema; runtime would return false
-      // anyway, but the explicit guard avoids the type-cast against strict TS).
+      // Se filtrează pe cine a DESCHIS comanda. Ramura de pe `mechanic_id` a
+      // fost scoasă: coloana e goală peste tot, deci nu se aprindea niciodată —
+      // iar un mecanic oricum nu e un agent, deci n-avea ce căuta în filtrul
+      // ăsta nici dacă ar fi fost completată.
       orders = orders.filter(
-        (o) =>
-          (o.mechanic_id != null && effectiveFilters.agentIds.includes(o.mechanic_id)) ||
-          (o.created_by != null && effectiveFilters.agentIds.includes(o.created_by))
+        (o) => o.created_by != null && effectiveFilters.agentIds.includes(o.created_by)
       );
     }
 
@@ -1953,25 +1960,31 @@ export const useServiceReport = (filters: ReportFilters = EMPTY_FILTERS) => {
     const totalPartsCost = sumaInLei(finalizate, 'parts_total');
     const avgOrderValue = completedOrders > 0 ? fmt(totalRevenue / completedOrders) : 0;
 
-    // Per mechanic
+    // Per mechanic — gruparea se face pe NUMELE afişat, aceeaşi sursă pe care o
+    // citeşte şi lista de comenzi (`service-list-utils.ts`).
+    //
+    // Înainte se grupa pe `mechanic_id`, care e gol pe toate cele 17 comenzi de
+    // când rolul de mecanic a fost scos din aplicaţie. Tabelul „Performanţă
+    // mecanici" avea deci un singur rând — „Neasignat" — deşi 5 comenzi aveau
+    // mecanicul scris. Ca un pontaj care numără doar angajaţii cu legitimaţie,
+    // într-o firmă unde legitimaţiile s-au desfiinţat.
     const mechMap = new Map<string, { total: number; completed: number; revenue: number }>();
     orders.forEach((o) => {
-      const mechId = o.mechanic_id || 'unassigned';
-      const entry = mechMap.get(mechId) || { total: 0, completed: 0, revenue: 0 };
+      const numeMecanic =
+        (o.mechanic_id ? profileMap.get(o.mechanic_id) : null) || o.mechanic_text || 'Neasignat';
+      const entry = mechMap.get(numeMecanic) || { total: 0, completed: 0, revenue: 0 };
       entry.total++;
       if (o.status === 'completed') {
         entry.completed++;
         const venitRon = inLei(o, 'total_amount');
         if (venitRon != null) entry.revenue += venitRon;
       }
-      mechMap.set(mechId, entry);
+      mechMap.set(numeMecanic, entry);
     });
 
     const mechanicStats: ServiceMechanicStats[] = Array.from(mechMap.entries())
-      .map(([mechanicId, d]) => ({
-        mechanicId,
-        mechanicName:
-          mechanicId === 'unassigned' ? 'Neasignat' : profileMap.get(mechanicId) || 'Necunoscut',
+      .map(([mechanicName, d]) => ({
+        mechanicName,
         totalOrders: d.total,
         completedOrders: d.completed,
         totalRevenue: d.revenue,

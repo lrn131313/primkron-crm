@@ -356,7 +356,7 @@ export const ServiceTab = ({ filters, exportSlotRef }: ServiceTabProps) => {
                 </TableHeader>
                 <TableBody>
                   {mechanicStats.map((m) => (
-                    <TableRow key={m.mechanicId} className="hover:bg-muted/50">
+                    <TableRow key={m.mechanicName} className="hover:bg-muted/50">
                       <TableCell className="font-medium">{m.mechanicName}</TableCell>
                       <TableCell className="">{m.totalOrders}</TableCell>
                       <TableCell className="">{m.completedOrders}</TableCell>
