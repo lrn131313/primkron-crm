@@ -3079,7 +3079,6 @@ export type Database = {
           settings_change_requested_at: string | null
           status: string
           subscription_end_date: string | null
-          subscription_plan: string | null
           subscription_start_date: string | null
           subscription_status: string | null
           updated_at: string | null
@@ -3119,7 +3118,6 @@ export type Database = {
           settings_change_requested_at?: string | null
           status?: string
           subscription_end_date?: string | null
-          subscription_plan?: string | null
           subscription_start_date?: string | null
           subscription_status?: string | null
           updated_at?: string | null
@@ -3159,7 +3157,6 @@ export type Database = {
           settings_change_requested_at?: string | null
           status?: string
           subscription_end_date?: string | null
-          subscription_plan?: string | null
           subscription_start_date?: string | null
           subscription_status?: string | null
           updated_at?: string | null
