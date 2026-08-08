@@ -45,6 +45,7 @@ import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useListPagination } from '@/hooks/useListPagination';
 import { SALE_STATUSES, type SaleWithRelations } from '@/hooks/useSales';
 import { getSaleCarLabel, getSaleCustomerName, getSaleTypeLabel } from '@/lib/saleLabel';
+import { textDateLipsa } from '@/lib/sales/dateLipsa';
 import { cn } from '@/lib/utils';
 import { SaleStatusBadge } from './SaleStatusBadge';
 
@@ -294,6 +295,12 @@ export function SalesList({
                   <span className="rounded-full bg-muted px-2 py-0.5">
                     {getSaleTypeLabel(sale.sale_type)}
                   </span>
+                  {textDateLipsa(sale) && (
+                    <>
+                      <span className="text-muted-foreground/40">•</span>
+                      <span className="text-red-500 font-medium">! {textDateLipsa(sale)}</span>
+                    </>
+                  )}
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-sm font-medium">{fmt(sale.sale_price, 'EUR')}</span>
@@ -452,6 +459,9 @@ export function SalesList({
                 </TableCell>
                 <TableCell className="text-muted-foreground text-xs truncate">
                   {getSaleTypeLabel(sale.sale_type)}
+                  {textDateLipsa(sale) && (
+                    <span className="block text-red-500 font-medium">! {textDateLipsa(sale)}</span>
+                  )}
                 </TableCell>
                 <TableCell className="text-muted-foreground text-xs truncate">
                   {sale.agent?.full_name || '—'}
