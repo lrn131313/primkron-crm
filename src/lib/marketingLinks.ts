@@ -3,9 +3,8 @@
  *
  * ## Ce s-a văzut
  *
- * Adresa paginii de preţuri era scrisă de mână în cinci locuri, toate
- * `https://primkron.ro/planuri`. Site-ul n-are pagina asta: `/planuri` dă
- * **404**, iar ruta adevărată e `/preturi` (măsurat pe 6 aug 2026).
+ * Adresa paginii de planuri era scrisă de mână în cinci locuri, şi toate
+ * arătau spre o pagină care nu exista — **404** (măsurat 6 aug 2026).
  *
  * Cine dădea peste ea: exact omul care voia să plătească. Cele cinci linkuri
  * stau pe ecranul „nu ai abonament", pe cel de abonament expirat şi pe banda de
@@ -24,5 +23,13 @@
 
 const SITE = 'https://primkron.ro';
 
-/** Pagina de preţuri şi planuri. Verificată: 200. */
-export const LINK_PRETURI = `${SITE}/preturi`;
+/**
+ * Pagina de planuri.
+ *
+ * 🟥 S-a numit `/preturi` până la 8 aug 2026, când ownerul a redenumit-o
+ * `/planuri` (şi în meniul site-ului). Site-ul păstrează o redirecţionare
+ * permanentă de la vechea adresă, deci linkurile deja trimise nu se rup — dar
+ * de aici încolo se scrie cea nouă, ca omul să nu vadă un ocol în bara de
+ * adrese fix când vrea să plătească.
+ */
+export const LINK_PRETURI = `${SITE}/planuri`;
