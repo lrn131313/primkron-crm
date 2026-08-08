@@ -41,6 +41,7 @@ const ServiceIndex = () => {
     error,
     updateStatus,
     deleteOrder,
+    totalCount,
   } = useServiceOrdersPaginated(filters);
 
   useEffect(() => {
@@ -222,6 +223,7 @@ const ServiceIndex = () => {
 
       {/* List */}
       <ServiceList
+        serverTotal={totalCount}
         orders={orders}
         isLoading={isLoading}
         areFiltreActive={areFiltreServiceActive(filters)}

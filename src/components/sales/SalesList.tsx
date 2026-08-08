@@ -51,6 +51,12 @@ import { SaleStatusBadge } from './SaleStatusBadge';
 interface SalesListProps {
   sales: SaleWithRelations[];
   isLoading: boolean;
+  /**
+   * Câte rânduri există pe SERVER. Subsolul arăta câte s-au ÎNCĂRCAT, iar omul
+   * citea „astea sunt toate" — la Maşini scria „din 25" pentru un dealer cu 48.
+   */
+  serverTotal?: number | null;
+
   onView: (sale: SaleWithRelations) => void;
   onEdit?: (sale: SaleWithRelations) => void;
   onStatusChange?: (sale: SaleWithRelations, newStatus: string) => void;
@@ -158,6 +164,7 @@ const NOOP_SELECTION = () => {};
 export function SalesList({
   sales,
   isLoading,
+  serverTotal,
   onView,
   onEdit,
   onStatusChange,
@@ -536,6 +543,7 @@ export function SalesList({
         page={page}
         totalPages={totalPages}
         totalCount={totalCount}
+        serverTotal={serverTotal}
         startIndex={startIndex}
         pageSize={pageSize}
         itemLabel={{ singular: 'vânzare', plural: 'vânzări' }}

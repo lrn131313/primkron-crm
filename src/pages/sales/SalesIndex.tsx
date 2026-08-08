@@ -50,6 +50,7 @@ export default function SalesIndex() {
     loadMore,
     error,
     deleteSale,
+    totalCount,
   } = useSalesPaginated(filters);
   // Per-row status changes go through the shared flow (same dialogs as
   // the detail page). Batch updates keep the raw mutation since they
@@ -251,6 +252,7 @@ export default function SalesIndex() {
       />
 
       <SalesList
+        serverTotal={totalCount}
         sales={sales}
         isLoading={isLoading}
         onView={(sale) => navigate(`/vanzari/${sale.id}`)}

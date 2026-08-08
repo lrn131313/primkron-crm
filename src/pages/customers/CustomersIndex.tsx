@@ -91,6 +91,7 @@ const CustomersIndex = () => {
     deleteCustomer,
     isDeleting,
     error,
+    totalCount,
   } = useCustomersPaginated(filters);
 
   const { batchDelete, batchStatusChange, isBatchDeleting } = useCustomerBatchOps({
@@ -243,6 +244,7 @@ const CustomersIndex = () => {
 
       {/* List */}
       <CustomersList
+        serverTotal={totalCount}
         customers={customers}
         isLoading={isLoading}
         areFiltreActive={areFiltreClientiActive(filters)}

@@ -11,6 +11,12 @@ import { CustomersMobileCards } from './CustomersMobileCards';
 interface CustomersListProps {
   customers: Customer[];
   isLoading: boolean;
+  /**
+   * Câte rânduri există pe SERVER. Subsolul arăta câte s-au ÎNCĂRCAT, iar omul
+   * citea „astea sunt toate" — la Maşini scria „din 25" pentru un dealer cu 48.
+   */
+  serverTotal?: number | null;
+
   /** Ca lista goală să nu spună „n-ai niciun client" când de fapt filtrezi. */
   areFiltreActive?: boolean;
   onView: (customer: Customer) => void;
@@ -37,6 +43,7 @@ interface CustomersListProps {
 export const CustomersList = ({
   customers,
   isLoading,
+  serverTotal,
   areFiltreActive = false,
   onView,
   onEdit,
@@ -208,6 +215,7 @@ export const CustomersList = ({
         page={page}
         totalPages={totalPages}
         totalCount={totalCount}
+        serverTotal={serverTotal}
         startIndex={startIndex}
         pageSize={pageSize}
         itemLabel={{ singular: 'client', plural: 'clienți' }}

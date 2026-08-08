@@ -38,6 +38,12 @@ import { PipelineStageBadge } from './PipelineStageBadge';
 interface PipelineListProps {
   deals: PipelineDeal[];
   isLoading: boolean;
+  /**
+   * Câte rânduri există pe SERVER. Subsolul arăta câte s-au ÎNCĂRCAT, iar omul
+   * citea „astea sunt toate" — la Maşini scria „din 25" pentru un dealer cu 48.
+   */
+  serverTotal?: number | null;
+
   onView: (deal: PipelineDeal) => void;
   onEdit: (deal: PipelineDeal) => void;
   onDelete: (deal: PipelineDeal) => void;
@@ -79,6 +85,7 @@ const stageTriggerClass = (stage: string | null) => {
 export const PipelineList = ({
   deals,
   isLoading,
+  serverTotal,
   onView,
   onEdit,
   onDelete,
@@ -491,6 +498,7 @@ export const PipelineList = ({
         page={page}
         totalPages={totalPages}
         totalCount={totalCount}
+        serverTotal={serverTotal}
         startIndex={startIndex}
         pageSize={pageSize}
         itemLabel={{ singular: 'lead', plural: 'lead-uri' }}

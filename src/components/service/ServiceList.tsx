@@ -11,6 +11,12 @@ import { ServicesMobileCards } from './ServicesMobileCards';
 interface ServiceListProps {
   orders: ServiceOrderWithRelations[];
   isLoading: boolean;
+  /**
+   * Câte rânduri există pe SERVER. Subsolul arăta câte s-au ÎNCĂRCAT, iar omul
+   * citea „astea sunt toate" — la Maşini scria „din 25" pentru un dealer cu 48.
+   */
+  serverTotal?: number | null;
+
   onViewDetails: (order: ServiceOrderWithRelations) => void;
   onEdit: (order: ServiceOrderWithRelations) => void;
   onDelete: (orderId: string) => void;
@@ -30,6 +36,7 @@ interface ServiceListProps {
 export function ServiceList({
   orders,
   isLoading,
+  serverTotal,
   areFiltreActive = false,
   onResetFilters,
   onViewDetails,
@@ -165,6 +172,7 @@ export function ServiceList({
         page={page}
         totalPages={totalPages}
         totalCount={totalCount}
+        serverTotal={serverTotal}
         startIndex={startIndex}
         pageSize={pageSize}
         itemLabel={{ singular: 'comandă', plural: 'comenzi' }}

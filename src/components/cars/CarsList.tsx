@@ -78,6 +78,12 @@ import { ShareCarDialog } from './ShareCarDialog';
 interface CarsListProps {
   cars: Car[];
   isLoading: boolean;
+  /**
+   * Câte rânduri există pe SERVER. Subsolul arăta câte s-au ÎNCĂRCAT, iar omul
+   * citea „astea sunt toate" — la Maşini scria „din 25" pentru un dealer cu 48.
+   */
+  serverTotal?: number | null;
+
   /** Ca lista goală să nu spună „n-ai nicio mașină" când de fapt filtrezi. */
   areFiltreActive?: boolean;
   onViewDetails: (car: Car) => void;
@@ -101,6 +107,7 @@ interface CarsListProps {
 export const CarsList = ({
   cars,
   isLoading,
+  serverTotal,
   areFiltreActive = false,
   onViewDetails,
   onEdit,
@@ -462,6 +469,7 @@ export const CarsList = ({
         page={page}
         totalPages={totalPages}
         totalCount={totalCount}
+        serverTotal={serverTotal}
         startIndex={startIndex}
         pageSize={pageSize}
         itemLabel={{ singular: 'mașină', plural: 'mașini' }}

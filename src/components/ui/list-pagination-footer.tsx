@@ -11,6 +11,15 @@ export interface ListPaginationFooterProps {
   /** Romanian label, e.g. `{ singular: 'client', plural: 'clienți' }`. */
   itemLabel: { singular: string; plural: string };
   onPageChange: (page: number) => void;
+  /**
+   * Câte rânduri există pe SERVER, când se știe.
+   *
+   * `totalCount` de mai sus e câte s-au încărcat până acum — listele astea
+   * aduc pe bucăți, pe măsură ce derulezi. Fără cifra asta, subsolul scria
+   * „din 25 mașini" unui dealer care are 48, iar omul citea „astea sunt
+   * toate". Când cele două diferă, se scriu amândouă.
+   */
+  serverTotal?: number | null;
 }
 
 /**
@@ -29,16 +38,22 @@ export function ListPaginationFooter({
   pageSize,
   itemLabel,
   onPageChange,
+  serverTotal,
 }: ListPaginationFooterProps) {
   if (totalCount === 0) return null;
 
   const noun = totalCount === 1 ? itemLabel.singular : itemLabel.plural;
   const rangeEnd = Math.min(startIndex + pageSize, totalCount);
+  // Mai sunt rânduri pe server care încă n-au fost aduse? Atunci „din N" ar
+  // minți, așa că se spune pe față: atâtea încărcate, atâtea în total.
+  const maiSuntPeServer = typeof serverTotal === 'number' && serverTotal > totalCount;
 
   return (
     <div className="flex items-center justify-between gap-2 px-2">
       <p className="text-sm text-muted-foreground">
-        {`Afișare ${startIndex + 1}-${rangeEnd} din ${totalCount} ${noun}`}
+        {maiSuntPeServer
+          ? `Afișare ${startIndex + 1}-${rangeEnd} din ${totalCount} încărcate · ${serverTotal} ${noun} în total`
+          : `Afișare ${startIndex + 1}-${rangeEnd} din ${totalCount} ${noun}`}
       </p>
       {totalPages > 1 && (
         <div className="flex gap-1">

@@ -132,6 +132,7 @@ const CarsIndex = () => {
     loadMore,
     isFetchingNextPage,
     error,
+    totalCount,
   } = useCarsPaginated(filters);
   const { updateCar, deleteCar, isUpdating, isDeleting } = useCarMutations();
 
@@ -671,6 +672,7 @@ const CarsIndex = () => {
       {/* Cars List / Grid */}
       {viewMode === 'list' ? (
         <CarsList
+          serverTotal={totalCount}
           areFiltreActive={areFiltreMasiniActive(filters) || alertFilters.length > 0}
           cars={cars}
           isLoading={isLoading}
@@ -692,6 +694,7 @@ const CarsIndex = () => {
         />
       ) : (
         <CarsGridView
+          serverTotal={totalCount}
           areFiltreActive={areFiltreMasiniActive(filters) || alertFilters.length > 0}
           cars={cars}
           isLoading={isLoading}

@@ -58,6 +58,7 @@ const TasksIndex = () => {
     bulkComplete,
     bulkDelete,
     bulkReassign,
+    totalCount,
   } = useTasksPaginated(filters);
 
   useEffect(() => {
@@ -244,6 +245,7 @@ const TasksIndex = () => {
       {/* View: List or Type Board */}
       {viewMode === 'list' ? (
         <TasksList
+          serverTotal={totalCount}
           tasks={tasks}
           isLoading={isLoading}
           hasMore={hasMore}
