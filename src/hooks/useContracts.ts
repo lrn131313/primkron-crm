@@ -165,6 +165,14 @@ export interface Contract {
   creator?: {
     full_name: string;
   };
+  /**
+   * Agentul de pe DOSAR. Lista arăta `creator` sub eticheta „Agent" — adică
+   * cine a tastat documentul, nu cine răspunde de el. Un coleg avea 4 dosare
+   * pe numele lui şi 0 documente tastate de el.
+   */
+  agent?: {
+    full_name: string;
+  } | null;
 }
 
 export interface ContractTypeInfo {
@@ -504,7 +512,8 @@ export const useContracts = (filters?: ContractFilters) => {
           car:cars!contracts_car_id_fkey(
             id, make, model, year, vin, stock_number
           ),
-          creator:profiles!contracts_created_by_fkey(full_name)
+          creator:profiles!contracts_created_by_fkey(full_name),
+          agent:profiles!contracts_assigned_agent_id_fkey(full_name)
         `)
         .eq('dealership_id', profile.dealership_id)
         .is('deleted_at', null)
@@ -517,7 +526,8 @@ export const useContracts = (filters?: ContractFilters) => {
         query = query.in('status', filters.statuses);
       }
       if (filters?.agentIds && filters.agentIds.length > 0) {
-        query = query.in('created_by', filters.agentIds);
+        // Agentul de pe dosar, nu cine a tastat — vezi `useContractsPaginated`.
+        query = query.in('assigned_agent_id', filters.agentIds);
       }
       if (filters?.customerId) {
         query = query.eq('customer_id', filters.customerId);

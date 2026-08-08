@@ -274,11 +274,12 @@ export const ContractsList = ({
                     </span>
                   )}
                 </div>
-                {contract.creator?.full_name && (
-                  <span className="text-xs text-muted-foreground">
-                    Agent: {contract.creator.full_name}
-                  </span>
-                )}
+                {/* Agentul de pe DOSAR, nu cine a tastat. 43 din 84 de
+                    documente n-au niciunul — se scrie pe faţă, altfel omul
+                    n-ar înţelege de ce nu apar sub niciun nume la filtrare. */}
+                <span className="text-xs text-muted-foreground">
+                  {contract.agent?.full_name ? `Agent: ${contract.agent.full_name}` : 'Fără agent'}
+                </span>
                 <div className="flex items-center gap-2 flex-wrap">
                   {onStatusChange ? (
                     <div onClick={(e) => e.stopPropagation()}>
