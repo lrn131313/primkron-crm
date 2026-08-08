@@ -37,6 +37,7 @@ import { useDealershipInfo } from '@/hooks/useDealershipSettings';
 import { useNotifications } from '@/hooks/useNotifications';
 import { useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
 import { adminUrl } from '@/lib/adminHost';
+import { PUNCTE_DE_LUCRU_ACTIVE } from '@/lib/features/launchScope';
 
 const getInitials = (name: string) => {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -147,8 +148,10 @@ export const Header = () => {
           </div>
         )}
 
-        {/* Branch selector — shown only when branches exist */}
-        {!isSaasAdmin && (
+        {/* Punctele de lucru sunt stinse până la o decizie de produs
+            (`PUNCTE_DE_LUCRU_ACTIVE`). Un dealer cu un singur showroom vedea
+            aici un selector care nu-i spunea nimic. */}
+        {PUNCTE_DE_LUCRU_ACTIVE && !isSaasAdmin && (
           <div className="hidden sm:flex border-l border-border pl-3 md:pl-4">
             <BranchSelector />
           </div>

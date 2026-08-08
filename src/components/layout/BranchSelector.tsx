@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/select';
 import { useAuth } from '@/hooks/useAuth';
 import { useActiveBranches, useDefaultBranch } from '@/hooks/useBranches';
+import { PUNCTE_DE_LUCRU_ACTIVE } from '@/lib/features/launchScope';
 
 const STORAGE_KEY = 'crm-selected-branch';
 const ALL_BRANCHES_VALUE = '__all__';
@@ -41,6 +42,13 @@ export function useCurrentBranch(): string | null {
       window.removeEventListener('storage', onStorage);
     };
   }, []);
+
+  /* Cât timp punctele de lucru sunt stinse, nu filtrăm pe niciunul.
+   *
+   * Fără linia asta, cine avea un punct ales înainte de stingere ar rămâne cu
+   * el ales pentru totdeauna: ar vedea o parte din maşini şi n-ar mai avea de
+   * unde să-l schimbe, fiindcă selectorul nu mai e pe ecran. */
+  if (!PUNCTE_DE_LUCRU_ACTIVE) return null;
 
   return branchId;
 }

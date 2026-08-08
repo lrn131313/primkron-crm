@@ -1,7 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ETRANSPORT_ACTIV, SPV_IN_PRODUCTIE, TRADE_IN_ACTIV } from '@/lib/features/launchScope';
+import {
+  ETRANSPORT_ACTIV,
+  PUNCTE_DE_LUCRU_ACTIVE,
+  SPV_IN_PRODUCTIE,
+  TRADE_IN_ACTIV,
+} from '@/lib/features/launchScope';
 
 /**
  * Un comutator de lansare se strică într-un singur fel: cineva îl stinge într-un
@@ -172,5 +177,37 @@ describe('conexiunea SPV ascunsă, XML-ul păstrat', () => {
       expect(inainteDeFilaPrimite, cale).not.toMatch(/conectează-te la ANAF SPV/i);
       expect(inainteDeFilaPrimite, cale).not.toMatch(/conexiunea la ANAF SPV/i);
     }
+  });
+});
+
+describe('puncte de lucru stinse', () => {
+  it('comutatorul e stins', () => {
+    // Decizia ownerului, 8 aug 2026: „nu facem asta acum". Dacă pică testul,
+    // cineva l-a reaprins — întreabă-l pe el, nu repara testul.
+    expect(PUNCTE_DE_LUCRU_ACTIVE).toBe(false);
+  });
+
+  it('cele două intrări din interfaţă se uită la comutator', () => {
+    for (const cale of [
+      'src/components/layout/Header.tsx',
+      'src/pages/settings/sections/TeamSection.tsx',
+    ]) {
+      expect(sursa(cale), cale).toMatch(/PUNCTE_DE_LUCRU_ACTIVE/);
+    }
+  });
+
+  it('🟥 filtrarea se stinge la SURSĂ, nu la fiecare consumator', () => {
+    /* Partea care contează cu adevărat.
+     *
+     * Punctul ales stă în `localStorage` şi taie ce se aduce de pe server —
+     * maşini, vânzări, cifrele de sus. Dacă ascunzi doar selectorul, cine
+     * avea deja unul ales rămâne cu el pe veci: vede o parte din maşini şi
+     * n-are de unde să-l schimbe.
+     *
+     * De-aia `useCurrentBranch` întoarce `null` cât timp comutatorul e stins.
+     * Un consumator nou (al şaptelea hook care filtrează pe punct de lucru)
+     * moşteneşte reparaţia fără să ştie de ea. */
+    const sel = sursa('src/components/layout/BranchSelector.tsx');
+    expect(sel).toMatch(/if\s*\(!PUNCTE_DE_LUCRU_ACTIVE\)\s*return null/);
   });
 });

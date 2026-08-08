@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Progress } from '@/components/ui/progress';
 import { useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
+import { PUNCTE_DE_LUCRU_ACTIVE } from '@/lib/features/launchScope';
 import { describeSeats } from '@/lib/subscription/seats';
 
 const TeamSection = () => {
@@ -30,7 +31,9 @@ const TeamSection = () => {
         )}
       </Card>
       <TeamTab />
-      <BranchesTab />
+      {/* Punctele de lucru sunt stinse până la o decizie de produs
+          (`PUNCTE_DE_LUCRU_ACTIVE`). Datele rămân în bază, neatinse. */}
+      {PUNCTE_DE_LUCRU_ACTIVE && <BranchesTab />}
     </div>
   );
 };
