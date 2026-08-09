@@ -6,6 +6,7 @@ import {
   getInvoiceTypeLabel,
   type InvoiceWithLines,
 } from '@/hooks/useInvoices';
+import { MENTIUNE_MARJA } from '@/lib/fiscal/regimMarja';
 import { invoiceCurrency } from '@/lib/money';
 
 interface InvoicePreviewProps {
@@ -22,6 +23,9 @@ export function InvoicePreview({ invoice }: InvoicePreviewProps) {
   // cele generate automat din vânzări sunt în euro (`sales.sale_price`).
   const moneda = invoiceCurrency(invoice.currency);
   const lines = invoice.invoice_lines || [];
+  // Steagul vine de pe factură, îngheţat la emitere — nu se recalculează din
+  // maşină, fiindcă regimul se decide o dată şi rămâne pe act.
+  const esteMarja = invoice.regim_marja === true;
 
   // VAT breakdown per rate (same logic as XML generation)
   const vatMap = new Map<number, { taxable: number; tax: number }>();
@@ -122,7 +126,11 @@ export function InvoicePreview({ invoice }: InvoicePreviewProps) {
                 <th className="text-right font-semibold px-3 py-2 w-[70px]">Cant.</th>
                 <th className="text-left font-semibold px-3 py-2 w-[60px]">UM</th>
                 <th className="text-right font-semibold px-3 py-2 w-[110px]">Preț unitar</th>
-                <th className="text-right font-semibold px-3 py-2 w-[60px]">TVA</th>
+                <th
+                  className={`text-right font-semibold px-3 py-2 ${esteMarja ? 'w-[190px]' : 'w-[60px]'}`}
+                >
+                  TVA
+                </th>
                 <th className="text-right font-semibold px-3 py-2 w-[130px]">Total</th>
               </tr>
             </thead>
@@ -150,7 +158,20 @@ export function InvoicePreview({ invoice }: InvoicePreviewProps) {
                     <td className="px-3 py-2 text-right tabular-nums">
                       {fmt(line.unit_price, moneda, 2)}
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums">{line.vat_rate}%</td>
+                    {/* În regim de marjă, coloana de TVA nu poartă o cifră, ci
+                        MENŢIUNEA legală — exact ca pe factura emisă de
+                        contabilitate. Un „0%" acolo ar spune că operaţiunea e
+                        scutită, ceea ce nu e adevărat: TVA-ul există, doar că
+                        e înăuntrul preţului şi se socoteşte pe marjă. */}
+                    <td className="px-3 py-2 text-right tabular-nums">
+                      {esteMarja ? (
+                        <span className="text-xs leading-tight text-muted-foreground not-tabular-nums">
+                          {MENTIUNE_MARJA}
+                        </span>
+                      ) : (
+                        `${line.vat_rate}%`
+                      )}
+                    </td>
                     <td className="px-3 py-2 text-right tabular-nums font-medium">
                       {fmt(line.line_total, moneda, 2)}
                     </td>

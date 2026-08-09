@@ -27,6 +27,8 @@ import { MENTIUNE_MARJA } from '../regimMarja';
  */
 
 const RADACINA = path.resolve(__dirname, '../../../..');
+
+/** Migrarea care a CREAT trigger-ul — de aici vin regulile de TVA zero. */
 const MIGRARE = readFileSync(
   path.join(
     RADACINA,
@@ -35,9 +37,39 @@ const MIGRARE = readFileSync(
   'utf-8'
 );
 
+/**
+ * Migrarea care dictează ACUM formularea (9 aug 2026). Când textul se schimbă
+ * din nou, se schimbă şi fişierul de aici — altfel testul trece degeaba,
+ * uitându-se la o migrare care nu mai are ultimul cuvânt.
+ */
+const MIGRARE_TEXT_CURENT = readFileSync(
+  path.join(
+    RADACINA,
+    'supabase/migrations/20260809180233_mentiunea_marjei_are_formularea_ceruta_de_contabil.sql'
+  ),
+  'utf-8'
+);
+
 describe('mențiunea regimului de marjă', () => {
   it('e aceeași în bază și în cod', () => {
-    expect(MIGRARE).toContain(MENTIUNE_MARJA);
+    expect(MIGRARE_TEXT_CURENT).toContain(MENTIUNE_MARJA);
+  });
+
+  it('migrarea a ŞTERS formularea veche, nu doar a adăugat-o pe cea nouă', () => {
+    // O migrare care doar adaugă textul nou ar trece testul de mai sus şi ar
+    // lăsa baza să scrie mai departe formularea veche.
+    expect(MIGRARE_TEXT_CURENT).toContain(
+      'Regimul marjei - bunuri second-hand, conform art. 312 Cod fiscal'
+    );
+    expect(MIGRARE_TEXT_CURENT).toMatch(/replace\(/);
+  });
+
+  it('🟥 e formularea cerută de contabil, nu una rescrisă „mai frumos"', () => {
+    // Se tipăreşte pe un act fiscal şi trebuie să se potrivească literal cu ce
+    // emite programul de contabilitate (factura reală HTM 0230).
+    expect(MENTIUNE_MARJA).toBe(
+      'Regim special conform art. 312 regimul marjei - bunuri second-hand'
+    );
   });
 
   it('citează articolul, ca documentul să spună sub ce regim s-a emis', () => {

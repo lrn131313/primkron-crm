@@ -46,8 +46,22 @@
  * De aceea `MENTIUNE_MARJA` de mai jos ajunge și în XML, nu doar pe hârtie.
  */
 
-/** Textul cerut pe factură și în XML-ul e-Factura. */
-export const MENTIUNE_MARJA = 'Regimul marjei - bunuri second-hand, conform art. 312 Cod fiscal';
+/**
+ * Textul cerut pe factură și în XML-ul e-Factura.
+ *
+ * 🟥 Formularea e cea DICTATĂ de owner pe 9 aug 2026, după ce a confirmat-o cu
+ * contabilul: „pe facturile cu TVA la marjă, în zona de câmp TVA trebuie să
+ * apară scris «Regim special conform art. 312 regimul marjei - bunuri
+ * second-hand»". Aceeași formulare apare pe factura reală HTM 0230, emisă de
+ * programul lor de contabilitate.
+ *
+ * Nu o rescrie „mai frumos": e text care se tipărește pe un act fiscal, iar
+ * potrivirea cu ce emite contabilul contează mai mult decât stilul.
+ *
+ * Probat pe validatorul public ANAF (9 aug 2026): textul nou → `ok`; fără
+ * niciun motiv → respins `BR-E-10`. Deci proba chiar poate pica.
+ */
+export const MENTIUNE_MARJA = 'Regim special conform art. 312 regimul marjei - bunuri second-hand';
 
 /** Motivul scutirii pentru facturile cu TVA 0 care NU sunt în regim de marjă. */
 export const MENTIUNE_SCUTIT = 'Operațiune scutită de TVA';
