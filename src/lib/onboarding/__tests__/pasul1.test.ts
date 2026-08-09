@@ -71,6 +71,56 @@ describe('step1Schema', () => {
   });
 });
 
+/**
+ * 🟥 Rândul de mai jos NU e inventat. E copiat din ce a scris chiar
+ * `provision_self_serve_dealership` — funcţia care naşte dealerul imediat după
+ * plată — rulată pe 9 aug 2026 într-o probă anulată la final (nimic n-a rămas
+ * în bază).
+ *
+ * De ce contează că e copiat şi nu scris de mână: rândul de mai sus, din
+ * testele vechi, avea `email: ''`. Provizionarea pune ACOLO adresa contului.
+ * Un test care ghiceşte datele ar fi trecut la fel de bine cu poarta stricată.
+ */
+const randMasuratDupaPlata = {
+  company_name: 'PROBA PAS1 SRL',
+  cui: 'RO9988776',
+  reg_commerce: 'J08/1/2020',
+  vat_payer: false,
+  phone: '', // registrul nu dă telefon — singurul gol adevărat
+  email: 'proba-pas1@example.test', // adresa contului, pusă de provizionare
+  address: 'Str. Proba, Nr. 1',
+  city: 'Municipiul Braşov',
+  county: 'Braşov', // ş cu sedilă (U+015F), cum vine din registru
+  postal_code: '500001',
+  website: '',
+};
+
+describe('rândul real scris de provizionare, după plată', () => {
+  it('aterizează pe PASUL 1', () => {
+    // Măsurat în bază: `step_company_info = false`, `completed_steps = 0`.
+    //
+    // Aici se închid DOUĂ lacăte deodată, şi e bine să ştii care ţine:
+    //  · telefonul lipseşte (provizionarea nu citeşte niciun `telefon` din
+    //    datele de la registru — l-am citit în funcţie, cheia nu există);
+    //  · steagul de confirmare e `false`.
+    // Pe rândul ăsta primul lacăt e cel care ţine. Al doilea e plasa pentru
+    // ziua în care registrul ar începe să dea şi telefon — cazul ăla e probat
+    // separat, mai jos, cu `pasul1EGata(randComplet, false)`.
+    expect(pasul1EGata(randMasuratDupaPlata, false)).toBe(false);
+  });
+
+  it('cere exact telefonul — restul l-a adus registrul', () => {
+    expect(campuriLipsaPasul1(randMasuratDupaPlata)).toEqual(['phone']);
+  });
+
+  it('judeţul cu sedilă e primit, nu cerut din nou', () => {
+    // Fără potrivirea care iartă sedila, „Braşov" de la registru n-ar fi egal
+    // cu „Brașov" din lista noastră, iar omul ar fi trimis să realeagă un
+    // judeţ care se vede deja completat pe ecran.
+    expect(campuriLipsaPasul1(randMasuratDupaPlata)).not.toContain('county');
+  });
+});
+
 describe('pasul1EGata', () => {
   it('🟥 NU sare pasul când datele sunt complete dar nimeni nu le-a confirmat', () => {
     // Ăsta e chiar cazul de după plată: registrul a nimerit tot, dar omul
