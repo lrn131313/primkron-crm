@@ -13,6 +13,7 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { MfaEnrollDialog } from '@/components/auth/MfaEnrollDialog';
+import { usePoartaCaptcha } from '@/components/auth/poartaCaptcha';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -124,6 +125,7 @@ function SecuritySection() {
   const { role } = useAuth();
   const queryClient = useQueryClient();
   const { resetPassword, isLoading: isResettingPassword } = useResetPassword();
+  const captcha = usePoartaCaptcha();
   const {
     listFactors,
     challengeAndVerify,
@@ -261,12 +263,18 @@ function SecuritySection() {
           <p className="text-sm text-muted-foreground mb-4">
             Vei primi un email cu un link pentru resetarea parolei.
           </p>
+          {/* Da, eşti deja autentificat — dar Supabase cere captcha şi aici.
+              Vezi `usePoartaCaptcha`. */}
+          <div className="mb-4">{captcha.widget}</div>
           <Button
             variant="outline"
             size="sm"
             className="h-8"
-            onClick={resetPassword}
-            disabled={isResettingPassword}
+            onClick={async () => {
+              await resetPassword(captcha.jeton);
+              captcha.reseteaza(); // jetonul e de unică folosinţă
+            }}
+            disabled={isResettingPassword || !captcha.jeton}
           >
             <Key className="h-4 w-4 mr-1.5" />
             {isResettingPassword ? 'Se trimite...' : 'Trimite link de resetare'}

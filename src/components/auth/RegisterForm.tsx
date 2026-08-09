@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/hooks/useAuth';
 import { PasswordHint } from './PasswordHint';
+import { CHEIE_TURNSTILE } from './poartaCaptcha';
 
 const registerSchema = z
   .object({
@@ -29,7 +30,6 @@ interface RegisterFormProps {
 }
 
 export const RegisterForm = ({ onSuccess }: RegisterFormProps) => {
-  const turnstileSiteKey = '0x4AAAAAACqwwht14n4U_53l';
   const { signUp } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -181,7 +181,7 @@ export const RegisterForm = ({ onSuccess }: RegisterFormProps) => {
 
       <Turnstile
         ref={captchaRef}
-        siteKey={turnstileSiteKey}
+        siteKey={CHEIE_TURNSTILE}
         onSuccess={(token) => setCaptchaToken(token)}
       />
 

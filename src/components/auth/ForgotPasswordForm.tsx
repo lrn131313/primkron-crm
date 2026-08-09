@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
+import { CHEIE_TURNSTILE } from './poartaCaptcha';
 
 const forgotPasswordSchema = z.object({
   email: z.string().email('Adresa de email nu este validă'),
@@ -20,7 +21,6 @@ interface ForgotPasswordFormProps {
 }
 
 export const ForgotPasswordForm = ({ onBack }: ForgotPasswordFormProps) => {
-  const turnstileSiteKey = '0x4AAAAAACqwwht14n4U_53l';
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -127,7 +127,7 @@ export const ForgotPasswordForm = ({ onBack }: ForgotPasswordFormProps) => {
 
         <Turnstile
           ref={captchaRef}
-          siteKey={turnstileSiteKey}
+          siteKey={CHEIE_TURNSTILE}
           onSuccess={(token) => setCaptchaToken(token)}
         />
 

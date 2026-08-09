@@ -11,6 +11,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useResendEmail } from '@/hooks/useResendEmail';
 import { supabase } from '@/integrations/supabase/client';
 import { preiaMotivulDelogarii } from '@/lib/motivDelogare';
+import { CHEIE_TURNSTILE } from './poartaCaptcha';
 
 const loginSchema = z.object({
   email: z.string().email('Adresa de email invalidă'),
@@ -30,19 +31,23 @@ interface LoginFormProps {
 }
 
 export const LoginForm = ({ onForgotPassword, variant = 'dealer' }: LoginFormProps) => {
-  const turnstileSiteKey = '0x4AAAAAACqwwht14n4U_53l';
-  const isLocalhost =
-    window.location.hostname === 'localhost' ||
-    window.location.hostname === '127.0.0.1' ||
-    // `.localhost` is a reserved loopback TLD (RFC 6761) — covers the admin
-    // surface served at admin.localhost, which Turnstile can't validate.
-    window.location.hostname.endsWith('.localhost') ||
-    window.location.hostname.endsWith('.trycloudflare.com');
+  /* 🟥 Ocolul pe localhost a fost SCOS pe 9 aug 2026.
+     De când captcha e impusă în Supabase, „nu trimite jeton pe localhost"
+     înseamnă „nu te poţi autentifica pe localhost": uşa răspunde
+     `400 captcha_failed` de fiecare dată. Ocolul nu mai ocolea nimic — doar
+     ascundea motivul.
+     Widgetul se arată acum peste tot. Merge pe orice gazdă trecută în
+     Cloudflare → Turnstile → Hostname Management; acolo sunt
+     `app.primkron.ro`, `admin.primkron.ro` şi `localhost`.
+     ⚠️ `127.0.0.1`, `admin.localhost` şi tunelurile `*.trycloudflare.com` sunt
+     gazde DIFERITE pentru Turnstile — dacă le foloseşti, adaugă-le şi pe ele
+     (widgetul are 10 locuri, 3 ocupate). Altfel nu e o regresie: erau blocate
+     oricum de Supabase. */
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [captchaToken, setCaptchaToken] = useState<string>(isLocalhost ? 'localhost-bypass' : '');
+  const [captchaToken, setCaptchaToken] = useState<string>('');
   const captchaRef = useRef<any>(null);
   const { signIn } = useAuth();
   const navigate = useNavigate();
@@ -91,15 +96,10 @@ export const LoginForm = ({ onForgotPassword, variant = 'dealer' }: LoginFormPro
     setIsSubmitting(true);
 
     try {
-      const { error: signInError } = await signIn(
-        email,
-        password,
-        isLocalhost ? undefined : captchaToken
-      );
-      if (!isLocalhost) {
-        captchaRef.current?.reset();
-        setCaptchaToken('');
-      }
+      const { error: signInError } = await signIn(email, password, captchaToken);
+      // Jetonul e de unică folosinţă: consumat de încercarea de mai sus.
+      captchaRef.current?.reset();
+      setCaptchaToken('');
 
       if (signInError) {
         if (signInError?.message?.includes('Invalid login credentials')) {
@@ -109,7 +109,20 @@ export const LoginForm = ({ onForgotPassword, variant = 'dealer' }: LoginFormPro
             duration: 8000,
             action: {
               label: 'Retrimite',
-              onClick: () => resend(),
+              /* Jetonul de la login s-a consumat deja (şi a fost şters mai sus),
+                 aşa că se cere unul PROASPĂT de la widget. `getResponsePromise`
+                 aşteaptă până când Turnstile rezolvă din nou — altfel butonul
+                 ar pleca cu mâna goală şi Supabase ar răspunde
+                 „captcha_failed", pe care omul n-are cum să-l înţeleagă. */
+              onClick: async () => {
+                const jeton = await captchaRef.current?.getResponsePromise().catch(() => undefined);
+                if (!jeton) {
+                  toast.error('Verificarea anti-robot n-a putut fi făcută. Reîncarcă pagina.');
+                  return;
+                }
+                await resend(jeton);
+                captchaRef.current?.reset();
+              },
             },
           });
         } else {
@@ -184,13 +197,11 @@ export const LoginForm = ({ onForgotPassword, variant = 'dealer' }: LoginFormPro
         </div>
       </div>
 
-      {!isLocalhost && (
-        <Turnstile
-          ref={captchaRef}
-          siteKey={turnstileSiteKey}
-          onSuccess={(token) => setCaptchaToken(token)}
-        />
-      )}
+      <Turnstile
+        ref={captchaRef}
+        siteKey={CHEIE_TURNSTILE}
+        onSuccess={(token) => setCaptchaToken(token)}
+      />
 
       <Button type="submit" className="w-full rounded-md" disabled={isSubmitting || !captchaToken}>
         {isSubmitting ? (
