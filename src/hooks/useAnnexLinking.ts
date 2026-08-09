@@ -102,15 +102,21 @@ export const useAnexeDeLegat = (parinte: Contract | null | undefined) => {
  * fi adăugat un strat care trebuie el însuși să verifice că rândul-ancoră e al
  * apelantului; garda face treaba fără stratul ăla.
  *
- * `parinteId: null` DEZLEAGĂ — aceeași mutație, ca invalidarea de cache să fie
- * scrisă o singură dată.
+ * 🟥 Nu mai există „dezleagă". Până pe 9 aug 2026 aceeași mutație primea
+ * `parinteId: null` și rupea legătura. Owner: „ştiu că unele anexe n-au
+ * contract, de acum nu se va mai putea." O anexă îşi ia numărul DE PE contract,
+ * deci dezlegarea o lăsa fără nume. Baza refuză oricum
+ * (`contracts_anexa_cere_parinte`); tipul de aici opreşte cererea mai devreme,
+ * la compilare, în loc s-o lase să ajungă până la o eroare roşie pe ecran.
+ *
+ * Legătura se SCHIMBĂ, nu se desface: acelaşi selector, alt contract.
  */
 export const useLeagaAnexe = () => {
   const queryClient = useQueryClient();
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (input: { anexaIds: string[]; parinteId: string | null }) => {
+    mutationFn: async (input: { anexaIds: string[]; parinteId: string }) => {
       if (input.anexaIds.length === 0) return { legate: 0 };
       const { error } = await supabase
         .from('contracts')
@@ -133,14 +139,6 @@ export const useLeagaAnexe = () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
       void queryClient.invalidateQueries({ queryKey: ['anexe-de-legat'] });
 
-      if (input.parinteId === null) {
-        toast.success(
-          rezultat.legate === 1
-            ? 'Legătura a fost desfăcută'
-            : `${rezultat.legate} legături desfăcute`
-        );
-        return;
-      }
       toast.success(
         rezultat.legate === 1
           ? 'Anexa a fost legată de contract'

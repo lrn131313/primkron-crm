@@ -231,30 +231,21 @@ export default function DocumentFormPage() {
     ]
   );
 
+  /**
+   * Dialogul de pachet a fost confirmat: se creează contractul cadru ÎMPREUNĂ cu
+   * anexa (şi cu celelalte anexe bifate).
+   *
+   * 🟥 Ramura „anexă de sine stătătoare" a plecat pe 9 aug 2026. Exista pentru
+   * cazul „contractul a fost semnat pe hârtie" şi scria explicit
+   * `parent_contract_id: null`. Owner: „ştiu că unele anexe n-au contract, de
+   * acum nu se va mai putea." Nu mai există drum care să nască o anexă orfană.
+   */
   const handlePackageConfirm = useCallback(
-    async (selection: PackageSelection, withParent: boolean) => {
+    async (selection: PackageSelection) => {
       if (!packageDialog) return;
       try {
-        if (withParent) {
-          await runPackage(packageDialog.payload, selection);
-          setPackageDialog(null);
-          return;
-        }
-        // Standalone annex: explicit null parent (the dealer signed the
-        // contract on paper and only needs the annex). Mirrors the linked
-        // branch above that sets parent_contract_id: parent.id, so the
-        // no-parent intent is unmistakable at the call site (createContractRow
-        // also coerces `?? null`, but explicitness keeps the two branches symmetric).
-        const created = await createContract.mutateAsync({
-          ...packageDialog.payload,
-          parent_contract_id: null,
-        });
-        // toast.info (not success): useCreateContract already fires the success
-        // toast — this only adds the „fără contract cadru" context, matching the
-        // auto-link branch's toast.info pattern above (no double success toast).
-        toast.info('Anexă generată fără contract cadru');
+        await runPackage(packageDialog.payload, selection);
         setPackageDialog(null);
-        navigate(`/documente/${created.id}`);
       } catch (error) {
         if (error instanceof ContractPackageError) {
           setPackageDialog(null);
@@ -269,14 +260,14 @@ export default function DocumentFormPage() {
   );
 
   /**
-   * Agentul a ales contractul din selector — sau a spus „fără contract cadru".
+   * Agentul a ales contractul din selector.
    *
-   * `parentId === null` e drumul explicit al anexei de sine stătătoare: se
-   * scrie `parent_contract_id: null`, ca intenția să se vadă la locul apelului,
-   * exact ca în ramura dialogului de pachet.
+   * 🟥 Ieşirea „fără contract cadru" a plecat pe 9 aug 2026 (owner). Selectorul
+   * are acum două ieşiri: alegi un contract, sau anulezi şi te întorci în
+   * formular. Nu mai există drum spre o anexă orfană.
    */
   const handleParentPicked = useCallback(
-    async (parentId: string | null) => {
+    async (parentId: string) => {
       if (!parentPicker) return;
       try {
         const created = await createContract.mutateAsync({
@@ -284,11 +275,9 @@ export default function DocumentFormPage() {
           parent_contract_id: parentId,
         });
         const ales = parentPicker.candidati.find((c) => c.parinte.id === parentId);
-        toast.info(
-          ales
-            ? `Anexa a fost legată de contractul ${ales.parinte.contract_number}`
-            : 'Anexă generată fără contract cadru'
-        );
+        if (ales) {
+          toast.info(`Anexa a fost legată de contractul ${ales.parinte.contract_number}`);
+        }
         setParentPicker(null);
         navigate(`/documente/${created.id}`);
       } catch {
@@ -345,7 +334,6 @@ export default function DocumentFormPage() {
           candidati={parentPicker.candidati}
           isPending={createContract.isPending}
           onConfirm={(id) => void handleParentPicked(id)}
-          onFaraParinte={() => void handleParentPicked(null)}
           onCancel={() => setParentPicker(null)}
         />
       )}

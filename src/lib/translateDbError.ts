@@ -22,6 +22,11 @@ const ERROR_MAP: Record<string, string> = {
   // annex per (parent, document_type). MUST precede the generic duplicate
   // entry below (insertion-order matching, see comment above ERROR_MAP).
   contracts_parent_annex_uniq: 'Există deja o anexă de acest tip pentru contractul selectat.',
+  // Owner, 9 aug 2026: „de acum nu se va mai putea." O anexă e o bucată dintr-un
+  // contract și își ia numărul de pe el. MUST precede the generic check-constraint
+  // entry below (insertion-order matching).
+  contracts_anexa_cere_parinte:
+    'Anexa are nevoie de un contract cadru. Alege contractul de care se leagă sau creează-l întâi.',
   'duplicate key value violates unique constraint': 'Înregistrare duplicată — verificați datele',
   'violates foreign key constraint': 'Nu se poate șterge — există înregistrări asociate',
   'violates check constraint': 'Valoare invalidă — verificați câmpurile',

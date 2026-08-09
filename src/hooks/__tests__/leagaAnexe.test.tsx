@@ -98,11 +98,23 @@ describe('useLeagaAnexe', () => {
     expect(actualizari[0].filtre).toContainEqual(['eq', 'dealership_id', 'dealer-1']);
   });
 
-  it('dezlegarea e aceeași scriere, cu `null` — nu un al doilea drum', async () => {
+  it('🟥 nu mai există dezlegare — legătura se SCHIMBĂ, nu se rupe', async () => {
+    // Owner, 9 aug 2026: „ştiu că unele anexe n-au contract, de acum nu se va
+    // mai putea." Testul de dinainte descria drumul cu `null`, care rupea
+    // legătura. A plecat odată cu el; ce rămâne e proba că mutaţia scrie
+    // ÎNTOTDEAUNA un contract, nu un gol.
+    //
+    // Tipul opreşte `null` la compilare, deci proba de aici e că a doua legare
+    // suprascrie prima — acelaşi drum, alt contract.
     const { result } = randeaza();
-    await result.current.mutateAsync({ anexaIds: ['a1'], parinteId: null });
-    expect(actualizari[0].valori).toEqual({ parent_contract_id: null });
-    expect(toast.success).toHaveBeenCalledWith('Legătura a fost desfăcută');
+    await result.current.mutateAsync({ anexaIds: ['a1'], parinteId: 'p1' });
+    await result.current.mutateAsync({ anexaIds: ['a1'], parinteId: 'p2' });
+
+    expect(actualizari.map((a) => a.valori)).toEqual([
+      { parent_contract_id: 'p1' },
+      { parent_contract_id: 'p2' },
+    ]);
+    expect(toast.success).toHaveBeenLastCalledWith('Anexa a fost legată de contract');
   });
 
   it('fără nicio anexă aleasă, nu atinge baza deloc', async () => {

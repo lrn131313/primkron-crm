@@ -1,4 +1,4 @@
-import { Link2, Link2Off, Loader2 } from 'lucide-react';
+import { Link2, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { AnnexParentPickerDialog } from '@/components/contracts/linking/AnnexParentPickerDialog';
@@ -10,13 +10,18 @@ import { type CandidatEvaluat, potriveste } from '@/lib/contracts/annexMatching'
 import { isAnnexType } from '@/lib/documentTypeGroups';
 
 /**
- * Legătura, văzută DE PE anexă: se poate pune, schimba sau desface.
+ * Legătura, văzută DE PE anexă: se poate pune sau schimba.
  *
  * Panoul de pe contract rezolvă direcția „contractul a apărut după anexă".
- * Rândul ăsta rezolvă restul: o anexă lăsată dinadins fără contract căreia i se
+ * Rândul ăsta rezolvă restul: o anexă veche rămasă fără contract căreia i se
  * găsește ulterior locul, sau una legată greșit care trebuie mutată. Fără el,
  * legarea ar fi rămas o decizie luată o singură dată — exact problema de la
  * care am plecat.
+ *
+ * 🟥 „Desfă legătura" a plecat pe 9 aug 2026, odată cu regula owner-ului: „ştiu
+ * că unele anexe n-au contract, de acum nu se va mai putea." Butonul ducea exact
+ * unde regula spune că nu se mai merge — iar baza îl refuză oricum
+ * (`contracts_anexa_cere_parinte`). Legătura se SCHIMBĂ, nu se rupe.
  *
  * Apare doar pe anexe (`anexa_spec`, `gdpr`, `pvr`) — celelalte tipuri n-au
  * contract-părinte.
@@ -80,18 +85,6 @@ export function AnnexParentRow({ contract }: { contract: Contract }) {
           )}
           {areParinte ? 'Schimbă contractul' : 'Leagă de un contract'}
         </Button>
-        {areParinte && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-8 text-muted-foreground"
-            disabled={leaga.isPending}
-            onClick={() => leaga.mutate({ anexaIds: [contract.id], parinteId: null })}
-          >
-            <Link2Off className="mr-2 h-3.5 w-3.5" />
-            Desfă legătura
-          </Button>
-        )}
       </div>
 
       {candidati && (
@@ -107,10 +100,6 @@ export function AnnexParentRow({ contract }: { contract: Contract }) {
           }
           onConfirm={(parinteId) => {
             leaga.mutate({ anexaIds: [contract.id], parinteId });
-            setCandidati(null);
-          }}
-          onFaraParinte={() => {
-            leaga.mutate({ anexaIds: [contract.id], parinteId: null });
             setCandidati(null);
           }}
           onCancel={() => setCandidati(null)}

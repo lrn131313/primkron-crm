@@ -26,7 +26,7 @@ interface DocumentPackageDialogProps {
    */
   hasCar: boolean;
   isPending: boolean;
-  onConfirm: (selection: PackageSelection, withParent: boolean) => void;
+  onConfirm: (selection: PackageSelection) => void;
   onCancel: () => void;
 }
 
@@ -41,6 +41,19 @@ const DEFAULT_SELECTION: PackageSelection = { anexa_spec: false, gdpr: false, pv
  * + disabled, annexes need a parent); the triggering annex is locked checked
  * (it's what the user asked for); the other annexes default UNCHECKED and are
  * opt-in — we never force generating extra contracts.
+ *
+ * 🟥 Portiţa „anexă de sine stătătoare" a fost închisă pe 9 aug 2026.
+ *
+ * Până atunci, „Contract cadru" se putea DEBIFA, iar anexa se năştea singură —
+ * pentru cazul în care contractul fusese semnat pe hârtie. Owner: „ştiu că unele
+ * anexe n-au contract, de acum nu se va mai putea."
+ *
+ * Motivul e că, de la răspunsul 13 încoace, anexa îşi ia numărul DE PE contract.
+ * Fără părinte n-are nici măcar cum să se numească — e ca pagina 7 dintr-o carte,
+ * ruptă şi pusă singură pe masă.
+ *
+ * Adevărata pază stă în bază (`contracts_anexa_cere_parinte`). Aici se închide
+ * doar uşa din faţă, ca omul să nu ceară ceva ce baza va refuza oricum.
  */
 export function DocumentPackageDialog({
   open,
@@ -51,17 +64,10 @@ export function DocumentPackageDialog({
   onCancel,
 }: DocumentPackageDialogProps) {
   const [selection, setSelection] = useState<PackageSelection>(DEFAULT_SELECTION);
-  // Default: create the cvc_cadru parent. Unchecking it produces a STANDALONE
-  // annex (no parent) — for when the contract was signed on paper and only the
-  // annex needs generating from the CRM.
-  const [withParent, setWithParent] = useState(true);
 
   // Re-arm the pre-checked state every time the dialog opens.
   useEffect(() => {
-    if (open) {
-      setSelection(DEFAULT_SELECTION);
-      setWithParent(true);
-    }
+    if (open) setSelection(DEFAULT_SELECTION);
   }, [open]);
 
   const rowClass = (checked: boolean, locked: boolean) =>
@@ -82,41 +88,31 @@ export function DocumentPackageDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>Contract cadru inexistent</AlertDialogTitle>
           <AlertDialogDescription>
-            {!withParent
-              ? 'Se va genera doar anexa selectată, fără contract cadru (ex: contractul a fost semnat pe hârtie).'
-              : hasCar
-                ? 'Nu există un contract cadru pentru acest client și această mașină. Se va crea acum, împreună cu anexa.'
-                : 'Nu există un contract cadru pentru acest client. Se va crea acum, împreună cu anexa.'}
+            {hasCar
+              ? 'Nu există un contract cadru pentru acest client și această mașină. Se va crea acum, împreună cu anexa.'
+              : 'Nu există un contract cadru pentru acest client. Se va crea acum, împreună cu anexa.'}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
         <div className="flex flex-col gap-2">
           {/* One muted line instead of per-row disabled hints. */}
-          {withParent && (
-            <p className="text-xs text-muted-foreground">
-              Contractul cadru și anexa selectată sunt obligatorii. Bifează mai jos doar ce alte
-              anexe vrei generate acum.
-            </p>
-          )}
-          <label className={rowClass(withParent, false)}>
-            <Checkbox
-              checked={withParent}
-              aria-label="Contract cadru"
-              onCheckedChange={(value) => setWithParent(value === true)}
-            />
+          <p className="text-xs text-muted-foreground">
+            Contractul cadru și anexa selectată sunt obligatorii. Bifează mai jos doar ce alte anexe
+            vrei generate acum.
+          </p>
+          <label className={rowClass(true, true)}>
+            <Checkbox checked disabled aria-label="Contract cadru" />
             <span className="text-sm leading-none">Contract cadru</span>
           </label>
           {ANNEX_TYPE_ORDER.map((annexType) => {
             const isTrigger = annexType === triggeringAnnex;
             const checked = isTrigger || selection[annexType];
-            // Trigger annex stays checked+locked. Extra annexes need a parent
-            // to bundle, so they're disabled when generating a standalone annex.
-            const locked = isTrigger || !withParent;
+            // Trigger annex stays checked+locked — it's what the user asked for.
             return (
-              <label key={annexType} className={rowClass(checked, locked)}>
+              <label key={annexType} className={rowClass(checked, isTrigger)}>
                 <Checkbox
                   checked={checked}
-                  disabled={locked}
+                  disabled={isTrigger}
                   aria-label={ANNEX_SHORT_LABELS[annexType]}
                   onCheckedChange={(value) =>
                     setSelection((prev) => ({ ...prev, [annexType]: value === true }))
@@ -126,12 +122,7 @@ export function DocumentPackageDialog({
               </label>
             );
           })}
-          {!withParent && (
-            <p className="text-xs text-muted-foreground">
-              Anexele suplimentare necesită un contract cadru — se generează doar anexa selectată.
-            </p>
-          )}
-          {withParent && !hasCar && (
+          {!hasCar && (
             <p className="text-xs text-muted-foreground">
               Selectează o mașină în formular — contractul cadru o cere.
             </p>
@@ -144,12 +135,12 @@ export function DocumentPackageDialog({
           </AlertDialogCancel>
           <AlertDialogAction
             className="h-8"
-            // The cvc_cadru parent requires a car; a standalone annex doesn't.
-            disabled={isPending || (withParent && !hasCar)}
+            // The cvc_cadru parent requires a car, and it is no longer optional.
+            disabled={isPending || !hasCar}
             onClick={(e) => {
               e.preventDefault();
               // Triggering annex is locked checked regardless of local state.
-              onConfirm({ ...selection, [triggeringAnnex]: true }, withParent);
+              onConfirm({ ...selection, [triggeringAnnex]: true });
             }}
           >
             {isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}

@@ -4,12 +4,25 @@ import { DocumentPackageDialog } from '../DocumentPackageDialog';
 
 // =============================================================================
 // Task 17 — the "no parent exists" dialog path: an annex was submitted but no
-// active cvc_cadru parent matched. Contract cadru defaults checked (parent +
-// annex created together) but is now TOGGLEABLE: unchecking it generates a
-// STANDALONE annex with no parent (contract signed on paper). The triggering
-// annex is locked checked; the other annexes default UNCHECKED (opt-in) —
-// generating a doc never force-generates extra contracts (user 2026-06-16).
-// onConfirm receives (selection, withParent).
+// active cvc_cadru parent matched. The contract is created TOGETHER with the
+// annex. The triggering annex is locked checked; the other annexes default
+// UNCHECKED (opt-in) — generating a doc never force-generates extra contracts
+// (user 2026-06-16).
+//
+// 🟥 „Contract cadru" nu se mai poate DEBIFA (9 aug 2026).
+//
+// Până atunci, debifarea năştea o anexă de sine stătătoare, fără părinte —
+// pentru cazul „contractul a fost semnat pe hârtie". Owner: „ştiu că unele anexe
+// n-au contract, de acum nu se va mai putea." O anexă îşi ia numărul DE PE
+// contract; fără părinte n-are nici măcar cum să se numească.
+//
+// Testele care descriau vechiul drum au plecat odată cu el — nu mai descriau
+// nimic din ce face aplicaţia. În locul lor, cele de mai jos verifică
+// dinadins că portiţa e ÎNCHISĂ: o bifă blocată, şi niciun drum spre confirmare
+// fără maşină. Adevărata pază e în bază (`contracts_anexa_cere_parinte`).
+//
+// onConfirm primeşte acum DOAR selecţia — al doilea argument (`withParent`) a
+// dispărut, fiindcă răspunsul e întotdeauna „da".
 // =============================================================================
 
 function renderDialog(overrides: Partial<Parameters<typeof DocumentPackageDialog>[0]> = {}) {
@@ -43,12 +56,15 @@ describe('DocumentPackageDialog', () => {
     expect(screen.getByText('Anexa 3 — PV Predare-Primire')).toBeInTheDocument();
   });
 
-  it('parent checkbox is checked + toggleable; triggering annex is locked checked', () => {
+  it('🟥 „Contract cadru" e bifat şi BLOCAT — nu mai există anexă orfană', () => {
     renderDialog({ triggeringAnnex: 'pvr' });
 
-    // Contract cadru defaults checked but is now toggleable (standalone path).
     const parentBox = screen.getByRole('checkbox', { name: 'Contract cadru' });
-    expect(parentBox).not.toBeDisabled();
+    expect(parentBox).toBeDisabled();
+    expect(parentBox).toHaveAttribute('data-state', 'checked');
+
+    // Şi rămâne aşa şi dacă cineva încearcă să-l stingă.
+    fireEvent.click(parentBox);
     expect(parentBox).toHaveAttribute('data-state', 'checked');
 
     const triggeringBox = screen.getByRole('checkbox', { name: 'Anexa 3 — PV Predare-Primire' });
@@ -68,31 +84,21 @@ describe('DocumentPackageDialog', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Anexa 3 — PV Predare-Primire' }));
     fireEvent.click(screen.getByRole('button', { name: 'Generează' }));
 
-    expect(onConfirm).toHaveBeenCalledWith({ anexa_spec: true, gdpr: false, pvr: true }, true);
+    expect(onConfirm).toHaveBeenCalledWith({ anexa_spec: true, gdpr: false, pvr: true });
   });
 
-  it('standalone — unchecking Contract cadru disables other annexes and confirms withParent=false', () => {
-    const { onConfirm } = renderDialog({ triggeringAnnex: 'pvr' });
+  it('🟥 explicaţia „doar anexa selectată" a plecat odată cu drumul', () => {
+    // Textul rămas fără drum ar fi promis ceva ce aplicaţia nu mai face.
+    renderDialog({ triggeringAnnex: 'pvr' });
 
-    // Uncheck the parent → standalone annex.
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Contract cadru' }));
     expect(
-      screen.getByText(
+      screen.queryByText(
         'Anexele suplimentare necesită un contract cadru — se generează doar anexa selectată.'
       )
-    ).toBeInTheDocument();
-
-    // Non-triggering annexes are now disabled (need a parent to bundle).
-    expect(screen.getByRole('checkbox', { name: 'Anexa 1 — Specificație' })).toBeDisabled();
-    expect(screen.getByRole('checkbox', { name: 'Anexa 2 — Acord GDPR' })).toBeDisabled();
-    // The triggering annex stays checked + locked.
-    const triggeringBox = screen.getByRole('checkbox', { name: 'Anexa 3 — PV Predare-Primire' });
-    expect(triggeringBox).toBeDisabled();
-    expect(triggeringBox).toHaveAttribute('data-state', 'checked');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Generează' }));
-
-    expect(onConfirm).toHaveBeenCalledWith({ anexa_spec: false, gdpr: false, pvr: true }, false);
+    ).toBeNull();
+    // Celelalte anexe rămân opţionale, nu blocate.
+    expect(screen.getByRole('checkbox', { name: 'Anexa 1 — Specificație' })).not.toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: 'Anexa 2 — Acord GDPR' })).not.toBeDisabled();
   });
 
   it('cancel returns to the form without confirming', () => {
@@ -136,16 +142,18 @@ describe('DocumentPackageDialog', () => {
     expect(screen.getByRole('button', { name: 'Înapoi la formular' })).not.toBeDisabled();
   });
 
-  it('without a car: unchecking Contract cadru enables confirm (standalone needs no car)', () => {
+  it('🟥 fără mașină nu mai există nicio cale spre confirmare', () => {
+    // Ăsta e controlul negativ al portiţei închise: înainte, debifarea
+    // contractului cadru deschidea butonul chiar fără mașină — şi năştea anexa
+    // orfană. Acum nu mai există nicio bifă care să-l deschidă.
     const { onConfirm } = renderDialog({ triggeringAnnex: 'gdpr', hasCar: false });
 
-    // Standalone annex doesn't create the cvc_cadru parent, so the car
-    // requirement no longer applies — confirm becomes enabled.
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Contract cadru' }));
+    for (const box of screen.getAllByRole('checkbox')) {
+      fireEvent.click(box);
+    }
 
-    const confirmButton = screen.getByRole('button', { name: 'Generează' });
-    expect(confirmButton).not.toBeDisabled();
-    fireEvent.click(confirmButton);
-    expect(onConfirm).toHaveBeenCalledWith({ anexa_spec: false, gdpr: true, pvr: false }, false);
+    expect(screen.getByRole('button', { name: 'Generează' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Generează' }));
+    expect(onConfirm).not.toHaveBeenCalled();
   });
 });

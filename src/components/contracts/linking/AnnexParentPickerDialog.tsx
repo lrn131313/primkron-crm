@@ -29,8 +29,6 @@ interface AnnexParentPickerDialogProps {
    */
   descriere?: string;
   onConfirm: (parentId: string) => void;
-  /** „Fără contract cadru" — anexa se creează singură, ca înainte. */
-  onFaraParinte: () => void;
   onCancel: () => void;
 }
 
@@ -55,6 +53,12 @@ const STATUS_LABEL: Record<string, string> = {
  * cu motivul scris. Dacă le-am ascunde, un client cu un singur contract — deja
  * cu Anexa 1 pe el — ar vedea o listă goală și ar crede că n-are contract.
  * Măsurat: 48 din 72 de contracte cadru vii au deja Anexa 1.
+ *
+ * 🟥 Butonul „Fără contract cadru" a plecat pe 9 aug 2026. Owner: „ştiu că unele
+ * anexe n-au contract, de acum nu se va mai putea." O anexă îşi ia numărul de pe
+ * contract, deci fără părinte n-are nici măcar cum să se numească. Ieşirea din
+ * dialog rămâne „Anulează" — înapoi la formular, nu spre un document orfan.
+ * Paza adevărată e în bază: `contracts_anexa_cere_parinte`.
  */
 export function AnnexParentPickerDialog({
   open,
@@ -63,7 +67,6 @@ export function AnnexParentPickerDialog({
   isPending,
   descriere,
   onConfirm,
-  onFaraParinte,
   onCancel,
 }: AnnexParentPickerDialogProps) {
   const [ales, setAles] = useState<string | null>(null);
@@ -73,6 +76,10 @@ export function AnnexParentPickerDialog({
   }, [open]);
 
   const eticheta = getContractTypeInfo(documentType).label;
+  // Toate contractele au deja anexa asta. Până pe 9 aug 2026 exista o ieşire —
+  // „Fără contract cadru" — care de fapt ducea la un document orfan. Acum drumul
+  // corect e altul, şi trebuie SCRIS: altfel dialogul e un perete.
+  const toateOcupate = candidati.length > 0 && candidati.every((c) => !c.eligibil);
 
   return (
     <AlertDialog open={open} onOpenChange={(o) => !o && onCancel()}>
@@ -121,28 +128,25 @@ export function AnnexParentPickerDialog({
           })}
         </ul>
 
-        <AlertDialogFooter className="sm:justify-between">
-          <button
-            type="button"
-            onClick={onFaraParinte}
-            disabled={isPending}
-            className="text-sm text-muted-foreground underline-offset-4 hover:underline disabled:opacity-50"
+        {toateOcupate && (
+          <p className="text-xs text-muted-foreground">
+            Toate contractele clientului au deja „{eticheta}". Deschide anexa existentă, sau creează
+            întâi un contract cadru nou pentru mașina asta.
+          </p>
+        )}
+
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={isPending}>Anulează</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={(e) => {
+              e.preventDefault();
+              if (ales) onConfirm(ales);
+            }}
+            disabled={!ales || isPending}
           >
-            Fără contract cadru
-          </button>
-          <span className="flex gap-2">
-            <AlertDialogCancel disabled={isPending}>Anulează</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={(e) => {
-                e.preventDefault();
-                if (ales) onConfirm(ales);
-              }}
-              disabled={!ales || isPending}
-            >
-              {isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
-              Atașează
-            </AlertDialogAction>
-          </span>
+            {isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
+            Atașează
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
