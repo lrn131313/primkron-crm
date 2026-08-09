@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import logo from '@/assets/logos/logo-primkron.png';
-import { OnboardingStep1, type Step1Data } from '@/components/onboarding/OnboardingStep1';
+import { OnboardingStep1 } from '@/components/onboarding/OnboardingStep1';
 import { OnboardingStep2, type Step2Data } from '@/components/onboarding/OnboardingStep2';
 import {
   OnboardingStepDocuments,
@@ -16,6 +16,12 @@ import { useAuth } from '@/hooks/useAuth';
 import { useOnboarding } from '@/hooks/useOnboarding';
 import { supabase } from '@/integrations/supabase/client';
 import { normalizeIban, parseBankAccounts } from '@/lib/bankAccounts';
+import {
+  NUME_PROVIZORIU,
+  PREFIX_CUI_PROVIZORIU,
+  pasul1EGata,
+  type Step1Data,
+} from '@/lib/onboarding/pasul1';
 
 interface FormData {
   step1: Step1Data | null;
@@ -74,9 +80,11 @@ export default function OnboardingPage() {
 
     let cancelled = false;
 
-    // Resume position derives from the DATA, not the progress flags — a
-    // half-saved step (flag set, row update failed) must land the user back
-    // on the step whose data is actually missing.
+    // Unde aterizează omul se hotărăşte din DOUĂ lucruri: datele care chiar
+    // există în bază ŞI steagul pus de apăsarea lui. Numai date = pasul se
+    // sare deşi nimeni n-a verificat ce a scris registrul. Numai steag = un
+    // pas salvat pe jumătate (steag pus, rândul nesalvat) l-ar trimite mai
+    // departe cu câmpuri goale. Vezi `pasul1EGata`.
     Promise.all([
       supabase
         .from('dealerships')
@@ -98,12 +106,8 @@ export default function OnboardingPage() {
         const data = dealershipResult.data;
         const profile = profileResult.data;
 
-        const step1Done = !!(
-          data?.company_name &&
-          data.company_name !== 'Companie nouă' &&
-          data?.cui &&
-          !data.cui.startsWith('TEMP_')
-        );
+        // Vezi `pasul1EGata`: cere şi date bune, şi apăsarea unui om.
+        const step1Done = pasul1EGata(data, onboardingStatus?.progress?.step_company_info === true);
         // Poarta nu mai verifică o coloană, ci CE ARE dealerul: cel puțin un
         // cont valid. Verificarea pe `data.iban` a fost motivul pentru care
         // scrierile au trebuit să rămână duble în faza 2.
@@ -113,49 +117,50 @@ export default function OnboardingPage() {
           data.representative_name
         );
 
-        if (step1Done) {
-          // Pre-populate saved data so Back navigation / refresh shows it
-          setFormData({
-            step1: {
-              company_name: data.company_name || '',
-              cui: data.cui || '',
-              reg_commerce: data.reg_commerce || '',
-              vat_payer: data.vat_payer || false,
-              phone: data.phone || '',
-              email: data.email || '',
-              address: data.address || '',
-              city: data.city || '',
-              county: data.county || '',
-              postal_code: data.postal_code || '',
-              website: data.website || '',
-            },
-            stepDocuments: documentsDone
-              ? {
-                  bank_accounts: parseBankAccounts(data.bank_accounts).map((account) => ({
-                    iban: account.iban,
-                    bank_name: account.bank_name,
-                    bank_branch: account.bank_branch ?? '',
-                  })),
-                  representative_name: data.representative_name || '',
-                  representative_title: data.representative_title || '',
-                }
-              : null,
-            step2: profile?.first_name
-              ? {
-                  first_name: profile.first_name || '',
-                  last_name: profile.last_name || '',
-                  position: profile.position || '',
-                  phone: profile.phone || '',
-                }
-              : null,
-          });
-          setCurrentStep(documentsDone ? 3 : 2);
-        } else {
-          // Fresh account: NO prefill from the signup email — the owner's
-          // login email is often NOT the company email (user 2026-07-04).
-          // The company email is typed here (or auto-filled by ANAF lookup).
-          setCurrentStep(1);
-        }
+        // Datele se pun în formular ÎNTOTDEAUNA, nu doar când pasul e bifat.
+        // După plată omul rămâne pe pasul 1, dar cu ce a găsit registrul deja
+        // scris — ca să verifice, nu să retasteze.
+        //
+        // Excepţie: marcajele provizorii puse la provizionare nu se arată. Un
+        // câmp gol se vede că trebuie completat; „Companie nouă" arată ca un
+        // răspuns şi te face să treci peste el.
+        setFormData({
+          step1: data
+            ? {
+                company_name: data.company_name === NUME_PROVIZORIU ? '' : data.company_name || '',
+                cui: data.cui?.startsWith(PREFIX_CUI_PROVIZORIU) ? '' : data.cui || '',
+                reg_commerce: data.reg_commerce || '',
+                vat_payer: data.vat_payer || false,
+                phone: data.phone || '',
+                email: data.email || '',
+                address: data.address || '',
+                city: data.city || '',
+                county: data.county || '',
+                postal_code: data.postal_code || '',
+                website: data.website || '',
+              }
+            : null,
+          stepDocuments: documentsDone
+            ? {
+                bank_accounts: parseBankAccounts(data.bank_accounts).map((account) => ({
+                  iban: account.iban,
+                  bank_name: account.bank_name,
+                  bank_branch: account.bank_branch ?? '',
+                })),
+                representative_name: data.representative_name || '',
+                representative_title: data.representative_title || '',
+              }
+            : null,
+          step2: profile?.first_name
+            ? {
+                first_name: profile.first_name || '',
+                last_name: profile.last_name || '',
+                position: profile.position || '',
+                phone: profile.phone || '',
+              }
+            : null,
+        });
+        setCurrentStep(step1Done ? (documentsDone ? 3 : 2) : 1);
         setGuardChecked(true);
       })
       .catch(() => {

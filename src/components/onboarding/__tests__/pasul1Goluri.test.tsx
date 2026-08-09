@@ -1,0 +1,88 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { OnboardingStep1 } from '../OnboardingStep1';
+
+// =============================================================================
+// După plată, omul aterizează pe PASUL 1 cu datele firmei deja scrise de la
+// registrul comerţului (decizie owner, 8 aug 2026). Nu completează un formular
+// gol — VERIFICĂ munca altcuiva. Deci ecranul trebuie să-i spună, dintr-o
+// privire, ce mai lipseşte şi unde.
+//
+// Testele astea folosesc rândul REAL scris de provizionare pentru IONEMIR SRL:
+// registrul dă adresa şi judeţul, dar NU dă telefon şi email.
+// =============================================================================
+
+/** Ce ştie provizionarea imediat după plată. Telefon şi email lipsesc. */
+const dinRegistru = {
+  company_name: 'IONEMIR SRL',
+  cui: 'RO3045384',
+  reg_commerce: 'J08/168/1993',
+  vat_payer: false,
+  phone: '',
+  email: '',
+  address: 'Str. Alba, Nr. 9',
+  city: 'Municipiul Brașov',
+  county: 'Brașov',
+  postal_code: '2200',
+  website: '',
+};
+
+describe('Pasul 1 — golurile se văd la aterizare', () => {
+  it('numeşte câmpurile care lipsesc, cu numele de pe ecran', async () => {
+    render(<OnboardingStep1 defaultValues={dinRegistru} onNext={vi.fn()} />);
+
+    const anunt = await screen.findByText(/Mai sunt necesare/i);
+    expect(anunt.textContent).toContain('Telefon companie');
+    expect(anunt.textContent).toContain('Email companie');
+    // Ce E completat nu se pomeneşte — altfel avertismentul devine zgomot.
+    expect(anunt.textContent).not.toContain('Adresă');
+    expect(anunt.textContent).not.toContain('Județ');
+  });
+
+  it('marchează vizual exact rubricile goale, nu pe cele completate', async () => {
+    render(<OnboardingStep1 defaultValues={dinRegistru} onNext={vi.fn()} />);
+
+    const telefon = await screen.findByLabelText(/^Telefon companie/i);
+    const adresa = screen.getByLabelText(/^Adresă/i);
+
+    expect(telefon.className).toContain('border-amber-400');
+    expect(adresa.className).not.toContain('border-amber-400');
+  });
+
+  it('marcajul se stinge pe măsură ce omul completează', async () => {
+    const user = userEvent.setup();
+    render(<OnboardingStep1 defaultValues={dinRegistru} onNext={vi.fn()} />);
+
+    const telefon = await screen.findByLabelText(/^Telefon companie/i);
+    expect(telefon.className).toContain('border-amber-400');
+
+    await user.type(telefon, '0745144859');
+
+    expect(telefon.className).not.toContain('border-amber-400');
+    // Emailul e tot gol, deci anunţul rămâne — dar acum la singular.
+    expect(screen.getByText(/Mai e nevoie de/i).textContent).toContain('Email companie');
+  });
+
+  it('când totul e complet, cere VERIFICAREA datelor — nu tace', async () => {
+    render(
+      <OnboardingStep1
+        defaultValues={{ ...dinRegistru, phone: '0745144859', email: 'contact@ionemir.ro' }}
+        onNext={vi.fn()}
+      />
+    );
+
+    // Registrul poate avea adresa de acum doi ani, iar ea se tipăreşte pe
+    // contracte. „Complet" nu înseamnă „corect".
+    const anunt = await screen.findByText(/Datele firmei sunt complete/i);
+    expect(anunt.textContent).toMatch(/contracte/i);
+  });
+
+  it('pe un formular gol, început de la zero, NU sperie cu marcaje', () => {
+    render(<OnboardingStep1 onNext={vi.fn()} />);
+
+    // Fără date precompletate se intră pe ecranul de CUI, nu pe formular.
+    expect(screen.getByText(/Introdu CUI-ul companiei/i)).toBeTruthy();
+    expect(screen.queryByText(/Mai sunt necesare/i)).toBeNull();
+  });
+});
