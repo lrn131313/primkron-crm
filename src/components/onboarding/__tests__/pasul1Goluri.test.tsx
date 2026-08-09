@@ -86,3 +86,31 @@ describe('Pasul 1 — golurile se văd la aterizare', () => {
     expect(screen.queryByText(/Mai sunt necesare/i)).toBeNull();
   });
 });
+
+// =============================================================================
+// Steluţa de „obligatoriu" se vede ROŞU pe tot onboarding-ul (cerere owner,
+// 9 aug 2026). Era un asterisc negru, topit în eticheta gri — pe un ecran plin
+// de rubrici, nu-l vedea nimeni.
+//
+// `aria-hidden` pe steluţă + „(obligatoriu)" ascuns vizual: un cititor de ecran
+// spune cuvântul, nu citeşte „stea".
+// =============================================================================
+describe('câmpurile obligatorii se văd', () => {
+  it('fiecare etichetă cu stea o are ROŞIE, nu neagră', async () => {
+    const { container } = render(<OnboardingStep1 defaultValues={dinRegistru} onNext={vi.fn()} />);
+    await screen.findByLabelText(/^Telefon companie/i);
+
+    const stelute = container.querySelectorAll('label span[aria-hidden="true"]');
+    expect(stelute.length).toBeGreaterThan(0);
+    for (const stea of stelute) {
+      expect(stea.textContent).toBe('*');
+      expect(stea.className).toContain('text-destructive');
+    }
+  });
+
+  it('spune „obligatoriu" pentru cititoarele de ecran', async () => {
+    render(<OnboardingStep1 defaultValues={dinRegistru} onNext={vi.fn()} />);
+    await screen.findByLabelText(/^Telefon companie/i);
+    expect(screen.getAllByText('(obligatoriu)').length).toBeGreaterThan(0);
+  });
+});

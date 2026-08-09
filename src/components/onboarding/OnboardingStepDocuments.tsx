@@ -162,7 +162,13 @@ export const OnboardingStepDocuments = ({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor={`bank_name-${index}`}>Banca *</Label>
+                <Label htmlFor={`bank_name-${index}`}>
+                  Banca{' '}
+                  <span className="text-destructive" aria-hidden="true">
+                    *
+                  </span>
+                  <span className="sr-only">(obligatoriu)</span>
+                </Label>
                 <Input
                   id={`bank_name-${index}`}
                   placeholder="Banca Transilvania"
@@ -222,7 +228,13 @@ export const OnboardingStepDocuments = ({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label htmlFor="representative_name">Nume complet *</Label>
+            <Label htmlFor="representative_name">
+              Nume complet{' '}
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
+              <span className="sr-only">(obligatoriu)</span>
+            </Label>
             <Input
               id="representative_name"
               placeholder="Ion Popescu"
@@ -236,7 +248,13 @@ export const OnboardingStepDocuments = ({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="representative_title">Funcție *</Label>
+            <Label htmlFor="representative_title">
+              Funcție{' '}
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
+              <span className="sr-only">(obligatoriu)</span>
+            </Label>
             <Input
               id="representative_title"
               placeholder="Administrator"

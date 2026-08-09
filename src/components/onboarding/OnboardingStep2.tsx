@@ -83,7 +83,13 @@ export const OnboardingStep2 = ({
       <div className="space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label htmlFor="first_name">Prenume *</Label>
+            <Label htmlFor="first_name">
+              Prenume{' '}
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
+              <span className="sr-only">(obligatoriu)</span>
+            </Label>
             <Input
               id="first_name"
               placeholder="Ion"
@@ -97,7 +103,13 @@ export const OnboardingStep2 = ({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="last_name">Nume de familie *</Label>
+            <Label htmlFor="last_name">
+              Nume de familie{' '}
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
+              <span className="sr-only">(obligatoriu)</span>
+            </Label>
             <Input
               id="last_name"
               placeholder="Popescu"

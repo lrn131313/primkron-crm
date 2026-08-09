@@ -214,7 +214,13 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
         </div>
 
         <div className="space-y-3">
-          <Label htmlFor="cui_input">CUI (Cod Unic de Identificare) *</Label>
+          <Label htmlFor="cui_input">
+            CUI (Cod Unic de Identificare){' '}
+            <span className="text-destructive" aria-hidden="true">
+              *
+            </span>
+            <span className="sr-only">(obligatoriu)</span>
+          </Label>
           <Input
             id="cui_input"
             placeholder="RO12345678 sau 12345678"
@@ -329,7 +335,13 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
 
         {/* Company identification */}
         <div className="space-y-2">
-          <Label htmlFor="company_name">Denumire companie *</Label>
+          <Label htmlFor="company_name">
+            Denumire companie{' '}
+            <span className="text-destructive" aria-hidden="true">
+              *
+            </span>
+            <span className="sr-only">(obligatoriu)</span>
+          </Label>
           <Input
             id="company_name"
             placeholder="SC Exemplu SRL"
@@ -344,7 +356,13 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label htmlFor="cui">CUI *</Label>
+            <Label htmlFor="cui">
+              CUI{' '}
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
+              <span className="sr-only">(obligatoriu)</span>
+            </Label>
             <Input
               id="cui"
               placeholder="RO12345678 sau 12345678"
@@ -394,7 +412,13 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
         {/* Contact info */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label htmlFor="phone">Telefon companie *</Label>
+            <Label htmlFor="phone">
+              Telefon companie{' '}
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
+              <span className="sr-only">(obligatoriu)</span>
+            </Label>
             <Input
               id="phone"
               placeholder="0721 234 567"
@@ -406,7 +430,13 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="email">Email companie *</Label>
+            <Label htmlFor="email">
+              Email companie{' '}
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
+              <span className="sr-only">(obligatoriu)</span>
+            </Label>
             <Input
               id="email"
               type="email"
@@ -442,7 +472,13 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
 
         {/* Address */}
         <div className="space-y-2">
-          <Label htmlFor="address">Adresă *</Label>
+          <Label htmlFor="address">
+            Adresă{' '}
+            <span className="text-destructive" aria-hidden="true">
+              *
+            </span>
+            <span className="sr-only">(obligatoriu)</span>
+          </Label>
           <Input
             id="address"
             placeholder="Str. Exemplu nr. 123"
@@ -455,7 +491,13 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="space-y-2">
-            <Label htmlFor="city">Oraș *</Label>
+            <Label htmlFor="city">
+              Oraș{' '}
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
+              <span className="sr-only">(obligatoriu)</span>
+            </Label>
             <Input
               id="city"
               placeholder="București"
@@ -467,7 +509,13 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="county">Județ *</Label>
+            <Label htmlFor="county">
+              Județ{' '}
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
+              <span className="sr-only">(obligatoriu)</span>
+            </Label>
             <Select
               value={county}
               onValueChange={(value) => setValue('county', value, { shouldValidate: true })}
