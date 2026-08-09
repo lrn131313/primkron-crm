@@ -1,164 +1,106 @@
 import { describe, expect, it } from 'vitest';
-import { regularizeazaAvansurile } from '../avans';
+import { avansNestornat, type FacturaDeAvans, poateEmiteFacturaFinala } from '../avans';
 
 /**
- * Cifrele din exemplul normelor metodologice, pct. 35 alin. (2) — norma dă chiar
- * exemplul cu un automobil.
+ * Paza care ţine ordinea: întâi stornul facturii de avans, apoi factura finală.
  *
- * # Ce se întâmplă în realitate
+ * Owner a ales două butoane separate, ca să aibă control (9 aug 2026). Preţul
+ * controlului e că pasul 1 se poate uita — iar atunci clientul primeşte două
+ * facturi pentru aceiaşi bani. Testele de aici sunt plasa pentru ziua aia.
  *
- * Clientul dă un avans în august și ridică mașina în septembrie. Între cele două
- * zile, cursul BNR s-a mișcat. Legea spune că partea plătită în august rămâne
- * socotită la cursul din august — „**va rămâne neschimbat la data definitivării
- * operațiunii**".
- *
- * # Capcana care produce bani greșiți
- *
- * Pare firesc să înmulțești prețul întreg cu cursul din ziua livrării. E greșit.
- * Pe o mașină de 25.000 € cu avans de 5.000 €:
- *
- *   corect: 5.000 × 5,08 + 20.000 × 5,12 = **127.800,00 lei**
- *   naiv:            25.000 × 5,12        = **128.000,00 lei**
- *
- * 200 de lei diferență la bază, 42 la TVA. Pe o singură mașină.
- *
- * # Unde se duc cei 200 de lei
- *
- * NU în TVA și NU pe factură. E **efect de curs** — o diferență financiară din
- * contabilitate (normele pct. 35 alin. (3): diferența de curs nu e venit și nu
- * se facturează). Aplicația trebuie s-o ARATE, ca dealerul să nu creadă că are o
- * greșeală de calcul.
- *
- * Comparație: ai plătit o parte din casă acum un an, la alt curs. Banca nu-ți
- * recalculează rata veche; ține minte cât ai dat atunci. Diferența dintre „cât
- * ar fi azi" și „cât a fost" nu e nici câștig, nici datorie — e doar o notă în
- * registru.
- *
- * # Cum arată factura finală
- *
- * Nu se facturează doar restul. Se emite factura ÎNTREAGĂ, cu avansul stornat
- * dedesubt (norme pct. 95 alin. (2)) — ca nota de plată la restaurant unde ai
- * dat aconto. Factura finală e denominată în cursul livrării, deci și linia de
- * storno se convertește la cursul livrării. Partea de august rămâne înghețată
- * pe factura de avans, care nu se mai atinge niciodată.
+ * Modelul vechi — o singură factură finală, cu avansul stornat ca LINIE, şi
+ * două cursuri — a fost demolat. Testele lui au plecat odată cu el: nu mai
+ * descriau nimic din ce face aplicaţia.
  */
 
-const CURS_AVANS = 5.08;
-const CURS_LIVRARE = 5.12;
+function avans(peste: Partial<FacturaDeAvans> = {}): FacturaDeAvans {
+  return {
+    id: 'a1',
+    invoice_number: 'PKR-2026-0007',
+    total_with_vat: 12100,
+    stornata: false,
+    ...peste,
+  };
+}
 
-describe('regularizarea avansurilor la livrare', () => {
-  const rezultat = regularizeazaAvansurile({
-    totalValuta: 25_000,
-    avansuri: [{ sumaValuta: 5_000, curs: CURS_AVANS }],
-    cursLivrare: CURS_LIVRARE,
+describe('poateEmiteFacturaFinala', () => {
+  it('fără niciun avans, se poate emite', () => {
+    expect(poateEmiteFacturaFinala([])).toEqual({
+      sePoate: true,
+      deStornatIntai: [],
+      motiv: null,
+    });
   });
 
-  it('facturează totalul întreg, nu doar restul', () => {
-    expect(rezultat.totalValuta).toBe(25_000);
+  it('🟥 cu un avans NESTORNAT, opreşte şi spune care', () => {
+    const verdict = poateEmiteFacturaFinala([avans()]);
+
+    expect(verdict.sePoate).toBe(false);
+    expect(verdict.deStornatIntai).toHaveLength(1);
+    // Numărul facturii, nu un id — omul trebuie să ştie ce să caute.
+    expect(verdict.motiv).toContain('PKR-2026-0007');
+    expect(verdict.motiv).toContain('de două ori');
   });
 
-  it('stornează exact cât s-a încasat în avans', () => {
-    expect(rezultat.stornatValuta).toBe(5_000);
+  it('după storno, drumul se deschide', () => {
+    expect(poateEmiteFacturaFinala([avans({ stornata: true })]).sePoate).toBe(true);
   });
 
-  it('lasă de încasat diferența', () => {
-    expect(rezultat.netValuta).toBe(20_000);
+  it('le numeşte pe TOATE cele nestornate, nu doar prima', () => {
+    // Se pot lua mai multe avansuri pe acelaşi dosar. Dacă mesajul ar pomeni
+    // doar una, omul o stornează, reîncearcă şi e oprit din nou — fără să
+    // înţeleagă de ce.
+    const verdict = poateEmiteFacturaFinala([
+      avans({ id: 'a1', invoice_number: 'PKR-2026-0007' }),
+      avans({ id: 'a2', invoice_number: 'PKR-2026-0011' }),
+    ]);
+
+    expect(verdict.sePoate).toBe(false);
+    expect(verdict.motiv).toContain('PKR-2026-0007');
+    expect(verdict.motiv).toContain('PKR-2026-0011');
   });
 
-  it('adună baza pe evenimente fiscale: 127.800 lei, nu 128.000', () => {
-    expect(rezultat.bazaLei).toBe(127_800);
+  it('amestecul stornat + nestornat opreşte, dar cere doar ce lipseşte', () => {
+    const verdict = poateEmiteFacturaFinala([
+      avans({ id: 'a1', invoice_number: 'PKR-2026-0007', stornata: true }),
+      avans({ id: 'a2', invoice_number: 'PKR-2026-0011', stornata: false }),
+    ]);
+
+    expect(verdict.sePoate).toBe(false);
+    expect(verdict.deStornatIntai.map((a) => a.invoice_number)).toEqual(['PKR-2026-0011']);
+    expect(verdict.motiv).not.toContain('PKR-2026-0007');
   });
 
-  it('arată și cifra naivă, ca diferența să poată fi explicată', () => {
-    expect(rezultat.bazaLeiLaCursulLivrarii).toBe(128_000);
-  });
-
-  it('numește diferența efect de curs, cu semn', () => {
-    expect(rezultat.efectDeCursLei).toBe(-200);
-  });
-
-  it('linia de storno de pe factura finală merge la cursul LIVRĂRII', () => {
-    // Factura finală e un singur document, denominat la cursul livrării.
-    // 25.000 × 5,12 − 5.000 × 5,12 = 20.000 × 5,12 = 102.400 lei.
-    // Adunat cu cei 25.400 de pe factura de avans → 127.800. Cifra legală.
-    expect(rezultat.stornatLeiPeFacturaFinala).toBe(25_600);
-    expect(rezultat.netLei).toBe(102_400);
-    expect(rezultat.netLei + rezultat.avansuriLei).toBe(rezultat.bazaLei);
+  it('vorbeşte la singular pentru una, la plural pentru mai multe', () => {
+    expect(poateEmiteFacturaFinala([avans()]).motiv).toMatch(/Stornează întâi factura de avans/);
+    expect(poateEmiteFacturaFinala([avans({ id: 'a1' }), avans({ id: 'a2' })]).motiv).toMatch(
+      /Stornează întâi facturile de avans/
+    );
   });
 });
 
-describe('cazuri de margine', () => {
-  it('fără avansuri, baza legală e egală cu cea naivă', () => {
-    const r = regularizeazaAvansurile({
-      totalValuta: 25_000,
-      avansuri: [],
-      cursLivrare: CURS_LIVRARE,
-    });
-    expect(r.bazaLei).toBe(128_000);
-    expect(r.efectDeCursLei).toBe(0);
-    expect(r.stornatValuta).toBe(0);
+describe('avansNestornat', () => {
+  it('adună doar ce n-a fost stornat', () => {
+    const suma = avansNestornat([
+      avans({ id: 'a1', total_with_vat: 12100, stornata: true }),
+      avans({ id: 'a2', total_with_vat: 6050, stornata: false }),
+    ]);
+    expect(suma).toBe(6050);
   });
 
-  it('mai multe avansuri, fiecare cu cursul lui', () => {
-    const r = regularizeazaAvansurile({
-      totalValuta: 30_000,
-      avansuri: [
-        { sumaValuta: 5_000, curs: 5.0 },
-        { sumaValuta: 5_000, curs: 5.1 },
-      ],
-      cursLivrare: 5.2,
-    });
-    // 5.000×5,00 + 5.000×5,10 + 20.000×5,20 = 25.000 + 25.500 + 104.000
-    expect(r.bazaLei).toBe(154_500);
-    expect(r.avansuriLei).toBe(50_500);
-    expect(r.netValuta).toBe(20_000);
+  it('un avans stornat nu se numără — el nu mai există fiscal', () => {
+    expect(avansNestornat([avans({ stornata: true })])).toBe(0);
   });
 
-  it('avansul care acoperă tot prețul lasă zero de încasat', () => {
-    const r = regularizeazaAvansurile({
-      totalValuta: 10_000,
-      avansuri: [{ sumaValuta: 10_000, curs: 5.0 }],
-      cursLivrare: 5.5,
-    });
-    expect(r.netValuta).toBe(0);
-    expect(r.netLei).toBe(0);
-    expect(r.bazaLei).toBe(50_000);
-    expect(r.efectDeCursLei).toBe(-5_000);
+  it('rotunjeşte la bani, nu lasă cozi de virgulă', () => {
+    const suma = avansNestornat([
+      avans({ id: 'a1', total_with_vat: 33.333 }),
+      avans({ id: 'a2', total_with_vat: 33.333 }),
+    ]);
+    expect(suma).toBe(66.67);
   });
 
-  it('refuză un avans mai mare decât totalul — n-are sens fiscal', () => {
-    expect(() =>
-      regularizeazaAvansurile({
-        totalValuta: 10_000,
-        avansuri: [{ sumaValuta: 12_000, curs: 5.0 }],
-        cursLivrare: 5.1,
-      })
-    ).toThrow(/mai mare decât totalul/);
-  });
-
-  it('refuză un curs lipsă sau zero — nu inventează unul', () => {
-    expect(() =>
-      regularizeazaAvansurile({
-        totalValuta: 10_000,
-        avansuri: [{ sumaValuta: 1_000, curs: 0 }],
-        cursLivrare: 5.1,
-      })
-    ).toThrow(/curs/i);
-  });
-
-  it('rotunjește fiecare eveniment fiscal la bani, nu la sfârșit', () => {
-    // 3.333,33 € × 5,0821 = 16.940,63... — se rotunjește pe eveniment, fiindcă
-    // fiecare a fost o declarație de TVA separată.
-    const r = regularizeazaAvansurile({
-      totalValuta: 10_000,
-      avansuri: [{ sumaValuta: 3_333.33, curs: 5.0821 }],
-      cursLivrare: 5.1,
-    });
-    // 3.333,33 × 5,0821 = 16.940,3163 → 16.940,32
-    expect(r.avansuriLei).toBe(16_940.32);
-    expect(r.netValuta).toBe(6_666.67);
-    // 6.666,67 × 5,10 = 34.000,017 → 34.000,02
-    expect(r.netLei).toBe(34_000.02);
-    expect(r.bazaLei).toBe(50_940.34);
+  it('fără avansuri, zero', () => {
+    expect(avansNestornat([])).toBe(0);
   });
 });

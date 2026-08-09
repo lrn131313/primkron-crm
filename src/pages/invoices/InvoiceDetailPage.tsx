@@ -72,6 +72,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useAuth } from '@/hooks/useAuth';
+import { useAvansurileVanzarii } from '@/hooks/useAvansurileVanzarii';
 import { useBnrRateLaData } from '@/hooks/useBnrRate';
 import { useDealershipInfo } from '@/hooks/useDealershipSettings';
 import {
@@ -100,7 +101,7 @@ import {
 } from '@/lib/efactura/mapInvoiceToXmlData';
 import { type ValidationError, validateInvoiceForAnaf } from '@/lib/efactura/validateInvoice';
 import { CONEXIUNE_SPV_ACTIVA } from '@/lib/features/launchScope';
-import { regularizeazaAvansurile } from '@/lib/fiscal/avans';
+import { poateEmiteFacturaFinala } from '@/lib/fiscal/avans';
 import { areNumarFiscal, ETICHETA_FARA_NUMAR, numarAfisat } from '@/lib/invoices/numarFactura';
 import { convertAmount, invoiceCurrency } from '@/lib/money';
 import { canStorno } from '@/lib/stornoValidation';
@@ -267,6 +268,13 @@ export default function InvoiceDetailPage() {
     moneda: invoice ? invoiceCurrency(invoice.currency) : 'RON',
     curs: invoice?.exchange_rate_used ?? cursFactura?.rate ?? null,
   });
+
+  // Avansurile de pe acelaşi dosar. Tot AICI, sus, din acelaşi motiv ca hook-ul
+  // de mai sus: `return`-ul timpuriu pentru „factură nouă" e mai jos.
+  // Verdictul se socoteşte lângă restul condiţiilor de emitere.
+  const { data: avansurileVanzarii } = useAvansurileVanzarii(
+    invoice?.invoice_type === 'standard' ? invoice.sale_id : null
+  );
 
   // --- Validation helper ---
   const runValidation = (inv: InvoiceWithLines): { hasErrors: boolean; hasWarnings: boolean } => {
@@ -486,65 +494,33 @@ export default function InvoiceDetailPage() {
     invoiceCurrency(invoice.currency) !== 'RON' &&
     !(cursulDeInghetat != null && cursulDeInghetat > 0);
 
+  // ── Întâi stornul avansului, apoi factura finală ─────────────────────────
+  //
+  // 🟥 Modelul cu DOUĂ cursuri a fost demolat pe 9 aug 2026.
+  //
+  // Aici se socotea baza „pe evenimente fiscale": partea încasată ca avans
+  // rămânea la cursul din ziua ei, restul la cursul livrării — citând normele
+  // pct. 35 alin. (2). Contabilul dealerului a cerut altceva, prin owner:
+  // factura de avans se stornează ÎNTREAGĂ, ca document separat, iar factura
+  // finală se emite pe toată valoarea, la cursul zilei ei. Un singur curs.
+  //
+  // Dacă avansul e stornat integral, el nu mai există fiscal — deci n-are ce
+  // să mai fie „definitivat", iar problema celor două cursuri dispare.
+  //
+  // Paza care ţine ordinea stă în BAZĂ, pe `emite_factura` — un avertisment pe
+  // ecran se ocoleşte reîncărcând pagina. Ce urmează nu e paza, e explicaţia:
+  // butonul se stinge şi scrie DE CE, în loc să lase omul să apese şi să
+  // primească o eroare din bază. Aceeaşi purtare ca la cursul lipsă.
+  // (`useAvansurileVanzarii` e chemat sus, înaintea `return`-ului timpuriu.)
+  const verdictAvans = poateEmiteFacturaFinala(avansurileVanzarii ?? []);
+
   const poateEmite =
     invoice != null &&
     numarEsteSubstituent &&
     invoice.invoice_type !== 'proforma' &&
     seriaAleasa != null &&
-    !cursLipsaLaEmitere;
-
-  // ── Avansul luat mai devreme, la alt curs ────────────────────────────────
-  //
-  // Un singur curs pe cap de factură nu poate exprima corect situația în care
-  // s-au luat bani ÎNAINTE de livrare: partea aia rămâne la cursul din ziua în
-  // care au intrat banii (art. 282 alin. (2) lit. b) + normele pct. 35
-  // alin. (2)), restul la cursul livrării. Normele dau chiar un exemplu cu un
-  // autoturism, socotit exact așa.
-  //
-  // Amestecul se SOCOTEȘTE acum, nu se mai doar semnalează: `regularizeazaAvansurile`
-  // adună baza pe evenimente fiscale și o pune alături de cifra naivă, ca
-  // diferența să aibă nume — efect de curs — în loc să pară o greșeală.
-  const avansuriCuAltCurs =
-    invoice == null
-      ? []
-      : payments.filter(
-          (p) =>
-            p.type !== 'refund' &&
-            p.payment_date < invoice.issue_date &&
-            p.exchange_rate != null &&
-            cursulDeInghetat != null &&
-            Math.abs(p.exchange_rate - cursulDeInghetat) > 0.0001
-        );
-  // Baza corectă, adunată pe evenimente fiscale. Se socotește peste TOATE
-  // încasările dinaintea facturii — nu doar peste cele cu alt curs — fiindcă
-  // formula are nevoie de fiecare bucată, indiferent dacă cursul ei coincide
-  // sau nu cu al livrării.
-  const regularizarea = (() => {
-    if (invoice == null || cursulDeInghetat == null) return null;
-    const bazaValuta = invoice.total_without_vat;
-    if (bazaValuta == null || bazaValuta <= 0) return null;
-
-    const avansuri = payments
-      .filter(
-        (p) =>
-          p.type !== 'refund' && p.payment_date < invoice.issue_date && (p.exchange_rate ?? 0) > 0
-      )
-      .map((p) => ({ sumaValuta: p.amount ?? 0, curs: p.exchange_rate as number }));
-    if (avansuri.length === 0) return null;
-
-    try {
-      return regularizeazaAvansurile({
-        totalValuta: bazaValuta,
-        avansuri,
-        cursLivrare: cursulDeInghetat,
-      });
-    } catch {
-      // Avans mai mare decât baza facturii, curs lipsă — situații care există
-      // în date, dar pe care formula nu le poate exprima. Panoul de avertizare
-      // rămâne; cifrele nu se inventează.
-      return null;
-    }
-  })();
+    !cursLipsaLaEmitere &&
+    verdictAvans.sePoate;
 
   const isOverdue =
     invoice?.due_date &&
@@ -1259,60 +1235,10 @@ export default function InvoiceDetailPage() {
                               . După aceea nu se mai schimbă.
                             </p>
                           ))}
-                        {avansuriCuAltCurs.length > 0 && (
-                          <div className="rounded-md border border-orange-300 bg-orange-50 p-2 dark:border-orange-800 dark:bg-orange-950/40">
-                            <p className="text-xs leading-relaxed text-orange-900 dark:text-orange-200">
-                              <strong>Avans încasat înainte de livrare, la alt curs.</strong>{' '}
-                              {avansuriCuAltCurs
-                                .map(
-                                  (p) =>
-                                    `${fmt(p.amount, invoiceCurrency(p.currency), 2)} pe ${format(
-                                      new Date(p.payment_date),
-                                      'd MMM yyyy',
-                                      { locale: ro }
-                                    )} la ${p.exchange_rate} lei/€`
-                                )
-                                .join('; ')}
-                              . Pentru partea aceea TVA-ul se socotește la cursul de ATUNCI, nu la
-                              cel al facturii (art. 282 alin. (2) lit. b), norme pct. 35).
-                            </p>
-                            {regularizarea && (
-                              <dl className="mt-2 space-y-1 border-t border-orange-300 pt-2 text-xs dark:border-orange-800">
-                                <div className="flex justify-between gap-2">
-                                  <dt className="text-orange-900 dark:text-orange-200">
-                                    Bază pe evenimente fiscale
-                                  </dt>
-                                  <dd className="font-semibold tabular-nums text-orange-950 dark:text-orange-100">
-                                    {fmt(regularizarea.bazaLei, 'RON', 2)}
-                                  </dd>
-                                </div>
-                                <div className="flex justify-between gap-2">
-                                  <dt className="text-orange-900 dark:text-orange-200">
-                                    Dacă tot ar fi la cursul livrării
-                                  </dt>
-                                  <dd className="tabular-nums text-orange-900 dark:text-orange-200">
-                                    {fmt(regularizarea.bazaLeiLaCursulLivrarii, 'RON', 2)}
-                                  </dd>
-                                </div>
-                                <div className="flex justify-between gap-2">
-                                  <dt className="text-orange-900 dark:text-orange-200">
-                                    Efect de curs
-                                  </dt>
-                                  <dd className="font-semibold tabular-nums text-orange-950 dark:text-orange-100">
-                                    {fmt(regularizarea.efectDeCursLei, 'RON', 2)}
-                                  </dd>
-                                </div>
-                                <p className="pt-1 leading-relaxed text-orange-900 dark:text-orange-200">
-                                  Diferența nu e o greșeală de calcul și nu se facturează (norme
-                                  pct. 35 alin. (3)) — e diferență de curs, din contabilitate.
-                                </p>
-                              </dl>
-                            )}
-                            <p className="mt-2 text-xs leading-relaxed text-orange-900 dark:text-orange-200">
-                              Factura de aici folosește un singur curs — verifică suma cu contabilul
-                              înainte de transmitere.
-                            </p>
-                          </div>
+                        {!verdictAvans.sePoate && (
+                          <p className="text-xs text-amber-800 dark:text-amber-300">
+                            {verdictAvans.motiv}
+                          </p>
                         )}
                         <Button
                           size="sm"

@@ -1,131 +1,111 @@
 /**
- * Regularizarea avansurilor la livrare.
+ * Avansul, aşa cum îl vrea contabilul dealerului.
  *
- * # Ce rezolvă
+ * # Regula, în trei propoziţii
  *
- * Clientul dă un avans în august și ridică mașina în septembrie. Între cele două
- * zile cursul BNR se mișcă. Legea spune că partea plătită în august rămâne
- * socotită la cursul din august: normele metodologice pct. 35 alin. (2) —
- * cursul de la încasarea avansului „va rămâne neschimbat la data definitivării
- * operațiunii". Norma dă chiar exemplul cu un automobil.
+ * Banii încasaţi ÎNAINTE de livrare sunt avans şi se facturează, cu TVA.
+ * Când vine livrarea, **factura de avans se stornează întreagă**, ca document
+ * separat. Abia apoi se emite factura finală, pe valoarea completă a maşinii,
+ * la cursul din ziua ei.
  *
- * Deci **un dosar cu avans și livrare în luni diferite are legal DOUĂ cursuri**,
- * iar baza de TVA nu e „prețul întreg × cursul livrării".
+ * Comparaţie: nu tai din nota de plată cât ai dat aconto. Rupi chitanţa de
+ * aconto şi scrii nota întreagă, de la zero.
  *
- * # Cele două cifre, și de ce se arată amândouă
+ * # Ce s-a schimbat, şi de ce contează
  *
- * `bazaLei` e adevărul: suma bucăților, fiecare la cursul evenimentului ei.
- * `bazaLeiLaCursulLivrarii` e cifra la care se așteaptă oricine socotește din
- * cap. Diferența dintre ele are un nume — **efect de curs** — și nu e nici
- * venit, nici greșeală (normele pct. 35 alin. (3): diferența de curs nu se
- * facturează). Se arată ca dealerul să nu creadă că aplicația a greșit.
+ * Modelul dinainte (4 aug 2026) făcea altfel: o singură factură finală, cu
+ * avansul stornat ca LINIE dedesubt, iar avansul îşi păstra cursul lui —
+ * citând normele metodologice pct. 35 alin. (2), care spun că la avansuri
+ * cursul de la încasare „rămâne neschimbat la data definitivării operaţiunii".
+ * Un dosar cu avans în august şi livrare în octombrie avea deci DOUĂ cursuri.
  *
- * # Cum arată factura finală
+ * Contabilul dealerului a cerut altceva (9 aug 2026, prin owner):
  *
- * NU se facturează doar restul. Se emite factura întreagă, cu avansul stornat
- * dedesubt (normele pct. 95 alin. (2)) — ca nota de plată la restaurant unde ai
- * dat aconto: primești nota completă, cu „minus acontul" la final.
+ *   „Pe factura finală nu apare linie de avans, complicăm lucrurile în acest
+ *    mod. Cel mai simplu este să stornezi factura/facturile de avans încasate
+ *    iar după această operaţiune să facturezi final valoarea autoturismului.
+ *    În ceea ce priveşte cursul de schimb leu-euro, folosim cursul din ziua
+ *    facturării finale."
  *
- * Factura finală e un singur document, denominat la cursul livrării, deci și
- * linia de storno se convertește la **cursul livrării**. Partea de august
- * rămâne înghețată acolo unde a fost declarată — pe factura de avans, care nu se
- * mai atinge niciodată. Adunând cele două documente iese exact cifra legală.
+ * Varianta lui se ţine singură, şi e chiar mai curată: dacă avansul e stornat
+ * INTEGRAL, el nu mai există fiscal — deci n-are ce să mai fie „definitivat",
+ * iar problema celor două cursuri dispare de la sine.
  *
- * ⚠️ A storna avansul la cursul LUI pe factura finală ar readuce total greșit
- * (cel naiv). Regula „avansul își păstrează cursul" se respectă prin faptul că
- * factura de avans nu se remăsoară, nu prin cursul liniei de storno.
+ * # 🟥 La storno NU există curs
  *
- * # Ce NU acoperă modulul
+ * Owner, întrebat direct: „Nu există curs la stornare. Dacă am facturat 50.000
+ * lei cu TVA, stornăm 50.000 lei cu TVA."
  *
- * Regimul de marjă (art. 312) cu avans — nu există sursă ANAF. Vezi nota din
- * `regimMarja.ts` și memoria proiectului: se cere soluție fiscală anticipată
- * înainte de a emite așa ceva.
+ * Adică stornul **copiază documentul original cu minus**, nu recalculează
+ * nimic. Aşa face deja `create_storno_invoice` din bază — păstrează cursul ŞI
+ * regimul originalei — deci acolo n-a fost nimic de schimbat.
+ *
+ * De-aia modulul ăsta nu mai are nicio funcţie de conversie: nu mai e nimic de
+ * convertit. A rămas doar paza care ţine ordinea corectă.
+ *
+ * # Ce se poate strica, şi ce apără fişierul ăsta
+ *
+ * Owner a ales DOUĂ butoane separate — stornează întâi, facturează după — ca
+ * să aibă control. Preţul controlului e că pasul 1 se poate uita, iar atunci
+ * clientul primeşte două facturi pentru aceiaşi bani: avansul, nestornat, plus
+ * factura finală pe toată valoarea.
+ *
+ * Paza de mai jos e plasa pentru exact ziua aia.
  */
 
-/** Un avans deja facturat, cu cursul lui înghețat. */
-export interface AvansFacturat {
-  /** Suma, în moneda facturii (de regulă EUR). */
-  sumaValuta: number;
-  /** Cursul BNR înghețat la emiterea facturii de avans. */
-  curs: number;
+/** O factură de avans, cât o ştie paza. */
+export interface FacturaDeAvans {
+  id: string;
+  invoice_number: string;
+  /** Totalul cu TVA, în moneda facturii. */
+  total_with_vat: number;
+  /** `true` dacă există deja o factură de storno care o anulează. */
+  stornata: boolean;
 }
 
-export interface CereRegularizare {
-  /** Baza totală a livrării, în moneda facturii. */
-  totalValuta: number;
-  /** Avansurile deja facturate pentru aceeași livrare. */
-  avansuri: AvansFacturat[];
-  /** Cursul BNR la data livrării — cel al facturii finale. */
-  cursLivrare: number;
+export interface VerdictFacturaFinala {
+  /** Se poate emite factura finală? */
+  sePoate: boolean;
+  /** Facturile de avans care mai trebuie stornate. Gol când `sePoate`. */
+  deStornatIntai: FacturaDeAvans[];
+  /** Mesajul pentru om. `null` când nu e nimic de spus. */
+  motiv: string | null;
 }
 
-export interface Regularizare {
-  /** Se facturează totalul întreg, nu restul. */
-  totalValuta: number;
-  /** Suma stornată pe factura finală, în valută. */
-  stornatValuta: number;
-  /** Ce rămâne efectiv de încasat, în valută. */
-  netValuta: number;
+/**
+ * Se poate emite factura finală pentru vânzarea asta?
+ *
+ * NU, cât timp există o factură de avans nestornată — altfel clientul e
+ * facturat de două ori pentru aceiaşi bani.
+ *
+ * Paza nu ia controlul înapoi de la om: îi cere doar să facă paşii în ordinea
+ * pe care a stabilit-o el însuşi (întâi stornul, apoi finala).
+ */
+export function poateEmiteFacturaFinala(avansuri: FacturaDeAvans[]): VerdictFacturaFinala {
+  const deStornatIntai = avansuri.filter((a) => !a.stornata);
 
-  /** Cât s-a declarat deja, în lei, pe facturile de avans. */
-  avansuriLei: number;
-  /** Valoarea liniei de storno de pe factura finală, în lei (la cursul livrării). */
-  stornatLeiPeFacturaFinala: number;
-  /** Ce declară factura finală, în lei. */
-  netLei: number;
-
-  /** 🟥 Baza legală: suma pe evenimente fiscale. */
-  bazaLei: number;
-  /** Cifra naivă, „totul la cursul livrării". Se arată doar ca reper. */
-  bazaLeiLaCursulLivrarii: number;
-  /** Diferența dintre cele două. Nu e venit, nu se facturează. */
-  efectDeCursLei: number;
-}
-
-/** Rotunjire la bani. Fiecare eveniment fiscal se rotunjește separat — a fost
- *  o declarație de TVA de sine stătătoare, nu o bucată dintr-un calcul. */
-function laBani(v: number): number {
-  return Math.round(v * 100) / 100;
-}
-
-function cursValid(curs: number, unde: string): number {
-  if (!Number.isFinite(curs) || curs <= 0) {
-    throw new Error(`Lipsește cursul ${unde}. Fără el, suma nu se poate socoti în lei.`);
-  }
-  return curs;
-}
-
-export function regularizeazaAvansurile(cerere: CereRegularizare): Regularizare {
-  const { totalValuta, avansuri, cursLivrare } = cerere;
-  cursValid(cursLivrare, 'livrării');
-
-  const stornatValuta = laBani(avansuri.reduce((s, a) => s + a.sumaValuta, 0));
-  if (stornatValuta > totalValuta) {
-    throw new Error(
-      `Avansurile (${stornatValuta}) sunt mai mare decât totalul livrării (${totalValuta}).`
-    );
+  if (deStornatIntai.length === 0) {
+    return { sePoate: true, deStornatIntai: [], motiv: null };
   }
 
-  const avansuriLei = laBani(
-    avansuri.reduce((s, a) => s + laBani(a.sumaValuta * cursValid(a.curs, 'avansului')), 0)
-  );
+  const numere = deStornatIntai.map((a) => a.invoice_number).join(', ');
+  const motiv =
+    deStornatIntai.length === 1
+      ? `Stornează întâi factura de avans ${numere}. Altfel clientul e facturat de două ori pentru aceiaşi bani.`
+      : `Stornează întâi facturile de avans ${numere}. Altfel clientul e facturat de două ori pentru aceiaşi bani.`;
 
-  const netValuta = laBani(totalValuta - stornatValuta);
-  const netLei = laBani(netValuta * cursLivrare);
-  const stornatLeiPeFacturaFinala = laBani(stornatValuta * cursLivrare);
+  return { sePoate: false, deStornatIntai, motiv };
+}
 
-  const bazaLei = laBani(avansuriLei + netLei);
-  const bazaLeiLaCursulLivrarii = laBani(totalValuta * cursLivrare);
-
-  return {
-    totalValuta,
-    stornatValuta,
-    netValuta,
-    avansuriLei,
-    stornatLeiPeFacturaFinala,
-    netLei,
-    bazaLei,
-    bazaLeiLaCursulLivrarii,
-    efectDeCursLei: laBani(bazaLei - bazaLeiLaCursulLivrarii),
-  };
+/**
+ * Cât s-a facturat deja ca avans şi NU s-a stornat, în moneda facturilor.
+ *
+ * Se arată pe ecran ca omul să vadă de ce e oprit, cu o cifră, nu doar cu un
+ * mesaj. Un avans stornat nu se numără — el nu mai există.
+ */
+export function avansNestornat(avansuri: FacturaDeAvans[]): number {
+  const suma = avansuri
+    .filter((a) => !a.stornata)
+    .reduce((total, a) => total + (a.total_with_vat ?? 0), 0);
+  return Math.round(suma * 100) / 100;
 }

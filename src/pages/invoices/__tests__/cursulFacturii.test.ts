@@ -80,14 +80,25 @@ describe('cursul facturii', () => {
     expect(PAGINA).not.toMatch(/payments\.reduce\([\s\S]{0,160}'EUR',\s*\n?\s*monedaFactura/);
   });
 
-  it('spune pe față când un avans de dinainte are alt curs', () => {
-    // Un singur curs pe cap de factură NU poate exprima corect situația în care
-    // s-a luat avans mai devreme: partea aia rămâne la cursul din ziua în care
-    // au intrat banii (art. 282 alin. (2) lit. b) + normele pct. 35 alin. (2)),
-    // restul la cursul livrării. Aplicația nu socotește încă amestecul — dar
-    // asta se SCRIE pe ecran, nu se ascunde. Un total tăcut și greșit arată
-    // exact ca unul corect.
-    expect(PAGINA).toContain('avansuriCuAltCurs');
-    expect(PAGINA).toMatch(/art\. 282/);
+  it('🟥 modelul cu DOUĂ cursuri a plecat de tot', () => {
+    // Aici se socotea baza „pe evenimente fiscale": avansul rămânea la cursul
+    // din ziua lui, restul la cursul livrării — citând normele pct. 35 alin. (2).
+    //
+    // Contabilul dealerului a cerut altceva (9 aug 2026, prin owner): factura
+    // de avans se stornează ÎNTREAGĂ, ca document separat, iar factura finală
+    // se emite pe toată valoarea, la cursul zilei ei. UN SINGUR curs.
+    //
+    // Dacă avansul e stornat integral, nu mai există fiscal — deci n-are ce să
+    // mai fie „definitivat", iar amestecul de cursuri dispare de la sine.
+    expect(PAGINA).not.toContain('avansuriCuAltCurs');
+    expect(PAGINA).not.toContain('regularizeazaAvansurile');
+    expect(PAGINA).not.toContain('efectDeCursLei');
+  });
+
+  it('şi spune de ce a plecat, ca să nu se întoarcă din reflex', () => {
+    // Un model fiscal şters fără explicaţie se rescrie peste şase luni de
+    // cineva care găseşte norma şi crede că lipseşte.
+    expect(PAGINA).toMatch(/stornează|stornează|se stornează/i);
+    expect(PAGINA).toMatch(/emite_factura/);
   });
 });
