@@ -155,7 +155,15 @@ export function useDeleteAvatar() {
 export function useResetPassword() {
   const [isLoading, setIsLoading] = useState(false);
 
-  const resetPassword = async () => {
+  /**
+   * 🟥 `jetonCaptcha` e OBLIGATORIU de pe 9 aug 2026.
+   *
+   * Deşi omul e DEJA autentificat aici, Supabase cere captcha şi pe
+   * `resetPasswordForEmail` — păzeşte toate uşile de autentificare, nu doar
+   * intrarea. Fără jeton: `400 captcha_failed`, iar butonul spunea „nu s-a
+   * putut trimite" fără să zică de ce.
+   */
+  const resetPassword = async (jetonCaptcha: string) => {
     setIsLoading(true);
     try {
       const {
@@ -165,6 +173,7 @@ export function useResetPassword() {
 
       const { error } = await supabase.auth.resetPasswordForEmail(user.email, {
         redirectTo: `${window.location.origin}/reset-password`,
+        captchaToken: jetonCaptcha,
       });
 
       if (error) throw error;

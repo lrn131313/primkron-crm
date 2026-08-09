@@ -1852,6 +1852,7 @@ export type Database = {
           parent_contract_id: string | null
           payment_method: string | null
           pdf_url: string | null
+          sale_id: string | null
           sale_price: number
           signed_date: string | null
           signed_pdf_path: string | null
@@ -1903,6 +1904,7 @@ export type Database = {
           parent_contract_id?: string | null
           payment_method?: string | null
           pdf_url?: string | null
+          sale_id?: string | null
           sale_price: number
           signed_date?: string | null
           signed_pdf_path?: string | null
@@ -1954,6 +1956,7 @@ export type Database = {
           parent_contract_id?: string | null
           payment_method?: string | null
           pdf_url?: string | null
+          sale_id?: string | null
           sale_price?: number
           signed_date?: string | null
           signed_pdf_path?: string | null
@@ -2037,6 +2040,13 @@ export type Database = {
             columns: ["parent_contract_id"]
             isOneToOne: false
             referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
             referencedColumns: ["id"]
           },
         ]
@@ -2750,7 +2760,11 @@ export type Database = {
       dealership_settings: {
         Row: {
           anaf_client_id: string | null
+          anaf_conectat_la: string | null
           anaf_token_type: string
+          anaf_verificare_mesaj: string | null
+          anaf_verificare_ok: boolean | null
+          anaf_verificat_la: string | null
           contract_template: Json | null
           created_at: string | null
           custom_clauses: string[] | null
@@ -2771,7 +2785,11 @@ export type Database = {
         }
         Insert: {
           anaf_client_id?: string | null
+          anaf_conectat_la?: string | null
           anaf_token_type?: string
+          anaf_verificare_mesaj?: string | null
+          anaf_verificare_ok?: boolean | null
+          anaf_verificat_la?: string | null
           contract_template?: Json | null
           created_at?: string | null
           custom_clauses?: string[] | null
@@ -2792,7 +2810,11 @@ export type Database = {
         }
         Update: {
           anaf_client_id?: string | null
+          anaf_conectat_la?: string | null
           anaf_token_type?: string
+          anaf_verificare_mesaj?: string | null
+          anaf_verificare_ok?: boolean | null
+          anaf_verificat_la?: string | null
           contract_template?: Json | null
           created_at?: string | null
           custom_clauses?: string[] | null
@@ -3057,7 +3079,6 @@ export type Database = {
           settings_change_requested_at: string | null
           status: string
           subscription_end_date: string | null
-          subscription_plan: string | null
           subscription_start_date: string | null
           subscription_status: string | null
           updated_at: string | null
@@ -3097,7 +3118,6 @@ export type Database = {
           settings_change_requested_at?: string | null
           status?: string
           subscription_end_date?: string | null
-          subscription_plan?: string | null
           subscription_start_date?: string | null
           subscription_status?: string | null
           updated_at?: string | null
@@ -3137,7 +3157,6 @@ export type Database = {
           settings_change_requested_at?: string | null
           status?: string
           subscription_end_date?: string | null
-          subscription_plan?: string | null
           subscription_start_date?: string | null
           subscription_status?: string | null
           updated_at?: string | null
@@ -3656,6 +3675,7 @@ export type Database = {
           original_invoice_id: string | null
           payment_method: string | null
           payment_terms: string | null
+          regim_marja: boolean
           sale_id: string | null
           series_id: string | null
           service_order_id: string | null
@@ -3706,6 +3726,7 @@ export type Database = {
           original_invoice_id?: string | null
           payment_method?: string | null
           payment_terms?: string | null
+          regim_marja?: boolean
           sale_id?: string | null
           series_id?: string | null
           service_order_id?: string | null
@@ -3756,6 +3777,7 @@ export type Database = {
           original_invoice_id?: string | null
           payment_method?: string | null
           payment_terms?: string | null
+          regim_marja?: boolean
           sale_id?: string | null
           series_id?: string | null
           service_order_id?: string | null
@@ -4161,6 +4183,7 @@ export type Database = {
           dealership_id: string
           downloaded_at: string | null
           id: string
+          import_error: string | null
           invoice_date: string | null
           invoice_number: string | null
           message_details: string | null
@@ -4186,6 +4209,7 @@ export type Database = {
           dealership_id: string
           downloaded_at?: string | null
           id?: string
+          import_error?: string | null
           invoice_date?: string | null
           invoice_number?: string | null
           message_details?: string | null
@@ -4211,6 +4235,7 @@ export type Database = {
           dealership_id?: string
           downloaded_at?: string | null
           id?: string
+          import_error?: string | null
           invoice_date?: string | null
           invoice_number?: string | null
           message_details?: string | null
@@ -4542,12 +4567,16 @@ export type Database = {
           amount: number
           created_at: string
           created_by: string
+          currency: string
           dealership_id: string
+          exchange_rate: number | null
           id: string
           invoice_number: string | null
           notes: string | null
           payment_date: string
           payment_method: string
+          rate_date: string | null
+          rate_mode: string | null
           receipt_number: string | null
           sale_id: string
           type: string
@@ -4557,12 +4586,16 @@ export type Database = {
           amount: number
           created_at?: string
           created_by: string
+          currency?: string
           dealership_id: string
+          exchange_rate?: number | null
           id?: string
           invoice_number?: string | null
           notes?: string | null
           payment_date?: string
           payment_method: string
+          rate_date?: string | null
+          rate_mode?: string | null
           receipt_number?: string | null
           sale_id: string
           type?: string
@@ -4572,12 +4605,16 @@ export type Database = {
           amount?: number
           created_at?: string
           created_by?: string
+          currency?: string
           dealership_id?: string
+          exchange_rate?: number | null
           id?: string
           invoice_number?: string | null
           notes?: string | null
           payment_date?: string
           payment_method?: string
+          rate_date?: string | null
+          rate_mode?: string | null
           receipt_number?: string | null
           sale_id?: string
           type?: string
@@ -4720,6 +4757,7 @@ export type Database = {
           invoice_issued: boolean
           is_financially_secured: boolean
           lead_source: string | null
+          list_price: number | null
           lost_reason: string | null
           lost_reason_detail: string | null
           monthly_rate: number | null
@@ -4781,6 +4819,7 @@ export type Database = {
           invoice_issued?: boolean
           is_financially_secured?: boolean
           lead_source?: string | null
+          list_price?: number | null
           lost_reason?: string | null
           lost_reason_detail?: string | null
           monthly_rate?: number | null
@@ -4842,6 +4881,7 @@ export type Database = {
           invoice_issued?: boolean
           is_financially_secured?: boolean
           lead_source?: string | null
+          list_price?: number | null
           lost_reason?: string | null
           lost_reason_detail?: string | null
           monthly_rate?: number | null
@@ -6987,7 +7027,11 @@ export type Database = {
       }
       spv_connection_status: {
         Row: {
+          anaf_conectat_la: string | null
           anaf_token_type: string | null
+          anaf_verificare_mesaj: string | null
+          anaf_verificare_ok: boolean | null
+          anaf_verificat_la: string | null
           are_client_id: boolean | null
           are_client_secret: boolean | null
           are_refresh_token: boolean | null
@@ -7396,7 +7440,11 @@ export type Database = {
         Returns: undefined
       }
       emite_factura: {
-        Args: { p_invoice_id: string; p_series_id?: string }
+        Args: {
+          p_exchange_rate?: number
+          p_invoice_id: string
+          p_series_id?: string
+        }
         Returns: string
       }
       expire_car_reservations: { Args: never; Returns: number }
@@ -7446,15 +7494,6 @@ export type Database = {
         }[]
       }
       get_activity_counts: { Args: { p_customer_id: string }; Returns: Json }
-      get_agent_performance: {
-        Args: {
-          p_agent_id: string
-          p_dealership_id: string
-          p_period_end: string
-          p_period_start: string
-        }
-        Returns: Json
-      }
       get_agent_targets: {
         Args: {
           p_agent_id: string
@@ -7487,17 +7526,6 @@ export type Database = {
         Args: { p_customer_id: string }
         Returns: Json
       }
-      get_dealership_stats: {
-        Args: { p_dealership_id: string }
-        Returns: {
-          active_customers: number
-          active_deals: number
-          available_cars: number
-          total_cars: number
-          total_customers: number
-          total_revenue: number
-        }[]
-      }
       get_delivered_deals_count: {
         Args: { p_customer_id: string }
         Returns: number
@@ -7514,15 +7542,6 @@ export type Database = {
         Args: {
           p_dealership_id: string
           p_exchange_rate?: number
-          p_period_end: string
-          p_period_start: string
-        }
-        Returns: Json
-      }
-      get_leaderboard: {
-        Args: {
-          p_dealership_id: string
-          p_metric: string
           p_period_end: string
           p_period_start: string
         }
@@ -7735,6 +7754,13 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      masini_cu_vanzare_activa: {
+        Args: never
+        Returns: {
+          car_id: string
+          stare: string
+        }[]
       }
       merge_contract_template: {
         Args: { p_dealership_id: string; p_merge_data: Json }
@@ -8008,6 +8034,17 @@ export type Database = {
           p_category: string
           p_message: string
           p_subject: string
+        }
+        Returns: string
+      }
+      sync_subscription_from_site: {
+        Args: {
+          p_period_end?: string
+          p_plan?: string
+          p_stripe_customer_id?: string
+          p_stripe_status?: string
+          p_stripe_subscription_id?: string
+          p_user_id: string
         }
         Returns: string
       }

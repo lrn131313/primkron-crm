@@ -5,12 +5,14 @@ import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import {
   MESSAGE_TYPE_LABELS,
   RECEIVED_STATUS_COLORS,
   RECEIVED_STATUS_LABELS,
   type ReceivedInvoice,
 } from '@/hooks/useReceivedInvoices';
+import { invoiceCurrency } from '@/lib/money';
 
 interface ReceivedInvoicesMobileCardsProps {
   invoices: ReceivedInvoice[];
@@ -29,6 +31,8 @@ export function ReceivedInvoicesMobileCards({
   isDownloadingId,
   onDownload,
 }: ReceivedInvoicesMobileCardsProps) {
+  const fmt = useCurrencyFormat();
+
   return (
     <div className="grid grid-cols-1 gap-3 lg:hidden">
       {invoices.map((inv) => (
@@ -47,6 +51,8 @@ export function ReceivedInvoicesMobileCards({
                   >
                     {inv.matched_customer.name}
                   </Link>
+                ) : inv.supplier_name ? (
+                  <span className="text-sm font-medium truncate">{inv.supplier_name}</span>
                 ) : (
                   <span className="text-sm font-mono">{inv.sender_cui || '—'}</span>
                 )}
@@ -54,8 +60,22 @@ export function ReceivedInvoicesMobileCards({
               {inv.matched_customer && inv.sender_cui && (
                 <div className="text-xs text-muted-foreground font-mono">{inv.sender_cui}</div>
               )}
+              {/* Numărul şi totalul facturii, citite din arhiva ANAF. Cât timp
+                  n-a fost desfăcută, scrie „date lipsă" — nu „—": liniuţa
+                  înseamnă „nu există", aici doar încă n-am aflat. */}
               <div className="text-xs text-muted-foreground truncate">
-                {inv.message_details || inv.invoice_number || '—'}
+                {inv.invoice_number ? (
+                  <>
+                    <span className="font-medium text-foreground">{inv.invoice_number}</span>
+                    {inv.total_with_vat != null && inv.currency && (
+                      <span> · {fmt(inv.total_with_vat, invoiceCurrency(inv.currency))}</span>
+                    )}
+                  </>
+                ) : (
+                  <span className="italic" title={inv.import_error ?? undefined}>
+                    date lipsă
+                  </span>
+                )}
               </div>
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="text-xs text-muted-foreground">

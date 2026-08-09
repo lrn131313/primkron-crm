@@ -10,17 +10,12 @@
   <h1 style="font-size: 16pt;">{{car.make}} {{car.model}} ({{car.year}})</h1>
   <div class="subtitle">FISA TEHNICA VEHICUL</div>
 
-  {{!-- PRICE --}}
-  {{#if car.price_eur}}
+  {{!-- PRET — doar cel CERUT clientului. Prețul de achiziție al dealerului
+        (`cars.price_ron`) se tipărea aici; nu mai iese nici din interogare. --}}
+  {{#if car.list_price}}
   <p class="text-center text-bold" style="font-size: 13pt; margin-bottom: 12pt;">
-    Pret: {{formatCurrency car.price_eur}} EUR{{#if car.price_ron}} / {{formatCurrency car.price_ron}} RON{{/if}}
+    Pret: {{formatCurrency car.list_price}} EUR
   </p>
-  {{else}}
-    {{#if car.price_ron}}
-    <p class="text-center text-bold" style="font-size: 13pt; margin-bottom: 12pt;">
-      Pret: {{formatCurrency car.price_ron}} RON
-    </p>
-    {{/if}}
   {{/if}}
 </div>
 

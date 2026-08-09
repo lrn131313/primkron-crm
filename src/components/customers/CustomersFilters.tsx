@@ -26,6 +26,7 @@ import {
   type CustomersFilters as FiltersType,
   LEAD_SOURCES,
 } from '@/hooks/useCustomers';
+import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { cn } from '@/lib/utils';
 import { CUSTOMER_STATUS_DOT_COLORS as STATUS_DOT_COLORS } from './customer-status';
 
@@ -63,6 +64,12 @@ export const CustomersFilters = ({
   // open flag and pop up simultaneously — user sees a duplicate dropdown.
   const [statusOpenMobile, setStatusOpenMobile] = useState(false);
   const [sourceOpenMobile, setSourceOpenMobile] = useState(false);
+  // Patronul taie lista pe om. Pe client, singurul om pe care îl ştie masa e
+  // cine l-a introdus (`added_by`) — de-aia eticheta spune „Introdus de", nu
+  // „Agent": un client care sună şi cade pe cine e liber nu e „al" nimănui.
+  const [agentOpen, setAgentOpen] = useState(false);
+  const [agentOpenMobile, setAgentOpenMobile] = useState(false);
+  const { members: teamMembers } = useTeamMembers();
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [mobileBatchOpen, setMobileBatchOpen] = useState(false);
 
@@ -94,6 +101,12 @@ export const CustomersFilters = ({
     onFiltersChange({ ...filters, leadSource: next.length > 0 ? next : undefined });
   };
 
+  const toggleAgent = (id: string) => {
+    const current = filters.agentIds || [];
+    const next = current.includes(id) ? current.filter((a) => a !== id) : [...current, id];
+    onFiltersChange({ ...filters, agentIds: next.length > 0 ? next : undefined });
+  };
+
   const resetFilters = () => {
     setSearchValue('');
     onFiltersChange({});
@@ -103,17 +116,27 @@ export const CustomersFilters = ({
     filters.search ||
     filters.customerType ||
     (filters.leadStatus && filters.leadStatus.length > 0) ||
-    (filters.leadSource && filters.leadSource.length > 0);
+    (filters.leadSource && filters.leadSource.length > 0) ||
+    (filters.agentIds && filters.agentIds.length > 0);
 
   const activeFilterCount = [
     filters.search,
     filters.customerType,
     filters.leadStatus && filters.leadStatus.length > 0,
     filters.leadSource && filters.leadSource.length > 0,
+    filters.agentIds && filters.agentIds.length > 0,
   ].filter(Boolean).length;
 
   const selectedStatuses = filters.leadStatus || [];
   const selectedSources = filters.leadSource || [];
+  const selectedAgents = filters.agentIds || [];
+
+  const getAgentLabel = () => {
+    if (selectedAgents.length === 0) return 'Introdus de';
+    if (selectedAgents.length === 1)
+      return teamMembers.find((m) => m.id === selectedAgents[0])?.full_name || '1 coleg';
+    return `${selectedAgents.length} colegi`;
+  };
 
   const getStatusLabel = () => {
     if (selectedStatuses.length === 0) return 'Status';
@@ -151,6 +174,8 @@ export const CustomersFilters = ({
     const setStatusOpenState = isMobile ? setStatusOpenMobile : setStatusOpen;
     const sourceOpenState = isMobile ? sourceOpenMobile : sourceOpen;
     const setSourceOpenState = isMobile ? setSourceOpenMobile : setSourceOpen;
+    const agentOpenState = isMobile ? agentOpenMobile : agentOpen;
+    const setAgentOpenState = isMobile ? setAgentOpenMobile : setAgentOpen;
 
     const statusEl = (
       <Popover open={statusOpenState} onOpenChange={setStatusOpenState}>
@@ -266,6 +291,59 @@ export const CustomersFilters = ({
       </Popover>
     );
 
+    const agentEl = (
+      <Popover open={agentOpenState} onOpenChange={setAgentOpenState}>
+        <PopoverTrigger asChild>
+          <Button
+            variant="outline"
+            size={buttonSize}
+            role="combobox"
+            className={cn(triggerCls, selectedAgents.length > 0 && 'border-primary/50')}
+          >
+            {getAgentLabel()}
+            <ChevronsUpDown className={chevronCls} />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className={popoverCls} align="start">
+          <div className="flex flex-col max-h-[280px] overflow-auto">
+            {teamMembers.length === 0 ? (
+              <p className="px-2.5 py-2 text-sm text-muted-foreground">Niciun coleg în echipă.</p>
+            ) : (
+              teamMembers.map((member) => {
+                const idCasuta = `${variant}-client-agent-${member.id}`;
+                return (
+                  <label key={member.id} htmlFor={idCasuta} className={itemCls}>
+                    <Checkbox
+                      id={idCasuta}
+                      checked={selectedAgents.includes(member.id)}
+                      onCheckedChange={() => toggleAgent(member.id)}
+                      className={checkboxCls}
+                    />
+                    {member.full_name}
+                  </label>
+                );
+              })
+            )}
+          </div>
+          {selectedAgents.length > 0 && (
+            <>
+              <div className="border-t" />
+              <button
+                type="button"
+                className={cn(resetCls, 'w-full')}
+                onClick={() => {
+                  onFiltersChange({ ...filters, agentIds: undefined });
+                  setAgentOpenState(false);
+                }}
+              >
+                <X className={resetIconCls} /> Resetează
+              </button>
+            </>
+          )}
+        </PopoverContent>
+      </Popover>
+    );
+
     if (isMobile) {
       return (
         <>
@@ -281,6 +359,10 @@ export const CustomersFilters = ({
             <label className="text-sm font-medium text-muted-foreground">Sursă</label>
             {sourceEl}
           </div>
+          <div className="space-y-1.5">
+            <p className="text-sm font-medium text-muted-foreground">Introdus de</p>
+            {agentEl}
+          </div>
         </>
       );
     }
@@ -290,6 +372,7 @@ export const CustomersFilters = ({
         {statusEl}
         {typeEl}
         {sourceEl}
+        {agentEl}
       </>
     );
   };

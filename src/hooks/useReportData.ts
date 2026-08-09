@@ -10,6 +10,8 @@ import { PIPELINE_STAGES } from '@/hooks/usePipeline';
 import { supabase } from '@/integrations/supabase/client';
 import { SALES_CONTRACT_TYPES } from '@/lib/documentTypeGroups';
 import { toRon } from '@/lib/money';
+import { costulVanzarii } from '@/lib/money/costulVanzarii';
+import { randInLei, sumaRandurilorInLei } from '@/lib/money/randCuMoneda';
 import { queryKeys } from '@/lib/queryKeys';
 import { daysAgo, daysBetween, fmt, inDateRange, LIMIT_CAP, warnIfCapped } from '@/lib/reportUtils';
 
@@ -825,8 +827,12 @@ export interface SaleMarginRow {
   carLabel: string;
   /** `contracts.sale_price` (euro) adus în lei. */
   salePriceRon: number | null;
-  /** `contracts.cost_at_signing` — deja în lei. */
-  totalCostRon: number;
+  /**
+   * `contracts.cost_at_signing` — deja în lei. `null` când nu se poate ști (nici
+   * poza de la semnare, nici costul mașinii). Nu se înlocuiește cu zero: zero
+   * ar face marja egală cu tot prețul de vânzare.
+   */
+  totalCostRon: number | null;
   marginRon: number | null;
   marginPct: number | null;
 }
@@ -870,8 +876,12 @@ export const useSalesReport = (filters: ReportFilters = EMPTY_FILTERS) => {
         // `sale_price` e în EURO, `cost_at_signing` e poza lui `total_cost`,
         // deci în LEI. Se aduc în aceeași unitate înainte de scădere.
         const salePriceRon = toRon(c.sale_price, 'EUR', cursulContractului(c, exchangeRate));
-        const totalCostRon = c.cost_at_signing ?? c.car?.total_cost ?? 0;
-        const marginRon = salePriceRon == null ? null : salePriceRon - totalCostRon;
+        // Cost necunoscut ⇒ marjă necunoscută. Înainte `?? 0` o făcea egală cu
+        // tot prețul, deci vânzarea despre care se știa cel mai puțin ieșea cea
+        // mai profitabilă.
+        const { ron: totalCostRon } = costulVanzarii(c);
+        const marginRon =
+          salePriceRon == null || totalCostRon == null ? null : salePriceRon - totalCostRon;
         return {
           contractId: c.id,
           carLabel: `${c.car?.make} ${c.car?.model} ${c.car?.year}`,
@@ -913,11 +923,12 @@ export const useSalesReport = (filters: ReportFilters = EMPTY_FILTERS) => {
       };
       entry.sales++;
       const salePriceRon = toRon(c.sale_price, 'EUR', cursulContractului(c, exchangeRate));
-      const costRon = c.cost_at_signing ?? c.car?.total_cost ?? 0;
+      const costRon = costulVanzarii(c).ron;
       // Vânzarea fără curs nu poate intra în rulaj: ar aduna euro peste lei.
+      // Rulajul se știe și fără cost; marja, nu — deci ea sare separat.
       if (salePriceRon != null) {
         entry.revenue += salePriceRon;
-        entry.margin += salePriceRon - costRon;
+        if (costRon != null) entry.margin += salePriceRon - costRon;
       }
 
       // Reducerea se calculează în EURO, unde e definită: preț de listă și preț
@@ -925,8 +936,13 @@ export const useSalesReport = (filters: ReportFilters = EMPTY_FILTERS) => {
       // Se aduce în lei doar la final, ca să stea lângă rulaj și marjă.
       const listPriceEur = c.list_price_at_signing ?? c.car?.list_price ?? 0;
       if (listPriceEur > 0 && c.sale_price && c.sale_price < listPriceEur) {
-        const discountRon = toRon(listPriceEur - c.sale_price, 'EUR', exchangeRate);
-        const listPriceRon = toRon(listPriceEur, 'EUR', exchangeRate);
+        // Cursul CONTRACTULUI, nu cel de azi — la fel ca rulajul de mai sus.
+        // Erau doi curși diferiți în același `if`: rulajul îngheţat la semnare,
+        // reducerea recalculată în fiecare dimineață. Raportul „impact reduceri"
+        // se mișca singur peste noapte, pe contracte încheiate demult.
+        const cursul = cursulContractului(c, exchangeRate);
+        const discountRon = toRon(listPriceEur - c.sale_price, 'EUR', cursul);
+        const listPriceRon = toRon(listPriceEur, 'EUR', cursul);
         // Amândoi termenii în lei: `avgDiscountPct` e Σreducere / Σpreț-listă,
         // iar un raport între unități diferite ar fi la fel de fals ca scăderea.
         if (discountRon != null && listPriceRon != null) {
@@ -1389,7 +1405,9 @@ export const useLeadFunnel = (filters: ReportFilters = EMPTY_FILTERS) => {
       const venitRon = toRon(c.sale_price, 'EUR', cursulContractului(c, exchangeRate));
       if (venitRon == null) return;
       entry.revenue += venitRon;
-      entry.margin += venitRon - (c.cost_at_signing ?? c.car?.total_cost ?? 0);
+      // Fără cost nu există marjă. `?? 0` o umfla până la tot prețul.
+      const costRon = costulVanzarii(c).ron;
+      if (costRon != null) entry.margin += venitRon - costRon;
     });
 
     const sourceConversion = Array.from(sourceMap.entries())
@@ -1505,7 +1523,10 @@ export const useFinancialReport = (filters: ReportFilters = EMPTY_FILTERS) => {
         .map((c) => ({
           contract: c,
           revenueRon: toRon(c.sale_price, 'EUR', cursulContractului(c, exchangeRate)),
-          costRon: c.cost_at_signing ?? c.car?.total_cost ?? 0,
+          // Lista e deja filtrată mai sus la contractele cu cost calculabil
+          // (RAPO-Q12), deci `?? 0` de aici e o plasă care nu prinde nimic —
+          // dar dacă filtrul s-ar schimba vreodată, ar începe tăcut să mintă.
+          costRon: costulVanzarii(c).ron ?? 0,
         }))
         .filter((r): r is typeof r & { revenueRon: number } => r.revenueRon != null);
 
@@ -1723,8 +1744,12 @@ export const useEntrepreneurDashboard = () => {
         (acc, c) => {
           const venitRon = toRon(c.sale_price, 'EUR', cursulContractului(c, exchangeRate));
           if (venitRon == null) return acc;
-          const costRon = c.cost_at_signing ?? c.car?.total_cost ?? 0;
-          return { venit: acc.venit + venitRon, profit: acc.profit + (venitRon - costRon) };
+          // Rulajul se știe și fără cost; profitul, nu.
+          const costRon = costulVanzarii(c).ron;
+          return {
+            venit: acc.venit + venitRon,
+            profit: acc.profit + (costRon == null ? 0 : venitRon - costRon),
+          };
         },
         { venit: 0, profit: 0 }
       );
@@ -1793,7 +1818,15 @@ interface ServiceOrderRow {
   dealership_id: string;
   order_number: string;
   car_id: string | null;
+  /**
+   * Coloană moartă din martie 2026, când rolul de „mecanic" a fost scos din
+   * lista de roluri (`20260328100000_remove_mechanic_role.sql`). Un mecanic nu
+   * mai e un cont în aplicaţie, deci legătura asta n-are ce arăta: 0 din 17
+   * comenzi o au completată. Numele mecanicului se scrie de mână, în
+   * `mechanic_text`.
+   */
   mechanic_id: string | null;
+  mechanic_text: string | null;
   created_by: string | null;
   status: string;
   priority: string | null;
@@ -1849,15 +1882,6 @@ const useServiceOrders = () => {
   });
 };
 
-export interface ServiceMechanicStats {
-  mechanicId: string;
-  mechanicName: string;
-  totalOrders: number;
-  completedOrders: number;
-  totalRevenue: number;
-  avgOrderValue: number;
-}
-
 export interface ServiceTypeStats {
   type: string;
   count: number;
@@ -1870,41 +1894,29 @@ export interface MonthlyServiceData {
   revenue: number;
 }
 
+// Raportul de service NU mai cere lista de profiluri. Îi trebuia doar ca să pună
+// un nume lângă `mechanic_id` — iar tabelul de performanţă pe mecanic a fost
+// scos: la dealerul ăsta nu există „mai mulţi mecanici" de comparat.
 export const useServiceReport = (filters: ReportFilters = EMPTY_FILTERS) => {
   const effectiveFilters = useRoleScopedFilters(filters);
   const ordersQ = useServiceOrders();
-  const profilesQ = useProfiles();
   const { exchangeRate } = useCurrency();
   const allOrders = ordersQ.data || [];
-  const profiles = profilesQ.data || [];
 
   const data = useMemo(() => {
-    const profileMap = new Map(profiles.map((p) => [p.id, p.full_name || 'Mecanic']));
-
     /**
      * Service-ul e singurul modul care își ține moneda pe rând
-     * (`service_orders.currency` + `exchange_rate`) — și tocmai el o ignora la
-     * agregare. Măsurat: 15 comenzi în lei (42.696) și 2 în euro (385) se
-     * adunau ca 43.081, adică 385 € numărați ca 385 lei.
-     *
-     * Fiecare comandă se aduce în lei cu propria monedă înainte de însumare.
-     * Cursul comenzii (înghețat la emitere) are prioritate față de cel de azi:
-     * o comandă din trecut se raportează la cursul ei, nu la cel curent.
+     * (`service_orders.currency` + `exchange_rate`). Regula trăia doar aici, iar
+     * celelalte două ecrane care citesc aceleași comenzi (fișa mașinii și
+     * cardurile de service) și-au scris fiecare varianta lui — amândouă
+     * greșită. Acum e în `@/lib/money/randCuMoneda`, una singură.
      */
-    const inLei = (o: ServiceOrderRow, camp: 'total_amount' | 'labor_total' | 'parts_total') => {
-      const moneda = o.currency === 'EUR' ? 'EUR' : 'RON';
-      // Comenzile în lei nu au nevoie de curs, deci nu pot rămâne necalculabile.
-      return toRon(o[camp] || 0, moneda, o.exchange_rate || exchangeRate);
-    };
-    /** Suma în lei a comenzilor convertibile. O comandă fără curs nu intră. */
+    const inLei = (o: ServiceOrderRow, camp: 'total_amount' | 'labor_total' | 'parts_total') =>
+      randInLei(o, o[camp], exchangeRate);
     const sumaInLei = (
       list: ServiceOrderRow[],
       camp: 'total_amount' | 'labor_total' | 'parts_total'
-    ) =>
-      list.reduce((s, o) => {
-        const valoare = inLei(o, camp);
-        return valoare == null ? s : s + valoare;
-      }, 0);
+    ) => sumaRandurilorInLei(list, (o) => o[camp], exchangeRate);
 
     let orders = allOrders;
     if (effectiveFilters.from || effectiveFilters.to) {
@@ -1917,13 +1929,12 @@ export const useServiceReport = (filters: ReportFilters = EMPTY_FILTERS) => {
       );
     }
     if (effectiveFilters.agentIds.length > 0) {
-      // RAPO-N1: guard the null on mechanic_id before passing into Array.includes
-      // (the field is `string | null` in the schema; runtime would return false
-      // anyway, but the explicit guard avoids the type-cast against strict TS).
+      // Se filtrează pe cine a DESCHIS comanda. Ramura de pe `mechanic_id` a
+      // fost scoasă: coloana e goală peste tot, deci nu se aprindea niciodată —
+      // iar un mecanic oricum nu e un agent, deci n-avea ce căuta în filtrul
+      // ăsta nici dacă ar fi fost completată.
       orders = orders.filter(
-        (o) =>
-          (o.mechanic_id != null && effectiveFilters.agentIds.includes(o.mechanic_id)) ||
-          (o.created_by != null && effectiveFilters.agentIds.includes(o.created_by))
+        (o) => o.created_by != null && effectiveFilters.agentIds.includes(o.created_by)
       );
     }
 
@@ -1938,32 +1949,6 @@ export const useServiceReport = (filters: ReportFilters = EMPTY_FILTERS) => {
     const totalLaborCost = sumaInLei(finalizate, 'labor_total');
     const totalPartsCost = sumaInLei(finalizate, 'parts_total');
     const avgOrderValue = completedOrders > 0 ? fmt(totalRevenue / completedOrders) : 0;
-
-    // Per mechanic
-    const mechMap = new Map<string, { total: number; completed: number; revenue: number }>();
-    orders.forEach((o) => {
-      const mechId = o.mechanic_id || 'unassigned';
-      const entry = mechMap.get(mechId) || { total: 0, completed: 0, revenue: 0 };
-      entry.total++;
-      if (o.status === 'completed') {
-        entry.completed++;
-        const venitRon = inLei(o, 'total_amount');
-        if (venitRon != null) entry.revenue += venitRon;
-      }
-      mechMap.set(mechId, entry);
-    });
-
-    const mechanicStats: ServiceMechanicStats[] = Array.from(mechMap.entries())
-      .map(([mechanicId, d]) => ({
-        mechanicId,
-        mechanicName:
-          mechanicId === 'unassigned' ? 'Neasignat' : profileMap.get(mechanicId) || 'Necunoscut',
-        totalOrders: d.total,
-        completedOrders: d.completed,
-        totalRevenue: d.revenue,
-        avgOrderValue: d.completed > 0 ? fmt(d.revenue / d.completed) : 0,
-      }))
-      .sort((a, b) => b.totalRevenue - a.totalRevenue);
 
     // Per priority breakdown (service_orders has no service_type column)
     const priorityLabels: Record<string, string> = {
@@ -2047,21 +2032,19 @@ export const useServiceReport = (filters: ReportFilters = EMPTY_FILTERS) => {
       totalLaborCost,
       totalPartsCost,
       avgOrderValue,
-      mechanicStats,
       serviceTypeStats,
       statusPie,
       monthlyServiceData,
     };
   }, [
     allOrders,
-    profiles,
     effectiveFilters.from,
     effectiveFilters.to,
     effectiveFilters.agentIds,
     exchangeRate,
   ]);
 
-  return { ...data, isLoading: ordersQ.isLoading || profilesQ.isLoading };
+  return { ...data, isLoading: ordersQ.isLoading };
 };
 
 // ---------- PIPELINE FORECAST REPORT ----------

@@ -336,7 +336,7 @@ export function CustomerDetailKPIs(props: CustomerDetailKPIsProps) {
       {
         label: 'Total avans',
         // car_reservations.deposit_amount — avans din prețul de vânzare (euro)
-        value: fmt(totalDepositValue, 'EUR'),
+        value: fmt(totalDepositValue, 'RON'),
         icon: Receipt,
         iconBg: colors.emerald.bg,
         iconColor: colors.emerald.text,

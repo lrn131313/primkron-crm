@@ -16,9 +16,11 @@ import {
 } from '@/components/ui/sheet';
 import {
   ANAF_STATUSES,
+  areFiltreActive,
   type InvoicesFilters as FiltersType,
   INVOICE_TYPES,
 } from '@/hooks/useInvoices';
+import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { cn } from '@/lib/utils';
 
 interface InvoicesFiltersProps {
@@ -45,7 +47,12 @@ export function InvoicesFilters({ filters, onFiltersChange, onExport }: Invoices
   const [typeOpenMobile, setTypeOpenMobile] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
   const [statusOpenMobile, setStatusOpenMobile] = useState(false);
+  // Patronul taie lista pe agent. Pe factură „agentul" e cine a emis-o
+  // (`created_by`) — nu există altă rubrică de om pe masa asta.
+  const [agentOpen, setAgentOpen] = useState(false);
+  const [agentOpenMobile, setAgentOpenMobile] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const { members: teamMembers } = useTeamMembers();
 
   const filtersRef = useRef(filters);
   filtersRef.current = filters;
@@ -102,6 +109,12 @@ export function InvoicesFilters({ filters, onFiltersChange, onExport }: Invoices
     onFiltersChange({ ...filters, anafStatus: next.length > 0 ? next : undefined });
   };
 
+  const toggleAgent = (id: string) => {
+    const current = filters.agentIds || [];
+    const next = current.includes(id) ? current.filter((a) => a !== id) : [...current, id];
+    onFiltersChange({ ...filters, agentIds: next.length > 0 ? next : undefined });
+  };
+
   const resetFilters = () => {
     setSearchValue('');
     setAmountMinValue('');
@@ -111,6 +124,7 @@ export function InvoicesFilters({ filters, onFiltersChange, onExport }: Invoices
 
   const selectedTypes = filters.invoiceType || [];
   const selectedStatuses = filters.anafStatus || [];
+  const selectedAgents = filters.agentIds || [];
 
   const getTypeLabel = () => {
     if (selectedTypes.length === 0) return 'Tip';
@@ -126,19 +140,22 @@ export function InvoicesFilters({ filters, onFiltersChange, onExport }: Invoices
     return `${selectedStatuses.length} statusuri`;
   };
 
-  const hasActiveFilters =
-    !!filters.search ||
-    selectedTypes.length > 0 ||
-    selectedStatuses.length > 0 ||
-    !!filters.dateFrom ||
-    !!filters.dateTo ||
-    typeof filters.amountMin === 'number' ||
-    typeof filters.amountMax === 'number';
+  const getAgentLabel = () => {
+    if (selectedAgents.length === 0) return 'Agent';
+    if (selectedAgents.length === 1)
+      return teamMembers.find((m) => m.id === selectedAgents[0])?.full_name || '1 agent';
+    return `${selectedAgents.length} agenți`;
+  };
+
+  // Aceeași sursă ca mesajul de listă goală din pagină. Ținute separat, cele
+  // două au driftat la primul filtru nou.
+  const hasActiveFilters = areFiltreActive(filters);
 
   const activeFilterCount = [
     !!filters.search,
     selectedTypes.length > 0,
     selectedStatuses.length > 0,
+    selectedAgents.length > 0,
     !!filters.dateFrom || !!filters.dateTo,
     typeof filters.amountMin === 'number' || typeof filters.amountMax === 'number',
   ].filter(Boolean).length;
@@ -172,6 +189,8 @@ export function InvoicesFilters({ filters, onFiltersChange, onExport }: Invoices
     const setTypeOpenState = isMobile ? setTypeOpenMobile : setTypeOpen;
     const statusOpenState = isMobile ? statusOpenMobile : statusOpen;
     const setStatusOpenState = isMobile ? setStatusOpenMobile : setStatusOpen;
+    const agentOpenState = isMobile ? agentOpenMobile : agentOpen;
+    const setAgentOpenState = isMobile ? setAgentOpenMobile : setAgentOpen;
 
     const typeEl = (
       <Popover open={typeOpenState} onOpenChange={setTypeOpenState}>
@@ -263,6 +282,63 @@ export function InvoicesFilters({ filters, onFiltersChange, onExport }: Invoices
       </Popover>
     );
 
+    const agentEl = (
+      <Popover open={agentOpenState} onOpenChange={setAgentOpenState}>
+        <PopoverTrigger asChild>
+          <Button
+            variant="outline"
+            size={buttonSize}
+            role="combobox"
+            className={cn(triggerCls, selectedAgents.length > 0 && 'border-primary/50')}
+          >
+            {getAgentLabel()}
+            <ChevronsUpDown className={chevronCls} />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className={popoverCls} align="start">
+          <div className="flex max-h-[240px] flex-col overflow-y-auto">
+            {teamMembers.length === 0 ? (
+              <p className="px-2.5 py-2 text-sm text-muted-foreground">Niciun coleg în echipă.</p>
+            ) : (
+              teamMembers.map((member) => {
+                // `htmlFor` + `id`, nu doar o etichetă care înfășoară căsuța:
+                // `Checkbox` de la Radix e un buton, iar o etichetă nu se leagă
+                // singură de un buton. Fără legătură, cititorul de ecran
+                // citește o căsuță fără nume.
+                const idCasuta = `${variant}-agent-${member.id}`;
+                return (
+                  <label key={member.id} htmlFor={idCasuta} className={itemCls}>
+                    <Checkbox
+                      id={idCasuta}
+                      checked={selectedAgents.includes(member.id)}
+                      onCheckedChange={() => toggleAgent(member.id)}
+                      className={checkboxCls}
+                    />
+                    {member.full_name}
+                  </label>
+                );
+              })
+            )}
+            {selectedAgents.length > 0 && (
+              <>
+                <div className="border-t" />
+                <button
+                  type="button"
+                  className={resetCls}
+                  onClick={() => {
+                    onFiltersChange({ ...filters, agentIds: undefined });
+                    setAgentOpenState(false);
+                  }}
+                >
+                  <X className={resetIconCls} /> Resetează
+                </button>
+              </>
+            )}
+          </div>
+        </PopoverContent>
+      </Popover>
+    );
+
     const hasDateFilter = !!filters.dateFrom || !!filters.dateTo;
     const clearDateRange = () =>
       onFiltersChange({ ...filters, dateFrom: undefined, dateTo: undefined });
@@ -315,6 +391,10 @@ export function InvoicesFilters({ filters, onFiltersChange, onExport }: Invoices
             {statusEl}
           </div>
           <div className="space-y-1.5">
+            <p className="text-sm font-medium text-muted-foreground">Agent</p>
+            {agentEl}
+          </div>
+          <div className="space-y-1.5">
             <label className="text-sm font-medium text-muted-foreground">Perioada emiterii</label>
             <div className="space-y-2">
               <div className="space-y-1">
@@ -362,6 +442,7 @@ export function InvoicesFilters({ filters, onFiltersChange, onExport }: Invoices
       <>
         {typeEl}
         {statusEl}
+        {agentEl}
         <Popover>
           <PopoverTrigger asChild>
             <Button

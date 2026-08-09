@@ -11,6 +11,12 @@ import { TasksListMobile } from './TasksListMobile';
 interface TasksListProps {
   tasks: TaskWithRelations[];
   isLoading: boolean;
+  /**
+   * Câte rânduri există pe SERVER. Subsolul arăta câte s-au ÎNCĂRCAT, iar omul
+   * citea „astea sunt toate" — la Maşini scria „din 25" pentru un dealer cu 48.
+   */
+  serverTotal?: number | null;
+
   selectedIds: Set<string>;
   onSelectionChange: (ids: Set<string>) => void;
   onViewDetails: (task: TaskWithRelations) => void;
@@ -33,6 +39,7 @@ interface TasksListProps {
 export function TasksList({
   tasks,
   isLoading,
+  serverTotal,
   selectedIds,
   onSelectionChange,
   onViewDetails,
@@ -194,6 +201,7 @@ export function TasksList({
         page={page}
         totalPages={totalPages}
         totalCount={totalCount}
+        serverTotal={serverTotal}
         startIndex={startIndex}
         pageSize={pageSize}
         itemLabel={{ singular: 'task', plural: 'task-uri' }}

@@ -449,9 +449,21 @@ describe('Activity log invalidation — query key patterns (3.5)', () => {
     expect(key).toEqual(['customer-activity-log', 'cust-123']);
   });
 
-  it('customer-activity-log without id returns undefined segment', () => {
+  /* 🟥 CORECTAT pe 6 aug 2026 — testul cerea exact bug-ul.
+   *
+   * Cerea ca apelul fără id să dea `['customer-activity-log', undefined]`, şi
+   * doar consemna ce returna funcţia, fără să spună de ce ar fi bine aşa. Dar
+   * secţiunea asta se numeşte „Activity log INVALIDATION", iar o cheie cu
+   * `undefined` nu invalidează NIMIC: TanStack compară element cu element, pune
+   * `undefined` lângă id-ul adevărat, şi renuncă — tăcut.
+   *
+   * Deci testul apăra fix greşeala pe care trebuia s-o prindă. Fără argument
+   * înseamnă „toate", iar asta se scrie ca prefix. Vezi
+   * `src/lib/__tests__/queryKeys.test.ts`, unde regula e măsurată pe un
+   * `QueryClient` adevărat. */
+  it('customer-activity-log fără id se scurtează la prefix, ca să poată invalida', () => {
     const key = queryKeys.customerActivityLog();
-    expect(key).toEqual(['customer-activity-log', undefined]);
+    expect(key).toEqual(['customer-activity-log']);
   });
 
   it('car-activity-log key format is correct', () => {
@@ -459,9 +471,10 @@ describe('Activity log invalidation — query key patterns (3.5)', () => {
     expect(key).toEqual(['car-activity-log', 'car-456']);
   });
 
-  it('car-activity-log without id returns undefined segment', () => {
+  /* Acelaşi motiv ca la clientul de mai sus. */
+  it('car-activity-log fără id se scurtează la prefix, ca să poată invalida', () => {
     const key = queryKeys.carActivityLog();
-    expect(key).toEqual(['car-activity-log', undefined]);
+    expect(key).toEqual(['car-activity-log']);
   });
 
   it('sale-activity-log key format is correct', () => {

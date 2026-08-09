@@ -18,6 +18,7 @@ export function formValuesToSalePayload(values: SaleFormValues): SaleFormPayload
     agent_id: values.agent_id,
     sale_price: values.sale_price,
     discount_amount: values.discount_amount,
+    list_price: values.list_price,
     status: values.status,
     payment_method: emptyToNull(values.payment_method),
     sale_type: emptyToNull(values.sale_type),

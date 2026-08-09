@@ -1,0 +1,39 @@
+-- `dealerships.subscription_plan` — o a doua sursă de adevăr, rămasă în urmă.
+--
+-- ## Ce am măsurat (8 aug 2026)
+--
+-- Din 8 dealeri, **2 se contrazic**: coloana zice `basic` (Silver), iar
+-- abonamentul lor activ e `enterprise` (Platinum).
+--
+-- ## De ce
+--
+-- Coloana se scrie O SINGURĂ DATĂ, la naşterea dealerului
+-- (`accept_dealership_invitation`, `provision_self_serve_dealership`).
+-- Când omul trece pe alt plan, se schimbă `subscriptions` — coloana asta nu.
+--
+-- Comparaţie: e ca eticheta scrisă cu markerul pe uşa biroului în ziua
+-- angajării. Omul a fost promovat de două ori de-atunci; eticheta zice tot
+-- „stagiar".
+--
+-- ## De ce nu strică (încă) nimic
+--
+-- Nimic nu o CITEŞTE. Nici aplicaţia, nici o funcţie din bază, nici o
+-- politică de acces. Adevărul despre plan se ia peste tot din
+-- `subscriptions` → `subscription_plans.code`.
+--
+-- A treia funcţie care o pomeneşte, `_dealerships_block_privileged_columns`,
+-- doar o compară — păzeşte ca dealerul să nu şi-o schimbe singur.
+--
+-- Rămâne totuşi o capcană pusă pentru viitor: primul raport care se uită la
+-- ea va da unui client Platinum drepturi de Silver.
+--
+-- ## De ce doar un comentariu, nu ştergerea
+--
+-- Ştergerea coloanei e ireversibilă şi cere decizia proprietarului. Probat
+-- într-o tranzacţie anulată: `DROP COLUMN` trece fără `CASCADE` (n-o ţine
+-- niciun index, nicio vedere). Dar Postgres NU se uită în corpul funcţiilor
+-- plpgsql, deci cele două care o scriu ar crăpa la prima invitaţie —
+-- ştergerea trebuie făcută într-un SINGUR pas cu rescrierea lor.
+
+COMMENT ON COLUMN public.dealerships.subscription_plan IS
+  'NU CITI. Poză de la naşterea dealerului, nu se actualizează la schimbarea planului — măsurat 8 aug 2026: 2 din 8 rânduri se contrazic cu abonamentul real. Planul adevărat: subscriptions → subscription_plans.code.';

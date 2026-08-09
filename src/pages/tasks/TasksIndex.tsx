@@ -25,8 +25,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { useDestinatariPermisi } from '@/features/task-form/hooks/useDestinatariPermisi';
 import { type TasksFilters, type TaskWithRelations, useTasksPaginated } from '@/hooks/useTasks';
-import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { cn } from '@/lib/utils';
 
 type ViewMode = 'list' | 'typeboard';
@@ -58,6 +58,7 @@ const TasksIndex = () => {
     bulkComplete,
     bulkDelete,
     bulkReassign,
+    totalCount,
   } = useTasksPaginated(filters);
 
   useEffect(() => {
@@ -94,7 +95,13 @@ const TasksIndex = () => {
       return { ...prev, status: filtered.length > 0 ? filtered : undefined };
     });
   }, [searchParams]);
-  const { members } = useTeamMembers();
+  // „Reasignează" nu se arată agentului. Singurul om pe care l-ar putea alege
+  // e el însuși, iar asta n-ar schimba nimic — un buton care nu poate face
+  // nimic e o promisiune care se rupe la apăsare.
+  //
+  // Regula e a bazei (`_task_assignees_agentul_nu_da_de_lucru_altora`); aici
+  // doar n-o mai lăsăm să se afle abia din eroare.
+  const { membri, esteAgent } = useDestinatariPermisi();
 
   const handleOpenForm = (task?: TaskWithRelations) => {
     if (task) {
@@ -230,7 +237,7 @@ const TasksIndex = () => {
         onFiltersChange={setFilters}
         selectedCount={selectedIds.size}
         onBatchComplete={handleBulkComplete}
-        onBatchReassign={() => setBulkReassignOpen(true)}
+        onBatchReassign={esteAgent ? undefined : () => setBulkReassignOpen(true)}
         onBatchDelete={() => setBulkDeleteOpen(true)}
         onClearSelection={() => setSelectedIds(new Set())}
       />
@@ -238,6 +245,7 @@ const TasksIndex = () => {
       {/* View: List or Type Board */}
       {viewMode === 'list' ? (
         <TasksList
+          serverTotal={totalCount}
           tasks={tasks}
           isLoading={isLoading}
           hasMore={hasMore}
@@ -253,7 +261,7 @@ const TasksIndex = () => {
           onSnooze={handleSnooze}
           onAdd={() => handleOpenForm()}
           onBatchComplete={handleBulkComplete}
-          onBatchReassign={() => setBulkReassignOpen(true)}
+          onBatchReassign={esteAgent ? undefined : () => setBulkReassignOpen(true)}
           onBatchDelete={() => setBulkDeleteOpen(true)}
           onClearSelection={() => setSelectedIds(new Set())}
         />
@@ -338,7 +346,7 @@ const TasksIndex = () => {
                 <SelectValue placeholder="Selectează agent" />
               </SelectTrigger>
               <SelectContent>
-                {members.map((member) => (
+                {membri.map((member) => (
                   <SelectItem key={member.id} value={member.id}>
                     <div className="flex items-center gap-2">
                       <Avatar className="h-5 w-5">

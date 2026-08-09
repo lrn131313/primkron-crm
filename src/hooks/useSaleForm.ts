@@ -45,6 +45,10 @@ export function useSaleForm({ sale, defaultTab, fixedCustomerId, fixedCarId }: U
       // preprocess for the NaN/required validation behaviour.
       sale_price: sale?.sale_price ?? null,
       discount_amount: sale?.discount_amount ?? null,
+      // Poza salvată e adevărul pentru ce s-a negociat atunci. Rămâne `null` pe
+      // vânzările vechi și pe cele fără mașină; formularul o completează din
+      // mașină doar când e goală (vezi `SaleFormBasicsTab`).
+      list_price: sale?.list_price ?? null,
       status: sale?.status || 'castigat',
       payment_method: sale?.payment_method || '',
       sale_type: sale?.sale_type || 'retail',

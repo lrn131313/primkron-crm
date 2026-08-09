@@ -87,21 +87,79 @@ serve(async (req) => {
       });
     }
 
-    // Get client_id from dealership settings
-    const { data: settings } = await admin
-      .from('dealership_settings')
-      .select('anaf_client_id')
-      .eq('dealership_id', profile.dealership_id)
-      .single();
+    /* Poarta de plan stă AICI, la intrare, nu doar la ieşire.
+     *
+     * `anaf-proxy` verifica `module.invoices` (Platinum) la fiecare acţiune, dar
+     * conectarea nu verifica nimic. Deci un dealer Silver îşi scotea stick-ul
+     * din seif, îl băga în calculator, căuta Chrome, introducea PIN-ul, vedea
+     * „Firma ta e conectată" — şi afla abia la PRIMA FACTURĂ că n-are voie.
+     *
+     * Lacătul era la barieră, după ce omul încărcase marfa în maşină. Acum e la
+     * uşă. Aceeaşi funcţie de plan ca peste tot (`dealership_has_feature`), deci
+     * nu se poate ocoli lovind direct funcţia din afara aplicaţiei.
+     */
+    const { data: arePlanul, error: eroarePlan } = await admin.rpc('dealership_has_feature', {
+      p_dealership_id: profile.dealership_id,
+      p_feature_code: 'module.invoices',
+    });
 
-    const body = await req.json().catch(() => ({}));
-    const clientId = body.clientId || settings?.anaf_client_id;
+    if (eroarePlan || !arePlanul) {
+      return new Response(
+        JSON.stringify({
+          error: 'feature_not_in_plan',
+          feature: 'module.invoices',
+          message:
+            'Trimiterea facturilor la ANAF este inclusă în planul Platinum. Schimbă planul din Setări → Plan & Facturare.',
+        }),
+        {
+          status: 403,
+          headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
+    /* Client ID-ul e al PLATFORMEI. Punct — fără portiţă per-dealer.
+     *
+     * Procedura oficială ANAF o cere explicit, ca regulă de securitate:
+     * „este fundamental ca dezvoltatorul software să fie identificat unic
+     * printr-un client id și nu utilizatorii […] Utilizatorii înregistrați în
+     * SPV nu trebuie să își creeze cont prin intermediul acestei aplicații".
+     *
+     * Ce deosebeşte dealerii între ei nu e client id-ul, ci CERTIFICATUL cu
+     * care se autentifică: ANAF emite tokenul pe serialul lui. Client id-ul
+     * spune „cine a scris programul", certificatul spune „cine e firma".
+     *
+     * 🟥 Portiţa per-dealership a fost SCOASĂ pe 6 aug 2026, după ce s-a văzut
+     * ce face. În `dealership_settings.anaf_client_id` rămăsese `fgtyhft` —
+     * şapte litere scrise la întâmplare în vechea rubrică din interfaţă, de
+     * când exista. Apeşi „Conectează", eşti dus pe ANAF, şi acolo primeşti o
+     * pagină albă cu:
+     *
+     *   {"error":"invalid_client","error_description":"Invalid client_id fgtyhft"}
+     *
+     * Fără buton de întoarcere, fără nimic. Iar portiţa nici măcar n-avea cum
+     * să funcţioneze vreodată: ANAF INTERZICE un client id per contribuabil.
+     * Deci singurul lucru pe care îl putea face era ăsta.
+     *
+     * Mai bine îi spunem din prima că nu e configurat, decât să-l trimitem
+     * într-un drum care se termină sigur într-un zid.
+     *
+     * Geamăn în `anaf-oauth-callback` şi `anaf-proxy` — se schimbă toate trei
+     * odată.
+     */
+    const clientId = Deno.env.get('ANAF_CLIENT_ID');
 
     if (!clientId) {
-      return new Response(JSON.stringify({ error: 'Client ID neconfigurat' }), {
-        status: 400,
-        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
-      });
+      return new Response(
+        JSON.stringify({
+          error:
+            'Integrarea ANAF nu e configurată încă pe platformă. Contactează administratorul Primkron.',
+        }),
+        {
+          status: 400,
+          headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
+        }
+      );
     }
 
     const redirectUri = `${supabaseUrl}/functions/v1/anaf-oauth-callback`;

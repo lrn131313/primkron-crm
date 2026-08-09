@@ -22,6 +22,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import { promoveazaCardul } from '@/lib/billing/promoveazaCardul';
 
 // `loadStripe` resolves the same Promise across calls — module-level cache.
 const stripePromise: Promise<Stripe | null> = loadStripe(
@@ -57,7 +58,7 @@ function PaymentMethodForm({ onSuccess, onCancel }: PaymentMethodFormProps) {
     // `confirmSetup` attaches the payment method to the Customer behind
     // the SetupIntent. Stripe handles 3DS challenge via redirect or modal.
     // `redirect: 'if_required'` keeps us on-page when no challenge is needed.
-    const { error: confirmError } = await stripe.confirmSetup({
+    const { error: confirmError, setupIntent } = await stripe.confirmSetup({
       elements,
       redirect: 'if_required',
       confirmParams: {
@@ -67,6 +68,29 @@ function PaymentMethodForm({ onSuccess, onCancel }: PaymentMethodFormProps) {
 
     if (confirmError) {
       setError(confirmError.message ?? 'Eroare la salvarea cardului.');
+      setSubmitting(false);
+      return;
+    }
+
+    /* Cardul e atașat, dar încă nu e cardul de pe care se iau banii — Stripe
+       nu face asta singur. Îl promovăm ACUM, cât știm sigur ce s-a întâmplat.
+       Vezi `supabase/functions/create-setup-intent/promovare.ts`.
+
+       Dacă banca a cerut confirmare pe telefon, browserul a plecat deja de pe
+       pagină și n-ajungem aici — de partea aia se ocupă ecranul „Plan și
+       facturare" la întoarcere. */
+    if (!setupIntent?.id) {
+      setError('Confirmarea nu a venit înapoi de la Stripe. Încearcă din nou.');
+      setSubmitting(false);
+      return;
+    }
+
+    const promovare = await promoveazaCardul(setupIntent.id);
+    if (promovare.fel === 'refuzat') {
+      /* 🟥 NU spunem „salvat cu succes". Cardul e la Stripe, dar următoarea
+         factură s-ar duce tot pe cel vechi — iar omul ar afla abia când i se
+         suspendă contul. */
+      setError(promovare.motiv);
       setSubmitting(false);
       return;
     }

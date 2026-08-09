@@ -1,0 +1,656 @@
+{
+  "tip": "oferta",
+  "sursa": "Oferta autorulat-PHASE1DONE.docx",
+  "sha256": "c5f86304240eaad4d2b3e4ecde41fbda38d05584bd293c65bfbc550e67db7a6d",
+  "generatDe": "scripts/fidelitate/extrage-draft.py",
+  "marcajCamp": "«»",
+  "masuratori": {
+    "paragrafeCorp": 50,
+    "paragrafeMargini": 3,
+    "ruleBrute": 183,
+    "bucatiUnite": 65,
+    "ruleInclinate": 5,
+    "ruleIngrosate": 63,
+    "bucatiInclinate": 6,
+    "bucatiIngrosate": 25,
+    "randuriGoale": 4,
+    "campuri": 36,
+    "identitatiAscunse": 7,
+    "ruleRosiiNeevidentiate": 0,
+    "ruleInclinateFaraStiluri": 5,
+    "ruleIngrosateFaraStiluri": 63,
+    "bucatiInclinateFaraStiluri": 6,
+    "bucatiIngrosateFaraStiluri": 25
+  },
+  "randuri": [
+    {
+      "bucati": [
+        {
+          "t": "Oferta Autoturism Rulat\n",
+          "b": true
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        }
+      ],
+      "aliniere": "center"
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "Detalii Autoturism:"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "MARCA",
+          "b": true
+        }
+      ],
+      "tabel": {
+        "rand": 0,
+        "celula": 0
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ],
+      "tabel": {
+        "rand": 0,
+        "celula": 1
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "An Fabricatie",
+          "b": true
+        },
+        {
+          "t": ":"
+        }
+      ],
+      "tabel": {
+        "rand": 0,
+        "celula": 2
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ],
+      "tabel": {
+        "rand": 0,
+        "celula": 3
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "MODEL",
+          "b": true
+        }
+      ],
+      "tabel": {
+        "rand": 1,
+        "celula": 0
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ],
+      "tabel": {
+        "rand": 1,
+        "celula": 1
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "RULAJ ",
+          "b": true
+        },
+        {
+          "t": "(Certif.)"
+        }
+      ],
+      "tabel": {
+        "rand": 1,
+        "celula": 2
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ],
+      "tabel": {
+        "rand": 1,
+        "celula": 3
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "CAP. CIL.",
+          "b": true
+        }
+      ],
+      "tabel": {
+        "rand": 2,
+        "celula": 0
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ],
+      "tabel": {
+        "rand": 2,
+        "celula": 1
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "TRANSMISIE",
+          "b": true
+        },
+        {
+          "t": ":"
+        }
+      ],
+      "tabel": {
+        "rand": 2,
+        "celula": 2
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ],
+      "tabel": {
+        "rand": 2,
+        "celula": 3
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "COMBUSTIBIL",
+          "b": true
+        }
+      ],
+      "tabel": {
+        "rand": 3,
+        "celula": 0
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ],
+      "tabel": {
+        "rand": 3,
+        "celula": 1
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "CAROSERIE",
+          "b": true
+        },
+        {
+          "t": ":"
+        }
+      ],
+      "tabel": {
+        "rand": 3,
+        "celula": 2
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ],
+      "tabel": {
+        "rand": 3,
+        "celula": 3
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "PUTERE ",
+          "b": true
+        },
+        {
+          "t": "(Ansamblu)"
+        }
+      ],
+      "tabel": {
+        "rand": 4,
+        "celula": 0
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ],
+      "tabel": {
+        "rand": 4,
+        "celula": 1
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "TRACTIUNE",
+          "b": true
+        },
+        {
+          "t": ":"
+        }
+      ],
+      "tabel": {
+        "rand": 4,
+        "celula": 2
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ],
+      "tabel": {
+        "rand": 4,
+        "celula": 3
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Baterie",
+          "b": true
+        }
+      ],
+      "aliniere": "justify",
+      "tabel": {
+        "rand": 5,
+        "celula": 0
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ],
+      "aliniere": "justify",
+      "tabel": {
+        "rand": 5,
+        "celula": 1
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Emisii CO2:",
+          "b": true
+        }
+      ],
+      "aliniere": "justify",
+      "tabel": {
+        "rand": 5,
+        "celula": 2
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ],
+      "aliniere": "justify",
+      "tabel": {
+        "rand": 5,
+        "celula": 3
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Serie Sasiu: ",
+          "b": true
+        }
+      ],
+      "aliniere": "justify",
+      "tabel": {
+        "rand": 6,
+        "celula": 0
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ],
+      "aliniere": "justify",
+      "tabel": {
+        "rand": 6,
+        "celula": 1
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Serie Motor:",
+          "b": true
+        }
+      ],
+      "aliniere": "justify",
+      "tabel": {
+        "rand": 6,
+        "celula": 2
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ],
+      "aliniere": "justify",
+      "tabel": {
+        "rand": 6,
+        "celula": 3
+      }
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "Pachet Beneficii incluse in pret:",
+          "b": true
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ],
+      "aliniere": "justify",
+      "retras": 720,
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "o"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ],
+      "retras": 720,
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "o"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ],
+      "retras": 720,
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "o"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ],
+      "retras": 720,
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "o"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "«»",
+          "camp": true
+        }
+      ],
+      "retras": 720,
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "o"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "PRET FINAL TRANZACTIE & CONDITII PLATA:",
+          "b": true
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "bucati": [
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        }
+      ],
+      "aliniere": "justify",
+      "retras": 720,
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "o"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        }
+      ],
+      "aliniere": "justify",
+      "retras": 720,
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "o"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        }
+      ],
+      "aliniere": "justify",
+      "retras": 720,
+      "lista": {
+        "nivel": 0,
+        "format": "bulina",
+        "semn": "o"
+      }
+    },
+    {
+      "bucati": [
+        {
+          "t": "Dotari (selectie) echipare – Model 3:",
+          "b": true
+        }
+      ]
+    },
+    {
+      "bucati": [
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "b": true,
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "i": true,
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "camp": true
+        },
+        {
+          "t": "«»",
+          "i": true,
+          "camp": true
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "Data: 18.05.2026"
+        }
+      ],
+      "aliniere": "justify"
+    },
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "VANZATOR:                                                                              CUMPARATOR:\n«»                                                           "
+        }
+      ]
+    }
+  ],
+  "margini": [
+    {
+      "goale": 1,
+      "bucati": [
+        {
+          "t": "«» • Brasov, Str. Buzesti 11 • «» • «»\n",
+          "b": true
+        },
+        {
+          "t": "Cont BT: «» • Cont Raiffeisen: «» • hardtech.ro • «»"
+        }
+      ],
+      "aliniere": "center",
+      "zona": "subsol"
+    }
+  ]
+}

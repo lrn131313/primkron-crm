@@ -27,9 +27,9 @@ import {
 } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
+import { useDestinatariPermisi } from '@/features/task-form/hooks/useDestinatariPermisi';
 import { type TaskFormValues, taskFormSchema } from '@/features/task-form/schema';
 import { TASK_PRIORITIES, TASK_STATUSES, TASK_TYPES } from '@/hooks/useTasks';
-import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { cn } from '@/lib/utils';
 
 // Re-export so call-sites that import the dialog wrapper can pick up the
@@ -53,7 +53,10 @@ export function TaskFormFields({
   alwaysIncludeCarId: _alwaysIncludeCarId,
   compact,
 }: TaskFormFieldsProps) {
-  const { members } = useTeamMembers();
+  // Agentul își dă de lucru doar sieși — lista de bifat se strânge la el
+  // singur. Numele deja puse de patron se citesc din `totiMembrii`, ca să nu
+  // se vadă „1 agent" în loc de om.
+  const { membri, totiMembrii, indiciu } = useDestinatariPermisi();
 
   return (
     <>
@@ -199,12 +202,12 @@ export function TaskFormFields({
             const getSelectedText = () => {
               if (field.value.length === 0) return 'Selectează agent';
               if (field.value.length === 1) {
-                const member = members.find((m) => m.id === field.value[0]);
+                const member = totiMembrii.find((m) => m.id === field.value[0]);
                 return member?.full_name || '1 agent';
               }
               const names = field.value
                 .slice(0, 2)
-                .map((id) => members.find((m) => m.id === id)?.full_name.split(' ')[0]);
+                .map((id) => totiMembrii.find((m) => m.id === id)?.full_name.split(' ')[0]);
               const remaining = field.value.length - 2;
               return `${names.join(', ')}${remaining > 0 ? ` +${remaining}` : ''}`;
             };
@@ -232,7 +235,7 @@ export function TaskFormFields({
                   <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
                     <ScrollArea className="max-h-[200px]">
                       <div className="p-1">
-                        {members.map((member) => {
+                        {membri.map((member) => {
                           const isSelected = field.value.includes(member.id);
                           return (
                             <div
@@ -259,6 +262,7 @@ export function TaskFormFields({
                     </ScrollArea>
                   </PopoverContent>
                 </Popover>
+                {indiciu && <p className="text-xs text-muted-foreground">{indiciu}</p>}
                 <FormMessage />
               </FormItem>
             );

@@ -136,7 +136,34 @@ export interface CarsFilters {
   priceMin?: number;
   priceMax?: number;
   ageRange?: string[];
+  /**
+   * Cine a introdus rândul (`added_by`). Patronul taie orice listă pe agent.
+   *
+   * 🟥 Eticheta din interfaţă e „Introdusă de", nu „Agent" — şi asta e voit.
+   * O maşină din curte nu e „a" nimănui; e a dealershipului. Cine a tastat-o
+   * spune mai puţin decât „cine răspunde de ea", dar e singurul om pe care îl
+   * ştie masa asta. O etichetă care promite mai mult decât e ar fi o minciună
+   * mică pe care omul o descoperă abia când numărul nu-i iese.
+   */
+  agentIds?: string[];
 }
+
+/**
+ * „E vreun filtru pus?" — citit din OBIECT, nu dintr-o listă ţinută minte.
+ *
+ * Lista goală scria „Nu există maşini în inventar. Adaugă prima maşină" chiar
+ * şi când dealerul avea 48 şi doar filtrase pe un coleg fără maşini. E a treia
+ * oară în aceeaşi zi când găsesc mesajul ăsta: la facturi, la service, aici.
+ *
+ * Comparaţie: cauţi în magazie doar cutiile roşii, nu găseşti niciuna, iar
+ * magazia îţi spune „eşti nou, n-ai marfă".
+ *
+ * Perechile ei: `areFiltreActive` (facturi), `areFiltreServiceActive`.
+ */
+export const areFiltreMasiniActive = (filters: CarsFilters): boolean =>
+  Object.values(filters).some((valoare) =>
+    Array.isArray(valoare) ? valoare.length > 0 : valoare !== undefined && valoare !== ''
+  );
 
 export const AGE_RANGE_DAYS: Record<string, { min: number; max: number }> = {
   '0-30': { min: 0, max: 30 },
@@ -446,6 +473,9 @@ export const useCarsPaginated = (filters: CarsFilters = {}): UseCarsPaginatedRes
     if (filters.priceMax) {
       result.push({ column: 'list_price', op: 'lte', value: filters.priceMax });
     }
+    if (filters.agentIds && filters.agentIds.length > 0) {
+      result.push({ column: 'added_by', op: 'in', value: filters.agentIds });
+    }
 
     return result;
   }, [
@@ -457,6 +487,7 @@ export const useCarsPaginated = (filters: CarsFilters = {}): UseCarsPaginatedRes
     filters.yearTo,
     filters.priceMin,
     filters.priceMax,
+    filters.agentIds,
   ]);
 
   return useServerPaginatedQuery<Car>({

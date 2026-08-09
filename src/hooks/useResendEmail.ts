@@ -14,24 +14,37 @@ export const useResendEmail = (email: string) => {
     return () => clearInterval(timerId);
   }, [cooldown]);
 
-  const resend = useCallback(async () => {
-    if (cooldown > 0 || isResending || !email) return;
-    setIsResending(true);
-    try {
-      const { error } = await supabase.auth.resend({
-        type: 'signup',
-        email,
-      });
-      if (error) throw error;
-      toast.success('Email-ul de confirmare a fost retrimis!');
-      setCooldown(60);
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Eroare la retrimiterea email-ului';
-      toast.error(message);
-    } finally {
-      setIsResending(false);
-    }
-  }, [email, cooldown, isResending]);
+  /**
+   * 🟥 `jetonCaptcha` e OBLIGATORIU de pe 9 aug 2026.
+   *
+   * De când captcha e activată în Supabase, `auth.resend` răspunde
+   * `400 captcha_failed` fără el. Butonul arăta „Email-ul a fost retrimis!" şi
+   * nu pleca nimic — omul aştepta un cod care nu venea.
+   *
+   * Vezi `usePoartaCaptcha` pentru widgetul care produce jetonul.
+   */
+  const resend = useCallback(
+    async (jetonCaptcha: string) => {
+      if (cooldown > 0 || isResending || !email) return;
+      setIsResending(true);
+      try {
+        const { error } = await supabase.auth.resend({
+          type: 'signup',
+          email,
+          options: { captchaToken: jetonCaptcha },
+        });
+        if (error) throw error;
+        toast.success('Email-ul de confirmare a fost retrimis!');
+        setCooldown(60);
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'Eroare la retrimiterea email-ului';
+        toast.error(message);
+      } finally {
+        setIsResending(false);
+      }
+    },
+    [email, cooldown, isResending]
+  );
 
   return { resend, isResending, cooldown };
 };

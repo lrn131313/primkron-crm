@@ -23,10 +23,19 @@ const premiumExtras: FeatureKey[] = [
   'module.tasks',
   'module.messages',
   'module.sales',
-  'module.service',
 ];
 
-const enterpriseExtras: FeatureKey[] = ['module.invoices', 'module.integrations'];
+// 🟥 `module.service` stă AICI, nu în `premiumExtras`.
+//
+// Pe 7 aug 2026 s-a schimbat doar eticheta de mai jos (`minPlan: 'Platinum'`),
+// nu şi lista care dă efectiv accesul. Rezultatul: ecranul scria „Platinum",
+// iar poarta deschidea pentru Gold. Reparat 9 aug, după ce owner-ul a
+// confirmat a doua oară: **Service e doar pe Platinum**, cum scrie şi pe
+// primkron.ro/planuri.
+//
+// Eticheta e ce PROMIŢI, lista e ce DAI. Când se schimbă una, se schimbă
+// amândouă — testul de mai jos le ţine legate.
+const enterpriseExtras: FeatureKey[] = ['module.service', 'module.invoices', 'module.integrations'];
 
 export const PLAN_FEATURES: Record<PlanCode, readonly FeatureKey[]> = {
   basic: [],
@@ -64,9 +73,13 @@ export const FEATURE_LABELS: Record<
     minPlan: 'Gold',
   },
   'module.service': {
+    // Platinum din 7 aug 2026 (decizie owner). Era 'Gold' și aici, și în
+    // `subscription_plans.features` din bază — dar Service e vândut ca Platinum,
+    // deci dealerii Gold îl primeau fără să fi plătit pentru el.
+    // Impact măsurat la schimbare: 1 abonat Gold, 0 comenzi de service.
     title: 'Service',
     description: 'Atelier auto: comenzi, piese, status.',
-    minPlan: 'Gold',
+    minPlan: 'Platinum',
   },
   'module.invoices': {
     title: 'Facturi',

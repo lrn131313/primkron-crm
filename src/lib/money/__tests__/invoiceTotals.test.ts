@@ -6,6 +6,7 @@ const CURS = 5.2348;
 function factura(peste: Partial<FacturaDeAdunat> = {}): FacturaDeAdunat {
   return {
     invoice_type: 'standard',
+    invoice_number: 'PKR-2026-000001',
     total_with_vat: 1000,
     currency: 'RON',
     exchange_rate_used: null,
@@ -23,6 +24,51 @@ describe('proforma nu e facturată', () => {
 
   it('un total fără proforme se declară complet', () => {
     expect(sumaFacturilorRon([factura()], CURS).ignorateNefiscale).toBe(0);
+  });
+});
+
+describe('ciorna nu e facturată', () => {
+  /*
+   * Aceeași greșeală ca la proformă, pe cealaltă axă: acolo se filtra TIPUL
+   * documentului, aici lipsea STAREA lui. O ciornă are `invoice_type`
+   * `standard`, deci trecea de filtru — dar n-are număr fiscal, adică n-a fost
+   * emisă niciodată. Clientul nu datorează bani pe o hârtie care nu există.
+   *
+   * Măsurat în bază, 6 aug 2026: din 1.348.619 lei raportați ca „De încasat",
+   * 1.277.119 erau ciorne — 94,7%.
+   */
+  it('nu intră în total', () => {
+    const r = sumaFacturilorRon(
+      [factura(), factura({ invoice_number: 'DRAFT-aa2a5d2a-2ba7-4870-9084-ef8c0fde9f74' })],
+      CURS
+    );
+    expect(r.totalRon).toBe(1000);
+    expect(r.ciorne).toBe(1);
+  });
+
+  it('substituentul lăsat de fluxul de test se exclude la fel', () => {
+    const r = sumaFacturilorRon([factura({ invoice_number: 'TEST-LIVE-9c1f' })], CURS);
+    expect(r.totalRon).toBe(0);
+    expect(r.ciorne).toBe(1);
+  });
+
+  it('un total fără ciorne se declară complet', () => {
+    expect(sumaFacturilorRon([factura()], CURS).ciorne).toBe(0);
+  });
+
+  it('numărul gol e tot o factură neemisă', () => {
+    // „Fără număr" și „cu număr provizoriu" sunt stări diferite pentru mesajele
+    // de validare, dar identice pentru întrebarea „s-a facturat?".
+    expect(sumaFacturilorRon([factura({ invoice_number: '  ' })], CURS).ciorne).toBe(1);
+  });
+
+  it('ciorna se numără separat de proformă, ca ecranul să spună care e care', () => {
+    const r = sumaFacturilorRon(
+      [factura({ invoice_type: 'proforma' }), factura({ invoice_number: 'DRAFT-x' })],
+      CURS
+    );
+    expect(r.ignorateNefiscale).toBe(1);
+    expect(r.ciorne).toBe(1);
   });
 });
 
@@ -95,6 +141,7 @@ describe('cazuri de margine', () => {
       totalRon: 0,
       faraCurs: 0,
       ignorateNefiscale: 0,
+      ciorne: 0,
     });
   });
 

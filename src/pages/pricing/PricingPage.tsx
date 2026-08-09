@@ -1,10 +1,11 @@
-import { ArrowLeft, Check, Crown, Rocket, Sparkles, Star } from 'lucide-react';
+import { ArrowLeft, Check, Crown, ExternalLink, Rocket, Sparkles, Star } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
 import { FEATURE_LABELS, type FeatureKey } from '@/lib/featurePlans';
+import { LINK_PRETURI } from '@/lib/marketingLinks';
 
 interface Plan {
   // Internal id maps to DB subscription_plans.code (basic|premium|enterprise).
@@ -212,12 +213,23 @@ const PricingPage = () => {
                       Planul tău actual
                     </Button>
                   ) : (
+                    /* Butonul ducea nicăieri: era `disabled`, fără nicio
+                       explicaţie. Iar aici ajung tocmai oamenii pe care i-am
+                       oprit la un modul care nu le e în plan — le arătam un zid
+                       la capătul singurului drum pe care li-l lăsasem deschis.
+
+                       Plata se face pe site, nu aici: acolo e casa de marcat
+                       care chiar funcţionează (preţurile din aplicaţie duceau
+                       la produse arhivate, iar Stripe le refuză textual). */
                     <Button
                       variant={isRecommended ? 'default' : 'outline'}
                       className="w-full rounded-md"
-                      disabled
+                      asChild
                     >
-                      {plan.cta}
+                      <a href={LINK_PRETURI} target="_blank" rel="noopener noreferrer">
+                        {plan.cta}
+                        <ExternalLink className="h-4 w-4 ml-1.5" />
+                      </a>
                     </Button>
                   )}
                 </div>

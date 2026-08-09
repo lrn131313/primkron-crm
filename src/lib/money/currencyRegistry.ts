@@ -121,6 +121,7 @@ export const MONEY_COLUMNS: Readonly<Record<string, Readonly<Record<string, Colu
     sales: {
       sale_price: { currency: 'EUR', evidence: 'SaleFormPage îl trimite în contract ca EUR' },
       discount_amount: { currency: 'EUR', evidence: 'aceeași unitate cu sale_price' },
+      list_price: { currency: 'EUR', evidence: 'copie a cars.list_price, care e în euro' },
       remaining_amount: { currency: 'EUR', evidence: 'sale_price − total_paid' },
       total_paid: { currency: 'EUR', evidence: 'rulaj din sale_payments.amount' },
       trade_in_value: { currency: 'EUR', evidence: 'scăzut din sale_price' },
@@ -132,7 +133,28 @@ export const MONEY_COLUMNS: Readonly<Record<string, Readonly<Record<string, Colu
     },
 
     car_reservations: {
-      deposit_amount: { currency: 'EUR', evidence: 'avans din prețul de vânzare (EUR)' },
+      /**
+       * LEI, nu euro — și e o corectură, nu o declarație nouă.
+       *
+       * Intrarea de dinainte spunea „EUR", cu justificarea „avans din prețul de
+       * vânzare (EUR)". Aia e o deducție, nu o dovadă: prețul e într-adevăr în
+       * euro, dar avansul se cere în lei — scrie „Sumă avans (RON)" pe toate
+       * trei formularele care îl introduc.
+       *
+       * Stabilit pe date, nu prin citirea codului (codul se contrazicea):
+       * cele trei rezervări cu avans, puse lângă prețul mașinii lor, dau
+       * 67 %, 6,5 % și **117 %** dacă avansul ar fi euro. Un avans de 117 % din
+       * preț nu există — nimeni nu lasă garanție mai mult decât face mașina.
+       * Citite ca lei ies 13 %, 1,2 % și 22 %, adică avansuri obișnuite.
+       *
+       * Declarația greșită a contaminat cinci ecrane, plus un formatter local
+       * din `ReservationViewDialog` „reparat" ca să se potrivească registrului.
+       * Un avans de 3.555 lei se afișa ca 18.600.
+       */
+      deposit_amount: {
+        currency: 'RON',
+        evidence: 'ReserveCarDialog + ReservationEditDialog + CarReserveDialog: „Sumă avans (RON)"',
+      },
     },
 
     customers: {

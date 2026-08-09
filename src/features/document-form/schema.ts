@@ -22,6 +22,16 @@ export const documentFormSchema = z
     document_type: z.string().min(1, 'Tipul documentului este obligatoriu'),
 
     // Părți
+    /**
+     * Din ce vânzare vine documentul. OPȚIONAL cu bună știință: contractul cadru
+     * trebuie să se poată face și fără vânzare, fiindcă semnarea lui e ceea ce
+     * NAȘTE vânzarea (`trg_contractul_semnat_isi_face_vanzarea`). Dacă ar fi
+     * obligatoriu, lanțul s-ar mușca de coadă.
+     *
+     * Când e completat, clientul și mașina vin din vânzare, iar baza verifică
+     * să se potrivească (`_contracts_documentul_se_potriveste_cu_vanzarea`).
+     */
+    sale_id: z.string().optional(),
     customer_id: z.string().optional(),
     car_id: z.string().optional(),
     assigned_agent_id: z.string().optional(),
@@ -205,6 +215,7 @@ export const TAB_ORDER: TabValue[] = STEPS.map((s) => s.value);
  */
 export const TAB_BY_FIELD: Record<keyof DocumentFormData, TabValue> = {
   document_type: 'tip',
+  sale_id: 'parti',
   customer_id: 'parti',
   car_id: 'parti',
   assigned_agent_id: 'parti',

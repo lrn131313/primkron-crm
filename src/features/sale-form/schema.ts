@@ -1,13 +1,23 @@
 import { z } from 'zod';
+import { PAYMENT_METHOD_OPTIONS } from '@/lib/paymentMethods';
 
-export const SALE_PAYMENT_METHODS = [
-  { value: 'cash', label: 'Numerar' },
-  { value: 'bank_transfer', label: 'Transfer bancar' },
-  { value: 'financing', label: 'Finanțare' },
-  { value: 'leasing', label: 'Leasing' },
-  { value: 'card', label: 'Card' },
-  { value: 'mixed', label: 'Mixt' },
-] as const;
+/**
+ * Cum se plătește — ACEEAȘI listă ca pe contract (decizie owner, 7 aug 2026).
+ *
+ * Până atunci erau două: vânzarea oferea `financing / card / mixed`, contractul
+ * `credit_bancar / rate_dealer`. Se potriveau doar trei valori din șase, așa că
+ * informația nu putea trece dintr-o parte în alta — deși contractul o are
+ * completată la 131 din 137 de acte, iar vânzarea la 0 din 21.
+ *
+ * De azi contractul semnat își dă metoda vânzării pe care o naște
+ * (`fn_contractul_semnat_isi_face_vanzarea`). Ca să fie posibil, lista trebuie
+ * să fie una singură — de-aia se importă, nu se rescrie.
+ *
+ * 🟥 Nu adăuga aici o opțiune fără migrarea care lărgește AMBELE `CHECK`-uri
+ * (`sales_payment_method_check`, `contracts_payment_method_check`). Exact așa a
+ * apărut bug-ul din 25 iul: formularul oferea ce baza refuza, `23514` la salvare.
+ */
+export const SALE_PAYMENT_METHODS = PAYMENT_METHOD_OPTIONS;
 
 export const SALE_TYPES = [
   { value: 'retail', label: 'Retail' },
@@ -40,20 +50,41 @@ export const saleFormSchema = z
     // Defaults to `null` (empty input) — user must type a value. Submitting
     // an empty field would coerce NaN; the preprocess + nullable guard
     // surfaces a clean validation message instead.
+    //
+    // Zero NU mai e permis. Până acum scria explicit „pozitiv sau zero", iar
+    // rândul cu „0,00 €" arăta în listă exact ca o vânzare adevărată: intra la
+    // numărătoare, în rapoartele agentului, în cifra de afaceri. Nu era o
+    // vânzare — era o rubrică necompletată deghizată în cifră. Aceeași regulă
+    // stă și în bază (`sales_noi_au_pret_de_vanzare`), ca să nu depindă de ușa
+    // pe care intri.
     sale_price: z.preprocess(
       (v) => (v === '' || v === null || v === undefined ? null : v),
       z.coerce
         .number({ invalid_type_error: 'Introduceți prețul' })
-        .min(0, 'Prețul trebuie să fie pozitiv sau zero')
+        .gt(0, 'Prețul de vânzare trebuie să fie mai mare ca zero')
         .nullable()
         .refine((v) => v !== null, 'Introduceți prețul')
     ),
     discount_amount: z.preprocess(
       (v) => (v === '' || v === null || v === undefined ? 0 : v),
-      z.coerce.number().min(0, 'Discountul trebuie să fie pozitiv sau zero')
+      z.coerce.number().min(0, 'Reducerea trebuie să fie pozitivă sau zero')
+    ),
+    // Poza prețului de listă al mașinii, din clipa deschiderii vânzării. Rămâne
+    // `null` pentru vânzările fără mașină — n-ar avea de unde să vină o cifră,
+    // iar a inventa una ar fi o minciună.
+    list_price: z.preprocess(
+      (v) => (v === '' || v === null || v === undefined ? null : v),
+      z.coerce.number().min(0, 'Prețul de listă trebuie să fie pozitiv').nullable()
     ),
     status: z.string().min(1, 'Selectează statusul'),
-    payment_method: z.string().optional(),
+    // Obligatorie de pe 9 aug 2026 (decizie owner: „la noile vanzari sa se
+    // ceara"). Era `optional()`, şi de-aia 21 de vânzări din 21 n-o aveau —
+    // nici cele din pipeline, nici cele făcute de mână.
+    //
+    // Garda adevărată e în BAZĂ, pe trecerea la `contract_semnat`
+    // (`trg_vanzarea_semnata_cere_metoda`) — asta de aici doar o cere devreme,
+    // ca omul să n-o descopere ca eroare la salvare.
+    payment_method: z.string().min(1, 'Selectează metoda de plată'),
     sale_type: z.string().optional(),
     delivery_type: z.string().optional(),
     estimated_delivery_date: z.string().optional(),
@@ -65,10 +96,33 @@ export const saleFormSchema = z
     lost_reason_detail: z.string().optional(),
   })
   .superRefine((data, ctx) => {
-    if (data.discount_amount > data.sale_price) {
+    // Cele trei cifre trebuie să se închidă: listă − reducere = final.
+    //
+    // Formularul le ține sincronizate singur (schimbi una, celelalte se așază),
+    // deci verificarea de aici e plasa de siguranță pentru hidratări vechi și
+    // pentru orice cale care ocolește câmpurile. Aceeași regulă stă și în bază
+    // — `sales_cele_trei_preturi_se_inchid` — ca să nu depindă de ușa pe care
+    // intri.
+    if (data.list_price != null) {
+      if (data.discount_amount > data.list_price) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Reducerea nu poate depăși prețul de listă',
+          path: ['discount_amount'],
+        });
+      } else if (data.list_price - data.discount_amount !== data.sale_price) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Listă − reducere trebuie să dea prețul de vânzare',
+          path: ['sale_price'],
+        });
+      }
+    } else if (data.discount_amount > data.sale_price) {
+      // Fără preț de listă, singura relație care se poate verifica e că
+      // reducerea nu înghite tot prețul.
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: 'Discountul nu poate depăși prețul de vânzare',
+        message: 'Reducerea nu poate depăși prețul de vânzare',
         path: ['discount_amount'],
       });
     }
@@ -98,6 +152,7 @@ const FIELD_TAB_MAP: Partial<Record<keyof SaleFormValues, SaleFormTab>> = {
   agent_id: 'general',
   sale_price: 'general',
   discount_amount: 'general',
+  list_price: 'general',
   status: 'general',
   payment_method: 'general',
   sale_type: 'general',

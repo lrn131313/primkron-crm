@@ -91,8 +91,6 @@ export function formatPrice(
 export const DEFAULT_EXCHANGE_RATE = 4.97;
 export const CACHE_KEY_CURRENCY = 'crm-currency';
 export const CACHE_KEY_RATE = 'crm-exchange-rate';
-export const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
-
 export interface CachedRate {
   rate: number;
   timestamp: string;
@@ -109,8 +107,31 @@ export function getCachedRate(): CachedRate | null {
   }
 }
 
-export function isCacheValid(cached: CachedRate | null): boolean {
+/**
+ * Mai e bun cursul ținut în memoria browserului?
+ *
+ * BNR publică UN curs pe zi bancară. Între două publicări, cifra din memorie
+ * chiar e cea în vigoare — deci vechimea nu se măsoară în ore, ci în zile:
+ * valoarea e bună cât timp a fost luată **azi**. Mâine e alt curs, chiar dacă
+ * au trecut doar două ore peste miezul nopții.
+ *
+ * Măsurătoarea în ore (un TTL de 60 de minute) exista scrisă aici, dar n-o
+ * chema nimeni: cifra din memorie nu îmbătrânea niciodată. Dacă serverul de
+ * curs nu răspundea, aplicația arăta mai departe „(1€ = …)" cu link spre
+ * cursbnr.ro și cursul de acum o săptămână, fără niciun semn.
+ *
+ * Când răspunsul e „nu", ecranele scriu „—" în loc de lei. Un gol se vede; un
+ * curs vechi cu 2% arată exact ca unul bun.
+ */
+export function isCacheValid(cached: CachedRate | null): cached is CachedRate {
   if (!cached) return false;
-  const age = Date.now() - new Date(cached.timestamp).getTime();
-  return age < CACHE_TTL_MS;
+  const luatLa = new Date(cached.timestamp);
+  // localStorage e scris de browser și poate ține resturi de la versiuni vechi.
+  if (Number.isNaN(luatLa.getTime())) return false;
+  const acum = new Date();
+  return (
+    luatLa.getFullYear() === acum.getFullYear() &&
+    luatLa.getMonth() === acum.getMonth() &&
+    luatLa.getDate() === acum.getDate()
+  );
 }

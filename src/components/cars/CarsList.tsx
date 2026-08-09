@@ -78,6 +78,14 @@ import { ShareCarDialog } from './ShareCarDialog';
 interface CarsListProps {
   cars: Car[];
   isLoading: boolean;
+  /**
+   * Câte rânduri există pe SERVER. Subsolul arăta câte s-au ÎNCĂRCAT, iar omul
+   * citea „astea sunt toate" — la Maşini scria „din 25" pentru un dealer cu 48.
+   */
+  serverTotal?: number | null;
+
+  /** Ca lista goală să nu spună „n-ai nicio mașină" când de fapt filtrezi. */
+  areFiltreActive?: boolean;
   onViewDetails: (car: Car) => void;
   onEdit: (car: Car) => void;
   onDelete: (car: Car) => void;
@@ -99,6 +107,8 @@ interface CarsListProps {
 export const CarsList = ({
   cars,
   isLoading,
+  serverTotal,
+  areFiltreActive = false,
   onViewDetails,
   onEdit,
   onDelete,
@@ -212,8 +222,16 @@ export const CarsList = ({
         <div className="rounded-full bg-muted p-4">
           <CarIcon className="h-12 w-12 text-muted-foreground" />
         </div>
-        <h3 className="mt-4 text-lg font-semibold">Nu există mașini în inventar</h3>
-        <p className="mt-1 text-sm text-muted-foreground">Adaugă prima mașină pentru a începe.</p>
+        <h3 className="mt-4 text-lg font-semibold">
+          {areFiltreActive
+            ? 'Nicio mașină nu corespunde filtrelor'
+            : 'Nu există mașini în inventar'}
+        </h3>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {areFiltreActive
+            ? 'Ai mașini în inventar, dar niciuna nu trece de filtrele puse acum.'
+            : 'Adaugă prima mașină pentru a începe.'}
+        </p>
         {onAdd && (
           <Button className="mt-4" onClick={onAdd}>
             <Plus className="mr-2 h-4 w-4" />
@@ -451,6 +469,7 @@ export const CarsList = ({
         page={page}
         totalPages={totalPages}
         totalCount={totalCount}
+        serverTotal={serverTotal}
         startIndex={startIndex}
         pageSize={pageSize}
         itemLabel={{ singular: 'mașină', plural: 'mașini' }}

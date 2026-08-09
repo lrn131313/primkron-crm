@@ -52,3 +52,15 @@ verify_jwt = true
 # verify_jwt = true; the SPA section is owner-gated; per-provider fail-soft.
 [functions.monitor-widgets]
 verify_jwt = true
+
+# 🟥 ANAF întoarce browserul pe callback printr-un GET simplu de redirect: fără
+# antet `Authorization`, fără `apikey`. Cu `verify_jwt` pe implicitul `true`,
+# poarta Supabase răspunde 401 ÎNAINTE de prima linie din `index.ts` — codul de
+# autorizare se pierde şi tokenurile nu se salvează niciodată. Adică bucla OAuth
+# nu se poate închide deloc, fără niciun mesaj de eroare util.
+#
+# Funcţia nu rămâne descoperită: îşi face singură verificarea anti-CSRF pe
+# parametrul `state` — HMAC-SHA256 cu `OAUTH_STATE_SECRET`, expirare la 10
+# minute şi potrivirea `dealership_id` cu `profiles`. Vezi `verifyOAuthState`.
+[functions.anaf-oauth-callback]
+verify_jwt = false

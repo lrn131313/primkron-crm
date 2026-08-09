@@ -19,6 +19,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { ErrorCard } from '@/components/ui/error-card';
 import {
+  areFiltreServiceActive,
   SERVICE_STATUSES,
   type ServiceFilters,
   type ServiceOrderStatus,
@@ -40,6 +41,7 @@ const ServiceIndex = () => {
     error,
     updateStatus,
     deleteOrder,
+    totalCount,
   } = useServiceOrdersPaginated(filters);
 
   useEffect(() => {
@@ -221,8 +223,11 @@ const ServiceIndex = () => {
 
       {/* List */}
       <ServiceList
+        serverTotal={totalCount}
         orders={orders}
         isLoading={isLoading}
+        areFiltreActive={areFiltreServiceActive(filters)}
+        onResetFilters={() => setFilters({})}
         onViewDetails={handleViewDetails}
         onEdit={handleOpenForm}
         onDelete={handleDelete}

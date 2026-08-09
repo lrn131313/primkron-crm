@@ -2,7 +2,8 @@
  * Single source of truth for contract payment methods.
  *
  * Before 2026-07-25 three separate label maps drifted apart (DocumentIdentityCard,
- * ContractsList, the dead documentTemplates) and NONE matched the DB allowlist —
+ * ContractsList, and a third in `documentTemplates` — dead code, deleted
+ * 2026-08-07) and NONE matched the DB allowlist —
  * the wizard offered `credit_bancar` / `rate_dealer` while the CHECK constraint
  * rejected them, so picking either raised 23514 on save for every financial
  * document. The constraint now matches this list (migration

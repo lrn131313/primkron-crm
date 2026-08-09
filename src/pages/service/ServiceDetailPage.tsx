@@ -41,7 +41,19 @@ const safeFormat = (dateStr: string | null | undefined, fmt: string): string => 
   return format(d, fmt, { locale: ro });
 };
 
-const formatCurrency = (value: number, currency: string = 'RON') =>
+/**
+ * Comenzile de service își poartă moneda pe rând, în `service_orders.currency`.
+ *
+ * Moneda e OBLIGATORIE, fără valoare implicită. Avea `currency: string = 'RON'`
+ * și niciunul dintre cele cinci apeluri nu o trecea — deci o comandă emisă în
+ * euro își scria manopera, piesele și totalul cu „RON" lângă ele. Fratele
+ * acestui ecran (`ServiceInfoDetailTab`) fusese deja reparat exact așa;
+ * pagina asta rămăsese în urmă.
+ *
+ * O valoare implicită pe un parametru de monedă e o presupunere care nu se vede
+ * la apel: codul citea corect, doar că nu întreba niciodată.
+ */
+const formatCurrency = (value: number, currency: 'RON' | 'EUR') =>
   new Intl.NumberFormat('ro-RO', {
     style: 'currency',
     currency,
@@ -137,6 +149,8 @@ export default function ServiceDetailPage() {
     });
 
   /* ─── KPI configs (config-driven, per tab) ─── */
+  // `service_orders.currency` are `DEFAULT 'RON'`, deci un null istoric e lei.
+  const moneda = order?.currency === 'EUR' ? 'EUR' : 'RON';
   const kpiConfigs: Record<string, KPICardConfig[]> = order
     ? {
         default: [
@@ -149,21 +163,21 @@ export default function ServiceDetailPage() {
           },
           {
             label: 'Manoperă',
-            value: formatCurrency(order.labor_total || 0),
+            value: formatCurrency(order.labor_total || 0, moneda),
             icon: Wrench,
             iconBg: kpiColors.amber.bg,
             iconColor: kpiColors.amber.text,
           },
           {
             label: 'Piese',
-            value: formatCurrency(order.parts_total || 0),
+            value: formatCurrency(order.parts_total || 0, moneda),
             icon: Boxes,
             iconBg: kpiColors.purple.bg,
             iconColor: kpiColors.purple.text,
           },
           {
             label: isOverdue ? 'Total (depășit)' : 'Total',
-            value: formatCurrency(computedTotal || 0),
+            value: formatCurrency(computedTotal || 0, moneda),
             icon: CreditCard,
             iconBg: isOverdue ? kpiColors.red.bg : kpiColors.emerald.bg,
             iconColor: isOverdue ? kpiColors.red.text : kpiColors.emerald.text,
@@ -186,14 +200,14 @@ export default function ServiceDetailPage() {
           },
           {
             label: 'Manoperă',
-            value: formatCurrency(order.labor_total || 0),
+            value: formatCurrency(order.labor_total || 0, moneda),
             icon: CreditCard,
             iconBg: kpiColors.amber.bg,
             iconColor: kpiColors.amber.text,
           },
           {
             label: 'Total',
-            value: formatCurrency(computedTotal || 0),
+            value: formatCurrency(computedTotal || 0, moneda),
             icon: CreditCard,
             iconBg: kpiColors.emerald.bg,
             iconColor: kpiColors.emerald.text,

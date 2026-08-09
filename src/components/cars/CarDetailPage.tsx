@@ -19,6 +19,7 @@ import {
   type SidebarSection,
   useDetailPageTabs,
 } from '@/components/detail-pages';
+import { useCurrency } from '@/contexts/CurrencyContext';
 import { useTestDrivesByCar } from '@/features/test-drives/hooks/useTestDrives';
 import { useAllowedFeatures } from '@/hooks/useAllowedFeatures';
 import { useCarDetailsStats } from '@/hooks/useCarDetailsStats';
@@ -118,6 +119,8 @@ export function CarDetailPage({
     carId: car.id,
   });
   const { orders: serviceOrders = [] } = useServiceOrders({ carId: car.id });
+  // Rezervă pentru comenzile de service în euro care n-au curs propriu.
+  const { exchangeRate } = useCurrency();
 
   const {
     openTasksForCar,
@@ -138,6 +141,7 @@ export function CarDetailPage({
     carTestDrives,
     serviceOrders,
     carActiveReservations,
+    exchangeRate,
   });
 
   const sidebarSections: SidebarSection[] = useMemo(

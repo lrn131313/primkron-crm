@@ -165,6 +165,14 @@ export interface Contract {
   creator?: {
     full_name: string;
   };
+  /**
+   * Agentul de pe DOSAR. Lista arăta `creator` sub eticheta „Agent" — adică
+   * cine a tastat documentul, nu cine răspunde de el. Un coleg avea 4 dosare
+   * pe numele lui şi 0 documente tastate de el.
+   */
+  agent?: {
+    full_name: string;
+  } | null;
 }
 
 export interface ContractTypeInfo {
@@ -282,6 +290,16 @@ export interface CreateContractInput {
   document_type: string;
   /** Task 17: links an annex (anexa_spec/gdpr/pvr) to its cvc_cadru parent. */
   parent_contract_id?: string | null;
+  /**
+   * Din ce vânzare vine documentul (2026-08-07). Multe-la-unu: o vânzare are
+   * contract cadru, anexe, GDPR, proces-verbal. NU se confundă cu
+   * `sales.contract_id`, care e unu-la-unu şi spune care hârtie ESTE vânzarea.
+   *
+   * Opţional: contractul cadru se face şi fără vânzare — semnarea lui e ceea ce
+   * o naşte. Când e completat, baza verifică potrivirea prin
+   * `_contracts_documentul_se_potriveste_cu_vanzarea`.
+   */
+  sale_id?: string;
   customer_id?: string;
   car_id?: string;
   signed_date?: string;
@@ -494,7 +512,8 @@ export const useContracts = (filters?: ContractFilters) => {
           car:cars!contracts_car_id_fkey(
             id, make, model, year, vin, stock_number
           ),
-          creator:profiles!contracts_created_by_fkey(full_name)
+          creator:profiles!contracts_created_by_fkey(full_name),
+          agent:profiles!contracts_assigned_agent_id_fkey(full_name)
         `)
         .eq('dealership_id', profile.dealership_id)
         .is('deleted_at', null)
@@ -507,7 +526,8 @@ export const useContracts = (filters?: ContractFilters) => {
         query = query.in('status', filters.statuses);
       }
       if (filters?.agentIds && filters.agentIds.length > 0) {
-        query = query.in('created_by', filters.agentIds);
+        // Agentul de pe dosar, nu cine a tastat — vezi `useContractsPaginated`.
+        query = query.in('assigned_agent_id', filters.agentIds);
       }
       if (filters?.customerId) {
         query = query.eq('customer_id', filters.customerId);

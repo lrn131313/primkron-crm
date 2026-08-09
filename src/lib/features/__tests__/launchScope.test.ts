@@ -1,7 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CONEXIUNE_SPV_ACTIVA, ETRANSPORT_ACTIV } from '@/lib/features/launchScope';
+import {
+  ETRANSPORT_ACTIV,
+  PUNCTE_DE_LUCRU_ACTIVE,
+  SPV_IN_PRODUCTIE,
+  TRADE_IN_ACTIV,
+} from '@/lib/features/launchScope';
 
 /**
  * Un comutator de lansare se strică într-un singur fel: cineva îl stinge într-un
@@ -18,11 +23,67 @@ const sursa = (cale: string) =>
     .replace(/(^|[^:])\/\/.*$/gm, '$1');
 
 describe('domeniul de lansare', () => {
-  it('ambele integrări ANAF sunt stinse până le testăm pe bune', () => {
+  it('ambele integrări ANAF sunt stinse pentru CLIENŢI până le testăm pe bune', () => {
     // Dacă pică, cineva reaprinde înainte de lansare. Nu „repara" testul:
     // întreabă dacă integrarea a fost exersată contra SPV-ului real.
     expect(ETRANSPORT_ACTIV).toBe(false);
-    expect(CONEXIUNE_SPV_ACTIVA).toBe(false);
+
+    /* Se verifică `SPV_IN_PRODUCTIE`, nu `CONEXIUNE_SPV_ACTIVA`. Al doilea e
+       adevărat şi pe `npm run dev`, intenţionat: altfel nu ne-am putea uita la
+       ecran fără să aprindem comutatorul de mână şi să riscăm să uităm să-l
+       stingem. Ce ajunge la client trece prin `vite build`, unde
+       `import.meta.env.DEV` devine `false` la compilare. */
+    expect(SPV_IN_PRODUCTIE).toBe(false);
+  });
+
+  it('trade-in-ul e stins până se termină modulul', () => {
+    // Dacă pică, cineva l-a reaprins. Nu „repara" testul: întreabă dacă
+    // modulul chiar a fost terminat — azi nu există niciun ecran care să SCRIE
+    // `sales.trade_in_value`, deci reaprinderea ar arăta rubrici care nu se
+    // completează niciodată.
+    expect(TRADE_IN_ACTIV).toBe(false);
+  });
+});
+
+describe('trade-in ascuns', () => {
+  const CONSUMATORI = [
+    'src/features/car-form/components/pricing/PricingTab.tsx',
+    'src/features/customer-form/components/contact/VehicleInterestSection.tsx',
+    'src/components/customers/DealContextBlock.tsx',
+    'src/components/sales/detail/SaleInfoTab.tsx',
+    'src/components/sales/SaleFormBasicsTab.tsx',
+  ] as const;
+
+  it('fiecare loc care arată trade-in trece prin comutator', () => {
+    for (const cale of CONSUMATORI) {
+      expect(sursa(cale), cale).toMatch(/TRADE_IN_ACTIV/);
+    }
+  });
+
+  it('opțiunea „Trade-in" nu se mai poate ALEGE dintr-o vânzare nouă', () => {
+    // Cea mai importantă dintre toate: celelalte patru ecrane doar AFIȘEAZĂ
+    // trade-in. Ăsta e singurul prin care se pot crea date noi. Ascunse doar
+    // afișările, poarta de intrare rămâne deschisă — agentul alege „Trade-in"
+    // din lista „Tip vânzare" și scrie în bază exact ca înainte.
+    const formular = sursa('src/components/sales/SaleFormBasicsTab.tsx');
+    expect(formular).toMatch(/SALE_TYPES[\s\S]{0,120}TRADE_IN_ACTIV[\s\S]{0,80}trade_in/);
+  });
+
+  it('`trade_in` RĂMÂNE în SALE_TYPES — se filtrează la randare, nu se scoate', () => {
+    // Scos din listă, `getSaleTypeLabel` n-ar mai avea ce traduce și ar tipări
+    // slug-ul brut `trade_in` pe vânzările vechi, iar `Select`-ul ar arăta
+    // placeholderul „Selectează tipul" pe ele — și le-ar rescrie tipul tăcut
+    // la prima salvare.
+    const schema = sursa('src/features/sale-form/schema.ts');
+    expect(schema).toMatch(/value: 'trade_in'/);
+  });
+
+  it('tipul vânzării se tipărește pe românește, nu ca slug', () => {
+    // Fila „Info" scria valoarea brută din coloană: pe o vânzare de trade-in
+    // dealerul citea `trade_in`, netradus, pe un ecran în română.
+    const fila = sursa('src/components/sales/detail/SaleInfoTab.tsx');
+    expect(fila).toMatch(/getSaleTypeLabel\(sale\.sale_type\)/);
+    expect(fila).not.toMatch(/sale\.sale_type \|\| 'retail'/);
   });
 });
 
@@ -86,9 +147,23 @@ describe('conexiunea SPV ascunsă, XML-ul păstrat', () => {
     // Partea asta rămâne aprinsă intenționat: e singura verificată contra
     // validatorului public ANAF și singura cale de conformare a dealerului.
     // Dacă cineva o stinge „ca să fie curat", pică aici.
+    //
+    // ⚠️ Asertiunea a fost RAFINATĂ pe 6 aug 2026, nu slăbită. Înainte cerea ca
+    // fișierul să nu pomenească DELOC comutatorul — un test ieftin, corect cât
+    // timp pagina n-avea niciun motiv legitim să-l atingă. Acum are unul:
+    // butonul de trimitere DIRECTĂ la ANAF trebuie stins, fiindcă fără conexiune
+    // n-are cum să funcționeze, iar un buton care promite și nu poate e mai rău
+    // decât lipsa lui. Regula păzită e aceeași; se verifică pe bucăți, nu în
+    // bloc.
     const detaliu = sursa('src/pages/invoices/InvoiceDetailPage.tsx');
-    expect(detaliu).not.toMatch(/CONEXIUNE_SPV_ACTIVA/);
     expect(detaliu).toMatch(/xml_generated/);
+
+    // Cele două acțiuni de XML există necondiționat, în lista de acțiuni.
+    expect(detaliu).toMatch(/label: 'Generare XML'/);
+    expect(detaliu).toMatch(/label: 'Descarcă XML salvat'/);
+
+    // Iar comutatorul păzește EXACT trimiterea directă, nu altceva.
+    expect(detaliu).toMatch(/CONEXIUNE_SPV_ACTIVA && \([\s\S]{0,600}Trimite acum la ANAF/);
   });
 
   it('niciun text rămas nu cere conectarea la SPV ca să poți factura', () => {
@@ -102,5 +177,37 @@ describe('conexiunea SPV ascunsă, XML-ul păstrat', () => {
       expect(inainteDeFilaPrimite, cale).not.toMatch(/conectează-te la ANAF SPV/i);
       expect(inainteDeFilaPrimite, cale).not.toMatch(/conexiunea la ANAF SPV/i);
     }
+  });
+});
+
+describe('puncte de lucru stinse', () => {
+  it('comutatorul e stins', () => {
+    // Decizia ownerului, 8 aug 2026: „nu facem asta acum". Dacă pică testul,
+    // cineva l-a reaprins — întreabă-l pe el, nu repara testul.
+    expect(PUNCTE_DE_LUCRU_ACTIVE).toBe(false);
+  });
+
+  it('cele două intrări din interfaţă se uită la comutator', () => {
+    for (const cale of [
+      'src/components/layout/Header.tsx',
+      'src/pages/settings/sections/TeamSection.tsx',
+    ]) {
+      expect(sursa(cale), cale).toMatch(/PUNCTE_DE_LUCRU_ACTIVE/);
+    }
+  });
+
+  it('🟥 filtrarea se stinge la SURSĂ, nu la fiecare consumator', () => {
+    /* Partea care contează cu adevărat.
+     *
+     * Punctul ales stă în `localStorage` şi taie ce se aduce de pe server —
+     * maşini, vânzări, cifrele de sus. Dacă ascunzi doar selectorul, cine
+     * avea deja unul ales rămâne cu el pe veci: vede o parte din maşini şi
+     * n-are de unde să-l schimbe.
+     *
+     * De-aia `useCurrentBranch` întoarce `null` cât timp comutatorul e stins.
+     * Un consumator nou (al şaptelea hook care filtrează pe punct de lucru)
+     * moşteneşte reparaţia fără să ştie de ea. */
+    const sel = sursa('src/components/layout/BranchSelector.tsx');
+    expect(sel).toMatch(/if\s*\(!PUNCTE_DE_LUCRU_ACTIVE\)\s*return null/);
   });
 });

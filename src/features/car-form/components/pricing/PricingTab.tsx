@@ -1,6 +1,6 @@
 import { Banknote, Plus, Sparkles, Trash2, TrendingUp, Truck } from 'lucide-react';
 import type { UseFormReturn } from 'react-hook-form';
-
+import { EchivalentLei } from '@/components/shared/EchivalentLei';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -10,6 +10,7 @@ import { TabsContent } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useCarFormInstance, useCarFormPricing } from '@/features/car-form/context/CarFormContext';
 import type { CarFormValues } from '@/hooks/useCarForm';
+import { TRADE_IN_ACTIV } from '@/lib/features/launchScope';
 import { AvertismentMonedaPret } from './AvertismentMonedaPret';
 
 export function PricingTab() {
@@ -387,7 +388,7 @@ export function PricingTab() {
             render={({ field }) => (
               <FormItem>
                 <FormLabel className="text-xs text-primary font-semibold">
-                  Preț Vânzare (EUR)
+                  Preț Vânzare (EUR) *
                 </FormLabel>
                 <div className="relative">
                   <FormControl>
@@ -407,6 +408,7 @@ export function PricingTab() {
                     EUR
                   </span>
                 </div>
+                <EchivalentLei sumaEur={listPriceEur} />
                 <AvertismentMonedaPret listPriceEur={listPriceEur} priceRon={priceRon} />
                 <FormMessage />
               </FormItem>
@@ -536,27 +538,41 @@ export function PricingTab() {
           Valoare & Piață
         </h3>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <FormField
-            control={form.control}
-            name="trade_in_value"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Valoare la Schimb (RON)</FormLabel>
-                <FormControl>
-                  <Input
-                    type="number"
-                    min={0}
-                    placeholder="0"
-                    className="h-8 text-sm"
-                    value={field.value ?? ''}
-                    onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : null)}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+        {/* Rubrica „Valoare la Schimb (RON)" e ASCUNSĂ, nu ștearsă: se aprinde
+            înapoi din comutatorul `TRADE_IN_ACTIV` („trade-in activ") din
+            `src/lib/features/launchScope.ts`, unde scrie și de ce e stins.
+            Câmpul rămâne în schemă, în starea formularului și în mapper — scos
+            de acolo, prima salvare a unei mașini care avea valoare pusă i-ar
+            șterge-o tăcut din bază. Cât e stins, rândul stă pe o singură
+            coloană, ca „Valoare Estimată Piață" să nu rămână lângă o jumătate
+            de rând goală; la reaprindere se pune la loc pe două. */}
+        <div
+          className={`grid gap-4 ${TRADE_IN_ACTIV ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}
+        >
+          {TRADE_IN_ACTIV && (
+            <FormField
+              control={form.control}
+              name="trade_in_value"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Valoare la Schimb (RON)</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      min={0}
+                      placeholder="0"
+                      className="h-8 text-sm"
+                      value={field.value ?? ''}
+                      onChange={(e) =>
+                        field.onChange(e.target.value ? Number(e.target.value) : null)
+                      }
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
           <FormField
             control={form.control}
             name="market_value_estimated"

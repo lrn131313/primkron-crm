@@ -1,5 +1,15 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { strFromU8, unzipSync } from 'https://esm.sh/fflate@0.8.2';
+/* Cititorii de răspunsuri stau în fişier separat ca să poată fi probaţi FĂRĂ
+   ANAF — vezi `src/lib/efactura/__tests__/anafParsers.test.ts`. Acelaşi fişier,
+   nu o copie: o copie s-ar desincroniza şi testele ar păzi codul mort. */
+import {
+  alegeFacturaDinArhiva,
+  citesteFacturaPrimita,
+  citesteRaspunsulAnaf,
+  momentulAnaf,
+} from './parsers.ts';
 
 const ANAF_EFACTURA_PROD = 'https://api.anaf.ro/prod/FCTEL/rest';
 const ANAF_EFACTURA_TEST = 'https://api.anaf.ro/test/FCTEL/rest';
@@ -49,8 +59,9 @@ function createJsonResponse(req: Request) {
  * Secretele (`spv_token`, `anaf_client_secret`, `anaf_refresh_token`) trăiesc în
  * `dealership_spv_credentials`, o tabelă pe care aplicaţia o poate SCRIE dar nu
  * o poate CITI. Funcţia asta rulează cu `service_role`, deci le vede. Restul —
- * datele, modul test, `anaf_client_id` — au rămas în `dealership_settings`,
- * fiindcă nu sunt secrete şi interfaţa are nevoie de ele.
+ * datele şi modul test au rămas în `dealership_settings`, fiindcă nu sunt
+ * secrete şi interfaţa are nevoie de ele. `anaf_client_id` NU se mai citeşte de
+ * nicăieri: client id-ul e al platformei.
  */
 async function getSpvToken(
   supabaseAdmin: ReturnType<typeof createClient>,
@@ -59,12 +70,12 @@ async function getSpvToken(
   const [{ data: settings }, { data: cred }] = await Promise.all([
     supabaseAdmin
       .from('dealership_settings')
-      .select('spv_token_expires_at, spv_test_mode, anaf_client_id')
+      .select('spv_token_expires_at, spv_test_mode')
       .eq('dealership_id', dealershipId)
       .maybeSingle(),
     supabaseAdmin
       .from('dealership_spv_credentials')
-      .select('spv_token, anaf_client_secret, anaf_refresh_token')
+      .select('spv_token, anaf_refresh_token')
       .eq('dealership_id', dealershipId)
       .maybeSingle(),
   ]);
@@ -73,24 +84,36 @@ async function getSpvToken(
 
   const testMode = settings?.spv_test_mode ?? true;
 
+  /* Credenţialele sunt ale PLATFORMEI. Portiţa per-dealership a fost SCOASĂ pe
+   * 6 aug 2026 — vezi comentariul lung din `anaf-oauth-init`. Geamăn în
+   * `anaf-oauth-init` şi `anaf-oauth-callback`: se schimbă toate trei odată. */
+  const clientId = Deno.env.get('ANAF_CLIENT_ID');
+  const clientSecret = Deno.env.get('ANAF_CLIENT_SECRET');
+
   // Check if token expired or about to expire (5 min buffer) and try auto-refresh
   const expiresAt = settings?.spv_token_expires_at ? new Date(settings.spv_token_expires_at) : null;
   const bufferMs = 5 * 60 * 1000; // 5 minutes before expiry
-  if (
-    expiresAt &&
-    expiresAt.getTime() - bufferMs < Date.now() &&
-    cred.anaf_refresh_token &&
-    settings?.anaf_client_id &&
-    cred.anaf_client_secret
-  ) {
+  const trebuieReinnoit = Boolean(expiresAt && expiresAt.getTime() - bufferMs < Date.now());
+
+  /* Un token expirat fără cu ce să fie reînnoit e o pană TĂCUTĂ: până acum
+   * condiţia de mai jos pica pe negândite, iar dealerul primea de la ANAF un
+   * 401 fără explicaţie. Cazul are exact două cauze şi merită spuse pe nume. */
+  if (trebuieReinnoit && !cred.anaf_refresh_token) {
+    console.error('Token expirat şi fără refresh token', { dealershipId });
+  }
+  if (trebuieReinnoit && (!clientId || !clientSecret)) {
+    console.error('Token expirat şi fără credenţiale de platformă', { dealershipId });
+  }
+
+  if (trebuieReinnoit && cred.anaf_refresh_token && clientId && clientSecret) {
     const tokenResponse = await fetch(ANAF_TOKEN_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
         grant_type: 'refresh_token',
         refresh_token: cred.anaf_refresh_token,
-        client_id: settings.anaf_client_id,
-        client_secret: cred.anaf_client_secret,
+        client_id: clientId,
+        client_secret: clientSecret,
       }).toString(),
     });
 
@@ -175,7 +198,9 @@ serve(async (req) => {
 
     // `token` şi `testMode` NU se mai citesc din corpul cererii — vezi
     // `credentialeSpv` mai jos. Dacă un client vechi le mai trimite, sunt ignorate.
-    const { cui, xml, indexIncarcare, idDescarcare, dealershipId, zile, filtru } = body;
+    /* `cui` NU se mai citeşte din corpul cererii — vezi `cuiDealer` mai jos.
+       Dacă un client vechi îl mai trimite, e ignorat. */
+    const { xml, indexIncarcare, idDescarcare, dealershipId, zile, filtru } = body;
 
     // Ownership check: non-cron callers MUST have a valid dealership
     if (!isCronCall) {
@@ -199,6 +224,31 @@ serve(async (req) => {
       if (featErr || !hasFeature) {
         return jsonResponse({ error: 'feature_not_in_plan', feature: 'module.invoices' }, 403);
       }
+    }
+
+    /**
+     * CUI-ul pe care îl vede ANAF se ia din BAZĂ, nu din cererea browserului.
+     *
+     * Înainte, `upload` punea în adresă `cif=${cui}` cu valoarea venită din
+     * corpul cererii. Proprietatea se verifica pe `dealershipId`, dar `cui`
+     * nu se verifica NICIODATĂ — deci un utilizator putea trimite facturi sub
+     * CUI-ul altei firme, folosind cheia firmei lui la ANAF.
+     *
+     * Comparaţie: verificam că omul are voie să intre pe uşă, dar îl lăsam să
+     * scrie singur ce nume trece în registru.
+     *
+     * Aceeaşi scăpare era la `list_messages` (citea facturile primite ale
+     * oricui) şi la `etransport_*`. `sync_inbox` şi `test_connection` o făceau
+     * deja corect; acum o fac toate la fel, într-un singur loc.
+     */
+    let cuiDealer: string | null = null;
+    if (!isCronCall && userDealershipId) {
+      const { data: dealerCui } = await supabaseAdmin
+        .from('dealerships')
+        .select('cui')
+        .eq('id', userDealershipId)
+        .single();
+      cuiDealer = dealerCui?.cui ?? null;
     }
     /**
      * Credenţialele SPV se rezolvă pe SERVER, din dealership-ul apelantului.
@@ -234,26 +284,26 @@ serve(async (req) => {
       case 'refresh_token': {
         if (!dealershipId) return jsonResponse({ error: 'dealershipId required' }, 400);
 
-        // `anaf_client_id` nu e secret şi a rămas în setări; celelalte două sunt
-        // în `dealership_spv_credentials`, unde numai service_role poate citi.
-        const [{ data: settings, error: settingsErr }, { data: cred }] = await Promise.all([
-          supabaseAdmin
-            .from('dealership_settings')
-            .select('anaf_client_id')
-            .eq('dealership_id', dealershipId)
-            .single(),
-          supabaseAdmin
-            .from('dealership_spv_credentials')
-            .select('anaf_client_secret, anaf_refresh_token')
-            .eq('dealership_id', dealershipId)
-            .maybeSingle(),
-        ]);
+        /* 🟥 Aici era cel mai urât dintre cele trei: reînnoirea folosea
+           `settings.anaf_client_id` DIRECT, nici măcar cu credenţialele
+           platformei ca primă alegere. Adică exact valoarea scrisă de mână care
+           a produs „Invalid client_id fgtyhft". Acum e a platformei, ca peste
+           tot. Ce rămâne al dealerului e doar refresh token-ul — ăla chiar e al
+           lui, emis pe certificatul lui. */
+        const { data: cred } = await supabaseAdmin
+          .from('dealership_spv_credentials')
+          .select('anaf_refresh_token')
+          .eq('dealership_id', dealershipId)
+          .maybeSingle();
 
-        if (settingsErr || !settings) {
-          return jsonResponse({ error: 'Settings not found' }, 404);
+        const clientIdReinnoire = Deno.env.get('ANAF_CLIENT_ID');
+        const clientSecretReinnoire = Deno.env.get('ANAF_CLIENT_SECRET');
+
+        if (!clientIdReinnoire || !clientSecretReinnoire) {
+          return jsonResponse({ error: 'Integrarea ANAF nu e configurată pe platformă.' }, 400);
         }
 
-        if (!cred?.anaf_refresh_token || !settings.anaf_client_id || !cred.anaf_client_secret) {
+        if (!cred?.anaf_refresh_token) {
           return jsonResponse(
             { error: 'OAuth2 credentials incomplete. Re-authenticate with ANAF.' },
             400
@@ -266,8 +316,8 @@ serve(async (req) => {
           body: new URLSearchParams({
             grant_type: 'refresh_token',
             refresh_token: cred.anaf_refresh_token,
-            client_id: settings.anaf_client_id,
-            client_secret: cred.anaf_client_secret,
+            client_id: clientIdReinnoire,
+            client_secret: clientSecretReinnoire,
           }).toString(),
         });
 
@@ -319,7 +369,7 @@ serve(async (req) => {
         const creds = await credentialeSpv();
         if (!creds) return jsonResponse({ error: 'SPV token not configured' }, 400);
         const base = creds.testMode ? ANAF_EFACTURA_TEST : ANAF_EFACTURA_PROD;
-        const response = await fetch(`${base}/upload?standard=UBL&cif=${cui}`, {
+        const response = await fetch(`${base}/upload?standard=UBL&cif=${cuiDealer}`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/xml',
@@ -327,7 +377,13 @@ serve(async (req) => {
           },
           body: xml,
         });
-        result = await response.json();
+        const textUpload = await response.text();
+        const raspunsUpload = citesteRaspunsulAnaf(textUpload);
+        if (!response.ok && raspunsUpload.errors.length === 0) {
+          raspunsUpload.errors = [`ANAF a răspuns ${response.status}`];
+          raspunsUpload.ok = false;
+        }
+        result = raspunsUpload;
         break;
       }
 
@@ -341,7 +397,57 @@ serve(async (req) => {
         const response = await fetch(`${base}/stareMesaj?id_incarcare=${indexIncarcare}`, {
           headers: { Authorization: `Bearer ${creds.token}` },
         });
-        result = await response.json();
+        const stareRaspuns = citesteRaspunsulAnaf(await response.text());
+
+        /* ── Motivul unei respingeri ÎNTÂRZIATE ──────────────────────────
+         *
+         * La trimitere, ANAF spune pe loc ce e greşit. Dar poate respinge şi
+         * mai târziu, după ce a apucat să răspundă „am primit" — iar atunci
+         * `stareMesaj` dă doar cuvântul `nok`. Motivul stă într-o arhivă
+         * separată, pe care trebuie s-o ceri.
+         *
+         * Fără pasul ăsta, dealerul rămâne cu „ANAF a respins factura" şi
+         * atât — pe un document cu număr fiscal deja consumat, care nu se
+         * poate lăsa cu goluri. Un „nu" fără motiv nu e o informaţie, e o
+         * fundătură: nu ştie ce să repare şi nici măcar dacă e vina lui.
+         *
+         * Se cere DOAR la respingere. Pe o factură acceptată n-ar aduce nimic
+         * şi ar consuma degeaba din cele 10 descărcări pe zi pe care le
+         * permite ANAF pentru un mesaj.
+         */
+        if (stareRaspuns.stare === 'nok' && stareRaspuns.id_descarcare) {
+          try {
+            const arh = await fetch(`${base}/descarcare?id=${stareRaspuns.id_descarcare}`, {
+              headers: { Authorization: `Bearer ${creds.token}` },
+            });
+            if (arh.ok) {
+              const octeti = new Uint8Array(await arh.arrayBuffer());
+              if (octeti.byteLength <= 10 * 1024 * 1024) {
+                const fisiere = unzipSync(octeti);
+                /* Aici NU căutăm o factură, ci antetul cu erori — deci se
+                   citeşte orice XML care nu e semnătura. */
+                for (const nume of Object.keys(fisiere)) {
+                  if (!nume.toLowerCase().endsWith('.xml')) continue;
+                  if (/semnatura|signature/i.test(nume)) continue;
+                  const motive = citesteRaspunsulAnaf(strFromU8(fisiere[nume]));
+                  if (motive.errors.length > 0) {
+                    stareRaspuns.errors = motive.errors;
+                    break;
+                  }
+                }
+              }
+            }
+          } catch (e) {
+            /* Motivul lipseşte, dar respingerea rămâne adevărată. Se spune pe
+               faţă că n-am putut afla de ce, în loc să tăcem. */
+            console.error('Nu am putut citi motivul respingerii', e);
+            stareRaspuns.errors = [
+              'ANAF a respins factura, dar motivul nu a putut fi descărcat. Încearcă din nou.',
+            ];
+          }
+        }
+
+        result = stareRaspuns;
         break;
       }
 
@@ -381,7 +487,8 @@ serve(async (req) => {
       // e-Factura: list messages from SPV (listaMesajeFactura)
       // ================================================================
       case 'list_messages': {
-        if (!cui) return jsonResponse({ error: 'cui required' }, 400);
+        if (!cuiDealer)
+          return jsonResponse({ error: 'Dealershipul nu are CUI completat în setări' }, 400);
 
         const days = zile ?? 30;
         const creds = await credentialeSpv();
@@ -389,7 +496,7 @@ serve(async (req) => {
         const spvToken = creds.token;
 
         const base = creds.testMode ? ANAF_EFACTURA_TEST : ANAF_EFACTURA_PROD;
-        let url = `${base}/listaMesajeFactura?zile=${days}&cif=${cui}`;
+        let url = `${base}/listaMesajeFactura?zile=${days}&cif=${cuiDealer}`;
         if (filtru) url += `&filtru=${filtru}`;
 
         const response = await fetch(url, {
@@ -498,17 +605,157 @@ serve(async (req) => {
               message_details: (msg.detalii as string) || null,
               sender_cui: msg.cif_emitent ? String(msg.cif_emitent) : null,
               receiver_cui: msg.cif_beneficiar ? String(msg.cif_beneficiar) : null,
-              anaf_created_at: (msg.data_creare as string) || null,
+              anaf_created_at: momentulAnaf(msg.data_creare),
             }));
 
-            const { error: upsertErr } = await supabaseAdmin
-              .from('received_invoices')
-              .upsert(records, { onConflict: 'dealership_id,anaf_message_id' });
+            /* Scrierea se face pe pachete mici, nu într-un bloc.
+             *
+             * ANAF trimite şi etichete pe care baza le-ar putea refuza, iar cu
+             * o singură scriere în bloc UN rând stricat anula TOATE facturile
+             * din sincronizarea aceea. Ca şi cum ai refuza tot coşul fiindcă un
+             * cod de bare nu se scanează.
+             *
+             * Pe pachete de 20, o problemă costă cel mult 20 de rânduri, iar
+             * eroarea spune care pachet — nu „a picat tot". */
+            const MARIME_PACHET = 20;
+            for (let i = 0; i < records.length; i += MARIME_PACHET) {
+              const pachet = records.slice(i, i + MARIME_PACHET);
+              const { error: upsertErr } = await supabaseAdmin
+                .from('received_invoices')
+                .upsert(pachet, { onConflict: 'dealership_id,anaf_message_id' });
+              if (upsertErr) {
+                errors.push(`Scriere mesaje ${i + 1}-${i + pachet.length}: ${upsertErr.message}`);
+              } else {
+                synced += pachet.length;
+              }
+            }
 
-            if (upsertErr) {
-              errors.push(`Bulk upsert error: ${upsertErr.message}`);
-            } else {
-              synced = records.length;
+            /* ── Faza a doua: citirea facturilor, nu doar a antetelor ──────
+             *
+             * Lista de la ANAF spune doar CINE ţi-a trimis ceva şi CÂND. Ca să
+             * ştii ce scrie pe factură — furnizor, număr, sume — trebuie cerută
+             * arhiva fiecărui mesaj şi desfăcută. De asta coloanele erau goale.
+             *
+             * Se citesc doar rândurile NECITITE încă (`invoice_number` gol) şi
+             * cel mult 15 pe rulare: o funcţie de margine are timp limitat, iar
+             * cronul trece zilnic — restul se prind la următoarea tură. Mai bine
+             * 15 citite sigur decât 200 începute şi tăiate la jumătate.
+             */
+            /* Filtrul e `xml_storage_path`, NU `invoice_number`.
+             *
+             * ANAF limitează la 10 descărcări pe zi pentru un anumit mesaj, iar
+             * „ignorarea repetată poate duce la blocarea accesului la API".
+             * Dacă am filtra după numărul facturii, un mesaj pe care nu-l putem
+             * citi (arhivă de erori, XML care nu e factură) ar fi re-descărcat
+             * la fiecare rulare, degeaba, până la blocare.
+             *
+             * Cu XML-ul salvat drept semn, fiecare mesaj se descarcă O DATĂ.
+             * Dacă mâine îmbunătăţim cititorul, re-citim din Storage — fără să
+             * mai atingem ANAF. */
+            const { data: necitite } = await supabaseAdmin
+              .from('received_invoices')
+              .select('id, anaf_message_id')
+              .eq('dealership_id', dId)
+              .is('xml_storage_path', null)
+              .order('anaf_created_at', { ascending: true, nullsFirst: false })
+              .limit(15);
+
+            for (const rand of necitite ?? []) {
+              try {
+                const arhivaResp = await fetch(`${base}/descarcare?id=${rand.anaf_message_id}`, {
+                  headers: { Authorization: `Bearer ${creds.token}` },
+                });
+                if (!arhivaResp.ok) {
+                  errors.push(`Descărcare ${rand.anaf_message_id}: ${arhivaResp.status}`);
+                  continue;
+                }
+
+                const octeti = new Uint8Array(await arhivaResp.arrayBuffer());
+
+                /* `unzipSync` ţine tot în memorie. O arhivă anormal de mare —
+                   greşeală de-a cuiva sau arhivă-bombă — ar doborî funcţia
+                   pentru toţi. O factură electronică are zeci de kiloocteţi;
+                   10 MB e deja de o mie de ori mai mult. */
+                if (octeti.byteLength > 10 * 1024 * 1024) {
+                  const motiv = `Arhivă prea mare (${Math.round(octeti.byteLength / 1024)} kB)`;
+                  errors.push(`${rand.anaf_message_id}: ${motiv}`);
+                  await supabaseAdmin
+                    .from('received_invoices')
+                    .update({ status: 'error', import_error: motiv })
+                    .eq('id', rand.id);
+                  continue;
+                }
+
+                const fisiere = unzipSync(octeti);
+                /* Alegerea lucrează pe TEXT, nu pe octeţi, ca să poată fi
+                   probată fără biblioteca de dezarhivare. Descifrăm doar
+                   XML-urile — semnătura binară n-are ce căuta acolo. */
+                const textele: Record<string, string> = {};
+                for (const [nume, date] of Object.entries(fisiere)) {
+                  if (nume.toLowerCase().endsWith('.xml')) textele[nume] = strFromU8(date);
+                }
+                const numeFactura = alegeFacturaDinArhiva(textele);
+                if (!numeFactura) {
+                  /* Se întâmplă legitim: la mesajele „ERORI FACTURA" arhiva
+                     conţine un antet cu erori, nu o factură. Rândul rămâne, cu
+                     datele reale din listă, şi spune de ce n-are restul. */
+                  const motiv = 'Arhiva nu conţine o factură UBL (probabil mesaj de erori)';
+                  errors.push(`${rand.anaf_message_id}: ${motiv}`);
+                  await supabaseAdmin
+                    .from('received_invoices')
+                    .update({ status: 'error', import_error: motiv })
+                    .eq('id', rand.id);
+                  continue;
+                }
+
+                const xmlFactura = textele[numeFactura];
+                const campuri = citesteFacturaPrimita(xmlFactura);
+
+                /* XML-ul se păstrează ÎNTOTDEAUNA, chiar dacă n-am putut citi
+                   toate câmpurile: e documentul fiscal primit, iar dacă mâine
+                   îmbunătăţim cititorul, sursa trebuie să fie încă acolo. */
+                const caleXml = `${dId}/primite/${rand.anaf_message_id}.xml`;
+                await supabaseAdmin.storage
+                  .from('efactura-xml')
+                  .upload(caleXml, new Blob([xmlFactura], { type: 'application/xml' }), {
+                    contentType: 'application/xml',
+                    upsert: true,
+                  });
+
+                /* Sigiliul ANAF se păstrează lângă factură, la o cale
+                   previzibilă — e dovada că documentul e autentic, şi nu mai
+                   poate fi cerut a doua oară fără să consumi din cele 10
+                   descărcări pe zi. Nu cere coloană: se deduce din calea
+                   facturii. */
+                const numeSemnatura = Object.keys(fisiere).find((n) =>
+                  /semnatura|signature/i.test(n)
+                );
+                if (numeSemnatura) {
+                  await supabaseAdmin.storage
+                    .from('efactura-xml')
+                    .upload(
+                      `${dId}/primite/semnatura_${rand.anaf_message_id}.xml`,
+                      new Blob([strFromU8(fisiere[numeSemnatura])], { type: 'application/xml' }),
+                      { contentType: 'application/xml', upsert: true }
+                    );
+                }
+
+                await supabaseAdmin
+                  .from('received_invoices')
+                  .update({
+                    ...campuri,
+                    xml_storage_path: caleXml,
+                    downloaded_at: new Date().toISOString(),
+                    processed_at: campuri.invoice_number ? new Date().toISOString() : null,
+                  })
+                  .eq('id', rand.id);
+              } catch (e) {
+                errors.push(`Citire ${rand.anaf_message_id}: ${e.message}`);
+                await supabaseAdmin
+                  .from('received_invoices')
+                  .update({ status: 'error', import_error: String(e.message).slice(0, 500) })
+                  .eq('id', rand.id);
+              }
             }
 
             // Update last sync time
@@ -534,14 +781,15 @@ serve(async (req) => {
       // e-Transport: upload declaration XML
       // ================================================================
       case 'etransport_upload': {
-        if (!cui || !xml) return jsonResponse({ error: 'cui and xml required' }, 400);
+        if (!cuiDealer || !xml)
+          return jsonResponse({ error: 'Lipseşte CUI-ul dealershipului sau XML-ul' }, 400);
 
         const creds = await credentialeSpv();
         if (!creds) return jsonResponse({ error: 'SPV token not configured' }, 400);
         const spvToken = creds.token;
 
         const base = creds.testMode ? ANAF_ETRANSPORT_TEST : ANAF_ETRANSPORT_PROD;
-        const response = await fetch(`${base}/upload/ETRANSPORT/${cui}`, {
+        const response = await fetch(`${base}/upload/ETRANSPORT/${cuiDealer}`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/xml',
@@ -575,7 +823,8 @@ serve(async (req) => {
       // e-Transport: list declarations
       // ================================================================
       case 'etransport_list': {
-        if (!cui) return jsonResponse({ error: 'cui required' }, 400);
+        if (!cuiDealer)
+          return jsonResponse({ error: 'Dealershipul nu are CUI completat în setări' }, 400);
 
         const creds = await credentialeSpv();
         if (!creds) return jsonResponse({ error: 'SPV token not configured' }, 400);
@@ -583,7 +832,7 @@ serve(async (req) => {
 
         const days = zile ?? 30;
         const base = creds.testMode ? ANAF_ETRANSPORT_TEST : ANAF_ETRANSPORT_PROD;
-        const response = await fetch(`${base}/lista/${days}/${cui}`, {
+        const response = await fetch(`${base}/lista/${days}/${cuiDealer}`, {
           headers: { Authorization: `Bearer ${spvToken}` },
         });
         result = await response.json();

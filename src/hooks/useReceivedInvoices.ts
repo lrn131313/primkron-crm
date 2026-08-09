@@ -28,8 +28,11 @@ export interface ReceivedInvoice {
   total_without_vat: number | null;
   vat_total: number | null;
   total_with_vat: number | null;
-  currency: string;
+  /** `null` cât timp factura n-a fost citită din arhivă — NU se presupune RON. */
+  currency: string | null;
   status: 'new' | 'downloaded' | 'processed' | 'ignored' | 'error';
+  /** De ce n-a putut fi citită factura. Însoţeşte `status = 'error'`. */
+  import_error: string | null;
   xml_storage_path: string | null;
   anaf_created_at: string | null;
   downloaded_at: string | null;

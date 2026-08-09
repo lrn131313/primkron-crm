@@ -19,6 +19,7 @@ import {
   SERVICE_STATUSES,
   type ServiceFilters as ServiceFiltersType,
 } from '@/hooks/useServiceOrders';
+import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { cn } from '@/lib/utils';
 
 const STATUS_DOT_COLORS: Record<string, string> = {
@@ -139,6 +140,11 @@ export function ServiceFilters({
   const [priorityOpen, setPriorityOpen] = useState(false);
   const [mobileStatusOpen, setMobileStatusOpen] = useState(false);
   const [mobilePriorityOpen, setMobilePriorityOpen] = useState(false);
+  // Patronul taie lista pe agent. Pe o comandă de service, „agentul" e cine a
+  // deschis-o (`created_by`) — nu mecanicul, aia e altă întrebare.
+  const [agentOpen, setAgentOpen] = useState(false);
+  const [mobileAgentOpen, setMobileAgentOpen] = useState(false);
+  const { members: teamMembers } = useTeamMembers();
   const [mobileBatchOpen, setMobileBatchOpen] = useState(false);
 
   useEffect(() => {
@@ -167,6 +173,15 @@ export function ServiceFilters({
     onFiltersChange({ ...filters, priority: next.length > 0 ? next : undefined });
   };
 
+  const selectedAgents = filters.agentIds || [];
+
+  const toggleAgent = (id: string) => {
+    const next = selectedAgents.includes(id)
+      ? selectedAgents.filter((a) => a !== id)
+      : [...selectedAgents, id];
+    onFiltersChange({ ...filters, agentIds: next.length > 0 ? next : undefined });
+  };
+
   const resetFilters = () => {
     setSearchValue('');
     onFiltersChange({});
@@ -175,14 +190,23 @@ export function ServiceFilters({
   const hasActiveFilters = !!(
     filters.search ||
     (filters.status && filters.status.length > 0) ||
-    (filters.priority && filters.priority.length > 0)
+    (filters.priority && filters.priority.length > 0) ||
+    selectedAgents.length > 0
   );
 
   const activeFilterCount = [
     filters.search,
     filters.status && filters.status.length > 0,
     filters.priority && filters.priority.length > 0,
+    selectedAgents.length > 0,
   ].filter(Boolean).length;
+
+  const getAgentLabel = () => {
+    if (selectedAgents.length === 0) return 'Agent';
+    if (selectedAgents.length === 1)
+      return teamMembers.find((m) => m.id === selectedAgents[0])?.full_name || '1 agent';
+    return `${selectedAgents.length} agenți`;
+  };
 
   const getStatusLabel = () => {
     if (selectedStatuses.length === 0) return 'Status';
@@ -225,6 +249,17 @@ export function ServiceFilters({
         onReset={() => onFiltersChange({ ...filters, priority: undefined })}
         width="sm:w-[140px]"
       />
+
+      <MultiSelectPopover
+        open={agentOpen}
+        onOpenChange={setAgentOpen}
+        label={getAgentLabel()}
+        items={teamMembers.map((m) => ({ value: m.id, label: m.full_name }))}
+        selected={selectedAgents}
+        onToggle={toggleAgent}
+        onReset={() => onFiltersChange({ ...filters, agentIds: undefined })}
+        width="sm:w-[150px]"
+      />
     </>
   );
 
@@ -257,6 +292,20 @@ export function ServiceFilters({
           selected={selectedPriorities}
           onToggle={togglePriority}
           onReset={() => onFiltersChange({ ...filters, priority: undefined })}
+          mobileWidth="w-full"
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <p className="text-sm font-medium text-muted-foreground">Agent</p>
+        <MultiSelectPopover
+          open={mobileAgentOpen}
+          onOpenChange={setMobileAgentOpen}
+          label={getAgentLabel()}
+          items={teamMembers.map((m) => ({ value: m.id, label: m.full_name }))}
+          selected={selectedAgents}
+          onToggle={toggleAgent}
+          onReset={() => onFiltersChange({ ...filters, agentIds: undefined })}
           mobileWidth="w-full"
         />
       </div>

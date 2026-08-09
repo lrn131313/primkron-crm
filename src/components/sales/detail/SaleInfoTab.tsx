@@ -7,6 +7,9 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Separator } from '@/components/ui/separator';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import type { SaleWithRelations } from '@/hooks/useSales';
+import { TRADE_IN_ACTIV } from '@/lib/features/launchScope';
+import { paymentMethodLabel } from '@/lib/paymentMethods';
+import { getSaleTypeLabel } from '@/lib/saleLabel';
 import { cn, safeFormatDate } from '@/lib/utils';
 import { InfoRow } from './SaleDetailFields';
 
@@ -42,6 +45,23 @@ export function SaleInfoTab({
   const financingDetails = (sale.financing_details as Record<string, unknown>) || {};
   const saleExtras = (financingDetails.sale_extras as string[]) || [];
 
+  /**
+   * Prețul mașinii de ACUM, dacă s-a schimbat față de poza din vânzare.
+   *
+   * `sales.list_price` e o fotografie: cifra de la deschiderea afacerii. Mașina
+   * poate fi reprețuită după aceea, iar clientul o vede pe site. Dacă hârtia
+   * spune „listă 25.000, reducere 1.000" și site-ul spune 23.500, clientul te
+   * prinde — nu invers.
+   *
+   * `null` când nu e nimic de spus: fără poză, fără mașină, sau cifre egale.
+   */
+  const pretulSchimbat =
+    sale.list_price != null &&
+    sale.car?.list_price != null &&
+    Number(sale.car.list_price) !== Number(sale.list_price)
+      ? sale.car.list_price
+      : null;
+
   const isBusiness = sale.customer?.customer_type === 'business';
   const repName =
     sale.customer &&
@@ -49,7 +69,12 @@ export function SaleInfoTab({
       ? `${sale.customer.representative_first_name || ''} ${sale.customer.representative_last_name || ''}`.trim()
       : null;
 
-  const hasSidebar = !!sale.trade_in_car_id;
+  /* Bara laterală „Trade-in" e ascunsă prin comutatorul `TRADE_IN_ACTIV`
+     (`@/lib/features/launchScope`) — modulul e neterminat, nu mort; de acolo se
+     reaprinde. Comutatorul se pune aici, nu pe card, pentru că `hasSidebar`
+     decide ȘI numărul de coloane: ascuns doar cardul, grid-ul rămânea cu o
+     coloană goală de 360 px lângă „Detalii Vânzare". */
+  const hasSidebar = TRADE_IN_ACTIV && !!sale.trade_in_car_id;
 
   return (
     <div className="flex flex-col gap-5">
@@ -167,8 +192,11 @@ export function SaleInfoTab({
                   storageKey={`crm:sale_section_vanzare:${sale.id}`}
                   fields={[
                     { label: 'Agent', value: sale.agent?.full_name ?? null },
-                    { label: 'Tip vânzare', value: sale.sale_type || 'retail' },
-                    { label: 'Metodă plată', value: sale.payment_method ?? null },
+                    // Rubrica tipărea valoarea BRUTĂ din coloană: pe o vânzare
+                    // de trade-in, dealerul citea `trade_in` — un slug de cod,
+                    // netradus, pe un ecran în română.
+                    { label: 'Tip vânzare', value: getSaleTypeLabel(sale.sale_type) },
+                    { label: 'Metodă plată', value: paymentMethodLabel(sale.payment_method) },
                     { label: 'Finanțare', value: sale.financing_type ?? null },
                     {
                       label: 'Creat',
@@ -191,11 +219,47 @@ export function SaleInfoTab({
                   defaultExpanded
                   storageKey={`crm:sale_section_financiar:${sale.id}`}
                   fields={[
-                    { label: 'Preț vânzare', value: fmt(sale.sale_price, 'EUR') },
                     {
-                      label: 'Discount',
+                      // Vânzările de dinainte de 7 aug 2026 n-au poza prețului de
+                      // listă. Nu se ghicește din mașină — mașina s-a putut
+                      // ieftini de-atunci, iar o cifră reconstituită ar arăta ca
+                      // o reducere care n-a existat. Se ARATĂ ca lipsă.
+                      label: 'Preț listă',
+                      value:
+                        sale.list_price != null
+                          ? fmt(sale.list_price, 'EUR')
+                          : sale.car_id
+                            ? 'date lipsă'
+                            : null,
+                      valueClassName:
+                        sale.list_price == null && sale.car_id
+                          ? 'text-muted-foreground italic'
+                          : undefined,
+                    },
+                    // Poza s-a luat la deschiderea vânzării; între timp mașina
+                    // s-a putut reprețui. Rândul se ADAUGĂ doar când cele două
+                    // diferă — `FieldGrid` nu ascunde valorile nule, le arată ca
+                    // „—", iar un rând gol pe fiecare vânzare ar fi zgomot.
+                    //
+                    // Nu se mută niciun ban singur: dacă lista scade sub finalul
+                    // negociat, reducerea ar ieși negativă; iar dacă păstrăm
+                    // reducerea, clientul primește ambele tăieri fără ca cineva
+                    // să fi decis asta. Singura variantă onestă e să se vadă și
+                    // să hotărască agentul.
+                    ...(pretulSchimbat != null
+                      ? [
+                          {
+                            label: 'Pe mașină acum',
+                            value: fmt(pretulSchimbat, 'EUR'),
+                            valueClassName: 'text-amber-600 dark:text-amber-400 font-semibold',
+                          },
+                        ]
+                      : []),
+                    {
+                      label: 'Reducere',
                       value: sale.discount_amount > 0 ? fmt(sale.discount_amount, 'EUR') : null,
                     },
+                    { label: 'Preț vânzare', value: fmt(sale.sale_price, 'EUR') },
                     { label: 'Achitat', value: fmt(sale.total_paid, 'EUR') },
                     {
                       label: 'Rest de plată',
@@ -226,7 +290,9 @@ export function SaleInfoTab({
           />
         </div>
 
-        {/* RIGHT — aux sidebar (only when trade-in exists) */}
+        {/* DREAPTA — bara auxiliară, doar când vânzarea are trade-in ȘI
+            `TRADE_IN_ACTIV` e aprins (vezi `hasSidebar` mai sus). Codul rămâne
+            întreg: se reaprinde din `launchScope`, nu se rescrie. */}
         {hasSidebar && (
           <div className="flex flex-col gap-5">
             <div className="rounded-xl border border-border bg-card p-5">

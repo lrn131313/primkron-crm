@@ -14,6 +14,7 @@ import type { DocumentFormData } from '@/features/document-form/schema';
 
 const formData: DocumentFormData = {
   document_type: 'cvc_cadru',
+  sale_id: 'sale-1',
   customer_id: 'cust-1',
   car_id: 'car-1',
   assigned_agent_id: 'agent-1',
@@ -46,6 +47,10 @@ describe('packageInputFromPayload', () => {
     expect(out.customer_id).toBe('cust-1');
     expect(out.car_id).toBe('car-1');
     expect(out.assigned_agent_id).toBe('agent-1');
+    // Afacerea din care vine pachetul (7 aug 2026). Fără ea, bifezi „Generează
+    // și anexa 1" și anexa iese nelegată de vânzare, deși cadrul e legat —
+    // exact driftul de mai sus, repetat pe un câmp nou.
+    expect(out.sale_id).toBe('sale-1');
     expect(out.selection).toBe(selection);
   });
 

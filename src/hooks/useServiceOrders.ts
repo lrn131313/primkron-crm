@@ -171,9 +171,34 @@ export interface ServiceFilters {
   search?: string;
   status?: string[];
   priority?: string[];
-  mechanicId?: string;
   carId?: string;
+  /**
+   * Cine a deschis comanda (`created_by`). Patronul taie orice listă pe agent.
+   *
+   * NU e `mechanic_id`. Aia e altă întrebare — „cine pune mâna pe maşină" —
+   * şi nu se mai poate răspunde: coloana e goală pe toate cele 17 comenzi, de
+   * când rolul de mecanic a fost scos din aplicaţie. Numele mecanicului se
+   * scrie de mână, în `mechanic_text`.
+   */
+  agentIds?: string[];
 }
+
+/**
+ * „E vreun filtru pus?" — citit din OBIECT, nu dintr-o listă ţinută minte.
+ *
+ * Lista goală de comenzi scria „Nu există comenzi de service. Adaugă prima
+ * comandă" indiferent de ce filtre erau puse. Filtrezi pe un coleg fără
+ * comenzi şi aplicaţia îţi spune că n-ai niciuna — deşi ai 17.
+ *
+ * Comparaţie: cauţi în agendă doar numele care încep cu Q, nu găseşti, iar
+ * agenda îţi spune „eşti om nou, n-ai niciun contact".
+ *
+ * Perechea ei de la facturi e `areFiltreActive` din `useInvoices`.
+ */
+export const areFiltreServiceActive = (filters: ServiceFilters): boolean =>
+  Object.values(filters).some((valoare) =>
+    Array.isArray(valoare) ? valoare.length > 0 : valoare !== undefined && valoare !== ''
+  );
 
 // ============================================================================
 // HOOK
@@ -222,8 +247,8 @@ export function useServiceOrders(filters: ServiceFilters = {}) {
         query = query.in('priority', filters.priority);
       }
 
-      if (filters.mechanicId) {
-        query = query.eq('mechanic_id', filters.mechanicId);
+      if (filters.agentIds && filters.agentIds.length > 0) {
+        query = query.in('created_by', filters.agentIds);
       }
 
       const { data, error } = await query;
@@ -325,15 +350,15 @@ export function useServiceOrdersPaginated(
     if (filters.priority && filters.priority.length > 0) {
       result.push({ column: 'priority', op: 'in', value: filters.priority });
     }
-    if (filters.mechanicId) {
-      result.push({ column: 'mechanic_id', op: 'eq', value: filters.mechanicId });
-    }
     if (filters.carId) {
       result.push({ column: 'car_id', op: 'eq', value: filters.carId });
     }
+    if (filters.agentIds && filters.agentIds.length > 0) {
+      result.push({ column: 'created_by', op: 'in', value: filters.agentIds });
+    }
 
     return result;
-  }, [filters.status, filters.priority, filters.mechanicId, filters.carId]);
+  }, [filters.status, filters.priority, filters.carId, filters.agentIds]);
 
   const paginated = useServerPaginatedQuery<ServiceOrderWithRelations>({
     table: 'service_orders',

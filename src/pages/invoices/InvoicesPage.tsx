@@ -44,6 +44,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useSpvSettings } from '@/hooks/useEfactura';
 import {
+  areFiltreActive,
   getAnafStatusColor,
   getAnafStatusLabel,
   getInvoiceTypeLabel,
@@ -68,6 +69,7 @@ import { invoiceCurrency } from '@/lib/money';
 
 function ReceivedInvoicesTab() {
   const { receivedInvoices, isLoading } = useReceivedInvoices();
+  const fmt = useCurrencyFormat();
   const syncInbox = useSyncSpvInbox();
   const downloadInvoice = useDownloadReceivedInvoice();
   const { data: syncInfo } = useSpvSyncInfo();
@@ -181,11 +183,12 @@ function ReceivedInvoicesTab() {
               </div>
               <Table className="hidden lg:table table-fixed w-full">
                 <colgroup>
-                  <col style={{ width: '12%' }} />
-                  <col style={{ width: '20%' }} />
-                  <col style={{ width: '30%' }} />
+                  <col style={{ width: '11%' }} />
+                  <col style={{ width: '21%' }} />
+                  <col style={{ width: '19%' }} />
                   <col style={{ width: '14%' }} />
-                  <col style={{ width: '16%' }} />
+                  <col style={{ width: '12%' }} />
+                  <col style={{ width: '15%' }} />
                   <col style={{ width: '8%' }} />
                 </colgroup>
                 <TableHeader>
@@ -194,7 +197,10 @@ function ReceivedInvoicesTab() {
                     <TableHead className="text-xs uppercase tracking-wider">
                       Furnizor (CUI)
                     </TableHead>
-                    <TableHead className="text-xs uppercase tracking-wider">Detalii</TableHead>
+                    <TableHead className="text-xs uppercase tracking-wider">Factură</TableHead>
+                    <TableHead className="text-xs uppercase tracking-wider text-right">
+                      Total
+                    </TableHead>
                     <TableHead className="text-xs uppercase tracking-wider">Data ANAF</TableHead>
                     <TableHead className="text-xs uppercase tracking-wider">Status</TableHead>
                     <TableHead className="text-xs uppercase tracking-wider whitespace-nowrap">
@@ -222,6 +228,8 @@ function ReceivedInvoicesTab() {
                           >
                             {inv.matched_customer.name}
                           </Link>
+                        ) : inv.supplier_name ? (
+                          <span className="font-medium">{inv.supplier_name}</span>
                         ) : (
                           <span className="font-mono">{inv.sender_cui || '—'}</span>
                         )}
@@ -231,8 +239,37 @@ function ReceivedInvoicesTab() {
                           </span>
                         )}
                       </TableCell>
-                      <TableCell className="max-w-[300px] truncate text-sm">
-                        {inv.message_details || inv.invoice_number || '—'}
+                      {/* Numărul şi data facturii, citite din XML-ul furnizorului.
+                          Cât timp arhiva n-a fost desfăcută, scrie „date lipsă",
+                          NU „—": liniuţa înseamnă „nu există", iar aici doar
+                          încă n-am aflat. Sunt stări diferite pentru dealer. */}
+                      <TableCell className="text-sm">
+                        {inv.invoice_number ? (
+                          <>
+                            <span className="font-medium">{inv.invoice_number}</span>
+                            {inv.invoice_date && (
+                              <span className="block text-xs text-muted-foreground">
+                                {format(new Date(inv.invoice_date), 'dd MMM yyyy', { locale: ro })}
+                              </span>
+                            )}
+                          </>
+                        ) : (
+                          <span
+                            className="text-muted-foreground italic"
+                            title={
+                              inv.import_error ?? 'Factura n-a fost încă citită din arhiva ANAF'
+                            }
+                          >
+                            date lipsă
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-sm text-right tabular-nums">
+                        {inv.total_with_vat != null && inv.currency ? (
+                          fmt(inv.total_with_vat, invoiceCurrency(inv.currency))
+                        ) : (
+                          <span className="text-muted-foreground italic">date lipsă</span>
+                        )}
                       </TableCell>
                       <TableCell className="text-sm">
                         {inv.anaf_created_at
@@ -338,14 +375,8 @@ export default function InvoicesPage() {
     !!spvSettings.spv_token_expires_at &&
     new Date(spvSettings.spv_token_expires_at) > new Date();
 
-  const hasActiveEmiseFilters =
-    !!emiseFilters.search ||
-    (emiseFilters.invoiceType?.length ?? 0) > 0 ||
-    (emiseFilters.anafStatus?.length ?? 0) > 0 ||
-    !!emiseFilters.dateFrom ||
-    !!emiseFilters.dateTo ||
-    typeof emiseFilters.amountMin === 'number' ||
-    typeof emiseFilters.amountMax === 'number';
+  // Citit din obiect, nu dintr-o listă scrisă de mână — vezi `areFiltreActive`.
+  const hasActiveEmiseFilters = areFiltreActive(emiseFilters);
 
   const handleDelete = async (id: string) => {
     await deleteInvoice.mutateAsync(id);

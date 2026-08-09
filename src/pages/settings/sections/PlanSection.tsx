@@ -1,5 +1,5 @@
 import { AlertTriangle, CreditCard, ExternalLink, Loader2, RefreshCw } from 'lucide-react';
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 
@@ -24,6 +24,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { type StripeInvoice, useBillingOverview } from '@/hooks/useBillingOverview';
 import { type SubscriptionState, useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
 import { supabase } from '@/integrations/supabase/client';
+import { citesteIntoarcereaDeLaBanca, stergeUrmeleIntoarcerii } from '@/lib/billing/intoarcere3ds';
+import { promoveazaCardul } from '@/lib/billing/promoveazaCardul';
 import { safeFormatDate } from '@/lib/utils';
 
 // ---------- Helpers ----------
@@ -105,7 +107,11 @@ const PlanSection = () => {
   const { role } = useAuth();
   const navigate = useNavigate();
   const { data: sub, isLoading: subLoading, refetch } = useSubscriptionStatus();
-  const { data: billing, isLoading: billingLoading } = useBillingOverview();
+  const {
+    data: billing,
+    isLoading: billingLoading,
+    refetch: refetchBilling,
+  } = useBillingOverview();
   const [searchParams, setSearchParams] = useSearchParams();
   const [portalLoading, setPortalLoading] = useState(false);
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
@@ -139,6 +145,42 @@ const PlanSection = () => {
       setSearchParams(searchParams, { replace: true });
     }
   }, [searchParams, setSearchParams, refetch]);
+
+  /* Întoarcerea de la banca clientului, după confirmarea cardului.
+     Banca a scos omul de pe pagină, deci codul din dialog n-a apucat să facă
+     din cardul nou cardul implicit. O facem aici, la aterizare.
+     Vezi `src/lib/billing/intoarcere3ds.ts`. */
+  const intoarcereTratata = useRef(false);
+  useEffect(() => {
+    const intoarcere = citesteIntoarcereaDeLaBanca(window.location.search);
+    if (!intoarcere || intoarcereTratata.current) return;
+    intoarcereTratata.current = true;
+
+    const curataAdresa = () =>
+      navigate(
+        {
+          pathname: window.location.pathname,
+          search: stergeUrmeleIntoarcerii(window.location.search),
+        },
+        { replace: true }
+      );
+
+    if (!intoarcere.reusit) {
+      toast.error('Banca nu a confirmat cardul. Cardul vechi rămâne cel folosit la facturare.');
+      curataAdresa();
+      return;
+    }
+
+    promoveazaCardul(intoarcere.setupIntentId).then((rezultat) => {
+      if (rezultat.fel === 'reusit') {
+        toast.success('Cardul a fost salvat și va fi folosit la următoarea facturare.');
+        refetchBilling();
+      } else {
+        toast.error(rezultat.motiv);
+      }
+      curataAdresa();
+    });
+  }, [navigate, refetchBilling]);
 
   const handlePortal = useCallback(async () => {
     setPortalLoading(true);

@@ -23,6 +23,7 @@ import { ErrorCard } from '@/components/ui/error-card';
 import { useAuth } from '@/hooks/useAuth';
 import { useCustomerBatchOps } from '@/hooks/useCustomerBatchOps';
 import {
+  areFiltreClientiActive,
   type Customer,
   type CustomersFilters as FiltersType,
   useCustomersPaginated,
@@ -90,6 +91,7 @@ const CustomersIndex = () => {
     deleteCustomer,
     isDeleting,
     error,
+    totalCount,
   } = useCustomersPaginated(filters);
 
   const { batchDelete, batchStatusChange, isBatchDeleting } = useCustomerBatchOps({
@@ -242,8 +244,10 @@ const CustomersIndex = () => {
 
       {/* List */}
       <CustomersList
+        serverTotal={totalCount}
         customers={customers}
         isLoading={isLoading}
+        areFiltreActive={areFiltreClientiActive(filters)}
         hasMore={hasMore}
         onLoadMore={loadMore}
         isFetchingNextPage={isFetchingNextPage}

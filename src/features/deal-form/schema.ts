@@ -21,6 +21,20 @@ export const dealFormSchema = z
         message: 'Motivul pierderii este obligatoriu pentru lead-urile pierdute',
       });
     }
+
+    // Simetric cu regula de mai sus: „Câștigat" înseamnă că s-a bătut palma pe
+    // o sumă. Mutarea pe „Câștigat" naște singură o vânzare, iar prețul ei se
+    // ia de aici — dacă rubrica e goală, baza scria tăcut zero, și în listă
+    // apărea un rând de „0,00 €" care arăta ca orice altă vânzare.
+    //
+    // În etapele dinainte prețul poate lipsi pe bună dreptate: încă nu se știe.
+    if (data.stage === 'castigat' && !(Number(data.expected_price) > 0)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['expected_price'],
+        message: 'Prețul este obligatoriu pentru un deal câștigat',
+      });
+    }
   });
 
 export type DealFormValues = z.infer<typeof dealFormSchema>;

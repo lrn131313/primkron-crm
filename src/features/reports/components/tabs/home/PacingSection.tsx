@@ -1,11 +1,9 @@
-import { Award, Crown, Euro, Percent } from 'lucide-react';
+import { Award, Banknote, Crown, Percent } from 'lucide-react';
 import { useMemo } from 'react';
+import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { KpiStrip } from '@/features/reports/components/_shared/KpiStrip';
 import { useAuth } from '@/hooks/useAuth';
 import { useSalesReport } from '@/hooks/useReportData';
-
-const formatEUR = (n: number) =>
-  n.toLocaleString('ro-RO', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
 
 const monthRange = () => {
   const now = new Date();
@@ -14,6 +12,11 @@ const monthRange = () => {
 
 export const PacingSection = () => {
   const { profile } = useAuth();
+  // `totalRevenue` vine din aceeași agregare ca leaderboard-ul, care aduce
+  // prețul de vânzare în LEI înainte de a-l aduna. Formatatorul local de euro
+  // de dinainte îi punea € pe o valoare în lei ȘI nu asculta comutatorul din
+  // antet — agentul își vedea luna de ~5 ori mai bună decât a fost.
+  const fmt = useCurrencyFormat();
   const { from, to } = useMemo(monthRange, []);
   const { agentSales, isLoading } = useSalesReport({
     from,
@@ -38,10 +41,10 @@ export const PacingSection = () => {
       label: 'Vânzări luna asta',
     },
     {
-      icon: Euro,
+      icon: Banknote,
       iconBg: 'bg-emerald-100 dark:bg-emerald-950',
       iconColor: 'text-emerald-700 dark:text-emerald-300',
-      value: formatEUR(me?.totalRevenue ?? 0),
+      value: fmt(me?.totalRevenue ?? 0, 'RON'),
       label: 'Venit MTD',
     },
     {

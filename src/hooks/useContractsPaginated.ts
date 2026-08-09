@@ -38,7 +38,18 @@ export const useContractsPaginated = (
       result.push({ column: 'status', op: 'in', value: filters.statuses });
     }
     if (filters.agentIds && filters.agentIds.length > 0) {
-      result.push({ column: 'created_by', op: 'in', value: filters.agentIds });
+      // Agentul unui document e cel scris PE DOSAR (`assigned_agent_id`), nu
+      // cel care l-a tastat. Filtrul căuta după al doilea, iar eticheta spunea
+      // „Agent" — două lucruri diferite sub acelaşi nume.
+      //
+      // Măsurat la schimbare: un coleg avea 4 dosare pe numele lui şi 0
+      // documente tastate de el. Patronul care filtra pe el vedea ZERO şi ar
+      // fi tras concluzia că omul n-a lucrat nimic.
+      //
+      // Documentele fără agent pe dosar (43 din 84) nu apar sub niciun nume —
+      // corect: n-au un om al lor. O revenire la `created_by` ca plasă ar
+      // scrie „e al lui Ion" pe ceva ce nu i-a repartizat nimeni.
+      result.push({ column: 'assigned_agent_id', op: 'in', value: filters.agentIds });
     }
     if (filters.customerId) {
       result.push({ column: 'customer_id', op: 'eq', value: filters.customerId });
@@ -77,7 +88,8 @@ export const useContractsPaginated = (
       car:cars!contracts_car_id_fkey(
         id, make, model, year, vin, stock_number
       ),
-      creator:profiles!contracts_created_by_fkey(full_name)
+      creator:profiles!contracts_created_by_fkey(full_name),
+      agent:profiles!contracts_assigned_agent_id_fkey(full_name)
     `,
     dealershipId,
     filters: serverFilters,

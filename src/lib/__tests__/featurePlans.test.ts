@@ -6,8 +6,17 @@ describe('PLAN_FEATURES', () => {
     expect(PLAN_FEATURES.basic).toEqual([]);
   });
 
-  it('premium plan has exactly 6 features', () => {
-    expect(PLAN_FEATURES.premium).toHaveLength(6);
+  // Lista, nu numărul. Testul vechi cerea „exact 6" — a trecut liniştit cât
+  // timp Service stătea greşit pe Gold, fiindcă numărul era corect. Un număr
+  // nu spune CE conţine planul, iar aici tocmai conţinutul e vândut.
+  it('planul Gold conţine exact funcţiile promise pe primkron.ro/planuri', () => {
+    expect([...PLAN_FEATURES.premium].sort()).toEqual([
+      'module.documents',
+      'module.messages',
+      'module.sales',
+      'module.tasks',
+      'module.test_drive',
+    ]);
   });
 
   it('enterprise plan has all 8 features', () => {
@@ -78,5 +87,42 @@ describe('planGrantsFeature', () => {
     expect(planGrantsFeature('enterprise', 'module.tasks')).toBe(true);
     expect(planGrantsFeature('enterprise', 'module.invoices')).toBe(true);
     expect(planGrantsFeature('enterprise', 'module.integrations')).toBe(true);
+  });
+});
+
+// =============================================================================
+// Eticheta ↔ poarta.
+//
+// 🟥 Pe 7 aug 2026 s-a schimbat doar eticheta lui Service („minPlan: Platinum")
+// fără lista care dă accesul (`premiumExtras`). Ecranul promitea Platinum, iar
+// poarta deschidea pentru Gold — adică Gold primea gratis fix motivul pentru
+// care ai trece pe Platinum.
+//
+// `tsc` nu prinde aşa ceva: ambele sunt TypeScript valid, doar că spun lucruri
+// diferite. Testul de mai jos le leagă, pentru TOATE funcţiile, nu doar Service.
+// =============================================================================
+describe('eticheta promite exact ce dă poarta', () => {
+  it('fiecare funcţie marcată „Gold" e chiar în planul Gold', () => {
+    for (const [cheie, eticheta] of Object.entries(FEATURE_LABELS)) {
+      const functie = cheie as FeatureKey;
+      if (eticheta.minPlan !== 'Gold') continue;
+      expect(planGrantsFeature('premium', functie), `${functie} scrie Gold`).toBe(true);
+    }
+  });
+
+  it('fiecare funcţie marcată „Platinum" NU se deschide pe Gold', () => {
+    for (const [cheie, eticheta] of Object.entries(FEATURE_LABELS)) {
+      const functie = cheie as FeatureKey;
+      if (eticheta.minPlan !== 'Platinum') continue;
+      expect(planGrantsFeature('premium', functie), `${functie} scrie Platinum`).toBe(false);
+      expect(planGrantsFeature('enterprise', functie), `${functie} pe Platinum`).toBe(true);
+    }
+  });
+
+  it('Service e doar pe Platinum — decizie owner, confirmată de 2 ori', () => {
+    expect(FEATURE_LABELS['module.service'].minPlan).toBe('Platinum');
+    expect(planGrantsFeature('basic', 'module.service')).toBe(false);
+    expect(planGrantsFeature('premium', 'module.service')).toBe(false);
+    expect(planGrantsFeature('enterprise', 'module.service')).toBe(true);
   });
 });

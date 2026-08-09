@@ -2,6 +2,7 @@ import { ArrowLeft, Loader2, LogIn, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useResendEmail } from '@/hooks/useResendEmail';
+import { usePoartaCaptcha } from './poartaCaptcha';
 
 interface EmailConfirmationPendingProps {
   email: string;
@@ -10,6 +11,7 @@ interface EmailConfirmationPendingProps {
 
 export const EmailConfirmationPending = ({ email, onBack }: EmailConfirmationPendingProps) => {
   const { resend, isResending, cooldown } = useResendEmail(email);
+  const captcha = usePoartaCaptcha();
 
   const handleCheckConfirmation = () => {
     window.location.href = '/';
@@ -33,11 +35,18 @@ export const EmailConfirmationPending = ({ email, onBack }: EmailConfirmationPen
           Verifică inbox-ul (și folderul spam) și apasă pe link pentru a-ți activa contul.
         </p>
 
+        {/* Fără poarta asta, Supabase respinge retrimiterea cu „captcha_failed"
+            iar butonul ar minţi că a trimis. */}
+        {cooldown === 0 && <div className="flex justify-center">{captcha.widget}</div>}
+
         <Button
           variant="outline"
           className="w-full"
-          onClick={resend}
-          disabled={isResending || cooldown > 0}
+          onClick={async () => {
+            await resend(captcha.jeton);
+            captcha.reseteaza(); // jetonul e de unică folosinţă
+          }}
+          disabled={isResending || cooldown > 0 || !captcha.jeton}
         >
           {isResending ? (
             <>

@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle, ArrowLeft, CheckCircle2, Loader2, Search } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -16,24 +16,13 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { supabase } from '@/integrations/supabase/client';
-import { romanianCounties } from '@/lib/romanianCounties';
-
-const step1Schema = z.object({
-  company_name: z.string().min(2, 'Denumirea companiei este obligatorie'),
-  cui: z
-    .string()
-    .min(2, 'CUI-ul este obligatoriu')
-    .regex(/^(RO)?[0-9]{6,10}$/i, 'CUI trebuie să aibă formatul RO123456 sau 123456 (6-10 cifre)'),
-  reg_commerce: z.string().optional(),
-  vat_payer: z.boolean().optional(),
-  phone: z.string().regex(/^(\+40|0)[1-9]\d{8}$/, 'Format valid: 0721234567 sau +40721234567'),
-  email: z.string().email('Adresa de email nu este validă'),
-  address: z.string().min(5, 'Adresa este obligatorie'),
-  city: z.string().min(2, 'Orașul este obligatoriu'),
-  county: z.string().min(2, 'Județul este obligatoriu'),
-  postal_code: z.string().optional(),
-  website: z.string().optional(),
-});
+import {
+  campuriLipsaPasul1,
+  ETICHETE_PASUL1,
+  type Step1Data,
+  step1Schema,
+} from '@/lib/onboarding/pasul1';
+import { potriveresteJudet, romanianCounties } from '@/lib/romanianCounties';
 
 const cuiSchema = z.object({
   cui: z
@@ -42,7 +31,7 @@ const cuiSchema = z.object({
     .regex(/^(RO)?[0-9]{6,10}$/i, 'CUI trebuie să aibă formatul RO123456 sau 123456 (6-10 cifre)'),
 });
 
-export type Step1Data = z.infer<typeof step1Schema>;
+export type { Step1Data };
 
 interface OnboardingStep1Props {
   defaultValues?: Partial<Step1Data>;
@@ -88,7 +77,9 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
       email: defaultValues?.email || '',
       address: defaultValues?.address || '',
       city: defaultValues?.city || '',
-      county: defaultValues?.county || '',
+      // Şi valoarea deja salvată trece prin potrivire: rândurile scrise la
+      // înregistrare au sedila registrului, iar lista de mai jos n-o are.
+      county: potriveresteJudet(defaultValues?.county) ?? '',
       postal_code: defaultValues?.postal_code || '',
       website: defaultValues?.website || '',
     },
@@ -96,6 +87,30 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
 
   const vatPayer = watch('vat_payer');
   const county = watch('county');
+
+  // Toate valorile, urmărite: golurile se recalculează pe măsură ce omul scrie,
+  // aşa că evidenţierea se stinge singură câmp cu câmp.
+  const valori = watch();
+
+  /**
+   * Câmpurile obligatorii care încă nu sunt bune.
+   *
+   * Se arată DOAR când formularul a venit precompletat — după plată sau după
+   * căutarea CUI. Atunci omul nu completează un formular gol, ci **verifică
+   * munca altcuiva**, şi are nevoie să vadă dintr-o privire ce lipseşte.
+   * Pe un formular gol, început de la zero, ar fi doar zgomot: ştie şi el că
+   * n-a scris încă nimic.
+   */
+  const aVenitPrecompletat = !!defaultValues?.company_name || !!defaultValues?.cui;
+  const arataGolurile = aVenitPrecompletat || lookupStatus === 'found';
+
+  const lipsesc = useMemo(() => campuriLipsaPasul1(valori), [valori]);
+
+  /** Chihlimbariu = „mai ai de completat". Roşul rămâne pentru „ai greşit". */
+  const clasaCamp = (camp: keyof Step1Data) =>
+    arataGolurile && lipsesc.includes(camp)
+      ? 'h-8 text-sm border-amber-400 bg-amber-50/50 focus-visible:ring-amber-400'
+      : 'h-8 text-sm';
 
   const handleCuiLookup = async () => {
     setCuiError('');
@@ -151,14 +166,12 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
         setValue('email', data.email || '');
         setValue('postal_code', data.postal_code || '');
 
-        // Match county from romanianCounties list
-        if (data.county) {
-          const matchedCounty = romanianCounties.find(
-            (c) => c.toLowerCase() === data.county.toLowerCase()
-          );
-          if (matchedCounty) {
-            setValue('county', matchedCounty);
-          }
+        // Judeţul vine scris cum vrea sursa („Braşov" cu sedilă, „BRASOV",
+        // „Judeţul Braşov"). Lista de mai jos are o singură scriere, deci se
+        // potriveşte iertător sau deloc.
+        const judet = potriveresteJudet(data.county);
+        if (judet) {
+          setValue('county', judet);
         }
       } else {
         setLookupStatus('not_found');
@@ -201,7 +214,13 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
         </div>
 
         <div className="space-y-3">
-          <Label htmlFor="cui_input">CUI (Cod Unic de Identificare) *</Label>
+          <Label htmlFor="cui_input">
+            CUI (Cod Unic de Identificare){' '}
+            <span className="text-destructive" aria-hidden="true">
+              *
+            </span>
+            <span className="sr-only">(obligatoriu)</span>
+          </Label>
           <Input
             id="cui_input"
             placeholder="RO12345678 sau 12345678"
@@ -259,11 +278,26 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
   return (
     <form onSubmit={handleSubmit(onNext)} className="space-y-6">
       {/* Status banner */}
-      <div aria-live="polite">
-        {lookupStatus === 'found' && (
-          <div className="flex items-center gap-2 p-3 bg-emerald-50 border border-emerald-200 rounded-md text-emerald-700 text-sm">
-            <CheckCircle2 className="h-4 w-4 flex-shrink-0" />
-            <span>Datele au fost completate automat. Verifică și completează ce lipsește.</span>
+      <div aria-live="polite" className="space-y-3">
+        {/* Ce lipseşte, numit pe nume. Stă primul fiindcă e singurul lucru care
+            opreşte omul din drum — restul e informativ. */}
+        {arataGolurile && lipsesc.length > 0 && (
+          <div className="flex items-start gap-2 p-3 bg-amber-50 border border-amber-200 rounded-md text-amber-800 text-sm">
+            <AlertCircle className="h-4 w-4 flex-shrink-0 mt-0.5" />
+            <span>
+              Mai {lipsesc.length === 1 ? 'e nevoie de' : 'sunt necesare'}{' '}
+              <strong>{lipsesc.map((camp) => ETICHETE_PASUL1[camp]).join(', ')}</strong>.{' '}
+              {lipsesc.length === 1 ? 'Rubrica e marcată' : 'Rubricile sunt marcate'} mai jos.
+            </span>
+          </div>
+        )}
+        {arataGolurile && lipsesc.length === 0 && (
+          <div className="flex items-start gap-2 p-3 bg-emerald-50 border border-emerald-200 rounded-md text-emerald-700 text-sm">
+            <CheckCircle2 className="h-4 w-4 flex-shrink-0 mt-0.5" />
+            <span>
+              Datele firmei sunt complete. <strong>Verifică-le</strong> — se tipăresc pe contracte,
+              oferte și facturi, iar registrul poate avea informații vechi.
+            </span>
           </div>
         )}
         {lookupStatus === 'not_found' && (
@@ -301,13 +335,19 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
 
         {/* Company identification */}
         <div className="space-y-2">
-          <Label htmlFor="company_name">Denumire companie *</Label>
+          <Label htmlFor="company_name">
+            Denumire companie{' '}
+            <span className="text-destructive" aria-hidden="true">
+              *
+            </span>
+            <span className="sr-only">(obligatoriu)</span>
+          </Label>
           <Input
             id="company_name"
             placeholder="SC Exemplu SRL"
             {...register('company_name')}
             disabled={isLoading}
-            className="h-8 text-sm"
+            className={clasaCamp('company_name')}
           />
           {errors.company_name && (
             <p className="text-sm text-destructive">{errors.company_name.message}</p>
@@ -316,13 +356,19 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label htmlFor="cui">CUI *</Label>
+            <Label htmlFor="cui">
+              CUI{' '}
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
+              <span className="sr-only">(obligatoriu)</span>
+            </Label>
             <Input
               id="cui"
               placeholder="RO12345678 sau 12345678"
               {...register('cui')}
               disabled={isLoading}
-              className="h-8 text-sm"
+              className={clasaCamp('cui')}
             />
             {errors.cui && <p className="text-sm text-destructive">{errors.cui.message}</p>}
           </div>
@@ -366,26 +412,38 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
         {/* Contact info */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label htmlFor="phone">Telefon companie *</Label>
+            <Label htmlFor="phone">
+              Telefon companie{' '}
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
+              <span className="sr-only">(obligatoriu)</span>
+            </Label>
             <Input
               id="phone"
               placeholder="0721 234 567"
               {...register('phone')}
               disabled={isLoading}
-              className="h-8 text-sm"
+              className={clasaCamp('phone')}
             />
             {errors.phone && <p className="text-sm text-destructive">{errors.phone.message}</p>}
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="email">Email companie *</Label>
+            <Label htmlFor="email">
+              Email companie{' '}
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
+              <span className="sr-only">(obligatoriu)</span>
+            </Label>
             <Input
               id="email"
               type="email"
               placeholder="contact@companie.ro"
               {...register('email')}
               disabled={isLoading}
-              className="h-8 text-sm"
+              className={clasaCamp('email')}
             />
             {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
           </div>
@@ -414,38 +472,56 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
 
         {/* Address */}
         <div className="space-y-2">
-          <Label htmlFor="address">Adresă *</Label>
+          <Label htmlFor="address">
+            Adresă{' '}
+            <span className="text-destructive" aria-hidden="true">
+              *
+            </span>
+            <span className="sr-only">(obligatoriu)</span>
+          </Label>
           <Input
             id="address"
             placeholder="Str. Exemplu nr. 123"
             {...register('address')}
             disabled={isLoading}
-            className="h-8 text-sm"
+            className={clasaCamp('address')}
           />
           {errors.address && <p className="text-sm text-destructive">{errors.address.message}</p>}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="space-y-2">
-            <Label htmlFor="city">Oraș *</Label>
+            <Label htmlFor="city">
+              Oraș{' '}
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
+              <span className="sr-only">(obligatoriu)</span>
+            </Label>
             <Input
               id="city"
               placeholder="București"
               {...register('city')}
               disabled={isLoading}
-              className="h-8 text-sm"
+              className={clasaCamp('city')}
             />
             {errors.city && <p className="text-sm text-destructive">{errors.city.message}</p>}
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="county">Județ *</Label>
+            <Label htmlFor="county">
+              Județ{' '}
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
+              <span className="sr-only">(obligatoriu)</span>
+            </Label>
             <Select
               value={county}
               onValueChange={(value) => setValue('county', value, { shouldValidate: true })}
               disabled={isLoading}
             >
-              <SelectTrigger className="h-8 text-sm">
+              <SelectTrigger className={clasaCamp('county')}>
                 <SelectValue placeholder="Selectează județul" />
               </SelectTrigger>
               <SelectContent>

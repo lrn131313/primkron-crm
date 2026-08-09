@@ -70,6 +70,15 @@ export interface InvoiceXmlData {
     taxAmount: number;
     vatRate: number;
     vatCategoryCode: string;
+    /**
+     * Motivul scutirii (BT-120). OBLIGATORIU când categoria e `E`.
+     *
+     * Măsurat pe validatorul public ANAF, 4 aug 2026: aceeași factură cu TVA 0
+     * a fost RESPINSĂ fără el (`BR-E-10`) și acceptată cu el
+     * (`{"stare":"ok"}`). Adică nicio factură scutită emisă până acum n-ar fi
+     * trecut de ANAF.
+     */
+    taxExemptionReason?: string;
   }>;
 
   paymentMeansCode?: string;
@@ -244,6 +253,7 @@ function buildTaxTotal(invoice: InvoiceXmlData): string {
       <cac:TaxCategory>
         ${tag('cbc:ID', vat.vatCategoryCode)}
         ${tag('cbc:Percent', String(vat.vatRate))}
+        ${vat.taxExemptionReason ? tag('cbc:TaxExemptionReason', vat.taxExemptionReason) : ''}
         <cac:TaxScheme>${tag('cbc:ID', 'VAT')}</cac:TaxScheme>
       </cac:TaxCategory>
     </cac:TaxSubtotal>`;

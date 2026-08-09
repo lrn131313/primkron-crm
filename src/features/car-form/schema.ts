@@ -68,13 +68,21 @@ export const carFormSchema = z
     cost_other_2_label: z.string().optional().nullable(),
     cost_other_3_label: z.string().optional().nullable(),
     total_cost: z.coerce.number().optional().nullable(),
+    // Prețul de VÂNZARE, în euro — obligatoriu, ca și cel de achiziție.
+    //
+    // Era opțional de la migrația `make_list_price_optional` (9 feb 2026), care
+    // n-a notat de ce. Măsurat: 16 din 101 mașini n-aveau preț de vânzare, iar
+    // pe ecran lipsa arăta „—" — exact ca un preț de zero. O mașină fără preț
+    // de vânzare nu poate intra în niciun calcul de câștig, deci dispărea tăcut
+    // din rapoarte.
+    //
+    // Cele 16 vechi rămân cum sunt (constrângerea din bază e legată de
+    // `created_at`). Formularul o cere însă mereu: dacă omul e deja pe fila de
+    // prețuri, un câmp în plus e ieftin și fișa iese întreagă.
     list_price: z.coerce
-      .number({
-        invalid_type_error: 'Introdu un preț valid',
-      })
-      .max(10000000, 'Maximum 10,000,000')
-      .optional()
-      .nullable(),
+      .number({ invalid_type_error: 'Prețul de vânzare este obligatoriu' })
+      .min(1, 'Prețul de vânzare este obligatoriu')
+      .max(10000000, 'Maximum 10,000,000'),
     msrp: z.coerce.number().max(10000000, 'Maximum 10,000,000').optional().nullable(),
     vat_deductible: z.boolean().default(false),
     negotiable: z.boolean().default(false),

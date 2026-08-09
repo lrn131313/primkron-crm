@@ -13,17 +13,33 @@ import { queryKeys } from '@/lib/queryKeys';
  * Toată logica stă în RPC-ul `emite_factura` — incrementul atomic al seriei,
  * refuzul proformei, refuzul reemiterii, izolarea între dealeri. Hook-ul nu
  * repetă niciuna dintre reguli: le-ar putea contrazice.
+ *
+ * Tot atunci se îngheață și CURSUL. Postgres n-are flux de curs valutar, deci
+ * cifra vine de la client (`useBnrRateLaData(issue_date)`), dar verificarea stă
+ * în bază: o factură în valută nu primește număr fără curs. Odată scris, un
+ * trigger îl face de necitit pentru scriere — un act fiscal trebuie să poată fi
+ * refăcut peste ani cu aceleași cifre.
  */
 export function useEmiteFactura() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ invoiceId, seriesId }: { invoiceId: string; seriesId?: string }) => {
+    mutationFn: async ({
+      invoiceId,
+      seriesId,
+      exchangeRate,
+    }: {
+      invoiceId: string;
+      seriesId?: string;
+      /** Cursul BNR din DATA FACTURII. Obligatoriu pentru facturile în valută. */
+      exchangeRate?: number | null;
+    }) => {
       const { data, error } = await supabase.rpc('emite_factura', {
         p_invoice_id: invoiceId,
         // `undefined` ar fi omis cheia; RPC-ul are `default null`, dar trimitem
         // explicit ca semnătura apelului să nu depindă de serializare.
         p_series_id: seriesId ?? null,
+        p_exchange_rate: exchangeRate ?? null,
       });
       if (error) throw error;
       return data;

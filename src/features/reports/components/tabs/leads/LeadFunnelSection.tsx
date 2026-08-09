@@ -266,12 +266,9 @@ export const LeadFunnelSection = ({ filters }: LeadFunnelSectionProps) => {
                         {s.rate}%
                       </Badge>
                     </TableCell>
-                    <TableCell className="font-medium">{fmt(s.totalRevenue, 'EUR')}</TableCell>
-                    {/* ⚠️ AMESTEC: totalMargin = Σ(contracts.sale_price EUR −
-                        contracts.cost_at_signing RON). `'RON'` = termenul dominant
-                        (măsurat: 68.989 lei cost vs 8.058 € preț), NU o unitate onestă. */}
+                    <TableCell className="font-medium">{fmt(s.totalRevenue, 'RON')}</TableCell>
                     <TableCell className="font-medium">{fmt(s.totalMargin, 'RON')}</TableCell>
-                    <TableCell className="">{fmt(s.avgRevenuePerLead, 'EUR')}</TableCell>
+                    <TableCell className="">{fmt(s.avgRevenuePerLead, 'RON')}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

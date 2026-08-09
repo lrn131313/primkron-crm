@@ -2,6 +2,7 @@ import { AlertTriangle, CreditCard, X } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import type { SubscriptionStatus } from '@/hooks/useSubscriptionStatus';
+import { LINK_PRETURI } from '@/lib/marketingLinks';
 
 interface SubscriptionBannerProps {
   subscription: SubscriptionStatus;
@@ -41,7 +42,7 @@ export function SubscriptionBanner({ subscription, dealershipId }: SubscriptionB
           înainte de blocarea accesului.
         </span>
         <a
-          href="https://primkron.ro/planuri"
+          href={LINK_PRETURI}
           target="_blank"
           rel="noopener noreferrer"
           className="underline font-medium ml-1 whitespace-nowrap"
@@ -59,7 +60,7 @@ export function SubscriptionBanner({ subscription, dealershipId }: SubscriptionB
         <CreditCard className="h-4 w-4 shrink-0" />
         <span>Plata nu a putut fi procesată. Actualizează metoda de plată.</span>
         <a
-          href="https://primkron.ro/planuri"
+          href={LINK_PRETURI}
           target="_blank"
           rel="noopener noreferrer"
           className="underline font-medium ml-1 whitespace-nowrap"
@@ -87,7 +88,7 @@ export function SubscriptionBanner({ subscription, dealershipId }: SubscriptionB
           Abonamentul expiră în {subscription.daysRemaining} zile ({expiryDate}).
         </span>
         <a
-          href="https://primkron.ro/planuri"
+          href={LINK_PRETURI}
           target="_blank"
           rel="noopener noreferrer"
           className="underline font-medium ml-1 whitespace-nowrap"

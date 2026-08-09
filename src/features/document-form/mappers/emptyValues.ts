@@ -12,6 +12,10 @@ export function emptyValues(defaults?: {
 }): DocumentFormData {
   return {
     document_type: defaults?.document_type ?? 'oferta',
+    // Vânzarea-sursă: se alege din primul câmp al ecranului, nu se moștenește.
+    // Când documentul se deschide dintr-un context care ȘTIE vânzarea (pagina
+    // vânzării), acela o va trimite ca `defaults` — deocamdată intră gol.
+    sale_id: '',
     customer_id: defaults?.customer_id ?? '',
     car_id: defaults?.car_id ?? '',
     // Agentul implicit e cel care face documentul. Modulul de test drive
