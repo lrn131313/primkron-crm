@@ -1,11 +1,8 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { useCurrencyFormat } from '@/contexts/CurrencyContext';
-import {
-  getAnafStatusLabel,
-  getInvoiceTypeLabel,
-  type InvoiceWithLines,
-} from '@/hooks/useInvoices';
+import { useFullDealershipData } from '@/hooks/useDealershipSettings';
+import { getInvoiceTypeLabel, type InvoiceWithLines } from '@/hooks/useInvoices';
+import { parseBankAccounts } from '@/lib/bankAccounts';
 import { MENTIUNE_MARJA } from '@/lib/fiscal/regimMarja';
 import { invoiceCurrency } from '@/lib/money';
 
@@ -13,230 +10,302 @@ interface InvoicePreviewProps {
   invoice: InvoiceWithLines;
 }
 
-/** Read-only print-style preview of an invoice — same data that goes into the
- *  PDF and the ANAF XML. Used in the `Documente` tab on the invoice detail
- *  page so the user can see the canonical document inline without needing to
- *  download the PDF or open the XML. */
+/**
+ * Factura, aşa cum o vede clientul.
+ *
+ * # De ce arată exact aşa
+ *
+ * Aşezarea e copiată după DOUĂ facturi reale trimise de owner pe 9 aug 2026 —
+ * HTM 0230 (regim de marjă) şi HTM 0242 (regim normal), emise de programul lor
+ * de contabilitate. Cerinţa a fost „designul facturii să fie ca în cele două".
+ *
+ * Nu e o preferinţă de stil: clientul dealerului a primit ani la rând hârtia
+ * aia. Dacă factura din CRM arată altfel, primul gând al clientului e că e alt
+ * document, nu că e alt program.
+ *
+ * # Ce diferă între cele două regimuri
+ *
+ * | | regim normal | regim de marjă |
+ * |---|---|---|
+ * | antet, sus-dreapta | „Cota TVA (21% - Normala)" | „Cota TVA (TVA Inclus)" |
+ * | coloana TVA | cifra | MENŢIUNEA art. 312 |
+ * | preţul din linie | fără TVA | cu TVA inclus |
+ * | subtotal TVA | suma | 0.00 |
+ *
+ * # De unde vin datele
+ *
+ * Sumele şi părţile vin din POZA de pe factură (`supplier_*`, `customer_*`),
+ * îngheţată la emitere — aşa trebuie, altfel o factură din iunie s-ar
+ * re-tipări cu adresa de azi.
+ *
+ * 🟥 Trei lucruri NU sunt în poză şi se citesc din firma vie: logo-ul,
+ * capitalul social şi al doilea cont bancar. Pentru o previzualizare e
+ * acceptabil; înainte ca PDF-ul să fie arhivat ca act, ar trebui şi ele
+ * îngheţate pe factură.
+ */
+/**
+ * Cifrele din tabel se scriu GOALE, fără monedă — exact ca pe HTM 0230/0242,
+ * unde moneda e anunţată o dată, în capul coloanei. `useCurrencyFormat` ar
+ * lipi „RON" la fiecare celulă şi ar umple hârtia de zgomot.
+ *
+ * Fără separator de mii şi cu punct la zecimale, tot ca pe original. (Şi
+ * ocoleşte capcana cu spaţiul insecabil pe care-l pune `Intl`.)
+ */
+function nr(v: number | null | undefined): string {
+  return (v ?? 0).toFixed(2);
+}
+
 export function InvoicePreview({ invoice }: InvoicePreviewProps) {
-  const fmt = useCurrencyFormat();
+  const { data: firmaVie } = useFullDealershipData();
+
   // Toate sumele de pe factură sunt exprimate în moneda FACTURII, nu în lei:
   // cele generate automat din vânzări sunt în euro (`sales.sale_price`).
   const moneda = invoiceCurrency(invoice.currency);
   const lines = invoice.invoice_lines || [];
+
   // Steagul vine de pe factură, îngheţat la emitere — nu se recalculează din
   // maşină, fiindcă regimul se decide o dată şi rămâne pe act.
   const esteMarja = invoice.regim_marja === true;
 
-  // VAT breakdown per rate (same logic as XML generation)
-  const vatMap = new Map<number, { taxable: number; tax: number }>();
-  for (const line of lines) {
-    const existing = vatMap.get(line.vat_rate) || { taxable: 0, tax: 0 };
-    existing.taxable += line.line_total;
-    existing.tax += line.vat_amount;
-    vatMap.set(line.vat_rate, existing);
-  }
-  const vatBreakdown = Array.from(vatMap.entries()).sort((a, b) => b[0] - a[0]);
+  // Cotele chiar folosite pe linii. La marjă nu există niciuna de arătat.
+  const cotaAfisata = lines.find((l) => l.vat_rate > 0)?.vat_rate ?? null;
 
-  const supplierAddress = [invoice.supplier_address, invoice.supplier_city, invoice.supplier_county]
+  const conturi = parseBankAccounts(firmaVie?.dealership?.bank_accounts);
+  const capitalSocial = firmaVie?.dealership?.capital_social ?? null;
+  const logo = firmaVie?.settings?.logo_url ?? null;
+
+  const adresaFurnizor = [invoice.supplier_address, invoice.supplier_city, invoice.supplier_county]
     .filter(Boolean)
     .join(', ');
-  const customerAddress = [invoice.customer_address, invoice.customer_city, invoice.customer_county]
-    .filter(Boolean)
-    .join(', ');
+  const adresaClient = [invoice.customer_address].filter(Boolean).join(', ');
 
   return (
-    <div className="max-w-[860px] mx-auto rounded-xl border border-border bg-card shadow-sm overflow-hidden">
-      {/* Header strip */}
-      <div className="flex items-start justify-between gap-6 px-8 py-6 border-b border-border bg-muted/20">
-        <div>
-          <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
-            {getInvoiceTypeLabel(invoice.invoice_type)}
-          </p>
-          <p className="text-2xl font-bold font-mono mt-0.5">{invoice.invoice_number}</p>
-        </div>
-        <div className="text-right text-xs space-y-1 text-muted-foreground">
-          <div>
-            <span className="uppercase tracking-wide">Data emiterii</span>
-            <p className="text-sm font-medium text-foreground tabular-nums">
-              {format(new Date(invoice.issue_date), 'dd MMM yyyy', { locale: ro })}
-            </p>
+    <div className="mx-auto max-w-[860px] overflow-hidden rounded-xl border border-border bg-white text-[#1f2430] shadow-sm">
+      <div className="px-8 py-7">
+        {/* ── Antet: logo la stânga, banda cu numărul la dreapta ─────────── */}
+        <div className="flex items-start justify-between gap-6">
+          <div className="min-w-0">
+            {logo ? (
+              <img
+                src={logo}
+                alt={invoice.supplier_name ?? 'Logo'}
+                className="max-h-[54px] max-w-[220px] object-contain"
+              />
+            ) : (
+              <p className="text-2xl font-extrabold tracking-tight">{invoice.supplier_name}</p>
+            )}
           </div>
-          {invoice.due_date && (
-            <div className="pt-1">
-              <span className="uppercase tracking-wide">Scadență</span>
-              <p className="text-sm font-medium text-foreground tabular-nums">
-                {format(new Date(invoice.due_date), 'dd MMM yyyy', { locale: ro })}
+
+          <div className="w-[300px] shrink-0">
+            <div className="flex items-baseline justify-between bg-[#e8622a] px-4 py-2 text-white">
+              <span className="text-lg font-semibold">
+                {getInvoiceTypeLabel(invoice.invoice_type)}
+              </span>
+              <span className="font-mono text-lg font-bold">{invoice.invoice_number}</span>
+            </div>
+            <div className="flex items-start justify-between gap-3 px-1 pt-2 text-[11px] leading-relaxed">
+              <div>
+                <p>
+                  <span className="font-semibold">Data emiterii:</span>{' '}
+                  {format(new Date(invoice.issue_date), 'dd.MM.yyyy', { locale: ro })}
+                </p>
+                {invoice.due_date && (
+                  <p>
+                    <span className="font-semibold">Termen plata:</span>{' '}
+                    {format(new Date(invoice.due_date), 'dd.MM.yyyy', { locale: ro })}
+                  </p>
+                )}
+              </div>
+              {/* Regimul se anunţă SUS, nu doar pe linie: e primul lucru la care
+                  se uită un contabil când primeşte hârtia. */}
+              <p className="whitespace-nowrap font-semibold">
+                Cota TVA ({esteMarja ? 'TVA Inclus' : `${cotaAfisata ?? 0}% - Normala`})
               </p>
             </div>
-          )}
-          <div className="pt-1">
-            <span className="uppercase tracking-wide">Status ANAF</span>
-            <p className="text-sm font-medium text-foreground">
-              {getAnafStatusLabel(invoice.anaf_status)}
-            </p>
           </div>
         </div>
-      </div>
 
-      <div className="px-8 py-6 space-y-6">
-        {/* Parties */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
+        {/* ── Părţile ────────────────────────────────────────────────────── */}
+        <div className="mt-8 grid grid-cols-1 gap-8 text-[11px] leading-relaxed md:grid-cols-2">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground mb-2">
-              Furnizor
-            </p>
-            <p className="font-semibold text-foreground">{invoice.supplier_name}</p>
-            <div className="mt-1 space-y-0.5 text-muted-foreground">
-              <p>CUI: {invoice.supplier_cui}</p>
-              {invoice.supplier_reg_com && <p>Reg. Com.: {invoice.supplier_reg_com}</p>}
-              {supplierAddress && <p>{supplierAddress}</p>}
-              {invoice.supplier_iban && (
-                <p>
-                  IBAN: <span className="font-mono">{invoice.supplier_iban}</span>
-                  {invoice.supplier_bank && ` · ${invoice.supplier_bank}`}
-                </p>
+            <p className="font-semibold">Furnizor:</p>
+            <p className="mt-1 text-[15px] font-bold">{invoice.supplier_name}</p>
+            <dl className="mt-3 space-y-0.5">
+              {invoice.supplier_reg_com && (
+                <Rand eticheta="Reg. com.:" valoare={invoice.supplier_reg_com} />
               )}
-              {invoice.supplier_phone && <p>Tel: {invoice.supplier_phone}</p>}
-              {invoice.supplier_email && <p>Email: {invoice.supplier_email}</p>}
-            </div>
+              {invoice.supplier_cui && <Rand eticheta="CIF:" valoare={invoice.supplier_cui} />}
+              {adresaFurnizor && <Rand eticheta="Adresa:" valoare={adresaFurnizor} />}
+              {conturi.length > 0
+                ? conturi.map((cont) => (
+                    <Rand
+                      key={cont.iban}
+                      eticheta={`IBAN (${cont.currency ?? 'RON'}):`}
+                      valoare={cont.iban}
+                      mono
+                    />
+                  ))
+                : invoice.supplier_iban && (
+                    <Rand eticheta="IBAN:" valoare={invoice.supplier_iban} mono />
+                  )}
+              {invoice.supplier_phone && <Rand eticheta="Tel.:" valoare={invoice.supplier_phone} />}
+              {invoice.supplier_email && (
+                <Rand eticheta="Email:" valoare={invoice.supplier_email} />
+              )}
+              {/* Obligatoriu pe documentele unui SRL — L31/1990 art. 74. */}
+              {capitalSocial != null && (
+                <Rand eticheta="Capital social:" valoare={String(capitalSocial)} />
+              )}
+            </dl>
           </div>
 
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground mb-2">
-              Client
-            </p>
-            <p className="font-semibold text-foreground">{invoice.customer_name}</p>
-            <div className="mt-1 space-y-0.5 text-muted-foreground">
-              {invoice.customer_cui && <p>CUI: {invoice.customer_cui}</p>}
-              {invoice.customer_cnp && <p>CNP: {invoice.customer_cnp}</p>}
-              {customerAddress && <p>{customerAddress}</p>}
-              {invoice.customer_phone && <p>Tel: {invoice.customer_phone}</p>}
-              {invoice.customer_email && <p>Email: {invoice.customer_email}</p>}
-            </div>
+            <p className="font-semibold">Client:</p>
+            <p className="mt-1 text-[15px] font-bold">{invoice.customer_name}</p>
+            <dl className="mt-3 space-y-0.5">
+              {(invoice.customer_cui || invoice.customer_cnp) && (
+                <Rand
+                  eticheta="CIF/CNP:"
+                  valoare={invoice.customer_cui ?? invoice.customer_cnp ?? ''}
+                />
+              )}
+              {adresaClient && <Rand eticheta="Adresa:" valoare={adresaClient} />}
+              {invoice.customer_county && (
+                <Rand eticheta="Judet:" valoare={invoice.customer_county} />
+              )}
+              <Rand eticheta="Tara:" valoare="Romania" />
+              {invoice.customer_email && (
+                <Rand eticheta="Email:" valoare={invoice.customer_email} />
+              )}
+              {invoice.customer_phone && <Rand eticheta="Tel.:" valoare={invoice.customer_phone} />}
+            </dl>
           </div>
         </div>
 
-        {/* Lines table */}
-        <div className="rounded-md border border-border overflow-hidden">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
+        {/* ── Liniile ────────────────────────────────────────────────────── */}
+        <table className="mt-7 w-full border-collapse text-[11px]">
+          <thead>
+            <tr className="bg-[#e8622a] text-white">
+              <th className="w-[36px] px-2 py-2 text-left font-semibold">Nr.</th>
+              <th className="px-2 py-2 text-left font-semibold">Denumire produs/serviciu</th>
+              <th className="w-[46px] px-2 py-2 text-left font-semibold">U.M.</th>
+              <th className="w-[48px] px-2 py-2 text-left font-semibold">Cant.</th>
+              <th className="w-[104px] px-2 py-2 text-right font-semibold leading-tight">
+                Preț unitar
+                <br />
+                <span className="font-normal">({moneda} fara TVA)</span>
+              </th>
+              <th className="w-[86px] px-2 py-2 text-right font-semibold leading-tight">
+                Valoare
+                <br />
+                <span className="font-normal">({moneda})</span>
+              </th>
+              <th
+                className={`px-2 py-2 text-right font-semibold leading-tight ${
+                  esteMarja ? 'w-[128px]' : 'w-[80px]'
+                }`}
+              >
+                TVA
+                <br />
+                <span className="font-normal">({moneda})</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {lines.length === 0 ? (
               <tr>
-                <th className="text-left font-semibold px-3 py-2 w-[40px]">#</th>
-                <th className="text-left font-semibold px-3 py-2">Descriere</th>
-                <th className="text-right font-semibold px-3 py-2 w-[70px]">Cant.</th>
-                <th className="text-left font-semibold px-3 py-2 w-[60px]">UM</th>
-                <th className="text-right font-semibold px-3 py-2 w-[110px]">Preț unitar</th>
-                <th
-                  className={`text-right font-semibold px-3 py-2 ${esteMarja ? 'w-[190px]' : 'w-[60px]'}`}
-                >
-                  TVA
-                </th>
-                <th className="text-right font-semibold px-3 py-2 w-[130px]">Total</th>
+                <td colSpan={7} className="px-2 py-6 text-center text-muted-foreground">
+                  Factura nu are linii.
+                </td>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {lines.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="px-3 py-6 text-center text-muted-foreground text-sm">
-                    Factura nu are linii.
+            ) : (
+              lines.map((line) => (
+                <tr key={line.id} className="align-top border-b border-[#e6e8ec]">
+                  <td className="px-2 py-3">{line.line_no}</td>
+                  <td className="px-2 py-3">
+                    <p className="font-semibold">{line.description}</p>
+                    {line.vin && (
+                      <p className="mt-1 text-[10px] text-[#5b6472]">Serie Sasiu: {line.vin}</p>
+                    )}
+                  </td>
+                  <td className="px-2 py-3">{line.unit_code}</td>
+                  <td className="px-2 py-3 tabular-nums">{line.quantity}</td>
+                  <td className="px-2 py-3 text-right tabular-nums">{nr(line.unit_price)}</td>
+                  <td className="px-2 py-3 text-right tabular-nums">{nr(line.line_total)}</td>
+                  {/* În regim de marjă aici NU stă o cifră, ci menţiunea legală.
+                      Un „0%" ar spune că operaţiunea e scutită — fals: taxa
+                      există, e înăuntrul preţului şi se socoteşte pe marjă. */}
+                  <td className="px-2 py-3 text-right">
+                    {esteMarja ? (
+                      <span className="text-[10px] leading-snug text-[#5b6472]">
+                        {MENTIUNE_MARJA}
+                      </span>
+                    ) : (
+                      <span className="tabular-nums">{nr(line.vat_amount)}</span>
+                    )}
                   </td>
                 </tr>
-              ) : (
-                lines.map((line) => (
-                  <tr key={line.id} className="hover:bg-muted/20">
-                    <td className="px-3 py-2 tabular-nums">{line.line_no}</td>
-                    <td className="px-3 py-2">
-                      <p>{line.description}</p>
-                      {line.vin && (
-                        <p className="text-xs text-muted-foreground mt-0.5 font-mono">
-                          VIN: {line.vin}
-                        </p>
-                      )}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">{line.quantity}</td>
-                    <td className="px-3 py-2">{line.unit_code}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {fmt(line.unit_price, moneda, 2)}
-                    </td>
-                    {/* În regim de marjă, coloana de TVA nu poartă o cifră, ci
-                        MENŢIUNEA legală — exact ca pe factura emisă de
-                        contabilitate. Un „0%" acolo ar spune că operaţiunea e
-                        scutită, ceea ce nu e adevărat: TVA-ul există, doar că
-                        e înăuntrul preţului şi se socoteşte pe marjă. */}
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {esteMarja ? (
-                        <span className="text-xs leading-tight text-muted-foreground not-tabular-nums">
-                          {MENTIUNE_MARJA}
-                        </span>
-                      ) : (
-                        `${line.vat_rate}%`
-                      )}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums font-medium">
-                      {fmt(line.line_total, moneda, 2)}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+              ))
+            )}
+          </tbody>
+        </table>
+
+        {/* ── Totaluri ───────────────────────────────────────────────────── */}
+        <div className="mt-4 flex justify-end">
+          <div className="w-[420px] text-[11px]">
+            <div className="flex items-center justify-between border-b border-[#e6e8ec] py-2">
+              <span>Subtotal</span>
+              <span className="flex-1 pr-8 text-right tabular-nums">
+                {nr(invoice.total_without_vat)}
+              </span>
+              <span className="w-[90px] text-right tabular-nums">{nr(invoice.vat_total)}</span>
+            </div>
+            <div className="flex items-center justify-between py-3">
+              <span className="text-[15px] font-bold">Total plata</span>
+              <span className="text-[15px] font-bold tabular-nums">
+                {nr(invoice.total_with_vat)} {moneda}
+              </span>
+            </div>
+          </div>
         </div>
 
-        {/* Totals + payment terms */}
-        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-6">
-          <div className="md:max-w-[55%] space-y-3 text-sm">
-            {invoice.payment_method && (
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
-                  Metodă plată
-                </p>
-                <p className="mt-0.5">{invoice.payment_method}</p>
-              </div>
-            )}
-            {invoice.payment_terms && (
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
-                  Condiții plată
-                </p>
-                <p className="mt-0.5 whitespace-pre-line">{invoice.payment_terms}</p>
-              </div>
-            )}
-            {invoice.notes && (
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
-                  Observații
-                </p>
-                <p className="mt-0.5 whitespace-pre-line">{invoice.notes}</p>
-              </div>
-            )}
-          </div>
+        {/* ── Subsol legal ───────────────────────────────────────────────── */}
+        <div className="mt-5 space-y-0.5 text-[10.5px]">
+          {invoice.anaf_index_incarcare && (
+            <p>Index incarcare ANAF: {invoice.anaf_index_incarcare}</p>
+          )}
+          <p>
+            Factura este valabila fara semnatura si stampila, conform art. 319 alin. 29 din C.F.
+          </p>
+        </div>
 
-          <div className="md:w-[280px] rounded-md border border-border bg-muted/20 px-4 py-3 text-sm space-y-1">
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Total fără TVA</span>
-              <span className="tabular-nums">{fmt(invoice.total_without_vat, moneda, 2)}</span>
-            </div>
-            {vatBreakdown.map(([rate, amounts]) => (
-              <div key={rate} className="flex justify-between text-xs text-muted-foreground">
-                <span>
-                  TVA {rate}% pe {fmt(amounts.taxable, moneda, 2)}
-                </span>
-                <span className="tabular-nums">{fmt(amounts.tax, moneda, 2)}</span>
-              </div>
-            ))}
-            {vatBreakdown.length > 0 && (
-              <div className="flex justify-between pt-0.5">
-                <span className="text-muted-foreground">TVA total</span>
-                <span className="tabular-nums">{fmt(invoice.vat_total, moneda, 2)}</span>
-              </div>
-            )}
-            <div className="flex justify-between pt-2 mt-1 border-t border-border font-bold text-base">
-              <span>Total cu TVA</span>
-              <span className="tabular-nums">{fmt(invoice.total_with_vat, moneda, 2)}</span>
-            </div>
+        <div className="mt-4 grid grid-cols-1 gap-4 rounded-sm border border-[#e8622a] px-4 py-3 text-[10.5px] md:grid-cols-3">
+          <div>
+            <p className="font-semibold">Intocmit de:</p>
+            <p className="mt-1">-</p>
+            <p>CNP: -</p>
+          </div>
+          <div>
+            <p className="font-semibold">Date privind expeditia:</p>
+            <p className="mt-1">
+              Numele delegatului: -, CI: -. -. Expediere la data de .........., ora .....
+            </p>
+          </div>
+          <div className="md:text-right">
+            <p className="font-semibold">Semnatura de primire:</p>
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Un rând „etichetă — valoare" din blocul unei părţi. */
+function Rand({ eticheta, valoare, mono }: { eticheta: string; valoare: string; mono?: boolean }) {
+  return (
+    <div className="flex gap-2">
+      <dt className="w-[92px] shrink-0 font-semibold">{eticheta}</dt>
+      <dd className={mono ? 'font-mono' : undefined}>{valoare}</dd>
     </div>
   );
 }

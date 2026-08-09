@@ -26,6 +26,13 @@ vi.mock('@/contexts/CurrencyContext', () => ({
   useCurrencyFormat: () => (v: number) => v.toFixed(2),
 }));
 
+// Datele firmei vii (logo, capital social, conturi) nu au ce căuta în proba
+// asta — ele cer sesiune. Le înlocuiesc cu un rând gol ca să rămână o probă
+// despre coloana de TVA, nu despre citirea din bază.
+vi.mock('@/hooks/useDealershipSettings', () => ({
+  useFullDealershipData: () => ({ data: { dealership: null, settings: null } }),
+}));
+
 function factura(peste: Record<string, unknown> = {}) {
   return {
     id: 'f1',
@@ -66,6 +73,13 @@ describe('coloana de TVA', () => {
     expect(screen.getByText(MENTIUNE_MARJA)).toBeTruthy();
   });
 
+  it('la marjă antetul anunţă „TVA Inclus", nu o cotă', () => {
+    // HTM 0230 scrie exact aşa sus-dreapta. „21% - Normala" acolo ar contrazice
+    // menţiunea de pe linie.
+    render(<InvoicePreview invoice={factura()} />);
+    expect(screen.getByText(/Cota TVA \(TVA Inclus\)/)).toBeTruthy();
+  });
+
   it('la marjă NU scrie „0%" — ar însemna scutit, ceea ce e fals', () => {
     const { container } = render(<InvoicePreview invoice={factura()} />);
     const celule = [...container.querySelectorAll('td')].map((c) => c.textContent);
@@ -96,7 +110,11 @@ describe('coloana de TVA', () => {
       />
     );
 
-    expect(screen.getByText('21%')).toBeTruthy();
+    // Ca pe factura reală HTM 0242: în coloană stă SUMA de TVA, iar cota se
+    // anunţă sus, în antet — acolo se uită contabilul întâi.
+    // Apare de DOUĂ ori — pe linie şi la subtotal — exact ca pe HTM 0242.
+    expect(screen.getAllByText('17815.16')).toHaveLength(2);
+    expect(screen.getByText(/Cota TVA \(21% - Normala\)/)).toBeTruthy();
     expect(screen.queryByText(MENTIUNE_MARJA)).toBeNull();
   });
 
