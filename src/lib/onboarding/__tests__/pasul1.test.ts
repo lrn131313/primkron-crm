@@ -113,6 +113,35 @@ describe('rândul real scris de provizionare, după plată', () => {
     expect(campuriLipsaPasul1(randMasuratDupaPlata)).toEqual(['phone']);
   });
 
+  it('🟥 când registrul dă PUŢIN, cere tot ce lipseşte — nu doar telefonul', () => {
+    // Rândul de mai sus e un caz norocos, nu regula: registrul nu dă aceleaşi
+    // câmpuri pentru toate firmele (observaţie owner, 9 aug 2026). Unele vin
+    // fără adresă, fără judeţ, fără nr. de reg. comerţ.
+    //
+    // Poarta nu are voie să aibă o listă a ei de câmpuri — întreabă schema
+    // formularului. Aşa se adaptează singură la cât de sărac e rândul.
+    const dinRegistruSarac = {
+      ...randMasuratDupaPlata,
+      address: '',
+      city: '',
+      county: '',
+      postal_code: '',
+      reg_commerce: '',
+    };
+
+    expect(pasul1EGata(dinRegistruSarac, false)).toBe(false);
+    expect(campuriLipsaPasul1(dinRegistruSarac)).toEqual(['phone', 'address', 'city', 'county']);
+  });
+
+  it('firma care are TOTUL de la registru tot nu sare pasul', () => {
+    // Cazul opus: registrul nimereşte până şi telefonul. Atunci lacătul
+    // câmpurilor nu mai are ce prinde — rămâne doar cel al confirmării.
+    const totDeLaRegistru = { ...randMasuratDupaPlata, phone: '0268123456' };
+
+    expect(campuriLipsaPasul1(totDeLaRegistru)).toEqual([]);
+    expect(pasul1EGata(totDeLaRegistru, false)).toBe(false);
+  });
+
   it('judeţul cu sedilă e primit, nu cerut din nou', () => {
     // Fără potrivirea care iartă sedila, „Braşov" de la registru n-ar fi egal
     // cu „Brașov" din lista noastră, iar omul ar fi trimis să realeagă un
