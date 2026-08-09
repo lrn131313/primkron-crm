@@ -13,11 +13,16 @@ import { OnboardingStep1 } from '../OnboardingStep1';
 // registrul dă adresa şi judeţul, dar NU dă telefon şi email.
 // =============================================================================
 
-/** Ce ştie provizionarea imediat după plată. Telefon şi email lipsesc. */
+/**
+ * Ce ştie provizionarea imediat după plată. Lipsesc telefonul, emailul şi
+ * capitalul social — pe ultimul registrul nu-l dă deloc (verificat în
+ * `lookup-cui`: nu există câmpul), deci se scrie de mână de fiecare dată.
+ */
 const dinRegistru = {
   company_name: 'IONEMIR SRL',
   cui: 'RO3045384',
   reg_commerce: 'J08/168/1993',
+  capital_social: null,
   vat_payer: false,
   phone: '',
   email: '',
@@ -52,7 +57,11 @@ describe('Pasul 1 — golurile se văd la aterizare', () => {
 
   it('marcajul se stinge pe măsură ce omul completează', async () => {
     const user = userEvent.setup();
-    render(<OnboardingStep1 defaultValues={dinRegistru} onNext={vi.fn()} />);
+    // Pornim cu tot completat în afară de telefon şi email, ca proba să fie
+    // despre marcaj, nu despre câte rubrici mai sunt goale.
+    render(
+      <OnboardingStep1 defaultValues={{ ...dinRegistru, capital_social: 200 }} onNext={vi.fn()} />
+    );
 
     const telefon = await screen.findByLabelText(/^Telefon companie/i);
     expect(telefon.className).toContain('border-amber-400');
@@ -67,7 +76,12 @@ describe('Pasul 1 — golurile se văd la aterizare', () => {
   it('când totul e complet, cere VERIFICAREA datelor — nu tace', async () => {
     render(
       <OnboardingStep1
-        defaultValues={{ ...dinRegistru, phone: '0745144859', email: 'contact@ionemir.ro' }}
+        defaultValues={{
+          ...dinRegistru,
+          phone: '0745144859',
+          email: 'contact@ionemir.ro',
+          capital_social: 200,
+        }}
         onNext={vi.fn()}
       />
     );

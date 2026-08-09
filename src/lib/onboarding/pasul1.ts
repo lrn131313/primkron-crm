@@ -19,7 +19,22 @@ export const step1Schema = z.object({
     .string()
     .min(2, 'CUI-ul este obligatoriu')
     .regex(/^(RO)?[0-9]{6,10}$/i, 'CUI trebuie să aibă formatul RO123456 sau 123456 (6-10 cifre)'),
-  reg_commerce: z.string().optional(),
+  // Obligatoriu de pe 9 aug 2026. NU fiindcă îl cere ANAF — validatorul lor
+  // acceptă factura şi fără el (măsurat: XML fără `regCom` → „ok") — ci
+  // fiindcă îl cere Legea 31/1990 art. 74 pe ORICE factură, ofertă sau
+  // comandă emisă de o societate. Registrul comerţului îl dă oricum la
+  // înregistrare, deci pentru majoritatea nu adaugă nicio bătaie de cap.
+  reg_commerce: z.string().min(3, 'Nr. de la Registrul Comerțului este obligatoriu'),
+  // Tot art. 74: pe documentele unui SRL se scrie ŞI capitalul social.
+  // Nu era nicăieri — nici în bază, nici pe vreun document.
+  capital_social: z.preprocess(
+    (v) => (v === '' || v === null || v === undefined ? null : v),
+    z.coerce
+      .number({ invalid_type_error: 'Introdu capitalul social' })
+      .gt(0, 'Capitalul social trebuie să fie mai mare ca zero')
+      .nullable()
+      .refine((v) => v !== null, 'Capitalul social este obligatoriu')
+  ),
   vat_payer: z.boolean().optional(),
   phone: z.string().regex(/^(\+40|0)[1-9]\d{8}$/, 'Format valid: 0721234567 sau +40721234567'),
   email: z.string().email('Adresa de email nu este validă'),
@@ -47,6 +62,7 @@ export const ETICHETE_PASUL1: Record<keyof Step1Data, string> = {
   company_name: 'Denumire companie',
   cui: 'CUI',
   reg_commerce: 'Nr. Reg. Comerț',
+  capital_social: 'Capital social',
   vat_payer: 'Plătitor de TVA',
   phone: 'Telefon companie',
   email: 'Email companie',

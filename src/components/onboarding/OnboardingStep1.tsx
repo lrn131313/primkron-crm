@@ -72,6 +72,9 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
       company_name: defaultValues?.company_name || '',
       cui: defaultValues?.cui || '',
       reg_commerce: defaultValues?.reg_commerce || '',
+      // `null`, nu `0`: rubrica trebuie să arate GOALĂ, nu ca un capital de
+      // zero lei. Zero pe bani înseamnă „nesetat" în tot CRM-ul.
+      capital_social: defaultValues?.capital_social ?? null,
       vat_payer: defaultValues?.vat_payer || false,
       phone: defaultValues?.phone || '',
       email: defaultValues?.email || '',
@@ -374,14 +377,50 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="reg_commerce">Nr. Reg. Comerț</Label>
+            <Label htmlFor="reg_commerce">
+              Nr. Reg. Comerț{' '}
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
+              <span className="sr-only">(obligatoriu)</span>
+            </Label>
             <Input
               id="reg_commerce"
               placeholder="J40/1234/2020"
               {...register('reg_commerce')}
               disabled={isLoading}
-              className="h-8 text-sm"
+              className={clasaCamp('reg_commerce')}
             />
+            {errors.reg_commerce && (
+              <p className="text-sm text-destructive">{errors.reg_commerce.message}</p>
+            )}
+          </div>
+        </div>
+
+        {/* Capitalul social se tipăreşte pe fiecare factură a unui SRL
+            (L31/1990 art. 74). ANAF acceptă factura şi fără el — legea, nu. */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label htmlFor="capital_social">
+              Capital social (lei){' '}
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
+              <span className="sr-only">(obligatoriu)</span>
+            </Label>
+            <Input
+              id="capital_social"
+              type="number"
+              min="1"
+              step="0.01"
+              placeholder="200"
+              {...register('capital_social')}
+              disabled={isLoading}
+              className={clasaCamp('capital_social')}
+            />
+            {errors.capital_social && (
+              <p className="text-sm text-destructive">{errors.capital_social.message}</p>
+            )}
           </div>
         </div>
 

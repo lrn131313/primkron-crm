@@ -94,6 +94,7 @@ const STEP_BY_FIELD: Record<keyof CompanyFormValues, string> = {
   company_name: 'legal',
   cui: 'legal',
   reg_commerce: 'legal',
+  capital_social: 'legal',
   representative_name: 'legal',
   representative_title: 'legal',
   representative_id_series: 'legal',
@@ -116,6 +117,15 @@ const companyFormSchema = z.object({
     .min(2, 'CUI-ul este obligatoriu')
     .max(10, 'CUI-ul nu poate avea mai mult de 10 caractere'),
   reg_commerce: z.string().nullable().optional(),
+  // Nullable: rândurile vechi n-au valoare şi NU se ghiceşte una. Dar dacă se
+  // scrie ceva, trebuie să fie un capital real — zero n-are sens juridic.
+  capital_social: z.preprocess(
+    (v) => (v === '' || v === null || v === undefined ? null : v),
+    z.coerce
+      .number({ invalid_type_error: 'Capitalul social trebuie să fie un număr' })
+      .gt(0, 'Capitalul social trebuie să fie mai mare ca zero')
+      .nullable()
+  ),
   representative_name: z.string().nullable().optional(),
   representative_title: z.string().nullable().optional(),
   representative_id_series: z.string().nullable().optional(),
@@ -183,6 +193,7 @@ const CompanyEditPage = () => {
       company_name: '',
       cui: '',
       reg_commerce: '',
+      capital_social: null,
       representative_name: '',
       representative_title: '',
       representative_id_series: '',
@@ -207,6 +218,7 @@ const CompanyEditPage = () => {
       company_name: dealership.company_name || '',
       cui: dealership.cui || '',
       reg_commerce: dealership.reg_commerce || '',
+      capital_social: dealership.capital_social ?? null,
       representative_name: dealership.representative_name || '',
       representative_title: dealership.representative_title || '',
       representative_id_series: dealership.representative_id_series || '',
@@ -380,6 +392,33 @@ const CompanyEditPage = () => {
                               value={field.value ?? ''}
                               className="h-8 text-sm"
                               placeholder="J40/1234/2020"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    {/* Se tipăreşte pe fiecare factură a unui SRL
+                        (L31/1990 art. 74). Rândurile vechi îl au gol — se
+                        arată ca lipsă, nu ca zero. */}
+                    <FormField
+                      control={form.control}
+                      name="capital_social"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Capital social (lei)</FormLabel>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              type="number"
+                              min="1"
+                              step="0.01"
+                              value={field.value ?? ''}
+                              onChange={(e) =>
+                                field.onChange(e.target.value === '' ? null : e.target.value)
+                              }
+                              className="h-8 text-sm"
+                              placeholder="200"
                             />
                           </FormControl>
                           <FormMessage />

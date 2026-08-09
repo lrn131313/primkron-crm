@@ -36,6 +36,9 @@ const randComplet = {
   ...randulDeLaInregistrare,
   phone: '0745144859',
   email: 'contact@ionemir.ro',
+  // Registrul NU dă capitalul social — verificat în `lookup-cui`, nu există
+  // câmpul. Deci se scrie de mână de fiecare dată, ca telefonul.
+  capital_social: 200,
 };
 
 describe('step1Schema', () => {
@@ -43,8 +46,14 @@ describe('step1Schema', () => {
     expect(step1Schema.safeParse(randulDeLaInregistrare).success).toBe(false);
   });
 
-  it('spune exact ce lipseşte: telefon şi email', () => {
-    expect(campuriLipsaPasul1(randulDeLaInregistrare)).toEqual(['phone', 'email']);
+  it('spune exact ce lipseşte: capital social, telefon şi email', () => {
+    // Ordinea e cea de pe ecran, nu ordinea erorilor — capitalul social stă
+    // lângă nr. de reg. comerţ, deci apare înaintea telefonului.
+    expect(campuriLipsaPasul1(randulDeLaInregistrare)).toEqual([
+      'capital_social',
+      'phone',
+      'email',
+    ]);
   });
 
   it('trece când sunt completate toate câmpurile cu stea', () => {
@@ -69,6 +78,28 @@ describe('step1Schema', () => {
     const gol = { ...randComplet, company_name: '', city: '', phone: '' };
     expect(campuriLipsaPasul1(gol)).toEqual(['company_name', 'phone', 'city']);
   });
+
+  it('🟥 cere capitalul social — se tipăreşte pe fiecare factură a unui SRL', () => {
+    // Legea 31/1990 art. 74. Validatorul ANAF acceptă factura şi fără el
+    // (măsurat 9 aug 2026 pe validatorul public: XML fără capital → „ok"),
+    // dar factura e un act legal, nu doar un fişier pentru ANAF.
+    const faraCapital = { ...randComplet, capital_social: null };
+    expect(step1Schema.safeParse(faraCapital).success).toBe(false);
+    expect(campuriLipsaPasul1(faraCapital)).toEqual(['capital_social']);
+  });
+
+  it('🟥 cere nr. de la Registrul Comerţului — acelaşi articol de lege', () => {
+    // Ăsta era `optional()`. ANAF îl acceptă lipsă, legea nu.
+    const faraRegCom = { ...randComplet, reg_commerce: '' };
+    expect(step1Schema.safeParse(faraRegCom).success).toBe(false);
+    expect(campuriLipsaPasul1(faraRegCom)).toEqual(['reg_commerce']);
+  });
+
+  it('un capital social de zero e refuzat, nu tratat ca gol', () => {
+    // Zero pe bani înseamnă „nesetat" în tot CRM-ul, dar aici ar fi şi o
+    // minciună juridică: nicio societate nu are capital zero.
+    expect(step1Schema.safeParse({ ...randComplet, capital_social: 0 }).success).toBe(false);
+  });
 });
 
 /**
@@ -86,7 +117,8 @@ const randMasuratDupaPlata = {
   cui: 'RO9988776',
   reg_commerce: 'J08/1/2020',
   vat_payer: false,
-  phone: '', // registrul nu dă telefon — singurul gol adevărat
+  phone: '', // registrul nu dă telefon
+  capital_social: null, // nici capitalul social — nu e în răspunsul registrului
   email: 'proba-pas1@example.test', // adresa contului, pusă de provizionare
   address: 'Str. Proba, Nr. 1',
   city: 'Municipiul Braşov',
@@ -109,8 +141,8 @@ describe('rândul real scris de provizionare, după plată', () => {
     expect(pasul1EGata(randMasuratDupaPlata, false)).toBe(false);
   });
 
-  it('cere exact telefonul — restul l-a adus registrul', () => {
-    expect(campuriLipsaPasul1(randMasuratDupaPlata)).toEqual(['phone']);
+  it('cere capitalul social şi telefonul — restul l-a adus registrul', () => {
+    expect(campuriLipsaPasul1(randMasuratDupaPlata)).toEqual(['capital_social', 'phone']);
   });
 
   it('🟥 când registrul dă PUŢIN, cere tot ce lipseşte — nu doar telefonul', () => {
@@ -130,13 +162,20 @@ describe('rândul real scris de provizionare, după plată', () => {
     };
 
     expect(pasul1EGata(dinRegistruSarac, false)).toBe(false);
-    expect(campuriLipsaPasul1(dinRegistruSarac)).toEqual(['phone', 'address', 'city', 'county']);
+    expect(campuriLipsaPasul1(dinRegistruSarac)).toEqual([
+      'reg_commerce',
+      'capital_social',
+      'phone',
+      'address',
+      'city',
+      'county',
+    ]);
   });
 
   it('firma care are TOTUL de la registru tot nu sare pasul', () => {
     // Cazul opus: registrul nimereşte până şi telefonul. Atunci lacătul
     // câmpurilor nu mai are ce prinde — rămâne doar cel al confirmării.
-    const totDeLaRegistru = { ...randMasuratDupaPlata, phone: '0268123456' };
+    const totDeLaRegistru = { ...randMasuratDupaPlata, phone: '0268123456', capital_social: 200 };
 
     expect(campuriLipsaPasul1(totDeLaRegistru)).toEqual([]);
     expect(pasul1EGata(totDeLaRegistru, false)).toBe(false);

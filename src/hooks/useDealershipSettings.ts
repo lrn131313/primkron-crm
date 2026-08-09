@@ -11,6 +11,8 @@ export interface DealershipInfo {
   company_name: string;
   cui: string;
   reg_commerce: string | null;
+  /** Capitalul social în lei. `null` = nedeclarat; se arată ca lipsă, nu ca 0. */
+  capital_social: number | null;
   address: string | null;
   city: string | null;
   county: string | null;
@@ -67,7 +69,7 @@ export const useDealershipInfo = () => {
       const { data, error } = await supabase
         .from('dealerships')
         .select(
-          'id, company_name, cui, reg_commerce, address, city, county, country, phone, email, postal_code, bank_accounts, representative_name, representative_title, representative_id_series, representative_id_number, website'
+          'id, company_name, cui, reg_commerce, capital_social, address, city, county, country, phone, email, postal_code, bank_accounts, representative_name, representative_title, representative_id_series, representative_id_number, website'
         )
         .eq('id', profile.dealership_id)
         .single();
@@ -116,7 +118,7 @@ export const useFullDealershipData = () => {
         supabase
           .from('dealerships')
           .select(
-            'id, company_name, cui, reg_commerce, address, city, county, country, phone, email, postal_code, bank_accounts, representative_name, representative_title, representative_id_series, representative_id_number, website'
+            'id, company_name, cui, reg_commerce, capital_social, address, city, county, country, phone, email, postal_code, bank_accounts, representative_name, representative_title, representative_id_series, representative_id_number, website'
           )
           .eq('id', profile.dealership_id)
           .single(),

@@ -3049,6 +3049,7 @@ export type Database = {
         Row: {
           address: string | null
           bank_accounts: Json
+          capital_social: number | null
           city: string | null
           company_name: string
           country: string | null
@@ -3088,6 +3089,7 @@ export type Database = {
         Insert: {
           address?: string | null
           bank_accounts?: Json
+          capital_social?: number | null
           city?: string | null
           company_name: string
           country?: string | null
@@ -3127,6 +3129,7 @@ export type Database = {
         Update: {
           address?: string | null
           bank_accounts?: Json
+          capital_social?: number | null
           city?: string | null
           company_name?: string
           country?: string | null

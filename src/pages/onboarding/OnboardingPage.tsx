@@ -89,7 +89,7 @@ export default function OnboardingPage() {
       supabase
         .from('dealerships')
         .select(
-          'company_name, cui, reg_commerce, vat_payer, phone, email, address, city, county, postal_code, website, bank_accounts, representative_name, representative_title'
+          'company_name, cui, reg_commerce, capital_social, vat_payer, phone, email, address, city, county, postal_code, website, bank_accounts, representative_name, representative_title'
         )
         .eq('id', dealershipId)
         .single(),
@@ -194,6 +194,7 @@ export default function OnboardingPage() {
           company_name: data.company_name,
           cui: data.cui,
           reg_commerce: data.reg_commerce || null,
+          capital_social: data.capital_social,
           phone: data.phone,
           email: data.email,
           address: data.address,
