@@ -370,15 +370,35 @@ All colors MUST be HSL.
     @apply bg-background text-foreground;
   }
 
-  /* Prevent outer scrollbar — only <main> should scroll */
+  /* Fereastra însăşi nu scrollează niciodată — altfel ar apărea DOUĂ bare,
+     una a paginii şi una a listei dinăuntru. */
   html,
   body,
   #root {
-    overflow: hidden;
     height: 100%;
     max-width: 100vw;
     overscroll-behavior: none;
     background: hsl(var(--background));
+  }
+
+  html,
+  body {
+    overflow: hidden;
+  }
+
+  /* 🟥 `#root` TREBUIE să scrolleze, nu să taie.
+     Ecranele din CRM stau într-un `<main>` care scrollează el — dar acela
+     trăieşte în `ProtectedLayout`, iar şapte pagini sunt ÎN AFARA lui:
+     configurarea contului, resetarea şi setarea parolei, acceptarea
+     invitaţiei, pagina de intrare şi cele două pagini publice de partajare.
+     Pentru ele nu exista NICIUN element care să scrolleze, deci tot ce trecea
+     de marginea de jos a ecranului devenea de neatins — măsurat 9 aug 2026 pe
+     configurarea contului: rotiţa mouse-ului nu mişca nimic, iar rubricile de
+     sediu erau sub prag.
+     `ProtectedLayout` e `fixed inset-0`, deci nu adaugă înălţime aici; în CRM
+     bara tot nu apare. */
+  #root {
+    overflow-y: auto;
   }
 
   /* Prevent Radix UI from blocking page scroll when dropdowns are open */
