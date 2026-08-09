@@ -77,7 +77,14 @@ export const saleFormSchema = z
       z.coerce.number().min(0, 'Prețul de listă trebuie să fie pozitiv').nullable()
     ),
     status: z.string().min(1, 'Selectează statusul'),
-    payment_method: z.string().optional(),
+    // Obligatorie de pe 9 aug 2026 (decizie owner: „la noile vanzari sa se
+    // ceara"). Era `optional()`, şi de-aia 21 de vânzări din 21 n-o aveau —
+    // nici cele din pipeline, nici cele făcute de mână.
+    //
+    // Garda adevărată e în BAZĂ, pe trecerea la `contract_semnat`
+    // (`trg_vanzarea_semnata_cere_metoda`) — asta de aici doar o cere devreme,
+    // ca omul să n-o descopere ca eroare la salvare.
+    payment_method: z.string().min(1, 'Selectează metoda de plată'),
     sale_type: z.string().optional(),
     delivery_type: z.string().optional(),
     estimated_delivery_date: z.string().optional(),

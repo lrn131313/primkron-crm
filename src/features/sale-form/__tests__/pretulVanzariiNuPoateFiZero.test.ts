@@ -37,6 +37,9 @@ function vanzareValida(overrides: Record<string, unknown> = {}) {
     sale_price: 24900,
     discount_amount: 0,
     status: 'castigat',
+    // Obligatorie de pe 9 aug 2026 — o vânzare fără metodă de plată nu mai e
+    // validă, deci fixtura trebuie s-o aibă ca testele să măsoare preţurile.
+    payment_method: 'cash',
     ...overrides,
   };
 }
