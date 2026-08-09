@@ -90,7 +90,10 @@ describe('collectEmptyChips', () => {
     expect(collectEmptyChips(tree, resolverMissing('car.battery'))).toHaveLength(1);
   });
 
-  it('reports EXACTLY the chips freezeChips writes an em-dash into', () => {
+  it('reports EXACTLY the chips freezeChips writes a fill-in blank into', () => {
+    // Marcajul s-a schimbat pe 9 aug 2026 („—" → „________", vezi `freezeChips`),
+    // legătura verificată aici nu: poarta trebuie să raporteze exact ce se
+    // îngheață, altfel dealerul semnează pentru ce n-a văzut.
     const tree = doc(
       p(chip('car', 'make', 'Marca'), chip('car', 'battery', 'Baterie')),
       {
@@ -109,16 +112,27 @@ describe('collectEmptyChips', () => {
     );
     const resolver = resolverMissing('car.battery', 'car.engine_serial', 'customer.cnp');
 
-    const dashed = new Set(
+    const deCompletat = new Set(
       allChips(freezeChips(tree, resolver))
-        .filter((c) => c.attrs?.frozenText === '—')
+        .filter((c) => c.attrs?.frozenText === FILL_IN_BLANK)
         .map((c) => `${c.attrs?.sourceTable}.${c.attrs?.sourceField}`)
     );
     const reported = new Set(
       collectEmptyChips(tree, resolver).map((c) => `${c.sourceTable}.${c.sourceField}`)
     );
 
-    expect(reported).toEqual(dashed);
+    // Control: dacă marcajul s-ar schimba iar fără să se schimbe şi testul,
+    // mulţimea de mai sus ar fi goală şi egalitatea ar trece pe gol.
+    expect(deCompletat.size).toBe(3);
+    expect(reported).toEqual(deCompletat);
+  });
+
+  it('🟥 liniuţa nu se mai scrie nicăieri — ea afirma că lipseşte, nu că e de scris', () => {
+    const tree = doc(p(chip('car', 'engine_serial', 'Serie motor')));
+    const inghetat = allChips(freezeChips(tree, resolverMissing('car.engine_serial')));
+
+    expect(inghetat[0].attrs?.frozenText).toBe(FILL_IN_BLANK);
+    expect(inghetat[0].attrs?.frozenText).not.toBe('—');
   });
 });
 

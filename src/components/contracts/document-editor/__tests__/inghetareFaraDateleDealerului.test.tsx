@@ -10,6 +10,7 @@ import {
 import { freezeChips } from '@/components/contracts/document-editor/freezeChips';
 import type { Contract } from '@/hooks/useContracts';
 import type { DocumentVariablesSideData } from '@/hooks/useDocumentVariablesData';
+import { FILL_IN_BLANK } from '@/lib/documentFieldMarkers';
 
 /**
  * Capcana: „Marchează generat" apăsat înainte să vină datele dealerului.
@@ -93,13 +94,18 @@ describe('înghețarea fără datele dealerului', () => {
     ]);
   });
 
-  it('PERICOLUL: fără ele, tot antetul se îngheață „—"', () => {
+  it('PERICOLUL: fără ele, tot antetul se îngheață ca spațiu de completat', () => {
     // `null` e exact ce primește provider-ul cât timp interogarea e în zbor.
+    //
+    // Marcajul s-a schimbat pe 9 aug 2026 („—" → `FILL_IN_BLANK`), pericolul nu:
+    // antetul dealerului — denumire, CUI, reg. comerț — nu e ceva ce se
+    // completează de mână la semnare. Un contract care iese cu firma vânzătoare
+    // necompletată e la fel de nefolositor sub oricare dintre cele două semne.
     const r = buildResolver(CONTRACT, null, null, null);
     const inghetate = texteleInghetate(freezeChips(ANTETUL_DEALERULUI, r));
-    expect(inghetate).toEqual(['—', '—', '—', '—', '—']);
+    expect(inghetate).toEqual(Array(5).fill(FILL_IN_BLANK));
     // Și e ireversibil pe hârtie: PDF-ul se randează din corpul înghețat.
-    expect(inghetate.every((t) => t === '—')).toBe(true);
+    expect(inghetate.every((t) => t === FILL_IN_BLANK)).toBe(true);
   });
 
   it('golul e al DATELOR, nu al documentului — dovada că nu-i o eroare de șablon', () => {
@@ -112,7 +118,7 @@ describe('înghețarea fără datele dealerului', () => {
       freezeChips(ANTETUL_DEALERULUI, buildResolver(CONTRACT, null, null, null))
     );
     expect(cuDate).not.toEqual(faraDate);
-    expect(cuDate.some((t) => t === '—')).toBe(false);
+    expect(cuDate.some((t) => t === FILL_IN_BLANK)).toBe(false);
   });
 });
 

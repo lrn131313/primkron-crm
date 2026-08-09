@@ -1,4 +1,5 @@
 import type { JSONContent } from '@tiptap/react';
+import { FILL_IN_BLANK } from '@/lib/documentFieldMarkers';
 
 /**
  * D-U6 Slice 4d — chip freezing on draft → generated.
@@ -14,10 +15,34 @@ import type { JSONContent } from '@tiptap/react';
  *
  * Pure function — never mutates input. Returns a new tree.
  *
- * Resolver returns `null` for unbound / missing data; we fall back to an
- * em-dash so the frozen text is never empty (which would make the chip
- * collapse to a 0-width inline atom and confuse cursor placement in
- * ProseMirror).
+ * ── Ce se vede când lipseşte valoarea ────────────────────────────────────
+ *
+ * Rezolvatorul întoarce `null` pentru date care nu există în CRM. Până pe
+ * 9 aug 2026 îngheţam acolo o liniuţă, „—". Măsurat pe documentele vii: 14
+ * din 440 purtau liniuţe îngheţate, 142 la număr, iar un contract avea
+ * 44 pe o singură pagină.
+ *
+ * Problema e ce SPUNE liniuţa. „Serie motor: —" afirmă că maşina n-are serie
+ * de motor. Adevărul e că omul n-a apucat s-o scrie — iar locurile astea sunt
+ * exact cele pe care partenerul le-a însemnat cu ROŞU în drafturile lui.
+ *
+ * Owner, întrebat direct (9 aug 2026): roşul e „doar marcaj pentru «de
+ * completat»", iar în CRM „e pentru completat dacă nu e chip sau lipseşte
+ * valoarea, cum există şi la alte documente".
+ *
+ * Deci se îngheaţă `FILL_IN_BLANK` — un rând de subliniuţe. Comparaţie: pe un
+ * formular, o linie goală te invită să scrii; o liniuţă de despărţire îţi spune
+ * că n-ai ce. Aceeaşi convenţie e deja folosită de `customer.party_identity`
+ * pentru CNP-ul lipsă, şi e chiar convenţia din drafturile partenerului
+ * („Cont IBAN: " lăsat gol pentru o persoană fizică).
+ *
+ * Nu orbeşte poarta de dinaintea generării: `collectEmptyChips` se uită la
+ * `resolved == null`, nu la ce se îngheaţă — deci raportează la fel ca înainte.
+ * Şi rămâne un text nevid, ca chip-ul să nu se strângă la lăţime zero şi să
+ * încurce cursorul în ProseMirror.
+ *
+ * Documentele generate ÎNAINTE păstrează liniuţele lor: `frozenText` e scris în
+ * `body_json`, iar un document generat nu se rescrie.
  */
 export function freezeChips(
   json: JSONContent,
@@ -31,7 +56,7 @@ export function freezeChips(
       ...json,
       attrs: {
         ...json.attrs,
-        frozenText: resolved ?? '—',
+        frozenText: resolved ?? FILL_IN_BLANK,
       },
     };
   }

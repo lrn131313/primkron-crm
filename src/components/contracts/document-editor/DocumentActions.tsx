@@ -502,12 +502,13 @@ export function DocumentActions({ contract, editor }: DocumentActionsProps) {
                 {/* Fraza acoperă toate trei felurile raportate de
                     `collectEmptyChips`: chip nerezolvat, chip compus cu părți
                     goale, și rândul-exemplu de la beneficii — ultimul nu se
-                    tipărește ca „—", ci ca text de exemplu, deci n-avea ce
-                    căuta sub vechea formulare. */}
+                    tipărește ca spațiu de completat, ci ca text de exemplu.
+                    Vorbea despre „—" până pe 9 aug 2026, când liniuța a fost
+                    înlocuită cu spațiul de completat (vezi `freezeChips`). */}
                 <p className="pt-1 text-xs text-muted-foreground">
-                  Vor apărea pe documentul primit de client ca „—", ca spațiu de completat de mână,
-                  sau ca text de exemplu. Completează-le în fișa clientului, a mașinii sau direct în
-                  document — sau continuă, dacă nu se aplică.
+                  Vor apărea pe documentul primit de client ca spațiu de completat de mână, sau ca
+                  text de exemplu. Completează-le în fișa clientului, a mașinii sau direct în
+                  document — sau continuă, dacă se completează la semnare.
                 </p>
               </div>
             )}
