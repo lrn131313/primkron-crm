@@ -3064,6 +3064,7 @@ export type Database = {
           gamification_period: string
           id: string
           is_active: boolean
+          is_platform: boolean
           leaderboard_visible: boolean
           pending_settings_change: Json | null
           phone: string | null
@@ -3104,6 +3105,7 @@ export type Database = {
           gamification_period?: string
           id?: string
           is_active?: boolean
+          is_platform?: boolean
           leaderboard_visible?: boolean
           pending_settings_change?: Json | null
           phone?: string | null
@@ -3144,6 +3146,7 @@ export type Database = {
           gamification_period?: string
           id?: string
           is_active?: boolean
+          is_platform?: boolean
           leaderboard_visible?: boolean
           pending_settings_change?: Json | null
           phone?: string | null
@@ -7121,6 +7124,15 @@ export type Database = {
         Returns: string
       }
       _is_founder: { Args: { uid: string }; Returns: boolean }
+      _numar_de_anexa: {
+        Args: {
+          p_dealership_id: string
+          p_document_type: string
+          p_exclude_id: string
+          p_parent_id: string
+        }
+        Returns: string
+      }
       _sales_allow_status_bypass: { Args: never; Returns: undefined }
       _update_chip_frozen_text: {
         Args: { p_body: Json; p_field_changes: Json }
@@ -7197,6 +7209,7 @@ export type Database = {
         Args: { p_status: string; p_ticket_id: string }
         Returns: undefined
       }
+      agentul_vanzarii: { Args: { p_sale_id: string }; Returns: string }
       apply_contract_sync: {
         Args: {
           p_contract_ids: string[]
@@ -7811,7 +7824,9 @@ export type Database = {
       provision_self_serve_dealership: {
         Args: {
           p_company_name?: string
+          p_cui?: string
           p_email: string
+          p_firma?: Json
           p_plan: string
           p_user_id: string
         }
@@ -7822,6 +7837,13 @@ export type Database = {
       record_login_event: {
         Args: { p_user_agent?: string }
         Returns: undefined
+      }
+      registrul_migrarilor: {
+        Args: never
+        Returns: {
+          name: string
+          version: string
+        }[]
       }
       reject_template_upload: {
         Args: { p_id: string; p_notes: string }

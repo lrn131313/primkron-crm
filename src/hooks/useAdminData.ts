@@ -6,6 +6,22 @@ import type { Json } from '@/integrations/supabase/types';
 import { SALES_CONTRACT_TYPES } from '@/lib/documentTypeGroups';
 import { queryKeys } from '@/lib/queryKeys';
 
+/**
+ * Listele din panoul de administrare arată CLIENŢII, nu şi firma care le vinde.
+ *
+ * PRIMKRON e de pe 11 aug 2026 un rând în `dealerships` — aşa poate emite facturi
+ * de abonament folosind seria, numerotarea şi e-Factura pe care le foloseşte
+ * fiecare dealer, fără un modul de facturare paralel. Preţul e că, nefiltrat, s-ar
+ * număra pe ea însăşi ca al 12-lea client: în „total dealeri", în raportul de
+ * venituri, în lista de dealeri.
+ *
+ * Constanta e citită de testul `platformaNuSeNumaraSingura`, care se uită la
+ * FIECARE interogare pe `dealerships` din fişierul ăsta şi cere ori filtrul ăsta,
+ * ori o ţintire pe `id`. O listă de locuri ţinută de mână ar rămâne în urmă la a
+ * cincea interogare — s-a mai întâmplat de şapte ori aici.
+ */
+const FARA_PLATFORMA = false;
+
 // ─── Audit helper ────────────────────────────────────────────────────────────
 
 export async function logAdminAudit(entry: {
@@ -124,6 +140,7 @@ export const useAdminDealers = () =>
           onboarding_progress ( is_complete )
         `)
         .is('deleted_at', null)
+        .eq('is_platform', FARA_PLATFORMA)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -272,7 +289,8 @@ export function useAllAdminDealers() {
         .select(
           'id, company_name, cui, email, is_active, status, email_status, created_at, subscriptions:subscriptions(plan_id, status, subscription_plans(code))'
         )
-        .is('deleted_at', null);
+        .is('deleted_at', null)
+        .eq('is_platform', FARA_PLATFORMA);
       if (error) throw error;
 
       return (data ?? []).map((d) => {
@@ -327,6 +345,7 @@ export const useAdminDealerships = () =>
           'id, company_name, email, subscriptions:subscriptions(status, created_at, subscription_plans(code))'
         )
         .is('deleted_at', null)
+        .eq('is_platform', FARA_PLATFORMA)
         .order('company_name');
       return (data ?? []).map((d) => {
         const subsRaw = (d as { subscriptions?: unknown }).subscriptions;
@@ -823,6 +842,7 @@ export const useAdminReportData = () =>
           onboarding_progress ( is_complete )
         `)
         .is('deleted_at', null)
+        .eq('is_platform', FARA_PLATFORMA)
         .order('created_at', { ascending: false });
 
       // Bulk fetch profiles and cars counts
