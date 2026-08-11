@@ -49,11 +49,16 @@ export function AdminStateBlock({
   }
 
   // empty
+  /* 🟥 `message` era acceptat de tipuri dar IGNORAT aici — un ecran care îl
+     folosea (facturile de abonament) arăta o casetă complet goală când nu era
+     nimic de listat. Adică exact minciuna „lista goală nu spune nimic": omul
+     nu ştia dacă n-are date sau dacă s-a rupt ceva. Îl citim ca descriere. */
+  const explicatie = description || message;
   return (
     <div className="flex flex-col items-center justify-center py-12 text-center">
       {icon && <div className="mb-3 text-muted-foreground">{icon}</div>}
       {title && <h3 className="text-base font-semibold">{title}</h3>}
-      {description && <p className="text-sm text-muted-foreground mt-1 max-w-sm">{description}</p>}
+      {explicatie && <p className="text-sm text-muted-foreground mt-1 max-w-sm">{explicatie}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
   );

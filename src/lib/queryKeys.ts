@@ -209,6 +209,7 @@ export const queryKeys = {
   adminFacturaAbonament: (invoiceId?: string) => ['admin', 'factura-abonament', invoiceId] as const,
   adminPrevizualizareFacturaAbonament: (subscriptionId?: string) =>
     ['admin', 'previzualizare-factura-abonament', subscriptionId] as const,
+  adminLeaduriFaraPlata: ['admin', 'leaduri-fara-plata'] as const,
   adminReports: ['admin', 'reports'] as const,
   adminSystemSettings: ['admin', 'system-settings'] as const,
   adminSaasTeam: ['admin', 'saas-team'] as const,

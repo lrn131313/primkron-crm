@@ -7241,6 +7241,22 @@ export type Database = {
         Args: { p_subscription_id: string }
         Returns: Json
       }
+      admin_leaduri_fara_plata: {
+        Args: never
+        Returns: {
+          cui: string
+          email: string
+          email_confirmat: boolean
+          firma: string
+          inregistrat_la: string
+          nume: string
+          plan_ales: string
+          prenume: string
+          telefon: string
+          ultima_vizita: string
+          user_id: string
+        }[]
+      }
       admin_member_detail: { Args: { p_user_id: string }; Returns: Json }
       admin_previzualizeaza_factura_abonament: {
         Args: { p_subscription_id: string }
