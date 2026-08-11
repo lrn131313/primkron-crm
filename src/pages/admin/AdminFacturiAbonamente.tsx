@@ -1,6 +1,7 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import { Loader2, ReceiptText } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { AdminStateBlock } from '@/components/admin/AdminStateBlock';
 import { Badge } from '@/components/ui/badge';
@@ -90,9 +91,14 @@ export default function AdminFacturiAbonamente() {
                     {lei(r.total_ron)}
                   </TableCell>
                   <TableCell>
-                    {r.invoice_number ? (
+                    {r.invoice_number && r.invoice_id ? (
                       <span className="inline-flex items-center gap-2">
-                        <Badge>{r.invoice_number}</Badge>
+                        {/* Numărul e uşa spre foaia A4 — şablonul aprobat, gata de tipărit. */}
+                        <Link to={`/administrare/facturi-abonamente/${r.invoice_id}/tiparire`}>
+                          <Badge className="cursor-pointer hover:bg-primary/85">
+                            {r.invoice_number}
+                          </Badge>
+                        </Link>
                         <span className="text-xs text-muted-foreground">
                           {/* Paşii următori — se aprind după aprobarea şablonului. */}
                           ANAF şi mailul: urmează

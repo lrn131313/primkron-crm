@@ -7215,6 +7215,7 @@ export type Database = {
         Args: { p_days?: number; p_dealership_id: string; p_end_date?: string }
         Returns: Json
       }
+      admin_factura_abonament: { Args: { p_invoice_id: string }; Returns: Json }
       admin_facturile_abonamentelor: {
         Args: never
         Returns: {

@@ -17,6 +17,7 @@ const AdminSupportDetail = lazy(() => import('@/pages/admin/AdminSupportDetail')
 const AdminMonitorizare = lazy(() => import('@/pages/admin/AdminMonitorizare'));
 const AdminDocumentUploads = lazy(() => import('@/pages/admin/AdminDocumentUploads'));
 const AdminFacturiAbonamente = lazy(() => import('@/pages/admin/AdminFacturiAbonamente'));
+const AdminFacturaAbonamentPrint = lazy(() => import('@/pages/admin/AdminFacturaAbonamentPrint'));
 const AdminSettings = lazy(() => import('@/pages/admin/AdminSettings'));
 const InviteAcceptPage = lazy(() => import('@/pages/auth/InviteAcceptPage'));
 const SetPasswordPage = lazy(() => import('@/pages/auth/SetPasswordPage'));
@@ -47,6 +48,11 @@ export const AdminRoutes = () => (
 
       <Route element={<ProtectedRoute allowedRoles={['saas_admin']} requireOnboarding={false} />}>
         <Route element={<RequireAdminMfa />}>
+          {/* În afara AdminLayout: la imprimare iese doar foaia A4, nu şi bara laterală. */}
+          <Route
+            path="/administrare/facturi-abonamente/:invoiceId/tiparire"
+            element={<AdminFacturaAbonamentPrint />}
+          />
           <Route element={<AdminLayout />}>
             <Route path="/administrare" element={<AdminDashboard />} />
             <Route path="/administrare/dealeri" element={<AdminDealers />} />

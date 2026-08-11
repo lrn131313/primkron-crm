@@ -40,6 +40,71 @@ export const useFacturiAbonamente = () =>
     staleTime: 30_000,
   });
 
+/** Poza îngheţată de pe factură — doar câmpurile pe care le desenează şablonul. */
+export interface FacturaAbonament {
+  id: string;
+  invoice_number: string;
+  issue_date: string;
+  supplier_name: string | null;
+  supplier_cui: string | null;
+  supplier_reg_com: string | null;
+  supplier_address: string | null;
+  supplier_city: string | null;
+  supplier_county: string | null;
+  supplier_phone: string | null;
+  supplier_email: string | null;
+  supplier_iban: string | null;
+  supplier_bank: string | null;
+  customer_name: string | null;
+  customer_cui: string | null;
+  customer_address: string | null;
+  customer_city: string | null;
+  customer_county: string | null;
+  customer_email: string | null;
+  total_without_vat: number;
+  vat_total: number;
+  total_with_vat: number;
+}
+
+export interface LinieFacturaAbonament {
+  id: string;
+  line_no: number;
+  description: string;
+  quantity: number;
+  unit_price: number;
+  line_total: number;
+  vat_rate: number;
+  vat_amount: number;
+}
+
+export interface FacturaAbonamentCompleta {
+  factura: FacturaAbonament;
+  linii: LinieFacturaAbonament[];
+  /** Din firma VIE a platformei — nu se îngheaţă pe factură (limită notată). */
+  capital_social: number | null;
+  cod_postal: string | null;
+}
+
+export const useFacturaAbonament = (invoiceId: string | undefined) =>
+  useQuery({
+    queryKey: queryKeys.adminFacturaAbonament(invoiceId),
+    enabled: Boolean(invoiceId),
+    queryFn: async (): Promise<FacturaAbonamentCompleta> => {
+      if (!invoiceId) {
+        // `enabled` opreşte apelul fără id; ramura există doar pentru tipuri.
+        throw new Error('Lipseşte id-ul facturii.');
+      }
+      const { data, error } = await supabase.rpc('admin_factura_abonament', {
+        p_invoice_id: invoiceId,
+      });
+      if (error) throw error;
+      return data as unknown as FacturaAbonamentCompleta;
+    },
+    staleTime: 60_000,
+    // O factură care nu există nu apare la a patra încercare — fără reîncercări.
+    retry: false,
+  });
+
 export const useGenereazaFacturaAbonament = () => {
   const queryClient = useQueryClient();
 
