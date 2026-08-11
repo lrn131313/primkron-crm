@@ -5667,6 +5667,8 @@ export type Database = {
       subscriptions: {
         Row: {
           activated_at: string | null
+          billing_snapshot: Json | null
+          billing_snapshot_at: string | null
           cancel_reason: string | null
           cancelled_at: string | null
           created_at: string | null
@@ -5684,6 +5686,8 @@ export type Database = {
         }
         Insert: {
           activated_at?: string | null
+          billing_snapshot?: Json | null
+          billing_snapshot_at?: string | null
           cancel_reason?: string | null
           cancelled_at?: string | null
           created_at?: string | null
@@ -5701,6 +5705,8 @@ export type Database = {
         }
         Update: {
           activated_at?: string | null
+          billing_snapshot?: Json | null
+          billing_snapshot_at?: string | null
           cancel_reason?: string | null
           cancelled_at?: string | null
           created_at?: string | null
@@ -8095,6 +8101,7 @@ export type Database = {
       }
       sync_subscription_from_site: {
         Args: {
+          p_billing_snapshot?: Json
           p_period_end?: string
           p_plan?: string
           p_stripe_customer_id?: string
