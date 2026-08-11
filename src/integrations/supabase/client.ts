@@ -1,4 +1,5 @@
 import { createBrowserClient } from '@supabase/ssr';
+import { configCookieAuth } from '@/lib/authCookieConfig';
 import type { Database } from './types';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
@@ -15,10 +16,17 @@ const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
  * scopes the cookies to the apex domain; locally it is unset → host-only
  * localhost cookies, which dev servers on different ports still share
  * (cookies ignore ports).
+ *
+ * 🟥 Excepţia (11 aug 2026): admin.primkron.ro NU mai face parte din sesiunea
+ * comună — fursec propriu, alt nume, valabil doar pe gazda lui. Un cont în
+ * admin, alt cont în CRM, simultan. Regula şi proba: `lib/authCookieConfig`.
  */
+const cookie = configCookieAuth(window.location.hostname, import.meta.env.VITE_AUTH_COOKIE_DOMAIN);
+
 export const supabase = createBrowserClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   cookieOptions: {
-    domain: import.meta.env.VITE_AUTH_COOKIE_DOMAIN || undefined,
+    name: cookie.name,
+    domain: cookie.domain,
     path: '/',
     sameSite: 'lax',
     // Secure independent of the domain env var — a prod build without

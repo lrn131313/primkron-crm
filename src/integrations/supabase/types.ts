@@ -3686,6 +3686,7 @@ export type Database = {
           series_id: string | null
           service_order_id: string | null
           storno_reason: string | null
+          subscription_id: string | null
           supplier_address: string | null
           supplier_bank: string | null
           supplier_city: string | null
@@ -3737,6 +3738,7 @@ export type Database = {
           series_id?: string | null
           service_order_id?: string | null
           storno_reason?: string | null
+          subscription_id?: string | null
           supplier_address?: string | null
           supplier_bank?: string | null
           supplier_city?: string | null
@@ -3788,6 +3790,7 @@ export type Database = {
           series_id?: string | null
           service_order_id?: string | null
           storno_reason?: string | null
+          subscription_id?: string | null
           supplier_address?: string | null
           supplier_bank?: string | null
           supplier_city?: string | null
@@ -3880,6 +3883,13 @@ export type Database = {
             columns: ["service_order_id"]
             isOneToOne: false
             referencedRelation: "service_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
             referencedColumns: ["id"]
           },
         ]
@@ -7197,6 +7207,27 @@ export type Database = {
       admin_dealer_detail: { Args: { p_dealer_id: string }; Returns: Json }
       admin_extend_subscription: {
         Args: { p_days?: number; p_dealership_id: string; p_end_date?: string }
+        Returns: Json
+      }
+      admin_facturile_abonamentelor: {
+        Args: never
+        Returns: {
+          anaf_status: string
+          baza_ron: number
+          dealer: string
+          emisa_la: string
+          invoice_id: string
+          invoice_number: string
+          perioada_end: string
+          perioada_start: string
+          plan: string
+          subscription_id: string
+          total_ron: number
+          tva_ron: number
+        }[]
+      }
+      admin_genereaza_factura_abonament: {
+        Args: { p_subscription_id: string }
         Returns: Json
       }
       admin_member_detail: { Args: { p_user_id: string }; Returns: Json }

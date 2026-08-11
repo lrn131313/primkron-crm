@@ -205,6 +205,7 @@ export const queryKeys = {
   adminDealershipFeatures: ['admin', 'dealership-features'] as const,
   adminDealershipsBasic: ['admin', 'dealerships-basic'] as const,
   adminAuditLog: ['admin', 'audit-log'] as const,
+  adminFacturiAbonamente: ['admin', 'facturi-abonamente'] as const,
   adminReports: ['admin', 'reports'] as const,
   adminSystemSettings: ['admin', 'system-settings'] as const,
   adminSaasTeam: ['admin', 'saas-team'] as const,
