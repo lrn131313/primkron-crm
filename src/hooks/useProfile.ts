@@ -172,7 +172,10 @@ export function useResetPassword() {
       if (!user?.email) throw new Error('Email necunoscut');
 
       const { error } = await supabase.auth.resetPasswordForEmail(user.email, {
-        redirectTo: `${window.location.origin}/reset-password`,
+        // 🟥 Ruta se cheamă `/resetare-parola` (rutele sunt româneşti). Adresa
+        // veche, engleză, ducea la 404: omul primea mailul, dădea click şi
+        // ateriza pe „Pagina nu a fost găsită" — probat pe app.primkron.ro.
+        redirectTo: `${window.location.origin}/resetare-parola`,
         captchaToken: jetonCaptcha,
       });
 

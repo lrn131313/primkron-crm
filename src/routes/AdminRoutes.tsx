@@ -43,6 +43,8 @@ export const AdminRoutes = () => (
     <Routes>
       <Route path="/" element={<Index />} />
       <Route path="/resetare-parola" element={<ResetPasswordPage />} />
+      {/* Adresa engleză a stat în mailurile deja trimise — vezi DealerRoutes. */}
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/acceptare-invitatie" element={<InviteAcceptPage />} />
       <Route path="/setare-parola" element={<SetPasswordPage />} />
 

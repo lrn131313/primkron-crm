@@ -42,7 +42,8 @@ export const ForgotPasswordForm = ({ onBack }: ForgotPasswordFormProps) => {
 
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(data.email, {
-        redirectTo: `${window.location.origin}/reset-password`,
+        // Ruta e `/resetare-parola`; adresa engleză ducea la 404 (vezi useProfile).
+        redirectTo: `${window.location.origin}/resetare-parola`,
         captchaToken,
       });
       captchaRef.current?.reset();

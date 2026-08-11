@@ -95,6 +95,10 @@ export const DealerRoutes = () => (
       <Route path="/" element={<Index />} />
       <Route path="/autentificare" element={<Navigate to="/" replace />} />
       <Route path="/resetare-parola" element={<ResetPasswordPage />} />
+      {/* Adresa engleză a stat în mailurile de resetare şi în invitaţiile de
+          agent. Linkurile deja trimise trebuie să funcţioneze — altfel omul
+          care le deschide mâine ajunge tot la 404. */}
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/acceptare-invitatie" element={<InviteAcceptPage />} />
       <Route path="/setare-parola" element={<SetPasswordPage />} />
 

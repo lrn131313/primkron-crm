@@ -186,7 +186,9 @@ Deno.serve(async (req) => {
           phone,
           position,
         },
-        redirectTo: `${origin}/reset-password`,
+        // Ruta e `/resetare-parola`. Cu adresa veche, engleză, agentul nou
+        // ateriza pe 404 şi NU-şi putea seta parola deloc.
+        redirectTo: `${origin}/resetare-parola`,
       }
     );
 
