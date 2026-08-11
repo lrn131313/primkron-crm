@@ -75,6 +75,37 @@ def stripe(cale):
     return json.loads(date)
 
 
+def planurile_din_baza():
+    """Copia preţurilor din `subscription_plans`.
+
+    Adevărul e în Stripe; asta e o oglindă. Oglinzile rămân în urmă — pe 11 aug
+    2026 baza încă spunea 30/60/120 €, adică preţurile de la lansare, în timp ce
+    Stripe încasa 49/79/99. Nimeni n-a plătit greşit (dealerul nu vede coloana
+    asta), dar raportul de venituri al owner-ului aduna cifre false.
+
+    🟥 Cheia de SERVICIU, nu cea publică. Măsurat: cu cheia publică cererea
+    întoarce 401 — de la al doilea lacăt (7 aug 2026), `anon` nu mai atinge nicio
+    masă, iar un script din linia de comandă n-are sesiune. Prima formă a
+    funcţiei folosea cheia publică şi raporta senin „n-am putut citi", adică
+    sărea peste verificare exact când era nevoie de ea.
+
+    Aici nu se scrie nimic — doar se citeşte lista de planuri.
+    """
+    url = env.get('VITE_SUPABASE_URL', '').rstrip('/')
+    cheie = env.get('SUPABASE_SERVICE_ROLE_KEY', '')
+    if not url or not cheie:
+        return None
+
+    try:
+        date = cere(
+            f'{url}/rest/v1/subscription_plans?select=name,code,price_eur,price_ron&is_active=eq.true',
+            {'apikey': cheie, 'Authorization': f'Bearer {cheie}'},
+        )
+    except SystemExit:
+        return None
+    return {p['name']: p for p in json.loads(date)}
+
+
 def main():
     zi, curs = cursul_de_azi()
     print(f'Curs BNR {zi}:  1 € = {curs:.4f} lei\n')
@@ -88,6 +119,9 @@ def main():
         prod = p['product']
         nume = prod['name'] if isinstance(prod, dict) else str(prod)
         pe_produs.setdefault(nume, {})[p['currency']] = p
+
+    baza = planurile_din_baza()
+    oglinda_stramba = []
 
     ceva_de_facut = False
     for nume in sorted(pe_produs):
@@ -108,6 +142,26 @@ def main():
         print(f'     în lei ACUM : {lei:.2f} lei   (adică {lei / curs:.2f} €)')
         print(f'     ar trebui   : {corect:.2f} lei')
         print(f'     derapaj     : {derapaj:+.2f}%   ({corect - lei:+.2f} lei/lună de client)\n')
+
+        if baza is not None and nume in baza:
+            b_eur = float(baza[nume]['price_eur'] or 0)
+            b_ron = float(baza[nume]['price_ron'] or 0)
+            if abs(b_eur - euro) > 0.005 or abs(b_ron - lei) > 0.005:
+                oglinda_stramba.append((nume, b_eur, b_ron, euro, lei))
+
+    if baza is None:
+        print('⚠️  N-am putut citi `subscription_plans` — lipsesc VITE_SUPABASE_URL')
+        print('    sau SUPABASE_SERVICE_ROLE_KEY din .env.local. Comparaţia cu')
+        print('    baza a fost SĂRITĂ; nu înseamnă că e în regulă.\n')
+    elif oglinda_stramba:
+        print('🟥 Baza nu spune ce încasează Stripe (raportul tău de venituri o citeşte):')
+        for nume, b_eur, b_ron, s_eur, s_ron in oglinda_stramba:
+            print(f'     {nume}: baza {b_eur:.2f} € / {b_ron:.2f} lei'
+                  f'  ≠  Stripe {s_eur:.2f} € / {s_ron:.2f} lei')
+        print('    Se repară cu o migrare pe `subscription_plans`.\n')
+        ceva_de_facut = True
+    else:
+        print('✅ Baza spune acelaşi lucru cu Stripe.\n')
 
     if not pe_produs:
         print('Niciun preț recurent în Stripe.')
