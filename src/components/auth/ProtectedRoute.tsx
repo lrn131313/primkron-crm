@@ -6,6 +6,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useOnboarding } from '@/hooks/useOnboarding';
 import { useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
 import { supabase } from '@/integrations/supabase/client';
+import { ROUTES } from '@/lib/routes';
 
 interface ProtectedRouteProps {
   children?: React.ReactNode;
@@ -149,12 +150,14 @@ export const ProtectedRoute = ({
     role !== 'saas_admin'
   ) {
     // Only owners can complete onboarding. Agents must wait for the owner to finish setup.
-    // Guard: don't redirect if already on /onboarding (prevents loop if misconfigured)
+    // Guard: don't redirect if already on the configuration page (prevents a
+    // loop if misconfigured). Ambele adrese contează: `/onboarding` mai există
+    // ca alias, iar o filă rămasă acolo n-are voie să intre în buclă.
     if (role === 'owner') {
-      if (location.pathname !== '/onboarding') {
-        return <Navigate to="/onboarding" replace />;
+      if (location.pathname !== ROUTES.onboarding && location.pathname !== '/onboarding') {
+        return <Navigate to={ROUTES.onboarding} replace />;
       }
-      // Owner is on /onboarding - render it
+      // Owner is on the configuration page - render it
       return children ? children : <Outlet />;
     }
     // Agent (or other non-owner roles) — show a waiting screen instead of redirecting to /onboarding

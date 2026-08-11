@@ -6,7 +6,9 @@ export const ROUTES = {
   resetPassword: '/resetare-parola',
   inviteAccept: '/acceptare-invitatie',
   setPassword: '/setare-parola',
-  onboarding: '/onboarding',
+  /** Rutele sunt româneşti. `/onboarding` rămâne ca alias, pentru linkurile
+   *  vechi şi filele lăsate deschise — vezi DealerRoutes. */
+  onboarding: '/configurare',
 
   // Main
   dashboard: '/dashboard',

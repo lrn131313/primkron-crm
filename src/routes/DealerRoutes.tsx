@@ -126,7 +126,10 @@ export const DealerRoutes = () => (
 
       {/* Onboarding - Owner only, no onboarding check */}
       <Route element={<ProtectedRoute allowedRoles={['owner']} requireOnboarding={false} />}>
-        <Route path="/onboarding" element={<OnboardingPage />} />
+        <Route path="/configurare" element={<OnboardingPage />} />
+        {/* Adresa engleză a fost live — filele lăsate deschise şi eventualele
+            linkuri trebuie să ajungă unde trebuie, nu în NotFound. */}
+        <Route path="/onboarding" element={<Navigate to="/configurare" replace />} />
       </Route>
 
       {/* Protected CRM Routes with shared layout */}

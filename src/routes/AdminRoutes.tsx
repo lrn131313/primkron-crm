@@ -95,6 +95,7 @@ export const AdminRoutes = () => (
       <Route path="/sarcini/*" element={<Navigate to="/" replace />} />
       <Route path="/test-drive/*" element={<Navigate to="/" replace />} />
       <Route path="/setari/*" element={<Navigate to="/" replace />} />
+      <Route path="/configurare" element={<Navigate to="/" replace />} />
       <Route path="/onboarding" element={<Navigate to="/" replace />} />
 
       <Route path="*" element={<NotFound />} />

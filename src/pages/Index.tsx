@@ -13,6 +13,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useOnboarding } from '@/hooks/useOnboarding';
 import { useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
 import { appUrl, isAdminSubdomain } from '@/lib/adminHost';
+import { ROUTES } from '@/lib/routes';
 
 const Spinner = ({ text = 'Se încarcă...' }: { text?: string }) => (
   <div className="flex min-h-screen items-center justify-center bg-background">
@@ -102,7 +103,7 @@ const Index = () => {
     if (onboardingStatus?.isComplete) {
       navigate('/dashboard', { replace: true });
     } else {
-      navigate('/onboarding', { replace: true });
+      navigate(ROUTES.onboarding, { replace: true });
     }
   }, [
     user,
