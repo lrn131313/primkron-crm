@@ -44,6 +44,14 @@ export const ProtectedRoute = ({
       }
       return data?.value === true || data?.value === 'true';
     },
+    /* 🟥 Nu întrebăm baza ceva ce n-avem dreptul să întrebăm.
+       De când `anon` nu mai atinge nicio masă (7 aug 2026), întrebarea asta
+       pusă fără cont primeşte `401 permission denied for function
+       get_my_dealership_id` — pentru că regula de acces a mesei o cheamă.
+       Vizitatorul nelogat e trimis oricum la ecranul de intrare două rânduri
+       mai jos, deci răspunsul nu se foloseşte nicăieri; rămânea doar eroarea
+       roşie în consolă, la fiecare deschidere a unei adrese protejate. */
+    enabled: !!user,
     staleTime: 30_000, // re-check every 30s
   });
 
