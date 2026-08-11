@@ -1,6 +1,6 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Loader2, ReceiptText } from 'lucide-react';
+import { Eye, Loader2, ReceiptText } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { AdminStateBlock } from '@/components/admin/AdminStateBlock';
@@ -105,20 +105,31 @@ export default function AdminFacturiAbonamente() {
                         </span>
                       </span>
                     ) : (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-8 gap-2"
-                        disabled={genereaza.isPending}
-                        onClick={() => genereaza.mutate(r.subscription_id)}
-                      >
-                        {genereaza.isPending && genereaza.variables === r.subscription_id ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <ReceiptText className="h-3.5 w-3.5" />
-                        )}
-                        Generează factura
-                      </Button>
+                      <span className="inline-flex items-center gap-1">
+                        {/* Vezi hârtia ÎNAINTE de emitere — nu se taie niciun număr. */}
+                        <Button asChild size="sm" variant="ghost" className="h-8 gap-2">
+                          <Link
+                            to={`/administrare/facturi-abonamente/${r.subscription_id}/previzualizare`}
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            Previzualizare
+                          </Link>
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-8 gap-2"
+                          disabled={genereaza.isPending}
+                          onClick={() => genereaza.mutate(r.subscription_id)}
+                        >
+                          {genereaza.isPending && genereaza.variables === r.subscription_id ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <ReceiptText className="h-3.5 w-3.5" />
+                          )}
+                          Generează factura
+                        </Button>
+                      </span>
                     )}
                   </TableCell>
                 </TableRow>

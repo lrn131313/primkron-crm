@@ -53,6 +53,10 @@ export const AdminRoutes = () => (
             path="/administrare/facturi-abonamente/:invoiceId/tiparire"
             element={<AdminFacturaAbonamentPrint />}
           />
+          <Route
+            path="/administrare/facturi-abonamente/:subscriptionId/previzualizare"
+            element={<AdminFacturaAbonamentPrint />}
+          />
           <Route element={<AdminLayout />}>
             <Route path="/administrare" element={<AdminDashboard />} />
             <Route path="/administrare/dealeri" element={<AdminDealers />} />

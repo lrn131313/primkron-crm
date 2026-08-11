@@ -7139,6 +7139,10 @@ export type Database = {
         Args: { p_issue_date: string; p_series_id: string }
         Returns: string
       }
+      _compune_factura_abonament: {
+        Args: { p_subscription_id: string }
+        Returns: Json
+      }
       _is_founder: { Args: { uid: string }; Returns: boolean }
       _numar_de_anexa: {
         Args: {
@@ -7238,6 +7242,10 @@ export type Database = {
         Returns: Json
       }
       admin_member_detail: { Args: { p_user_id: string }; Returns: Json }
+      admin_previzualizeaza_factura_abonament: {
+        Args: { p_subscription_id: string }
+        Returns: Json
+      }
       admin_recent_activity: {
         Args: { p_filter?: string; p_limit?: number }
         Returns: Json

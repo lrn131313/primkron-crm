@@ -3,10 +3,20 @@ import { Link, useParams } from 'react-router-dom';
 import { AdminStateBlock } from '@/components/admin/AdminStateBlock';
 import { SablonFacturaAbonament } from '@/components/admin/SablonFacturaAbonament';
 import { Button } from '@/components/ui/button';
-import { useFacturaAbonament } from '@/hooks/useFacturiAbonamente';
+import {
+  useFacturaAbonament,
+  usePrevizualizareFacturaAbonament,
+} from '@/hooks/useFacturiAbonamente';
 
 /**
- * Foaia A4 a unei facturi de abonament + butonul de tipărire.
+ * Foaia A4 a unei facturi de abonament + butonul de tipărire. Două moduri:
+ *
+ * - `…/:invoiceId/tiparire` — factura EMISĂ, aşa cum e îngheţată în bază;
+ * - `…/:subscriptionId/previzualizare` — cum AR arăta factura dacă s-ar emite
+ *   acum. Nu se scrie nimic, nu se taie niciun număr; banner + filigran
+ *   „PREVIZUALIZARE", ca hârtia tipărită din greşeală să nu poată trece
+ *   drept factură reală. Baza garantează că previzualizarea şi emiterea dau
+ *   aceleaşi date (aceeaşi formulă internă, probat câmp cu câmp).
  *
  * Pagina stă DINADINS în afara `AdminLayout`: la imprimare trebuie să iasă
  * doar foaia, nu şi bara laterală a adminului. Bara de sus (înapoi/tipăreşte)
@@ -17,8 +27,17 @@ import { useFacturaAbonament } from '@/hooks/useFacturiAbonamente';
  * layout-ului nu derulau", măsurată pe 7 ecrane).
  */
 export default function AdminFacturaAbonamentPrint() {
-  const { invoiceId } = useParams<{ invoiceId: string }>();
-  const { data, isLoading, error } = useFacturaAbonament(invoiceId);
+  const { invoiceId, subscriptionId } = useParams<{
+    invoiceId?: string;
+    subscriptionId?: string;
+  }>();
+  const ePrevizualizare = Boolean(subscriptionId);
+
+  // Ambele hook-uri rulează mereu (regula hook-urilor); fiecare e oprit prin
+  // `enabled` când nu are id-ul lui, deci doar unul chiar întreabă baza.
+  const emisa = useFacturaAbonament(invoiceId);
+  const previzualizata = usePrevizualizareFacturaAbonament(subscriptionId);
+  const { data, isLoading, error } = ePrevizualizare ? previzualizata : emisa;
 
   return (
     <div className="h-screen overflow-y-auto bg-muted/40 print:h-auto print:overflow-visible print:bg-white">
@@ -45,13 +64,40 @@ export default function AdminFacturaAbonamentPrint() {
         </Button>
       </div>
 
+      {ePrevizualizare && (
+        <div className="mx-auto mb-3 w-full max-w-[210mm] rounded-md border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900 print:hidden">
+          Previzualizare — nicio factură nu s-a emis şi niciun număr nu s-a tăiat. Aşa va arăta
+          factura clientului la emitere.
+        </div>
+      )}
+
       {isLoading ? (
         <AdminStateBlock variant="loading" />
       ) : error ? (
         <AdminStateBlock variant="error" message="Factura nu s-a putut încărca." />
       ) : data ? (
-        <div className="mx-auto mb-8 w-fit shadow-lg print:mb-0 print:shadow-none">
+        <div className="relative mx-auto mb-8 w-fit shadow-lg print:mb-0 print:shadow-none">
           <SablonFacturaAbonament date={data} />
+          {ePrevizualizare && (
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 flex items-center justify-center"
+            >
+              <span
+                style={{
+                  transform: 'rotate(-30deg)',
+                  fontSize: '46pt',
+                  fontWeight: 700,
+                  letterSpacing: '0.12em',
+                  color: 'rgba(217, 83, 30, 0.1)',
+                  fontFamily: "'Poppins', sans-serif",
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                PREVIZUALIZARE
+              </span>
+            </div>
+          )}
         </div>
       ) : null}
     </div>

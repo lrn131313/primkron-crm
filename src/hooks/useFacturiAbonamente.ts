@@ -105,6 +105,33 @@ export const useFacturaAbonament = (invoiceId: string | undefined) =>
     retry: false,
   });
 
+/**
+ * Factura aşa cum AR arăta dacă s-ar emite acum — fără să se emită nimic.
+ *
+ * Baza garantează că e identică cu cea emisă: amândouă RPC-urile folosesc
+ * aceeaşi formulă internă (`_compune_factura_abonament`). Nu cere antetul
+ * complet — golurile ies ca spaţii de completat, ca în machetă.
+ */
+export const usePrevizualizareFacturaAbonament = (subscriptionId: string | undefined) =>
+  useQuery({
+    queryKey: queryKeys.adminPrevizualizareFacturaAbonament(subscriptionId),
+    enabled: Boolean(subscriptionId),
+    queryFn: async (): Promise<FacturaAbonamentCompleta> => {
+      if (!subscriptionId) {
+        // `enabled` opreşte apelul fără id; ramura există doar pentru tipuri.
+        throw new Error('Lipseşte id-ul abonamentului.');
+      }
+      const { data, error } = await supabase.rpc('admin_previzualizeaza_factura_abonament', {
+        p_subscription_id: subscriptionId,
+      });
+      if (error) throw error;
+      return data as unknown as FacturaAbonamentCompleta;
+    },
+    // Previzualizarea trebuie să arate datele de ACUM, nu o poză veche din cache.
+    staleTime: 0,
+    retry: false,
+  });
+
 export const useGenereazaFacturaAbonament = () => {
   const queryClient = useQueryClient();
 

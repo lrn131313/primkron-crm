@@ -122,7 +122,8 @@ export function SablonFacturaAbonament({ date }: { date: FacturaAbonamentComplet
             FACTURĂ
           </div>
           <div style={{ fontSize: '10.5pt', fontWeight: 500, letterSpacing: '0.02em' }}>
-            Seria PK nr. {factura.invoice_number}
+            {/* Gol la previzualizare: numărul se taie DOAR la emitere. */}
+            Seria PK nr. {factura.invoice_number || GOL}
           </div>
           <div style={{ fontSize: '9pt', fontWeight: 300, color: '#5A5D62' }}>
             Data emiterii: {format(new Date(factura.issue_date), 'dd.MM.yyyy')} · Scadenţa: achitată
