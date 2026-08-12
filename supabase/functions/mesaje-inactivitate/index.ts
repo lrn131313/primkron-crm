@@ -59,26 +59,51 @@ Deno.serve(async (req: Request) => {
   const headers = corsHeaders(req);
   if (req.method === 'OPTIONS') return new Response('ok', { headers });
 
-  const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+  // Supabase le injectează singur. Dacă lipsesc, ceva e rupt în publicare — se
+  // spune pe faţă, nu se merge mai departe cu un `undefined` deghizat în text.
+  const supabaseUrl = Deno.env.get('SUPABASE_URL');
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  if (!supabaseUrl || !serviceKey) {
+    return new Response(
+      JSON.stringify({ error: 'Lipsesc SUPABASE_URL sau SUPABASE_SERVICE_ROLE_KEY din mediu.' }),
+      { status: 500, headers }
+    );
+  }
+
   const admin = createClient(supabaseUrl, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 
+  const url = new URL(req.url);
+
   // ── Cine are voie să pornească treaba ──────────────────────────────────
-  // Treaba de noapte se legitimează cu un secret. Un om trebuie să fie staff.
+  //
+  // Două feluri de apelant, şi doar două:
+  //   · treaba de noapte — cu `x-cron-secret`;
+  //   · un om din staff Primkron, cu sesiunea lui.
+  //
+  // Un dealer logat nu trece: are token valid, dar nu e saas_admin.
+  //
+  // 🟥 Nu comparăm jetonul primit cu `SUPABASE_SERVICE_ROLE_KEY`, deşi ar fi
+  // părut cea mai simplă cale. Măsurat pe 12 aug 2026: cheia injectată în
+  // funcţie e din generaţia NOUĂ (`sb_secret_…`, 41 de caractere), iar cea
+  // folosită de treburile de noapte e cea veche, JWT, de 219. Sunt aceeaşi
+  // identitate în două formate — o comparaţie de şiruri le vede diferite.
+  // Un secret propriu nu depinde de generaţie.
+  const authHeader = req.headers.get('Authorization');
+  const jetonul = authHeader?.replace('Bearer ', '').trim() ?? '';
   const cronSecret = Deno.env.get('CRON_SECRET');
+
   const esteCron = !!cronSecret && req.headers.get('x-cron-secret') === cronSecret;
 
   if (!esteCron) {
-    const authHeader = req.headers.get('Authorization');
     if (!authHeader) {
       return new Response(JSON.stringify({ error: 'Lipsește autorizarea' }), {
         status: 401,
         headers,
       });
     }
-    const { data: claims } = await admin.auth.getUser(authHeader.replace('Bearer ', ''));
+    const { data: claims } = await admin.auth.getUser(jetonul);
     if (!claims?.user) {
       return new Response(JSON.stringify({ error: 'Token invalid' }), { status: 401, headers });
     }
@@ -92,7 +117,6 @@ Deno.serve(async (req: Request) => {
   }
 
   // ── Comutatorul de lansare şi rularea în gol ───────────────────────────
-  const url = new URL(req.url);
   const aprins = Deno.env.get('MESAJE_INACTIVITATE_ACTIVE') === 'true';
   const inGol = url.searchParams.get('proba') === '1' || !aprins;
 
