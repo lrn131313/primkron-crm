@@ -143,10 +143,18 @@ export interface InvoiceForXml {
  *                                   381, 751"
  *     cod 389 → ok
  *
- * Ce face o factură „de avans" nu e codul, ci conținutul: data încasării
- * avansului (BT-7 / art. 319 alin. (20) lit. c) și, pe factura finală, linia de
- * stornare cu trimitere înapoi prin `cac:BillingReference` (BT-25 + BT-26),
- * cum cere pct. 95 alin. (2) din normele metodologice.
+ * Ce face o factură „de avans" nu e codul, ci conținutul, iar fiecare bucată
+ * are temeiul ei — verificat la sursă, nu din memorie:
+ *
+ *   · data încasării avansului (BT-7) — art. 319 alin. (20) lit. c): factura
+ *     poartă „data livrării/prestării SAU data încasării unui avans, în măsura
+ *     în care aceasta e anterioară datei emiterii";
+ *   · trimiterea înapoi de pe factura finală (`cac:BillingReference`,
+ *     BT-25 + BT-26) — art. 319 alin. (20) lit. r): „o referire la alte facturi
+ *     sau documente emise anterior, atunci când se emit mai multe facturi ori
+ *     documente pentru aceeași operațiune". Norma metodologică (pct. 95 alin.
+ *     (2)) spune CUM se regularizează; litera r) spune că referirea e
+ *     obligatorie. Comentariul citea doar norma — temeiul din lege lipsea.
  *
  * `proforma` NU are cod aici: proforma nu e document fiscal și nu se transmite
  * prin e-Factura. Vezi `esteDocumentFiscal()`.
