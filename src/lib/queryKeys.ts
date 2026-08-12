@@ -196,6 +196,7 @@ export const queryKeys = {
 
   // Team
   teamMembers: ['team-members'] as const,
+  locurileDeAgent: (dealershipId?: string) => ['locurile-de-agent', dealershipId] as const,
 
   // Admin
   admin: ['admin'] as const,

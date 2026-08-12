@@ -35,6 +35,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useAuth } from '@/hooks/useAuth';
+import { useLocurileDeAgent } from '@/hooks/useLocurileDeAgent';
 import { useDeactivateAgent, useDeleteAgent, useReactivateAgent } from '@/hooks/useTeamManagement';
 import { type TeamMember, useTeamMembers } from '@/hooks/useTeamMembers';
 import { cn } from '@/lib/utils';
@@ -75,6 +76,11 @@ export function TeamTab() {
   const deleteAgent = useDeleteAgent();
 
   const canManageAgents = role === 'owner' || role === 'saas_admin';
+  // Motivul pentru care nu mai încape un agent — scris de BAZĂ, nu de pagină.
+  // Butonul se stinge cu exact fraza pe care ar arunca-o poarta dacă cineva
+  // ar apăsa oricum. Un buton care se lasă apăsat şi apoi dă eroare e o
+  // promisiune ruptă; unul stins fără explicaţie e o uşă fără tăbliţă.
+  const nuMaiIncape = useLocurileDeAgent().data?.deCe ?? null;
   const [confirmAction, setConfirmAction] = useState<{
     type: 'deactivate' | 'delete';
     member: TeamMember;
@@ -156,7 +162,12 @@ export function TeamTab() {
               Membrii Echipei
             </h3>
             {canManageAgents && (
-              <Button size="xs" onClick={() => setIsAddOpen(true)}>
+              <Button
+                size="xs"
+                onClick={() => setIsAddOpen(true)}
+                disabled={!!nuMaiIncape}
+                title={nuMaiIncape ?? undefined}
+              >
                 <Plus className="h-3.5 w-3.5 sm:mr-1" />
                 <span className="hidden sm:inline">Adaugă Agent</span>
               </Button>
@@ -183,10 +194,19 @@ export function TeamTab() {
               <h3 className="mt-4 text-lg font-semibold">Niciun membru</h3>
               <p className="mt-1 text-sm text-muted-foreground">Nu există membri în echipă.</p>
               {canManageAgents && (
-                <Button onClick={() => setIsAddOpen(true)} size="sm" className="mt-4 h-8 gap-2">
+                <Button
+                  onClick={() => setIsAddOpen(true)}
+                  size="sm"
+                  className="mt-4 h-8 gap-2"
+                  disabled={!!nuMaiIncape}
+                  title={nuMaiIncape ?? undefined}
+                >
                   <Plus className="h-4 w-4" />
                   Adaugă primul agent
                 </Button>
+              )}
+              {nuMaiIncape && (
+                <p className="mt-3 max-w-md text-xs text-muted-foreground">{nuMaiIncape}</p>
               )}
             </div>
           ) : filteredMembers.length === 0 ? (

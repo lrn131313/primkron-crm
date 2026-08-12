@@ -31,16 +31,38 @@ interface CreateAgentRequest {
   role?: 'agent';
 }
 
+/**
+ * 🟥 Butonul „Adaugă Agent" era MORT de cinci luni.
+ *
+ * Fişierul avea DOUĂ liste de adrese permise, scrise de mână, în acelaşi
+ * fişier, la 30 de rânduri distanţă:
+ *   · `ALLOWED_ORIGINS` (sus) — cu `app.primkron.ro` şi `admin.primkron.ro`
+ *   · `allowedHosts` (aici)   — DOAR `primkron.ro` şi `www.primkron.ro`
+ *
+ * Aplicaţia trimite `window.location.origin`, adică `https://app.primkron.ro`.
+ * Prima listă îl lăsa să vorbească (CORS), a doua îl refuza: 400 „Origine
+ * nepermisă". Deci butonul răspundea politicos şi nu făcea nimic.
+ *
+ * MĂSURAT: ultima invitaţie de agent reuşită e din 14 martie 2026. Verificarea
+ * asta a intrat pe 16 martie (`ad81b734`, „resolve 20 audit issues — CRITICAL
+ * security"). De atunci, ZERO. Probat şi acum, cu o sesiune adevărată de
+ * patron: 400 „Origine nepermisă".
+ *
+ * Comparaţie: ai pus la intrare două liste de invitaţi şi ai uitat să treci
+ * gazda pe a doua.
+ *
+ * Reparaţia nu adaugă o a treia listă: o citeşte pe cea care exista deja.
+ * `ALLOWED_ORIGINS` e acum singurul loc unde scrie cine are voie — dacă mâine
+ * apare un subdomeniu nou, se trece o dată, nu de două ori.
+ */
 function isAllowedOrigin(origin: string): boolean {
   try {
     const url = new URL(origin);
-    // Allow any localhost
+    // Orice localhost, pe orice port — dezvoltarea nu se ţine minte pe de rost.
     if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') {
       return true;
     }
-    // Allow production domains
-    const allowedHosts = ['primkron.ro', 'www.primkron.ro'];
-    return allowedHosts.includes(url.hostname);
+    return ALLOWED_ORIGINS.includes(url.origin);
   } catch {
     return false;
   }
@@ -173,6 +195,35 @@ Deno.serve(async (req) => {
     }
     // saas_admin uses dealership_id from the request body (target dealership)
 
+    // Mai încape un agent pe planul firmei? Întrebăm BAZA, nu socotim aici.
+    //
+    // Verificarea se face ÎNAINTE de invitaţie dinadins. Poarta adevărată e un
+    // declanşator pe `user_roles`, dar el se aprinde abia la ultimul pas — după
+    // ce contul de autentificare a fost deja creat şi fişa scrisă. Atunci am
+    // rămâne cu un cont de şters şi cu mesajul greşit pe ecran („Eroare la
+    // atribuirea rolului"), în loc de motivul adevărat.
+    //
+    // Fraza vine din bază (`locurile_mele`/`mai_incape_un_agent`), ca omul să
+    // citească acelaşi text şi aici, şi pe butonul din Setări → Echipă.
+    const { data: deCe, error: locError } = await adminClient.rpc('mai_incape_un_agent', {
+      p_dealership_id: dealership_id,
+    });
+
+    if (locError) {
+      console.error('Seat check failed:', locError);
+      return new Response(JSON.stringify({ error: 'Nu s-au putut verifica locurile de agent' }), {
+        status: 500,
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
+      });
+    }
+
+    if (deCe) {
+      return new Response(JSON.stringify({ error: deCe }), {
+        status: 400,
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
+      });
+    }
+
     console.log(`Inviting ${role} for dealership:`, dealership_id);
 
     // Invite the user by email (sends invitation link automatically)
@@ -256,11 +307,28 @@ Deno.serve(async (req) => {
     if (roleAssignError) {
       console.error('Role assignment error:', roleAssignError);
       // Try to clean up the user if role assignment fails
+      // (`profiles.id` are FK cu ON DELETE CASCADE spre `auth.users`, deci
+      // dispare şi fişa — nu rămâne nimic în urmă.)
       await adminClient.auth.admin.deleteUser(newUserId);
-      return new Response(JSON.stringify({ error: `Eroare la atribuirea rolului de ${role}` }), {
-        status: 500,
-        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
-      });
+
+      // 23514 = poarta locurilor din bază a refuzat, şi a scris ea motivul, în
+      // româneşte. Se dă mai departe aşa cum e.
+      //
+      // Verificarea de mai sus (înainte de invitaţie) prinde cazul obişnuit.
+      // Aici ajungem doar la cursa în care doi patroni apasă în aceeaşi clipă
+      // pe ultimul loc: amândoi trec de verificare, dar baza îl lasă pe unul
+      // singur. Al doilea trebuie să afle DE CE, nu „eroare la atribuirea
+      // rolului".
+      const dePoarta = roleAssignError.code === '23514';
+      return new Response(
+        JSON.stringify({
+          error: dePoarta ? roleAssignError.message : `Eroare la atribuirea rolului de ${role}`,
+        }),
+        {
+          status: dePoarta ? 400 : 500,
+          headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
+        }
+      );
     }
 
     console.log(`${role} invited successfully:`, newUserId);

@@ -453,6 +453,60 @@ export type Database = {
           },
         ]
       }
+      arhive_dealeri: {
+        Row: {
+          ciclu_din: string
+          creata_la: string
+          cui: string | null
+          dealership_id: string
+          denumire: string | null
+          gata_la: string | null
+          id: string
+          marime: number
+          motiv_esec: string | null
+          numar_fisiere: number
+          numar_mese: number
+          owner_email: string | null
+          owner_user_id: string | null
+          parti: Json
+          stare: string
+        }
+        Insert: {
+          ciclu_din: string
+          creata_la?: string
+          cui?: string | null
+          dealership_id: string
+          denumire?: string | null
+          gata_la?: string | null
+          id?: string
+          marime?: number
+          motiv_esec?: string | null
+          numar_fisiere?: number
+          numar_mese?: number
+          owner_email?: string | null
+          owner_user_id?: string | null
+          parti?: Json
+          stare?: string
+        }
+        Update: {
+          ciclu_din?: string
+          creata_la?: string
+          cui?: string | null
+          dealership_id?: string
+          denumire?: string | null
+          gata_la?: string | null
+          id?: string
+          marime?: number
+          motiv_esec?: string | null
+          numar_fisiere?: number
+          numar_mese?: number
+          owner_email?: string | null
+          owner_user_id?: string | null
+          parti?: Json
+          stare?: string
+        }
+        Relationships: []
+      }
       branches: {
         Row: {
           address: string | null
@@ -3063,6 +3117,7 @@ export type Database = {
           email_status_reason: string | null
           gamification_period: string
           id: string
+          inactiv_din: string | null
           is_active: boolean
           is_platform: boolean
           leaderboard_visible: boolean
@@ -3104,6 +3159,7 @@ export type Database = {
           email_status_reason?: string | null
           gamification_period?: string
           id?: string
+          inactiv_din?: string | null
           is_active?: boolean
           is_platform?: boolean
           leaderboard_visible?: boolean
@@ -3145,6 +3201,7 @@ export type Database = {
           email_status_reason?: string | null
           gamification_period?: string
           id?: string
+          inactiv_din?: string | null
           is_active?: boolean
           is_platform?: boolean
           leaderboard_visible?: boolean
@@ -3306,6 +3363,61 @@ export type Database = {
           },
           {
             foreignKeyName: "document_types_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      emailuri_inactivitate: {
+        Row: {
+          catre: string | null
+          ciclu_din: string
+          creat_la: string
+          dealership_id: string
+          id: string
+          resend_id: string | null
+          starea: string
+          ziua: number
+        }
+        Insert: {
+          catre?: string | null
+          ciclu_din: string
+          creat_la?: string
+          dealership_id: string
+          id?: string
+          resend_id?: string | null
+          starea: string
+          ziua: number
+        }
+        Update: {
+          catre?: string | null
+          ciclu_din?: string
+          creat_la?: string
+          dealership_id?: string
+          id?: string
+          resend_id?: string | null
+          starea?: string
+          ziua?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emailuri_inactivitate_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emailuri_inactivitate_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emailuri_inactivitate_dealership_id_fkey"
             columns: ["dealership_id"]
             isOneToOne: false
             referencedRelation: "saas_pending_approvals"
@@ -3918,6 +4030,24 @@ export type Database = {
           ip_address?: string | null
           user_agent?: string | null
           user_id?: string
+        }
+        Relationships: []
+      }
+      mese_de_schelarie: {
+        Row: {
+          adaugata_la: string
+          de_ce: string
+          masa: string
+        }
+        Insert: {
+          adaugata_la?: string
+          de_ce: string
+          masa: string
+        }
+        Update: {
+          adaugata_la?: string
+          de_ce?: string
+          masa?: string
         }
         Relationships: []
       }
@@ -5595,6 +5725,69 @@ export type Database = {
           },
         ]
       }
+      stergeri_firme: {
+        Row: {
+          arhiva: Json | null
+          cerut_de: string | null
+          conturi: Json
+          cui: string | null
+          dealership_id: string
+          denumire: string | null
+          fisiere: number
+          id: string
+          in_gol: boolean
+          inactiv_din: string | null
+          izbutit: boolean
+          mesaj_90: string | null
+          owner_email: string | null
+          owner_user_id: string | null
+          ramase: Json
+          randuri: Json
+          stersa_la: string
+          zile: number | null
+        }
+        Insert: {
+          arhiva?: Json | null
+          cerut_de?: string | null
+          conturi?: Json
+          cui?: string | null
+          dealership_id: string
+          denumire?: string | null
+          fisiere?: number
+          id?: string
+          in_gol: boolean
+          inactiv_din?: string | null
+          izbutit?: boolean
+          mesaj_90?: string | null
+          owner_email?: string | null
+          owner_user_id?: string | null
+          ramase?: Json
+          randuri?: Json
+          stersa_la?: string
+          zile?: number | null
+        }
+        Update: {
+          arhiva?: Json | null
+          cerut_de?: string | null
+          conturi?: Json
+          cui?: string | null
+          dealership_id?: string
+          denumire?: string | null
+          fisiere?: number
+          id?: string
+          in_gol?: boolean
+          inactiv_din?: string | null
+          izbutit?: boolean
+          mesaj_90?: string | null
+          owner_email?: string | null
+          owner_user_id?: string | null
+          ramase?: Json
+          randuri?: Json
+          stersa_la?: string
+          zile?: number | null
+        }
+        Relationships: []
+      }
       stripe_webhook_events: {
         Row: {
           id: string
@@ -5676,6 +5869,7 @@ export type Database = {
           current_period_start: string
           dealership_id: string
           id: string
+          motiv: string | null
           plan_id: string
           status: string
           stripe_customer_id: string | null
@@ -5695,6 +5889,7 @@ export type Database = {
           current_period_start?: string
           dealership_id: string
           id?: string
+          motiv?: string | null
           plan_id: string
           status?: string
           stripe_customer_id?: string | null
@@ -5714,6 +5909,7 @@ export type Database = {
           current_period_start?: string
           dealership_id?: string
           id?: string
+          motiv?: string | null
           plan_id?: string
           status?: string
           stripe_customer_id?: string | null
@@ -7154,6 +7350,7 @@ export type Database = {
         Returns: string
       }
       _sales_allow_status_bypass: { Args: never; Returns: undefined }
+      _unde_e_firma: { Args: { p_masa: string }; Returns: string }
       _update_chip_frozen_text: {
         Args: { p_body: Json; p_field_changes: Json }
         Returns: Json
@@ -7187,7 +7384,27 @@ export type Database = {
         Args: { p_current_status: string; p_new_status: string }
         Returns: undefined
       }
+      abonamentul_da_acces: {
+        Args: { p_acum?: string; p_period_end: string; p_status: string }
+        Returns: boolean
+      }
       accept_dealership_invitation: { Args: never; Returns: string }
+      acorda_plan: {
+        Args: {
+          p_motiv: string
+          p_pana_la: string
+          p_plan_code: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
+      actualizeaza_numaratoarea_inactivitatii: {
+        Args: never
+        Returns: {
+          oprite: number
+          pornite: number
+        }[]
+      }
       add_test_drive_note: {
         Args: {
           p_content: string
@@ -7271,7 +7488,12 @@ export type Database = {
         Args: { p_status: string; p_ticket_id: string }
         Returns: undefined
       }
+      agentii_activi: { Args: { p_dealership_id: string }; Returns: number }
       agentul_vanzarii: { Args: { p_sale_id: string }; Returns: string }
+      antetul_legal_lipsa: {
+        Args: { p_dealership_id: string }
+        Returns: string[]
+      }
       apply_contract_sync: {
         Args: {
           p_contract_ids: string[]
@@ -7288,6 +7510,17 @@ export type Database = {
           p_dealership_id: string
         }
         Returns: Json
+      }
+      arhiva_mea: { Args: never; Returns: Json }
+      arhive_de_sters: {
+        Args: never
+        Returns: {
+          de_ce: string
+          dealership_id: string
+          denumire: string
+          id: string
+          parti: Json
+        }[]
       }
       award_leaderboard_achievement: { Args: never; Returns: undefined }
       bulk_update_task_assignees: {
@@ -7307,6 +7540,22 @@ export type Database = {
       cancel_test_drive: {
         Args: { p_reason?: string; p_test_drive_id: string }
         Returns: Json
+      }
+      ce_date_are_firma: {
+        Args: { p_dealership_id: string }
+        Returns: {
+          legatura: string
+          masa: string
+          randuri: number
+        }[]
+      }
+      ce_fisiere_are_firma: {
+        Args: { p_dealership_id: string }
+        Returns: {
+          cale: string
+          depozit: string
+          marime: number
+        }[]
       }
       change_sale_status: {
         Args: {
@@ -7373,6 +7622,35 @@ export type Database = {
         }
         Returns: boolean
       }
+      cine_are_nevoie_de_arhiva: {
+        Args: never
+        Returns: {
+          ciclu_din: string
+          cui: string
+          dealership_id: string
+          denumire: string
+          owner_email: string
+          owner_user_id: string
+          reluare: boolean
+          zile: number
+        }[]
+      }
+      cine_se_sterge_azi: {
+        Args: never
+        Returns: {
+          arhiva: Json
+          arhiva_id: string
+          ciclu_din: string
+          cui: string
+          dealership_id: string
+          denumire: string
+          opreliste: string[]
+          owner_email: string
+          owner_user_id: string
+          poate: boolean
+          zile: number
+        }[]
+      }
       claim_template_upload: {
         Args: { p_id: string }
         Returns: {
@@ -7405,7 +7683,6 @@ export type Database = {
         }
       }
       cleanup_orphan_auth_users: { Args: never; Returns: undefined }
-      cleanup_stale_pending_dealerships: { Args: never; Returns: number }
       complete_assigned_task: {
         Args: { p_status?: string; p_task_id: string }
         Returns: undefined
@@ -7418,6 +7695,15 @@ export type Database = {
           p_test_drive_km_end?: number
         }
         Returns: Json
+      }
+      conturile_firmei: {
+        Args: { p_dealership_id: string }
+        Returns: {
+          email: string
+          ramane: boolean
+          rol: string
+          user_id: string
+        }[]
       }
       cota_tva_standard: { Args: never; Returns: number }
       create_or_replace_test_drive: {
@@ -7489,6 +7775,24 @@ export type Database = {
         Args: { assignee_ids: string[]; task_payload: Json }
         Returns: string
       }
+      cui_ii_scriem_azi: {
+        Args: never
+        Returns: {
+          ciclu_din: string
+          clienti: number
+          contracte: number
+          dealership_id: string
+          email_patron: string
+          facturi: number
+          masini: number
+          nume_firma: string
+          nume_patron: string
+          plan_code: string
+          sarite: number[]
+          zile_inactiv: number
+          ziua: number
+        }[]
+      }
       dealership_has_feature: {
         Args: { p_dealership_id: string; p_feature_code: string }
         Returns: boolean
@@ -7525,6 +7829,13 @@ export type Database = {
         }
         Returns: string
       }
+      enumerarea_e_completa: {
+        Args: never
+        Returns: {
+          masa: string
+          trimite_spre: string
+        }[]
+      }
       expire_car_reservations: { Args: never; Returns: number }
       expire_trials_to_target_plan: { Args: never; Returns: undefined }
       find_duplicate_customers: {
@@ -7553,6 +7864,18 @@ export type Database = {
           match_reasons: string[]
           match_score: number
           phone: string
+        }[]
+      }
+      firma_are_ceva_de_pierdut: {
+        Args: { p_dealership_id: string }
+        Returns: boolean
+      }
+      firme_fara_patron: {
+        Args: never
+        Returns: {
+          dealership_id: string
+          nume_firma: string
+          zile_inactiv: number
         }[]
       }
       get_active_test_drive_for_car: {
@@ -7785,6 +8108,15 @@ export type Database = {
           user_id: string
         }[]
       }
+      locurile_mele: {
+        Args: never
+        Returns: {
+          de_ce: string
+          folosite: number
+          maxim: number
+          planul: string
+        }[]
+      }
       log_activity: {
         Args: {
           p_action_type: string
@@ -7795,6 +8127,10 @@ export type Database = {
           p_entity_type: string
           p_metadata?: Json
         }
+        Returns: string
+      }
+      mai_incape_un_agent: {
+        Args: { p_dealership_id: string }
         Returns: string
       }
       mark_channel_read: {
@@ -7847,10 +8183,32 @@ export type Database = {
       next_stock_number: { Args: { p_dealership_id: string }; Returns: string }
       no_show_test_drive: { Args: { p_test_drive_id: string }; Returns: Json }
       normalize_phone: { Args: { p: string }; Returns: string }
+      noteaza_mesajul_de_inactivitate: {
+        Args: {
+          p_catre: string
+          p_ciclu_din: string
+          p_dealership_id: string
+          p_resend_id?: string
+          p_sarite?: number[]
+          p_ziua: number
+        }
+        Returns: undefined
+      }
       notify_overdue_tasks: { Args: never; Returns: undefined }
       notify_reservation_warnings: { Args: never; Returns: undefined }
       notify_tasks_due_soon: { Args: never; Returns: undefined }
       notify_test_drives_today: { Args: never; Returns: undefined }
+      numar_cu_zerouri: {
+        Args: { p_latime: number; p_numar: number }
+        Returns: string
+      }
+      numerotarea_e_curata: {
+        Args: never
+        Returns: {
+          functia: string
+          linia: string
+        }[]
+      }
       pipeline_update_deal: {
         Args: {
           p_deal_id: string
@@ -7879,6 +8237,15 @@ export type Database = {
           updated_at: string
         }[]
       }
+      plafoanele_firmei: {
+        Args: { p_dealership_id: string }
+        Returns: {
+          max_agenti: number
+          max_masini: number
+          planul: string
+        }[]
+      }
+      pot_lua_arhiva: { Args: { p_cale: string }; Returns: boolean }
       promote_waitlist: {
         Args: { p_waitlist_entry_id: string }
         Returns: undefined
@@ -7895,6 +8262,15 @@ export type Database = {
         Returns: string
       }
       prune_old_notifications: { Args: never; Returns: Json }
+      randurile_firmei: {
+        Args: {
+          p_cate?: number
+          p_de_la?: number
+          p_dealership_id: string
+          p_masa: string
+        }
+        Returns: Json
+      }
       reconcile_dealership_active_status: { Args: never; Returns: undefined }
       record_login_event: {
         Args: { p_user_agent?: string }
@@ -8016,6 +8392,13 @@ export type Database = {
         }
         Returns: Json
       }
+      schelaria_e_curata: {
+        Args: never
+        Returns: {
+          ce_e_in_neregula: string
+          masa: string
+        }[]
+      }
       search_test_drives: {
         Args: {
           p_accord?: string
@@ -8115,6 +8498,11 @@ export type Database = {
       }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
+      stare_cu_acces: { Args: { p_status: string }; Returns: boolean }
+      sterge_datele_firmei: {
+        Args: { p_dealership_id: string; p_in_gol?: boolean }
+        Returns: Json
+      }
       submit_support_ticket: {
         Args: {
           p_attachments?: Json
@@ -8208,6 +8596,10 @@ export type Database = {
       user_belongs_to_dealership: {
         Args: { _dealership_id: string; _user_id: string }
         Returns: boolean
+      }
+      zile_de_inactivitate: {
+        Args: { p_acum?: string; p_inactiv_din: string }
+        Returns: number
       }
     }
     Enums: {
