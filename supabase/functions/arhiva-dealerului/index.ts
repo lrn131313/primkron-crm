@@ -21,6 +21,9 @@
 // singur în arhivă — tiparul listelor de mână ne-a scăpat de şapte ori într-o
 // săptămână.
 //
+// Enumerarea prinde şi mesele care aparţin firmei PRIN altcineva: liniile unei
+// facturi n-au `dealership_id`, sunt ale firmei fiindcă factura e a ei.
+//
 // ## Comutatorul de lansare
 //
 // Fără `ARHIVE_ACTIVE=true` treaba AUTOMATĂ merge în GOL: socoteşte tot, spune
@@ -74,7 +77,14 @@ const PAS_CITIRE = 500;
 
 type Client = ReturnType<typeof createClient>;
 
-/** Rândurile unei mese, citite pe bucăţi ca să nu cadă la 20.000 de rânduri. */
+/**
+ * Rândurile unei mese, citite pe bucăţi ca să nu cadă la 20.000 de rânduri.
+ *
+ * 🟥 Se cer prin `randurile_firmei`, nu cu o citire după `dealership_id`.
+ * Motivul e măsurat: liniile unei facturi n-au coloana aia — ele aparţin firmei
+ * PRIN factură. Citirea veche sărea peste cinci mese şi 188 de rânduri, printre
+ * care toate sumele de pe facturi.
+ */
 async function randurileMesei(
   admin: Client,
   masa: string,
@@ -82,15 +92,17 @@ async function randurileMesei(
 ): Promise<Record<string, unknown>[]> {
   const toate: Record<string, unknown>[] = [];
   for (let de_la = 0; ; de_la += PAS_CITIRE) {
-    const { data, error } = await admin
-      .from(masa)
-      .select('*')
-      .eq('dealership_id', dealershipId)
-      .range(de_la, de_la + PAS_CITIRE - 1);
+    const { data, error } = await admin.rpc('randurile_firmei', {
+      p_masa: masa,
+      p_dealership_id: dealershipId,
+      p_de_la: de_la,
+      p_cate: PAS_CITIRE,
+    });
     if (error) throw new Error(`Masa „${masa}": ${error.message}`);
-    if (!data || data.length === 0) break;
-    toate.push(...data);
-    if (data.length < PAS_CITIRE) break;
+    const bucata = (data ?? []) as Record<string, unknown>[];
+    if (bucata.length === 0) break;
+    toate.push(...bucata);
+    if (bucata.length < PAS_CITIRE) break;
   }
   return toate;
 }
@@ -117,7 +129,7 @@ async function strangeIntrarile(
   });
   if (eroareMese) throw new Error(`Nu s-au putut enumera mesele: ${eroareMese.message}`);
 
-  for (const m of (mese ?? []) as { masa: string; randuri: number }[]) {
+  for (const m of (mese ?? []) as { masa: string; randuri: number; legatura: string | null }[]) {
     let rand: Record<string, unknown>[];
     try {
       rand = await randurileMesei(admin, m.masa, firma.dealership_id);
@@ -339,7 +351,7 @@ Deno.serve(async (req: Request) => {
         documente: strans.documente,
         bucati: Math.max(bucati.length, 1),
         lipsuri: [
-          'Facturile nu au copie tipăribilă; sunt în „date/invoices.csv" împreună cu liniile lor, iar XML-urile e-Factura sunt în „fisiere/".',
+          'Facturile n-au copie gata de tipărit. Datele lor sunt întregi în „date/invoices.csv" şi „date/invoice_lines.csv", iar XML-urile e-Factura sunt în „fisiere/".',
           ...strans.scapari,
         ],
       });
