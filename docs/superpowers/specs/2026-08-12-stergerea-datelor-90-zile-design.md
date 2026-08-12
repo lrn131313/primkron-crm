@@ -135,12 +135,20 @@ Fiecare ştergere scrie un rând de audit care supravieţuieşte firmei.
 
 | Ziua | Treaba mesajului | Butonul |
 |---|---|---|
-| 14 | „Datele te aşteaptă, un clic şi continui." Arhiva e menţionată, nu e vedeta. | Reia abonamentul |
+| 14 | „Datele te aşteaptă, un clic şi continui." **Arhiva NU se pomeneşte.** | Reia abonamentul |
 | 30 | Valoarea, cu cifrele lui: *„cele 47 de maşini, 213 clienţi şi 18 contracte"* | Reia abonamentul |
-| 60 | Termenul devine real; îi spunem unde e arhiva în cont | Reia abonamentul |
-| 83 | „Mai ai 7 zile. Se şterg datele **şi arhiva**." | Reia abonamentul |
-| 89 | „Mâine." Un singur buton, nimic altceva. | Reia abonamentul |
+| 60 | Termenul devine real. **Aici apare prima oară arhiva:** unde o găseşte în cont şi până când e valabilă. | Reia abonamentul |
+| 83 | „Mai ai 7 zile. Se şterg datele **şi arhiva**, pe <data>." | Reia abonamentul |
+| 89 | „Mâine." Un singur buton, nimic altceva. Repetă data arhivei. | Reia abonamentul |
 | 90 | Închidere cinstită: „s-a şters; contul rămâne; poţi începe oricând." | Începe din nou |
+
+🟥 **Arhiva există în cont din ziua 14, dar despre ea vorbim abia din ziua 60.**
+Decizia ownerului, şi are un motiv comercial bun: la ziua 14 omul e cel mai uşor de
+recâştigat, iar un mesaj despre arhivă concurează cu cel despre reactivare. Cine intră
+oricum în cont o găseşte — nu i-o ascundem, doar n-o punem noi pe masă prea devreme.
+
+De la ziua 60 încolo, **fiecare mesaj spune până când e valabilă arhiva**, cu data
+scrisă, nu „în curând".
 
 **Butonul e un link magic** (Supabase `magiclink`), valabil **24 de ore**, o singură
 folosire, cu întoarcerea la `/plata?plan=<planul lui>`.
@@ -200,8 +208,7 @@ funcţionează deja.
 | Treaba zilnică nu rulează câteva zile | Punerea numărătorii întârzie (inofensiv). Ştergerea nu se poate declanşa singură. |
 | O masă nouă apare şi nimeni nu-şi aminteşte de ea | Enumerarea din catalog o prinde automat, şi la arhivare, şi la ştergere. |
 | Ştergem ceva ce nu trebuia | Rulare în gol + comutator + audit. Comutatorul se aprinde abia după ce raportul e citit. |
-| Linkul magic ajunge la altcineva | Expiră în 24h, o singură folosire, aceeaşi ştachetă ca resetarea de parolă. |
-| Agentul dă clic pe mesajul şefului | Browserul se autentifică drept patron; agentul e deconectat. Neplăcut, nu periculos. |
+| Linkul magic ajunge la altcineva | Expiră în 24h, o singură folosire, aceeaşi ştachetă ca resetarea de parolă. Agenţii n-au acces la cutia poştală a patronului, deci calea asta nu există în practică. |
 
 ---
 
