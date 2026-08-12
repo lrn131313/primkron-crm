@@ -206,7 +206,7 @@ acolo unde omul chiar ajunge.
 | 1 | Numărătoarea `inactiv_din` + anunţul din Setări → Plan | nu | ✅ livrat |
 | 2 | E-mailurile (cele cinci) + linkul magic + măsurătoarea | nu | ✅ livrat, **stins** |
 | 3 | Arhiva + „Arhiva ta" pe `/cont` | nu | ✅ livrat, **stins** |
-| 4 | Ştergerea, cu comutator şi rulare în gol | **da** | 🔜 |
+| 4 | Ştergerea, cu comutator şi rulare în gol | **da** | ✅ livrat, **STINS** |
 
 🟥 **Corectură la pasul 0 (12 aug 2026, seara).** Prima măsurătoare a fost pe
 jumătate greşită: `admin_genereaza_factura_abonament()` chiar scrie rânduri în
