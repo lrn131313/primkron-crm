@@ -8,7 +8,14 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
-    include: ['src/**/*.{test,spec}.{ts,tsx}', 'api/**/__tests__/*.{test,spec}.ts'],
+    include: [
+      'src/**/*.{test,spec}.{ts,tsx}',
+      'api/**/__tests__/*.{test,spec}.ts',
+      // 🟥 Funcţiile de margine nu intrau în nicio verificare — nici `tsc`, nici
+      // Vitest. Partea lor pură (texte, date, calcule) stă în fişiere fără
+      // niciun import din Deno, exact ca să poată fi probată de aici.
+      'supabase/functions/**/__tests__/*.{test,spec}.ts',
+    ],
     pool: 'forks',
     poolOptions: {
       forks: {
