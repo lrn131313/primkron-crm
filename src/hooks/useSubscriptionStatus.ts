@@ -6,22 +6,23 @@ import { queryKeys } from '@/lib/queryKeys';
 import { type SeatLimit, seatLimitFromPlan } from '@/lib/subscription/seats';
 
 export type SubscriptionState =
-  | 'no_subscription' // No dealership or no subscription row
-  | 'trial' // Trial active
-  | 'active' // Paid + active
-  | 'grace' // 0-7 days after current_period_end (full access + warning)
-  | 'suspended' // Payment retry in progress (within grace period; else expired)
-  | 'expired'; // Blocked — after grace period
+  | 'no_subscription' // Fără dealership sau fără rând de abonament
+  | 'trial' // Probă în curs
+  | 'active' // Plătit şi activ
+  | 'grace' // A anulat, dar duce la capăt perioada deja plătită
+  | 'suspended' // Plata reînnoirii a eşuat, dar perioada plătită n-a expirat
+  | 'expired'; // Blocat — perioada plătită s-a încheiat
 
 export interface SubscriptionStatus {
   state: SubscriptionState;
   planName: string | null;
   planCode: string | null;
-  expiresAt: string | null; // current_period_end
-  graceEndsAt: string | null; // current_period_end + 7 days
-  daysRemaining: number | null; // days until current_period_end
-  daysGraceRemaining: number | null; // days until grace ends
-  isActive: boolean; // has full CRM access (trial, active, grace, suspended-within-grace)
+  /** Ziua până la care e PLĂTIT. Accesul se opreşte exact aici. */
+  expiresAt: string | null;
+  /** Zile până la sfârşitul perioadei plătite. */
+  daysRemaining: number | null;
+  /** Are acces în CRM (trial, active, grace, suspended — toate ÎN perioada plătită). */
+  isActive: boolean;
   seats: SeatLimit; // agent seats the plan allows — see lib/subscription/seats.ts
 }
 
@@ -55,33 +56,34 @@ export function deriveState(
   sub: { status: string; current_period_end: string } | null
 ): SubscriptionState {
   if (!sub) return 'no_subscription';
-
-  const now = new Date();
-  const periodEnd = new Date(sub.current_period_end);
-  const graceEnd = new Date(periodEnd.getTime() + 7 * 24 * 60 * 60 * 1000);
-
   if (sub.status === 'expired') return 'expired';
 
-  // Suspended: treat as grace if within grace period, else expired
-  if (sub.status === 'suspended') {
-    if (now < graceEnd) return 'suspended';
-    return 'expired';
-  }
+  /* 🟥 O SINGURĂ întrebare: mai e plătită ziua de azi?
+     Owner, 12 aug 2026: „ai platit ai acces pana la urmatorul billing cycle,
+     nu ai platit, nu ai acces."
 
-  // Cancelled with access remaining
-  if (sub.status === 'cancelled') {
-    if (now < graceEnd) return 'grace';
-    return 'expired';
-  }
+     Aici stăteau 7 zile de graţie peste perioada plătită. Sunau a bunăvoinţă,
+     dar erau 7 zile de CRM pe care nu le cumpărase nimeni — şi le primea şi
+     cel care ANULASE, adică omul care ne spusese limpede că pleacă. */
+  if (new Date() >= new Date(sub.current_period_end)) return 'expired';
 
-  // Trial or active
-  if (sub.status === 'trial' || sub.status === 'active') {
-    if (now < periodEnd) return sub.status === 'trial' ? 'trial' : 'active';
-    if (now < graceEnd) return 'grace';
-    return 'expired';
+  switch (sub.status) {
+    // A anulat, dar a plătit luna: o duce la capăt. Nu e o favoare, e ce a
+    // cumpărat. De-aia numele stării a rămas „grace" — se schimbă doar
+    // mesajul, din „mai ai N zile de graţie" în „mai ai N zile plătite".
+    case 'cancelled':
+      return 'grace';
+    // Reînnoirea a eşuat, dar perioada plătită încă ţine. Când se termină, se
+    // termină — banca mai poate reîncerca, iar dacă reuşeşte, plata împinge
+    // singură termenul şi accesul revine.
+    case 'suspended':
+      return 'suspended';
+    case 'trial':
+    case 'active':
+      return sub.status;
+    default:
+      return 'expired';
   }
-
-  return 'expired';
 }
 
 function msToWholeDays(ms: number): number {
@@ -93,9 +95,7 @@ const SAAS_ADMIN_STATUS: SubscriptionStatus = {
   planName: 'SaaS Admin',
   planCode: 'saas_admin',
   expiresAt: null,
-  graceEndsAt: null,
   daysRemaining: null,
-  daysGraceRemaining: null,
   isActive: true,
   seats: { kind: 'unlimited' },
 };
@@ -161,9 +161,7 @@ export function useSubscriptionStatus(): {
           planName: null,
           planCode: null,
           expiresAt: null,
-          graceEndsAt: null,
           daysRemaining: null,
-          daysGraceRemaining: null,
           isActive: false,
           seats: { kind: 'unknown' },
         };
@@ -176,21 +174,16 @@ export function useSubscriptionStatus(): {
       const state = deriveState(sub);
       const now = new Date();
       const periodEnd = new Date(sub.current_period_end);
-      const graceEnd = new Date(periodEnd.getTime() + 7 * 24 * 60 * 60 * 1000);
 
       const daysRemaining =
         periodEnd > now ? msToWholeDays(periodEnd.getTime() - now.getTime()) : 0;
-      const daysGraceRemaining =
-        graceEnd > now ? msToWholeDays(graceEnd.getTime() - now.getTime()) : 0;
 
       return {
         state,
         planName: plan?.name ?? null,
         planCode: plan?.code ?? null,
         expiresAt: sub.current_period_end,
-        graceEndsAt: graceEnd.toISOString(),
         daysRemaining,
-        daysGraceRemaining,
         isActive: ACTIVE_STATES.includes(state),
         seats: seatLimitFromPlan(plan?.max_agents, !!plan),
       };

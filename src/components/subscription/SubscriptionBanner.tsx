@@ -32,14 +32,17 @@ export function SubscriptionBanner({ subscription, dealershipId }: SubscriptionB
     setDismissed(true);
   };
 
-  // Grace period: red, non-dismissable
+  /* A anulat, dar duce la capăt luna plătită. Nu mai spunem „a expirat" — nu
+     e adevărat, mai are zile CUMPĂRATE. Iar când se termină, se termină în
+     aceeaşi zi: nu mai există prelungire peste ce s-a plătit. */
   if (subscription.state === 'grace') {
     return (
       <div className="bg-red-600 text-white px-4 py-2.5 text-sm flex items-center justify-center gap-2">
         <AlertTriangle className="h-4 w-4 shrink-0" />
         <span>
-          Abonamentul a expirat. Mai ai {subscription.daysGraceRemaining} zile pentru a reînnoi
-          înainte de blocarea accesului.
+          Abonamentul e anulat. Mai ai {subscription.daysRemaining}{' '}
+          {subscription.daysRemaining === 1 ? 'zi plătită' : 'zile plătite'}; după aceea accesul se
+          oprește.
         </span>
         <a
           href={LINK_PRETURI}

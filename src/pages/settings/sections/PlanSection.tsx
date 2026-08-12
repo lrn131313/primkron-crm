@@ -119,9 +119,6 @@ const PlanSection = () => {
   const isOwner = role === 'owner' || role === 'saas_admin';
 
   const expiryLabel = sub?.expiresAt ? (safeFormatDate(sub.expiresAt, 'dd MMMM yyyy') ?? '—') : '—';
-  const graceLabel = sub?.graceEndsAt
-    ? (safeFormatDate(sub.graceEndsAt, 'dd MMMM yyyy') ?? '—')
-    : '—';
 
   const showGraceWarning = sub?.state === 'grace' || sub?.state === 'suspended';
   const showExpiryWarning =
@@ -258,14 +255,16 @@ const PlanSection = () => {
             <p className="text-sm font-medium text-red-800 dark:text-red-200">
               {sub.state === 'suspended'
                 ? 'Abonament suspendat — plată eșuată'
-                : 'Perioadă de grație activă'}
+                : 'Abonament anulat — mai ai zilele plătite'}
             </p>
+            {/* Aceeaşi dată ca „expiră pe": accesul se opreşte exact când se
+                termină perioada plătită, fără prelungire. */}
             <p className="text-xs text-red-600 dark:text-red-400">
-              Accesul CRM expiră pe {graceLabel}
-              {sub.daysGraceRemaining !== null && sub.daysGraceRemaining > 0 && (
+              Accesul CRM se oprește pe {expiryLabel}
+              {sub.daysRemaining !== null && sub.daysRemaining > 0 && (
                 <>
                   {' '}
-                  ({sub.daysGraceRemaining} {sub.daysGraceRemaining === 1 ? 'zi' : 'zile'})
+                  ({sub.daysRemaining} {sub.daysRemaining === 1 ? 'zi' : 'zile'})
                 </>
               )}
               .

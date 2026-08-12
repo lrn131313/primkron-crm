@@ -13,11 +13,14 @@ import { ACTIVE_STATES, deriveState } from '@/hooks/useSubscriptionStatus';
  * ca ceva să ţipe. Cea mai importantă gardă din produs era şi cea mai puţin
  * păzită.
  *
- * ## Ce probează
+ * ## Regula, aşa cum a hotărât-o ownerul (12 aug 2026)
  *
- * Poarta nu se uită doar la starea abonamentului, ci şi la CEAS: după ce se
- * termină perioada plătită mai sunt 7 zile de graţie. Un dealer al cărui card
- * a picat vineri seara trebuie să poată lucra luni dimineaţă.
+ * *„ai platit ai acces pana la urmatorul billing cycle, nu ai platit, nu ai
+ * acces."*
+ *
+ * O singură întrebare: **mai e plătită ziua de azi?** Nu mai există fereastră
+ * de graţie peste perioada plătită — erau 7 zile de CRM pe care nu le cumpărase
+ * nimeni, şi le primea inclusiv cel care ANULASE.
  */
 
 const ZI = 24 * 60 * 60 * 1000;
@@ -34,22 +37,25 @@ describe('deriveState — cine trece de poartă', () => {
   });
 
   it.each([
-    // [starea din bază, zile până la sfârşitul perioadei, starea aşteptată]
+    // [starea din bază, zile până la sfârşitul perioadei plătite, starea aşteptată]
     ['active', 10, 'active'],
-    ['active', -1, 'grace'], // în cele 7 zile de graţie
-    ['active', -6.9, 'grace'],
-    ['active', -8, 'expired'], // graţia s-a terminat
     ['trial', 5, 'trial'],
-    ['trial', -1, 'grace'],
-    ['trial', -8, 'expired'],
-    ['suspended', 3, 'suspended'], // plata se reîncearcă, dar omul lucrează
-    ['suspended', -6.9, 'suspended'],
-    ['suspended', -8, 'expired'],
-    ['cancelled', 3, 'grace'], // a anulat, dar a plătit luna
-    ['cancelled', -6.9, 'grace'],
-    ['cancelled', -8, 'expired'],
+    ['suspended', 3, 'suspended'], // reînnoirea a eşuat, dar luna e plătită
+    ['cancelled', 3, 'grace'], // a anulat, dar duce la capăt ce a cumpărat
+
+    // 🟥 Ziua în care se termină plata e ziua în care se termină accesul.
+    ['active', -0.01, 'expired'],
+    ['trial', -0.01, 'expired'],
+    ['suspended', -0.01, 'expired'],
+    ['cancelled', -0.01, 'expired'],
+
+    // Nici mai târziu nu se înmoaie.
+    ['active', -3, 'expired'],
+    ['cancelled', -3, 'expired'],
+    ['suspended', -3, 'expired'],
+
     ['expired', 100, 'expired'], // scris explicit „expirat" — ceasul nu contează
-  ])('„%s" cu %s zile rămase → %s', (status, zile, asteptat) => {
+  ])('„%s" cu %s zile plătite rămase → %s', (status, zile, asteptat) => {
     expect(deriveState(rand(status, zile as number))).toBe(asteptat);
   });
 
@@ -58,6 +64,15 @@ describe('deriveState — cine trece de poartă', () => {
   it('o stare necunoscută nu deschide uşa', () => {
     expect(deriveState(rand('ceva-ce-nu-stim', 100))).toBe('expired');
     expect(deriveState(rand('', 100))).toBe('expired');
+  });
+
+  /* Controlul care ar fi prins vechea gaură: 7 zile după expirare intra oricine. */
+  it('🟥 nu mai există nicio zi de acces peste perioada plătită', () => {
+    for (const stare of ['active', 'trial', 'suspended', 'cancelled']) {
+      for (const zileTrecute of [0, 1, 3, 6, 7]) {
+        expect(deriveState(rand(stare, -zileTrecute - 0.01))).toBe('expired');
+      }
+    }
   });
 });
 
@@ -75,35 +90,25 @@ describe('ACTIVE_STATES — lista celor care intră', () => {
    *
    *     new.status in ('trial', 'active', 'suspended', 'cancelled')
    *
-   * Lista de aici e în vocabularul PORŢII, care are pe deasupra starea
-   * calculată `grace` (nu se scrie niciodată în bază — o naşte ceasul din
-   * `cancelled`, `active` sau `trial` expirate).
+   * Lista de aici e în vocabularul PORŢII, care are pe deasupra `grace` — o
+   * stare care nu se scrie niciodată în bază: aşa numeşte poarta un `cancelled`
+   * aflat încă în perioada plătită.
    *
-   * Testul ăsta ţine cele două liste faţă în faţă. Dacă cineva schimbă una
-   * fără cealaltă, aici pică — şi vede exact ce trebuie să schimbe în migrare.
+   * Testul ţine cele două liste faţă în faţă. Dacă cineva schimbă una fără
+   * cealaltă, aici pică — şi vede exact ce trebuie schimbat în migrare.
    */
   it('se potriveşte cu lista din declanşatorul bazei', () => {
     /** Copiat, cuvânt cu cuvânt, din migrarea 20260812134027. */
     const DA_ACCES_IN_BAZA = ['trial', 'active', 'suspended', 'cancelled'];
 
-    /* Stările pe care poarta le lasă înăuntru, traduse înapoi în cuvintele
-       bazei: `grace` nu e o stare stocată, ci felul în care poarta numeşte un
-       `cancelled` (sau un `active`/`trial` expirat) aflat încă în cele 7 zile. */
-    const daAccesInPoarta = new Set<string>();
     for (const stocata of DA_ACCES_IN_BAZA) {
-      // 3 zile rămase: încă în perioadă. -3 zile: în graţie.
-      daAccesInPoarta.add(deriveState(rand(stocata, 3)));
-      daAccesInPoarta.add(deriveState(rand(stocata, -3)));
+      // Cât timp perioada plătită ţine, fiecare dintre ele deschide poarta.
+      expect(ACTIVE_STATES).toContain(deriveState(rand(stocata, 3)));
+      // Şi niciuna nu mai deschide nimic după ce s-a terminat.
+      expect(deriveState(rand(stocata, -0.01))).toBe('expired');
     }
 
-    // Fiecare stare pe care baza o consideră „cu acces" chiar deschide poarta.
-    for (const stare of daAccesInPoarta) {
-      expect(ACTIVE_STATES).toContain(stare);
-    }
-
-    // Şi invers: nicio stare stocată din afara listei bazei nu deschide poarta.
-    for (const stocata of ['expired']) {
-      expect(ACTIVE_STATES).not.toContain(deriveState(rand(stocata, 3)));
-    }
+    // Iar starea din afara listei bazei nu deschide poarta nici în perioadă.
+    expect(ACTIVE_STATES).not.toContain(deriveState(rand('expired', 3)));
   });
 });

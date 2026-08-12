@@ -1,21 +1,26 @@
 /**
- * Derives the display state of a dealer's subscription period, including the
- * 7-day grace window that mirrors `useSubscriptionStatus.ts` (full access for
- * 7 days past `current_period_end`). Pure function — `now` is injected so it is
- * deterministic and testable. Do NOT import the CRM hook here; this is the
- * admin-side read-only mirror of the same rule.
+ * Starea abonamentului unui dealer, aşa cum o vede staff-ul Primkron.
+ *
+ * Oglinda regulii din `useSubscriptionStatus.ts`, doar pentru afişare. Funcţie
+ * pură — `now` se dă din afară, ca să fie previzibilă şi probabilă.
+ * NU importa cârligul CRM-ului aici.
+ *
+ * 🟥 Aici era o fereastră de graţie de 7 zile peste perioada plătită. Scoasă pe
+ * 12 aug 2026: accesul se opreşte exact când se termină ce s-a plătit. Câmpurile
+ * despre graţie au rămas cu acelaşi nume ca să nu se rupă ecranul de
+ * administrare, dar înţelesul lor s-a mutat: „e anulat şi îşi duce la capăt
+ * zilele CUMPĂRATE", nu „i-am mai dat noi o săptămână".
  */
-const GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface SubDisplay {
-  /** Whole days until `current_period_end` (negative once past it). null if no end date. */
+  /** Zile întregi până la sfârşitul perioadei plătite (negativ după). null dacă n-are dată. */
   daysRemaining: number | null;
-  /** Past `current_period_end` + 7-day grace, or status already 'expired'. */
+  /** Perioada plătită s-a încheiat, ori starea e deja „expired". */
   isExpired: boolean;
-  /** Past `current_period_end` but still inside the 7-day grace window. */
+  /** A anulat, dar mai are zile plătite. */
   isInGrace: boolean;
-  /** Whole days left in the grace window; null unless `isInGrace`. */
+  /** Zilele plătite rămase; null dacă nu e în situaţia de mai sus. */
   graceDaysRemaining: number | null;
 }
 
@@ -32,13 +37,14 @@ export function deriveSubscriptionDisplay(
     };
   }
   const end = new Date(sub.current_period_end).getTime();
-  const graceEnd = end + GRACE_MS;
-  const isExpired = sub.status === 'expired' || now >= graceEnd;
-  const isInGrace = !isExpired && now >= end;
+  // O singură linie de demarcaţie: ziua până la care s-a plătit.
+  const isExpired = sub.status === 'expired' || now >= end;
+  const isInGrace = !isExpired && sub.status === 'cancelled';
+  const daysRemaining = Math.ceil((end - now) / DAY_MS);
   return {
-    daysRemaining: Math.ceil((end - now) / DAY_MS),
+    daysRemaining,
     isExpired,
     isInGrace,
-    graceDaysRemaining: isInGrace ? Math.ceil((graceEnd - now) / DAY_MS) : null,
+    graceDaysRemaining: isInGrace ? daysRemaining : null,
   };
 }
