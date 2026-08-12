@@ -202,7 +202,7 @@ acolo unde omul chiar ajunge.
 
 | | Ce | Distructiv | Stare |
 |---|---|---|---|
-| **0** | **Facturile de abonament devin rânduri proprii** + apar pe `/cont` şi pe e-mail | nu | 🟥 blocat pe DATE, nu pe cod |
+| **0** | Facturile de abonament pe `/cont` + e-mail | nu | ⚠️ NU mai e blocant — vezi mai jos |
 | 1 | Numărătoarea `inactiv_din` + anunţul din Setări → Plan | nu | ✅ livrat |
 | 2 | E-mailurile (cele cinci) + linkul magic + măsurătoarea | nu | ✅ livrat, **stins** |
 | 3 | Arhiva + „Arhiva ta" pe `/cont` | nu | ✅ livrat, **stins** |
@@ -226,9 +226,27 @@ au copie tipăribilă în arhivă. Sunt ca date (`date/invoices.csv` + liniile l
 factura se randează azi doar în interfaţa CRM-ului; o a doua randare pe server ar
 fi o copie care derapează. Se rezolvă când factura are un singur loc de randare.
 
-**Pasul 0 e blocant**, nu opţional: fără el, ştergerea distruge contabilitatea Primkron.
-E şi ce voia ownerul oricum (facturi pe `primkron.ro/cont`), deci nu e muncă în plus —
-e mutată în faţă, unde trebuie.
+### 🟥 Pasul 0 NU e blocant. Măsurat pe 12 august 2026, seara.
+
+Specificaţia spunea: „fără el, ştergerea distruge contabilitatea Primkron". **Fals.**
+Trei măsurători, în tranzacţii date înapoi:
+
+1. Factura de abonament se scrie cu `dealership_id` = **PRIMKRON**, nu dealerul
+   (`admin_genereaza_factura_abonament`, migrarea `20260811145003`). Ştergerea filtrează
+   după firma care pleacă, deci n-o atinge. Probat: o factură Primkron legată de
+   abonamentul unui dealer apare la numărătoarea PRIMKRON (1) şi **nu** la a dealerului (0).
+2. `invoices_subscription_id_fkey` e **`ON DELETE SET NULL`**. Abonamentul dispare,
+   factura rămâne — se pierde doar săgeata dintre ele.
+3. Nici săgeata aia nu duce nicăieri important: linia facturii scrie în clar
+   „Abonament Gold — CRM Primkron (12 iulie – 11 august 2026)", iar numele, CUI-ul şi
+   adresa clientului sunt COPIATE ca text pe factură.
+
+⇒ Ştergerea poate merge fără pasul 0. Ce rămâne de făcut la pasul 0 e ce voia ownerul
+oricum: facturile să se VADĂ pe `primkron.ro/cont` şi să plece pe e-mail. Iar ce
+blochează asta azi nu e cod, sunt **două câmpuri goale în fişa PRIMKRON**:
+`capital_social` şi contul bancar. Poarta antetului le cere (L31/1990 art. 74) şi
+refuză înainte să taie un număr — corect că refuză. Butonul a fost apăsat pe 11 august
+la 23:05 şi a dat exact eroarea asta.
 
 Partea care şterge se livrează **ultima**, după ce tot ce avertizează şi protejează
 funcţionează deja.
