@@ -39,7 +39,19 @@ interface SubscriptionRow {
   subscription_plans: PlanRow | PlanRow[] | null;
 }
 
-function deriveState(
+/**
+ * Traduce rândul din bază în starea pe care o vede poarta.
+ *
+ * Exportată ca să poată fi probată: e cea mai importantă gardă din produs, şi
+ * până pe 12 aug 2026 n-avea niciun test — testul lui `ProtectedRoute` pune o
+ * păpuşă în locul cârligului, deci tabelul de mai jos nu era verificat nicăieri.
+ *
+ * ⚠️ Regula asta trăieşte în patru locuri: aici, în declanşatorul din bază
+ * (`trg_abonamentul_cere_dovada_platii`), în oglinda de administrare
+ * (`deriveSubscriptionDisplay.ts`) şi în site (`acces-aplicatie.ts`). Testul de
+ * lângă acest fişier o prinde pe asta; celelalte îşi au testele lor.
+ */
+export function deriveState(
   sub: { status: string; current_period_end: string } | null
 ): SubscriptionState {
   if (!sub) return 'no_subscription';
@@ -88,7 +100,8 @@ const SAAS_ADMIN_STATUS: SubscriptionStatus = {
   seats: { kind: 'unlimited' },
 };
 
-const ACTIVE_STATES: SubscriptionState[] = ['trial', 'active', 'grace', 'suspended'];
+/** Stările în care omul lucrează normal în CRM. */
+export const ACTIVE_STATES: SubscriptionState[] = ['trial', 'active', 'grace', 'suspended'];
 
 export function useSubscriptionStatus(): {
   data: SubscriptionStatus | null;
