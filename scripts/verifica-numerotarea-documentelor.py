@@ -60,16 +60,16 @@ for linie in (RADACINA / '.env.local').read_text().splitlines():
 URL = env['VITE_SUPABASE_URL'].rstrip('/')
 SRV = env['SUPABASE_SERVICE_ROLE_KEY']
 
-# Funcţii moarte cunoscute: nu sunt legate de niciun declanşator, deci nu
-# numerotează nimic azi. Rămân în listă ca să nu ascundem faptul că EXISTĂ —
-# dar nu opresc verificarea. Când dispar din bază, se şterg şi de aici.
-MOARTE = {
-    # Fără declanşator (verificat 12 aug 2026). Are un defect mai grav decât
-    # retezarea: numerotează dintr-o secvenţă GLOBALĂ, aceeaşi pentru toţi
-    # dealerii — dacă cineva o re-leagă vreodată, doi dealeri primesc acelaşi
-    # număr de factură. De şters, nu de reparat.
-    'generate_invoice_number',
-}
+# Funcţii moarte tolerate: nelegate de niciun declanşator, deci nu numerotează
+# nimic azi. Se trec aici DOAR cu motivul scris, şi se scot când dispar din
+# bază — o listă care pomeneşte ceva inexistent e exact felul de minciună pe
+# care scriptul ăsta o vânează.
+#
+# Goală de pe 12 aug 2026: `generate_invoice_number` a fost ŞTEARSĂ (migrarea
+# `numerotarea_globala_pleaca_de_tot`), fiindcă numerota dintr-o secvenţă
+# globală, comună tuturor dealerilor. Reparat-o de umplere ar fi făcut-o să
+# pară în regulă, deci mai uşor de re-legat din greşeală.
+MOARTE: set[str] = set()
 
 
 def din_baza():
