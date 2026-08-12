@@ -200,13 +200,31 @@ acolo unde omul chiar ajunge.
 
 ## 6. Ordinea de livrare
 
-| | Ce | Distructiv |
-|---|---|---|
-| **0** | **Facturile de abonament devin rânduri proprii** + apar pe `/cont` şi pe e-mail | nu |
-| 1 | Numărătoarea `inactiv_din` + anunţul din Setări → Plan | nu |
-| 2 | E-mailurile (toate şase) + linkul magic + măsurătoarea | nu |
-| 3 | Arhiva + „Arhiva ta" pe `/cont` | nu |
-| 4 | Ştergerea, cu comutator şi rulare în gol | **da** |
+| | Ce | Distructiv | Stare |
+|---|---|---|---|
+| **0** | **Facturile de abonament devin rânduri proprii** + apar pe `/cont` şi pe e-mail | nu | 🟥 blocat pe DATE, nu pe cod |
+| 1 | Numărătoarea `inactiv_din` + anunţul din Setări → Plan | nu | ✅ livrat |
+| 2 | E-mailurile (cele cinci) + linkul magic + măsurătoarea | nu | ✅ livrat, **stins** |
+| 3 | Arhiva + „Arhiva ta" pe `/cont` | nu | ✅ livrat, **stins** |
+| 4 | Ştergerea, cu comutator şi rulare în gol | **da** | 🔜 |
+
+🟥 **Corectură la pasul 0 (12 aug 2026, seara).** Prima măsurătoare a fost pe
+jumătate greşită: `admin_genereaza_factura_abonament()` chiar scrie rânduri în
+`invoices` + `invoice_lines` (migrarea `20260811145003`). Zero rânduri există
+fiindcă butonul a fost apăsat şi a dat eroare — PRIMKRON însăşi n-are
+`capital_social` şi n-are cont bancar, iar poarta antetului refuză înainte să
+taie un număr. Blocantul nu e cod, sunt două câmpuri în fişa firmei.
+
+**Ce a ieşit la pasul 3, măsurat pe o firmă adevărată** (49 de mese, 3.326 de
+rânduri, 75 de fişiere, 85 de documente): două bucăţi de ZIP, 25,7 MB, în 14
+secunde. Straturile sunt `date/` (CSV), `date-json/`, `fisiere/` (toate
+depozitele) şi `documente/` (pagini tipăribile din corpul îngheţat la semnare).
+
+🟥 **O lipsă cunoscută, scrisă şi în `CITESTE-MA.txt`:** facturile dealerului nu
+au copie tipăribilă în arhivă. Sunt ca date (`date/invoices.csv` + liniile lor)
+şi ca XML e-Factura (în `fisiere/`), dar nu ca pagină de tipărit. Motivul e că
+factura se randează azi doar în interfaţa CRM-ului; o a doua randare pe server ar
+fi o copie care derapează. Se rezolvă când factura are un singur loc de randare.
 
 **Pasul 0 e blocant**, nu opţional: fără el, ştergerea distruge contabilitatea Primkron.
 E şi ce voia ownerul oricum (facturi pe `primkron.ro/cont`), deci nu e muncă în plus —
