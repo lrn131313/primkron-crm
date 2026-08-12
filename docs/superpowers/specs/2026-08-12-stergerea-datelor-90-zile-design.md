@@ -175,9 +175,26 @@ clic, şi dacă a urmat o plată în 72 de ore. Cu asta afli **care zi aduce ban
 În CRM, la Setări → Plan, vizibil şi când totul e în regulă:
 
 > Dacă abonamentul rămâne inactiv 90 de zile, datele se șterg definitiv, inclusiv
-> conturile echipei. Îți poți descărca oricând o arhivă completă din contul tău.
+> conturile echipei. Din ziua 14 fără abonament găsești în contul tău de pe
+> primkron.ro o arhivă completă, disponibilă până în ziua 90.
+
+🟥 **Prima formulare spunea „îți poți descărca ORICÂND o arhivă". Era falsă** — şi
+falsă exact în felul care ne-a mai costat o dată (textul „datele se păstrează 90 de
+zile" de pe ecranul de blocare, şters pe 12 aug fiindcă nimic nu-l susţinea).
+
+Decizia ownerului e că arhiva apare **doar** din ziua 14 de inactivitate şi **dispare
+la reactivare**: e o plasă pentru cine pleacă, nu o funcţie de export pentru abonaţi.
+Un dealer cu abonament activ n-are nicio arhivă de descărcat, deci nu i-o promitem.
+
+Cine vrea un export cât timp e abonat cere altceva — o funcţie de export propriu-zisă,
+care nu e în scopul ăsta.
 
 Pe ecranul de blocare şi pe `/cont`, când e inactiv: ziua exactă şi câte zile mai sunt.
+
+⚠️ **De ce numărătoarea nu se vede în CRM:** ea porneşte abia când accesul se opreşte,
+iar atunci omul nu mai poate deschide Setări → Plan. În CRM textul rămâne deci pur
+informativ; zilele rămase se arată pe ecranul de blocare şi pe `/cont`, adică fix
+acolo unde omul chiar ajunge.
 
 ---
 

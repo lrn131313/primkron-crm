@@ -35,6 +35,17 @@ const SITE = 'https://primkron.ro';
 export const LINK_PRETURI = `${SITE}/planuri`;
 
 /**
+ * Contul dealerului de pe site-ul de prezentare.
+ *
+ * Acolo îşi vede facturile de abonament, datele de facturare şi — din ziua 14
+ * fără abonament — arhiva datelor. Nu în CRM: când arhiva chiar contează, omul
+ * n-are cum să intre în CRM, fiindcă tocmai accesul e ce i-a expirat.
+ *
+ * Ruta e probată în `src/app/cont/page.tsx` din repo-ul site-ului.
+ */
+export const LINK_CONT = `${SITE}/cont`;
+
+/**
  * Planurile au DOUĂ nume, şi nu se potrivesc.
  *
  * În bază codurile sunt `basic|premium|enterprise`; pe site, în adrese şi în

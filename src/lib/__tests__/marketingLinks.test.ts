@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { LINK_PRETURI, linkPlata } from '@/lib/marketingLinks';
+import { LINK_CONT, LINK_PRETURI, linkPlata } from '@/lib/marketingLinks';
 
 /**
  * Drumul dintre un dealer blocat şi banii lui.
@@ -41,8 +41,15 @@ describe('linkPlata — direct la plata planului pe care îl avea', () => {
   /* Toate linkurile trebuie să ajungă pe site-ul de prezentare — acolo e casa
      de marcat. Un link relativ ar rămâne în CRM, unde omul tocmai a fost oprit. */
   it('toate linkurile ies din aplicaţie spre site', () => {
-    for (const link of [LINK_PRETURI, linkPlata('premium'), linkPlata(null)]) {
+    for (const link of [LINK_PRETURI, LINK_CONT, linkPlata('premium'), linkPlata(null)]) {
       expect(link.startsWith('https://primkron.ro/')).toBe(true);
     }
+  });
+
+  /* Contul de pe site: acolo stau facturile de abonament şi — din ziua 14 fără
+     abonament — arhiva datelor. Ruta e românească, ca toate celelalte; un
+     `/account` inventat ar da 404 fix omului care şi-a pierdut accesul. */
+  it('contul de pe site e adresa românească', () => {
+    expect(LINK_CONT).toBe('https://primkron.ro/cont');
   });
 });

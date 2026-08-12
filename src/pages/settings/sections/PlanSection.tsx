@@ -1,4 +1,4 @@
-import { AlertTriangle, CreditCard, ExternalLink, Loader2, RefreshCw } from 'lucide-react';
+import { AlertTriangle, CreditCard, ExternalLink, RefreshCw } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -26,6 +26,7 @@ import { type SubscriptionState, useSubscriptionStatus } from '@/hooks/useSubscr
 import { supabase } from '@/integrations/supabase/client';
 import { citesteIntoarcereaDeLaBanca, stergeUrmeleIntoarcerii } from '@/lib/billing/intoarcere3ds';
 import { promoveazaCardul } from '@/lib/billing/promoveazaCardul';
+import { LINK_CONT } from '@/lib/marketingLinks';
 import { safeFormatDate } from '@/lib/utils';
 
 // ---------- Helpers ----------
@@ -470,6 +471,38 @@ const PlanSection = () => {
           </p>
         </section>
       )}
+
+      {/* ---------- Ce se întâmplă cu datele ---------- */}
+      {/* Anunţul cerut de owner: trebuie citit ŞI când totul e în regulă, nu
+          doar când e prea târziu. Vezi specificaţia din
+          `docs/superpowers/specs/2026-08-12-stergerea-datelor-90-zile-design.md`.
+
+          Stil aşezat, nu roşu: e o informaţie permanentă, iar o alarmă care
+          stă aprinsă tot anul se învaţă şi încetează să mai fie citită.
+
+          🟥 Textul spune „din ziua 14 fără abonament", nu „oricând". Arhiva
+          apare DOAR pe lipsă de abonament şi dispare la reactivare — un abonat
+          activ n-are ce descărca. Prima formulare din specificaţie promitea
+          „oricând" şi ar fi fost exact felul de minciună pe care am şters-o
+          de pe ecranul de blocare („datele se păstrează 90 de zile"). */}
+      <section>
+        <div className="flex items-center justify-between mb-4 h-8">
+          <h3 className="text-sm font-semibold">Ce se întâmplă cu datele</h3>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Dacă abonamentul rămâne inactiv 90 de zile, datele se șterg definitiv, inclusiv conturile
+          echipei. Din ziua 14 fără abonament găsești în contul tău de pe{' '}
+          <a
+            href={LINK_CONT}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline underline-offset-4 hover:text-foreground"
+          >
+            primkron.ro
+          </a>{' '}
+          o arhivă completă, disponibilă până în ziua 90.
+        </p>
+      </section>
     </div>
   );
 };
