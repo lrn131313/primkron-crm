@@ -199,6 +199,7 @@ const Index = () => {
     return (
       <SubscriptionExpiredPage
         planName={subscription.planName}
+        planCode={subscription.planCode}
         role={role}
         onRefresh={refetchSubscription}
       />

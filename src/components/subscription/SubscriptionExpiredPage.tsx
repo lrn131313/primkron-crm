@@ -3,16 +3,19 @@ import logo from '@/assets/logos/logo-primkron.png';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/hooks/useAuth';
-import { LINK_PRETURI } from '@/lib/marketingLinks';
+import { LINK_PRETURI, linkPlata } from '@/lib/marketingLinks';
 
 interface SubscriptionExpiredPageProps {
   planName: string | null;
+  /** Codul planului din bază (`basic|premium|enterprise`) — pentru linkul de plată. */
+  planCode: string | null;
   role: string | null;
   onRefresh: () => void;
 }
 
 export function SubscriptionExpiredPage({
   planName,
+  planCode,
   role,
   onRefresh,
 }: SubscriptionExpiredPageProps) {
@@ -37,14 +40,31 @@ export function SubscriptionExpiredPage({
         <CardContent className="space-y-4">
           {isOwner && (
             <>
+              {/* Direct la plata planului pe care îl avea — ştie deja ce vrea,
+                  nu-l punem să aleagă din nou. */}
               <Button className="w-full" asChild>
-                <a href={LINK_PRETURI} target="_blank" rel="noopener noreferrer">
+                <a href={linkPlata(planCode)} target="_blank" rel="noopener noreferrer">
                   <ExternalLink className="h-4 w-4 mr-2" />
                   {planName ? `Reînnoiește planul ${planName}` : 'Vezi planurile'}
                 </a>
               </Button>
+              {planCode && (
+                <a
+                  href={LINK_PRETURI}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block text-xs text-center text-muted-foreground underline underline-offset-4"
+                >
+                  Vezi toate planurile
+                </a>
+              )}
+              {/* 🟥 Aici scria „Datele tale sunt păstrate 90 de zile de la
+                  expirare." Nu era adevărat — verificat pe 12 aug 2026: niciun
+                  program automat şi nicio funcţie nu şterge date de dealer din
+                  cauza abonamentului. În plus, speria omul fix în clipa în care
+                  voiam să-l convingem să plătească. Adevărul e o veste mai bună. */}
               <p className="text-xs text-center text-muted-foreground">
-                Datele tale sunt păstrate 90 de zile de la expirare.
+                Datele tale rămân neatinse. Când plătești, le găsești exact cum le-ai lăsat.
               </p>
             </>
           )}

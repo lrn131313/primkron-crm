@@ -33,3 +33,32 @@ const SITE = 'https://primkron.ro';
  * adrese fix când vrea să plătească.
  */
 export const LINK_PRETURI = `${SITE}/planuri`;
+
+/**
+ * Planurile au DOUĂ nume, şi nu se potrivesc.
+ *
+ * În bază codurile sunt `basic|premium|enterprise`; pe site, în adrese şi în
+ * preţuri, sunt `silver|gold|platinum`. Traducerea trăia până acum doar în
+ * funcţia `sync_subscription_from_site` din bază — deci aplicaţia n-avea cum să
+ * construiască un link de plată fără să ghicească.
+ */
+const PLAN_CRM_LA_SITE: Record<string, string> = {
+  basic: 'silver',
+  premium: 'gold',
+  enterprise: 'platinum',
+};
+
+/**
+ * Linkul care duce DIRECT la plata planului pe care îl avea dealerul.
+ *
+ * Un dealer căruia i-a expirat abonamentul ştie deja ce plan vrea — pe ăla îl
+ * avea ieri. Trimiţându-l în lista de planuri îl punem să aleagă din nou, adică
+ * îi mai punem un pas fix acolo unde vrem cel mai puţine.
+ *
+ * Fără un cod de plan cunoscut, cade pe lista de planuri: mai bine o alegere în
+ * plus decât un link către un plan greşit.
+ */
+export function linkPlata(planCodCrm: string | null | undefined): string {
+  const cheieSite = planCodCrm ? PLAN_CRM_LA_SITE[planCodCrm] : undefined;
+  return cheieSite ? `${SITE}/plata?plan=${cheieSite}` : LINK_PRETURI;
+}
