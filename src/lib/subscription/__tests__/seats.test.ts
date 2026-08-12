@@ -14,8 +14,11 @@ describe('seatLimitFromPlan', () => {
   });
 
   it('planurile reale îşi păstrează numărul lor', () => {
-    // Valorile din `subscription_plans` la 2026-07-28.
-    expect(seatLimitFromPlan(2, true)).toEqual({ kind: 'limited', max: 2 }); // Silver
+    // Valorile din `subscription_plans` la 2026-08-12, după alinierea la oferta
+    // publică: Silver şi Gold vând amândouă „5 utilizatori incluşi", Platinum
+    // nelimitat. (Până atunci baza spunea Silver = 2 — vezi migrarea
+    // `20260812213645` şi `scripts/verifica-plafoanele-planurilor.py`.)
+    expect(seatLimitFromPlan(5, true)).toEqual({ kind: 'limited', max: 5 }); // Silver
     expect(seatLimitFromPlan(5, true)).toEqual({ kind: 'limited', max: 5 }); // Gold
   });
 });
@@ -50,5 +53,24 @@ describe('describeSeats', () => {
       text: '2 membri activi',
       progress: null,
     });
+  });
+
+  it('🟥 un singur loc se scrie la singular — „1 locuri folosite" era pe ecran', () => {
+    // Cazul cel mai des întâlnit: dealerul cu UN agent. Văzut pe
+    // localhost:8080/setari/echipa înainte de reparaţie.
+    expect(describeSeats(1, { kind: 'unlimited' }).text).toBe('1 loc folosit · fără limită');
+    expect(describeSeats(1, { kind: 'limited', max: 5 }).text).toBe('1 loc folosit / 5 total');
+    expect(describeSeats(1, { kind: 'unknown' }).text).toBe('1 membru activ');
+  });
+
+  it('peste 19, româna cere „de": 20 DE locuri', () => {
+    expect(describeSeats(20, { kind: 'unlimited' }).text).toBe(
+      '20 de locuri folosite · fără limită'
+    );
+    expect(describeSeats(19, { kind: 'unlimited' }).text).toBe('19 locuri folosite · fără limită');
+  });
+
+  it('zero locuri nu se scrie la singular', () => {
+    expect(describeSeats(0, { kind: 'limited', max: 5 }).text).toBe('0 locuri folosite / 5 total');
   });
 });

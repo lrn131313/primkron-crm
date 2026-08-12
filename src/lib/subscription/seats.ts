@@ -40,15 +40,32 @@ export interface SeatsDisplay {
   progress: number | null;
 }
 
+/**
+ * Câte locuri sunt luate, scris românește.
+ *
+ * Româna cere acord: 1 loc folosit · 2–19 locuri folosite · 20 de locuri
+ * folosite. „1 locuri folosite” era ce se vedea pe ecran la un dealer cu un
+ * singur agent — adică la aproape toți.
+ */
+function locuri(n: number): string {
+  if (n === 1) return '1 loc folosit';
+  if (n < 20) return `${n} locuri folosite`;
+  return `${n} de locuri folosite`;
+}
+
+function membri(n: number): string {
+  return n === 1 ? '1 membru activ' : n < 20 ? `${n} membri activi` : `${n} de membri activi`;
+}
+
 export function describeSeats(activeCount: number, seats: SeatLimit): SeatsDisplay {
   if (seats.kind === 'unknown') {
-    return { text: `${activeCount} membri activi`, progress: null };
+    return { text: membri(activeCount), progress: null };
   }
   if (seats.kind === 'unlimited') {
-    return { text: `${activeCount} locuri folosite · fără limită`, progress: null };
+    return { text: `${locuri(activeCount)} · fără limită`, progress: null };
   }
   return {
-    text: `${activeCount} locuri folosite / ${seats.max} total`,
+    text: `${locuri(activeCount)} / ${seats.max} total`,
     progress: seats.max > 0 ? Math.min((activeCount / seats.max) * 100, 100) : 100,
   };
 }
