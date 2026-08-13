@@ -1,0 +1,551 @@
+-- Registrul de păstrare, umplut: 85 de mese, una câte una.
+--
+-- ## Cum s-a făcut, ca să se poată reface
+--
+-- Nu din cap. Şase agenţi au clasificat câte o grupă de mese, INTEROGÂND baza
+-- (ce coloane are, ce rânduri, cine o citeşte din cod). Peste fiecare grupă a
+-- trecut apoi un verificator advers, cu o singură sarcină: să găsească greşeala
+-- PERICULOASĂ — o masă cu munca dealerului căreia i s-a pus ceas. La final, o
+-- sinteză a împăcat contradicţiile şi a numărat mesele.
+--
+-- A prins una, şi chiar era periculoasă: `support_tickets` fusese pus
+-- „platformă, 36 de luni". Verificatorul a arătat că `_unde_e_firma` întoarce
+-- `t.dealership_id = $1` (deci masa PIERE cu firma, iar „platformă" înseamnă
+-- prin definiţie că nu piere) şi că `useSupportTickets.ts` o citeşte ca listă a
+-- DEALERULUI. Trecut la `dealer`, fără ceas. Fără verificator, peste trei ani
+-- istoricul de suport al fiecărui dealer s-ar fi şters singur.
+--
+-- ## Ce a ieşit
+--
+--   dealer     63 mese — munca dealerului, fără ceas propriu
+--   platforma  13 mese — ale PRIMKRON-ului
+--   urma        5 mese — jurnale despre folosire
+--   efemer      4 mese — se curăţă pe eveniment, nu pe vârstă
+--
+-- Cu ceas propriu, 10 reguli:
+--   admin_audit_log           60 luni
+--   stergeri_firme            60 luni
+--   activity_log              24 luni
+--   emailuri_inactivitate     24 luni
+--   admin_search_log          12 luni
+--   login_history             12 luni
+--   cui_cache                  3 luni
+--   stripe_webhook_events      3 luni
+--   notifications            1 lună citite / 3 luni necitite
+--
+-- ## Cele două ceasuri, încă o dată
+--
+-- Ceasul FIRMEI (90 de zile fără abonament ⇒ se şterge tot ce e al ei) şi
+-- ceasul MESEI (vârsta rândului) merg în paralel şi nu ştiu unul de altul.
+-- Care se aprinde primul, ăla taie. `activity_log` are amândouă: moare cu firma
+-- ŞI se scurtează la 24 de luni cât timp firma plăteşte.
+--
+-- ## Ce NU s-a schimbat azi
+--
+-- Nicio ştergere nu porneşte prin migrarea asta. Registrul e deocamdată o
+-- hartă. Mătura care îl citeşte vine separat, cu rulare în gol întâi.
+--
+-- ## Rămân întrebări pentru owner
+--   · 🟥 BANI: abonamentele NOASTRE mor odată cu dealerul. `subscriptions` are
+--     `dealership_id` şi ştergere în lanţ, deci la ziua 90 dispar planul,
+--     sumele şi `billing_snapshot` — adică pozele de facturare din care ne
+--     emitem NOI facturile. Legea 82/1991 art. 25 ne cere să le putem arăta 5
+--     ani. Clasificarea nu poate repara asta; trebuie o copie pe partea
+--     platformei (fără `dealership_id`) sau scoaterea mesei din ştergere.
+--     Decizie de luat înainte de prima ştergere reală.
+--   · 🟥 Tichetele de suport dispar cu firma. Aceeaşi structură ca mai sus:
+--     `support_tickets` are `dealership_id` cu CASCADE. Dacă vrem să păstrăm
+--     „ce ne-a cerut şi ce i-am răspuns" după ce dealerul pleacă, trebuie o
+--     copie pe partea noastră. NU se rezolvă punând un ceas (aia doar i-ar
+--     şterge lista şi cât timp e client).
+--   · 🟥 Dovada că l-am avertizat moare exact în ziua ştergerii.
+--     `emailuri_inactivitate` are `dealership_id`, deci cele 5 mesaje trimise
+--     între ziua 14 şi ziua 90 dispar odată cu firma — fix când ne-ar trebui
+--     ca să arătăm că am anunţat. Registrul `stergeri_firme` supravieţuieşte,
+--     dar el consemnează ştergerea, nu avertismentele.
+--   · Termenele pentru urme: confirmi `login_history` 12 luni şi
+--     `activity_log` 24 de luni? (Erau deja recomandate şi aşteaptă răspunsul
+--     tău din 13 aug.) Şi confirmi `admin_audit_log` + `stergeri_firme` la 60
+--     de luni, cu `admin_search_log` la 12?
+--   · 🟥 Linkuri publice fără expirare. Măsurat: 1 din 1 rând din `car_shares`
+--     are `expires_at` gol, iar mătura zilnică sare peste cele goale. Vrei o
+--     durată maximă impusă la creare (ex. 30 sau 90 de zile) sau linkurile
+--     fără termen sunt intenţionate?
+--   · Ştergerea „moale" nu şterge nimic. În `team_messages` 3 mesaje au
+--     `deleted_at` completat dar rândul întreg pe disc; la fel
+--     `service_documents` şi `sales_pipeline`. Dacă cineva cere ştergerea pe
+--     GDPR, „am apăsat şterge" nu e adevărat. Vrei o curăţare a rândurilor
+--     marcate şterse (după termenul legal al părintelui, măsurată pe
+--     `deleted_at`, nu pe `created_at`)?
+--   · Nota noastră internă ajunge în arhiva dealerului. Fiindcă
+--     `stergeri_firme` apare în `ce_date_are_firma`, un rând de PROBĂ despre
+--     firma X intră în ZIP-ul pe care şi-l descarcă firma X. Nu e scurgere
+--     spre altcineva, dar e o notă internă. O scoatem din arhivă?
+--   · `admin_invites` piere cu firma, deşi e hârtia noastră cu ce preţ şi câte
+--     zile gratis i-am promis. Aceeaşi familie de probleme ca abonamentele. O
+--     păstrăm pe partea platformei?
+--   · Structură, nu retenţie: în `referrals`, legătura spre firma care
+--     recomandă e ON DELETE CASCADE. Dacă recomandantul pleacă, dispare şi
+--     dovada că firma recomandată merită luna gratuită. Ar trebui SET NULL,
+--     cum e deja la firma recomandată. Îl reparăm?
+--   · Clase rămase NESIGURE, toate alese conştient spre `dealer`/fără ceas
+--     după regula direcţiei — spune dacă vrei altfel la vreuna:
+--     `car_price_history` (istoric de preţuri sau jurnal?), `task_history`,
+--     `agent_achievements`, `agent_streaks`, `team_messages` (chat fără ceas,
+--     spre deosebire de orice aplicaţie de chat), `profiles` (patronul
+--     dezlipit trebuie să supravieţuiască), `dealership_template_uploads`,
+--     `dealership_document_templates`, `referral_codes`,
+--     `dealership_features`, `admin_invites`, `emailuri_inactivitate`.
+--
+-- Mese lăsate NESIGURE dinadins (toate spre `dealer`/fără ceas, după regula
+-- direcţiei): admin_audit_log, admin_invites, agent_achievements, agent_streaks, car_price_history, dealership_document_templates, dealership_features, dealership_template_uploads, emailuri_inactivitate, profiles, referral_codes, stergeri_firme, task_history, team_messages.
+
+alter table public.registrul_pastrarii
+  add column if not exists risc    text,
+  add column if not exists nesigur boolean not null default false;
+
+comment on column public.registrul_pastrarii.risc is
+  'Ce se strică dacă termenul sau clasa sunt greşite. Se citeşte ÎNAINTE de a umbla la termen.';
+comment on column public.registrul_pastrarii.nesigur is
+  'true = alegerea a fost făcută la limită, spre partea sigură. Merită revăzută de un om.';
+
+delete from public.registrul_pastrarii;
+
+insert into public.registrul_pastrarii
+  (masa, regula, clasa, termen_luni, coloana_data, conditie, ce_tine, de_ce, risc, nesigur)
+values
+  ('activity_log', 'implicita', 'urma', 24,
+   'created_at', null,
+   '2745 de rânduri de forma „Document creat: PVR-2026-0012" sau „Oportunitate actualizată: Câștigat" — cine a apăsat, ce și când. Are dealership_id, plus legături spre client, mașină și vânzare. Nu ține documentul în sine, doar vestea că s-a făcut.',
+   'E jurnalul de folosire, nu marfa: contractul adevărat stă în `contracts` (masa contractelor), aici e doar nota „s-a creat". Deci urmă. 24 de luni pentru că raportul de pâlnie își cere singur exact ultimele 24 de luni (`src/hooks/useReportData.ts`, liniile 1146-1153) — sub atât s-ar rupe un raport pe care dealerul îl vede azi.',
+   'Sub 24 de luni: raportul „primul contact cu clientul" începe să mintă fără nicio eroare pe ecran. Peste — câțiva megaocteți în plus. De ştiut: a doua citire (`useReportData.ts` linia 2094, durata etapelor din pipeline) cere TOT istoricul, fără limită de timp, deci ce trece de ceas dispare din statistica de durată a etapelor.', false),
+  ('admin_audit_log', 'implicita', 'platforma', 60,
+   'created_at', null,
+   '71 de rânduri, 22 mar – 12 aug 2026: ce a făcut PERSONALUL PRIMKRON, nu dealerul. invite_dealership (14), enable/disable_feature (23), extend_subscription (16), change_plan (5), acorda_plan, activate/deactivate_subscription, set_support_status. În `details` se văd lucruri ca {"days": 600} și {"plan_code": "premium"}.',
+   'Probat acum: `_unde_e_firma(''admin_audit_log'')` întoarce NULL, deci masa NU intră în ştergerea de la 90 de zile — e a noastră. E jurnalul NOSTRU despre folosire, adică exact ce cere GDPR art. 5(1)(e) să aibă termen. 60 de luni pentru că rândurile astea nu sunt „cine a apăsat un buton": sunt dovada unor decizii cu BANI (600 de zile gratis, schimbare de plan). Le ţinem cât ţine legea contabilităţii pentru actele care explică bani (82/1991 art. 25), ca să n-avem jurnalul mai scurt decât factura pe care o explică.',
+   'Prea scurt: peste doi ani nu mai poţi arăta cine a dăruit 600 de zile gratis sau cine a scos un modul unui dealer — la o neînţelegere sau un control intern rămâi fără hârtie. Fără ceas deloc: ţinem la nesfârşit id-uri, adrese de e-mail şi nume de firme care nu mai există.', true),
+  ('admin_invites', 'implicita', 'platforma', null,
+   null, null,
+   'Invitaţiile trimise de PRIMKRON ca să deschidă un cont de dealer. 2 rânduri: adresa de email, cine a invitat, starea („accepted"), planul promis (`plan_code`=„basic"), zilele de probă (`trial_days`=14), planul de după probă şi când expiră invitaţia.',
+   'Nu e munca dealerului, e a noastră: cine pe cine a chemat şi ce i-a promis — jurnal de administrare. Fără termen, pentru că e hârtia pe care scrie ce preţ şi câte zile gratis i-am promis, adică baza discuţiei când vine factura. AM EZITAT: ţine şi un email (dată personală), deci un termen ar fi apărat GDPR-ul; am ales să n-o tai, pentru că sunt 2 rânduri şi pierderea doare mai tare decât păstrarea.',
+   'Fără dovada ofertei, dealerul spune „mi-aţi promis 30 de zile gratis" şi n-avem ce arăta. ATENŢIE, măsurat: masa are `dealership_id`, deci `ce_date_are_firma` o prinde şi ceasul de 90 de zile o şterge odată cu firma — urma invitaţiei moare deşi e a noastră, nu a lui.', true),
+  ('admin_search_log', 'implicita', 'platforma', 12,
+   'created_at', null,
+   '13 rânduri. Ce a scris un om din PRIMKRON în căutarea din panoul de administrare: query = „Silver", câte rezultate au ieşit şi pe ce categorii (dealers, users, pages, auditLog), plus user_id spre auth.users. NU are dealership_id.',
+   'E caietul de la ghişeul NOSTRU — migrarea `20260527120200_admin_dashboard_rpcs.sql` scrie în comentariu „writes to admin_search_log for PII audit trail". Probat: `_unde_e_firma(''admin_search_log'')` întoarce null, deci ceasul de 90 de zile n-o atinge. E urmă curată, deci primeşte ceas propriu. 12 luni, nu 60 ca la `admin_audit_log`: acolo se consemnează FAPTE cu bani (zile dăruite, plan schimbat), aici doar UITĂTUL într-o listă. Aceeaşi lungime ca `login_history`, care e tot „cine a intrat/s-a uitat".',
+   'Fără ceas ţinem la nesfârşit ce a tastat un angajat despre clienţi străini — fix ce interzice GDPR art. 5(1)(e). Sub un an, rămânem fără dovada cine s-a uitat în datele unui client tocmai când clientul întreabă.', false),
+  ('agent_achievements', 'implicita', 'dealer', null,
+   null, null,
+   '6 rânduri cu insigne câştigate de agenţi: `first_sale`, `revenue_100k`, `leaderboard_1` (cu perioada în `metadata`: 1–31 martie), `sales_10_month`. Fiecare cu ora exactă la care s-a aprins.',
+   'E o diplomă pe peretele agentului, nu un jurnal de apăsări: fiecare insignă se naşte dintr-o vânzare reală a firmei, deci e rezultat de afaceri. Am ezitat — seamănă cu un decor şi s-ar putea recalcula din vânzări. Regula 1: la ezitare aleg `dealer`, fără ceas.',
+   'Cu ceas, un agent cu 3 ani vechime îşi pierde tăcut premiile, iar clasamentul „pe viaţă" arată mai mic decât adevărul — se observă abia peste un an. Invers, rămân câţiva kilobytes (6 rânduri azi).', true),
+  ('agent_streaks', 'implicita', 'dealer', null,
+   null, null,
+   'Câte zile la rând a lucrat fiecare agent. 4 rânduri: current_streak, longest_streak, last_activity_date — de exemplu un agent cu seria 2 şi recordul 3. Un rând per agent.',
+   'Am ezitat: numerele se nasc DIN folosire, deci seamănă a urmă. Dar nu e un jurnal — nu e o listă de „cine ce a apăsat, când". E un singur rând pe agent, cu un record pe care omul l-a câştigat şi pe care i-l arată modulul de gamificare. Un ceas n-ar tăia o urmă, i-ar şterge trofeul. Regula 1: la ezitare, dealer.',
+   'Cu ceas: unui agent care lipseşte o lună i se şterge recordul de 40 de zile şi clasamentul îl arată de la zero — imposibil de reconstituit, n-avem de unde recalcula seriile vechi. Fără ceas: 4 rânduri, nimic.', true),
+  ('agent_targets', 'implicita', 'dealer', null,
+   null, null,
+   'Masa e goală azi (0 rânduri), dar coloanele spun tot: firma, agentul, ce se măsoară (`metric`), cifra de atins (`target_value`) şi perioada. Se citeşte în `src/hooks/useGamification.ts`.',
+   'E o hotărâre de management a dealerului — „Ion trebuie să vândă 8 maşini luna asta" — nu o urmă tehnică. Munca lui, deci dealer, fără ceas propriu.',
+   'Cu ceas, ţintele din perioadele trecute dispar şi orice comparaţie „cât ne-am propus vs. cât am făcut" arată gol în loc de „date lipsă". Un bonus calculat retroactiv n-ar mai avea pe ce se sprijini.', false),
+  ('arhive_dealeri', 'implicita', 'efemer', null,
+   null, null,
+   '0 rânduri (masa e nouă, 12 aug). E chitanţa pachetului ZIP cu tot ce a construit dealerul, pe care şi-l descarcă între ziua 14 şi ziua 90 de inactivitate: CUI, denumire, patron şi e-mailul lui COPIATE (nu legate), lista bucăţilor de max 50 MB, mărimea, starea şi ciclul de inactivitate.',
+   'Nu piere de bătrâneţe, piere pe EVENIMENT: `arhive_de_sters()` scoate arhiva când firma nu mai există, când dealerul a plătit sau când ciclul s-a schimbat; treaba de noapte `arhive-dealeri` (cron confirmat, 0 3 * * *) şterge întâi fişierele, apoi rândul. `arhiva_mea()` arată valabilitatea ca `ciclu_din + 90 de zile`. Deci ceasul e „s-a încheiat ciclul", nu „au trecut N luni".',
+   'Cu ceas pe vârstă, arhiva ar putea dispărea ÎNAINTE de ziua 90 — i-am scris „descarcă până pe 90", el intră pe 80 şi nu găseşte nimic. Invers, dacă evenimentul nu se aprinde, rămâne la noi o copie completă a bazei lui — inclusiv clienţii LUI — pe termen nelimitat.', false),
+  ('branches', 'implicita', 'dealer', null,
+   null, null,
+   'Punctele de lucru ale dealerului. 4 rânduri, cu nume, cod, adresă, oraş, judeţ, telefon, email şi un bec de pornit/oprit (`is_active`).',
+   'E harta firmei lui, scrisă de el. Alte mese se agaţă de ea: `customers.branch_id` şi `service_orders.branch_id` arată în ce punct de lucru s-a întâmplat treaba.',
+   'Un ceas ar rupe legătura dintre client/comandă şi locul unde s-a făcut treaba — clientul apare „de nicăieri", iar rapoartele pe punct de lucru dau zero fără să spună de ce.', false),
+  ('car_documents', 'implicita', 'dealer', null,
+   null, null,
+   'Acte scanate lipite de o maşină: file_name, storage_path, file_type, file_size, crm_document_type, plus deleted_at (coş de gunoi). 0 rânduri acum, dar masa e vie: `src/hooks/useCarDocuments.ts` încarcă şi şterge de aici, iar `useContracts.ts` (linia 901) le adună în pachetul de contract.',
+   'Sunt talonul, CIV-ul, factura de achiziţie — hârtiile maşinii. Copil al lui `cars` (ON DELETE CASCADE), deci urmează părintele, iar părintele n-are ceas. Că e goală ACUM nu contează: regula de proiect spune că datele existente nu sunt criteriu de design.',
+   'Un ceas ar şterge scanul talonului dintr-un contract semnat acum trei ani, la un dealer care plăteşte. Documentul justificativ dispare, iar contractul rămâne fără anexa lui — exact ce cere Legea 82/1991 art. 25 să păstrezi 5 ani.', false),
+  ('car_images', 'implicita', 'dealer', null,
+   null, null,
+   '40 de rânduri: pentru fiecare maşină, adresa pozei (`image_url`), ordinea de afişare şi bifa „poza principală". Fişierele stau în depozit; rândul e eticheta care spune unde.',
+   'Sunt fotografiile pe care dealerul le-a făcut maşinilor lui — marfa. Probat: masa apare în lista lui `ce_date_are_firma`, cu 13 rânduri la primul dealer.',
+   'Un ceas ar goli anunţurile maşinilor care stau mai mult pe stoc — exact cele care au cea mai mare nevoie de poze ca să se vândă. În plus, rândul şters lasă fişierul orfan în depozit: plătim locul, dar nimeni nu mai ştie a cui e poza.', false),
+  ('car_notes', 'implicita', 'dealer', null,
+   null, null,
+   'Notiţe libere scrise pe o maşină. 4 rânduri cu text scris de mână (text de probă: „asdasdf"), plus cine le-a scris şi când. Atârnă de `cars` prin car_id şi are şi dealership_id.',
+   'E munca dealerului, curat: ce a observat cineva la maşină şi a vrut să ţină minte. Regula 4 — copil al mesei `cars`, deci urmează părintele, iar `cars` e limpede dealer. GDPR nu ne dă niciun drept aici: nu sunt jurnalele NOASTRE, sunt notiţele LUI despre marfa lui.',
+   'Un ceas ar şterge notiţe care sunt uneori singurul loc unde scrie „lovită în spate, reparată la X" — informaţie pe care dealerul o datorează cumpărătorului. Pierdere tăcută, cu coadă juridică (viciu ascuns). În sens invers: text scurt, cost zero.', false),
+  ('car_price_history', 'implicita', 'dealer', null,
+   null, null,
+   '7 rânduri: maşina, preţul vechi, preţul nou, ce câmp s-a schimbat (`list_price`), cine a schimbat şi când. Exemplu văzut: 16.300 → 15.500, apoi înapoi la 16.300.',
+   'Am ezitat serios — seamănă cu un jurnal, are „cine a schimbat". Dar ce ţine sunt PREŢURI ale mărfii, nu apăsări de buton, iar preţul dinainte justifică discountul de pe factură şi marja de la art. 312. Regula 1: la ezitare, dealer, fără ceas.',
+   'Cu ceas, dealerul rămâne fără dovada de ce a vândut cu 15.500 o maşină listată la 17.900 — exact hârtia pe care o cere un control fiscal. Am câştiga kilobytes şi am pierde apărarea.', true),
+  ('car_reservations', 'implicita', 'dealer', null,
+   null, null,
+   '67 de rânduri, 14 mar – 30 apr. Rezervările maşinilor: ce maşină, pentru ce client, cine a rezervat, felul rezervării, până când ţine (`expires_at`), AVANSUL primit (`deposit_amount`), notiţe, şi când + de ce s-a eliberat.',
+   'Pare „efemer" din cauza lui `expires_at`, dar funcţia care rulează din oră în oră, `expire_car_reservations()` (cron confirmat, 0 * * * *), doar SCRIE `released_at` şi `release_reason=''expired''` — NU şterge rândul. Expirarea marchează, nu curăţă. Ce rămâne e munca dealerului: dovada că s-a ţinut o maşină pentru un om şi că s-a luat un avans.',
+   'Un ceas ar şterge dovada unui avans încasat — bani reali, care se regularizează la vânzare. Clientul spune „ţi-am dat 2.000 de euro în martie", iar în aplicaţie nu mai există rândul.', false),
+  ('car_shares', 'implicita', 'efemer', null,
+   null, null,
+   'Linkuri publice cu o maşină, de trimis unui client pe WhatsApp. 1 rând: un jeton (`token`), un contor de vizualizări (12) şi o dată de expirare — care la rândul ăsta e GOALĂ.',
+   'Nu se curăţă pe vârstă, ci pe expirare — mecanismul e confirmat în catalogul de treburi programate: `share_links_cleanup_cars`, zilnic la 02:30, `DELETE FROM public.car_shares WHERE expires_at IS NOT NULL AND expires_at < now()`. Un ceas pe vârstă ar închide un link pe care dealerul l-a lăsat înadins deschis.',
+   'Gaură MĂSURATĂ, nu bănuită: 1 din 1 linkuri are `expires_at` gol, iar mătura sare peste cele goale. Un link fără expirare = maşina se vede de pe internet, de oricine, pentru totdeauna.', false),
+  ('cars', 'implicita', 'dealer', null,
+   null, null,
+   '105 maşini. VIN, număr de stoc, marcă/model, dar şi factura de achiziţie (invoice_number, invoice_date), furnizorul, peste 20 de coloane de cost (transport, RAR, plăcuţe, RCA, comisioane), preţ, `tva_la_marja`, `sold_at`, `sold_to`.',
+   'E marfa dealerului, inima aplicaţiei. Coloanele ţin numărul şi data facturii de cumpărare şi toate costurile — date de pe documente justificative. `_unde_e_firma(''cars'')` întoarce `t.dealership_id = $1`, deci piere corect odată cu firma, la 90 de zile.',
+   'Un ceas ar goli stocul unui dealer care plăteşte şi ar lăsa fără obiect fiecare vânzare, contract şi factură care arată spre maşină (`sales.car_id` e ON DELETE RESTRICT — s-ar bloca sau ar rupe legături). Pierdere de bani, nu de kilobytes.', false),
+  ('communication_logs', 'implicita', 'dealer', null,
+   null, null,
+   '8 rânduri, TOATE cu `is_manual = true` — scrise de mână de agent: „am sunat clientul", canal telefon sau sms, subiect, rezumat şi durată (una de 3900 de secunde). Fiecare rând atârnă obligatoriu de un client.',
+   'Numele zice „logs" şi era uşor de aruncat la urme. Dar ce se vede în bază e istoricul discuţiilor cu clientul, tastat de om, agăţat de fişa clientului — e dosarul clientului, nu jurnalul aplicaţiei. Regula 3: dealerul e operatorul datelor clienţilor lui, nu noi.',
+   'Un ceas de 12 luni ar şterge dovada că „l-am sunat de patru ori şi n-a răspuns" — exact argumentul care se caută peste un an. Invers, costul e neglijabil: 8 rânduri de text scurt.', false),
+  ('comparison_shares', 'implicita', 'efemer', null,
+   null, null,
+   'Linkurile publice prin care dealerul trimite unui client o comparaţie între maşini. 0 rânduri acum. Are token, car_ids, views_count şi expires_at.',
+   'Nu piere de bătrâneţe, piere pe EXPIRARE — mecanismul e confirmat în cron: `share_links_cleanup_comparisons`, zilnic la 02:30. Un ceas pe vârstă ar fi al doilea mecanism peste primul şi ar putea închide un link încă valabil, deschis de client chiar în ziua aceea.',
+   'Cu ceas pe vârstă: linkul moare în mâna clientului, iar el vede pagină goală în loc de oferta pentru care a fost sunat. Scos din curăţenie: rămân adrese secrete active la nesfârşit, ferestre spre stocul dealerului deschise pentru oricine are linkul.', false),
+  ('contract_attachments', 'implicita', 'dealer', null,
+   null, null,
+   'Fişiere lipite de un contract sau de un test drive: nume, mărime, tip, calea din depozit. 1 rând, un JPEG. Are dealership_id şi atârnă de `contracts` şi de `test_drives`.',
+   'Copil al contractului ⇒ aceeaşi clasă cu părintele: dealer. Sunt documente justificative, iar Legea 82/1991 art. 25 le cere ţinute 5 ani de la 1 iulie a anului următor — niciun ceas mai scurt n-ar fi legal.',
+   'Un ceas ar şterge anexa dar ar lăsa contractul: dealerul deschide dosarul şi vede o clamă goală, fără să afle vreodată că fişierul a existat.', false),
+  ('contract_clauses', 'implicita', 'dealer', null,
+   null, null,
+   '0 rânduri (masa există, nu e folosită încă). Clauzele adăugate pe un contract: titlu, textul clauzei, ordinea, cine a scris-o şi când.',
+   'Copilul urmează părintele: FK spre `contracts` cu ON DELETE CASCADE, iar contractul e document justificativ (82/1991 art. 25). Are şi `dealership_id`, deci piere corect prin regula de 90 de zile.',
+   'Un ceas ar goli contractul exact de partea negociată. Ar rămâne „contractul cadru", care arată complet, dar fără clauzele particulare — cel mai urât fel de pierdere: la litigiu scoţi actul, pare întreg, şi abia acolo afli că lipseşte tocmai ce s-a discutat.', false),
+  ('contract_notes', 'implicita', 'dealer', null,
+   null, null,
+   'Notiţe interne lipite pe un contract (`content`, cine a scris, când). Masa e GOALĂ acum (0 rânduri) — judecată după coloane şi legături.',
+   'Copil al mesei `contracts`, cu ON DELETE CASCADE. Regula 4: urmează părintele. Contractul e document justificativ, deci notiţa lipită pe el nu poate avea un ceas mai scurt. Notiţele astea sunt adesea „de ce am dat discountul".',
+   'Un ceas ar şterge motivul unei clauze, iar contractul rămâne fără explicaţie. La litigiu, dealerul are hârtia dar nu are povestea din spate.', false),
+  ('contract_party_snapshots', 'implicita', 'dealer', null,
+   null, null,
+   '2 rânduri. Poza clientului în clipa generării contractului, în `snapshot_data`: cnp, id_series, id_number, cui, iban, bank, adresa completă, email, telefon, legal_form.',
+   'Copil al lui `contracts` (ON DELETE CASCADE) — regula 4. Nu e o copie decorativă: e identitatea părţii semnatare, aşa cum apare tipărită în contract. Dacă clientul îşi schimbă mâine buletinul, contractul vechi trebuie să arate în continuare buletinul de atunci.',
+   'Cu ceas propriu, contractul ar rămâne fără dovada cine l-a semnat — un act pe jumătate, fix în cazul în care ai nevoie de el. E document justificativ, deci minimum 5 ani (82/1991 art. 25).', false),
+  ('contracts', 'implicita', 'dealer', null,
+   null, null,
+   '441 de rânduri, şapte feluri de hârtii: contract-cadru (84), ofertă (74), anexă de specificaţii (64), proces-verbal de recepţie (61), acord GDPR (55), contract naţional (54), fişă de test drive (49). Ţin preţul, avansul, numărul documentului, data semnării, cursul îngheţat şi adresele PDF-urilor.',
+   'Sunt documente justificative în sensul propriu. Legea 82/1991 art. 25 cere 5 ani, socotiţi de la 1 iulie a anului URMĂTOR celui în care s-a încheiat exerciţiul — niciun ceas mai scurt nu e legal (regula 2).',
+   'Un ceas sub termenul legii înseamnă că dealerul rămâne fără contract la un control ANAF, şi răspunde el, nu noi — iar noi i-am şters proba. La un litigiu cu clientul, hârtia semnată e singura apărare.', false),
+  ('cui_cache', 'implicita', 'platforma', 3,
+   'cached_at', null,
+   'Răspunsurile de la registrul firmelor, ţinute deoparte ca să nu întrebăm de două ori pentru acelaşi CUI. 15 rânduri: cheia e CUI-ul, rezultatul un pachet jsonb cu 12 câmpuri, plus cached_at. Cel mai vechi din 28 februarie. N-are dealership_id şi nicio cheie străină.',
+   'E cache-ul PRIMKRON-ului, exact cazul dat la clasa platformă. Termenul e măsurat în cod: `supabase/functions/lookup-cui/index.ts` linia 195 spune „max 30 days old", iar interogarea de la 201 ignoră orice e mai vechi de 30 de zile. Tot ce trece de o lună e deja greutate moartă. Pun 3 luni, ca margine dacă cineva lărgeşte fereastra de prospeţime fără să umble la ceas. Ştergerea nu pierde nimic: rândul se reface la prima căutare.',
+   'Prea scurt: o interogare în plus la ANAF — cost zero. Fără termen: ţinem la nesfârşit date despre firme (unele sunt PFA-uri, adică persoane fizice) pe care nu le mai citeşte nimeni, fără niciun câştig.', false),
+  ('customer_documents', 'implicita', 'dealer', null,
+   null, null,
+   '3 rânduri: `contract-test-2026.pdf` şi două imagini, fiecare cu calea în depozit sub `firma/customers/client/…`. Leagă clientul, uneori vânzarea (`deal_id`), şi cine a încărcat.',
+   'Actele clientului sunt marfa dealerului, iar el e OPERATORUL lor — noi suntem doar împuternicitul. Nu noi hotărâm cât păstrează el buletinul unui cumpărător. Dealer, fără ceas; în plus multe sunt justificative pe 5 ani.',
+   'Un ceas pus de noi ar şterge date personale ale unui client fără ca operatorul să fi cerut asta, şi ar tăia şi dovada unei vânzări. Greşeala loveşte în ambele sensuri: şi fiscal, şi GDPR.', false),
+  ('customer_notes', 'implicita', 'dealer', null,
+   null, null,
+   '32 de rânduri, 9 feb – 13 mai. Notiţele scrise de agenţi pe fişa clientului: text liber, cine a scris, când s-a scris şi când s-a modificat.',
+   'Conţinut de afaceri curat, plus date personale ale clientului dealerului. Aici dealerul e OPERATORUL, noi împuternicitul (GDPR art. 28). FK spre `customers` şi `dealerships`, ambele ON DELETE CASCADE: piere odată cu clientul sau cu firma, cum trebuie.',
+   'Un ceas ar şterge, pe tăcute, la un dealer care PLĂTEŞTE, tocmai lucrurile care fac diferenţa la o vânzare: „vrea să fie sunat după ora 18", „a refuzat oferta de anul trecut". Nimeni n-a apăsat nimic, informaţia pur şi simplu nu mai e acolo.', false),
+  ('customers', 'implicita', 'dealer', null,
+   null, null,
+   'Fişele clienţilor — 139 de rânduri. Ţine tot ce e mai sensibil: CNP, serie şi număr de buletin, cine l-a eliberat şi până când, permis, data naşterii, IBAN şi bancă, adresă completă, plus bifele de acord GDPR şi marketing cu data lor.',
+   'E inima muncii dealerului şi, pe lege, el e OPERATORUL datelor, noi doar împuternicitul. Nu noi hotărâm cât ţine el fişa unui client. În plus, fişa e legată de facturi şi contracte, care se ţin 5 ani (82/1991 art. 25).',
+   'Cel mai scump greş posibil. Un ceas ar şterge în tăcere clienţi ai unui dealer care PLĂTEŞTE, şi odată cu ei datele de pe contracte şi facturi. Ar fi şi o depăşire a rolului nostru: am decide noi în locul operatorului.', false),
+  ('deal_notes', 'implicita', 'dealer', null,
+   null, null,
+   '9 notiţe libere scrise de agenţi pe o oportunitate din pipeline (deal_id → sales_pipeline), cu autorul şi dealership_id propriu. Conţinutul e text liber tastat de om.',
+   'E scrisul agentului despre o discuţie cu un client — muncă de dealer, nu jurnal tehnic. Copil al lui `sales_pipeline` (ON DELETE CASCADE), deci urmează părintele.',
+   'Un ceas ar şterge „clientul a zis să-l sun în primăvară" tocmai când vine primăvara. Nota dispare fără ca nimeni să fi apăsat ceva — pierderea cea mai supărătoare, pentru că nu se vede.', false),
+  ('dealership_document_templates', 'implicita', 'dealer', null,
+   null, null,
+   '434 de rânduri şi, măsurat, TOATE au `dealership_id` gol — sunt cele 7 şabloane implicite ale PRIMKRON, salvate în 434 de versiuni succesive. Coloana pentru firmă există, dar niciun dealer nu şi-a croit încă propriul şablon.',
+   'Masa e făcută pentru două feluri de rânduri: şablonul din fabrică (fără firmă) şi textul rescris de un dealer (cu firmă). Am clasat după cum e PROIECTATĂ, nu după ce e în ea azi — regula de proiect spune că datele existente nu sunt criteriu de design. Rândurile PRIMKRON n-au firmă, deci ştergerea unei firme nu le atinge: probat, masa nu apare în `ce_date_are_firma` pentru niciun dealer.',
+   'Dacă o trec „platformă", atunci mâine, când un dealer îşi rescrie contractul cu vorbele lui, textul acela ar supravieţui ştergerii firmei — am ţine date ale unui client plecat. Dacă îi pun ceas, dealerul deschide într-o zi contractul şi găseşte şablonul din fabrică în locul textului lui.', true),
+  ('dealership_features', 'implicita', 'dealer', null,
+   null, null,
+   'Întrerupătoarele de module pornite pe mâna unui dealer anume, peste ce-i dă planul. 3 rânduri, toate pentru o singură firmă: module.invoices, module.integrations, module.documents, enabled=true. Are şi enabled_by şi notes.',
+   'Conţinutul e al PRIMKRON-ului — doar administratorii scriu aici — dar clasa `platforma` cere explicit „nu piere cu firma", iar rândul ăsta PIERE şi TREBUIE să piară: FK spre `dealerships`, deci intră în `ce_date_are_firma`. Fiind legat de firmă şi fără ceas propriu, se potriveşte la `dealer` după cum sunt definite clasele. Acelaşi test l-am aplicat la `referral_codes` şi `support_tickets`.',
+   'Capcana: dacă cineva citeşte „platforma" drept „se scuteşte de ştergerea firmei", ştergerea CRAPĂ — `sterge_datele_firmei` face la final `delete from dealerships`, iar cheia străină rămasă blochează. Firma ar rămâne pe jumătate ştearsă la infinit. Cu ceas: dealerului i se sting module plătite peste noapte.', true),
+  ('dealership_settings', 'implicita', 'dealer', null,
+   null, null,
+   '14 rânduri, unul per firmă: logo, şablon de contract (jsonb), semnătura în trei forme, clauze proprii şi toată legătura cu ANAF — `anaf_client_id`, când s-a conectat, când expiră jetonul, ultima verificare.',
+   'E configuraţia dealerului, nu a noastră, şi n-are nimic de-a face cu vârsta: un logo pus acum 3 ani e la fel de valabil azi. Dealer, fără ceas.',
+   'Un ceas ar rupe e-Factura fără niciun mesaj: dispare rândul, dispare `anaf_client_id`, iar dealerul află abia când o factură nu mai pleacă la ANAF. Ar pierde şi semnătura de pe toate documentele generate.', false),
+  ('dealership_spv_credentials', 'implicita', 'dealer', null,
+   null, null,
+   '14 rânduri, 28 iul – 11 aug. Cheile de acces ale firmei la ANAF: `spv_token`, `anaf_client_secret`, `anaf_refresh_token`, plus trei bife care spun DACĂ există secretul, fără să-l arate.',
+   'Comentariul mesei e explicit: aplicaţia poate SCRIE, dar NU poate CITI secretele — citirea se face doar din funcţiile de margine. Sunt cheile FIRMEI, cu FK spre `dealerships` ON DELETE CASCADE, deci mor odată cu firma. Nu e „muncă" în sensul de facturi, e configurare — dar clasa se decide după cine e stăpânul şi cine o omoară.',
+   'Un ceas nu „curăţă", ci DECONECTEAZĂ dealerul de la ANAF fără să-i spună nimeni. A doua zi e-Factura nu mai pleacă, iar termenul legal de 5 zile lucrătoare curge mai departe. Rotirea secretelor se face cerându-i omului să reconecteze, nu ştergându-i cheia în somn.', false),
+  ('dealership_template_uploads', 'implicita', 'dealer', null,
+   null, null,
+   'Dealerul îşi urcă propriul şablon de document (contractul lui, cu antetul lui), iar noi îl prelucrăm. 0 rânduri acum; din coloane: numele fişierului original, `storage_path`, tipul şi mărimea, starea prelucrării, cine l-a urcat, cine l-a prelucrat, şablonul rezultat.',
+   'Miezul e FIŞIERUL LUI — hârtia firmei, nu un jurnal despre folosire. Cât timp plăteşte, şablonul lui rămâne. AM EZITAT: partea de „stare, cine a prelucrat, notiţe" seamănă cu un bilet de suport, care ar merita ceas; dar biletul şi fişierul stau în acelaşi rând, iar un ceas i-ar lua şi fişierul.',
+   'Cu ceas, dispare originalul din care i-am făcut şablonul. Când vrea o modificare peste un an, nu mai avem de la ce porni şi trebuie să-i cerem din nou hârtiile.', true),
+  ('dealerships', 'implicita', 'dealer', null,
+   null, null,
+   '14 rânduri — fişa fiecărei firme: nume, CUI, reg. comerţ, capital social, conturi bancare (jsonb), reprezentant cu serie şi număr de buletin, starea abonamentului şi `inactiv_din`. Printre ele e ŞI rândul PRIMKRON S.R.L., marcat `is_platform = true`.',
+   'E firma însăşi. Rândul se şterge deja, ultimul, chiar de `sterge_datele_firmei`, după ce toate mesele copil au fost golite — deci moare exact prin ceasul de 90 de zile. Mai mult: coloana `inactiv_din` de aici E numărătoarea; un ceas pe masa asta ar tăia craca pe care stă.',
+   'Un ceas ar putea şterge rândul PRIMKRON S.R.L. (is_platform) şi ar rupe tot ce atârnă de firme — 40+ de mese cu `dealership_id ... ON DELETE CASCADE` s-ar goli în cascadă. Cel mai scump rând din bază.', false),
+  ('document_series', 'implicita', 'dealer', null,
+   null, null,
+   '54 de rânduri: contorul de numere pentru hârtii. Fiecare rând are prefixul („F" factură, „CH" chitanţă, „AC" antecontract, „PV" proces-verbal, „STK" stoc), următorul număr liber şi câte zerouri se pun în faţă. Un rând per fel de document, per firmă.',
+   'E carnetul de chitanţe al firmei — nu conţine documente, ci locul la care s-a ajuns cu numerotarea. Aparţine firmei (`dealership_id` obligatoriu) şi e probat că intră în lista de ştergere: 6 rânduri la primul dealer.',
+   'Cel mai urât ceas posibil. Contorul dispare, reporneşte de la 1, şi firma emite a doua oară factura F000001. Şirul fiscal merge înapoi — asta nu se repară cu o migrare, se explică la ANAF. Aici greşeala nu pierde date, ci fabrică date false.', false),
+  ('document_types', 'implicita', 'platforma', null,
+   null, null,
+   'Catalogul cu felurile de acte pe care le ştie aplicaţia. 7 rânduri şi TOATE au dealership_id gol: „Ofertă Autorulat", „Contract Vânzare-Cumpărare cadru", „Anexa 1 — Specificaţie autoturism", „Anexa 2 — Acord GDPR", „Anexa 3 — Proces Verbal Predare-Primire", „Contract Înstrăinare-Dobândire (naţional)". Fiecare cu slug, etichetă, categorie.',
+   'Măsurat: 7 rânduri globale, 0 pe dealer. E lista noastră, folosită de toţi — nu piere cu nicio firmă. Coloana `dealership_id` există ca să poată un dealer să-şi adauge un tip propriu; acelea, dacă apar, mor cu firma lui, fiindcă `_unde_e_firma` potriveşte pe `dealership_id`, iar rândurile globale (NULL) nu se potrivesc niciodată. Ceas n-are ce căuta: e o listă de referinţă, nu un jurnal.',
+   'Un ceas ar şterge catalogul de tipuri de acte al întregii platforme, iar toate documentele care trimit spre el ar rămâne cu o etichetă fără înţeles. S-ar rupe generarea de documente pentru toţi dealerii deodată.', false),
+  ('emailuri_inactivitate', 'implicita', 'urma', 24,
+   'creat_la', null,
+   'Goală azi (0 rânduri). Comentariul din bază: „Ce mesaj de inactivitate a plecat, catre cine si in ce ciclu. Cheia (firma, ciclu_din, ziua) e tot ce impiedica un al doilea mesaj identic." Coloane: firma, ciclul, ziua, starea, adresa, id-ul de la Resend.',
+   'E jurnalul NOSTRU despre ce i-am scris dealerului, nu conţinut de afaceri al lui ⇒ urmă, cu ceas propriu. Am ezitat între urmă şi platformă: are `dealership_id` şi `_unde_e_firma` o recunoaşte, deci moare odată cu firma — iar platformă, prin definiţie, NU moare cu firma. 24 de luni, aliniat cu `activity_log`, ca să acopere cu mult ciclul de 90 de zile.',
+   'Un ceas sub ~4 luni ar şterge cheia anti-dublură ÎN MIJLOCUL ciclului: dealerul ar primi de două ori acelaşi mesaj „îţi ştergem datele". Separat, de semnalat: fiindcă masa moare odată cu firma, dovada că l-am avertizat dispare exact în ziua ştergerii — cea mai proastă zi posibil.', true),
+  ('feature_definitions', 'implicita', 'platforma', null,
+   null, null,
+   '8 rânduri, toate scrise în aceeaşi clipă (25 mai 2026): catalogul modulelor — module.documents, module.integrations, module.invoices, module.messages, module.sales, module.service, module.tasks, module.test_drive, fiecare cu numele în română şi cu bifa `is_premium`.',
+   'E lista NOASTRĂ de module. Probat: n-are `dealership_id`, iar `_unde_e_firma(''feature_definitions'')` întoarce NULL — nu intră în ştergerea firmei. Fără ceas: e o listă de referinţă la care se uită alte mese ca să ştie cine ce are voie să deschidă; o listă de referinţă nu îmbătrâneşte, se schimbă când o schimbăm noi.',
+   'Cu ceas s-ar şterge rânduri la care se uită poarta de module, şi dealeri care plătesc s-ar trezi fără „Facturi" sau „Vânzări". Cel mai rău e că nimeni n-ar căuta vinovatul în ceas — ar arăta ca o pană de drepturi.', false),
+  ('incident_attachments', 'implicita', 'dealer', null,
+   null, null,
+   'Poze şi documente de la un incident în test drive. 5 rânduri: tip („photo"/„document"), numele fişierului, calea în depozit şi mărimea — poze cu o maşină, ~35 KB fiecare.',
+   'Copil al mesei `test_drive_incidents`, cu ştergere în lanţ. Urmează părintele. Şi conţinutul e greu: poza cu zgârietura e dovada pentru asigurare sau pentru cererea de despăgubire. Nu e jurnal tehnic, e probă.',
+   'Un ceas ar şterge poza exact când vine dauna sau litigiul. Fără poză, dealerul nu poate arăta că maşina a plecat întreagă şi s-a întors lovită — plăteşte el reparaţia.', false),
+  ('intrastat_reports', 'implicita', 'dealer', null,
+   null, null,
+   '0 rânduri acum. Coloanele arată o declaraţie Intrastat îngheţată: flow (intrare/ieşire), report_month, filter_country, row_count, total_value şi `snapshot_data` jsonb cu rândurile declarate. Folosită de `src/hooks/useIntrastatReports.ts`.',
+   'E declaraţia statistică pe care dealerul o depune pentru maşinile aduse/trimise în UE, cu poza cifrelor de la data depunerii. E raportare oficială, construită din facturi — material justificativ, nu jurnal. Că e goală azi nu schimbă clasa (regula de proiect).',
+   'Cu ceas, dealerul rămâne fără dovada a CE a declarat, exact când Statistica sau ANAF cere refacerea unei luni vechi. Nu se poate reconstitui: cifrele erau îngheţate tocmai pentru că între timp facturile se pot modifica.', false),
+  ('invoice_lines', 'implicita', 'dealer', null,
+   null, null,
+   '10 rânduri: liniile scrise pe factură — descriere, cantitate, unitate de măsură, preţ unitar, discount, total pe linie, cota şi suma TVA, plus VIN-ul maşinii vândute.',
+   'Copil al lui `invoices`, deci urmează părintele — regula 4. Atenţie: n-are deloc coloana `dealership_id`, se prinde de firmă doar prin factura-mamă. PROBAT că se prinde: masa apare în lista întoarsă de `ce_date_are_firma`. Factura e document justificativ, deci 5 ani (82/1991 art. 25).',
+   'Un ceas separat ar lăsa facturi cu antet şi total, dar fără nicio linie — factura devine o sumă pe care n-o mai justifică nimic. E fix greşeala măsurată deja în proiect: mesele-copil fără `dealership_id` fuseseră sărite de o listă scrisă de mână, şi 188 de rânduri lipseau din arhivă.', false),
+  ('invoice_notes', 'implicita', 'dealer', null,
+   null, null,
+   'Notiţe scrise pe o factură. Un singur rând acum, cu text scurt („dada", de probă). Are invoice_id spre `invoices`, cine a scris şi când, plus dealership_id.',
+   'Regula 4 — copilul urmează părintele, iar părintele e factura. Legea 82/1991 art. 25 ţine factura 5 ani socotiţi de la 1 iulie a anului URMĂTOR, deci în cel mai rău caz aproape 6 ani şi jumătate. Notiţa e lipită de factură („de ce s-a stornat", „clientul a cerut alt CUI") — niciun ceas nu poate fi mai scurt decât al părintelui.',
+   'Cu ceas: la un control fiscal factura există, dar explicaţia de lângă ea a dispărut — dealerul rămâne fără apărare pentru o corecţie pe care nu şi-o mai aminteşte. Fără ceas: câteva rânduri de text, cost nul.', false),
+  ('invoice_series', 'implicita', 'dealer', null,
+   null, null,
+   '2 rânduri: prefixul (`PKR` — „Facturi vânzări auto", `PK` — „Abonamente PrimKron"), la ce număr s-a ajuns (`current_number`), dacă seria e activă şi când a fost declarată.',
+   'Nu e istorie, e CONTORUL viu al facturilor — ca odometrul unei maşini, nu ca un album de poze. Dealer, fără ceas, şi e masa unde un ceas ar face cel mai mare rău.',
+   'Se şterge rândul ⇒ numărătoarea reporneşte de la 1 ⇒ dealerul emite a doua factură cu numărul PKR-0001. Două facturi cu acelaşi număr înseamnă neregulă fiscală, iar şirul nu se mai poate repara înapoi.', false),
+  ('invoices', 'implicita', 'dealer', null,
+   null, null,
+   '22 de rânduri (15 standard, 7 proforme), 26 apr – 9 aug. Număr şi serie, data emiterii şi scadenţa, furnizorul şi clientul COPIAŢI în rând, sumele fără TVA / TVA / cu TVA, moneda şi cursul, starea la ANAF cu indexul de încărcare, calea XML-ului, stornarea şi regimul de marjă.',
+   'Aici legea decide, nu noi: Legea 82/1991 art. 25 cere documentele justificative 5 ani, de la 1 iulie a anului URMĂTOR. Orice ceas mai scurt e ilegal. Un lucru măsurat şi liniştitor: facturile de ABONAMENT ale PRIMKRON (cele cu `subscription_id`) se scriu cu `dealership_id` = firma PRIMKRON, nu al clientului (migrarea `20260812211810_poarta_antetului_cere_tot_ce_cere_legea.sql`), deci ştergerea unui dealer la 90 de zile NU ia cu ea facturile NOASTRE de ieşire.',
+   'Un ceas pe facturi îi distruge clientului conformitatea. Vine controlul, cere factura din urmă cu trei ani, iar el trebuie să spună „mi-a şters-o furnizorul de software". Amenda e a lui, vina e a noastră.', false),
+  ('login_history', 'implicita', 'urma', 12,
+   'created_at', null,
+   'Cine s-a logat, de unde şi cu ce. 389 de rânduri, toate cu acţiunea „login", plus adresa IP (ex. 82.76.59.117) şi semnătura navigatorului. Zero conţinut de afaceri.',
+   'E jurnal tehnic DESPRE folosire, iar jurnalul e al NOSTRU — deci noi îi punem termen. IP-ul e dată personală, iar GDPR art. 5(1)(e) spune să nu-l ţinem mai mult decât ne trebuie. 12 luni acoperă o cercetare de securitate fără să adunăm IP-uri la nesfârşit. Măsurat: cel mai vechi rând e din 22 martie 2026 şi ZERO rânduri trec de 12 luni — termenul nu şterge nimic azi. Verificat şi catalogul de treburi programate: nicio mătură nu atinge masa acum.',
+   'Prea scurt (3-6 luni): pierdem urma unei intrări suspecte înainte s-o observe cineva. Fără ceas: adunăm IP-uri pe viaţă şi stăm prost la GDPR degeaba — sunt kilobytes, nu bani.', false),
+  ('mese_de_schelarie', 'implicita', 'platforma', null,
+   null, null,
+   '13 rânduri, câte unul pentru fiecare masă considerată „schelărie": admin_invites, dealership_settings, dealership_spv_credentials, document_series, notifications, onboarding_progress, profiles, subscriptions, team_channels ş.a., fiecare cu motivul scris pe româneşte.',
+   'Nu e date, e o LISTĂ DE REGULI a noastră — ca lista de la uşă cu cine are voie să intre. Spune care rânduri apar singure la înfiinţarea unei firme, ca să nu le confundăm cu muncă adevărată. `_unde_e_firma(''mese_de_schelarie'')` întoarce null: nu aparţine nimănui. O regulă nu „se învecheşte".',
+   'Cu ceas dispar regulile după care judecăm dacă o firmă e „goală" sau are muncă în ea — şi atunci detectorul de inactivitate începe să numere greşit. Ştergerea unei liste de reguli se vede abia când ceva ia decizia greşită în tăcere.', false),
+  ('notifications', 'citite', 'urma', 1,
+   'read_at', 'is_read',
+   '81 de rânduri: „test drive programat" (48), „dealer nou înscris" (15), „sarcină cu termen aproape" (14), „test drive azi" (4). Fiecare cu titlu, mesaj şi un link către ecranul potrivit; toate au şi utilizator, şi firmă.',
+   'E clopoţelul, nu marfa: mesajul doar te trimite la lucrul adevărat — test drive-ul, sarcina — care stă în altă masă şi rămâne acolo. Are DEJA ceas pornit în producţie: `prune_old_notifications` (cron `prune-old-notifications`, confirmat) şterge citite la 30 de zile şi necitite la 90. Am pus 3 luni, pragul cel mai lung dintre cele două. Regula „citite" măsoară pe `read_at` (când a văzut-o omul), nu pe `created_at`. Era 30 de zile în `prune_old_notifications`; acum e 1 lună — aceeaşi idee, cu 0-1 zile diferenţă.',
+   'Mic în ambele direcţii, şi de-aia primeşte ceas: tăiem prea devreme, se pierde un anunţ pe care oricum nu-l mai citea nimeni; nu tăiem deloc, clopoţelul se umple cu vechituri şi ecranul încetineşte.', false),
+  ('notifications', 'necitite', 'urma', 3,
+   'created_at', 'not is_read',
+   '81 de rânduri: „test drive programat" (48), „dealer nou înscris" (15), „sarcină cu termen aproape" (14), „test drive azi" (4). Fiecare cu titlu, mesaj şi un link către ecranul potrivit; toate au şi utilizator, şi firmă.',
+   'E clopoţelul, nu marfa: mesajul doar te trimite la lucrul adevărat — test drive-ul, sarcina — care stă în altă masă şi rămâne acolo. Are DEJA ceas pornit în producţie: `prune_old_notifications` (cron `prune-old-notifications`, confirmat) şterge citite la 30 de zile şi necitite la 90. Am pus 3 luni, pragul cel mai lung dintre cele două. Regula „necitite" măsoară pe `created_at`. Era 90 de zile; acum 3 luni.',
+   'Mic în ambele direcţii, şi de-aia primeşte ceas: tăiem prea devreme, se pierde un anunţ pe care oricum nu-l mai citea nimeni; nu tăiem deloc, clopoţelul se umple cu vechituri şi ecranul încetineşte.', false),
+  ('onboarding_progress', 'implicita', 'dealer', null,
+   null, null,
+   'Lista de bifat de la pornirea firmei: 7 paşi (datele firmei, datele fiscale, sigla, prima maşină, primul client, invitarea unui agent, metoda de plată), cu câţi sunt gata. 14 rânduri, unul per firmă, 6 terminate.',
+   'E starea PROPRIE a firmei, cea care decide ce i se arată pe ecran — ecranul „PASUL 1 cu golurile evidenţiate" citeşte de aici. Are dealership_id, deci moare corect odată cu firma. Ceas n-are voie să aibă: dacă rândul dispare, dealerul care intră după 3 luni de pauză vede din nou tot ghidajul de la zero, deşi are 200 de maşini în stoc.',
+   'Cu ceas: dealerii vechi sunt trimişi înapoi în ghidajul de început, iar noi arătăm ca o aplicaţie care i-a uitat. Fără ceas: 14 rânduri de bife, nimic.', false),
+  ('profiles', 'implicita', 'dealer', null,
+   null, null,
+   '16 rânduri — oamenii care intră în aplicaţie: nume, email, telefon, poză, funcţie, `last_login`, preferinţe de notificări, filiala implicită. 15 au firmă, 1 nu; 2 au rol de admin Primkron.',
+   'Am ezitat: masa stă pe două picioare — agenţii mor odată cu firma, dar `sterge_datele_firmei` DEZLIPEŞTE patronul (`dealership_id = NULL`) ca să rămână lead şi să poată cumpăra din nou. Conţinutul principal rămâne echipa dealerului ⇒ dealer, fără ceas.',
+   'Un ceas pe vechime ar şterge fişa unui om care nu s-a mai logat de un an — şi odată cu ea numele de pe contractele deja semnate. Mai rău: patronul dezlipit, ţinut anume ca `acorda_plan` să-l regăsească, ar dispărea şi n-ar mai putea primi niciun plan, deşi tocmai i-am scris că „contul rămâne".', true),
+  ('rate_limits', 'implicita', 'efemer', null,
+   null, null,
+   '0 rânduri acum. Trei coloane: `key` (cine bate la uşă), `window_start` (minutul curent) şi `request_count`. E numărătoarea care opreşte pe cineva care încearcă 5.000 de parole pe minut.',
+   'Se curăţă SINGURĂ, şi nu pe lună, ci pe oră — citit în `20260316200000_rate_limit_table.sql`: la fiecare apel, `check_rate_limit()` face `delete from rate_limits where window_start < now() - interval ''1 hour''`. Fereastra utilă e de un minut; tot ce e mai vechi de o oră e gunoi. Nu ţine conţinut de afaceri şi nici măcar un nume.',
+   'Cu un ceas în luni am ţine ore de contoare moarte degeaba. Dacă am şterge mai des decât fereastra, poarta ar uita ce a numărat şi un atac ar trece nestingherit — fiecare cerere ar arăta ca prima.', false),
+  ('received_invoices', 'implicita', 'dealer', null,
+   null, null,
+   'Facturile PRIMITE de dealer, trase din e-Factura ANAF. 9 rânduri reale: număr („LR-2026-1188"), dată, furnizor („Logistica Rapidă SRL"), sumă fără TVA, TVA, total (3.748,50 RON), moneda, starea şi calea către XML-ul de la ANAF.',
+   'Documente justificative în toată regula. Legea 82/1991 art. 25: 5 ani socotiţi de la 1 iulie a anului URMĂTOR. Orice ceas mai scurt e ilegal, deci nu-i punem niciunul.',
+   'Un ceas şterge dovada cheltuielii şi a TVA-ului dedus. La inspecţie fiscală, dealerul nu poate justifica deducerea şi plăteşte impozit plus penalităţi — pentru că i-am şters noi hârtia.', false),
+  ('referral_codes', 'implicita', 'dealer', null,
+   null, null,
+   '2 rânduri: un cod scurt (ex. „A2EC1108") per firmă, cu `max_uses` = 5. Creat de RPC-ul de recomandări (`20260321220000_create_referral_system.sql`) şi citit de panoul de administrare în fişa dealerului.',
+   'Am ezitat: codul e mecanica programului NOSTRU, deci ar suna a „platformă". Dar platformă înseamnă „nu piere cu firma", iar ăsta piere: probat acum, `_unde_e_firma(''referral_codes'')` întoarce `t.dealership_id = $1`, plus FK ON DELETE CASCADE. Cele două lucruri care contează — fără ceas propriu, moare cu firma — sunt exact cele ale clasei „dealer". Acelaşi test l-am aplicat la `support_tickets` şi `dealership_features`.',
+   'Un ceas ar stinge codul de recomandare al unui dealer care plăteşte: linkul dat prietenilor nu mai merge, iar reducerea promisă nu se mai aplică. Se vede abia când al doilea dealer încearcă să se înscrie şi e refuzat fără motiv vizibil.', true),
+  ('referrals', 'implicita', 'platforma', null,
+   null, null,
+   '0 rânduri azi. Din migrarea care a creat-o: cine pe cine a recomandat — firma care recomandă, firma recomandată, emailul invitat, codul şi starea: `pending`, `registered`, `activated`, `rewarded`.',
+   'Nu e munca dealerului cu clienţii lui, e programul comercial al PRIMKRON, iar un rând leagă DOUĂ firme, nu una. N-are coloană `dealership_id` şi probat că nu apare în `ce_date_are_firma` pentru niciun dealer — nu piere cu firma.',
+   'Ca „dealer", ştergerea unei firme ar rupe dovada că o ALTĂ firmă merită luna gratuită promisă — îi luăm banii unui client care n-a greşit cu nimic. Semnalez şi o problemă de structură, independentă de clasificare: legătura spre firma care recomandă e ON DELETE CASCADE, deci dacă recomandantul pleacă rândul dispare oricum; ar trebui SET NULL, cum e deja la firma recomandată.', false),
+  ('sale_documents', 'implicita', 'dealer', null,
+   null, null,
+   'Actele ataşate unei vânzări, cu fişierul real în depozit. 3 rânduri, fiecare cu file_name, storage_path („<firmă>/sales/<vânzare>/<fişier>"), tip, mărime şi crm_document_type — la unul scria „anexa_spec", adică Anexa 1 la contractul de vânzare.',
+   'Documente justificative de vânzare, exact ce apără Legea 82/1991 art. 25: 5 ani de la 1 iulie a anului următor. Nu poate primi ceas mai scurt, iar unul mai lung n-ar avea rost, fiindcă regula de 90 de zile e oricum stăpâna. Atârnă de `sales` şi are dealership_id.',
+   'Cu ceas: dispar anexele contractului la un dealer care plăteşte — şi odată cu rândul se pierde şi legătura spre fişierul din depozit, care rămâne orfan (plătit, nefolositor). La control sau la litigiu, dealerul n-are cu ce dovedi ce a predat.', false),
+  ('sale_notes', 'implicita', 'dealer', null,
+   null, null,
+   '5 rânduri: text liber legat de o vânzare, cine l-a scris şi când. Are `dealership_id` şi atârnă de `sales` cu ştergere în cascadă.',
+   'Copil al vânzării ⇒ aceeaşi clasă cu părintele: dealer, fără ceas. Sunt notele agentului despre negociere — conţinut de afaceri scris de om, nu urmă tehnică produsă de maşină.',
+   'Cu ceas, vânzarea rămâne dar explicaţia de ce s-a dat discountul dispare. Când clientul revine peste doi ani cu o reclamaţie, dealerul rămâne fără propriul context.', false),
+  ('sale_payments', 'implicita', 'dealer', null,
+   null, null,
+   '12 rânduri, 15 mar – 28 iul. Plăţile primite pe o vânzare: suma, moneda, cursul şi modul cursului, data plăţii, felul ei (avans / rest), metoda, numărul chitanţei şi al facturii, notiţe şi cine a încasat.',
+   'Sunt bani încasaţi, adică documente justificative — Legea 82/1991 art. 25. Are cheie străină COMPUSĂ spre `sales(id, dealership_id)` cu ON DELETE CASCADE, deci e legat de vânzare şi de firmă în acelaşi timp; piere prin regula de 90 de zile, nu altfel.',
+   'Un ceas ar şterge dovada încasării. Mai rău: „cât a mai rămas de plătit" se citeşte din rândurile astea, deci n-ai pierde doar o hârtie — ai obţine un sold greşit care arată corect.', false),
+  ('sale_status_transitions', 'implicita', 'dealer', null,
+   null, null,
+   '63 de rânduri: din ce stare în ce stare („pregatire_livrare" → „contract_semnat" → „castigat"), cine a făcut mutarea şi cu ce rol, motivul, plus câte o POZĂ completă a vânzării înainte şi după (`before_snapshot` / `after_snapshot`, pline pe toate rândurile văzute).',
+   'Pare jurnal, dar nu e „cine ce a apăsat" — e istoricul unei TRANZACŢII, cu sumele îngheţate înainte şi după fiecare mutare. Copil al lui `sales`, cu ştergere în lanţ, deci urmează părintele (regula 4). E singurul loc care arată de ce o vânzare câştigată a fost dată înapoi la negociere.',
+   'Un ceas ar rupe lanţul care leagă contractul de factură: rămâne vânzarea, dar nu mai ştie nimeni cine i-a schimbat preţul şi când. Exact întrebarea care se pune la un litigiu sau la o suspiciune de fraudă internă.', false),
+  ('sales', 'implicita', 'dealer', null,
+   null, null,
+   '21 de vânzări. Preţ de vânzare, discount, cât s-a încasat, cât mai e de plătit, metoda de plată, legătura spre contract şi spre factură, maşina luată la schimb, datele de predare, UIT-ul de e-Transport şi datele de finanţare.',
+   'E chiar tranzacţia — banii care intră. Are contract_id şi e ţinta lui `invoices.sale_id`, deci stă la baza facturii: material justificativ curat. Are dealership_id, deci piere corect prin ceasul de 90 de zile, împreună cu copiii ei (sale_payments, sale_documents, sale_notes, sale_status_transitions).',
+   'Un ceas ar şterge istoricul de încasări al unui dealer care plăteşte şi ar lăsa facturi orfane. Sub 5 ani ar fi şi ilegal — 82/1991 art. 25 socoteşte termenul de la 1 iulie al anului URMĂTOR, deci în practică mai mult de 5 ani calendaristici.', false),
+  ('sales_pipeline', 'implicita', 'dealer', null,
+   null, null,
+   '21 de rânduri: afacerile în lucru — nume, client (obligatoriu), maşină, etapa, preţul aşteptat, probabilitatea în procente, cine se ocupă, motivul pierderii, notiţe şi data la care se revine. Are `deleted_at`, adică ştergere „moale".',
+   'E pâinea dealerului — clienţii cu care e în discuţie chiar acum. Probat că intră în lista de ştergere a firmei.',
+   'Un ceas ar tăia exact afacerile lungi (clientul care se hotărăşte în 8 luni) şi ar face raportul de conversie mincinos: dispare numitorul, aşa că procentul de reuşită creşte singur şi dealerul ia decizii pe o cifră frumoasă şi falsă.', false),
+  ('service_documents', 'implicita', 'dealer', null,
+   null, null,
+   'Devize, poze, acte ataşate unei lucrări de service. 0 rânduri acum, dar coloanele spun tot: service_order_id, file_name, storage_path, file_url, tip, mărime, cine a încărcat. Are în plus deleted_at, adică ştergerea e „la vedere" — rândul rămâne, doar se marchează.',
+   'Regula 4 — copil al mesei `service_orders`, deci aceeaşi clasă cu părintele. Devizul de service e document justificativ, deci intră sub 82/1991 art. 25. E goală, dar regula se scrie pentru intrările NOI, nu după ce e azi în bază.',
+   'Cu ceas: dispare dovada reparaţiei exact când clientul reclamă garanţia. De spus separat, ca notă, nu ca ceas: rândurile marcate cu deleted_at nu le curăţă nimeni azi — nu e o scurgere, dar e o coadă care creşte; dacă cineva vrea să le taie, ceasul se pune pe deleted_at, nu pe created_at, şi numai după ce trece termenul legal al părintelui.', false),
+  ('service_items', 'implicita', 'dealer', null,
+   null, null,
+   '11 rânduri: descriere, tip (`labor`, `diagnostic`), cantitate, preţ unitar, total — ex. manoperă 325 lei. N-are `dealership_id`: atârnă de `service_orders` cu ştergere în cascadă, iar `_unde_e_firma` o găseşte prin comanda de service.',
+   'Sunt LINIILE devizului — din ele iese factura de service. Copil al comenzii ⇒ dealer. Fiind baza unui document justificativ, Legea 82/1991 art. 25 interzice un ceas mai scurt de 5 ani.',
+   'Ceasul ar lăsa comanda cu total corect dar fără linii: factura nu s-ar mai putea reface, iar la control totalul n-ar avea nimic în spate. E fix tiparul măsurat deja în proiect — „enumerarea sare peste mesele-copil", unde 188 de rânduri de factură lipseau din arhivă tocmai pentru că n-aveau `dealership_id`.', false),
+  ('service_notes', 'implicita', 'dealer', null,
+   null, null,
+   '11 rânduri, 14 mar – 15 apr. Notiţele scrise pe o comandă de service: text liber, cine a scris, când s-a scris şi când s-a modificat.',
+   'Aceeaşi construcţie ca `customer_notes`: FK spre `service_orders` cu ON DELETE CASCADE plus `dealership_id`. Copilul urmează părintele, iar comanda de service e munca dealerului. Nu e jurnal tehnic, e ce a constatat mecanicul şi ce a hotărât clientul.',
+   'Un ceas ar şterge tocmai propoziţia care contează la o reclamaţie de garanţie: „clientul a refuzat schimbarea plăcuţelor, semnat". Peste un an vine omul cu maşina şi cu o pretenţie, iar dealerul n-are ce arăta.', false),
+  ('service_orders', 'implicita', 'dealer', null,
+   null, null,
+   'Comenzile din service — 17 rânduri: număr de comandă, maşina, mecanicul, starea, prioritatea, kilometrajul la primire, manoperă, piese, total, cererea clientului, moneda şi cursul, şi `warranty_until` — până când ţine garanţia lucrării.',
+   'E muncă de afaceri facturabilă, nu jurnal. Comanda stă în spatele unei facturi, deci intră sub cei 5 ani din 82/1991. În plus, garanţia lucrării trăieşte după ce comanda s-a închis: un ceas ar putea şterge comanda cât garanţia încă merge.',
+   'Vine clientul cu aceeaşi defecţiune în garanţie şi nu mai există hârtia care spune ce s-a schimbat şi când. Dealerul ori refuză un client îndreptăţit, ori plăteşte a doua oară reparaţia.', false),
+  ('service_parts', 'implicita', 'dealer', null,
+   null, null,
+   '6 rânduri: piesele puse pe o comandă de service — nume piesă („capota"), cod, cantitate, preţ unitar (500.00, 675.00), total (7425.00), furnizor.',
+   'Sunt liniile de deviz ale unei reparaţii, cu bani pe ele. N-are dealership_id propriu; `_unde_e_firma` o găseşte prin părinte: `exists (select 1 from service_orders p where p.id = t.service_order_id and p.dealership_id = $1)`. Copil al lui `service_orders` ⇒ aceeaşi clasă — regula 4.',
+   'Un ceas separat ar lăsa comanda fără linii: devizul ar arăta un total fără să mai poţi spune din ce e făcut. Exact clasa de bug deja măsurată aici, doar pe dos.', false),
+  ('service_photos', 'implicita', 'dealer', null,
+   null, null,
+   '7 rânduri: poze din atelier legate de o comandă de service — tipul pozei, calea în depozit, descriere, cine a încărcat-o, numele şi mărimea fişierului.',
+   'Copil al lui `service_orders`, deci urmează părintele — regula 4. În fond e dovada în poze a lucrării facturate, adică anexa unui document justificativ.',
+   'La o reclamaţie „mi-aţi zgâriat bara", pozele de la primirea maşinii sunt singura apărare. Un ceas de 12 luni le-ar şterge exact înăuntrul termenului în care clientul mai poate cere despăgubire.', false),
+  ('stergeri_firme', 'implicita', 'platforma', 60,
+   'stersa_la', null,
+   'Registrul nostru cu fiecare ştergere de firmă, inclusiv probele „în gol". 0 rânduri (n-a fost nevoie încă). Ţine: ce firmă (cui, denumire), cine era patronul (owner_user_id, owner_email), din ce zi era inactivă, câte zile, câte rânduri şi fişiere s-au şters, ce a rămas neşters, unde e arhiva, dacă a fost probă sau ştergere adevărată.',
+   'Scrie chiar pe masă: „Urma fiecarei stergeri… Fara chei straine: randul trebuie sa supravietuiasca firmei pe care o descrie". CORECTEZ o dovadă din prima trecere: doar `sterge_datele_firmei` o ocoleşte pe nume (`CONTINUE WHEN r.masa = ''stergeri_firme''`) — verificat acum în definiţia funcţiei; `ce_date_are_firma` NU o ocoleşte, iar `_unde_e_firma(''stergeri_firme'')` întoarce `t.dealership_id = $1`. Concluzia rămâne aceeaşi: supravieţuieşte ştergerii ⇒ platformă. Termen ridicat de la 24 la 60 de luni, ca să fie la fel cu `admin_audit_log`: ambele sunt jurnalul nostru de administrare despre fapte cu urmări (bani dăruiţi, date distruse), şi n-are sens ca dovada că am ŞTERS corect să moară înaintea dovezii că am DĂRUIT un abonament.',
+   'Prea scurt: dacă cineva ne întreabă peste patru ani „de ce mi-aţi şters datele", n-avem cu ce răspunde — şi tocmai lipsa dovezii e amenda (GDPR art. 5(2), răspunderea). Fără ceas deloc: păstrăm la nesfârşit mailul unui om care nu mai e clientul nostru. Şi un lucru măsurat acum, de semnalat: fiindcă masa apare în `ce_date_are_firma`, un rând de PROBĂ despre o firmă ajunge în arhiva ZIP pe care şi-o descarcă acea firmă (`supabase/functions/arhiva-dealerului/index.ts` enumeră mesele din catalog). Nu e scurgere spre altcineva, dar îi dăm nota noastră internă.', true),
+  ('stripe_webhook_events', 'implicita', 'urma', 3,
+   'processed_at', null,
+   '2 rânduri, trei coloane: id-ul evenimentului de la Stripe (`evt_1U2Uar…`), tipul (`setup_intent.succeeded`) şi când l-am prelucrat. N-are `dealership_id`, iar `_unde_e_firma` întoarce null — nu moare cu nicio firmă.',
+   'E chitanţa noastră tehnică „vestea asta am prelucrat-o deja", ca să nu socotim de două ori aceeaşi plată. „Ce webhook a venit" e prin definiţie urmă. Ceasul de 90 de zile există DEJA şi l-am confirmat în cron: `cleanup-stripe-events`, duminica la 3, `DELETE FROM stripe_webhook_events WHERE processed_at < NOW() - INTERVAL ''90 days''`. Banii propriu-zişi stau în `invoices` şi `subscriptions`, nu aici.',
+   'Un ceas de câteva zile ar fi periculos — Stripe reîncearcă un eveniment până la 3 zile, iar dacă i-am uitat id-ul îl prelucrăm a doua oară şi plata s-ar număra dublu. 3 luni e cu mult peste fereastra asta. Prea lung n-ar strica decât spaţiu.', false),
+  ('subscription_plans', 'implicita', 'platforma', null,
+   null, null,
+   '3 rânduri, scrise pe 3 feb 2026: Silver (`basic`) 245 lei / 49 €, Gold (`premium`) 395 lei / 79 €, Platinum (`enterprise`) 495 lei / 99 €, cu plafoanele de agenţi 5 / 5 / nelimitat şi cu lista de funcţii în `features`.',
+   'E catalogul de preţuri al PRIMKRON. N-are `dealership_id` şi `_unde_e_firma` întoarce NULL — probat — deci nu piere cu nicio firmă. Fără ceas, pentru că spre el trimit abonamentele şi facturile de abonament: e cartea în care scrie ce s-a vândut şi la ce preţ.',
+   'Un plan şters lasă istoricul fără preţ. Facturile vechi ar trimite spre un rând care nu mai există, iar la un control n-ai putea spune ce s-a vândut — exact lucrul pe care art. 25 cere să-l poţi arăta 5 ani.', false),
+  ('subscriptions', 'implicita', 'platforma', null,
+   null, null,
+   'Abonamentul dealerului la PRIMKRON — 13 rânduri, stări „active" şi „expired". Planul, perioada curentă (11 aug → 10 sep 2026), sfârşitul probei, identificatorii Stripe, data anulării cu motiv, şi `billing_snapshot` — poza cu datele de facturare de la momentul plăţii.',
+   'Nu e munca dealerului, e relaţia noastră comercială cu el: ce plan a cumpărat, cât a plătit, când. `billing_snapshot` e chiar datele îngheţate din care ne emitem NOI factura către el, deci e document justificativ al PRIMKRON — 5 ani, 82/1991. Fără ceas.',
+   'Aici e o nepotrivire MĂSURATĂ, nu bănuită: masa are `dealership_id`, apare în lista întoarsă de `ce_date_are_firma` şi are ştergere în lanţ spre `dealerships`. Adică ceasul de 90 de zile îi şterge dealerului abonamentul ŞI poza de facturare — hârtiile NOASTRE de contabilitate, pentru banii pe care i-a plătit. Dacă ANAF ne cere justificarea unei facturi emise, n-o mai avem.', false),
+  ('support_tickets', 'implicita', 'dealer', null,
+   null, null,
+   'Tichetele de ajutor trimise NOUĂ: subject, category, message, attachments (jsonb, cu poze în găleata privată `support-attachments`), status, resolved_at, plus cine a scris (created_by_email, created_by_name) şi de la ce firmă. 0 rânduri acum.',
+   'CORECŢIE APLICATĂ, verificată la sursă. La prima trecere le-am pus „platformă" cu ceas de 36 de luni. Două probe rulate acum spun contrariul: (1) `_unde_e_firma(''support_tickets'')` întoarce `t.dealership_id = $1`, iar FK e ON DELETE CASCADE spre `dealerships` — deci masa PIERE cu firma, iar definiţia clasei „platformă" cere expres „nu piere cu firma"; (2) `src/hooks/useSupportTickets.ts`, linia 42, spune în comentariu „Dealer-side support tickets", iar interogarea `myTickets` (linia 52) citeşte `support_tickets` filtrat pe `created_by` — e o listă pe care o deschide DEALERUL, nu un jurnal tehnic. Acelaşi test l-am aplicat la `referral_codes` şi `dealership_features`; două mese identice ca structură nu pot primi verdicte diferite. Şi regula 1: bifasem `nesigur` şi tot pusesem ceas — pe dos faţă de regulă.',
+   'Cu ceas de 36 de luni, istoricul lui de suport dispare singur: peste trei ani nu mai poate arăta „v-am semnalat problema asta din 2026, uite poza". Mai rău, `public.support_tickets` n-are niciun declanşator la ştergere (doar `notify_support_ticket_webhook` la INSERT şi `support_tickets_touch_trg` la UPDATE), deci un ceas ar lăsa pozele orfane în găleată: pierdem legătura, plătim spaţiul. Grija adevărată — că tichetele dispar cu firma la 90 de zile — e o problemă separată, de rezolvat cu o copie pe partea noastră, nu prin lipirea unui al doilea ceas peste primul.', false),
+  ('system_settings', 'implicita', 'platforma', null,
+   null, null,
+   '3 rânduri, comutatoarele întregii platforme, citite direct: `maintenance_mode` = false, `default_trial_days` = 14, şi `stergerea_datelor_activa` = false.',
+   'E tabloul de siguranţe al PRIMKRON, n-are nicio legătură cu vreo firmă (cheia e un text, nu un `dealership_id`). Al treilea rând e chiar întrerupătorul care porneşte ştergerea la 90 de zile.',
+   'Cel mai periculos rând din toată lista: dacă masa ar ajunge sub un ceas sau sub ştergerea unei firme, ar dispărea chiar întrerupătorul care ţine ştergerea oprită. Iar un rând lipsă se citeşte de obicei ca „nesetat" — adică porneşte ce nu trebuie, sau nu mai porneşte ce trebuie, fără ca nimeni să apese nimic.', false),
+  ('task_assignees', 'implicita', 'dealer', null,
+   null, null,
+   'Cine răspunde de care sarcină. 105 rânduri, fiecare doar cu task_id, user_id şi data la care a fost pus. E masa de legătură dintre `tasks` şi oameni — o sarcină poate avea mai mulţi responsabili.',
+   'N-are dealership_id, dar are FK spre `tasks`, iar `tasks` ARE dealership_id — verificat. Deci `_unde_e_firma` o prinde prin părinte şi moare corect odată cu firma. Regula 4: copilul urmează părintele, iar `tasks` e munca dealerului. Ar fi absurd ca sarcina să rămână şi responsabilul ei să dispară.',
+   'Cu ceas: sarcinile mai vechi rămân în listă fără nimeni pe ele — arată ca şi cum nimeni n-ar fi făcut nimic, iar rapoartele pe agent numără greşit. Fără ceas: 105 rânduri de câte două uuid-uri.', false),
+  ('task_attachments', 'implicita', 'dealer', null,
+   null, null,
+   '2 rânduri: poze lipite de sarcini interne (`pricing-accent-final.png`, o fotografie de maşină), cu firma, sarcina, cine a încărcat şi calea din depozit.',
+   'Copil al lui `tasks` ⇒ aceeaşi clasă cu părintele: dealer, fără ceas. E munca internă a echipei, nu un jurnal despre folosirea aplicaţiei.',
+   'Cu ceas, sarcina rămâne cu o clamă goală, iar fişierul din depozit poate rămâne orfan — rândul dispare, dar calea nu mai e ştiută de nimeni. Am plăti stocare pentru fişiere pe care nimeni nu le mai poate găsi.', false),
+  ('task_history', 'implicita', 'dealer', null,
+   null, null,
+   '338 de rânduri, 14 mar – 28 iul — cea mai populată masă din lot. Ce s-a schimbat la o sarcină: acţiunea, câmpul atins, valoarea veche şi cea nouă, plus o propoziţie gata scrisă în română: „Prioritate actualizată: Ridicată" (medium → high), „Titlul s-a schimbat."',
+   'AICI AM EZITAT. La prima vedere e urmă curată: „cine ce a apăsat". Două lucruri m-au mutat pe `dealer`. Întâi, FK spre `tasks` cu ON DELETE CASCADE — copilul urmează părintele. Al doilea, `src/hooks/useTaskHistory.ts` îl citeşte şi îl arată pe pagina sarcinii, cu numele şi poza celui care a schimbat. Nu e jurnalul NOSTRU despre folosire, e cronologia pe care o citeşte dealerul. Regula 1 şi direcţia greşelii îmi dau dreptate.',
+   'Dacă mă înşel în direcţia asta, pierdem kilobytes. În cealaltă, unui dealer care plăteşte i s-ar goli pe tăcute istoricul sarcinilor — „cine a mutat termenul de la 10 la 20 şi când" — exact întrebarea care se pune când o livrare a întârziat şi fiecare dă vina pe celălalt.', true),
+  ('task_notes', 'implicita', 'dealer', null,
+   null, null,
+   'Notiţe pe o sarcină internă (`content`, cine a scris, când). 3 rânduri.',
+   'Copil al lui `tasks`, cu ştergere în lanţ. Urmează părintele, care e muncă de dealer. Nu e jurnal despre folosirea aplicaţiei — e ce şi-a scris omul de mână despre treaba lui.',
+   'Puţin de pierdut ca volum, dar tot e conţinut scris de om: un ceas ar face să dispară din senin explicaţii pe care agentul le-a lăsat pentru colegi, la un client care plăteşte.', false),
+  ('task_templates', 'implicita', 'dealer', null,
+   null, null,
+   '0 rânduri acum. Şabloane de sarcini făcute de dealer: name, title, description, task_type, priority, recurrence_type + recurrence_interval şi `is_shared`. Folosite de `src/hooks/useTaskTemplates.ts`.',
+   'Sunt reţetele pe care şi le scrie singur dealerul — ca fişele de reţetă prinse pe frigider. Nu sunt setări de-ale noastre (au dealership_id şi created_by), nu sunt jurnal, şi nu expiră: un şablon de „sună clientul la 30 de zile după livrare" e la fel de bun şi peste trei ani.',
+   'Un ceas ar şterge munca de organizare a dealerului fără ca el să apese nimic: butonul „Sarcină nouă din şablon" ar rămâne cu lista goală. Se descoperă abia când omul caută şablonul şi nu-l mai găseşte.', false),
+  ('tasks', 'implicita', 'dealer', null,
+   null, null,
+   '95 de rânduri: sarcinile echipei — titlu, descriere, fel, prioritate, stare, cine a creat-o şi cui i-a dat-o, termen, plus legături spre client, maşină sau vânzare. Are şi sarcini care se repetă (`recurrence_type`, `parent_task_id`).',
+   'E agenda de lucru a firmei, agăţată de clienţi şi vânzări — conţinut, nu urmă. Probat că intră în lista de ştergere: 9 rânduri la primul dealer. Şi alte mese atârnă de ea: `communication_logs.task_id` trimite aici.',
+   'Un ceas ar şterge sarcinile terminate şi, cu ele, urma cine ce a făcut — iar `communication_logs` ar rămâne cu legături spre sarcini care nu mai există. La sarcinile repetitive e mai rău: dispare mama, se rupe toată seria de instanţe.', false),
+  ('team_channel_members', 'implicita', 'dealer', null,
+   null, null,
+   'Cine e în care cameră de discuţii a echipei. 32 de rânduri: channel_id, user_id, dealership_id, joined_at şi last_read_message_id (până unde a citit omul; la toate cele văzute era gol).',
+   'Nu e un jurnal despre folosire, e chiar starea camerei: lista celor care au voie înăuntru plus semnul de carte al fiecăruia. Are dealership_id, deci moare corect odată cu firma. Regula 4 o leagă de `team_channels`, tot dealer.',
+   'Cu ceas: un om tăcut de câteva luni e scos din camerele lui fără să-i spună nimeni, iar dacă e o cameră privată nu mai are cum să se întoarcă singur. Se pierde şi semnul de carte, deci toate mesajele vechi îi apar deodată necitite.', false),
+  ('team_channels', 'implicita', 'dealer', null,
+   null, null,
+   '29 de rânduri, 2-3 per firmă, făcute automat la înscriere: „General", „Anunţuri", plus canale private. Ţine numele canalului, ultimul mesaj şi când a fost. De el atârnă `team_messages` (167 de mesaje doar la o firmă) şi `team_channel_members`, ambele cu ştergere în cascadă.',
+   'E chatul intern al dealerului — conversaţii de afaceri între oameni, nu urmă tehnică. Dealer, fără ceas.',
+   'Un ceas pe canal ar lua în cascadă TOATE mesajele din el, nu doar canalul. Cum `created_at` e data creării canalului, un canal deschis acum 3 ani dar folosit ieri ar dispărea cu tot cu discuţia de ieri — pierdere tăcută, exact la un client care plăteşte.', false),
+  ('team_message_mentions', 'implicita', 'dealer', null,
+   null, null,
+   '1 rând. Trei coloane: `message_id`, `user_id`, `dealership_id`. Adică: „în mesajul ăsta a fost pomenit (@) omul ăsta". Comentariul mesei: pomeniri, pentru dirijarea notificărilor.',
+   'Copilul urmează părintele: FK spre `team_messages` cu ON DELETE CASCADE, iar chatul intern e munca dealerului. Şi ceva măsurat: masa NU are nicio coloană de dată. Nu există `created_at`. Un ceas pe vârstă n-ar avea nici după ce să măsoare. Dacă vreodată se decide un termen pentru mesaje, el se pune pe `team_messages`, iar pomenirile pleacă singure prin cascadă.',
+   'Şterse separat, mesajele ar rămâne întregi, dar s-ar rupe evidenţierea „ai fost pomenit" la recitire: omul deschide conversaţia veche şi nu mai vede unde i s-a cerut ceva. Un fel de a pierde informaţia fără a pierde niciun text.', false),
+  ('team_messages', 'implicita', 'dealer', null,
+   null, null,
+   'Discuţia internă a echipei — 177 de rânduri. Mesaje scurte scrise de oameni, cine le-a trimis, în ce canal, la ce mesaj răspund, ataşamente (adresă, tip, nume, mărime) şi o coloană de ştergere blândă (`deleted_at`) — 3 mesaje sunt „şterse" aşa, adică încă pe disc.',
+   'Tentaţia e să pui ceas, cum face orice aplicaţie de chat. AM EZITAT şi am ales `dealer`: (1) în chat se hotărăsc lucruri cu bani — „dă-i 2.000 discount" — şi mesajul devine dovada înţelegerii interne; (2) dealerul e operatorul datelor din discuţiile lui, deci cât ţine chatul e decizia LUI. Regula direcţiei: când eziţi, fără ceas.',
+   'Un ceas ar şterge tăcut înţelegeri interne la un client care plăteşte. De reţinut şi partea cealaltă: mesajele „şterse" de utilizator rămân pe disc la nesfârşit (`deleted_at` completat, rândul întreg). Dacă cineva cere ştergerea pe GDPR, „am apăsat şterge" nu înseamnă că datele au plecat.', true),
+  ('test_drive_incidents', 'implicita', 'dealer', null,
+   null, null,
+   '1 rând, şi e grăitor: descriere („a intrat in mine"), zonele lovite („verde, usa spate"), cine e vinovat (`responsible_party = third_party`), numărul procesului-verbal de poliţie, tipul şi compania de asigurare (CASCO), plus legătura spre comanda de service care a reparat.',
+   'E dosarul unui accident: hârtia de la poliţie şi poliţa de asigurare. Nu e jurnal, e conţinut de afaceri cu urmări în bani. Are dealership_id şi e copil al lui `test_drives` (ON DELETE CASCADE), deci piere corect doar prin ceasul de 90 de zile.',
+   'Un ceas ar şterge dovada cine a lovit maşina exact când asigurătorul sau instanţa cere dosarul — despăgubirile se plimbă ani de zile, iar cererea vine mereu după ce toată lumea a uitat. Fără numărul de proces-verbal, dealerul plăteşte el paguba.', false),
+  ('test_drive_notes', 'implicita', 'dealer', null,
+   null, null,
+   '28 de rânduri: notiţe de la test drive, agăţate de un contract sau de un test drive. Şi text scris de om, şi rânduri puse automat: „[Anulat automat — înlocuit cu test drive nou]".',
+   'Copil al lui `test_drives` / `contracts`, cu `dealership_id` obligatoriu — urmează părintele (regula 4). Ţin ce a spus clientul la volan, adică material de vânzări, nu jurnal tehnic, chiar dacă unele rânduri sunt puse automat.',
+   'Dacă cineva loveşte maşina la test drive, notiţa de atunci e proba. Un ceas ar şterge-o înainte să expire termenul în care se mai poate cere despăgubire — şi rândul lipsă nu se vede: fişa arată pur şi simplu goală.', false),
+  ('test_drives', 'implicita', 'dealer', null,
+   null, null,
+   'Probele de drum: 33 de rânduri, cu client, maşină, agentul care a mers, data, traseul, durata, kilometrajul la plecare şi la întoarcere, nivelul de carburant, o listă de verificat (jsonb), dacă omul s-a arătat interesat şi starea („completed", „scheduled"). Are şi contract_id, deşi acum toate 33 sunt fără contract.',
+   'E munca dealerului în forma cea mai limpede: dovada că o anume maşină a fost condusă de un anume om la o anume oră, cu kilometrajul de atunci. Are dealership_id, deci moare corect prin regula de 90 de zile. Ceas propriu n-are voie să aibă: kilometrajul de la fiecare probă e istoria maşinii, iar când test drive-ul se leagă de un contract intră sub 82/1991 art. 25 împreună cu el.',
+   'Cu ceas: dispare singura hârtie care arată cine conducea maşina la ora când s-a luat o amendă sau s-a produs o zgârietură — dealerul rămâne cu paguba şi fără nume. Se pierde şi şirul de kilometraje, iar un cumpărător care întreabă „de ce arată 61.000 acum şi 58.000 în anunţul de acum trei luni" nu mai are răspuns.', false),
+  ('user_roles', 'implicita', 'platforma', null,
+   null, null,
+   '17 rânduri, doar user_id + rol: 13 `owner`, 2 `agent`, 2 `saas_admin`. Cheia străină duce la `auth.users` (ştergere în cascadă), NU la o firmă — de aceea `_unde_e_firma` întoarce null şi masa nu apare deloc în `ce_date_are_firma`.',
+   'E tabla de drepturi a platformei, inclusiv rolul nostru de admin Primkron. Nu aparţine niciunei firme şi nu piere cu ea: `sterge_datele_firmei` scoate anume doar rolul `owner`, restul rămâne. Platformă, fără ceas.',
+   'Un ceas pe vechime ar lua drepturile unui cont vechi: omul se loghează, nu vede nimic şi pare că „i-au dispărut datele", deşi datele sunt acolo — doar cheia s-a evaporat. Dacă atinge un `saas_admin`, ne închidem singuri pe dinafară din propria administrare.', false),
+  ('registrul_pastrarii', 'implicita', 'platforma', null,
+   null, null,
+   'Registrul de faţă: câte o linie pentru fiecare masă, cu clasa şi termenul ei.',
+   'E harta, nu teritoriul. Nu se şterge niciodată — fără ea nimeni nu mai ştie cât ţinem fiecare lucru.',
+   'Fără registru, regulile se întorc unde erau: împrăştiate prin cron şi prin cod, de unde derapează în tăcere.', false);
