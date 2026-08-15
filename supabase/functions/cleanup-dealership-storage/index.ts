@@ -49,21 +49,77 @@ Deno.serve(async (req) => {
 
     const authHeader = req.headers.get('Authorization');
 
-    // Allow either webhook secret or service role key
-    if (authHeader !== `Bearer ${webhookSecret}`) {
-      // Check if it's a service role key call
-      const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-      if (authHeader !== `Bearer ${supabaseServiceKey}`) {
-        console.error('Unauthorized webhook call');
-        return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-          status: 401,
-          headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
-        });
+    /* 🟥 Poarta compara CHEIA LITERĂ CU LITERĂ, nu dreptul.
+     *
+     * Ce se vedea: ştergeai o firmă, rândurile ei plecau, fişierele ei —
+     * pozele maşinilor, actele scanate — rămâneau pe server pentru totdeauna.
+     * Măsurat pe 16 aug 2026: 4 dosare orfane, 25 de fişiere.
+     *
+     * De ce: Supabase are acum DOUĂ generaţii de chei de server, amândouă
+     * bune (vezi feedback_doua_generatii_de_chei_supabase). Platforma bagă în
+     * funcţie una, iar cel care sună are alta. Un `!==` între ele dă 401,
+     * chiar dacă amândouă deschid absolut tot.
+     *
+     * Comparaţie: portarul cerea să-i arăţi EXACT legitimaţia albastră.
+     * Ai venit cu cea verde, emisă de aceeaşi firmă, valabilă — şi te-a
+     * întors din uşă. Acum se uită la ce SCRIE pe ea, nu la ce culoare are.
+     *
+     * ⚠️ Ăsta e sigur DOAR fiindcă funcţia are `verify_jwt` PORNIT: poarta
+     * Supabase verifică semnătura jetonului ÎNAINTE să ajungă aici, deci ce
+     * scrie înăuntru nu poate fi inventat de cine sună. Dacă `verify_jwt` se
+     * stinge vreodată, verificarea asta devine o hârtie pe care şi-o scrie
+     * singur oricine. `deploy_edge_function` îl porneşte implicit dacă îl
+     * omiţi — nu-l trece pe `false` aici.
+     *
+     * Cheia `anon` trece de poarta Supabase, dar are `role: "anon"`, deci
+     * cade la verificarea de mai jos. Asta e tot rostul ei.
+     */
+    function areDreptDeServer(antet: string | null): boolean {
+      const jeton = antet?.startsWith('Bearer ') ? antet.slice(7) : null;
+      if (!jeton) return false;
+
+      // Secretul comun: un şir simplu, nu un jeton — se compară întreg.
+      if (jeton === webhookSecret) return true;
+      if (jeton === Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')) return true;
+
+      // Altfel: ce scrie în jeton. Semnătura e deja verificată de poartă.
+      const parti = jeton.split('.');
+      if (parti.length !== 3) return false;
+      try {
+        const continut = JSON.parse(
+          atob(
+            parti[1]
+              .replace(/-/g, '+')
+              .replace(/_/g, '/')
+              .padEnd(parti[1].length + ((4 - (parti[1].length % 4)) % 4), '=')
+          )
+        );
+        return continut?.role === 'service_role';
+      } catch {
+        return false;
       }
     }
 
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    if (!areDreptDeServer(authHeader)) {
+      console.error('Unauthorized webhook call');
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401,
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
+      });
+    }
+
+    /* Fără semnul mirării (`!`) care spune „crede-mă că există". Dacă lipsesc,
+       spunem asta răspicat, nu ne prefacem că avem un şir gol — o ştergere
+       care „a mers" cu o adresă goală ar lăsa fişierele pe loc, tăcut. */
+    const supabaseUrl = Deno.env.get('SUPABASE_URL');
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    if (!supabaseUrl || !supabaseServiceKey) {
+      console.error('SUPABASE_URL sau SUPABASE_SERVICE_ROLE_KEY lipsesc din configuraţie');
+      return new Response(
+        JSON.stringify({ error: 'Server misconfigured: SUPABASE_URL/SERVICE_ROLE_KEY not set' }),
+        { status: 500, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
+      );
+    }
 
     // Create admin client for storage operations
     const adminClient = createClient(supabaseUrl, supabaseServiceKey, {
@@ -95,61 +151,60 @@ Deno.serve(async (req) => {
 
     console.log(`Cleaning up storage for dealership: ${dealershipId}`);
 
-    // List all files in the dealership folder
-    const _folderPath = `${dealershipId}/`;
-
     let totalDeleted = 0;
     const errors: string[] = [];
 
-    // Recursively list and delete all files under a folder
-    async function cleanFolder(folderPath: string) {
-      try {
-        const { data: items, error: listError } = await adminClient.storage
-          .from('dealership_assets')
-          .list(folderPath);
+    /* 🟥 Lista depozitelor NU se mai scrie de mână.
+     *
+     * Aici scria `dealership_assets` şi atât — un singur depozit. Firma are
+     * fişiere în mai multe: pozele maşinilor, actele, şabloanele, arhivele.
+     * Deci chiar dacă poarta ar fi lăsat cererea să intre, ştergerea ar fi
+     * golit un raft dintr-un depozit cu multe rafturi.
+     *
+     * Aceeaşi greşeală ca listele de câmpuri scrise de mână: merge azi, iar
+     * mâine cineva adaugă un depozit nou şi nimeni nu-şi aminteşte de locul
+     * ăsta. Vezi feedback_hand_written_field_lists_drift.
+     *
+     * Acum întrebăm BAZA: `ce_fisiere_are_firma` se uită în catalogul de
+     * fişiere şi întoarce tot ce începe cu numărul firmei, din ORICE depozit
+     * (mai puţin cele comune, `primkron-assets` şi `arhive-dealeri`). E exact
+     * sursa pe care o foloseşte şi ştergerea automată la 90 de zile — un
+     * singur adevăr pentru amândouă drumurile.
+     *
+     * ⚠️ Funcţia nu se uită deloc în masa firmelor, doar la calea fişierului.
+     * De asta merge şi AICI, unde rândul firmei tocmai a fost şters.
+     */
+    const { data: fisiere, error: eroareListare } = await adminClient.rpc('ce_fisiere_are_firma', {
+      p_dealership_id: dealershipId,
+    });
 
-        if (listError) {
-          console.error(`Error listing ${folderPath}:`, listError);
-          errors.push(`List error in ${folderPath}: ${listError.message}`);
-          return;
-        }
-
-        if (!items || items.length === 0) return;
-
-        const filePaths: string[] = [];
-        for (const item of items) {
-          if (item.name === '.emptyFolderPlaceholder') continue;
-
-          // If item has no metadata.mimetype, it's likely a folder — recurse
-          if (!item.metadata?.mimetype) {
-            await cleanFolder(`${folderPath}/${item.name}`);
-          } else {
-            filePaths.push(`${folderPath}/${item.name}`);
-          }
-        }
-
-        // Delete files in batches of 100
-        for (let i = 0; i < filePaths.length; i += 100) {
-          const batch = filePaths.slice(i, i + 100);
-          const { error: deleteError } = await adminClient.storage
-            .from('dealership_assets')
-            .remove(batch);
-
-          if (deleteError) {
-            console.error(`Error deleting batch in ${folderPath}:`, deleteError);
-            errors.push(`Delete error in ${folderPath}: ${deleteError.message}`);
-          } else {
-            totalDeleted += batch.length;
-          }
-        }
-      } catch (err) {
-        console.error(`Unexpected error processing ${folderPath}:`, err);
-        errors.push(`Unexpected error in ${folderPath}: ${err}`);
-      }
+    if (eroareListare) {
+      console.error('Nu pot afla ce fişiere are firma:', eroareListare);
+      errors.push(`List error: ${eroareListare.message}`);
     }
 
-    // Recursively clean all files under the dealership folder
-    await cleanFolder(dealershipId);
+    // Grupate pe depozit: ştergerea se cere depozit cu depozit.
+    const peDepozite = new Map<string, string[]>();
+    for (const f of (fisiere ?? []) as { depozit: string; cale: string }[]) {
+      const lista = peDepozite.get(f.depozit) ?? [];
+      lista.push(f.cale);
+      peDepozite.set(f.depozit, lista);
+    }
+
+    for (const [depozit, cai] of peDepozite) {
+      // Câte 100 odată — limita cererii de ştergere.
+      for (let i = 0; i < cai.length; i += 100) {
+        const transa = cai.slice(i, i + 100);
+        const { error: eroareStergere } = await adminClient.storage.from(depozit).remove(transa);
+
+        if (eroareStergere) {
+          console.error(`Eroare la ştergere în ${depozit}:`, eroareStergere);
+          errors.push(`Delete error in ${depozit}: ${eroareStergere.message}`);
+        } else {
+          totalDeleted += transa.length;
+        }
+      }
+    }
 
     console.log(
       `Storage cleanup complete. Deleted ${totalDeleted} files. Errors: ${errors.length}`
