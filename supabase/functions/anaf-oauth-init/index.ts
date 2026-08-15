@@ -1,3 +1,40 @@
+/**
+ * Uşa spre ANAF: de aici pleacă dealerul să-şi lege contul lui de SPV.
+ *
+ * ## 🟥 DOUĂ feluri de credenţiale ANAF. Nu se confundă.
+ *
+ * Numele lor seamănă destul cât să te păcălească, dar sunt lucruri diferite,
+ * ale unor oameni diferiţi, ţinute în locuri diferite:
+ *
+ * | | **1. Ale NOASTRE (PRIMKRON)** | **2. Ale DEALERULUI** |
+ * |---|---|---|
+ * | ce e | `ANAF_CLIENT_ID` + `ANAF_CLIENT_SECRET` | tokenul lui de SPV |
+ * | cine le dă | ANAF, o singură dată, aplicaţiei PRIMKRON | ANAF, fiecărui dealer, după ce se semnează cu certificatul LUI |
+ * | câte sunt | **UNA** pereche, pentru tot produsul | **UNA pe fiecare dealer** |
+ * | unde stau | **secrete de edge function** (`ANAF_CLIENT_ID`, `ANAF_CLIENT_SECRET`) | masa `dealership_spv_credentials` |
+ * | cine le vede | doar serverul | doar serverul |
+ * | ce se strică fără ele | **nimeni** nu se poate conecta | doar ACEL dealer nu poate trimite facturi |
+ *
+ * Comparaţie: noi suntem firma de taxi cu licenţă de la primărie (una
+ * singură). Fiecare şofer are permisul lui. Licenţa firmei nu conduce nicio
+ * maşină, şi niciun permis nu ţine loc de licenţă.
+ *
+ * ⚠️ **Certificatul digital e al DEALERULUI, nu al nostru.** Noi nu-l vedem
+ * niciodată şi nu-l putem păstra: el se foloseşte în browserul lui, pe pagina
+ * ANAF, ca să semneze cererea. Noi primim înapoi doar tokenul.
+ *
+ * 🟥 Greşeala de evitat, făcută pe 15 aug 2026: „`dealership_spv_credentials`
+ * e goală" NU înseamnă „n-avem credenţiale de aplicaţie". Înseamnă doar că
+ * niciun dealer n-a apăsat încă butonul. Ca să afli dacă ALE NOASTRE sunt
+ * puse, întrebi lista de secrete a proiectului, nu masa dealerilor:
+ *
+ *     curl -s "https://api.supabase.com/v1/projects/<ref>/secrets" \
+ *       -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN"
+ *
+ * ANAF interzice modelul „fiecare dealer îşi aduce propriul Client ID" — de
+ * aceea interfaţa nu-l mai cere, şi de aceea perechea noastră e singura.
+ */
+
 import { encode as hexEncode } from 'https://deno.land/std@0.168.0/encoding/hex.ts';
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
