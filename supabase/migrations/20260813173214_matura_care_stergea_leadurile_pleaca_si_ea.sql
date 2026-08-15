@@ -1,0 +1,54 @@
+-- Pleacă şi a doua măturătoare — cea care chiar ştergea lead-uri.
+--
+-- ## Ce se vedea
+--
+-- Lista de pe `/administrare/lead-uri` era goală. Nu fiindcă nu s-a înscris
+-- nimeni, ci fiindcă îi ştergeam noi. Măsurat pe 13 august: 16 conturi, 16 fişe,
+-- deci lista (care cere conturi FĂRĂ fişă) nu avea cum să întoarcă vreun rând.
+--
+-- ## De ce
+--
+-- `cleanup_orphan_auth_users` rula din 6 în 6 ore şi ştergea orice cont de
+-- logare care n-are fişă şi e mai vechi de o oră:
+--
+--     DELETE FROM auth.users au
+--      WHERE NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = au.id)
+--        AND au.created_at < now() - interval '1 hour';
+--
+-- Dar fişa (`profiles`) se naşte abia la plată — o scriu doar
+-- `provision_self_serve_dealership` şi `accept_dealership_invitation`, verificat
+-- în catalogul de funcţii. Aşa că „n-are fişă" ÎNSEAMNĂ „e lead". Maşina care
+-- ar fi trebuit să umple lista de lead-uri şi maşina care o golea căutau acelaşi
+-- om. Cine se înscria la 10 dimineaţa şi nu plătea dispărea până la prânz, cu
+-- CUI cu tot.
+--
+-- ## Nu ora era problema
+--
+-- La 30 de zile ar fi şters exact aceiaşi oameni, doar o lună mai târziu.
+-- Greşită era ÎNTREBAREA, nu cadenţa. Comparaţie: un paznic care aruncă la gunoi
+-- orice plic fără timbru nu se repară trimiţându-l o dată pe lună — ci spunându-i
+-- că plicurile fără timbru sunt chiar cele pe care le aştepţi.
+--
+-- ## De ce abia acum
+--
+-- Migrarea `20260812191550` a scos cealaltă măturătoare
+-- (`cleanup_stale_pending_dealerships`) şi o NUMEA pe asta în textul ei, ca pe
+-- unealta care termină treaba — şi totuşi a lăsat-o pornită. Am scris pericolul
+-- şi n-am tras de el. Se închide acum.
+--
+-- ## Ce rămâne
+--
+-- Un cont fără firmă nu se mai şterge de nimeni. E starea normală a unui lead.
+-- Cât îl ţinem e o hotărâre separată, care intră în `registrul_pastrarii` —
+-- până atunci, nimic nu-l atinge. Direcţia greşelii nu e simetrică: un lead
+-- păstrat degeaba costă un rând; un lead şters e un client pierdut, fără urmă.
+--
+-- Singura regulă de ştergere care rămâne e cea a ownerului: 90 de zile fără
+-- abonament → se şterg DATELE firmei, iar omul rămâne lead.
+--
+-- Măsurat după aplicare: 0 treburi de noapte cu numele ăsta, 0 funcţii, 9 conturi
+-- şi 9 fişe intacte.
+
+select cron.unschedule('cleanup-orphan-auth-users');
+
+drop function if exists public.cleanup_orphan_auth_users();

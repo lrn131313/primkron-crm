@@ -1,6 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { useCurrentBranch } from '@/components/layout/BranchSelector';
 import type { DeleteBlocker } from '@/components/shared/DeleteBlockersList';
 import { useAuth } from '@/hooks/useAuth';
 import {
@@ -151,7 +150,7 @@ export interface CarsFilters {
 /**
  * „E vreun filtru pus?" — citit din OBIECT, nu dintr-o listă ţinută minte.
  *
- * Lista goală scria „Nu există maşini în inventar. Adaugă prima maşină" chiar
+ * Lista goală scria „Nu există maşini în stoc. Adaugă prima maşină" chiar
  * şi când dealerul avea 48 şi doar filtrase pe un coleg fără maşini. E a treia
  * oară în aceeaşi zi când găsesc mesajul ăsta: la facturi, la service, aici.
  *
@@ -209,12 +208,11 @@ export const useCarById = (id?: string) => {
 
 export const useCars = (filters: CarsFilters = {}) => {
   const { profile } = useAuth();
-  const branchId = useCurrentBranch();
   const dealershipId = profile?.dealership_id;
 
   const carsQuery = useQuery({
     placeholderData: keepPreviousData,
-    queryKey: [...queryKeys.cars, dealershipId, branchId, filters],
+    queryKey: [...queryKeys.cars, dealershipId, filters],
     staleTime: 5 * 60 * 1000,
     queryFn: async ({ signal }) => {
       if (!dealershipId) return [];
@@ -228,11 +226,6 @@ export const useCars = (filters: CarsFilters = {}) => {
         .is('deleted_at', null)
         .abortSignal(signal)
         .order('updated_at', { ascending: false, nullsFirst: false });
-
-      // Branch filtering (opt-in: only when a specific branch is selected)
-      if (branchId) {
-        query = query.eq('branch_id', branchId);
-      }
 
       // Apply status filter
       if (filters.status && filters.status.length > 0) {
@@ -353,7 +346,6 @@ export const useCarSearch = (
   } = {}
 ) => {
   const { profile } = useAuth();
-  const branchId = useCurrentBranch();
   const dealershipId = profile?.dealership_id;
   const trimmed = term.trim();
   const statusKey = options.statuses?.join(',') ?? '';
@@ -366,7 +358,6 @@ export const useCarSearch = (
       ...queryKeys.cars,
       'search',
       dealershipId,
-      branchId,
       statusKey,
       trimmed,
       withReserved,
@@ -389,10 +380,6 @@ export const useCarSearch = (
         .abortSignal(signal)
         .order('updated_at', { ascending: false, nullsFirst: false })
         .limit(30);
-
-      if (branchId) {
-        query = query.eq('branch_id', branchId);
-      }
 
       if (options.statuses && options.statuses.length > 0) {
         query = query.in('status', options.statuses);
@@ -442,16 +429,12 @@ export type UseCarsPaginatedResult = ServerPaginatedResult<Car>;
 
 export const useCarsPaginated = (filters: CarsFilters = {}): UseCarsPaginatedResult => {
   const { profile } = useAuth();
-  const branchId = useCurrentBranch();
   const dealershipId = profile?.dealership_id;
 
   // Build server-side filters from the filters object
   const serverFilters = useMemo<ServerFilter[]>(() => {
     const result: ServerFilter[] = [];
 
-    if (branchId) {
-      result.push({ column: 'branch_id', op: 'eq', value: branchId });
-    }
     if (filters.status && filters.status.length > 0) {
       result.push({ column: 'status', op: 'in', value: filters.status });
     }
@@ -479,7 +462,6 @@ export const useCarsPaginated = (filters: CarsFilters = {}): UseCarsPaginatedRes
 
     return result;
   }, [
-    branchId,
     filters.status,
     filters.condition,
     filters.make,
@@ -504,6 +486,5 @@ export const useCarsPaginated = (filters: CarsFilters = {}): UseCarsPaginatedRes
     pageSize: 25,
     softDelete: true,
     queryKeyPrefix: queryKeys.cars,
-    queryKeyExtra: [branchId],
   });
 };

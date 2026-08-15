@@ -110,10 +110,17 @@ def main():
     zi, curs = cursul_de_azi()
     print(f'Curs BNR {zi}:  1 € = {curs:.4f} lei\n')
 
+    # Doar preţurile pe care le poate cumpăra cineva. Un preţ activ pe un
+    # PRODUS arhivat e o fosilă: „Starter/Professional/Business" sunt numele
+    # planurilor de dinaintea redenumirii în Silver/Gold/Platinum. Nu se mai
+    # vând, dar preţurile au rămas active — şi umpleau raportul cu alarme
+    # despre planuri care nu există.
     preturi = [p for p in stripe('prices?active=true&limit=100&expand[]=data.product')['data']
-               if p.get('recurring')]
+               if p.get('recurring')
+               and (not isinstance(p['product'], dict) or p['product'].get('active'))]
 
-    # Grupate pe produs: ne interesează doar planurile care au ŞI lei, ŞI euro.
+    # Grupate pe produs. De pe 14 aug 2026 vindem DOAR în lei — preţurile în
+    # euro din Stripe au fost arhivate ("operăm cu dealeri din România").
     pe_produs = {}
     for p in preturi:
         prod = p['product']
@@ -126,11 +133,27 @@ def main():
     ceva_de_facut = False
     for nume in sorted(pe_produs):
         val = pe_produs[nume]
-        if 'ron' not in val or 'eur' not in val:
+        if 'ron' not in val:
             continue
 
         lei = val['ron']['unit_amount'] / 100
-        euro = val['eur']['unit_amount'] / 100
+
+        # 🟥 Reperul în euro vine din BAZĂ, nu din Stripe.
+        #
+        # Până pe 14 aug 2026 se lua preţul în euro din Stripe. Când acela a
+        # fost arhivat, verificarea a rămas ORBĂ: fără repere de comparat, ieşea
+        # „nimic de făcut" oricât ar fi rămas leul în urmă. Adică exact tăcerea
+        # pe care scriptul ăsta există ca s-o spargă.
+        #
+        # `subscription_plans.price_eur` NU e un preţ pe care-l încasăm. E
+        # reperul faţă de care se măsoară derapajul, şi de asta rămâne acolo.
+        euro = float(baza[nume]['price_eur'] or 0) if (baza and nume in baza) else 0.0
+        if not euro:
+            print(f'⚠️  {nume}: n-am reper în euro în `subscription_plans`.')
+            print('     Fără el nu se poate spune dacă preţul în lei a rămas în urmă.\n')
+            ceva_de_facut = True
+            continue
+
         corect = euro * curs
         derapaj = (corect - lei) / corect * 100
 
@@ -144,10 +167,9 @@ def main():
         print(f'     derapaj     : {derapaj:+.2f}%   ({corect - lei:+.2f} lei/lună de client)\n')
 
         if baza is not None and nume in baza:
-            b_eur = float(baza[nume]['price_eur'] or 0)
             b_ron = float(baza[nume]['price_ron'] or 0)
-            if abs(b_eur - euro) > 0.005 or abs(b_ron - lei) > 0.005:
-                oglinda_stramba.append((nume, b_eur, b_ron, euro, lei))
+            if abs(b_ron - lei) > 0.005:
+                oglinda_stramba.append((nume, euro, b_ron, euro, lei))
 
     if baza is None:
         print('⚠️  N-am putut citi `subscription_plans` — lipsesc VITE_SUPABASE_URL')

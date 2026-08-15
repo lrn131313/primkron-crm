@@ -109,7 +109,6 @@ function makeCar(overrides: Partial<Car> = {}): Car {
     // Metadata columns not used by the mapper but required on the Row type
     dealership_id: 'dealer-1',
     added_by: 'user-1',
-    branch_id: null,
     created_at: '2026-01-01T00:00:00Z',
     updated_at: '2026-01-01T00:00:00Z',
     deleted_at: null,

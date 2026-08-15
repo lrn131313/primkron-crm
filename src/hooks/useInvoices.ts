@@ -39,7 +39,6 @@ export interface Invoice {
   dealership_id: string;
   sale_id: string | null;
   customer_id: string | null;
-  branch_id: string | null;
   invoice_number: string;
   invoice_type: InvoiceType;
   issue_date: string;
@@ -122,7 +121,6 @@ export interface InvoiceInsert {
   dealership_id: string;
   sale_id?: string | null;
   customer_id?: string | null;
-  branch_id?: string | null;
   invoice_number: string;
   invoice_type?: InvoiceType;
   issue_date?: string;

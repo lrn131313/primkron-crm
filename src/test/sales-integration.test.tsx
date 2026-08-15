@@ -51,12 +51,6 @@ vi.mock('@/hooks/useAuth', () => ({
   })),
 }));
 
-// Mock BranchSelector
-vi.mock('@/components/layout/BranchSelector', () => ({
-  useCurrentBranch: vi.fn(() => null),
-  BranchSelector: () => null,
-}));
-
 // Mock sonner toast
 vi.mock('sonner', () => ({
   toast: {
@@ -99,7 +93,6 @@ function createMockSaleWithRelations(
     customer_id: 'cust-1',
     car_id: 'car-1',
     agent_id: 'user-1',
-    branch_id: null,
     status: 'castigat',
     substatus: { financial: 'unpaid' },
     sale_price: 50000,

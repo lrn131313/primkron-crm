@@ -70,13 +70,13 @@ export const InventoryTab = ({ filters, exportSlotRef }: InventoryTabProps) => {
         { header: 'Marjă %', accessor: (r) => r.marginPct },
         { header: 'Zile în Stoc', accessor: (r) => r.daysInStock },
       ],
-      'raport_inventar'
+      'raport_stoc'
     );
   };
 
   const handleExportPDF = async () => {
     await exportToPDF({
-      title: 'Raport Inventar',
+      title: 'Raport Stoc',
       subtitle: 'Primkron CRM',
       currency,
       kpis: [

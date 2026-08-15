@@ -193,7 +193,7 @@ export function DateTab() {
                       </p>
                       {/* Propagarea către mașină e o acțiune SEPARATĂ, cerută
                           explicit. Automat ar fi greșit: prețul de listă al
-                          mașinii alimentează inventarul, filtrele, rapoartele de
+                          mașinii alimentează stocul, filtrele, rapoartele de
                           stoc și anunțul public — un preț negociat pentru un
                           client n-are voie să devină prețul pentru toți. */}
                       {carId && carListPrice != null && listaDiferaDeMasina && (

@@ -19,6 +19,8 @@ import { supabase } from '@/integrations/supabase/client';
 import {
   campuriLipsaPasul1,
   ETICHETE_PASUL1,
+  imbinaDateleRegistrului,
+  type Nepotrivire,
   type Step1Data,
   step1Schema,
 } from '@/lib/onboarding/pasul1';
@@ -28,7 +30,7 @@ const cuiSchema = z.object({
   cui: z
     .string()
     .min(2, 'CUI-ul este obligatoriu')
-    .regex(/^(RO)?[0-9]{6,10}$/i, 'CUI trebuie să aibă formatul RO123456 sau 123456 (6-10 cifre)'),
+    .regex(/^(RO)?[0-9]{2,10}$/i, 'CUI trebuie să aibă formatul RO123456 sau 123456 (2-10 cifre)'),
 });
 
 export type { Step1Data };
@@ -51,6 +53,9 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
   const [lookupStatus, setLookupStatus] = useState<'none' | 'found' | 'not_found' | 'manual'>(
     defaultValues?.company_name ? 'found' : 'none'
   );
+  /* Ce spune registrul altfel decât omul. Nu se aplică singur — el ştie
+     varianta corectă (decizie owner, 13 aug 2026). */
+  const [nepotriviri, setNepotriviri] = useState<Nepotrivire[]>([]);
 
   // Cleanup timer on unmount
   useEffect(() => {
@@ -156,26 +161,20 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
 
       if (data?.found) {
         setLookupStatus('found');
-        // Auto-fill all fields
-        setValue('company_name', data.company_name || '');
-        setValue('cui', data.cui || cuiInput);
-        setValue('reg_commerce', data.reg_commerce || '');
-        setValue('vat_payer', data.vat_payer || false);
-        setValue('address', data.address || '');
-        setValue('city', data.city || '');
-        if (data.phone && data.phone.length >= 10) {
-          setValue('phone', data.phone);
-        }
-        setValue('email', data.email || '');
-        setValue('postal_code', data.postal_code || '');
 
-        // Judeţul vine scris cum vrea sursa („Braşov" cu sedilă, „BRASOV",
-        // „Judeţul Braşov"). Lista de mai jos are o singură scriere, deci se
-        // potriveşte iertător sau deloc.
-        const judet = potriveresteJudet(data.county);
-        if (judet) {
-          setValue('county', judet);
+        /* 🟥 Se completează GOLURILE, nu se scrie peste om.
+           Până la 13 aug 2026, butonul ăsta scria peste tot formularul —
+           inclusiv cu şiruri goale, aşa că unde ANAF nu ştia, se ştergea ce
+           scrisese omul. Acum ce a scris el rămâne, iar unde registrul spune
+           altceva i se arată şi alege el. Vezi `imbinaDateleRegistrului`. */
+        const imbinare = imbinaDateleRegistrului({ ...watch(), cui: cuiInput }, data);
+        for (const { camp, valoare } of imbinare.completate) {
+          setValue(camp, valoare as never, { shouldValidate: true });
         }
+        if (!watch('cui')) {
+          setValue('cui', data.cui || cuiInput);
+        }
+        setNepotriviri(imbinare.nepotriviri);
       } else {
         setLookupStatus('not_found');
         setValue('cui', cuiInput);
@@ -195,6 +194,47 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
       setIsLookingUp(false);
     }
   };
+
+  /**
+   * Caută singură, o dată, când formularul se deschide cu goluri.
+   *
+   * ## Ce se vedea
+   *
+   * Dealerul intra după plată, vedea denumirea firmei deja scrisă — şi
+   * rubricile de telefon şi adresă goale şi galbene. Butonul „Verifică și
+   * completează automat" e pe ecranul dinainte, la care el nu mai ajunge
+   * niciodată: cine vine cu denumire de la înscriere aterizează direct pe
+   * formularul plin. Aşa că butonul nu se apăsa nici o dată, deşi ANAF are
+   * exact ce lipsea (probat pe ARTMEN: ANAF răspunde cu un telefon, în baza
+   * noastră câmpul e gol).
+   *
+   * Comparaţie: ajutorul stătea într-o cameră prin care omul nu trecea.
+   *
+   * ## De ce e sigur acum, şi n-ar fi fost înainte
+   *
+   * Fiindcă `imbinaDateleRegistrului` completează DOAR golurile. Cât timp
+   * căutarea scria peste tot formularul, o pornire automată ar fi şters în
+   * tăcere ce scrisese omul.
+   *
+   * Se face O SINGURĂ dată (`cautatSingur`), altfel fiecare tastă ar chema
+   * din nou ANAF.
+   */
+  const cautatSingur = useRef(false);
+  /* Căutarea se reface la fiecare randare (închide peste starea formularului),
+     deci nu poate sta în lista de dependenţe: efectul ar porni la fiecare
+     tastă. Ţinem ULTIMA versiune într-un buzunar şi o chemăm de acolo. */
+  const ultimaCautare = useRef(handleCuiLookup);
+  ultimaCautare.current = handleCuiLookup;
+
+  useEffect(() => {
+    if (cautatSingur.current) return;
+    if (phase !== 'details') return;
+    if (lipsesc.length === 0) return;
+    if (!cuiSchema.safeParse({ cui: cuiInput }).success) return;
+
+    cautatSingur.current = true;
+    void ultimaCautare.current();
+  }, [phase, lipsesc.length, cuiInput]);
 
   const handleSkipLookup = () => {
     setLookupStatus('manual');
@@ -307,6 +347,42 @@ export const OnboardingStep1 = ({ defaultValues, onNext, isLoading }: Onboarding
           <div className="flex items-center gap-2 p-3 bg-amber-50 border border-amber-200 rounded-md text-amber-700 text-sm">
             <AlertCircle className="h-4 w-4 flex-shrink-0" />
             <span>CUI-ul nu a fost găsit în baza ANAF. Completează datele manual.</span>
+          </div>
+        )}
+        {/* Registrul spune altceva. NU se aplică singur: el ştie varianta
+            corectă — poate s-a mutat luna trecută, poate registrul e vechi.
+            Decizie owner, 13 aug 2026. */}
+        {nepotriviri.length > 0 && (
+          <div className="p-3 bg-sky-50 border border-sky-200 rounded-md text-sky-900 text-sm space-y-2">
+            <div className="flex items-start gap-2">
+              <AlertCircle className="h-4 w-4 flex-shrink-0 mt-0.5" />
+              <span>
+                La ANAF {nepotriviri.length === 1 ? 'apare altceva' : 'apar alte valori'}. Nu am
+                schimbat nimic — <strong>tu știi varianta corectă</strong>.
+              </span>
+            </div>
+            <ul className="space-y-1.5 pl-6">
+              {nepotriviri.map((n) => (
+                <li key={n.camp} className="flex items-center gap-2 flex-wrap">
+                  <span className="font-medium">{n.eticheta}:</span>
+                  <span className="line-through opacity-60">{n.alOmului}</span>
+                  <span aria-hidden>→</span>
+                  <span className="font-medium">{n.alRegistrului}</span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-6 px-2 text-xs"
+                    onClick={() => {
+                      setValue(n.camp, n.valoare as never, { shouldValidate: true });
+                      setNepotriviri((lista) => lista.filter((x) => x.camp !== n.camp));
+                    }}
+                  >
+                    Folosește varianta ANAF
+                  </Button>
+                </li>
+              ))}
+            </ul>
           </div>
         )}
       </div>

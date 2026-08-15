@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CLOSED_SALE_STATUSES,
   isSaleStatus,
+  OPEN_SALE_STATUSES,
   SALE_STATUS_DELIVERED,
   SALE_STATUS_LOST,
   SALE_STATUSES,
@@ -41,6 +42,36 @@ describe('SALE_STATUSES', () => {
       expect(isSaleStatus(status)).toBe(true);
     }
   });
+
+  /**
+   * Cererea ownerului, 15 aug 2026: „vânzările fără status disponibil pentru a
+   * proceda mai departe spre finalizarea vânzării nu trebuie să apară în
+   * opțiuni de selectare."
+   *
+   * 🟥 Cele două liste trebuie să acopere TOATE stările, fără suprapunere. O
+   * stare care ar cădea între ele n-ar fi nici oferită, nici exclusă conştient
+   * — exact scăparea tăcută pe care o repară `S_A_TERMINAT`.
+   */
+  it('deschise + închise acoperă exact toate stările, fără suprapunere', () => {
+    expect([...OPEN_SALE_STATUSES, ...CLOSED_SALE_STATUSES].sort()).toEqual(
+      [...SALE_STATUSES].sort()
+    );
+    for (const status of OPEN_SALE_STATUSES) {
+      expect(CLOSED_SALE_STATUSES).not.toContain(status);
+    }
+  });
+
+  it('cele şapte deschise sunt cele de dinaintea încheierii', () => {
+    expect([...OPEN_SALE_STATUSES]).toEqual([
+      'prospect',
+      'calificat',
+      'oferta',
+      'negociere',
+      'castigat',
+      'contract_semnat',
+      'pregatire_livrare',
+    ]);
+  });
 });
 
 describe('consumatorii de pe tabloul de bord', () => {
@@ -76,5 +107,41 @@ describe('consumatorii de pe tabloul de bord', () => {
 
   it('„Vânzări recente" cere livrat', () => {
     expect(src('RecentSalesCard.tsx')).toMatch(/SALE_STATUS_DELIVERED/);
+  });
+});
+
+/**
+ * 🟥 Pe 28 iul 2026, fişierul canonic scria negru pe alb că
+ * `useCustomerDetailsStats.ts` păstrase AMBELE ortografii — dar nu l-a reparat
+ * nimeni. A mai stat aşa 18 zile.
+ *
+ * Ce costa: `filter(s => s.status !== 'cancelled')` trebuia să scoată afacerile
+ * moarte din bani. `cancelled` nu se potriveşte cu nicio vânzare, deci nu
+ * scotea nimic. Măsurat pe 15 aug 2026, pe date reale: fişa clientei **Larisa
+ * Pavel** arăta „183.526 RON Restant" (35.000 € × 5,2436) pentru singura ei
+ * afacere — una PIERDUTĂ. La fel „Velocity Motors SRL", 35.200 €.
+ *
+ * Pe pagina clientului scria că datorează bani pentru o vânzare care nu se va
+ * întâmpla niciodată.
+ */
+describe('cifrele de pe fişa clientului', () => {
+  const cod = readFileSync(join(process.cwd(), 'src/hooks/useCustomerDetailsStats.ts'), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:])\/\/.*$/gm, '$1');
+
+  it('nu mai are „delivered" nicăieri', () => {
+    expect(cod).not.toMatch(/'delivered'|"delivered"/);
+  });
+
+  it('singurul „cancelled" rămas e cel al SARCINILOR, nu al vânzărilor', () => {
+    // `cancelled` e status real de task (`tasks.status`), deci nu se poate
+    // interzice de-a dreptul — se verifică doar că a rămas unul singur, şi că
+    // e pe filtrul de sarcini.
+    expect([...cod.matchAll(/'cancelled'/g)]).toHaveLength(1);
+    expect(cod).toMatch(/tasks\.filter[\s\S]{0,120}'cancelled'/);
+  });
+
+  it('foloseşte vocabularul canonic, nu şiruri scrise de mână', () => {
+    expect(cod).toMatch(/from '@\/lib\/sales\/saleStatus'/);
   });
 });

@@ -124,7 +124,7 @@ const ReportsIndex = () => {
       <div>
         <h1 className="text-xl font-bold">Rapoarte</h1>
         <p className="text-sm text-muted-foreground">
-          Analize detaliate pe inventar, vânzări, financiar și performanță echipă
+          Analize detaliate pe stoc, vânzări, financiar și performanță echipă
         </p>
       </div>
 

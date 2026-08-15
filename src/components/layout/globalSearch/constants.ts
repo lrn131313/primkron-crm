@@ -14,7 +14,7 @@ import {
 
 export const PAGES: { label: string; href: string; icon: LucideIcon }[] = [
   { label: 'Dashboard', href: '/', icon: LayoutDashboard },
-  { label: 'Inventar', href: '/masini', icon: CarFront },
+  { label: 'Stoc', href: '/masini', icon: CarFront },
   { label: 'Clienți', href: '/clienti', icon: Users },
   { label: 'Documente', href: '/documente', icon: FileText },
   { label: 'Test Drive-uri', href: '/test-drive', icon: Route },

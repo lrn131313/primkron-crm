@@ -1,5 +1,6 @@
 import { Check, ChevronsUpDown } from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { CarCombobox } from '@/components/cars/CarCombobox';
 import { CustomerCombobox } from '@/components/customers/CustomerCombobox';
 import { Button } from '@/components/ui/button';
@@ -22,6 +23,10 @@ import {
   useVanzariPentruDocument,
   type VanzarePentruDocument,
 } from '@/features/document-form/hooks/useVanzariPentruDocument';
+import {
+  type CampulSchimbat,
+  documentulMaiEAlVanzarii,
+} from '@/features/document-form/lib/legaturaCuVanzarea';
 import { useAuth } from '@/hooks/useAuth';
 import { getContractTypeInfo } from '@/hooks/useContracts';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
@@ -108,6 +113,15 @@ export function PartiTab() {
     form.setValue('customer_id', v.customer_id, { shouldDirty: true, shouldValidate: true });
     if (v.car_id) {
       form.setValue('car_id', v.car_id, { shouldDirty: true, shouldValidate: true });
+    } else if (v.masinaStearsa) {
+      /* 🟥 Vânzarea arată spre o mașină ȘTEARSĂ (1 din 10 vânzări deschise,
+         măsurat 15 aug 2026). Până acum câmpul rămânea gol fără o vorbă, iar
+         omul se uita la o casetă care scria „Selectează mașina" chiar după ce
+         alesese o vânzare cu Toyota în nume. Nu ghicim o mașină în locul lui —
+         îi spunem de ce e gol şi îl lăsăm să aleagă. */
+      toast.warning('Mașina din vânzare a fost ștearsă', {
+        description: 'Alege mașina de mai jos — restul datelor au venit din vânzare.',
+      });
     }
     // Cele trei prețuri vin din vânzare, nu de pe mașină. Poza lipsește pe
     // vânzările de dinainte de 7 aug — atunci se lasă în pace și le completează
@@ -123,6 +137,39 @@ export function PartiTab() {
     // Se șterge doar legătura. Clientul și mașina rămân — omul tocmai le-a ales
     // prin ea, iar golirea lor l-ar pune să caute din nou ce avea deja.
     form.setValue('sale_id', '', { shouldDirty: true });
+  };
+
+  /**
+   * Ai schimbat cu mâna clientul sau mașina? Atunci documentul nu mai e al
+   * vânzării ăleia — și eticheta de sus n-are voie să pretindă că e.
+   *
+   * 🟥 Raportat de owner pe 15 aug 2026: alegeai vânzarea, apoi schimbai
+   * clientul, iar sus continua să scrie aceeași vânzare — dar dedesubt era alt
+   * client și altă mașină. `sale_id` pleca aşa în bază: un document care spune
+   * „din vânzarea X" cu altcineva pe el. Pe hârtia dată clientului nu se vede
+   * nimic; se vede abia când cineva caută documentele unei afaceri şi găseşte
+   * unul străin înăuntru.
+   *
+   * De ce aici și nu într-un `useEffect`: `alegeVanzarea` scrie trei câmpuri
+   * una după alta. Un efect care compară după fiecare scriere ar prinde starea
+   * pe jumătate (vânzarea pusă, clientul încă cel vechi) și ar rupe legătura
+   * exact în clipa în care tocmai a fost făcută. Aici se apelează DOAR când
+   * omul alege el ceva din listă — deci nu există „pe jumătate".
+   */
+  const rupeLegaturaDacaNuMaiPotriveste = (camp: CampulSchimbat, valoareNoua: string | null) => {
+    if (!saleId) return;
+    const vanzarea = vanzari.find((v) => v.id === saleId);
+    // Nu ştim vânzarea (listă veche, s-a închis între timp) — nu ghicim.
+    if (!vanzarea) return;
+    if (documentulMaiEAlVanzarii(vanzarea, camp, valoareNoua)) return;
+
+    form.setValue('sale_id', '', { shouldDirty: true });
+    toast.info('Am scos legătura cu vânzarea', {
+      description:
+        camp === 'customer_id'
+          ? 'Ai ales alt client decât cel din vânzare, deci documentul nu mai pornește de la ea.'
+          : 'Ai ales altă mașină decât cea din vânzare, deci documentul nu mai pornește de la ea.',
+    });
   };
 
   return (
@@ -152,7 +199,17 @@ export function PartiTab() {
           control={form.control}
           name="customer_id"
           render={({ field }) => (
-            <CustomerCombobox field={field} label={customerLabel} rowNotes={customerNotes} />
+            <CustomerCombobox
+              field={{
+                ...field,
+                onChange: (valoare: string | null) => {
+                  field.onChange(valoare);
+                  rupeLegaturaDacaNuMaiPotriveste('customer_id', valoare);
+                },
+              }}
+              label={customerLabel}
+              rowNotes={customerNotes}
+            />
           )}
         />
 
@@ -162,7 +219,13 @@ export function PartiTab() {
           name="car_id"
           render={({ field }) => (
             <CarCombobox
-              field={field}
+              field={{
+                ...field,
+                onChange: (valoare: string | null) => {
+                  field.onChange(valoare);
+                  rupeLegaturaDacaNuMaiPotriveste('car_id', valoare);
+                },
+              }}
               label={carLabel}
               statuses={['available', 'reserved', 'sold_pending', 'sold']}
               clearable

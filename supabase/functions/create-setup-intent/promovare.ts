@@ -13,11 +13,10 @@
  *
  * Stripe, când salvezi un card, îl **atașează** clientului, dar nu-l face
  * automat cardul de pe care se ia banii. Cineva trebuie s-o spună explicit.
- * În aplicație o spunea un „vestitor" (webhook) — un mesaj pe care Stripe îl
- * trimite înapoi după ce s-a întâmplat ceva. Vestitorul ăla e **oprit** în
- * Stripe (măsurat 7 aug 2026: punctul care asculta `setup_intent.succeeded`
- * era `DISABLED`, iar cel activ, al site-ului, nu ascultă evenimentul ăsta
- * deloc). Deci mesajul pleca spre o cutie poștală zidită.
+ * În aplicație o spunea DOAR un „vestitor" (webhook) — un mesaj pe care Stripe
+ * îl trimite înapoi după ce s-a întâmplat ceva. Vestitorul ăla era **oprit** în
+ * Stripe (măsurat 7 aug 2026: punctul care ascultă `setup_intent.succeeded` era
+ * `DISABLED`). Deci mesajul pleca spre o cutie poștală zidită.
  *
  * ## Ce s-a schimbat
  *
@@ -25,6 +24,21 @@
  * clipa în care cardul a trecut, aplicația cere serverului să-l facă implicit
  * și abia apoi zice „gata". E ca și cum, în loc să lași un bilet la poartă și
  * să speri că-l citește cineva, intri și rezolvi pe loc.
+ *
+ * ## ⚠️ Vestitorul e PORNIT la loc — și rămâne, dinadins
+ *
+ * Măsurat 15 aug 2026: punctul `…/functions/v1/stripe-webhook` e din nou
+ * `enabled` și primește `setup_intent.succeeded` (are evenimente procesate din
+ * 9 aug în `stripe_webhook_events`). Nu e o scăpare de curățat: e plasa.
+ *
+ * 🟥 În România 3-D Secure (codul din SMS) e regula. Browserul pleacă la bancă
+ * și se întoarce — iar dacă omul închide fila în loc să se întoarcă, drumul de
+ * aici NU mai rulează niciodată. Vestitorul rulează oricum, fiindcă Stripe ne
+ * sună pe noi. Amândouă cer același lucru, iar a-l cere de două ori nu strică:
+ * se scrie aceeași valoare.
+ *
+ * Vezi `supabase/functions/stripe-webhook/index.ts` și proba care ține cele
+ * două liste de stări legate: `src/test/plasaDeSigurantaCardului.test.ts`.
  *
  * ## De ce fișierul ăsta e separat și fără niciun import
  *

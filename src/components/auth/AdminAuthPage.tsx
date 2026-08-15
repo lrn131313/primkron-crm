@@ -10,8 +10,8 @@ import { LoginForm } from './LoginForm';
  * purpose — staff land here from the Cloudflare Access challenge, the
  * surface is unmistakable; no security badges, no audit-log copy, no
  * footer. The actual form/auth logic is identical to the dealer flow
- * (reuses LoginForm + ForgotPasswordForm; LoginForm hides the Google
- * provider via `variant="admin"`).
+ * (reuses LoginForm + ForgotPasswordForm; `variant="admin"` only drops the
+ * dealer-staff footer copy — intrarea e e-mail + parolă în ambele cazuri).
  */
 export const AdminAuthPage = () => {
   const [showForgotPassword, setShowForgotPassword] = useState(false);

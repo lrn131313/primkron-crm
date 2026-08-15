@@ -115,15 +115,12 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
           }
 
           // Email/password: only allow new user flow if account was created recently (< 5 min),
-          // if user was invited via admin invite (metadata.invited = true), or if this is a
-          // self-serve signup awaiting tenant provisioning (SSO 2026-07-18): billing state is
-          // read from app_metadata ONLY — service-role-written by the site's Stripe webhook;
-          // user_metadata would be forgeable via auth.updateUser.
+          // or if this is a self-serve signup awaiting tenant provisioning
+          // (SSO 2026-07-18): billing state is read from app_metadata ONLY —
+          // service-role-written by the site's Stripe webhook; user_metadata
+          // would be forgeable via auth.updateUser.
           // This prevents an existing user whose profile was deleted from re-entering signup flow
           if (userCreatedAt) {
-            const isInvitedUser =
-              sessionUser?.app_metadata?.invited === true ||
-              sessionUser?.user_metadata?.invited === true;
             const billingStatus = sessionUser?.app_metadata?.subscription_status as
               | string
               | undefined;
@@ -131,7 +128,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
               billingStatus === 'active' || billingStatus === 'trialing';
             const createdAt = new Date(userCreatedAt).getTime();
             const fiveMinutesAgo = Date.now() - 5 * 60 * 1000;
-            if (createdAt < fiveMinutesAgo && !isInvitedUser && !isProvisioningPending) {
+            if (createdAt < fiveMinutesAgo && !isProvisioningPending) {
               console.error('Existing user has no profile — signing out for safety');
               await supabase.auth.signOut();
               return false;

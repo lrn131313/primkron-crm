@@ -16,12 +16,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useOnboarding } from '@/hooks/useOnboarding';
 import { supabase } from '@/integrations/supabase/client';
 import { normalizeIban, parseBankAccounts } from '@/lib/bankAccounts';
-import {
-  NUME_PROVIZORIU,
-  PREFIX_CUI_PROVIZORIU,
-  pasul1EGata,
-  type Step1Data,
-} from '@/lib/onboarding/pasul1';
+import { pasul1EGata, type Step1Data, valorileDeStartPasul1 } from '@/lib/onboarding/pasul1';
 
 interface FormData {
   step1: Step1Data | null;
@@ -107,7 +102,8 @@ export default function OnboardingPage() {
         const profile = profileResult.data;
 
         // Vezi `pasul1EGata`: cere şi date bune, şi apăsarea unui om.
-        const step1Done = pasul1EGata(data, onboardingStatus?.progress?.step_company_info === true);
+        const aConfirmatPasul1 = onboardingStatus?.progress?.step_company_info === true;
+        const step1Done = pasul1EGata(data, aConfirmatPasul1);
         // Poarta nu mai verifică o coloană, ci CE ARE dealerul: cel puțin un
         // cont valid. Verificarea pe `data.iban` a fost motivul pentru care
         // scrierile au trebuit să rămână duble în faza 2.
@@ -126,19 +122,10 @@ export default function OnboardingPage() {
         // răspuns şi te face să treci peste el.
         setFormData({
           step1: data
-            ? {
-                company_name: data.company_name === NUME_PROVIZORIU ? '' : data.company_name || '',
-                cui: data.cui?.startsWith(PREFIX_CUI_PROVIZORIU) ? '' : data.cui || '',
-                reg_commerce: data.reg_commerce || '',
-                vat_payer: data.vat_payer || false,
-                phone: data.phone || '',
-                email: data.email || '',
-                address: data.address || '',
-                city: data.city || '',
-                county: data.county || '',
-                postal_code: data.postal_code || '',
-                website: data.website || '',
-              }
+            ? valorileDeStartPasul1(data, {
+                aConfirmat: aConfirmatPasul1,
+                emailDeLogare: user?.email,
+              })
             : null,
           stepDocuments: documentsDone
             ? {
@@ -218,8 +205,17 @@ export default function OnboardingPage() {
       setFormData((prev) => ({ ...prev, step1: data }));
       await refetch();
       setCurrentStep(2);
-    } catch (_error) {
-      toast.error('Eroare la salvare. Te rugăm să încerci din nou.');
+    } catch (error) {
+      /* 🟥 „Încearcă din nou" e o minciună când CUI-ul e deja al altui dealer.
+         Regula e „un dealership pe un CUI", comparat pe cifre (13 aug 2026),
+         iar baza o ţine cu un lacăt. A o cere de o sută de ori dă acelaşi
+         răspuns — omul trebuie să afle DE CE, nu să reîncerce. */
+      const cod = (error as { code?: string } | null)?.code;
+      toast.error(
+        cod === '23505'
+          ? 'CUI-ul acesta aparține deja altui dealership. Verifică-l — dacă e corect, scrie-ne la office@primkron.ro.'
+          : 'Eroare la salvare. Te rugăm să încerci din nou.'
+      );
     } finally {
       setIsLoading(false);
     }
@@ -333,8 +329,11 @@ export default function OnboardingPage() {
       if (profileError) throw profileError;
 
       // 2. Mark onboarding as complete
-      // DB trigger requires all 7 flags (incl. step_payment_method) to be true for is_complete=true.
-      // We set the 6 non-payment flags here. step_payment_method is already true (enforced by paywall).
+      // Poarta din bază cere exact cele 6 bife de mai jos. A şaptea,
+      // `step_payment_method`, a ieşit din socoteală pe 13 aug 2026: plata se face
+      // pe primkron.ro, înainte de a ajunge aici, iar nimic nu mai bifa pasul —
+      // deci configurarea nu se putea termina niciodată. Nu presupune că e bifată;
+      // nu mai contează dacă e.
       // NOTE: step_branding/step_first_car/step_first_customer/step_invite_agent are set to true
       // as completion markers only — they are NOT individually gated features.
       // If future features gate on these flags, they must be earned through actual steps.

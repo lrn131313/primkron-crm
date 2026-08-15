@@ -26,18 +26,23 @@
 //   · firma are un patron cu adresă de e-mail (cine n-a putut fi avertizat nu
 //     se şterge)
 //
-// ## Ordinea, şi de ce contează
+// ## Ordinea, şi de ce contează (rescrisă 13 aug 2026)
 //
-// 1. se strâng CIFRELE şi listele (fişiere, conturi) — după ştergere n-ar mai
-//    fi de unde;
-// 2. se şterg fişierele din depozite;
-// 3. se şterg bucăţile arhivei;
-// 4. se şterg RÂNDURILE, într-o singură tranzacţie (`sterge_datele_firmei`);
-//    dacă rămâne ceva, firma NU se şterge şi ne oprim aici;
-// 5. se şterg conturile agenţilor — patronul rămâne, ca lead;
-// 6. se scrie urma (`stergeri_firme`), care supravieţuieşte firmei;
-// 7. abia acum pleacă mesajul „datele s-au şters" — fiindcă abia acum e
+// 1. se strâng CIFRELE şi listele (conturi, CĂILE fişierelor) — toate se
+//    citesc din rânduri, deci după ştergere n-ar mai fi de unde;
+// 2. se şterg RÂNDURILE, într-o singură tranzacţie (`sterge_datele_firmei`).
+//    Dacă rămâne ceva, baza dă TOTUL înapoi şi ne oprim aici: firma e
+//    neatinsă, dovezile procesului trăiesc, mâine se reîncearcă singur;
+// 3. abia acum se golesc depozitele şi se şterg bucăţile arhivei;
+// 4. se şterg conturile agenţilor — patronul rămâne, ca lead;
+// 5. se scrie urma (`stergeri_firme`), care supravieţuieşte firmei;
+// 6. abia acum pleacă mesajul „datele s-au şters" — fiindcă abia acum e
 //    adevărat.
+//
+// 🟥 Paşii 2 şi 3 erau INVERS. Dacă ştergerea rândurilor eşua, firma rămânea
+// în picioare — dar fără nicio poză şi fără arhiva pe care tocmai i-o
+// promisesem. Iar rândurile şterse pe jumătate luau cu ele dovezile
+// avertismentelor, aşa că poarta 3 nu mai alegea firma NICIODATĂ.
 //
 // ## Secrete necesare (Supabase function secrets)
 //   CRON_SECRET     — ca treaba de noapte să se poată legitima
@@ -66,7 +71,24 @@ function corsHeaders(req?: Request) {
   };
 }
 
-type Client = ReturnType<typeof createClient>;
+/**
+ * Clientul de server, făcut într-un singur loc.
+ *
+ * 🟥 Tipul se ia din FUNCŢIA ASTA, nu din `ReturnType<typeof createClient>`.
+ * A doua formă descrie clientul generic, negândit încă la niciun proiect, iar
+ * cel real (născut cu url + cheie) e alt tip — aşa că fiecare ajutor care
+ * primea `admin` se plângea. Erau două plângeri de felul ăsta în fişier
+ * dinainte; splitul de la 13 aug le-ar fi făcut trei.
+ *
+ * Comparaţie: cheia de la maşină nu se potriveşte cu „o cheie" în general.
+ */
+function facClientulDeServer(url: string, cheie: string) {
+  return createClient(url, cheie, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+}
+
+type Client = ReturnType<typeof facClientulDeServer>;
 
 interface Firma {
   dealership_id: string;
@@ -81,19 +103,29 @@ interface Firma {
   opreliste: string[];
 }
 
-/** Şterge fişierele firmei din toate depozitele. Întoarce câte au plecat. */
-async function stergeFisierele(admin: Client, dealershipId: string): Promise<number> {
-  const { data, error } = await admin.rpc('ce_fisiere_are_firma', {
-    p_dealership_id: dealershipId,
-  });
-  if (error) throw new Error(`Nu s-au putut enumera fişierele: ${error.message}`);
-
+/**
+ * Aşază căile fişierelor pe depozite, ca să se poată şterge grămadă cu grămadă.
+ *
+ * 🟥 Lista din care se face vine de la pasul 1, adică DINAINTE de ştergerea
+ * rândurilor — şi asta nu e o preferinţă. Căile sunt SCRISE ÎN RÂNDURI (poza
+ * maşinii, actul semnat, factura în PDF). Rândurile plecate înseamnă căi
+ * pierdute, iar fişierele rămân pe disc pentru totdeauna, fără ca cineva să
+ * mai ştie ale cui erau.
+ *
+ * Comparaţie: cheile de la depozite stau într-un caiet. Nu arzi caietul înainte
+ * să goleşti depozitele.
+ */
+function peDepozite(lista: { depozit: string; cale: string }[]): Map<string, string[]> {
   const peDepozit = new Map<string, string[]>();
-  for (const f of (data ?? []) as { depozit: string; cale: string }[]) {
+  for (const f of lista) {
     if (!peDepozit.has(f.depozit)) peDepozit.set(f.depozit, []);
     peDepozit.get(f.depozit)?.push(f.cale);
   }
+  return peDepozit;
+}
 
+/** Şterge fişierele deja enumerate. Întoarce câte au plecat. */
+async function stergeFisierele(admin: Client, peDepozit: Map<string, string[]>): Promise<number> {
   let sterse = 0;
   for (const [depozit, cai] of peDepozit) {
     // Depozitul primeşte căile în tranşe: o listă foarte lungă într-o singură
@@ -121,9 +153,7 @@ Deno.serve(async (req: Request) => {
     );
   }
 
-  const admin = createClient(supabaseUrl, serviceKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
+  const admin = facClientulDeServer(supabaseUrl, serviceKey);
 
   const url = new URL(req.url);
 
@@ -201,7 +231,7 @@ Deno.serve(async (req: Request) => {
     });
 
     const listaMese = (mese ?? []) as { masa: string; randuri: number }[];
-    const listaFisiere = (fisiere ?? []) as unknown[];
+    const listaFisiere = (fisiere ?? []) as { depozit: string; cale: string }[];
     const listaConturi = (conturi ?? []) as {
       user_id: string;
       email: string;
@@ -228,16 +258,22 @@ Deno.serve(async (req: Request) => {
     }
 
     try {
-      // ── 2. Fişierele din depozite ─────────────────────────────────────
-      const fisiereSterse = await stergeFisierele(admin, f.dealership_id);
-
-      // ── 3. Bucăţile arhivei ───────────────────────────────────────────
+      /* ── 2. Unde stau fişierele. NU se şterg încă ──────────────────────
+       *
+       * 🟥 Ordinea asta e miezul reparaţiei din 13 aug 2026.
+       *
+       * Înainte, fişierele plecau ÎNTÂI. Dacă ştergerea rândurilor eşua după
+       * aceea, firma rămânea în picioare — dar fără nicio poză, fără niciun
+       * act semnat, fără arhiva pe care tocmai i-o promisesem. Iar caietul cu
+       * căile (rândurile) mai era acolo, aşa că nici măcar nu se vedea ce
+       * lipseşte.
+       *
+       * Acum: se citeşte caietul, se rup rândurile, ŞI ABIA APOI se golesc
+       * depozitele. Dacă rândurile nu se lasă rupte, nu s-a atins nimic. */
+      const fisiereDeSters = peDepozite(listaFisiere);
       const caiArhiva = (f.arhiva?.parti ?? []).map((p) => p.cale).filter(Boolean);
-      if (caiArhiva.length > 0) {
-        await admin.storage.from('arhive-dealeri').remove(caiArhiva);
-      }
 
-      // ── 4. Rândurile, într-o singură tranzacţie ───────────────────────
+      // ── 3. Rândurile, într-o singură tranzacţie ───────────────────────
       const { data: rezultat, error: eroareStergere } = await admin.rpc('sterge_datele_firmei', {
         p_dealership_id: f.dealership_id,
         p_in_gol: false,
@@ -246,13 +282,19 @@ Deno.serve(async (req: Request) => {
 
       const rez = rezultat as {
         izbutit: boolean;
+        /** `true` = baza a dat totul înapoi; firma e NEATINSĂ. */
+        dat_inapoi?: boolean;
         randuri: Record<string, number>;
         ramase: Record<string, number>;
         pasi: number;
       };
 
       if (!rez.izbutit) {
-        // Firma a rămas în picioare. Mai bine aşa decât pe jumătate ştearsă.
+        /* Firma e întreagă, şi asta e vestea bună: baza dă totul înapoi când
+           rămâne ceva (vezi `sterge_datele_firmei`). Dovezile procesului —
+           avertismentele de la zilele 83 şi 89, starea arhivei — sunt la locul
+           lor, deci poarta „cine se şterge azi?" o va găsi şi mâine. Fişierele
+           n-au fost atinse: nici măcar nu le-am cerut ştergerea. */
         await admin.from('stergeri_firme').insert({
           dealership_id: f.dealership_id,
           cui: f.cui,
@@ -262,7 +304,7 @@ Deno.serve(async (req: Request) => {
           inactiv_din: f.ciclu_din,
           zile: f.zile,
           randuri: rez.randuri,
-          fisiere: fisiereSterse,
+          fisiere: 0,
           conturi: [],
           arhiva: f.arhiva,
           in_gol: false,
@@ -274,10 +316,18 @@ Deno.serve(async (req: Request) => {
           firma: f.denumire,
           ziua: f.zile,
           stare: 'nereusit',
+          // Ce vrea să ştie omul care citeşte raportul: am stricat ceva?
+          firma_neatinsa: rez.dat_inapoi === true,
           ramase: rez.ramase,
           pasi: rez.pasi,
         });
         continue;
+      }
+
+      // ── 4. Acum se golesc depozitele: rândurile chiar au plecat ───────
+      const fisiereSterse = await stergeFisierele(admin, fisiereDeSters);
+      if (caiArhiva.length > 0) {
+        await admin.storage.from('arhive-dealeri').remove(caiArhiva);
       }
 
       // ── 5. Conturile agenţilor. Patronul rămâne, ca lead. ─────────────

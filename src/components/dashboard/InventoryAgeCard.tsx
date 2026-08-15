@@ -105,7 +105,7 @@ export function InventoryAgeCard() {
             <Clock className="h-4 w-4 text-[#FF4500]" />
             Distribuție Vechime Stoc
           </CardTitle>
-          <CardDescription>Nu s-au putut încărca datele de inventar</CardDescription>
+          <CardDescription>Nu s-au putut încărca datele de stoc</CardDescription>
         </CardHeader>
       </Card>
     );
@@ -119,7 +119,7 @@ export function InventoryAgeCard() {
             <Clock className="h-4 w-4 text-[#FF4500]" />
             Distribuție Vechime Stoc
           </CardTitle>
-          <CardDescription>Nu există mașini în inventar</CardDescription>
+          <CardDescription>Nu există mașini în stoc</CardDescription>
         </CardHeader>
       </Card>
     );
@@ -132,7 +132,7 @@ export function InventoryAgeCard() {
           <TrendingDown className="h-4 w-4 text-[#FF4500]" />
           Distribuție Vechime Stoc
         </CardTitle>
-        <CardDescription>Analiza duratei mașinilor în inventar</CardDescription>
+        <CardDescription>Analiza duratei mașinilor în stoc</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4 flex-1 overflow-y-auto">
         {stats.distribution.map((range) => {

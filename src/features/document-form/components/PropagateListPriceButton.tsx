@@ -31,7 +31,7 @@ interface PropagateListPriceButtonProps {
  * înapoi pe mașină, „ca rapoartele să iasă corect". Scrierea automată ar fi fost
  * greșită: o mașină are documente pentru clienți diferiți (măsurat: 8 mașini,
  * până la 4 clienți), iar prețul de listă al mașinii alimentează rapoartele de
- * inventar — valoare stoc, marjă medie, pierdere din vechime, scor de risc — plus
+ * stoc — valoare stoc, marjă medie, pierdere din vechime, scor de risc — plus
  * filtrul de preț și pagina publică. Un preț negociat pentru un client n-are voie
  * să devină prețul mașinii pentru toți, fără ca cineva să ceară asta.
  *
@@ -89,7 +89,7 @@ export function PropagateListPriceButton({
                 <div className="rounded-md border border-border bg-muted/40 p-3">
                   <p className="font-medium text-foreground">Se schimbă:</p>
                   <ul className="mt-1 list-disc pl-4 text-muted-foreground">
-                    <li>prețul afișat în inventar și pe linkurile publice de prezentare</li>
+                    <li>prețul afișat în stoc și pe linkurile publice de prezentare</li>
                     <li>filtrele de preț și rapoartele de stoc (valoare, marjă, vechime, risc)</li>
                     <li>prețul moștenit de documentele create de acum înainte</li>
                   </ul>

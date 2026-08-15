@@ -25,28 +25,32 @@ interface OnboardingProgress {
   total_steps: number;
 }
 
+/**
+ * Ce ştie aplicaţia despre configurarea unui dealer.
+ *
+ * 🟥 Aici a stat până pe 13 aug 2026 şi un `currentStep`, socotit după un
+ * model de DOI paşi („1 = datele firmei, 2 = fişa patronului"). Configurarea
+ * are şase. Nimeni nu-l citea — pagina de configurare îşi află singură pasul,
+ * din datele care chiar există (`pasul1EGata`). Un număr greşit pe care nu-l
+ * citeşte nimeni e o capcană care aşteaptă primul om care-l crede.
+ */
 interface OnboardingStatus {
   isComplete: boolean;
-  currentStep: number;
   dealershipId: string | null;
   progress: OnboardingProgress | null;
 }
 
+/**
+ * 🟥 Aici au stat `updateStep` şi `completeOnboarding`, scoase pe 13 aug 2026.
+ * Niciun ecran nu le chema — măsurat. A doua era şi periculoasă: bifa toţi
+ * cei şase paşi dintr-o singură scriere, fără să se uite la nimic. Cine ar fi
+ * legat-o vreodată de un buton ar fi dat unui dealer o configurare „gata" cu
+ * rubricile goale. Paşii se bifează unul câte unul, de ecranul care chiar a
+ * salvat ceva.
+ */
 interface OnboardingContextType {
   onboardingStatus: OnboardingStatus | null;
   isLoading: boolean;
-  updateStep: (
-    stepName: keyof Pick<
-      OnboardingProgress,
-      | 'step_company_info'
-      | 'step_fiscal_data'
-      | 'step_branding'
-      | 'step_first_car'
-      | 'step_first_customer'
-      | 'step_invite_agent'
-    >
-  ) => Promise<{ error: Error | null }>;
-  completeOnboarding: () => Promise<{ error: Error | null }>;
   refetch: () => Promise<void>;
 }
 
@@ -86,7 +90,6 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
     if (!currentUser || !currentDealershipId) {
       setOnboardingStatus({
         isComplete: false,
-        currentStep: 1,
         dealershipId: null,
         progress: null,
       });
@@ -105,27 +108,18 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
         console.error('Error fetching onboarding progress:', error);
         setOnboardingStatus({
           isComplete: false,
-          currentStep: 1,
           dealershipId: currentDealershipId,
           progress: null,
         });
       } else if (progress) {
-        // Determine current step based on completed flags
-        // Simplified: 2 steps - 1=Company Info (includes fiscal), 2=Owner Profile
-        let currentStep = 1;
-        if (progress.step_company_info && progress.step_fiscal_data) currentStep = 2;
-        if (progress.is_complete) currentStep = 3; // Completed
-
         setOnboardingStatus({
           isComplete: progress.is_complete || false,
-          currentStep,
           dealershipId: currentDealershipId,
           progress: progress as OnboardingProgress,
         });
       } else {
         setOnboardingStatus({
           isComplete: false,
-          currentStep: 1,
           dealershipId: currentDealershipId,
           progress: null,
         });
@@ -149,58 +143,9 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
     }
   }, [authLoading, dealershipId, fetchOnboardingStatus, isLoading]);
 
-  const updateStep = async (
-    stepName: keyof Pick<
-      OnboardingProgress,
-      | 'step_company_info'
-      | 'step_fiscal_data'
-      | 'step_branding'
-      | 'step_first_car'
-      | 'step_first_customer'
-      | 'step_invite_agent'
-    >
-  ): Promise<{ error: Error | null }> => {
-    if (!dealershipId) return { error: new Error('No dealership ID') };
-
-    const { error } = await supabase
-      .from('onboarding_progress')
-      .update({ [stepName]: true })
-      .eq('dealership_id', dealershipId);
-
-    if (!error) {
-      await fetchOnboardingStatus();
-    }
-
-    return { error: error as Error | null };
-  };
-
-  const completeOnboarding = async (): Promise<{ error: Error | null }> => {
-    if (!dealershipId) return { error: new Error('No dealership ID') };
-
-    const { error } = await supabase
-      .from('onboarding_progress')
-      .update({
-        step_company_info: true,
-        step_fiscal_data: true,
-        step_branding: true,
-        step_first_car: true,
-        step_first_customer: true,
-        step_invite_agent: true,
-      })
-      .eq('dealership_id', dealershipId);
-
-    if (!error) {
-      await fetchOnboardingStatus();
-    }
-
-    return { error: error as Error | null };
-  };
-
   const value: OnboardingContextType = {
     onboardingStatus,
     isLoading: isLoading || authLoading,
-    updateStep,
-    completeOnboarding,
     refetch: fetchOnboardingStatus,
   };
 

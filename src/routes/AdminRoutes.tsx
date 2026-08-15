@@ -20,8 +20,6 @@ const AdminFacturiAbonamente = lazy(() => import('@/pages/admin/AdminFacturiAbon
 const AdminLeaduriFaraPlata = lazy(() => import('@/pages/admin/AdminLeaduriFaraPlata'));
 const AdminFacturaAbonamentPrint = lazy(() => import('@/pages/admin/AdminFacturaAbonamentPrint'));
 const AdminSettings = lazy(() => import('@/pages/admin/AdminSettings'));
-const InviteAcceptPage = lazy(() => import('@/pages/auth/InviteAcceptPage'));
-const SetPasswordPage = lazy(() => import('@/pages/auth/SetPasswordPage'));
 const ResetPasswordPage = lazy(() => import('@/pages/auth/ResetPasswordPage'));
 
 const SuspenseFallback = () => (
@@ -46,8 +44,6 @@ export const AdminRoutes = () => (
       <Route path="/resetare-parola" element={<ResetPasswordPage />} />
       {/* Adresa engleză a stat în mailurile deja trimise — vezi DealerRoutes. */}
       <Route path="/reset-password" element={<ResetPasswordPage />} />
-      <Route path="/acceptare-invitatie" element={<InviteAcceptPage />} />
-      <Route path="/setare-parola" element={<SetPasswordPage />} />
 
       <Route element={<ProtectedRoute allowedRoles={['saas_admin']} requireOnboarding={false} />}>
         <Route element={<RequireAdminMfa />}>

@@ -140,29 +140,3 @@ export const ETRANSPORT_ACTIV = false;
  *   aprins, nu se schimbă niciun număr raportat dealerului.
  */
 export const TRADE_IN_ACTIV = false;
-
-/**
- * Punctele de lucru (sucursale): selectorul din antet şi secţiunea din
- * Setări → Echipă.
- *
- * Decizia ownerului, 8 aug 2026: **„nu facem asta acum"**. Nu e nici netestat,
- * nici greşit — pur şi simplu nu e o funcţie pe care s-o vândă la lansare, iar
- * un dealer cu un singur showroom vede în antet un selector care nu-i spune
- * nimic.
- *
- * 🟥 Aici stingerea nu e doar cosmetică, cum e la trade-in. Punctul de lucru
- * ales stă în `localStorage` şi **FILTREAZĂ** ce se aduce de pe server: maşini,
- * vânzări şi cifrele de sus de la Vânzări (`useCars`, `useSales`,
- * `useCarMutations`, `SalesKpiCards` — toate prin `useCurrentBranch`).
- *
- * Dacă ascunzi doar selectorul, cine avea deja „Showroom Cluj-Napoca" ales
- * rămâne cu el ales pe veci, vede o parte din maşini şi **nu mai are de unde
- * să-l schimbe**. Un raft întreg dispărut, fără nimic pe ecran care să explice
- * de ce. De-aia `useCurrentBranch` întoarce `null` cât timp comutatorul e
- * stins — filtrarea se stinge la sursă, nu la fiecare consumator.
- *
- * Coloanele `branch_id`, tabela `branches`, migrările şi datele rămân
- * NEATINSE. Cele 4 puncte de lucru ale dealerului de test sunt tot acolo şi se
- * reaprind cu o singură linie schimbată aici.
- */
-export const PUNCTE_DE_LUCRU_ACTIVE = false;

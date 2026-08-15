@@ -55,7 +55,6 @@ const PATCHABLE_COLUMNS = [
   'source',
   'priority',
   'follow_up_date',
-  'branch_id',
 ] as const;
 
 const buildPatch = (input: Record<string, unknown>): Record<string, unknown> => {
@@ -139,13 +138,11 @@ type RpcReturnRow = {
   priority: string | null;
   follow_up_date: string | null;
   assigned_to: string;
-  branch_id: string | null;
   prev_stage: string | null;
 };
 
 // Project an RPC response row into a Partial<PipelineDeal> for
-// mergeServerRow. Excludes prev_stage (not a column on the deal row) and
-// branch_id (not present on the client PipelineDeal interface today) so
+// mergeServerRow. Excludes prev_stage (not a column on the deal row) so
 // the server's column expansion doesn't leak through the type system.
 // Preserves nested customer/car/assigned/sale relations by NOT spreading
 // them into the merge object.

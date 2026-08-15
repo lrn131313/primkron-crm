@@ -55,12 +55,23 @@ import { useAllowedFeatures } from '@/hooks/useAllowedFeatures';
 import { useAuth } from '@/hooks/useAuth';
 import { useTeamUnread } from '@/hooks/useTeamUnread';
 import type { FeatureKey } from '@/lib/featurePlans';
+import { preincarcaPagina } from '@/routes/preincarcarePagini';
 
 type NavItem = {
   title: string;
   url: string;
   icon: typeof LayoutDashboard;
   feature?: FeatureKey;
+  /**
+   * Cifra din dreapta intrării. Deocamdată una singură: mesajele necitite.
+   *
+   * 🟥 „Mesaje" a stat 30 de rânduri scrise separat, în afara listei, doar ca
+   * să-şi poată pune bulina. Copia aia a rămas în urmă: intrarea nu apărea în
+   * lista pe care o citeşte restul codului, aşa că preîncărcarea paginilor a
+   * sărit-o din prima zi. Cu un câmp în plus, toate intrările trec prin
+   * ACELAŞI randator — deci ce se repară pentru una se repară pentru toate.
+   */
+  insigna?: 'mesaje-necitite';
 };
 
 // WORKSPACE — daily-work entries (Task-uri requires owner/agent role)
@@ -71,6 +82,17 @@ const workspaceItems: NavItem[] = [
 
 const workspaceItemsRoleGated: NavItem[] = [
   { title: 'Task-uri', url: '/sarcini', icon: CheckSquare, feature: 'module.tasks' },
+];
+
+// „Mesaje" stă singur fiindcă vine DUPĂ intrarea care depinde de rol.
+const messageItems: NavItem[] = [
+  {
+    title: 'Mesaje',
+    url: '/mesaje',
+    icon: MessageSquare,
+    feature: 'module.messages',
+    insigna: 'mesaje-necitite',
+  },
 ];
 
 // CLIENȚI — customer record (cross-cutting, standalone)
@@ -87,7 +109,7 @@ const salesItems: NavItem[] = [
 
 // INVENTAR — stock + compliance
 const inventoryItems: NavItem[] = [
-  { title: 'Inventar', url: '/masini', icon: CarFront },
+  { title: 'Stoc', url: '/masini', icon: CarFront },
   { title: 'Comparare', url: '/comparare', icon: GitCompareArrows },
   { title: 'Alerte ITP/RCA', url: '/alerte', icon: ShieldAlert },
 ];
@@ -147,10 +169,30 @@ export const AppSidebar = () => {
                 className={`flex items-center gap-3${locked ? ' opacity-60' : ''}`}
                 activeClassName="bg-accent text-accent-foreground"
                 onClick={handleNavClick}
+                // Codul modulului se aduce cât timp mouse-ul e încă pe drum
+                // spre apăsare. Măsurat: prima trecere pe „Stoc" dura 1747 ms
+                // de ecran gol, fiindcă pachetul se cerea abia la clic. Vezi
+                // `preincarcarePagini.ts`.
+                //
+                // `onFocus` e pentru cine navighează cu Tab, `onTouchStart`
+                // pentru telefon — acolo nu există „trecere cu mouse-ul", dar
+                // între atingere şi ridicarea degetului tot trec ~100 ms.
+                onMouseEnter={() => preincarcaPagina(linkTarget)}
+                onFocus={() => preincarcaPagina(linkTarget)}
+                onTouchStart={() => preincarcaPagina(linkTarget)}
               >
                 <item.icon className="h-[22px] w-[22px]" />
                 <span className="font-medium flex-1">{item.title}</span>
-                {locked && <LockedBadge size="sm" />}
+                {locked ? (
+                  <LockedBadge size="sm" />
+                ) : (
+                  item.insigna === 'mesaje-necitite' &&
+                  totalUnread > 0 && (
+                    <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-medium text-primary-foreground">
+                      {totalUnread > 99 ? '99+' : totalUnread}
+                    </span>
+                  )
+                )}
               </NavLink>
             )}
           </SidebarMenuButton>
@@ -203,40 +245,7 @@ export const AppSidebar = () => {
             <SidebarMenu>
               {renderNavItems(workspaceItems)}
               {(role === 'owner' || role === 'agent') && renderNavItems(workspaceItemsRoleGated)}
-              {(() => {
-                const messagesLocked = !allowedFeatures.has('module.messages');
-                const messagesTarget = messagesLocked
-                  ? '/planuri?highlight=module.messages'
-                  : '/mesaje';
-                return (
-                  <SidebarMenuItem>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={!messagesLocked && isActive('/mesaje')}
-                      tooltip="Mesaje"
-                    >
-                      <NavLink
-                        to={messagesTarget}
-                        className={`flex items-center gap-3${messagesLocked ? ' opacity-60' : ''}`}
-                        activeClassName="bg-accent text-accent-foreground"
-                        onClick={handleNavClick}
-                      >
-                        <MessageSquare className="h-[22px] w-[22px]" />
-                        <span className="font-medium flex-1">Mesaje</span>
-                        {messagesLocked ? (
-                          <LockedBadge size="sm" />
-                        ) : (
-                          totalUnread > 0 && (
-                            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-medium text-primary-foreground">
-                              {totalUnread > 99 ? '99+' : totalUnread}
-                            </span>
-                          )
-                        )}
-                      </NavLink>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })()}
+              {renderNavItems(messageItems)}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -259,7 +268,7 @@ export const AppSidebar = () => {
 
         {/* INVENTAR */}
         <SidebarGroup>
-          <SidebarGroupLabel>Inventar</SidebarGroupLabel>
+          <SidebarGroupLabel>Stoc</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>{renderNavItems(inventoryItems)}</SidebarMenu>
           </SidebarGroupContent>

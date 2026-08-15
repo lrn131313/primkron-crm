@@ -65,7 +65,14 @@ const TABLES: RealtimeTableConfig[] = [
       ['cars'],
       ['car'],
       ['car-activity-log'],
-      ['car-alerts'],
+      // 🟥 Aici scria `['car-alerts']` — o cheie pe care N-O FOLOSEA nicio
+      // interogare (cârligul care o înregistra murise demult, iar ştergerea
+      // lui pe 15 aug 2026 a scos asta la iveală). Cardul „Alerte ITP / RCA"
+      // de pe tabloul de bord se înregistrează cu `itp-rca-alerts`, deci
+      // rămânea vechi până la un refresh cu mâna: schimbai data ITP a unei
+      // maşini şi cardul arăta în continuare alerta veche.
+      // O invalidare pe o cheie inexistentă nu dă eroare — nu face nimic.
+      ['itp-rca-alerts'],
       ['alerts'],
       ['customer-cars-unified'],
     ],

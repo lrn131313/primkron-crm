@@ -317,7 +317,7 @@ export function CarDetailsSheet({
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-muted-foreground flex items-center gap-1">
                     <Calendar className="h-3 w-3" />
-                    Zile în inventar
+                    Zile în stoc
                   </span>
                   <Badge variant={daysInInventory > 60 ? 'destructive' : 'secondary'}>
                     {daysInInventory} zile

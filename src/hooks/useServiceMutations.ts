@@ -529,7 +529,6 @@ const UPDATABLE_SERVICE_FIELDS = new Set<string>([
   'warranty_until',
   'currency',
   'exchange_rate',
-  'branch_id',
   'status',
 ]);
 

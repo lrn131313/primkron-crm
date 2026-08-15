@@ -210,24 +210,6 @@ Deno.serve(async (req) => {
       } else {
         console.log('No users found for this dealership');
       }
-
-      // Also clean up any pending invites for this dealership
-      const { data: pendingInvites, error: inviteError } = await adminClient
-        .from('admin_invites')
-        .select('id, email, user_id')
-        .eq('dealership_id', dealershipId);
-
-      if (!inviteError && pendingInvites && pendingInvites.length > 0) {
-        console.log(`Cleaning up ${pendingInvites.length} pending invites`);
-        for (const invite of pendingInvites) {
-          // If invite created an auth user, delete it too
-          if (invite.user_id) {
-            const { error: delErr } = await adminClient.auth.admin.deleteUser(invite.user_id);
-            if (!delErr) deletedUsers++;
-          }
-        }
-        await adminClient.from('admin_invites').delete().eq('dealership_id', dealershipId);
-      }
     } catch (err) {
       console.error('Error in user deletion process:', err);
       userErrors.push(`User deletion process error: ${err}`);

@@ -1,7 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { toast } from 'sonner';
-import { useCurrentBranch } from '@/components/layout/BranchSelector';
 import type { DeleteBlocker } from '@/components/shared/DeleteBlockersList';
 import {
   type ServerFilter,
@@ -99,6 +98,26 @@ export interface SaleWithRelations extends Sale {
   } | null;
 }
 
+/**
+ * Cum ARATĂ o stare de vânzare: eticheta românească, culoarea, probabilitatea.
+ *
+ * ⚠️ Nu ăsta e adevărul despre CE stări există. Vocabularul — cel copiat din
+ * lacătul bazei — plus întrebarea „s-a terminat afacerea?" stau în
+ * `@/lib/sales/saleStatus`: `SALE_STATUSES` (valori), `OPEN_SALE_STATUSES`,
+ * `CLOSED_SALE_STATUSES`. Lista de aici e doar hainele lor.
+ *
+ * 🟥 Numele se bat cap în cap cu bună ştiinţă până la un viitor redenumit: sunt
+ * DOUĂ constante `SALE_STATUSES`, una aici (obiecte) şi una acolo (şiruri). Pe
+ * 15 aug 2026 asta m-a costat: n-am văzut modulul canonic şi era să scriu a
+ * treia listă. Dacă ai nevoie de valori, importă din `@/lib/sales/saleStatus`.
+ */
+type StareVanzare = {
+  value: string;
+  label: string;
+  color: string;
+  probability: number;
+};
+
 export const SALE_STATUSES = [
   // Pre-decision stages
   {
@@ -169,7 +188,7 @@ export const SALE_STATUSES = [
       'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800',
     probability: 0,
   },
-] as const;
+] as const satisfies readonly StareVanzare[];
 
 export const LOST_REASONS = [
   { value: 'pret', label: 'Preț prea mare' },
@@ -312,14 +331,11 @@ export function useSaleById(id?: string) {
 
 export function useCreateSale() {
   const { profile } = useAuth();
-  const branchId = useCurrentBranch();
   const queryClient = useQueryClient();
   const dealershipId = profile?.dealership_id;
 
   return useMutation({
-    mutationFn: async (
-      input: Omit<SaleInsert, 'dealership_id' | 'branch_id'> & { branch_id?: string | null }
-    ) => {
+    mutationFn: async (input: Omit<SaleInsert, 'dealership_id'>) => {
       if (!dealershipId || !profile?.id) {
         throw new Error('Utilizator neautentificat');
       }
@@ -330,7 +346,6 @@ export function useCreateSale() {
       const insertData: SaleInsert = {
         ...input,
         dealership_id: dealershipId,
-        branch_id: input.branch_id ?? branchId ?? null,
       };
 
       const { data, error } = await supabase.from('sales').insert(insertData).select().single();
@@ -659,7 +674,6 @@ export function getSaleFinancialSubstatus(substatus: unknown): string {
 
 export function useSales(filters: SalesFilters = {}) {
   const { profile, role } = useAuth();
-  const branchId = useCurrentBranch();
 
   // V-M13 — debounce removed (SalesFilters already debounces 300ms); the
   // doubled debounce gave us 600ms perceived latency on every keystroke.
@@ -680,7 +694,7 @@ export function useSales(filters: SalesFilters = {}) {
     error,
   } = useQuery({
     placeholderData: keepPreviousData,
-    queryKey: ['sales', profile?.dealership_id, profile?.id, role, branchId, serverFilters],
+    queryKey: ['sales', profile?.dealership_id, profile?.id, role, serverFilters],
     queryFn: async () => {
       if (!profile?.dealership_id) return [];
 
@@ -694,11 +708,6 @@ export function useSales(filters: SalesFilters = {}) {
         `)
         .eq('dealership_id', profile.dealership_id)
         .is('deleted_at', null);
-
-      // Branch filtering (opt-in: only when a specific branch is selected)
-      if (branchId) {
-        query = query.eq('branch_id', branchId);
-      }
 
       if (role === 'agent' && profile.id) {
         query = query.eq('agent_id', profile.id);
@@ -797,15 +806,11 @@ export interface UseSalesPaginatedResult extends ServerPaginatedResult<SaleWithR
 
 export function useSalesPaginated(filters: SalesFilters = {}): UseSalesPaginatedResult {
   const { profile, role } = useAuth();
-  const branchId = useCurrentBranch();
   const dealershipId = profile?.dealership_id;
 
   const serverFilters = useMemo<ServerFilter[]>(() => {
     const result: ServerFilter[] = [];
 
-    if (branchId) {
-      result.push({ column: 'branch_id', op: 'eq', value: branchId });
-    }
     // Agent sees only own sales
     if (role === 'agent' && profile?.id) {
       result.push({ column: 'agent_id', op: 'eq', value: profile.id });
@@ -843,7 +848,6 @@ export function useSalesPaginated(filters: SalesFilters = {}): UseSalesPaginated
 
     return result;
   }, [
-    branchId,
     role,
     profile?.id,
     filters.status,
@@ -865,7 +869,7 @@ export function useSalesPaginated(filters: SalesFilters = {}): UseSalesPaginated
     pageSize: 25,
     softDelete: true,
     queryKeyPrefix: queryKeys.sales,
-    queryKeyExtra: [branchId, role, profile?.id],
+    queryKeyExtra: [role, profile?.id],
   });
 
   // --- Mutations (same as useSales) ---

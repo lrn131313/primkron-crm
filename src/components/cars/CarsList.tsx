@@ -223,13 +223,11 @@ export const CarsList = ({
           <CarIcon className="h-12 w-12 text-muted-foreground" />
         </div>
         <h3 className="mt-4 text-lg font-semibold">
-          {areFiltreActive
-            ? 'Nicio mașină nu corespunde filtrelor'
-            : 'Nu există mașini în inventar'}
+          {areFiltreActive ? 'Nicio mașină nu corespunde filtrelor' : 'Nu există mașini în stoc'}
         </h3>
         <p className="mt-1 text-sm text-muted-foreground">
           {areFiltreActive
-            ? 'Ai mașini în inventar, dar niciuna nu trece de filtrele puse acum.'
+            ? 'Ai mașini în stoc, dar niciuna nu trece de filtrele puse acum.'
             : 'Adaugă prima mașină pentru a începe.'}
         </p>
         {onAdd && (

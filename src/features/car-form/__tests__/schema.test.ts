@@ -86,7 +86,7 @@ describe('carFormSchema — price_ron required (legal RON display price)', () =>
  * 16 din 101 mașini n-aveau preț de vânzare, iar 29 n-aveau preț de achiziție.
  * O mașină fără preț de vânzare nu poate intra în niciun raport de câștig — se
  * afișa ca „—", exact cum arată și un preț de zero. Ceea ce înseamnă că
- * jumătate din inventar putea să dispară dintr-un raport fără ca nimeni să
+ * jumătate din stoc putea să dispară dintr-un raport fără ca nimeni să
  * observe că lipsește ceva.
  *
  * # De ce era opțional

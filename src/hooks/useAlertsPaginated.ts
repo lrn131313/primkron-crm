@@ -15,7 +15,7 @@ export interface AlertsFiltersType {
   carStatus?: 'in_stock' | 'sold';
   /**
    * Cine a introdus maşina (`added_by`) — Alerte e o vedere peste `cars`, deci
-   * e exact coloana de la Inventar.
+   * e exact coloana de la Stoc.
    *
    * 🟥 E cel mai slab dintre cele cinci filtre pe om, şi merită spus: un ITP
    * care expiră e o treabă a dealershipului, nu a celui care a tastat maşina.

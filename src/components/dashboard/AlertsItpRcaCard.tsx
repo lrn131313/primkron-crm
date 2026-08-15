@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import { queryKeys } from '@/lib/queryKeys';
 
 /* ── types ── */
 
@@ -52,7 +53,10 @@ export function AlertsItpRcaCard() {
   const { dealershipId } = useAuth();
 
   const { data: cars, isLoading } = useQuery({
-    queryKey: ['itp-rca-alerts', dealershipId],
+    /* Cheia se ia din catalog, nu se scrie de mână: sincronizarea în timp
+       real invalidează exact valoarea de acolo. Scrisă de mână, o literă în
+       plus n-ar da nicio eroare — cardul ar rămâne doar vechi. */
+    queryKey: queryKeys.itpRcaAlerts(dealershipId),
     queryFn: async () => {
       const thirtyDaysFromNow = new Date();
       thirtyDaysFromNow.setDate(thirtyDaysFromNow.getDate() + 30);

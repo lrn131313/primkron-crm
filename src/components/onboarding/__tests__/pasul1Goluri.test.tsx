@@ -1,7 +1,23 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { OnboardingStep1 } from '../OnboardingStep1';
+
+/* Formularul cheamă ANAF singur când se deschide cu goluri (13 aug 2026), deci
+   sursa aia trebuie să fie a noastră aici — altfel testul ar depinde de reţea
+   şi de ce răspunde ANAF azi. Implicit: „n-am găsit", adică un no-op. */
+type RaspunsAnaf = { found: boolean } & Record<string, unknown>;
+const cautaLaAnaf = vi.fn(
+  async (): Promise<{ data: RaspunsAnaf; error: null }> => ({ data: { found: false }, error: null })
+);
+vi.mock('@/integrations/supabase/client', () => ({
+  supabase: { functions: { invoke: (...a: unknown[]) => cautaLaAnaf(...(a as [])) } },
+}));
+
+beforeEach(() => {
+  cautaLaAnaf.mockClear();
+  cautaLaAnaf.mockResolvedValue({ data: { found: false }, error: null });
+});
 
 // =============================================================================
 // După plată, omul aterizează pe PASUL 1 cu datele firmei deja scrise de la
@@ -126,5 +142,96 @@ describe('câmpurile obligatorii se văd', () => {
     render(<OnboardingStep1 defaultValues={dinRegistru} onNext={vi.fn()} />);
     await screen.findByLabelText(/^Telefon companie/i);
     expect(screen.getAllByText('(obligatoriu)').length).toBeGreaterThan(0);
+  });
+});
+
+// =============================================================================
+// Ajutorul de la ANAF: porneşte singur, şi nu şterge nimic.
+//
+// Două lucruri stricate, reparate împreună pe 13 aug 2026:
+//
+//  1. Butonul „Verifică și completează automat" stă pe ecranul dinainte, la
+//     care cine vine cu denumire de la înscriere nu mai ajunge niciodată. Deci
+//     nu se apăsa nici o dată, deşi ANAF avea exact ce lipsea.
+//  2. Când se apăsa, scria peste TOT formularul — inclusiv cu şiruri goale.
+//     Butonul care promitea ajutor ştergea munca.
+// =============================================================================
+
+/** Ce răspunde ANAF pentru IONEMIR: are telefonul care ne lipseşte. */
+const raspunsAnaf = {
+  found: true,
+  company_name: 'IONEMIR SRL',
+  cui: 'RO3045384',
+  reg_commerce: 'J08/168/1993',
+  vat_payer: false,
+  phone: '0268123456',
+  email: '',
+  address: 'Str. Alba, Nr. 9',
+  city: 'Municipiul Brașov',
+  county: 'Brașov',
+  postal_code: '2200',
+};
+
+describe('Pasul 1 — ajutorul de la ANAF', () => {
+  it('porneşte singur când formularul se deschide cu goluri', async () => {
+    cautaLaAnaf.mockResolvedValue({ data: raspunsAnaf, error: null });
+
+    render(<OnboardingStep1 defaultValues={dinRegistru} onNext={vi.fn()} />);
+
+    await waitFor(() => expect(cautaLaAnaf).toHaveBeenCalled());
+    // Telefonul lipsea din bază şi ANAF îl are — acum e în rubrică.
+    await waitFor(() =>
+      expect(screen.getByLabelText(/^Telefon companie/i)).toHaveValue('0268123456')
+    );
+  });
+
+  it('NU porneşte singur când nu lipseşte nimic', async () => {
+    render(
+      <OnboardingStep1
+        defaultValues={{
+          ...dinRegistru,
+          phone: '0268999888',
+          email: 'contact@ionemir.ro',
+          capital_social: 200,
+        }}
+        onNext={vi.fn()}
+      />
+    );
+
+    await new Promise((r) => setTimeout(r, 50));
+    expect(cautaLaAnaf).not.toHaveBeenCalled();
+  });
+
+  /* 🟥 Inima reparaţiei, văzută pe ecran. */
+  it('nu scrie peste ce a scris omul — îi arată diferenţa şi îl lasă să aleagă', async () => {
+    const user = userEvent.setup();
+    cautaLaAnaf.mockResolvedValue({
+      data: { ...raspunsAnaf, address: 'P-ța Republicii 43' },
+      error: null,
+    });
+
+    render(<OnboardingStep1 defaultValues={dinRegistru} onNext={vi.fn()} />);
+
+    const adresa = await screen.findByLabelText(/^Adresă/i);
+    // Adresa din bază („Str. Alba, Nr. 9") rezistă, deşi ANAF spune altceva.
+    await waitFor(() => expect(cautaLaAnaf).toHaveBeenCalled());
+    expect(adresa).toHaveValue('Str. Alba, Nr. 9');
+
+    // …şi diferenţa i se spune, cu butonul lui.
+    const buton = await screen.findByRole('button', { name: /Folosește varianta ANAF/i });
+    await user.click(buton);
+
+    expect(adresa).toHaveValue('P-ța Republicii 43');
+  });
+
+  it('nu goleşte o rubrică doar fiindcă ANAF n-o ştie', async () => {
+    cautaLaAnaf.mockResolvedValue({ data: { ...raspunsAnaf, phone: '' }, error: null });
+
+    render(
+      <OnboardingStep1 defaultValues={{ ...dinRegistru, phone: '0268999888' }} onNext={vi.fn()} />
+    );
+
+    await waitFor(() => expect(cautaLaAnaf).toHaveBeenCalled());
+    expect(screen.getByLabelText(/^Telefon companie/i)).toHaveValue('0268999888');
   });
 });

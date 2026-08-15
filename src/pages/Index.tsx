@@ -52,13 +52,6 @@ const Index = () => {
   useEffect(() => {
     if (authLoading || !user || !isEmailConfirmed || mfaRequired) return;
 
-    // Invited user who hasn't set password yet → send to set-password
-    // user_metadata.invited is set by Supabase inviteUserByEmail
-    if (user.user_metadata?.invited === true) {
-      navigate('/setare-parola', { replace: true });
-      return;
-    }
-
     // Admin subdomain: only saas_admin is allowed. Other roles get kicked
     // back to the dealer CRM (full-page nav because isolated origin).
     if (onAdminSurface) {
@@ -179,8 +172,23 @@ const Index = () => {
     return <Spinner />;
   }
 
-  // No dealership → no subscription page
+  // Fişă fără firmă. Două situaţii care arată la fel şi se cer deosebite:
+  //
+  //  · A PLĂTIT, dar dealerul nu s-a născut încă (webhook-ul site-ului e pe
+  //    drum; măsurat între 21 s şi 5 minute) → ecranul care aşteaptă şi
+  //    reîncearcă. Starea de plată se citeşte din `app_metadata`, scrisă cu
+  //    cheia de server — `user_metadata` s-ar putea falsifica din browser.
+  //  · N-A PLĂTIT → e un lead care s-a logat; ecranul „n-ai abonament".
+  //
+  // 🟥 De când fişa se face la ÎNREGISTRARE (13 aug 2026), poarta de mai sus
+  // (`!profile`) nu mai prinde primul caz: omul are fişă din clipa în care şi-a
+  // făcut contul. Fără verificarea asta, cine tocmai a plătit ar citi „n-ai
+  // abonament" minute în şir.
   if (!dealershipId) {
+    const billingStatus = user.app_metadata?.subscription_status as string | undefined;
+    if (billingStatus === 'active' || billingStatus === 'trialing') {
+      return <ProvisioningPendingPage />;
+    }
     return <NoSubscriptionPage onRefresh={refetchSubscription} />;
   }
 

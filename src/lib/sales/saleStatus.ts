@@ -53,10 +53,54 @@ export const SALE_STATUS_DELIVERED: SaleStatus = 'livrat';
 export const SALE_STATUS_LOST: SaleStatus = 'pierdut';
 
 /**
- * Stările terminale. O vânzare de aici nu mai așteaptă o livrare și nu mai
- * are un rest de încasat care să conteze.
+ * Fiecare status răspunde la o singură întrebare: **s-a terminat afacerea?**
+ *
+ * 🟥 De ce un tabel şi nu două liste scrise separat: cererea ownerului,
+ * 15 aug 2026 — „vânzările fără status disponibil pentru a proceda mai departe
+ * spre finalizarea vânzării nu trebuie să apară în opțiuni de selectare".
+ * Regula trăia într-un şir bătut la maşină, `'("livrat","pierdut")'`, adică o
+ * listă cu cine NU are voie. Diferenţa se vede abia când cineva adaugă o stare
+ * nouă — owner-ul a pomenit „anulat": cu o listă de excluderi, ea intră peste
+ * tot fiindcă „nu e printre cele interzise", şi nimeni nu observă.
+ *
+ * `satisfies Record<SaleStatus, …>` face din asta o eroare de compilare:
+ * o stare nouă în `SALE_STATUSES` fără un rând aici **nu trece de `tsc`**.
+ * Comparaţie: nu mai ţinem la uşă o listă cu cine n-are voie, ci scriem pe
+ * fiecare invitaţie dacă e validă.
  */
-export const CLOSED_SALE_STATUSES = [SALE_STATUS_DELIVERED, SALE_STATUS_LOST] as const;
+const S_A_TERMINAT = {
+  prospect: false,
+  calificat: false,
+  oferta: false,
+  negociere: false,
+  castigat: false,
+  contract_semnat: false,
+  pregatire_livrare: false,
+  livrat: true,
+  pierdut: true,
+} as const satisfies Record<SaleStatus, boolean>;
+
+/**
+ * Stările terminale. O vânzare de aici nu mai așteaptă o livrare.
+ *
+ * ⚠️ „Terminată" NU înseamnă „fără bani". O vânzare `livrat` e închisă ca
+ * etapă, dar e fix aceea care poate avea rest de plată — 43.000 € în bază la
+ * 15 aug 2026. Pentru bani se scoate doar `SALE_STATUS_LOST`, nu lista asta.
+ */
+export const CLOSED_SALE_STATUSES: readonly SaleStatus[] = SALE_STATUSES.filter(
+  (s) => S_A_TERMINAT[s]
+);
+
+/**
+ * Stările din care afacerea mai poate înainta spre finalizare.
+ *
+ * Se folosesc acolo unde omul ALEGE o vânzare ca punct de plecare — de exemplu
+ * „Pornește de la o vânzare" din asistentul de documente. Pe o afacere livrată
+ * (s-a terminat) sau pierdută (nu mai există) nu se mai fac hârtii noi.
+ */
+export const OPEN_SALE_STATUSES: readonly SaleStatus[] = SALE_STATUSES.filter(
+  (s) => !S_A_TERMINAT[s]
+);
 
 export function isSaleStatus(value: string): value is SaleStatus {
   return (SALE_STATUSES as readonly string[]).includes(value);

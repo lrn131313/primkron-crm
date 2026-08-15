@@ -38,7 +38,7 @@ export const InventoryKPISummary = ({
           value: fmt(totalStockCost, 'RON'),
           // Cifra e `totalStockCost` — cât a COSTAT stocul, nu cât valorează.
           // Eticheta spunea „Valoare stoc", deci dealerul citea prețul de
-          // vânzare al inventarului și vedea prețul de achiziție. Exportul CSV
+          // vânzare al stocului și vedea prețul de achiziție. Exportul CSV
           // al aceleiași cifre o numea deja corect „Valoare Cost Stoc".
           label: 'Cost stoc',
         },

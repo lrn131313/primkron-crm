@@ -1,9 +1,7 @@
-import { BranchesTab } from '@/components/settings/BranchesTab';
 import { TeamTab } from '@/components/settings/TeamTab';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { caLimitaDeLocuri, useLocurileDeAgent } from '@/hooks/useLocurileDeAgent';
-import { PUNCTE_DE_LUCRU_ACTIVE } from '@/lib/features/launchScope';
 import { describeSeats } from '@/lib/subscription/seats';
 
 const TeamSection = () => {
@@ -32,9 +30,6 @@ const TeamSection = () => {
         )}
       </Card>
       <TeamTab />
-      {/* Punctele de lucru sunt stinse până la o decizie de produs
-          (`PUNCTE_DE_LUCRU_ACTIVE`). Datele rămân în bază, neatinse. */}
-      {PUNCTE_DE_LUCRU_ACTIVE && <BranchesTab />}
     </div>
   );
 };

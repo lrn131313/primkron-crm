@@ -594,7 +594,26 @@ export const useDeleteDealership = () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.admin });
       queryClient.invalidateQueries({ queryKey: queryKeys.adminAuditLog });
     },
-    onError: () => {
+    /* 🟥 Un buton care pică fără explicaţie te face să crezi că e stricat
+       produsul. Până azi, ORICE eşec arăta la fel: „Eroare la ștergerea
+       dealership-ului". Iar cauza reală era aproape mereu aceeaşi — o masă care
+       ţine firma de mânecă fără să cadă odată cu ea (`23503`). Postgres SPUNE
+       care e, în `details`; noi aruncam textul.
+
+       Acum masa se numeşte pe ecran. Dacă apare vreodată mesajul ăsta, e o
+       legătură nouă căreia i s-a uitat regula de ştergere — se repară în bază,
+       nu aici. */
+    onError: (error) => {
+      const e = error as { code?: string; details?: string | null };
+      if (e.code === '23503') {
+        const masa = e.details?.match(/table "([^"]+)"/)?.[1];
+        toast.error('Ștergerea a fost oprită', {
+          description: masa
+            ? `Datele din „${masa}" încă țin de această firmă și nu cad odată cu ea.`
+            : 'Mai există date legate de firmă care nu cad odată cu ea.',
+        });
+        return;
+      }
       toast.error('Eroare la ștergerea dealership-ului');
     },
   });

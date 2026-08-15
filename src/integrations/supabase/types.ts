@@ -152,79 +152,6 @@ export type Database = {
         }
         Relationships: []
       }
-      admin_invites: {
-        Row: {
-          accepted_at: string | null
-          created_at: string
-          dealership_id: string | null
-          email: string
-          expires_at: string
-          id: string
-          invited_by: string
-          notes: string | null
-          plan_code: string | null
-          status: string
-          target_plan_code: string | null
-          trial_days: number | null
-          trial_plan_code: string | null
-          user_id: string | null
-        }
-        Insert: {
-          accepted_at?: string | null
-          created_at?: string
-          dealership_id?: string | null
-          email: string
-          expires_at?: string
-          id?: string
-          invited_by: string
-          notes?: string | null
-          plan_code?: string | null
-          status?: string
-          target_plan_code?: string | null
-          trial_days?: number | null
-          trial_plan_code?: string | null
-          user_id?: string | null
-        }
-        Update: {
-          accepted_at?: string | null
-          created_at?: string
-          dealership_id?: string | null
-          email?: string
-          expires_at?: string
-          id?: string
-          invited_by?: string
-          notes?: string | null
-          plan_code?: string | null
-          status?: string
-          target_plan_code?: string | null
-          trial_days?: number | null
-          trial_plan_code?: string | null
-          user_id?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "admin_invites_dealership_id_fkey"
-            columns: ["dealership_id"]
-            isOneToOne: false
-            referencedRelation: "dealerships"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "admin_invites_dealership_id_fkey"
-            columns: ["dealership_id"]
-            isOneToOne: false
-            referencedRelation: "saas_dealers_overview"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "admin_invites_dealership_id_fkey"
-            columns: ["dealership_id"]
-            isOneToOne: false
-            referencedRelation: "saas_pending_approvals"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       admin_search_log: {
         Row: {
           categories: Json | null
@@ -506,73 +433,6 @@ export type Database = {
           stare?: string
         }
         Relationships: []
-      }
-      branches: {
-        Row: {
-          address: string | null
-          city: string | null
-          code: string | null
-          county: string | null
-          created_at: string
-          dealership_id: string
-          email: string | null
-          id: string
-          is_active: boolean
-          name: string
-          phone: string | null
-          updated_at: string
-        }
-        Insert: {
-          address?: string | null
-          city?: string | null
-          code?: string | null
-          county?: string | null
-          created_at?: string
-          dealership_id: string
-          email?: string | null
-          id?: string
-          is_active?: boolean
-          name: string
-          phone?: string | null
-          updated_at?: string
-        }
-        Update: {
-          address?: string | null
-          city?: string | null
-          code?: string | null
-          county?: string | null
-          created_at?: string
-          dealership_id?: string
-          email?: string | null
-          id?: string
-          is_active?: boolean
-          name?: string
-          phone?: string | null
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "branches_dealership_id_fkey"
-            columns: ["dealership_id"]
-            isOneToOne: false
-            referencedRelation: "dealerships"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "branches_dealership_id_fkey"
-            columns: ["dealership_id"]
-            isOneToOne: false
-            referencedRelation: "saas_dealers_overview"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "branches_dealership_id_fkey"
-            columns: ["dealership_id"]
-            isOneToOne: false
-            referencedRelation: "saas_pending_approvals"
-            referencedColumns: ["id"]
-          },
-        ]
       }
       car_documents: {
         Row: {
@@ -1004,7 +864,6 @@ export type Database = {
           added_by: string | null
           battery: string | null
           body_type: string | null
-          branch_id: string | null
           certificat_autenticitate_numar: string | null
           certificat_autenticitate_seria: string | null
           civ_series: string | null
@@ -1119,7 +978,6 @@ export type Database = {
           added_by?: string | null
           battery?: string | null
           body_type?: string | null
-          branch_id?: string | null
           certificat_autenticitate_numar?: string | null
           certificat_autenticitate_seria?: string | null
           civ_series?: string | null
@@ -1234,7 +1092,6 @@ export type Database = {
           added_by?: string | null
           battery?: string | null
           body_type?: string | null
-          branch_id?: string | null
           certificat_autenticitate_numar?: string | null
           certificat_autenticitate_seria?: string | null
           civ_series?: string | null
@@ -1360,13 +1217,6 @@ export type Database = {
             referencedColumns: ["user_id"]
           },
           {
-            foreignKeyName: "cars_branch_id_fkey"
-            columns: ["branch_id"]
-            isOneToOne: false
-            referencedRelation: "branches"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "cars_dealership_id_fkey"
             columns: ["dealership_id"]
             isOneToOne: false
@@ -1400,7 +1250,6 @@ export type Database = {
         Row: {
           agent_id: string
           body_preview: string | null
-          branch_id: string | null
           channel: string
           created_at: string
           customer_id: string
@@ -1419,7 +1268,6 @@ export type Database = {
         Insert: {
           agent_id: string
           body_preview?: string | null
-          branch_id?: string | null
           channel: string
           created_at?: string
           customer_id: string
@@ -1438,7 +1286,6 @@ export type Database = {
         Update: {
           agent_id?: string
           body_preview?: string | null
-          branch_id?: string | null
           channel?: string
           created_at?: string
           customer_id?: string
@@ -1468,13 +1315,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "user_task_workload"
             referencedColumns: ["user_id"]
-          },
-          {
-            foreignKeyName: "communication_logs_branch_id_fkey"
-            columns: ["branch_id"]
-            isOneToOne: false
-            referencedRelation: "branches"
-            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "communication_logs_customer_id_fkey"
@@ -2300,7 +2140,6 @@ export type Database = {
           apartment: string | null
           bank: string | null
           birth_date: string | null
-          branch_id: string | null
           buget: number | null
           building: string | null
           city: string
@@ -2377,7 +2216,6 @@ export type Database = {
           apartment?: string | null
           bank?: string | null
           birth_date?: string | null
-          branch_id?: string | null
           buget?: number | null
           building?: string | null
           city: string
@@ -2454,7 +2292,6 @@ export type Database = {
           apartment?: string | null
           bank?: string | null
           birth_date?: string | null
-          branch_id?: string | null
           buget?: number | null
           building?: string | null
           city?: string
@@ -2540,13 +2377,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "user_task_workload"
             referencedColumns: ["user_id"]
-          },
-          {
-            foreignKeyName: "customers_branch_id_fkey"
-            columns: ["branch_id"]
-            isOneToOne: false
-            referencedRelation: "branches"
-            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "customers_dealership_id_fkey"
@@ -3768,7 +3598,6 @@ export type Database = {
           anaf_index_incarcare: string | null
           anaf_status: string
           anaf_upload_time: string | null
-          branch_id: string | null
           created_at: string
           created_by: string | null
           currency: string
@@ -3820,7 +3649,6 @@ export type Database = {
           anaf_index_incarcare?: string | null
           anaf_status?: string
           anaf_upload_time?: string | null
-          branch_id?: string | null
           created_at?: string
           created_by?: string | null
           currency?: string
@@ -3872,7 +3700,6 @@ export type Database = {
           anaf_index_incarcare?: string | null
           anaf_status?: string
           anaf_upload_time?: string | null
-          branch_id?: string | null
           created_at?: string
           created_by?: string | null
           currency?: string
@@ -3920,13 +3747,6 @@ export type Database = {
           xml_storage_path?: string | null
         }
         Relationships: [
-          {
-            foreignKeyName: "invoices_branch_id_fkey"
-            columns: ["branch_id"]
-            isOneToOne: false
-            referencedRelation: "branches"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "invoices_created_by_fkey"
             columns: ["created_by"]
@@ -4202,8 +4022,9 @@ export type Database = {
           avatar_url: string | null
           created_at: string | null
           created_by: string | null
+          cui_firma: string | null
           dealership_id: string | null
-          default_branch_id: string | null
+          denumire_firma: string | null
           email: string
           first_name: string | null
           full_name: string
@@ -4221,8 +4042,9 @@ export type Database = {
           avatar_url?: string | null
           created_at?: string | null
           created_by?: string | null
+          cui_firma?: string | null
           dealership_id?: string | null
-          default_branch_id?: string | null
+          denumire_firma?: string | null
           email: string
           first_name?: string | null
           full_name: string
@@ -4240,8 +4062,9 @@ export type Database = {
           avatar_url?: string | null
           created_at?: string | null
           created_by?: string | null
+          cui_firma?: string | null
           dealership_id?: string | null
-          default_branch_id?: string | null
+          denumire_firma?: string | null
           email?: string
           first_name?: string | null
           full_name?: string
@@ -4289,13 +4112,6 @@ export type Database = {
             columns: ["dealership_id"]
             isOneToOne: false
             referencedRelation: "saas_pending_approvals"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "profiles_default_branch_id_fkey"
-            columns: ["default_branch_id"]
-            isOneToOne: false
-            referencedRelation: "branches"
             referencedColumns: ["id"]
           },
         ]
@@ -4428,127 +4244,47 @@ export type Database = {
           },
         ]
       }
-      referral_codes: {
+      registrul_pastrarii: {
         Row: {
-          code: string
-          created_at: string
-          dealership_id: string
-          id: string
-          max_uses: number
+          adaugata_la: string
+          ce_tine: string
+          clasa: string
+          coloana_data: string | null
+          conditie: string | null
+          de_ce: string
+          masa: string
+          nesigur: boolean
+          regula: string
+          risc: string | null
+          termen_luni: number | null
         }
         Insert: {
-          code: string
-          created_at?: string
-          dealership_id: string
-          id?: string
-          max_uses?: number
+          adaugata_la?: string
+          ce_tine: string
+          clasa: string
+          coloana_data?: string | null
+          conditie?: string | null
+          de_ce: string
+          masa: string
+          nesigur?: boolean
+          regula?: string
+          risc?: string | null
+          termen_luni?: number | null
         }
         Update: {
-          code?: string
-          created_at?: string
-          dealership_id?: string
-          id?: string
-          max_uses?: number
+          adaugata_la?: string
+          ce_tine?: string
+          clasa?: string
+          coloana_data?: string | null
+          conditie?: string | null
+          de_ce?: string
+          masa?: string
+          nesigur?: boolean
+          regula?: string
+          risc?: string | null
+          termen_luni?: number | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "referral_codes_dealership_id_fkey"
-            columns: ["dealership_id"]
-            isOneToOne: true
-            referencedRelation: "dealerships"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "referral_codes_dealership_id_fkey"
-            columns: ["dealership_id"]
-            isOneToOne: true
-            referencedRelation: "saas_dealers_overview"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "referral_codes_dealership_id_fkey"
-            columns: ["dealership_id"]
-            isOneToOne: true
-            referencedRelation: "saas_pending_approvals"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      referrals: {
-        Row: {
-          activated_at: string | null
-          code: string
-          created_at: string
-          id: string
-          referred_dealership_id: string | null
-          referred_email: string | null
-          referrer_dealership_id: string
-          status: string
-        }
-        Insert: {
-          activated_at?: string | null
-          code: string
-          created_at?: string
-          id?: string
-          referred_dealership_id?: string | null
-          referred_email?: string | null
-          referrer_dealership_id: string
-          status?: string
-        }
-        Update: {
-          activated_at?: string | null
-          code?: string
-          created_at?: string
-          id?: string
-          referred_dealership_id?: string | null
-          referred_email?: string | null
-          referrer_dealership_id?: string
-          status?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "referrals_referred_dealership_id_fkey"
-            columns: ["referred_dealership_id"]
-            isOneToOne: false
-            referencedRelation: "dealerships"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "referrals_referred_dealership_id_fkey"
-            columns: ["referred_dealership_id"]
-            isOneToOne: false
-            referencedRelation: "saas_dealers_overview"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "referrals_referred_dealership_id_fkey"
-            columns: ["referred_dealership_id"]
-            isOneToOne: false
-            referencedRelation: "saas_pending_approvals"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "referrals_referrer_dealership_id_fkey"
-            columns: ["referrer_dealership_id"]
-            isOneToOne: false
-            referencedRelation: "dealerships"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "referrals_referrer_dealership_id_fkey"
-            columns: ["referrer_dealership_id"]
-            isOneToOne: false
-            referencedRelation: "saas_dealers_overview"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "referrals_referrer_dealership_id_fkey"
-            columns: ["referrer_dealership_id"]
-            isOneToOne: false
-            referencedRelation: "saas_pending_approvals"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       sale_documents: {
         Row: {
@@ -4868,7 +4604,6 @@ export type Database = {
         Row: {
           actual_delivery_date: string | null
           agent_id: string
-          branch_id: string | null
           cancellation_reason: string | null
           cancelled_at: string | null
           car_id: string | null
@@ -4930,7 +4665,6 @@ export type Database = {
         Insert: {
           actual_delivery_date?: string | null
           agent_id: string
-          branch_id?: string | null
           cancellation_reason?: string | null
           cancelled_at?: string | null
           car_id?: string | null
@@ -4992,7 +4726,6 @@ export type Database = {
         Update: {
           actual_delivery_date?: string | null
           agent_id?: string
-          branch_id?: string | null
           cancellation_reason?: string | null
           cancelled_at?: string | null
           car_id?: string | null
@@ -5134,7 +4867,6 @@ export type Database = {
       sales_pipeline: {
         Row: {
           assigned_to: string
-          branch_id: string | null
           car_id: string | null
           closed_date: string | null
           created_at: string | null
@@ -5156,7 +4888,6 @@ export type Database = {
         }
         Insert: {
           assigned_to: string
-          branch_id?: string | null
           car_id?: string | null
           closed_date?: string | null
           created_at?: string | null
@@ -5178,7 +4909,6 @@ export type Database = {
         }
         Update: {
           assigned_to?: string
-          branch_id?: string | null
           car_id?: string | null
           closed_date?: string | null
           created_at?: string | null
@@ -5212,13 +4942,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "user_task_workload"
             referencedColumns: ["user_id"]
-          },
-          {
-            foreignKeyName: "sales_pipeline_branch_id_fkey"
-            columns: ["branch_id"]
-            isOneToOne: false
-            referencedRelation: "branches"
-            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "sales_pipeline_car_id_fkey"
@@ -5464,7 +5187,6 @@ export type Database = {
       }
       service_orders: {
         Row: {
-          branch_id: string | null
           car_id: string
           client_request: string | null
           completed_at: string | null
@@ -5490,7 +5212,6 @@ export type Database = {
           warranty_until: string | null
         }
         Insert: {
-          branch_id?: string | null
           car_id: string
           client_request?: string | null
           completed_at?: string | null
@@ -5516,7 +5237,6 @@ export type Database = {
           warranty_until?: string | null
         }
         Update: {
-          branch_id?: string | null
           car_id?: string
           client_request?: string | null
           completed_at?: string | null
@@ -5542,13 +5262,6 @@ export type Database = {
           warranty_until?: string | null
         }
         Relationships: [
-          {
-            foreignKeyName: "service_orders_branch_id_fkey"
-            columns: ["branch_id"]
-            isOneToOne: false
-            referencedRelation: "branches"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "service_orders_car_id_fkey"
             columns: ["car_id"]
@@ -6407,7 +6120,6 @@ export type Database = {
       tasks: {
         Row: {
           assigned_to: string | null
-          branch_id: string | null
           completed_at: string | null
           created_at: string | null
           created_by: string
@@ -6433,7 +6145,6 @@ export type Database = {
         }
         Insert: {
           assigned_to?: string | null
-          branch_id?: string | null
           completed_at?: string | null
           created_at?: string | null
           created_by: string
@@ -6459,7 +6170,6 @@ export type Database = {
         }
         Update: {
           assigned_to?: string | null
-          branch_id?: string | null
           completed_at?: string | null
           created_at?: string | null
           created_by?: string
@@ -6497,13 +6207,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "user_task_workload"
             referencedColumns: ["user_id"]
-          },
-          {
-            foreignKeyName: "tasks_branch_id_fkey"
-            columns: ["branch_id"]
-            isOneToOne: false
-            referencedRelation: "branches"
-            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "tasks_created_by_fkey"
@@ -7016,7 +6719,6 @@ export type Database = {
       test_drives: {
         Row: {
           assigned_agent_id: string | null
-          branch_id: string | null
           car_id: string | null
           contract_id: string | null
           created_at: string
@@ -7038,7 +6740,6 @@ export type Database = {
         }
         Insert: {
           assigned_agent_id?: string | null
-          branch_id?: string | null
           car_id?: string | null
           contract_id?: string | null
           created_at?: string
@@ -7060,7 +6761,6 @@ export type Database = {
         }
         Update: {
           assigned_agent_id?: string | null
-          branch_id?: string | null
           car_id?: string | null
           contract_id?: string | null
           created_at?: string
@@ -7094,13 +6794,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "user_task_workload"
             referencedColumns: ["user_id"]
-          },
-          {
-            foreignKeyName: "test_drives_branch_id_fkey"
-            columns: ["branch_id"]
-            isOneToOne: false
-            referencedRelation: "branches"
-            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "test_drives_car_id_fkey"
@@ -7339,6 +7032,10 @@ export type Database = {
         Args: { p_subscription_id: string }
         Returns: Json
       }
+      _identitatea_firmei_pe_fisa: {
+        Args: { p_dealership_id: string }
+        Returns: undefined
+      }
       _is_founder: { Args: { uid: string }; Returns: boolean }
       _numar_de_anexa: {
         Args: {
@@ -7388,7 +7085,6 @@ export type Database = {
         Args: { p_acum?: string; p_period_end: string; p_status: string }
         Returns: boolean
       }
-      accept_dealership_invitation: { Args: never; Returns: string }
       acorda_plan: {
         Args: {
           p_motiv: string
@@ -7462,8 +7158,10 @@ export type Database = {
         Args: never
         Returns: {
           cui: string
+          dealer_pana_la: string
           email: string
           email_confirmat: boolean
+          fel: string
           firma: string
           inregistrat_la: string
           nume: string
@@ -7571,7 +7269,6 @@ export type Database = {
       change_service_status: {
         Args: { p_id: string; p_status: string }
         Returns: {
-          branch_id: string | null
           car_id: string
           client_request: string | null
           completed_at: string | null
@@ -7682,7 +7379,6 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      cleanup_orphan_auth_users: { Args: never; Returns: undefined }
       complete_assigned_task: {
         Args: { p_status?: string; p_task_id: string }
         Returns: undefined
@@ -7730,7 +7426,6 @@ export type Database = {
           p_parts?: Json
         }
         Returns: {
-          branch_id: string | null
           car_id: string
           client_request: string | null
           completed_at: string | null
@@ -7775,6 +7470,7 @@ export type Database = {
         Args: { assignee_ids: string[]; task_payload: Json }
         Returns: string
       }
+      cui_cifre: { Args: { p_cui: string }; Returns: string }
       cui_ii_scriem_azi: {
         Args: never
         Returns: {
@@ -7793,6 +7489,7 @@ export type Database = {
           ziua: number
         }[]
       }
+      curata_dupa_registru: { Args: { p_in_gol?: boolean }; Returns: Json }
       dealership_has_feature: {
         Args: { p_dealership_id: string; p_feature_code: string }
         Returns: boolean
@@ -7870,6 +7567,7 @@ export type Database = {
         Args: { p_dealership_id: string }
         Returns: boolean
       }
+      firma_are_deja_cont: { Args: { p_cui: string }; Returns: boolean }
       firme_fara_patron: {
         Args: never
         Returns: {
@@ -7980,8 +7678,6 @@ export type Database = {
           provider: string
         }[]
       }
-      get_my_referral_code: { Args: never; Returns: string }
-      get_my_referral_stats: { Args: never; Returns: Json }
       get_my_sessions: {
         Args: never
         Returns: {
@@ -8088,7 +7784,6 @@ export type Database = {
         }
         Returns: boolean
       }
-      hook_before_user_created: { Args: { event: Json }; Returns: Json }
       immutable_unaccent: { Args: { "": string }; Returns: string }
       init_dealership_channels: {
         Args: { p_dealership_id: string }
@@ -8218,7 +7913,6 @@ export type Database = {
         }
         Returns: {
           assigned_to: string
-          branch_id: string
           car_id: string
           closed_date: string
           customer_id: string
@@ -8261,7 +7955,6 @@ export type Database = {
         }
         Returns: string
       }
-      prune_old_notifications: { Args: never; Returns: Json }
       randurile_firmei: {
         Args: {
           p_cate?: number
@@ -8281,6 +7974,13 @@ export type Database = {
         Returns: {
           name: string
           version: string
+        }[]
+      }
+      registrul_pastrarii_e_complet: {
+        Args: never
+        Returns: {
+          ce_e_in_neregula: string
+          masa: string
         }[]
       }
       reject_template_upload: {
@@ -8549,7 +8249,6 @@ export type Database = {
       update_service_order_atomic: {
         Args: { p_id: string; p_items?: Json; p_parts?: Json; p_updates: Json }
         Returns: {
-          branch_id: string | null
           car_id: string
           client_request: string | null
           completed_at: string | null

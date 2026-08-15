@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { campuriLipsaPasul1, pasul1EGata, step1Schema } from '../pasul1';
+import {
+  campuriLipsaPasul1,
+  imbinaDateleRegistrului,
+  pasul1EGata,
+  step1Schema,
+  valorileDeStartPasul1,
+} from '../pasul1';
 
 /**
  * Poarta decide dacă omul vede pasul 1 sau e trimis direct la pasul 2.
@@ -204,13 +210,222 @@ describe('pasul1EGata', () => {
     expect(pasul1EGata({ ...randComplet, phone: '' }, true)).toBe(false);
   });
 
-  it('NU sare pasul pe marcajele provizorii de la provizionare', () => {
-    expect(pasul1EGata({ ...randComplet, company_name: 'Companie nouă' }, true)).toBe(false);
+  /* Marcajele inventate (`Companie nouă`, `TEMP_…`) au plecat pe 13 aug 2026:
+     firma se naşte cu rubrica GOALĂ, iar o poartă din bază nu mai lasă un CUI
+     inventat să intre. Ce rămâne de păzit e forma CUI-ului — un şir care nu e
+     un CUI nu trece de pasul 1, oricine l-ar fi scris acolo. */
+  it('NU sare pasul dacă în rubrica de CUI stă altceva decât un CUI', () => {
     expect(pasul1EGata({ ...randComplet, cui: 'TEMP_abc' }, true)).toBe(false);
+    expect(pasul1EGata({ ...randComplet, cui: 'nu-i CUI' }, true)).toBe(false);
   });
 
   it('nu crapă pe rând lipsă', () => {
     expect(pasul1EGata(null, true)).toBe(false);
     expect(pasul1EGata(undefined, false)).toBe(false);
+  });
+});
+
+/**
+ * Cu ce valori se deschide formularul.
+ *
+ * Regula, într-o propoziţie: **un câmp gol se vede că trebuie completat; un
+ * câmp care pare completat te face să treci peste el.** De aceea valorile care
+ * nu sunt răspunsuri, ci semne că răspunsul lipseşte, nu se arată deloc.
+ */
+describe('valorileDeStartPasul1', () => {
+  const randDinBaza = {
+    company_name: 'ARTMEN DESFACERE SRL',
+    cui: 'RO231579',
+    reg_commerce: 'J12/4058/1991',
+    capital_social: 200,
+    vat_payer: false,
+    phone: '0264123456',
+    email: 'contact@artmen.ro',
+    address: 'P-ța Republicii 43',
+    city: 'Turda',
+    county: 'Cluj',
+    postal_code: '401103',
+    website: '',
+  };
+
+  it('duce în formular tot ce e deja în bază', () => {
+    expect(valorileDeStartPasul1(randDinBaza, { aConfirmat: true })).toEqual(randDinBaza);
+  });
+
+  /* 🟥 Se citea din bază şi se arunca pe drum. Omul îl scria, salva, se
+     întorcea — şi găsea rubrica goală şi galbenă, deşi valoarea era salvată. */
+  it('nu mai pierde capitalul social între paşi', () => {
+    const v = valorileDeStartPasul1(randDinBaza, { aConfirmat: true });
+    expect(v.capital_social).toBe(200);
+  });
+
+  it('lasă capitalul social gol când chiar lipseşte', () => {
+    const v = valorileDeStartPasul1({ ...randDinBaza, capital_social: null }, { aConfirmat: true });
+    expect(v.capital_social).toBeNull();
+  });
+
+  /* Nu se mai ascunde nimic din denumire sau CUI: începând cu 13 aug 2026 nu
+     mai există marcaje inventate de ascuns, iar ce scrie acolo e scris de om.
+     A ascunde valoarea LUI ar fi acum bugul, nu reparaţia. */
+  it('arată denumirea şi CUI-ul aşa cum sunt în bază', () => {
+    const v = valorileDeStartPasul1(randDinBaza, { aConfirmat: false });
+    expect(v.company_name).toBe('ARTMEN DESFACERE SRL');
+    expect(v.cui).toBe('RO231579');
+  });
+
+  /**
+   * 🟥 Adresa de e-mail a FIRMEI, nu cea cu care se loghează omul.
+   *
+   * La naşterea firmei, `dealerships.email` primeşte adresa de logare — n-avem
+   * alta. Arătată în rubrica „Email companie", pare completată, omul trece
+   * peste, şi adresa lui personală se tipăreşte pe antetul facturilor.
+   */
+  describe('adresa de e-mail a firmei', () => {
+    it('nu porneşte cu adresa de logare, cât timp omul n-a confirmat pasul', () => {
+      const v = valorileDeStartPasul1(
+        { ...randDinBaza, email: 'ion@gmail.com' },
+        { aConfirmat: false, emailDeLogare: 'ion@gmail.com' }
+      );
+      expect(v.email).toBe('');
+    });
+
+    /* După confirmare, valoarea din bază e ALEGEREA lui. Un dealer mic chiar
+       poate folosi aceeaşi adresă şi la logare, şi pe facturi — a golit-o o
+       dată ar fi la fel de rău ca a păstrat-o pe a noastră. */
+    it('o păstrează după ce omul a confirmat pasul, chiar dacă e aceeaşi', () => {
+      const v = valorileDeStartPasul1(
+        { ...randDinBaza, email: 'ion@gmail.com' },
+        { aConfirmat: true, emailDeLogare: 'ion@gmail.com' }
+      );
+      expect(v.email).toBe('ion@gmail.com');
+    });
+
+    it('nu atinge o adresă de firmă care chiar e diferită', () => {
+      const v = valorileDeStartPasul1(randDinBaza, {
+        aConfirmat: false,
+        emailDeLogare: 'ion@gmail.com',
+      });
+      expect(v.email).toBe('contact@artmen.ro');
+    });
+
+    it('nu crapă când nu ştim adresa de logare', () => {
+      const v = valorileDeStartPasul1(randDinBaza, { aConfirmat: false });
+      expect(v.email).toBe('contact@artmen.ro');
+    });
+  });
+
+  /* Ce iese de aici intră direct în poarta de mai jos. Dacă cele două n-ar fi
+     de acord, omul ar vedea un formular complet şi ar fi trimis înapoi la el. */
+  it('ce iese de aici trece de poarta pasului 1', () => {
+    const v = valorileDeStartPasul1(randDinBaza, { aConfirmat: true });
+    expect(campuriLipsaPasul1(v)).toEqual([]);
+    expect(pasul1EGata(v, true)).toBe(true);
+  });
+});
+
+/**
+ * Ce ia formularul de la ANAF şi ce lasă în pace.
+ *
+ * Butonul „Verifică și completează automat" promitea ajutor şi ştergea muncă:
+ * scria peste TOT formularul, inclusiv cu şiruri goale. Dacă ANAF n-avea
+ * e-mail, rubrica tocmai completată de om se golea.
+ *
+ * Regula ownerului (13 aug 2026): „facem după cum completează owner-ul, şi
+ * dacă ANAF găseşte o variantă diferită ar trebui să-l înştiinţeze şi
+ * owner-ul să aprobe sau nu, că el ştie varianta corectă."
+ */
+describe('imbinaDateleRegistrului', () => {
+  const deLaAnaf = {
+    company_name: 'ARTMEN DESFACERE DIFERITE PRODUSE SRL',
+    cui: '231579',
+    reg_commerce: 'J12/4058/1991',
+    vat_payer: false,
+    phone: '0264311234',
+    email: 'contact@artmen.ro',
+    address: 'P-ța Republicii 43',
+    city: 'Turda',
+    county: 'Cluj',
+    postal_code: '401103',
+  };
+
+  it('completează un formular gol', () => {
+    const r = imbinaDateleRegistrului({}, deLaAnaf);
+
+    expect(r.nepotriviri).toEqual([]);
+    const completate = Object.fromEntries(r.completate.map((c) => [c.camp, c.valoare]));
+    expect(completate.company_name).toBe('ARTMEN DESFACERE DIFERITE PRODUSE SRL');
+    expect(completate.city).toBe('Turda');
+    expect(completate.county).toBe('Cluj');
+  });
+
+  /* 🟥 Inima reparaţiei. Ce a scris omul rămâne al lui. */
+  it('NU scrie peste ce a scris omul — îi arată diferenţa', () => {
+    const r = imbinaDateleRegistrului(
+      { address: 'Str. Nouă 10', city: 'Turda' },
+      { ...deLaAnaf, address: 'P-ța Republicii 43' }
+    );
+
+    expect(r.completate.map((c) => c.camp)).not.toContain('address');
+    const dif = r.nepotriviri.find((n) => n.camp === 'address');
+    expect(dif).toMatchObject({
+      alOmului: 'Str. Nouă 10',
+      alRegistrului: 'P-ța Republicii 43',
+      eticheta: 'Adresă',
+    });
+  });
+
+  it('tace acolo unde omul şi registrul spun acelaşi lucru', () => {
+    const r = imbinaDateleRegistrului({ city: 'Turda' }, deLaAnaf);
+    expect(r.nepotriviri.map((n) => n.camp)).not.toContain('city');
+    expect(r.completate.map((c) => c.camp)).not.toContain('city');
+  });
+
+  /* 🟥 Cazul care ştergea date: ANAF n-are e-mail, omul are. */
+  it('nu goleşte o rubrică doar fiindcă registrul n-o ştie', () => {
+    const r = imbinaDateleRegistrului({ email: 'eu@firma.ro' }, { ...deLaAnaf, email: '' });
+
+    expect(r.completate.map((c) => c.camp)).not.toContain('email');
+    expect(r.nepotriviri.map((n) => n.camp)).not.toContain('email');
+  });
+
+  it('nu ia drept telefon un ciot de câteva cifre', () => {
+    const r = imbinaDateleRegistrului({}, { ...deLaAnaf, phone: '0264' });
+    expect(r.completate.map((c) => c.camp)).not.toContain('phone');
+  });
+
+  it('primeşte judeţul scris cu sedilă sau cu „Judeţul" în faţă', () => {
+    const r = imbinaDateleRegistrului({}, { ...deLaAnaf, county: 'Judeţul Braşov' });
+    const judet = r.completate.find((c) => c.camp === 'county');
+    expect(judet?.valoare).toBe('Brașov');
+  });
+
+  /**
+   * 🟥 „Plătitor de TVA" nu se completează niciodată tăcut.
+   *
+   * Un „da/nu" n-are cum să fie gol, deci n-ai cum să ştii dacă „nu" e un
+   * răspuns sau o rubrică neatinsă. Iar greşeala costă: un „RO" pus în faţa
+   * CUI-ului ajunge tipărit pe facturi ca declaraţie de TVA.
+   */
+  describe('plătitor de TVA', () => {
+    it('se ARATĂ, nu se aplică, atunci când ANAF spune altceva', () => {
+      const r = imbinaDateleRegistrului({ vat_payer: false }, { ...deLaAnaf, vat_payer: true });
+
+      expect(r.completate.map((c) => c.camp)).not.toContain('vat_payer');
+      expect(r.nepotriviri.find((n) => n.camp === 'vat_payer')).toMatchObject({
+        alOmului: 'nu',
+        alRegistrului: 'da',
+        valoare: true,
+      });
+    });
+
+    it('tace când sunt de acord', () => {
+      const r = imbinaDateleRegistrului({ vat_payer: false }, { ...deLaAnaf, vat_payer: false });
+      expect(r.nepotriviri.map((n) => n.camp)).not.toContain('vat_payer');
+    });
+
+    it('nu spune nimic dacă registrul n-are răspuns', () => {
+      const r = imbinaDateleRegistrului({ vat_payer: true }, { ...deLaAnaf, vat_payer: null });
+      expect(r.nepotriviri.map((n) => n.camp)).not.toContain('vat_payer');
+    });
   });
 });

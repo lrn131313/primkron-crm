@@ -113,18 +113,6 @@ export interface AdminDealerDetail {
       changed_at: string | null;
     };
   };
-  referral: {
-    code: string | null;
-    max_uses: number | null;
-    referred_by: {
-      dealership_id: string;
-      company_name: string | null;
-      code: string;
-      activated_at: string | null;
-    } | null;
-    referred_count: number;
-    pending_count: number;
-  };
   onboarding: {
     is_complete: boolean;
     completed_steps: number;

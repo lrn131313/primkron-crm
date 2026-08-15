@@ -10,6 +10,30 @@ export default defineConfig(({ mode }) => ({
     sourcemap: true,
     rollupOptions: {
       output: {
+        /**
+         * Bucăţile mărunte se lipesc de vecinii lor.
+         *
+         * 🟥 Măsurat pe 15 aug 2026, pe build real, reţea „Fast 4G", memoria
+         * browserului goală: o singură apăsare pe „Stoc" din meniu cerea **57
+         * de fişiere JavaScript** — aproape toate de 1–3 KB. În total vreo 60
+         * KB, adică nimic. Dar 57 de drumuri dus-întors pe o reţea de telefon
+         * se aşază la coadă şi fac **1747 ms de ecran gol**.
+         *
+         * Comparaţie: nu cară greutatea, cară numărul de drumuri. 57 de
+         * pungi cu câte o roşie fiecare, în loc de trei sacoşe.
+         *
+         * Rollup taie automat, pe cont propriu, tot ce e folosit de mai multe
+         * pagini — de aici mulţimea de fişierele minuscule. `experimentalMinChunkSize`
+         * îi spune: sub pragul ăsta, nu mai face fişier separat, pune codul
+         * lângă cel care oricum îl cere. Bucăţile numite mai jos (`vendor`,
+         * `recharts`, `pdfmake`, `fullcalendar`) rămân neatinse.
+         *
+         * ⚠️ „experimental" e numele de la Rollup, nu o judecată: opţiunea e
+         * stabilă de la Rollup 3.x şi e recomandarea lor pentru exact cazul
+         * ăsta. Dacă se schimbă la o versiune viitoare, semnul e o eroare de
+         * încărcare a modulelor la pornire, nu o degradare tăcută.
+         */
+        experimentalMinChunkSize: 20_000,
         manualChunks(id) {
           if (!id.includes('node_modules')) return undefined;
           // Heavy feature libs — lazy-loaded, separate chunks.

@@ -52,7 +52,7 @@ export const REPORT_TABS: readonly ReportTabConfig[] = [
   },
   {
     id: 'inventory',
-    label: 'Inventar',
+    label: 'Stoc',
     group: 'Operațional',
     supportedFilters: ['date', 'agent', 'brand'],
   },

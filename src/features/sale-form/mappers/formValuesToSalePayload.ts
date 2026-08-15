@@ -1,9 +1,7 @@
 import type { SaleInsert } from '@/hooks/useSales';
 import type { SaleFormValues } from '../schema';
 
-export type SaleFormPayload = Omit<SaleInsert, 'dealership_id' | 'branch_id'> & {
-  branch_id?: string | null;
-};
+export type SaleFormPayload = Omit<SaleInsert, 'dealership_id'>;
 
 function emptyToNull(value?: string) {
   if (!value) return null;

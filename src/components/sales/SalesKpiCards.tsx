@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
 import { Banknote, CheckCircle2, Handshake, Truck } from 'lucide-react';
-import { useCurrentBranch } from '@/components/layout/BranchSelector';
 import { Card, CardContent } from '@/components/ui/card';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useAuth } from '@/hooks/useAuth';
@@ -18,32 +17,25 @@ import { queryKeys } from '@/lib/queryKeys';
  */
 export function SalesKpiCards() {
   const { dealershipId, role, profile } = useAuth();
-  const branchId = useCurrentBranch();
   const fmt = useCurrencyFormat();
 
   const { data } = useQuery({
-    queryKey: queryKeys.salesKpis(
-      dealershipId ?? undefined,
-      role ?? undefined,
-      profile?.id,
-      branchId
-    ),
+    queryKey: queryKeys.salesKpis(dealershipId ?? undefined, role ?? undefined, profile?.id),
     staleTime: 5 * 60 * 1000,
     enabled: !!dealershipId,
     queryFn: async () => {
       if (!dealershipId)
         return { negotiating: 0, deliveredThisMonth: 0, toDeliver: 0, unpaidTotal: 0 };
 
-      // Helper that builds a base count query and applies the same role +
-      // branch scoping as the SalesIndex list (otherwise an agent would see
-      // a list of "their" sales next to a KPI counting the whole dealership).
+      // Helper that builds a base count query and applies the same role
+      // scoping as the SalesIndex list (otherwise an agent would see a list
+      // of "their" sales next to a KPI counting the whole dealership).
       const buildCountBase = () => {
         let q = supabase
           .from('sales')
           .select('*', { count: 'exact', head: true })
           .eq('dealership_id', dealershipId)
           .is('deleted_at', null);
-        if (branchId) q = q.eq('branch_id', branchId);
         if (role === 'agent' && profile?.id) q = q.eq('agent_id', profile.id);
         return q;
       };
@@ -54,7 +46,6 @@ export function SalesKpiCards() {
           .select('remaining_amount')
           .eq('dealership_id', dealershipId)
           .is('deleted_at', null);
-        if (branchId) q = q.eq('branch_id', branchId);
         if (role === 'agent' && profile?.id) q = q.eq('agent_id', profile.id);
         return q;
       };

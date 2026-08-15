@@ -100,13 +100,15 @@ Deno.serve(async (req) => {
     // ---------- Cardul proaspăt confirmat devine cardul implicit ----------
     //
     // Stripe ataşează cardul, dar NU-l face automat cardul de pe care se ia
-    // banii. Până acum o spunea un webhook — care e oprit în Stripe din
-    // 24 mai 2026 (măsurat 7 aug 2026: punctul `stripe-webhook` e DISABLED,
-    // iar cel activ, al site-ului, nu ascultă `setup_intent.succeeded`).
-    // Rezultat: dealerul îşi trecea cardul nou, vedea „salvat cu succes", şi
-    // următoarea factură se încerca tot pe cardul vechi.
+    // banii. Până pe 7 aug 2026 o spunea DOAR un webhook — iar punctul lui era
+    // `DISABLED` în Stripe din 24 mai. Rezultat: dealerul îşi trecea cardul
+    // nou, vedea „salvat cu succes", şi următoarea factură se încerca tot pe
+    // cardul vechi.
     //
     // Acum o spunem noi, în clipa în care ştim — nu aşteptăm un mesaj.
+    // ⚠️ Webhook-ul e pornit la loc (măsurat 15 aug 2026) şi RĂMÂNE: e plasa
+    // pentru omul care închide fila după 3-D Secure în loc să se întoarcă pe
+    // pagină. Vezi `supabase/functions/stripe-webhook/index.ts`.
     if (cerere.action === 'promoveaza') {
       if (!cerere.setup_intent_id) {
         return new Response(JSON.stringify({ error: 'Lipseşte confirmarea cardului' }), {

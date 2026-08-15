@@ -1,4 +1,4 @@
-import { AlertTriangle, Car, Loader2, Mail, Plus, Trash2, Users, X } from 'lucide-react';
+import { AlertTriangle, Car, Loader2, Mail, Trash2, Users, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -36,7 +36,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import {
   type AdminDealerRow,
@@ -49,8 +48,6 @@ import {
   useDeleteDealership,
 } from '@/hooks/useAdminData';
 import { useAuth } from '@/hooks/useAuth';
-import { AdminInvitesTab } from './AdminInvitesTab';
-import { InviteDealershipDialog } from './InviteDealershipDialog';
 
 const PAGE_SIZE = 20;
 
@@ -90,7 +87,7 @@ const filterLabel = (
 export default function AdminDealers() {
   const { role, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
 
   // Pull initial filters from URL once (so dashboard alert-card links work).
   // Lazy initializer reads searchParams at mount; later URL changes do not
@@ -102,14 +99,10 @@ export default function AdminDealers() {
     email_status: splitParam(searchParams, 'email_status'),
   }));
   const [page, setPage] = useState(0);
-  const [activeTab, setActiveTab] = useState(searchParams.get('tab') ?? 'dealers');
 
   // Per-filter popover open state.
   const [planOpen, setPlanOpen] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
-
-  // Open invite dialog when ?action=invite present
-  const [showInviteDialog, setShowInviteDialog] = useState(searchParams.get('action') === 'invite');
 
   const { data: allDealers = [], isLoading, isError, refetch } = useAllAdminDealers();
 
@@ -193,15 +186,6 @@ export default function AdminDealers() {
 
   const resetAllFilters = () =>
     updateFilters({ q: undefined, plan: undefined, status: undefined, email_status: undefined });
-
-  // Strip ?action=invite from URL once consumed (avoid reopening on refresh)
-  useEffect(() => {
-    if (searchParams.get('action') === 'invite') {
-      const next = new URLSearchParams(searchParams);
-      next.delete('action');
-      setSearchParams(next, { replace: true });
-    }
-  }, [searchParams, setSearchParams]);
 
   if (role !== 'saas_admin' && !authLoading) {
     return null;
@@ -319,151 +303,126 @@ export default function AdminDealers() {
       <AdminPageHeader
         title="Dealeri"
         description="Listă completă · activează, suspendă, șterge."
-        action={
-          <Button size="sm" onClick={() => setShowInviteDialog(true)}>
-            <Plus className="h-4 w-4 mr-1.5" aria-hidden="true" />
-            Invită dealer
-          </Button>
-        }
       />
 
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList>
-          <TabsTrigger value="dealers">Dealerships</TabsTrigger>
-          <TabsTrigger value="invites">Invitații</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="dealers" className="space-y-4 mt-4">
-          <AdminDealersKpiCards dealers={legacyDealers} />
-          <div className="flex flex-wrap gap-2 items-center">
-            <Input
-              placeholder="Caută după nume / CUI / email..."
-              className="h-8 w-72"
-              value={filters.q ?? ''}
-              onChange={(e) => updateFilters({ q: e.target.value || undefined })}
-            />
-            <MultiSelectPopover
-              open={planOpen}
-              onOpenChange={setPlanOpen}
-              label={filterLabel(filters.plan, PLAN_OPTIONS, 'Toate planurile', 'planuri')}
-              items={PLAN_OPTIONS}
-              selected={filters.plan ?? []}
-              onToggle={(v) => toggleFilter('plan', v)}
-              onReset={() => updateFilters({ plan: undefined })}
-              width="sm:w-40"
-            />
-            <MultiSelectPopover
-              open={statusOpen}
-              onOpenChange={setStatusOpen}
-              label={filterLabel(filters.status, STATUS_OPTIONS, 'Toate statusurile', 'statusuri')}
-              items={STATUS_OPTIONS}
-              selected={filters.status ?? []}
-              onToggle={(v) => toggleFilter('status', v)}
-              onReset={() => updateFilters({ status: undefined })}
-              width="sm:w-40"
-            />
-            <Select
-              value={filters.email_status?.[0] ?? 'all'}
-              onValueChange={(v) => updateFilters({ email_status: v === 'all' ? undefined : [v] })}
-            >
-              <SelectTrigger className="h-8 w-40 text-sm">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Toate emailurile</SelectItem>
-                {EMAIL_OPTIONS.map((o) => (
-                  <SelectItem key={o.value} value={o.value}>
-                    {o.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {hasActiveFilters && (
-              <Button variant="ghost" size="sm" className="h-8 text-sm" onClick={resetAllFilters}>
-                <X className="h-3 w-3 mr-1" aria-hidden="true" />
-                Resetează
-              </Button>
-            )}
-          </div>
-
-          {isError ? (
-            <AdminStateBlock
-              variant="error"
-              message="Nu s-au putut încărca dealerii."
-              onRetry={() => refetch()}
-            />
-          ) : hasNoRows ? (
-            hasActiveFilters ? (
-              <AdminStateBlock
-                variant="empty"
-                title="Niciun dealer pentru aceste filtre"
-                description="Niciun dealer nu corespunde căutării sau filtrelor selectate."
-                action={
-                  <Button size="sm" variant="outline" onClick={resetAllFilters}>
-                    Resetează filtrele
-                  </Button>
-                }
-              />
-            ) : (
-              <AdminStateBlock
-                variant="empty"
-                title="Niciun dealer încă"
-                description="Trimite o invitație pentru a începe."
-                action={
-                  <Button size="sm" onClick={() => setShowInviteDialog(true)}>
-                    Invită primul dealer
-                  </Button>
-                }
-              />
-            )
-          ) : (
-            <>
-              <DealerTable
-                rows={rows}
-                loading={isLoading}
-                sortBy={filters.sortBy ?? 'created_at'}
-                sortDir={filters.sortDir ?? 'desc'}
-                onSortChange={sortChange}
-                onDelete={handleRowDelete}
-                onToggleActive={handleRowToggleActive}
-              />
-
-              {hasRows && total > PAGE_SIZE && (
-                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground pt-2">
-                  <span>
-                    {total} dealeri total · pagina {page + 1} din {totalPages}
-                  </span>
-                  <div className="flex gap-1">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={page === 0}
-                      onClick={() => setPage(page - 1)}
-                    >
-                      Anterior
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={(page + 1) * PAGE_SIZE >= total}
-                      onClick={() => setPage(page + 1)}
-                    >
-                      Următor
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </>
+      <div className="space-y-4">
+        <AdminDealersKpiCards dealers={legacyDealers} />
+        <div className="flex flex-wrap gap-2 items-center">
+          <Input
+            placeholder="Caută după nume / CUI / email..."
+            className="h-8 w-72"
+            value={filters.q ?? ''}
+            onChange={(e) => updateFilters({ q: e.target.value || undefined })}
+          />
+          <MultiSelectPopover
+            open={planOpen}
+            onOpenChange={setPlanOpen}
+            label={filterLabel(filters.plan, PLAN_OPTIONS, 'Toate planurile', 'planuri')}
+            items={PLAN_OPTIONS}
+            selected={filters.plan ?? []}
+            onToggle={(v) => toggleFilter('plan', v)}
+            onReset={() => updateFilters({ plan: undefined })}
+            width="sm:w-40"
+          />
+          <MultiSelectPopover
+            open={statusOpen}
+            onOpenChange={setStatusOpen}
+            label={filterLabel(filters.status, STATUS_OPTIONS, 'Toate statusurile', 'statusuri')}
+            items={STATUS_OPTIONS}
+            selected={filters.status ?? []}
+            onToggle={(v) => toggleFilter('status', v)}
+            onReset={() => updateFilters({ status: undefined })}
+            width="sm:w-40"
+          />
+          <Select
+            value={filters.email_status?.[0] ?? 'all'}
+            onValueChange={(v) => updateFilters({ email_status: v === 'all' ? undefined : [v] })}
+          >
+            <SelectTrigger className="h-8 w-40 text-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Toate emailurile</SelectItem>
+              {EMAIL_OPTIONS.map((o) => (
+                <SelectItem key={o.value} value={o.value}>
+                  {o.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {hasActiveFilters && (
+            <Button variant="ghost" size="sm" className="h-8 text-sm" onClick={resetAllFilters}>
+              <X className="h-3 w-3 mr-1" aria-hidden="true" />
+              Resetează
+            </Button>
           )}
-        </TabsContent>
+        </div>
 
-        <TabsContent value="invites" className="mt-4">
-          <AdminInvitesTab />
-        </TabsContent>
-      </Tabs>
+        {isError ? (
+          <AdminStateBlock
+            variant="error"
+            message="Nu s-au putut încărca dealerii."
+            onRetry={() => refetch()}
+          />
+        ) : hasNoRows ? (
+          hasActiveFilters ? (
+            <AdminStateBlock
+              variant="empty"
+              title="Niciun dealer pentru aceste filtre"
+              description="Niciun dealer nu corespunde căutării sau filtrelor selectate."
+              action={
+                <Button size="sm" variant="outline" onClick={resetAllFilters}>
+                  Resetează filtrele
+                </Button>
+              }
+            />
+          ) : (
+            <AdminStateBlock
+              variant="empty"
+              title="Niciun dealer încă"
+              description="Dealerii se înscriu singuri pe primkron.ro; apar aici după prima plată."
+            />
+          )
+        ) : (
+          <>
+            <DealerTable
+              rows={rows}
+              loading={isLoading}
+              sortBy={filters.sortBy ?? 'created_at'}
+              sortDir={filters.sortDir ?? 'desc'}
+              onSortChange={sortChange}
+              onDelete={handleRowDelete}
+              onToggleActive={handleRowToggleActive}
+            />
 
-      {/* Invite Dialog */}
-      <InviteDealershipDialog open={showInviteDialog} onOpenChange={setShowInviteDialog} />
+            {hasRows && total > PAGE_SIZE && (
+              <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground pt-2">
+                <span>
+                  {total} dealeri total · pagina {page + 1} din {totalPages}
+                </span>
+                <div className="flex gap-1">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={page === 0}
+                    onClick={() => setPage(page - 1)}
+                  >
+                    Anterior
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={(page + 1) * PAGE_SIZE >= total}
+                    onClick={() => setPage(page + 1)}
+                  >
+                    Următor
+                  </Button>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </div>
 
       {/* ─── Activate Dialog ────────────────────────────────────────────────── */}
       <Dialog

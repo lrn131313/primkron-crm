@@ -46,7 +46,6 @@ export const queryKeys = {
   car: (id: string) => ['car', id] as const,
   carActivityLog: (carId?: string) => prefixSauIntreaga('car-activity-log', carId),
   carActivityLogPrefix: ['car-activity-log'] as const,
-  carAlerts: (dealershipId?: string) => ['car-alerts', dealershipId] as const,
   alerts: ['alerts'] as const,
   alertsKpi: (dealershipId?: string) => ['alerts-kpi', 'v2', dealershipId] as const,
   carImages: (carId?: string) => ['car-images', carId] as const,
@@ -108,7 +107,6 @@ export const queryKeys = {
   taskDepsBlocks: (taskId?: string) => ['task-deps-blocks', taskId] as const,
   taskHistory: (taskId?: string) => ['task-history', taskId] as const,
   taskNotes: (taskId?: string) => ['task-notes', taskId] as const,
-  taskTemplates: ['task-templates'] as const,
 
   // Test Drives
   testDrives: ['test-drives'] as const,
@@ -151,8 +149,8 @@ export const queryKeys = {
     ['sale-contracts', customerId, carId] as const,
   salesReportRaw: (dealershipId?: string, role?: string, profileId?: string) =>
     ['sales-report-raw', dealershipId, role, profileId] as const,
-  salesKpis: (dealershipId?: string, role?: string, profileId?: string, branchId?: string | null) =>
-    ['sales-kpis', dealershipId, role, profileId, branchId ?? null] as const,
+  salesKpis: (dealershipId?: string, role?: string, profileId?: string) =>
+    ['sales-kpis', dealershipId, role, profileId] as const,
   salesKpisPrefix: ['sales-kpis'] as const,
 
   // Invoices
@@ -165,7 +163,6 @@ export const queryKeys = {
   receivedInvoices: ['received-invoices'] as const,
 
   // Branches
-  branches: (dealershipId?: string) => prefixSauIntreaga('branches', dealershipId),
 
   // Calendar
   calendarEvents: ['calendar-events'] as const,
@@ -268,10 +265,6 @@ export const queryKeys = {
   mySessions: ['my-sessions'] as const,
   myLoginHistory: ['my-login-history'] as const,
 
-  // Referral
-  myReferralCode: ['my-referral-code'] as const,
-  myReferralStats: ['my-referral-stats'] as const,
-
   // Team Chat
   teamChannels: (dealershipId: string) => ['team-channels', dealershipId] as const,
   teamMessages: (channelId: string) => ['team-messages', channelId] as const,
@@ -279,9 +272,4 @@ export const queryKeys = {
 
   // Subscription
   subscriptionStatus: (dealershipId?: string) => ['subscription-status', dealershipId] as const,
-
-  // Gamification
-  gamificationSettings: (dealershipId?: string) => ['gamification-settings', dealershipId] as const,
-  currentTargets: (dealershipId?: string, periodStart?: string, agentId?: string) =>
-    ['current-targets', dealershipId, periodStart, agentId ?? 'global'] as const,
 } as const;

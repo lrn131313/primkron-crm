@@ -1,6 +1,5 @@
 import { type InfiniteData, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { useCurrentBranch } from '@/components/layout/BranchSelector';
 import { useAuth } from '@/hooks/useAuth';
 import type { Car, CarInsert, CarUpdate } from '@/hooks/useCars';
 import { supabase } from '@/integrations/supabase/client';
@@ -46,7 +45,6 @@ const CAR_STATUS_LABELS: Record<string, string> = {
 
 export const useCarMutations = () => {
   const { profile } = useAuth();
-  const branchId = useCurrentBranch();
   const queryClient = useQueryClient();
   const dealershipId = profile?.dealership_id;
 
@@ -62,8 +60,6 @@ export const useCarMutations = () => {
         ...carData,
         dealership_id: dealershipId,
         added_by: profile.id,
-        // Auto-set branch from current selection (null if "all branches")
-        branch_id: branchId || null,
       };
 
       const { data, error } = await supabase

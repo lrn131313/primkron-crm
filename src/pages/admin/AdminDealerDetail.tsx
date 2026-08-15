@@ -8,7 +8,6 @@ import {
   LayoutDashboard,
   LinkIcon,
   Sparkles,
-  UserPlus,
   Users,
 } from 'lucide-react';
 import { useParams } from 'react-router-dom';
@@ -18,7 +17,6 @@ import { IntegrationsTab } from '@/components/admin/dealer-detail/IntegrationsTa
 import { ModulesTab } from '@/components/admin/dealer-detail/ModulesTab';
 import { OnboardingTab } from '@/components/admin/dealer-detail/OnboardingTab';
 import { PlanBillingTab } from '@/components/admin/dealer-detail/PlanBillingTab';
-import { ReferralTab } from '@/components/admin/dealer-detail/ReferralTab';
 import { StorageTab } from '@/components/admin/dealer-detail/StorageTab';
 import { TeamTab } from '@/components/admin/dealer-detail/TeamTab';
 import { FieldGrid } from '@/components/customers/FieldGrid';
@@ -47,7 +45,6 @@ const VALID_TABS = [
   'storage',
   'integrations',
   'billing',
-  'referral',
   'onboarding',
   'documents',
 ];
@@ -90,7 +87,6 @@ export default function AdminDealerDetail() {
       label: 'Comercial',
       items: [
         { id: 'billing', label: 'Plan & Billing', Icon: CreditCard },
-        { id: 'referral', label: 'Referral', Icon: UserPlus },
         { id: 'onboarding', label: 'Onboarding', Icon: Sparkles },
       ],
     },
@@ -322,11 +318,6 @@ export default function AdminDealerDetail() {
                 subscription={subscription}
               />
             ),
-          },
-          {
-            id: 'referral',
-            className: TAB_CLASS,
-            content: <ReferralTab referral={data.referral} />,
           },
           {
             id: 'onboarding',

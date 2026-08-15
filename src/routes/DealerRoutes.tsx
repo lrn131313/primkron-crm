@@ -10,8 +10,6 @@ import Index from '@/pages/Index';
 import NotFound from '@/pages/NotFound';
 
 // Lazy-loaded dealer pages (same modules as the previous monolithic App.tsx).
-const InviteAcceptPage = lazy(() => import('@/pages/auth/InviteAcceptPage'));
-const SetPasswordPage = lazy(() => import('@/pages/auth/SetPasswordPage'));
 const CarDetailsPage = lazy(() => import('@/pages/cars/CarDetailsPage'));
 const CarEditPage = lazy(() => import('@/pages/cars/CarEditPage'));
 const CarFormPage = lazy(() => import('@/pages/cars/CarFormPage'));
@@ -41,7 +39,6 @@ const DocumentsSection = lazy(() => import('@/pages/settings/sections/DocumentsS
 const DocumentTemplateEditPage = lazy(() => import('@/pages/settings/DocumentTemplateEditPage'));
 const IntegrationsSection = lazy(() => import('@/pages/settings/sections/IntegrationsSection'));
 const PlanSection = lazy(() => import('@/pages/settings/sections/PlanSection'));
-const ReferralSection = lazy(() => import('@/pages/settings/sections/ReferralSection'));
 const AjutorSection = lazy(() => import('@/pages/settings/sections/AjutorSection'));
 const PricingPage = lazy(() => import('@/pages/pricing/PricingPage'));
 const TaskDetailPage = lazy(() => import('@/pages/tasks/TaskDetailPage'));
@@ -99,8 +96,6 @@ export const DealerRoutes = () => (
           agent. Linkurile deja trimise trebuie să funcţioneze — altfel omul
           care le deschide mâine ajunge tot la 404. */}
       <Route path="/reset-password" element={<ResetPasswordPage />} />
-      <Route path="/acceptare-invitatie" element={<InviteAcceptPage />} />
-      <Route path="/setare-parola" element={<SetPasswordPage />} />
 
       {/* Admin surface lives on admin.primkron.ro — bounce any stale
           bookmark / deep link to the right origin. */}
@@ -421,7 +416,6 @@ export const DealerRoutes = () => (
             />
             <Route path="automatizari" element={<Navigate to="/setari/integrari" replace />} />
             <Route path="plan" element={<PlanSection />} />
-            <Route path="recomanda" element={<ReferralSection />} />
             <Route path="ajutor" element={<AjutorSection />} />
 
             {/* Redirects from the old 16-tab structure */}

@@ -258,7 +258,6 @@ const rpcRow = (row: Row, overrides: Partial<Row> = {}, prevStage = row.stage) =
   priority: overrides.priority ?? row.priority,
   follow_up_date: overrides.follow_up_date ?? row.follow_up_date,
   assigned_to: overrides.assigned_to ?? row.assigned_to,
-  branch_id: null,
   prev_stage: prevStage,
 });
 

@@ -132,66 +132,6 @@ const _serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
 const _supabase =
   _supabaseUrl && _serviceRoleKey ? createClient(_supabaseUrl, _serviceRoleKey) : null;
 
-/** Query onrc_companies table with timeout */
-async function lookupOnrc(cui: string, timeoutMs = 2_000): Promise<Record<string, unknown> | null> {
-  if (!_supabase) {
-    console.error('Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY for ONRC lookup');
-    return null;
-  }
-
-  const start = Date.now();
-  try {
-    const result = await Promise.race([
-      _supabase
-        .from('onrc_companies')
-        .select(
-          'denumire,cod_inmatriculare,judet,localitate,strada,numar,bloc,cod_postal,completare'
-        )
-        .eq('cui', parseInt(cui, 10))
-        .single(),
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('ONRC timeout')), timeoutMs)
-      ),
-    ]);
-
-    const { data, error } = result as { data: Record<string, string> | null; error: unknown };
-    console.log(`ONRC query took ${Date.now() - start}ms`);
-
-    if (error || !data) {
-      return null;
-    }
-
-    // Build address from ONRC fields
-    const addressParts: string[] = [];
-    if (data.strada) addressParts.push(data.strada);
-    if (data.numar) addressParts.push(`Nr. ${data.numar}`);
-    if (data.bloc) addressParts.push(`Bl. ${data.bloc}`);
-    if (data.completare) addressParts.push(data.completare);
-    const address = addressParts.join(', ');
-
-    const county = data.judet ? matchCounty(data.judet) : '';
-    const city = data.localitate ? capitalize(data.localitate) : '';
-
-    return {
-      found: true,
-      source: 'onrc',
-      company_name: data.denumire || '',
-      cui: cui,
-      reg_commerce: data.cod_inmatriculare || '',
-      vat_payer: false,
-      address: address,
-      city: city,
-      county: county,
-      phone: '',
-      email: '',
-      postal_code: data.cod_postal || '',
-    };
-  } catch (err) {
-    console.log(`ONRC lookup failed after ${Date.now() - start}ms:`, err);
-    return null;
-  }
-}
-
 /** Check cui_cache table for a recent result (max 30 days old) */
 async function lookupCache(cui: string): Promise<Record<string, unknown> | null> {
   if (!_supabase) return null;
@@ -210,7 +150,7 @@ async function lookupCache(cui: string): Promise<Record<string, unknown> | null>
   }
 }
 
-/** Fallback: lista-firme.info (free, no API key) — used only when ANAF+ONRC both fail */
+/** Rezerva: lista-firme.info (gratis, fără cheie) — doar când ANAF nu răspunde. */
 async function fetchListaFirme(
   cui: string,
   timeoutMs = 3_000
@@ -271,14 +211,6 @@ Deno.serve(async (req) => {
 
   try {
     const body = await req.json();
-
-    // Warm-up ping: respond instantly without auth or DB/API calls
-    if (body.ping) {
-      return new Response(JSON.stringify({ pong: true, ts: Date.now() }), {
-        status: 200,
-        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
-      });
-    }
 
     // Validate authorization — caller must be authenticated
     const authHeader = req.headers.get('Authorization');
@@ -354,9 +286,19 @@ Deno.serve(async (req) => {
       });
     }
 
-    // --- Strategy: ONRC + ANAF in PARALLEL ---
-    // Both run simultaneously. ANAF preferred (has VAT + phone).
-    // ONRC timeout: 2s, ANAF timeout: 4s.
+    /* --- O singură sursă, plus o rezervă ---
+     *
+     * 🟥 Aici scria „ONRC + ANAF ÎN PARALEL", şi nu era adevărat de mult.
+     * Căutarea în registrul comerţului interoga masa `onrc_companies`, care
+     * NU EXISTĂ în bază (măsurat 13 aug 2026). Deci se întorcea mereu goală,
+     * iar comentariul promitea o rezervă pe care n-o aveam.
+     *
+     * Owner, 13 aug 2026: „nu ar trebui să avem doar o sursă şi aceea să
+     * meargă corect? dacă nu se găseşte, e simplu, omul completează manual."
+     *
+     * Deci: ANAF (are şi starea de TVA, şi telefonul), iar dacă ANAF tace,
+     * lista-firme.info. Dacă tac amândouă, se completează de mână — şi asta
+     * se SPUNE, nu se ascunde. */
     const totalStart = Date.now();
 
     function parseAnafResponse(raw: Record<string, unknown>): Record<string, unknown> | null {
@@ -413,20 +355,9 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Launch ONRC + ANAF in parallel
-    const [onrcResult, anafResult] = await Promise.allSettled([
-      lookupOnrc(cleanCui, 2_000),
-      fetchAnaf(4_000),
-    ]);
+    const anafRaw = await fetchAnaf(4_000);
+    console.log(`ANAF lookup took ${Date.now() - totalStart}ms`);
 
-    const onrcData = onrcResult.status === 'fulfilled' ? onrcResult.value : null;
-    const anafRaw = anafResult.status === 'fulfilled' ? anafResult.value : null;
-
-    console.log(
-      `Parallel lookup took ${Date.now() - totalStart}ms — ONRC: ${onrcResult.status}, ANAF: ${anafResult.status}`
-    );
-
-    // Prefer ANAF (richer data: VAT status, phone)
     if (anafRaw) {
       const parsed = parseAnafResponse(anafRaw);
       if (parsed) {
@@ -438,26 +369,15 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Fallback to ONRC
-    if (onrcData) {
-      saveCache(cleanCui, onrcData); // fire-and-forget
-      return new Response(JSON.stringify(onrcData), {
+    // ANAF n-a răspuns sau n-a găsit → rezerva
+    console.log('ANAF n-a dat un răspuns bun, încerc lista-firme.info...');
+    const listaFirmeData = await fetchListaFirme(cleanCui, 3_000);
+    if (listaFirmeData) {
+      saveCache(cleanCui, listaFirmeData);
+      return new Response(JSON.stringify(listaFirmeData), {
         status: 200,
         headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
-    }
-
-    // ANAF + ONRC both failed → try lista-firme.info as last resort
-    if (!onrcData) {
-      console.log('ANAF+ONRC both failed, trying lista-firme.info fallback...');
-      const listaFirmeData = await fetchListaFirme(cleanCui, 3_000);
-      if (listaFirmeData) {
-        saveCache(cleanCui, listaFirmeData);
-        return new Response(JSON.stringify(listaFirmeData), {
-          status: 200,
-          headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
-        });
-      }
     }
 
     // ANAF responded but CUI not found in any source

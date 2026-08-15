@@ -6,6 +6,11 @@ import type { Customer } from '@/hooks/useCustomers';
 import type { Invoice } from '@/hooks/useInvoices';
 import type { TaskWithRelations } from '@/hooks/useTasks';
 import { sumaFacturilorRon } from '@/lib/money/invoiceTotals';
+import {
+  CLOSED_SALE_STATUSES,
+  SALE_STATUS_DELIVERED,
+  SALE_STATUS_LOST,
+} from '@/lib/sales/saleStatus';
 
 export interface CustomerDetailsStatsSale {
   status: string;
@@ -79,13 +84,30 @@ export function useCustomerDetailsStats<S extends CustomerDetailsStatsSale>(
       ['rejected', 'error'].includes(i.anaf_status || '')
     ).length;
 
-    const TERMINAL_STATUSES = ['delivered', 'cancelled', 'livrat', 'pierdut'];
-    const WON_STATUSES = ['delivered', 'livrat'];
-    const activeDeals = customerSales.filter((s) => !TERMINAL_STATUSES.includes(s.status));
-    const wonDeals = customerSales.filter((s) => WON_STATUSES.includes(s.status));
+    /* 🟥 Aici stăteau trei liste scrise de mână, cu cuvinte din altă limbă:
+       `['delivered', 'cancelled', 'livrat', 'pierdut']`. Vocabularul REAL al
+       vânzărilor are exact nouă cuvinte (`sales_status_check`), iar `delivered`
+       şi `cancelled` nu sunt printre ele. Un filtru pe o valoare inexistentă
+       nu dă eroare: nu scoate nimic, şi tace.
+
+       Măsurat pe 15 aug 2026: de-aia fişa clientei Larisa Pavel scria
+       „183.526 RON Restant" (35.000 € × 5,2436) pentru singura ei afacere —
+       una PIERDUTĂ. `filter(s => s.status !== 'cancelled')` nu scotea nimic,
+       fiindcă nicio vânzare n-a fost vreodată `cancelled`. */
+    const activeDeals = customerSales.filter(
+      (s) => !(CLOSED_SALE_STATUSES as readonly string[]).includes(s.status)
+    );
+    const wonDeals = customerSales.filter((s) => s.status === SALE_STATUS_DELIVERED);
     const kpiConversionRate =
       customerSales.length > 0 ? (wonDeals.length / customerSales.length) * 100 : undefined;
-    const vanzariValide = customerSales.filter((s) => s.status !== 'cancelled');
+
+    /* 🟥 Pentru BANI se scot doar afacerile PIERDUTE, nu toate cele închise.
+       „Închisă" şi „fără bani" nu sunt acelaşi lucru: o vânzare `livrat` e
+       închisă ca etapă, dar e fix aia care poate avea rest de plată — 43.000 €
+       în bază la data măsurării. Dacă aş fi refolosit aici
+       `CLOSED_SALE_STATUSES`, aş fi ascuns datorii adevărate ca să repar o
+       datorie inventată. */
+    const vanzariValide = customerSales.filter((s) => s.status !== SALE_STATUS_LOST);
     const totalUnpaid = vanzariValide.reduce((sum, s) => sum + (s.remaining_amount || 0), 0);
     const totalIncasat = vanzariValide.reduce((sum, s) => sum + (s.total_paid || 0), 0);
 

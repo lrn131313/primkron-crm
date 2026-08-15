@@ -149,7 +149,7 @@ const CompareIndex = () => {
         <div>
           <h1 className="text-xl font-bold">Comparare Vehicule</h1>
           <p className="text-sm text-muted-foreground">
-            Compară specificațiile a 2 mașini din inventar
+            Compară specificațiile a 2 mașini din stoc
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">

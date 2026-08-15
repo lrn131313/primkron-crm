@@ -82,14 +82,14 @@ const CarFormPage = () => {
         let errorMessage = 'Nu s-a putut adăuga mașina.';
         if (err?.code === '23505' || err?.message?.includes('duplicate key')) {
           if (err?.message?.includes('idx_cars_unique_vin') || err?.message?.includes('vin')) {
-            errorMessage = 'Acest VIN există deja în inventar. Te rugăm să verifici.';
+            errorMessage = 'Acest VIN există deja în stoc. Te rugăm să verifici.';
           } else if (
             err?.message?.includes('idx_cars_unique_stock') ||
             err?.message?.includes('stock_number')
           ) {
             errorMessage = 'Acest număr de stoc există deja. Te rugăm să folosești un alt număr.';
           } else {
-            errorMessage = 'Această mașină există deja în inventar.';
+            errorMessage = 'Această mașină există deja în stoc.';
           }
         }
         toast.error(errorMessage);

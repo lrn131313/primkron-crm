@@ -1,0 +1,49 @@
+-- Iese din calea înscrierilor o poartă care nu păzea nimic.
+--
+-- ## Ce era acolo
+--
+-- `hook_before_user_created` — o funcţie din baza noastră pe care GoTrue o
+-- chema ÎNAINTE de a crea orice cont. Conţinutul ei, întreg:
+--
+--     RETURN jsonb_build_object('decision', 'continue');
+--
+-- Adică „da". Mereu. Fără nicio verificare.
+--
+-- ## De ce conta
+--
+-- Comutatorul era **PORNIT în producţie** — verificat pe 13 aug 2026 prin API-ul
+-- de administrare: `hook_before_user_created_enabled = true`. Deci fiecare om
+-- care se înscria pe primkron.ro trecea printr-o funcţie din baza noastră care
+-- nu făcea nimic, dar care putea opri toate înscrierile dacă cineva o strica.
+--
+-- Şi nu se vedea de nicăieri: comutatorul NU e în `supabase/config.toml`, ci
+-- doar în panoul Supabase. Cine citea depozitul n-avea cum să bănuiască. Un
+-- `DROP FUNCTION` dat fără să ştii asta ⇒ „Database error saving new user" la
+-- fiecare înscriere, şi nimeni n-ar fi ghicit de ce.
+--
+-- Comparaţie: un turnichet montat la intrarea în magazin, lăsat mereu deschis.
+-- Nu filtrează pe nimeni, dar dacă se blochează, nu mai intră nimeni. Şi nu e
+-- trecut în niciun plan al clădirii.
+--
+-- ## Istoria lui
+--
+-- Născut pe 21 mar 2026 ca poartă adevărată: respingea înscrierile OAuth ale
+-- celor fără fişă. A blocat înscrierile prin Google şi a fost golit A DOUA ZI
+-- (`20260322100000_fix_auth_hook_allow_all_signups.sql`) — nu scos, golit. De
+-- atunci a stat aprins, gol, aproape cinci luni.
+--
+-- Aceeaşi migrare de reparaţie a lăsat în urmă şi măturătoarea care ştergea
+-- lead-urile; aceea a plecat pe 13 aug (`20260813173214`). Asta e a doua
+-- rămăşiţă din aceeaşi zi.
+--
+-- ## Ordinea contează
+--
+-- Comutatorul s-a stins ÎNTÂI, prin API-ul de administrare
+-- (`hook_before_user_created_enabled: false`, confirmat după). Abia apoi se
+-- şterge funcţia. Invers — funcţia ştearsă cu comutatorul aprins — ar fi oprit
+-- toate înscrierile.
+--
+-- Google a fost scos în aceeaşi zi, deci nu mai există nici populaţia pentru
+-- care poarta fusese gândită.
+
+drop function if exists public.hook_before_user_created(jsonb);

@@ -1,12 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import {
-  ETRANSPORT_ACTIV,
-  PUNCTE_DE_LUCRU_ACTIVE,
-  SPV_IN_PRODUCTIE,
-  TRADE_IN_ACTIV,
-} from '@/lib/features/launchScope';
+import { ETRANSPORT_ACTIV, SPV_IN_PRODUCTIE, TRADE_IN_ACTIV } from '@/lib/features/launchScope';
 
 /**
  * Un comutator de lansare se strică într-un singur fel: cineva îl stinge într-un
@@ -180,34 +175,41 @@ describe('conexiunea SPV ascunsă, XML-ul păstrat', () => {
   });
 });
 
-describe('puncte de lucru stinse', () => {
-  it('comutatorul e stins', () => {
-    // Decizia ownerului, 8 aug 2026: „nu facem asta acum". Dacă pică testul,
-    // cineva l-a reaprins — întreabă-l pe el, nu repara testul.
-    expect(PUNCTE_DE_LUCRU_ACTIVE).toBe(false);
-  });
-
-  it('cele două intrări din interfaţă se uită la comutator', () => {
-    for (const cale of [
-      'src/components/layout/Header.tsx',
-      'src/pages/settings/sections/TeamSection.tsx',
-    ]) {
-      expect(sursa(cale), cale).toMatch(/PUNCTE_DE_LUCRU_ACTIVE/);
+describe('punctele de lucru au plecat de tot', () => {
+  /* Nu mai e un comutator, e o absenţă.
+   *
+   * Owner, 14 aug 2026: „nu avem puncte de lucru la momentul actual […]
+   * renunţă complet la codul care face asta." Aşa că a plecat tot: selectorul,
+   * secţiunea din Setări, cârligele, coloanele `branch_id` de pe nouă mese şi
+   * masa `branches` — măsurat înainte, niciun rând din 461 nu avea vreo
+   * valoare acolo.
+   *
+   * Proba de mai jos NU e o listă scrisă de mână. Umblă prin tot `src/` şi
+   * cere să nu găsească nimic. Dacă mâine cineva reface funcţia pe jumătate —
+   * o coloană aici, un cârlig dincolo — testul o vede. */
+  const fisiereleDin = (folder: string): string[] => {
+    const iesire: string[] = [];
+    for (const intrare of readdirSync(folder, { withFileTypes: true })) {
+      const cale = join(folder, intrare.name);
+      if (intrare.isDirectory()) iesire.push(...fisiereleDin(cale));
+      else if (/\.(ts|tsx)$/.test(intrare.name)) iesire.push(cale);
     }
-  });
+    return iesire;
+  };
 
-  it('🟥 filtrarea se stinge la SURSĂ, nu la fiecare consumator', () => {
-    /* Partea care contează cu adevărat.
-     *
-     * Punctul ales stă în `localStorage` şi taie ce se aduce de pe server —
-     * maşini, vânzări, cifrele de sus. Dacă ascunzi doar selectorul, cine
-     * avea deja unul ales rămâne cu el pe veci: vede o parte din maşini şi
-     * n-are de unde să-l schimbe.
-     *
-     * De-aia `useCurrentBranch` întoarce `null` cât timp comutatorul e stins.
-     * Un consumator nou (al şaptelea hook care filtrează pe punct de lucru)
-     * moşteneşte reparaţia fără să ştie de ea. */
-    const sel = sursa('src/components/layout/BranchSelector.tsx');
-    expect(sel).toMatch(/if\s*\(!PUNCTE_DE_LUCRU_ACTIVE\)\s*return null/);
+  it('niciun fişier din src nu mai ştie de puncte de lucru', () => {
+    /* `types.ts` se generează din bază — dacă apare acolo, coloana s-a întors
+       în bază, ceea ce testul TREBUIE să prindă, deci nu se sare peste el. */
+    const vinovate = fisiereleDin(join(process.cwd(), 'src'))
+      // Fişierul ăsta ţine chiar tiparul căutat; altfel s-ar reclama pe sine.
+      .filter((f) => !f.endsWith('launchScope.test.ts'))
+      .filter((f) =>
+        /branch_id|default_branch_id|useBranches|BranchSelector|useCurrentBranch|PUNCTE_DE_LUCRU/.test(
+          readFileSync(f, 'utf8')
+        )
+      )
+      .map((f) => f.replace(process.cwd() + '/', ''));
+
+    expect(vinovate, `puncte de lucru rămase în: ${vinovate.join(', ')}`).toEqual([]);
   });
 });

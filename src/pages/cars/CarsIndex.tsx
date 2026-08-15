@@ -549,7 +549,7 @@ const CarsIndex = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `inventar_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `stoc_${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
 
@@ -618,9 +618,9 @@ const CarsIndex = () => {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold">Inventar</h1>
+          <h1 className="text-xl font-bold">Stoc</h1>
           <p className="text-sm text-muted-foreground">
-            Gestionează inventarul de mașini al dealership-ului.
+            Gestionează stocul de mașini al dealership-ului.
           </p>
         </div>
         <div className="flex items-center gap-2">
