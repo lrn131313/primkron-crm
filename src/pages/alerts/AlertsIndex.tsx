@@ -20,12 +20,13 @@ const AlertsIndex = () => {
   }, []);
 
   const {
-    data: cars,
+    data: alerte,
     isLoading,
     error,
     hasMore,
     loadMore,
     isFetchingNextPage,
+    totalCount,
   } = useAlertsPaginated(filters);
 
   // Aceeaşi sursă ca bara de filtre — ţinute separat, cele două driftează.
@@ -60,7 +61,8 @@ const AlertsIndex = () => {
 
       {/* List */}
       <AlertsList
-        cars={cars}
+        alerte={alerte}
+        totalCount={totalCount}
         isLoading={isLoading}
         hasActiveFilters={hasActiveFilters}
         hasMore={hasMore}

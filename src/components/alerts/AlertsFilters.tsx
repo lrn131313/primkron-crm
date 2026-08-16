@@ -19,7 +19,22 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { type AlertsFiltersType, areFiltreAlerteActive } from '@/hooks/useAlertsPaginated';
-import { useTeamMembers } from '@/hooks/useTeamMembers';
+
+/**
+ * O listă, nu un panou de comandă.
+ *
+ * Au ieșit două filtre (hotărâre owner, 16 aug 2026):
+ *
+ * - **„Status mașină"** (Toate / În stoc / Vândută) — coloana Status de pe
+ *   fiecare rând o spune deja, fără să apeși nimic.
+ * - **„Introdusă de"** — cine a tastat mașina n-are nicio legătură cu
+ *   expirarea actelor ei. Era cel mai slab dintre filtrele pe om și se știa.
+ *
+ * ⚠️ Fiecare era randat de DOUĂ ori: o dată în sertarul de telefon, o dată în
+ * bara de calculator. Cine scotea doar prima pereche le lăsa pe calculator.
+ *
+ * A mai rămas căutarea și tipul de document.
+ */
 
 interface AlertsFiltersProps {
   filters: AlertsFiltersType;
@@ -29,7 +44,6 @@ interface AlertsFiltersProps {
 export const AlertsFilters = ({ filters, onFiltersChange }: AlertsFiltersProps) => {
   const [searchValue, setSearchValue] = useState(filters.search || '');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  const { members: teamMembers } = useTeamMembers();
 
   // Debounce search — 300ms, identical to CustomersFilters
   useEffect(() => {
@@ -42,35 +56,19 @@ export const AlertsFilters = ({ filters, onFiltersChange }: AlertsFiltersProps) 
   }, [searchValue]);
 
   const hasActiveFilters = areFiltreAlerteActive(filters);
-
-  const activeFilterCount = [
-    !!filters.documentType,
-    !!filters.carStatus,
-    (filters.agentIds?.length ?? 0) > 0,
-  ].filter(Boolean).length;
-
-  // Alerte e o vedere peste `cars`, deci omul e cine a introdus maşina.
-  // Eticheta o spune cinstit: „Introdusă de", nu „Agent".
-  const handleAgentChange = (value: string) => {
-    onFiltersChange({ ...filters, agentIds: value === 'all' ? undefined : [value] });
-  };
+  const activeFilterCount = [!!filters.documentType].filter(Boolean).length;
 
   const resetFilters = () => {
     setSearchValue('');
     onFiltersChange({});
   };
 
+  /* Vederea ține tipul cu litere mici (`tip` = 'itp' | 'rca'), fiindcă e o
+     valoare din bază, nu o etichetă de ecran. Eticheta rămâne cu majuscule. */
   const handleDocTypeChange = (value: string) => {
     onFiltersChange({
       ...filters,
-      documentType: value === 'all' ? undefined : (value as 'ITP' | 'RCA'),
-    });
-  };
-
-  const handleCarStatusChange = (value: string) => {
-    onFiltersChange({
-      ...filters,
-      carStatus: value === 'all' ? undefined : (value as 'in_stock' | 'sold'),
+      documentType: value === 'all' ? undefined : (value as 'itp' | 'rca'),
     });
   };
 
@@ -126,51 +124,12 @@ export const AlertsFilters = ({ filters, onFiltersChange }: AlertsFiltersProps) 
                     <SelectItem value="all" className="text-sm">
                       ITP / RCA
                     </SelectItem>
-                    <SelectItem value="ITP" className="text-sm">
+                    <SelectItem value="itp" className="text-sm">
                       ITP
                     </SelectItem>
-                    <SelectItem value="RCA" className="text-sm">
+                    <SelectItem value="rca" className="text-sm">
                       RCA
                     </SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-muted-foreground">Status mașină</label>
-                <Select value={filters.carStatus ?? 'all'} onValueChange={handleCarStatusChange}>
-                  <SelectTrigger className="w-full h-8 text-sm">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all" className="text-sm">
-                      Toate
-                    </SelectItem>
-                    <SelectItem value="in_stock" className="text-sm">
-                      În stoc
-                    </SelectItem>
-                    <SelectItem value="sold" className="text-sm">
-                      Vândută
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-1.5">
-                <p className="text-sm font-medium text-muted-foreground">Introdusă de</p>
-                <Select value={filters.agentIds?.[0] ?? 'all'} onValueChange={handleAgentChange}>
-                  <SelectTrigger className="w-full h-8 text-sm">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all" className="text-sm">
-                      Oricine
-                    </SelectItem>
-                    {teamMembers.map((m) => (
-                      <SelectItem key={m.id} value={m.id} className="text-sm">
-                        {m.full_name}
-                      </SelectItem>
-                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -206,45 +165,12 @@ export const AlertsFilters = ({ filters, onFiltersChange }: AlertsFiltersProps) 
             <SelectItem value="all" className="text-sm">
               ITP / RCA
             </SelectItem>
-            <SelectItem value="ITP" className="text-sm">
+            <SelectItem value="itp" className="text-sm">
               ITP
             </SelectItem>
-            <SelectItem value="RCA" className="text-sm">
+            <SelectItem value="rca" className="text-sm">
               RCA
             </SelectItem>
-          </SelectContent>
-        </Select>
-
-        <Select value={filters.carStatus ?? 'all'} onValueChange={handleCarStatusChange}>
-          <SelectTrigger className="w-[140px] text-sm h-8">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all" className="text-sm">
-              Toate
-            </SelectItem>
-            <SelectItem value="in_stock" className="text-sm">
-              În stoc
-            </SelectItem>
-            <SelectItem value="sold" className="text-sm">
-              Vândută
-            </SelectItem>
-          </SelectContent>
-        </Select>
-
-        <Select value={filters.agentIds?.[0] ?? 'all'} onValueChange={handleAgentChange}>
-          <SelectTrigger className="w-[160px] text-sm h-8">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all" className="text-sm">
-              Introdusă de oricine
-            </SelectItem>
-            {teamMembers.map((m) => (
-              <SelectItem key={m.id} value={m.id} className="text-sm">
-                {m.full_name}
-              </SelectItem>
-            ))}
           </SelectContent>
         </Select>
 

@@ -1,21 +1,21 @@
+import { format, isValid, parseISO } from 'date-fns';
+import { ro } from 'date-fns/locale';
 import {
   Car,
   Check,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   Copy,
   MoreVertical,
   Pencil,
+  Receipt,
   Search,
   User,
+  X,
 } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { ItpRcaAlerts } from '@/components/cars/ItpRcaBadge';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
@@ -33,10 +33,21 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import type { AlertCar } from '@/hooks/useAlertsPaginated';
-import { cn, safeFormatDate } from '@/lib/utils';
+import type { AlertaDocument } from '@/hooks/useAlertsPaginated';
+import { useInchideriAlerte } from '@/hooks/useInchideriAlerte';
+import { cn } from '@/lib/utils';
 
-const ITEMS_PER_PAGE = 20;
+/**
+ * Un rând = o treabă de făcut, nu o mașină.
+ *
+ * Ca la lista de cumpărături: scrii „pâine" și „lapte" pe două rânduri, nu
+ * „Profi" pe un rând și bifezi jumătate din el. O mașină cu ITP-ul expirat ȘI
+ * RCA-ul aproape de expirare apare de două ori — sunt două termene diferite,
+ * cu două date diferite și două lucruri de spus clientului.
+ *
+ * 🟥 Nu se socotește nimic aici: `stare` și `zile_ramase` vin gata făcute din
+ * vederea `v_alerte_itp_rca`, calculate pe ora României.
+ */
 
 const CAR_STATUS_LABELS: Record<string, { label: string; className: string }> = {
   available: {
@@ -48,6 +59,13 @@ const CAR_STATUS_LABELS: Record<string, { label: string; className: string }> = 
     label: 'Rezervat',
     className:
       'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800',
+  },
+  /* 🟥 Fără intrarea asta, rezerva de mai jos o arăta „Disponibil", VERDE — o
+     mașină cu contract semnat scria pe ecran că e liberă. */
+  sold_pending: {
+    label: 'Contract semnat',
+    className:
+      'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800',
   },
   sold: {
     label: 'Vândut',
@@ -66,16 +84,37 @@ const CAR_STATUS_LABELS: Record<string, { label: string; className: string }> = 
   },
 };
 
-function getCustomerName(customer: AlertCar['customer']): string {
-  if (!customer) return '—';
-  if (customer.customer_type === 'business') {
-    return customer.company_name || '—';
+/**
+ * Ziua de pe ecran e ziua din calendar, nu un moment în timp.
+ *
+ * `new Date('2026-08-16')` înseamnă miezul nopții la Greenwich; desenat în
+ * fusul unui om din Brazilia, ar scrie 15 august. `parseISO` pe o dată fără
+ * oră dă miezul nopții LOCAL, deci ziua rămâne aceeași oriunde ar fi omul.
+ */
+function zi(data: string | null): string {
+  if (!data) return '—';
+  const parsata = parseISO(data);
+  if (!isValid(parsata)) return '—';
+  return format(parsata, 'd MMM yyyy', { locale: ro });
+}
+
+/** Roșu pentru ce a trecut, galben pentru ce vine. Un singur prag: 30 de zile. */
+function textulStarii(alerta: AlertaDocument): { text: string; className: string } {
+  if (alerta.stare === 'expirat') {
+    return { text: 'Expirat', className: 'text-red-600 dark:text-red-400' };
   }
-  return `${customer.first_name || ''} ${customer.last_name || ''}`.trim() || '—';
+  if (alerta.zile_ramase === 0) {
+    return { text: 'Expiră azi', className: 'text-yellow-600 dark:text-yellow-400' };
+  }
+  return {
+    text: `${alerta.zile_ramase} ${alerta.zile_ramase === 1 ? 'zi' : 'zile'}`,
+    className: 'text-yellow-600 dark:text-yellow-400',
+  };
 }
 
 interface AlertsListProps {
-  cars: AlertCar[];
+  alerte: AlertaDocument[];
+  totalCount: number | null;
   isLoading: boolean;
   hasActiveFilters: boolean;
   hasMore?: boolean;
@@ -84,7 +123,8 @@ interface AlertsListProps {
 }
 
 export const AlertsList = ({
-  cars,
+  alerte,
+  totalCount,
   isLoading,
   hasActiveFilters,
   hasMore,
@@ -92,11 +132,12 @@ export const AlertsList = ({
   isFetchingNextPage,
 }: AlertsListProps) => {
   const navigate = useNavigate();
-  const [currentPage, setCurrentPage] = useState(1);
   const listRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const [copiedVinId, setCopiedVinId] = useState<string | null>(null);
   const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { inchide, seScrie } = useInchideriAlerte();
+
   useEffect(
     () => () => {
       if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current);
@@ -104,18 +145,18 @@ export const AlertsList = ({
     []
   );
 
-  const handleCopyVIN = (car: AlertCar, e: React.MouseEvent) => {
+  const handleCopyVIN = (alerta: AlertaDocument, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!car.vin) return;
+    if (!alerta.vin) return;
     if (navigator.clipboard?.writeText) {
       navigator.clipboard
-        .writeText(car.vin)
+        .writeText(alerta.vin)
         .then(() => {
-          toast.success(`VIN copiat: ${car.vin}`);
-          setCopiedVinId(car.id);
+          toast.success(`VIN copiat: ${alerta.vin}`);
+          setCopiedVinId(alerta.id);
           if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current);
           copyTimeoutRef.current = setTimeout(() => {
-            setCopiedVinId((current) => (current === car.id ? null : current));
+            setCopiedVinId((current) => (current === alerta.id ? null : current));
             copyTimeoutRef.current = null;
           }, 2000);
         })
@@ -142,21 +183,14 @@ export const AlertsList = ({
     return () => observer.disconnect();
   }, [onLoadMore, hasMore, isFetchingNextPage]);
 
-  const goToPage = (page: number) => {
-    setCurrentPage(page);
-    listRef.current?.closest('main')?.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  /**
+   * ⚠️ `alerta.car_id`, NU `alerta.id`. `id` e sintetic (`car_id:tip`) — dacă
+   * l-ai pune în adresă, ai cere fișa unei mașini care nu există.
+   */
+  const undeDuce = (alerta: AlertaDocument) =>
+    alerta.vanzare_id ? `/vanzari/${alerta.vanzare_id}` : `/masini/${alerta.car_id}`;
 
-  // Clamp page — single source of truth
-  const totalPages = Math.max(1, Math.ceil(cars.length / ITEMS_PER_PAGE));
-  const page = Math.min(currentPage, totalPages);
-  useEffect(() => {
-    if (currentPage > totalPages) setCurrentPage(totalPages);
-  }, [totalPages, currentPage]);
-  const startIndex = (page - 1) * ITEMS_PER_PAGE;
-  const paginatedCars = cars.slice(startIndex, startIndex + ITEMS_PER_PAGE);
-
-  if (!isLoading && cars.length === 0) {
+  if (!isLoading && alerte.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-center">
         {hasActiveFilters ? (
@@ -198,29 +232,33 @@ export const AlertsList = ({
     <div className="flex flex-col gap-4" ref={listRef}>
       {/* Mobile: Card view */}
       <div className="grid gap-3 lg:hidden">
-        {paginatedCars.map((car) => {
-          const statusInfo = CAR_STATUS_LABELS[car.status] ?? CAR_STATUS_LABELS.available;
-          const customerName = getCustomerName(car.customer);
+        {alerte.map((alerta) => {
+          const statusInfo = CAR_STATUS_LABELS[alerta.status] ?? CAR_STATUS_LABELS.available;
+          const stare = textulStarii(alerta);
 
           return (
-            <Card key={car.id} className="p-4">
+            <Card
+              key={alerta.id}
+              className="p-4 cursor-pointer"
+              onClick={() => navigate(undeDuce(alerta))}
+            >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex-1 min-w-0 space-y-2">
                   <div className="font-medium truncate">
-                    {car.make} {car.model} {car.year ?? ''}
+                    {alerta.make} {alerta.model} {alerta.year ?? ''}
                   </div>
-                  {car.vin && (
+                  {alerta.vin && (
                     <div className="flex items-center gap-2 text-xs text-muted-foreground truncate">
                       <span className="inline-flex items-center gap-0.5 font-mono">
-                        <span className="truncate max-w-[160px]">{car.vin}</span>
+                        <span className="truncate max-w-[160px]">{alerta.vin}</span>
                         <button
                           type="button"
-                          onClick={(e) => handleCopyVIN(car, e)}
+                          onClick={(e) => handleCopyVIN(alerta, e)}
                           className="inline-flex items-center justify-center h-5 w-5 rounded hover:bg-primary/15 hover:text-primary transition-colors shrink-0"
                           title="Copiază VIN"
                           aria-label="Copiază VIN"
                         >
-                          {copiedVinId === car.id ? (
+                          {copiedVinId === alerta.id ? (
                             <Check className="h-3 w-3 text-green-600 dark:text-green-400" />
                           ) : (
                             <Copy className="h-3 w-3" />
@@ -229,41 +267,71 @@ export const AlertsList = ({
                       </span>
                     </div>
                   )}
-                  <div className="flex flex-wrap gap-1">
-                    <ItpRcaAlerts
-                      itpExpiryDate={car.itp_expiry_date}
-                      rcaExpiryDate={car.rca_expiry_date}
-                      compact
-                    />
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="font-semibold uppercase">{alerta.tip}</span>
+                    <span className="text-muted-foreground">·</span>
+                    <span className="text-muted-foreground">{zi(alerta.data_expirare)}</span>
+                    <span className="text-muted-foreground">·</span>
+                    <span className={cn('font-medium', stare.className)}>{stare.text}</span>
                   </div>
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <span>ITP: {safeFormatDate(car.itp_expiry_date, 'd MMM yyyy') ?? '—'}</span>
-                    <span>·</span>
-                    <span>RCA: {safeFormatDate(car.rca_expiry_date, 'd MMM yyyy') ?? '—'}</span>
-                  </div>
-                  {customerName !== '—' && (
-                    <button
-                      type="button"
-                      className="text-xs text-primary hover:underline"
-                      onClick={() => car.customer && navigate(`/clienti/${car.customer.id}`)}
-                    >
-                      {customerName}
-                    </button>
+                  {alerta.la_client && (
+                    <div className="text-xs">
+                      {alerta.client_nume ? (
+                        <span>
+                          Vândută lui{' '}
+                          <button
+                            type="button"
+                            className="text-primary hover:underline"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate(`/clienti/${alerta.destinatar_id}`);
+                            }}
+                          >
+                            {alerta.client_nume}
+                          </button>
+                          {alerta.data_vanzare ? ` pe ${zi(alerta.data_vanzare)}` : ''}
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground italic">
+                          Vândută · client necunoscut
+                        </span>
+                      )}
+                    </div>
                   )}
-                  <Badge
-                    variant="outline"
-                    className={cn('rounded-md text-xs', statusInfo.className)}
+                  <div
+                    className={cn(
+                      'inline-flex items-center rounded-md border px-2.5 py-1 text-xs font-medium',
+                      statusInfo.className
+                    )}
                   >
                     {statusInfo.label}
-                  </Badge>
+                  </div>
                 </div>
                 <div className="flex flex-col gap-1 shrink-0">
                   <Button
                     variant="ghost"
                     size="icon"
                     className="h-8 w-8"
-                    onClick={() => navigate(`/masini/${car.id}/editare?tab=detalii`)}
+                    disabled={seScrie}
+                    aria-label="Închide alerta"
+                    title="Am văzut — închide alerta"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      inchide(alerta);
+                    }}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigate(`/masini/${alerta.car_id}/editare?tab=detalii`);
+                    }}
                     title="Editează ITP/RCA"
+                    aria-label="Editează ITP/RCA"
                   >
                     <Pencil className="h-4 w-4 text-muted-foreground" />
                   </Button>
@@ -278,20 +346,21 @@ export const AlertsList = ({
       <div className="hidden lg:block rounded-md border overflow-auto bg-white dark:bg-background">
         <Table className="table-fixed w-full">
           <colgroup>
-            <col style={{ width: '24%' }} />
+            <col style={{ width: '26%' }} />
+            <col style={{ width: '10%' }} />
+            <col style={{ width: '14%' }} />
             <col style={{ width: '12%' }} />
-            <col style={{ width: '12%' }} />
-            <col style={{ width: '12%' }} />
-            <col style={{ width: '16%' }} />
-            <col style={{ width: '16%' }} />
-            <col style={{ width: '8%' }} />
+            <col style={{ width: '18%' }} />
+            <col style={{ width: '10%' }} />
+            {/* 10%, nu 8%: al treilea buton nu încăpea la 1366px. */}
+            <col style={{ width: '10%' }} />
           </colgroup>
           <TableHeader className="sticky top-0 z-10">
             <TableRow className="bg-muted/40 dark:bg-muted/40 [&>th]:py-1.5 [&>th]:text-[12.5px]">
               <TableHead className="text-xs uppercase tracking-wider">Mașină</TableHead>
-              <TableHead className="text-xs uppercase tracking-wider">ITP/RCA</TableHead>
-              <TableHead className="text-xs uppercase tracking-wider">ITP Expiră</TableHead>
-              <TableHead className="text-xs uppercase tracking-wider">RCA Expiră</TableHead>
+              <TableHead className="text-xs uppercase tracking-wider">Document</TableHead>
+              <TableHead className="text-xs uppercase tracking-wider">Expiră</TableHead>
+              <TableHead className="text-xs uppercase tracking-wider">Stare</TableHead>
               <TableHead className="text-xs uppercase tracking-wider">Client</TableHead>
               <TableHead className="text-xs uppercase tracking-wider">Status</TableHead>
               <TableHead className="text-xs uppercase tracking-wider whitespace-nowrap">
@@ -300,30 +369,31 @@ export const AlertsList = ({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {paginatedCars.map((car) => {
-              const statusInfo = CAR_STATUS_LABELS[car.status] ?? CAR_STATUS_LABELS.available;
-              const customerName = getCustomerName(car.customer);
+            {alerte.map((alerta) => {
+              const statusInfo = CAR_STATUS_LABELS[alerta.status] ?? CAR_STATUS_LABELS.available;
+              const stare = textulStarii(alerta);
 
               return (
                 <TableRow
-                  key={car.id}
-                  className="h-[57px] bg-white dark:bg-background hover:bg-muted/50 [&>td]:py-2 even:bg-muted/30"
+                  key={alerta.id}
+                  onClick={() => navigate(undeDuce(alerta))}
+                  className="h-[57px] cursor-pointer bg-white dark:bg-background hover:bg-muted/50 [&>td]:py-2 even:bg-muted/30"
                 >
                   <TableCell>
                     <div className="text-xs font-medium truncate">
-                      {car.make} {car.model} {car.year ?? ''}
+                      {alerta.make} {alerta.model} {alerta.year ?? ''}
                     </div>
-                    {car.vin && (
+                    {alerta.vin && (
                       <div className="flex items-center gap-0.5 text-xs text-muted-foreground font-mono">
-                        <span className="truncate max-w-[140px]">{car.vin}</span>
+                        <span className="truncate max-w-[140px]">{alerta.vin}</span>
                         <button
                           type="button"
-                          onClick={(e) => handleCopyVIN(car, e)}
+                          onClick={(e) => handleCopyVIN(alerta, e)}
                           className="inline-flex items-center justify-center h-5 w-5 rounded hover:bg-primary/15 hover:text-primary transition-colors shrink-0"
                           title="Copiază VIN"
                           aria-label="Copiază VIN"
                         >
-                          {copiedVinId === car.id ? (
+                          {copiedVinId === alerta.id ? (
                             <Check className="h-3 w-3 text-green-600 dark:text-green-400" />
                           ) : (
                             <Copy className="h-3 w-3" />
@@ -333,28 +403,43 @@ export const AlertsList = ({
                     )}
                   </TableCell>
                   <TableCell>
-                    <ItpRcaAlerts
-                      itpExpiryDate={car.itp_expiry_date}
-                      rcaExpiryDate={car.rca_expiry_date}
-                      inline
-                      hideOk
-                    />
+                    <span className="text-xs font-semibold uppercase">{alerta.tip}</span>
                   </TableCell>
                   <TableCell className="text-muted-foreground text-xs truncate">
-                    {safeFormatDate(car.itp_expiry_date, 'd MMM yyyy') ?? '—'}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground text-xs truncate">
-                    {safeFormatDate(car.rca_expiry_date, 'd MMM yyyy') ?? '—'}
+                    {zi(alerta.data_expirare)}
                   </TableCell>
                   <TableCell>
-                    {car.customer ? (
-                      <button
-                        type="button"
-                        className="text-xs text-primary hover:underline truncate block max-w-full text-left"
-                        onClick={() => navigate(`/clienti/${car.customer!.id}`)}
-                      >
-                        {customerName}
-                      </button>
+                    <span className={cn('text-xs font-medium', stare.className)}>{stare.text}</span>
+                  </TableCell>
+                  <TableCell>
+                    {alerta.la_client ? (
+                      alerta.client_nume ? (
+                        <>
+                          <button
+                            type="button"
+                            className="text-xs text-primary hover:underline truncate block max-w-full text-left"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate(`/clienti/${alerta.destinatar_id}`);
+                            }}
+                          >
+                            {alerta.client_nume}
+                          </button>
+                          {alerta.data_vanzare && (
+                            <div className="text-[11px] text-muted-foreground truncate">
+                              vândută pe {zi(alerta.data_vanzare)}
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        /* Regulă de proiect: rândurile vechi se arată INCOMPLETE, nu
+                           goale. Măsurat: din 29 de mașini vândute, 22 n-au client ȘI
+                           n-au nicio vânzare — au intrat prin import, pe lângă flux.
+                           Alerta rămâne pe listă: poate omul știe cine e. */
+                        <span className="text-xs text-muted-foreground italic">
+                          client necunoscut
+                        </span>
+                      )
                     ) : (
                       <span className="text-xs text-muted-foreground">—</span>
                     )}
@@ -362,7 +447,7 @@ export const AlertsList = ({
                   <TableCell>
                     <div
                       className={cn(
-                        'h-7 w-[140px] text-xs font-medium px-2.5 py-1 rounded-md border inline-flex items-center',
+                        'h-7 text-xs font-medium px-2.5 py-1 rounded-md border inline-flex items-center whitespace-nowrap',
                         statusInfo.className
                       )}
                     >
@@ -375,7 +460,24 @@ export const AlertsList = ({
                         variant="ghost"
                         size="icon"
                         className="h-7 w-7"
-                        onClick={() => navigate(`/masini/${car.id}/editare?tab=detalii`)}
+                        disabled={seScrie}
+                        title="Am văzut — închide alerta"
+                        aria-label="Închide alerta"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          inchide(alerta);
+                        }}
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/masini/${alerta.car_id}/editare?tab=detalii`);
+                        }}
                         title="Editează ITP/RCA"
                         aria-label="Editează ITP/RCA"
                       >
@@ -383,24 +485,52 @@ export const AlertsList = ({
                       </Button>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-7 w-7">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7"
+                            aria-label="Mai multe acțiuni"
+                            onClick={(e) => e.stopPropagation()}
+                          >
                             <MoreVertical className="h-3.5 w-3.5" />
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => navigate(`/masini?carId=${car.id}`)}>
+                          {alerta.vanzare_id && (
+                            <DropdownMenuItem
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                navigate(`/vanzari/${alerta.vanzare_id}`);
+                              }}
+                            >
+                              <Receipt className="h-4 w-4 mr-2" />
+                              Vezi vânzarea
+                            </DropdownMenuItem>
+                          )}
+                          <DropdownMenuItem
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate(`/masini/${alerta.car_id}`);
+                            }}
+                          >
                             <Car className="h-4 w-4 mr-2" />
                             Vezi mașina
                           </DropdownMenuItem>
                           <DropdownMenuItem
-                            onClick={() => navigate(`/masini/${car.id}/editare?tab=detalii`)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate(`/masini/${alerta.car_id}/editare?tab=detalii`);
+                            }}
                           >
                             <Pencil className="h-4 w-4 mr-2" />
                             Editează ITP/RCA
                           </DropdownMenuItem>
-                          {car.customer && (
+                          {alerta.destinatar_id && (
                             <DropdownMenuItem
-                              onClick={() => navigate(`/clienti/${car.customer!.id}`)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                navigate(`/clienti/${alerta.destinatar_id}`);
+                              }}
                             >
                               <User className="h-4 w-4 mr-2" />
                               Vezi client
@@ -423,111 +553,12 @@ export const AlertsList = ({
         <p className="text-center text-sm text-muted-foreground py-2">Se încarcă…</p>
       )}
 
-      {/* Pagination — matches CustomersList exactly */}
-      {cars.length > 0 && (
+      {/* Numărătoarea spune totalul REAL, nu câte rânduri s-au încărcat. */}
+      {alerte.length > 0 && (
         <div className="flex items-center justify-between gap-2 px-2">
           <p className="text-sm text-muted-foreground">
-            {`Afișare ${startIndex + 1}-${Math.min(startIndex + ITEMS_PER_PAGE, cars.length)} din ${cars.length} mașini cu alerte`}
+            {`Se afișează ${alerte.length} din ${totalCount ?? alerte.length} alerte`}
           </p>
-          {totalPages > 1 && (
-            <div className="flex gap-1">
-              <Button
-                variant="outline"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => goToPage(Math.max(1, page - 1))}
-                disabled={page === 1}
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-              {(() => {
-                const items: React.ReactNode[] = [];
-                if (totalPages <= 7) {
-                  for (let p = 1; p <= totalPages; p++) {
-                    items.push(
-                      <Button
-                        key={p}
-                        variant={page === p ? 'default' : 'outline'}
-                        size="icon"
-                        className="h-8 w-8"
-                        onClick={() => goToPage(p)}
-                      >
-                        {p}
-                      </Button>
-                    );
-                  }
-                } else {
-                  items.push(
-                    <Button
-                      key={1}
-                      variant={page === 1 ? 'default' : 'outline'}
-                      size="icon"
-                      className="h-8 w-8"
-                      onClick={() => goToPage(1)}
-                    >
-                      1
-                    </Button>
-                  );
-                  if (page > 3) {
-                    items.push(
-                      <span
-                        key="ellipsis-left"
-                        className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground"
-                      >
-                        …
-                      </span>
-                    );
-                  }
-                  const start = Math.max(2, page - 1);
-                  const end = Math.min(totalPages - 1, page + 1);
-                  for (let p = start; p <= end; p++) {
-                    items.push(
-                      <Button
-                        key={p}
-                        variant={page === p ? 'default' : 'outline'}
-                        size="icon"
-                        className="h-8 w-8"
-                        onClick={() => goToPage(p)}
-                      >
-                        {p}
-                      </Button>
-                    );
-                  }
-                  if (page < totalPages - 2) {
-                    items.push(
-                      <span
-                        key="ellipsis-right"
-                        className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground"
-                      >
-                        …
-                      </span>
-                    );
-                  }
-                  items.push(
-                    <Button
-                      key={totalPages}
-                      variant={page === totalPages ? 'default' : 'outline'}
-                      size="icon"
-                      className="h-8 w-8"
-                      onClick={() => goToPage(totalPages)}
-                    >
-                      {totalPages}
-                    </Button>
-                  );
-                }
-                return items;
-              })()}
-              <Button
-                variant="outline"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => goToPage(Math.min(totalPages, page + 1))}
-                disabled={page === totalPages}
-              >
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
-          )}
         </div>
       )}
     </div>

@@ -69,6 +69,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "activity_log_car_id_fkey"
+            columns: ["car_id"]
+            isOneToOne: false
+            referencedRelation: "v_alerte_itp_rca"
+            referencedColumns: ["car_id"]
+          },
+          {
             foreignKeyName: "activity_log_customer_id_fkey"
             columns: ["customer_id"]
             isOneToOne: false
@@ -102,6 +109,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "sales"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activity_log_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "v_alerte_itp_rca"
+            referencedColumns: ["vanzare_id"]
           },
           {
             foreignKeyName: "activity_log_user_id_fkey"
@@ -489,6 +503,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "car_documents_car_id_fkey"
+            columns: ["car_id"]
+            isOneToOne: false
+            referencedRelation: "v_alerte_itp_rca"
+            referencedColumns: ["car_id"]
+          },
+          {
             foreignKeyName: "car_documents_dealership_id_fkey"
             columns: ["dealership_id"]
             isOneToOne: false
@@ -548,6 +569,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "car_images_car_id_fkey"
+            columns: ["car_id"]
+            isOneToOne: false
+            referencedRelation: "v_alerte_itp_rca"
+            referencedColumns: ["car_id"]
+          },
+          {
             foreignKeyName: "car_images_dealership_id_fkey"
             columns: ["dealership_id"]
             isOneToOne: false
@@ -605,6 +633,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "cars"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "car_notes_car_id_fkey"
+            columns: ["car_id"]
+            isOneToOne: false
+            referencedRelation: "v_alerte_itp_rca"
+            referencedColumns: ["car_id"]
           },
           {
             foreignKeyName: "car_notes_created_by_profiles_fkey"
@@ -684,6 +719,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "cars"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "car_price_history_car_id_fkey"
+            columns: ["car_id"]
+            isOneToOne: false
+            referencedRelation: "v_alerte_itp_rca"
+            referencedColumns: ["car_id"]
           },
           {
             foreignKeyName: "car_price_history_changed_by_fkey"
@@ -774,6 +816,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "car_reservations_car_id_fkey"
+            columns: ["car_id"]
+            isOneToOne: false
+            referencedRelation: "v_alerte_itp_rca"
+            referencedColumns: ["car_id"]
+          },
+          {
             foreignKeyName: "car_reservations_customer_id_fkey"
             columns: ["customer_id"]
             isOneToOne: false
@@ -834,6 +883,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "cars"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "car_shares_car_id_fkey"
+            columns: ["car_id"]
+            isOneToOne: false
+            referencedRelation: "v_alerte_itp_rca"
+            referencedColumns: ["car_id"]
           },
           {
             foreignKeyName: "car_shares_dealership_id_fkey"
@@ -1350,6 +1406,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "sales"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "communication_logs_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "v_alerte_itp_rca"
+            referencedColumns: ["vanzare_id"]
           },
           {
             foreignKeyName: "communication_logs_task_id_fkey"
@@ -1888,6 +1951,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "contracts_car_id_fkey"
+            columns: ["car_id"]
+            isOneToOne: false
+            referencedRelation: "v_alerte_itp_rca"
+            referencedColumns: ["car_id"]
+          },
+          {
             foreignKeyName: "contracts_created_by_fkey"
             columns: ["created_by"]
             isOneToOne: false
@@ -1942,6 +2012,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "sales"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "v_alerte_itp_rca"
+            referencedColumns: ["vanzare_id"]
           },
         ]
       }
@@ -2023,6 +2100,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "sales"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_documents_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "v_alerte_itp_rca"
+            referencedColumns: ["vanzare_id"]
           },
           {
             foreignKeyName: "customer_documents_dealership_id_fkey"
@@ -3282,6 +3366,78 @@ export type Database = {
         }
         Relationships: []
       }
+      inchideri_alerte_documente: {
+        Row: {
+          car_id: string
+          data_expirare: string
+          dealership_id: string
+          destinatar_id: string | null
+          id: string
+          inchis_de: string | null
+          inchis_la: string
+          la_client: boolean
+          tip: string
+        }
+        Insert: {
+          car_id: string
+          data_expirare: string
+          dealership_id: string
+          destinatar_id?: string | null
+          id?: string
+          inchis_de?: string | null
+          inchis_la?: string
+          la_client: boolean
+          tip: string
+        }
+        Update: {
+          car_id?: string
+          data_expirare?: string
+          dealership_id?: string
+          destinatar_id?: string | null
+          id?: string
+          inchis_de?: string | null
+          inchis_la?: string
+          la_client?: boolean
+          tip?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_inchideri_masina_firmei"
+            columns: ["car_id", "dealership_id"]
+            isOneToOne: false
+            referencedRelation: "cars"
+            referencedColumns: ["id", "dealership_id"]
+          },
+          {
+            foreignKeyName: "fk_inchideri_masina_firmei"
+            columns: ["car_id", "dealership_id"]
+            isOneToOne: false
+            referencedRelation: "v_alerte_itp_rca"
+            referencedColumns: ["car_id", "dealership_id"]
+          },
+          {
+            foreignKeyName: "inchideri_alerte_documente_destinatar_id_fkey"
+            columns: ["destinatar_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inchideri_alerte_documente_inchis_de_fkey"
+            columns: ["inchis_de"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inchideri_alerte_documente_inchis_de_fkey"
+            columns: ["inchis_de"]
+            isOneToOne: false
+            referencedRelation: "user_task_workload"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       incident_attachments: {
         Row: {
           created_at: string
@@ -3802,6 +3958,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "sales"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "v_alerte_itp_rca"
+            referencedColumns: ["vanzare_id"]
           },
           {
             foreignKeyName: "invoices_series_id_fkey"
@@ -4356,6 +4519,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "sale_documents_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "v_alerte_itp_rca"
+            referencedColumns: ["vanzare_id"]
+          },
+          {
             foreignKeyName: "sale_documents_uploaded_by_fkey"
             columns: ["uploaded_by"]
             isOneToOne: false
@@ -4441,6 +4611,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "sales"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sale_notes_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "v_alerte_itp_rca"
+            referencedColumns: ["vanzare_id"]
           },
         ]
       }
@@ -4597,6 +4774,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "sales"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sale_status_transitions_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "v_alerte_itp_rca"
+            referencedColumns: ["vanzare_id"]
           },
         ]
       }
@@ -4807,11 +4991,25 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "fk_sale_trade_in_car"
+            columns: ["trade_in_car_id"]
+            isOneToOne: false
+            referencedRelation: "v_alerte_itp_rca"
+            referencedColumns: ["car_id"]
+          },
+          {
             foreignKeyName: "sales_car_id_fkey"
             columns: ["car_id"]
             isOneToOne: false
             referencedRelation: "cars"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_car_id_fkey"
+            columns: ["car_id"]
+            isOneToOne: false
+            referencedRelation: "v_alerte_itp_rca"
+            referencedColumns: ["car_id"]
           },
           {
             foreignKeyName: "sales_contract_id_fkey"
@@ -4949,6 +5147,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "cars"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_pipeline_car_id_fkey"
+            columns: ["car_id"]
+            isOneToOne: false
+            referencedRelation: "v_alerte_itp_rca"
+            referencedColumns: ["car_id"]
           },
           {
             foreignKeyName: "sales_pipeline_customer_id_fkey"
@@ -5268,6 +5473,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "cars"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_orders_car_id_fkey"
+            columns: ["car_id"]
+            isOneToOne: false
+            referencedRelation: "v_alerte_itp_rca"
+            referencedColumns: ["car_id"]
           },
           {
             foreignKeyName: "service_orders_created_by_fkey"
@@ -6258,6 +6470,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "tasks_related_car_id_fkey"
+            columns: ["related_car_id"]
+            isOneToOne: false
+            referencedRelation: "v_alerte_itp_rca"
+            referencedColumns: ["car_id"]
+          },
+          {
             foreignKeyName: "tasks_related_customer_id_fkey"
             columns: ["related_customer_id"]
             isOneToOne: false
@@ -6270,6 +6489,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "sales"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_related_sale_id_fkey"
+            columns: ["related_sale_id"]
+            isOneToOne: false
+            referencedRelation: "v_alerte_itp_rca"
+            referencedColumns: ["vanzare_id"]
           },
         ]
       }
@@ -6594,6 +6820,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "test_drive_incidents_car_id_fkey"
+            columns: ["car_id"]
+            isOneToOne: false
+            referencedRelation: "v_alerte_itp_rca"
+            referencedColumns: ["car_id"]
+          },
+          {
             foreignKeyName: "test_drive_incidents_dealership_id_fkey"
             columns: ["dealership_id"]
             isOneToOne: false
@@ -6803,6 +7036,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "test_drives_car_id_fkey"
+            columns: ["car_id"]
+            isOneToOne: false
+            referencedRelation: "v_alerte_itp_rca"
+            referencedColumns: ["car_id"]
+          },
+          {
             foreignKeyName: "test_drives_contract_id_fkey"
             columns: ["contract_id"]
             isOneToOne: false
@@ -7003,6 +7243,51 @@ export type Database = {
           },
           {
             foreignKeyName: "profiles_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      v_alerte_itp_rca: {
+        Row: {
+          car_id: string | null
+          client_nume: string | null
+          data_expirare: string | null
+          data_vanzare: string | null
+          dealership_id: string | null
+          destinatar_id: string | null
+          id: string | null
+          la_client: boolean | null
+          make: string | null
+          model: string | null
+          stare: string | null
+          status: string | null
+          stock_number: string | null
+          tip: string | null
+          vanzare_id: string | null
+          vin: string | null
+          year: number | null
+          zile_ramase: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cars_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cars_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cars_dealership_id_fkey"
             columns: ["dealership_id"]
             isOneToOne: false
             referencedRelation: "saas_pending_approvals"
