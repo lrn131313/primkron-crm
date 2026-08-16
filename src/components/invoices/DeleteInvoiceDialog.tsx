@@ -22,9 +22,10 @@ interface DeleteInvoiceDialogProps {
 }
 
 /** Confirmation dialog for hard-deleting an invoice. Fetches the block-rules
- *  preview (`get_invoice_delete_blockers`); ANAF-sent / accepted invoices and
- *  invoices with storno children refuse with a clickable list. Otherwise renders
- *  the cascade-counts preview from `get_invoice_delete_impact`. */
+ *  preview (`get_invoice_delete_blockers`); invoices that took a number from a
+ *  fiscal series, ANAF-sent / accepted invoices and invoices with storno children
+ *  refuse with a clickable list. Otherwise renders the cascade-counts preview
+ *  from `get_invoice_delete_impact`. */
 export function DeleteInvoiceDialog({
   invoiceId,
   invoiceLabel,
@@ -37,6 +38,11 @@ export function DeleteInvoiceDialog({
 
   const blocked = !!blockers && blockers.length > 0;
   const isLoading = isLoadingBlockers || isLoadingImpact;
+
+  // 🟥 Blocajul poate fi FACTURA ÎNSĂȘI — a luat un număr din seria fiscală sau
+  // a plecat la ANAF. Atunci „Șterge mai întâi aceste înregistrări" e un sfat
+  // imposibil de urmat: nu poți șterge întâi lucrul pe care încerci să-l ștergi.
+  const blocatDeElInsusi = !!blockers?.some((b) => b.id === invoiceId);
 
   const cascadeItems: Array<{ label: string; count: number }> = impact
     ? [
@@ -59,10 +65,12 @@ export function DeleteInvoiceDialog({
           </AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div className="space-y-3">
-              <p>
-                Această acțiune <strong>șterge definitiv</strong> factura și liniile asociate. Nu
-                poate fi anulată.
-              </p>
+              {blocked ? null : (
+                <p>
+                  Această acțiune <strong>șterge definitiv</strong> factura și liniile asociate. Nu
+                  poate fi anulată.
+                </p>
+              )}
 
               {isLoading ? (
                 <p className="text-sm text-muted-foreground">Se calculează impactul…</p>
@@ -71,13 +79,24 @@ export function DeleteInvoiceDialog({
                   {blocked ? (
                     <DeleteBlockersList
                       blockers={blockers as never}
-                      heading="Nu poți șterge această factură. Există:"
-                      footer="Șterge mai întâi aceste înregistrări."
+                      heading={
+                        blocatDeElInsusi
+                          ? 'Factura asta nu se mai poate șterge:'
+                          : 'Nu poți șterge această factură. Există:'
+                      }
+                      footer={
+                        blocatDeElInsusi
+                          ? 'O factură care a intrat în evidență se corectează, nu se șterge: o anulezi (rămâne cu numărul ei) sau emiți un storno.'
+                          : 'Șterge mai întâi aceste înregistrări.'
+                      }
                       parentLabel={invoiceLabel}
                     />
                   ) : null}
 
-                  {cascadeItems.length > 0 ? (
+                  {/* Când blocajul e factura însăși, ștergerea nu se poate
+                      întâmpla niciodată — o listă „vor fi șterse" ar promite
+                      ceva ce nu urmează. */}
+                  {cascadeItems.length > 0 && !blocatDeElInsusi ? (
                     <div className="space-y-1.5 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-left">
                       <p className="text-sm font-medium text-foreground">
                         {blocked ? 'În plus, se vor șterge automat:' : 'Vor fi șterse:'}
