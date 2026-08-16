@@ -155,21 +155,16 @@ export function useReceivedInvoices() {
     },
   });
 
-  const deleteReceived = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from('received_invoices').delete().eq('id', id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.receivedInvoices });
-      toast.success('Factură primită ștearsă');
-    },
-    onError: (error) => {
-      toast.error(error.message || 'Eroare la ștergere');
-    },
-  });
+  // 🟥 Aici stătea `deleteReceived` — o mutaţie pe care n-o chema NICIUN ecran,
+  // cu `.delete().eq('id', id)` fără filtru pe firmă. O uşă fără clanţă pe
+  // dinăuntru, dar deschisă pe dinafară.
+  //
+  // Factura primită nu se şterge: pe ea stă deducerea de TVA. Baza o refuză de
+  // acum (`trg_factura_primita_nu_se_sterge`), iar omul are `updateStatus` cu
+  // starea „Ignorat" pentru ce nu-l interesează — rândul rămâne în evidenţă, dar
+  // iese din lucru.
 
-  return { receivedInvoices, isLoading, error, updateStatus, deleteReceived };
+  return { receivedInvoices, isLoading, error, updateStatus };
 }
 
 // ============================================================================
