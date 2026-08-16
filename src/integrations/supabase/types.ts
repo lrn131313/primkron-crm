@@ -4196,7 +4196,6 @@ export type Database = {
           language: string | null
           last_login: string | null
           last_name: string | null
-          notification_preferences: Json | null
           phone: string | null
           position: string | null
           updated_at: string | null
@@ -4216,7 +4215,6 @@ export type Database = {
           language?: string | null
           last_login?: string | null
           last_name?: string | null
-          notification_preferences?: Json | null
           phone?: string | null
           position?: string | null
           updated_at?: string | null
@@ -4236,7 +4234,6 @@ export type Database = {
           language?: string | null
           last_login?: string | null
           last_name?: string | null
-          notification_preferences?: Json | null
           phone?: string | null
           position?: string | null
           updated_at?: string | null
@@ -7586,7 +7583,6 @@ export type Database = {
         }
       }
       check_and_update_streak: { Args: { p_agent_id: string }; Returns: Json }
-      check_itp_rca_expiring: { Args: never; Returns: Json }
       check_rate_limit: {
         Args: {
           p_key: string
@@ -8078,6 +8074,10 @@ export type Database = {
       is_dealership_owner: { Args: { _user_id?: string }; Returns: boolean }
       is_owner_or_admin: { Args: never; Returns: boolean }
       is_saas_admin: { Args: { _user_id: string }; Returns: boolean }
+      itp_stare: {
+        Args: { c: Database["public"]["Tables"]["cars"]["Row"] }
+        Returns: string
+      }
       list_saas_admins: {
         Args: never
         Returns: {
@@ -8174,10 +8174,6 @@ export type Database = {
         }
         Returns: undefined
       }
-      notify_overdue_tasks: { Args: never; Returns: undefined }
-      notify_reservation_warnings: { Args: never; Returns: undefined }
-      notify_tasks_due_soon: { Args: never; Returns: undefined }
-      notify_test_drives_today: { Args: never; Returns: undefined }
       numar_cu_zerouri: {
         Args: { p_latime: number; p_numar: number }
         Returns: string
@@ -8248,6 +8244,10 @@ export type Database = {
           p_masa: string
         }
         Returns: Json
+      }
+      rca_stare: {
+        Args: { c: Database["public"]["Tables"]["cars"]["Row"] }
+        Returns: string
       }
       reconcile_dealership_active_status: { Args: never; Returns: undefined }
       record_login_event: {
@@ -8431,10 +8431,6 @@ export type Database = {
           updated_at: string
         }[]
       }
-      send_subscription_expiry_notifications: {
-        Args: never
-        Returns: undefined
-      }
       send_team_message: {
         Args: {
           p_attachment_name?: string
@@ -8474,16 +8470,10 @@ export type Database = {
         Args: { p_car_id: string; p_image_id: string }
         Returns: Json
       }
-      should_notify: {
-        Args: {
-          p_type: Database["public"]["Enums"]["notification_type"]
-          p_user_id: string
-        }
-        Returns: boolean
-      }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
       stare_cu_acces: { Args: { p_status: string }; Returns: boolean }
+      starea_documentului: { Args: { p_data: string }; Returns: string }
       sterge_datele_firmei: {
         Args: { p_dealership_id: string; p_in_gol?: boolean }
         Returns: Json
@@ -8585,6 +8575,8 @@ export type Database = {
         Args: { p_acum?: string; p_inactiv_din: string }
         Returns: number
       }
+      zile_prag_alerta: { Args: never; Returns: number }
+      ziua_din_romania: { Args: never; Returns: string }
     }
     Enums: {
       app_role: "saas_admin" | "owner" | "agent"
@@ -8607,33 +8599,7 @@ export type Database = {
         | "proposal"
         | "closed_won"
         | "closed_lost"
-      notification_type:
-        | "approval_required"
-        | "approval_granted"
-        | "approval_rejected"
-        | "subscription_expiring"
-        | "subscription_expired"
-        | "payment_failed"
-        | "payment_received"
-        | "new_dealer_signup"
-        | "task_assigned"
-        | "task_overdue"
-        | "system"
-        | "itp_expiring"
-        | "rca_expiring"
-        | "new_lead"
-        | "service_completed"
-        | "test_drive_scheduled"
-        | "task_due_soon"
-        | "team_mention"
-        | "team_announcement"
-        | "email_received"
-        | "email_bounced"
-        | "reservation_expired"
-        | "new_chat_message"
-        | "test_drive_today"
-        | "reservation_expiring_24h"
-        | "reservation_expiring_2h"
+      notification_type: "anunt"
       payment_method: "cash" | "bank_transfer" | "financing" | "leasing"
       pipeline_stage:
         | "prospect"
@@ -8813,34 +8779,7 @@ export const Constants = {
         "closed_won",
         "closed_lost",
       ],
-      notification_type: [
-        "approval_required",
-        "approval_granted",
-        "approval_rejected",
-        "subscription_expiring",
-        "subscription_expired",
-        "payment_failed",
-        "payment_received",
-        "new_dealer_signup",
-        "task_assigned",
-        "task_overdue",
-        "system",
-        "itp_expiring",
-        "rca_expiring",
-        "new_lead",
-        "service_completed",
-        "test_drive_scheduled",
-        "task_due_soon",
-        "team_mention",
-        "team_announcement",
-        "email_received",
-        "email_bounced",
-        "reservation_expired",
-        "new_chat_message",
-        "test_drive_today",
-        "reservation_expiring_24h",
-        "reservation_expiring_2h",
-      ],
+      notification_type: ["anunt"],
       payment_method: ["cash", "bank_transfer", "financing", "leasing"],
       pipeline_stage: [
         "prospect",

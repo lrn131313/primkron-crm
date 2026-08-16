@@ -69,11 +69,19 @@ export function NotificationsPopover({ onClose }: NotificationsPopoverProps) {
         {/* Notification list */}
         <div className="max-h-80 overflow-y-auto">
           {filtered.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-32 text-muted-foreground">
+            /* Clopoţelul e canalul PRIMKRON → dealeri. Când e gol, nu e o
+               lipsă — e liniştea normală. Textul spune ce va apărea aici, ca
+               omul să nu creadă că s-a stricat ceva. */
+            <div className="flex flex-col items-center justify-center h-32 px-6 text-center text-muted-foreground">
               <Bell className="h-6 w-6 mb-2 opacity-40" />
               <p className="text-xs">
-                {tab === 'unread' ? 'Nicio notificare necitită' : 'Nu ai notificări'}
+                {tab === 'unread' ? 'Niciun anunț necitit' : 'Niciun anunț deocamdată'}
               </p>
+              {tab !== 'unread' && (
+                <p className="text-[11px] mt-1 opacity-70">
+                  Aici primești noutățile despre aplicație de la PRIMKRON.
+                </p>
+              )}
             </div>
           ) : (
             <div className="divide-y">

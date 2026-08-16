@@ -66,6 +66,16 @@ export const Header = () => {
     navigate('/', { replace: true });
   };
 
+  /**
+   * Pastila de abonament din bara de sus.
+   *
+   * 🟥 Era `hidden sm:flex` — adică nu se vedea pe telefon. Cât timp exista şi
+   * o notificare în clopoţel („Abonamentul expiră în 7 zile"), ascunderea era
+   * doar o alegere de spaţiu. De pe 16 aug 2026 clopoţelul nu mai trimite
+   * nimic automat, deci pastila asta a rămas SINGURUL loc unde omul află că
+   * abonamentul stă să expire. Un patron care intră doar de pe telefon n-ar fi
+   * aflat niciodată.
+   */
   const getSubscriptionPill = () => {
     if (!subscription || !profile?.dealership_id || isSaasAdmin) return null;
 
@@ -74,7 +84,7 @@ export const Header = () => {
         <button
           type="button"
           onClick={() => navigate('/setari/plan')}
-          className="hidden sm:flex items-center gap-1 rounded-md bg-red-500/90 hover:bg-red-500 text-white text-xs font-medium px-2 py-0.5 whitespace-nowrap transition-colors cursor-pointer"
+          className="flex items-center gap-1 rounded-md bg-red-500/90 hover:bg-red-500 text-white text-xs font-medium px-2 py-0.5 whitespace-nowrap transition-colors cursor-pointer"
         >
           <AlertTriangle className="h-3 w-3 shrink-0" />
           Abonament expirat · Reînnoiește
@@ -87,7 +97,7 @@ export const Header = () => {
         <button
           type="button"
           onClick={() => navigate('/setari/plan')}
-          className="hidden sm:flex items-center gap-1 rounded-md bg-orange-500/90 hover:bg-orange-500 text-white text-xs font-medium px-2 py-0.5 whitespace-nowrap transition-colors cursor-pointer"
+          className="flex items-center gap-1 rounded-md bg-orange-500/90 hover:bg-orange-500 text-white text-xs font-medium px-2 py-0.5 whitespace-nowrap transition-colors cursor-pointer"
         >
           <CreditCard className="h-3 w-3 shrink-0" />
           Abonament: plată eșuată · Actualizează
@@ -105,7 +115,7 @@ export const Header = () => {
         <button
           type="button"
           onClick={() => navigate('/setari/plan')}
-          className="hidden sm:flex items-center gap-1 rounded-md bg-yellow-400/90 hover:bg-yellow-400 text-yellow-950 text-xs font-medium px-2 py-0.5 whitespace-nowrap transition-colors cursor-pointer"
+          className="flex items-center gap-1 rounded-md bg-yellow-400/90 hover:bg-yellow-400 text-yellow-950 text-xs font-medium px-2 py-0.5 whitespace-nowrap transition-colors cursor-pointer"
         >
           <AlertTriangle className="h-3 w-3 shrink-0" />
           Abonamentul expiră în {subscription.daysRemaining}{' '}

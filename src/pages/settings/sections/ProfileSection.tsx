@@ -19,7 +19,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { useDeleteAvatar, useUploadAvatar } from '@/hooks/useProfile';
 import { safeFormatDate } from '@/lib/utils';
-import NotificationsSection from './NotificationsSection';
 
 function roleLabel(role: string | null): string {
   switch (role) {
@@ -224,8 +223,11 @@ function ProfileSection() {
           </div>
         </div>
 
-        {/* Notificări — merged into Profil tab per 7-tab restructure */}
-        <NotificationsSection />
+        {/* Cardul „Notificări" a ieşit (16 aug 2026). Clopoţelul din bara de sus
+            e de acum doar pentru anunţurile PRIMKRON către dealeri, iar la
+            anunţurile de la furnizorul aplicaţiei nu te dezabonezi dintr-un
+            comutator. Nimic altceva nu mai scrie în el, deci n-a mai rămas
+            nimic de reglat. */}
       </div>
 
       <ProfileEditDialog open={isEditOpen} onOpenChange={setIsEditOpen} profile={profile} />

@@ -31,7 +31,6 @@ interface Profile {
   created_at: string | null;
   last_login: string | null;
   email_signature: string | null;
-  notification_preferences: Database['public']['Tables']['profiles']['Row']['notification_preferences'];
 }
 
 interface AuthContextType {
