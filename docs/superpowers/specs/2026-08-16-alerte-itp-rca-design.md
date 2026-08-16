@@ -131,7 +131,7 @@ scrie din nou și mesajul nou apare.
 
 | ce se întâmplă | rezultat |
 |---|---|
-| Apeși **X** | dispare din listă ȘI nu mai trimite notificare |
+| Apeși **X** | dispare din listă ȘI nu se mai numără pe tabloul de bord |
 | Se **actualizează** data (document reînnoit) | X-ul vechi nu mai are efect — reapare la 30 de zile de noua dată |
 | **Vinzi** mașina pe care dăduseși X în stoc | reapare **imediat** (fereastra e deja deschisă), acum la „La client" |
 | Apeși **X** a doua oară, la client | tace definitiv |
@@ -152,8 +152,8 @@ mă descurc". Acum e alt om de înștiințat. Public diferit = treabă diferită
 **X-ul liniștește ALARMA, nu ascunde ADEVĂRUL.** Eticheta de pe fișa mașinii
 arată în continuare roșu/galben — mașina chiar are ITP-ul expirat, iar cine
 deschide fișa trebuie să vadă asta. X-ul scoate rândul din modulul de alerte
-și oprește notificarea. E ca la ceasul deșteptător: îl oprești, dar ora rămâne
-ora.
+și din numărătoarea de pe tabloul de bord. E ca la ceasul deșteptător: îl
+oprești, dar ora rămâne ora.
 
 **X-ul e al firmei, nu al omului.** Îl poate apăsa oricine din firmă, și tace
 pentru toți. Altfel doi agenți ar vedea liste diferite și n-ar ști care e cea
