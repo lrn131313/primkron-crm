@@ -71,6 +71,16 @@ FERESTRE = {
     'service_orders': 'get_service_order_delete_impact',
 }
 
+# Cine spune DE CE nu se poate şterge. Copiii pe RESTRICT / NO ACTION opresc
+# ştergerea în bază; dacă lista de blocaje nu-i pomeneşte, omul apasă butonul şi
+# primeşte o eroare brută de cheie străină, fără să afle ce s-o facă.
+LISTE_DE_BLOCAJE = {
+    'cars': 'get_car_delete_blockers',
+    'customers': 'get_customer_delete_blockers',
+    'sales': 'get_sale_delete_blockers',
+    'invoices': 'get_invoice_delete_blockers',
+}
+
 # Copii pe care fereastra n-are de ce să-i pomenească, cu motivul scris.
 # Fără motiv nu se adaugă nimic aici — altfel lista devine tot o listă de mână.
 IERTATE = {
@@ -81,7 +91,20 @@ IERTATE = {
         'Legătura vie, `sales.customer_id`, e RESTRICT: blochează, nu pierde.',
 }
 
-REGULI = {'c': 'CASCADE', 'n': 'SET NULL'}
+# Copii care opresc ştergerea şi NU apar în lista de blocaje, cu motivul.
+IERTATE_LA_BLOCAJE = {
+    ('customers', 'contract_party_snapshots'):
+        '⚠️ GAURĂ CUNOSCUTĂ, 0 rânduri azi (măsurat 16 aug 2026). Poza părţilor '
+        'de la semnarea contractului ţine clientul pe NO ACTION. În mod normal '
+        'contractul însuşi blochează primul; dar dacă cineva ŞTERGE MOALE '
+        'contractul, poza rămâne şi ştergerea clientului pică fără explicaţie. '
+        'Nu se repară pe furiş: fie poza pierde legătura la ştergere (e o COPIE '
+        'îngheţată, n-are nevoie de rândul viu), fie moare odată cu contractul '
+        'şters moale. E o decizie despre acte, nu despre cod — de întrebat '
+        'ownerul.',
+}
+
+REGULI = {'c': 'CASCADE', 'n': 'SET NULL', 'r': 'RESTRICT', 'a': 'NO ACTION'}
 
 
 def env() -> dict:
@@ -112,8 +135,9 @@ def sql(interogare: str):
         raise SystemExit(f'răspuns neaşteptat: {r.stdout[:300]}')
 
 
-def copiii(parinti):
+def copiii(parinti, reguli=('c', 'n')):
     lista = ', '.join(f"'public.{p}'::regclass" for p in parinti)
+    feluri = ', '.join(f"'{r}'" for r in reguli)
     return sql(f"""
         select distinct
           con.confrelid::regclass::text as parinte,
@@ -122,7 +146,7 @@ def copiii(parinti):
         from pg_constraint con
         where con.contype = 'f'
           and con.confrelid in ({lista})
-          and con.confdeltype in ('c', 'n')
+          and con.confdeltype in ({feluri})
         order by 1, 2
     """)
 
@@ -230,6 +254,19 @@ def main() -> int:
         if copil not in src[fn]:
             gauri.append((parinte, fn, copil, REGULI[regula]))
 
+    # A doua completitudine: cine OPREŞTE ştergerea trebuie să apară în listă.
+    surse_blocaje = {r['proname']: r['src'] for r in sursele(LISTE_DE_BLOCAJE.values())}
+    gauri_blocaje = []
+    for r in copiii(LISTE_DE_BLOCAJE, reguli=('r', 'a')):
+        parinte, copil, regula = r['parinte'], r['copil'], r['regula']
+        if copil == parinte:
+            continue
+        if (parinte, copil) in IERTATE_LA_BLOCAJE:
+            continue
+        fn = LISTE_DE_BLOCAJE.get(parinte)
+        if fn in surse_blocaje and copil not in surse_blocaje[fn]:
+            gauri_blocaje.append((parinte, fn, copil, REGULI[regula]))
+
     rupte = chemate()
 
     print(f'Copii verificaţi: {numarate} · ferestre: {len(FERESTRE)} · '
@@ -247,7 +284,15 @@ def main() -> int:
             print(f'      → {eroare}')
         print()
 
-    if not gauri and not lipsa and not rupte:
+    if gauri_blocaje:
+        print(f'🟥 {len(gauri_blocaje)} mese OPRESC ştergerea fără să apară în listă:')
+        print()
+        for _parinte, fn, copil, regula in gauri_blocaje:
+            print(f'   {copil}  ({regula}) → lipseşte din {fn}()')
+        print('   Omul apasă butonul şi primeşte o eroare brută de cheie străină.')
+        print()
+
+    if not gauri and not lipsa and not rupte and not gauri_blocaje:
         print('✅ Fiecare masă-copil e pomenită, şi toate funcţiile merg.')
         return 0
 
