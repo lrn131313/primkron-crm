@@ -94,14 +94,13 @@ IERTATE = {
 # Copii care opresc ştergerea şi NU apar în lista de blocaje, cu motivul.
 IERTATE_LA_BLOCAJE = {
     ('customers', 'contract_party_snapshots'):
-        '⚠️ GAURĂ CUNOSCUTĂ, 0 rânduri azi (măsurat 16 aug 2026). Poza părţilor '
-        'de la semnarea contractului ţine clientul pe NO ACTION. În mod normal '
-        'contractul însuşi blochează primul; dar dacă cineva ŞTERGE MOALE '
-        'contractul, poza rămâne şi ştergerea clientului pică fără explicaţie. '
-        'Nu se repară pe furiş: fie poza pierde legătura la ştergere (e o COPIE '
-        'îngheţată, n-are nevoie de rândul viu), fie moare odată cu contractul '
-        'şters moale. E o decizie despre acte, nu despre cod — de întrebat '
-        'ownerul.',
+        'ÎNCHISĂ pe 16 aug 2026. Poza părţilor ţine clientul pe NO ACTION, dar '
+        'nu poate rămâne niciodată singură: dispare cu contractul şters de-a '
+        'binelea (CASCADE) ŞI cu cel aruncat la coş (declanşatorul '
+        '`trg_poza_pleaca_cu_contractul`). Deci ori de câte ori există o poză, '
+        'există şi contractul ei nearuncat — iar contractul E în lista de '
+        'blocaje, cu link. Hotărârea ownerului: „orice ştergere nu poate fi '
+        'recuperată", deci poza pleacă, nu rămâne agăţată.',
 }
 
 REGULI = {'c': 'CASCADE', 'n': 'SET NULL', 'r': 'RESTRICT', 'a': 'NO ACTION'}
