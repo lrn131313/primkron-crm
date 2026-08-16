@@ -50,14 +50,19 @@ comutatoare — „ITP expiră" și „RCA expiră" — pornite din fabrică.
 `notifications` cu tipurile `itp_expiring` / `rca_expiring`, de când există
 produsul. Comutatorul e pe perete, firul nu e legat de niciun bec.
 
-Cauza: funcția care trimite (`public.check_itp_rca_expiring()`) **există**, e
-scrisă corect și complet — praguri de 30 de zile, trimite către `owner` și
-`agent`, respectă comutatoarele prin `should_notify()`, are pază de 7 zile
-contra repetării. Definiție:
-`supabase/migrations/20260428240000_notifications_foundation.sql:102-215`.
+Funcția care ar trimite (`public.check_itp_rca_expiring()`) există și e
+scrisă complet, dar niciuna din cele 16 treburi de noapte n-o cheamă. Are și
+`AND c.status NOT IN ('sold')` — deci ar sări exact mașinile vândute, adică
+fix cazul pentru care owner-ul vrea alerta.
 
-Dar **niciuna din cele 16 treburi de noapte nu o cheamă.** E o mașină de
-spălat instalată, plină, cu ușa închisă. Nimeni n-a apăsat butonul.
+**Nu se leagă firul.** Decizie owner, 16 aug 2026: clopoțelul de notificări
+devine alt lucru — un canal prin care PRIMKRON trimite anunțuri către dealeri,
+nu un sistem de alarme pe evenimente. Deci modulul ITP/RCA **nu** trimite
+notificări.
+
+Consecință: **comutatoarele trebuie scoase din Setări.** Un comutator care nu
+face nimic e mai rău decât niciun comutator — omul crede că e anunțat și nu
+e.
 
 ### 3. Ecranul se contrazice singur
 
@@ -188,28 +193,27 @@ Rămâne cel de azi, `/alerte` (`src/pages/alerts/AlertsIndex.tsx`).
   „Activități RAR"). Nu mai adăugăm o rubrică de completat.
 - ❌ butoane „Programează ITP" / „Sună clientul" — nu noi facem ITP-ul.
 
-### D5 — Notificarea: se aprinde firul care există
+### D5 — Fără notificări. Tabloul de bord E înștiințarea.
 
-Aproape nimic de construit.
+Decizie owner, 16 aug 2026: modulul **nu trimite notificări**. Clopoțelul
+devine alt lucru (anunțuri de la PRIMKRON către dealeri).
 
-`check_itp_rca_expiring()` trebuie:
-1. **programată zilnic** (o treabă de noapte — azi, din cele 16 treburi
-   programate, niciuna n-o cheamă)
-2. învățată să **includă și mașinile vândute**. Azi are scris în ea, negru pe
-   alb, `AND c.status NOT IN ('sold')` — adică sare exact mașinile pentru care
-   owner-ul vrea alerta (motivul #2). Verificat pe baza vie, 16 aug 2026.
-   Aceeași condiție e și pe indecși.
-3. învățată să **respecte X-ul**
+Deci înștiințarea se face **văzând**, nu primind. Locul unde se vede e cardul
+de pe tabloul de bord — primul ecran deschis dimineața. Cardul:
 
-Comutatoarele fantomă din Setări încep atunci să facă ceva.
+- arată numărul de mașini cu documente expirate sau care expiră în 30 de zile
+- **desparte cele două publicuri**: „în stoc" și „la client", fiindcă sunt
+  două meserii diferite
+- duce în listă cu o apăsare
 
-**Se păstrează notificarea per mașină**, cu pază de 7 zile contra repetării —
-e deja construită și funcționează. Nu se face un rezumat zilnic: ar fi cod
-nou pentru o problemă pe care X-ul o rezolvă deja. (Dacă se dovedește
-zgomotoasă în folosire, se schimbă atunci.)
+**Ce se scoate:**
+- comutatoarele „ITP expiră" / „RCA expiră" din Setări (butoane fantomă)
+- nimic nu se programează, `check_itp_rca_expiring()` rămâne neatinsă și
+  nechemată
 
-**Textul către client rămâne o amabilitate, nu o somație:** *„Vă expiră ITP-ul
-pe 14 martie — dacă nu v-ați ocupat deja, v-am zis din timp."*
+**Textul către client rămâne o amabilitate, nu o somație** — asta rămâne
+valabil pentru ce spune omul la telefon: *„Vă expiră ITP-ul pe 14 martie —
+dacă nu v-ați ocupat deja, v-am zis din timp."*
 
 ---
 
@@ -219,20 +223,24 @@ pe 14 martie — dacă nu v-ați ocupat deja, v-am zis din timp."*
 - masă nouă pentru X-uri: `dealership_id`, `car_id`, `tip` (itp|rca),
   `data_expirare`, `la_client`, `inchis_de`, `inchis_la`; cheie unică pe
   (car_id, tip, data_expirare, la_client); RLS pe firmă
-- `check_itp_rca_expiring()` — include vândutele, respectă X-urile
-- treabă de noapte care o cheamă
 - indecșii `idx_cars_itp_expiry` / `idx_cars_rca_expiry` — scot condiția
-  `status != 'sold'`
+  `status != 'sold'`, altfel lista care include acum vândutele nu-i mai
+  folosește
 
 **Cod**
 - **nou:** un singur loc care socotește starea unei date de expirare
 - `ItpRcaBadge.tsx` — folosește locul ăla; pierde banda de 60
-- `AlertsItpRcaCard.tsx` — filtrează, nu re-socotește
+- `AlertsItpRcaCard.tsx` — filtrează, nu re-socotește; desparte „în stoc" de
+  „la client"
 - `useAlertsPaginated.ts` — filtru stoc/client, ascunde X-urile, join vânzare
 - `AlertsList.tsx` — buton X, click-through, „Vândută lui … pe …"
 - `AlertsKpiCards.tsx` — aceeași socoteală ca lista
 - `AlertsFilters.tsx` — filtrul nou
 - `CarsIndex.tsx`, `CarsFilters.tsx` — folosesc același loc
+- `NotificationsSection.tsx` — scoate comutatoarele fantomă
+
+**Neatins, deliberat:** `check_itp_rca_expiring()`, tipurile de notificare
+`itp_expiring` / `rca_expiring`, orice treabă de noapte.
 
 ## Cum se probează
 
@@ -241,8 +249,7 @@ pe 14 martie — dacă nu v-ați ocupat deja, v-am zis din timp."*
    `feedback_testul_care_se_uita_in_oglinda`).
 2. **Tabelul de adevăr al X-ului** — un test per rând din D2.
 3. **Rezervat ≠ vândut** — mașină `Rezervat` cu client nu apare la „La client".
-4. **Control negativ pe notificare** — mașină cu X nu produce rând în
-   `notifications`; aceeași mașină după schimbarea datei, produce.
+4. **Cardul și lista spun același număr** — control pe aceeași firmă.
 5. **Pe viu** — mașină de probă, se trece prin toate cele cinci rânduri ale
    tabelului de adevăr.
 
