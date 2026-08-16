@@ -42,8 +42,19 @@ export function useServiceOrderDeleteImpact(serviceOrderId: string | null) {
   });
 }
 
-/** First-class blockers (linked invoices). Returns DeleteBlocker[] shape so
- *  it plugs straight into the shared DeleteBlockersList component. */
+/** Blocajele comenzii, din BAZĂ.
+ *
+ * 🟥 Aici stătea a treia copie a aceleiași reguli: o interogare pe `invoices`
+ * care își construia singură eticheta, ruta și explicația. Celelalte două erau
+ * un `count(*)` scris în `delete_service_order_cascade` și grupul îmbucat
+ * `blockers` din funcția de impact. Trei copii înseamnă că într-o zi două spun
+ * altceva — clasa de bug care a produs deja aici liste de câmpuri scrise de
+ * mână și enumerări care sar mesele-copil.
+ *
+ * Acum e o singură funcție, `get_service_order_delete_blockers`, cu aceeași
+ * formă ca surorile ei. O cheamă ecranul (aici), o cheamă RPC-ul de ștergere,
+ * și o cheamă declanșatorul din bază (`trg_paznicul_stergerii`) — ca un
+ * `.from('service_orders').delete()` din browser să nu treacă pe lângă ea. */
 export function useServiceOrderDeleteBlockers(serviceOrderId: string | null) {
   const { profile } = useAuth();
   const dealershipId = profile?.dealership_id;
@@ -53,20 +64,11 @@ export function useServiceOrderDeleteBlockers(serviceOrderId: string | null) {
     enabled: !!serviceOrderId && !!dealershipId,
     queryFn: async () => {
       if (!serviceOrderId || !dealershipId) return [];
-      const { data, error } = await supabase
-        .from('invoices')
-        .select('id, invoice_number, anaf_status')
-        .eq('service_order_id', serviceOrderId)
-        .eq('dealership_id', dealershipId);
+      const { data, error } = await supabase.rpc('get_service_order_delete_blockers', {
+        p_service_order_id: serviceOrderId,
+      });
       if (error) throw error;
-
-      return (data || []).map((inv) => ({
-        entity_type: 'invoice' as const,
-        id: inv.id,
-        label: inv.invoice_number ? `Factura ${inv.invoice_number}` : 'Factură',
-        route: `/facturi/${inv.id}`,
-        hint: inv.anaf_status ? `ANAF: ${inv.anaf_status}` : null,
-      }));
+      return (data ?? []) as unknown as DeleteBlocker[];
     },
   });
 }

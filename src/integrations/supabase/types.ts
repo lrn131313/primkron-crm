@@ -8035,6 +8035,10 @@ export type Database = {
       get_sale_activity_counts: { Args: { p_sale_id: string }; Returns: Json }
       get_sale_delete_blockers: { Args: { p_sale_id: string }; Returns: Json }
       get_sale_delete_impact: { Args: { p_sale_id: string }; Returns: Json }
+      get_service_order_delete_blockers: {
+        Args: { p_service_order_id: string }
+        Returns: Json
+      }
       get_service_order_delete_impact: { Args: { p_id: string }; Returns: Json }
       get_service_stats: {
         Args: { p_dealership_id: string }

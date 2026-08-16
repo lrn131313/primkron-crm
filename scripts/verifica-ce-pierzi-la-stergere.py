@@ -79,6 +79,7 @@ LISTE_DE_BLOCAJE = {
     'customers': 'get_customer_delete_blockers',
     'sales': 'get_sale_delete_blockers',
     'invoices': 'get_invoice_delete_blockers',
+    'service_orders': 'get_service_order_delete_blockers',
 }
 
 # Copii pe care fereastra n-are de ce să-i pomenească, cu motivul scris.
@@ -228,6 +229,45 @@ end $$;
     return picate
 
 
+def paznicii() -> list[tuple[str, str, str]]:
+    """Fiecare masă cu listă de blocaje are un declanşator care O CHEAMĂ?
+
+    🟥 Măsurat 17 aug 2026: nu. `delete_car_cascade` refuza o maşină cu 3
+    blocaje, dar un `delete from public.cars` pornit din browser trecea prin
+    RLS ca prin brânză. Toate regulile trăiau doar în RPC-uri, adică erau o
+    sugestie pentru cine intra pe uşa din faţă.
+
+    Rudă cu „paznic angajat, fără tură": o funcţie de verificare pe care n-o
+    cheamă niciun declanşator arată exact ca una care merge.
+
+    Întoarce lista lipsurilor: (masă, funcţia aşteptată, ce s-a găsit).
+    """
+    randuri = sql("""
+      select c.relname as masa,
+             t.tgname  as declansator,
+             pg_get_triggerdef(t.oid) as def
+        from pg_trigger t
+        join pg_class c on c.oid = t.tgrelid
+        join pg_namespace n on n.oid = c.relnamespace
+       where n.nspname = 'public'
+         and not t.tgisinternal
+         and (t.tgtype & 8) = 8      -- DELETE
+         and (t.tgtype & 2) = 2      -- BEFORE
+    """)
+    pe_masa: dict[str, list[str]] = {}
+    for r in randuri:
+        pe_masa.setdefault(r['masa'], []).append(r['def'])
+
+    lipsuri = []
+    for masa, fn in LISTE_DE_BLOCAJE.items():
+        defs = pe_masa.get(masa, [])
+        if any(fn in d for d in defs):
+            continue
+        gasit = ', '.join(d.split(' EXECUTE FUNCTION ')[-1] for d in defs) or 'niciun declanşator BEFORE DELETE'
+        lipsuri.append((masa, fn, gasit))
+    return lipsuri
+
+
 def main() -> int:
     rand_copii = copiii(FERESTRE)
     rand_surse = sursele(FERESTRE.values())
@@ -267,9 +307,10 @@ def main() -> int:
             gauri_blocaje.append((parinte, fn, copil, REGULI[regula]))
 
     rupte = chemate()
+    fara_paznic = paznicii()
 
     print(f'Copii verificaţi: {numarate} · ferestre: {len(FERESTRE)} · '
-          f'drumuri chemate: {len(DRUMURI)}')
+          f'drumuri chemate: {len(DRUMURI)} · paznici: {len(LISTE_DE_BLOCAJE)}')
     print()
 
     for parinte, fn, _, motiv in lipsa:
@@ -283,6 +324,15 @@ def main() -> int:
             print(f'      → {eroare}')
         print()
 
+    if fara_paznic:
+        print(f'🟥 {len(fara_paznic)} mese în care blocajele NU se impun în bază:')
+        print()
+        for masa, fn, gasit in fara_paznic:
+            print(f'   {masa}: niciun BEFORE DELETE care să cheme {fn}()')
+            print(f'      găsit în schimb: {gasit}')
+        print('   Un `.from(masa).delete()` din browser ocoleşte toate blocajele.')
+        print()
+
     if gauri_blocaje:
         print(f'🟥 {len(gauri_blocaje)} mese OPRESC ştergerea fără să apară în listă:')
         print()
@@ -291,7 +341,7 @@ def main() -> int:
         print('   Omul apasă butonul şi primeşte o eroare brută de cheie străină.')
         print()
 
-    if not gauri and not lipsa and not rupte and not gauri_blocaje:
+    if not gauri and not lipsa and not rupte and not gauri_blocaje and not fara_paznic:
         print('✅ Fiecare masă-copil e pomenită, şi toate funcţiile merg.')
         return 0
 
