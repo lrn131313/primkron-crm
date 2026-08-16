@@ -43,6 +43,11 @@ import {
 } from '@/hooks/useCars';
 import type { ContractType } from '@/hooks/useContracts';
 import { supabase } from '@/integrations/supabase/client';
+import {
+  stareaDocumentului,
+  zileDeCalendarIntre,
+  ziuaDeAzi,
+} from '@/lib/documenteMasinii/expirare';
 import { queryKeys } from '@/lib/queryKeys';
 
 type ViewMode = 'list' | 'grid';
@@ -145,33 +150,35 @@ const CarsIndex = () => {
       const ranges = filters.ageRange.map((r) => AGE_RANGE_DAYS[r]).filter(Boolean);
       result = result.filter((car) => {
         if (!car.invoice_date) return false;
-        const days = Math.floor(
-          (Date.now() - new Date(car.invoice_date).getTime()) / (1000 * 60 * 60 * 24)
-        );
+        /* Zile de CALENDAR, nu bucăți de 24 de ore. Scăderea de milisecunde
+           pornea de la miezul nopții GREENWICH al facturii: până la ora 3
+           dimineața, o mașină facturată acum zece zile arăta „9 zile". */
+        const days = zileDeCalendarIntre(car.invoice_date.slice(0, 10), ziuaDeAzi());
         return ranges.some((range) => days >= range.min && days <= range.max);
       });
     }
 
-    // ITP/RCA alert filter
+    /* Filtrul de alerte ITP/RCA.
+       🟥 Socotea `new Date('2026-08-16') < new Date()` — adică miezul nopții
+       la GREENWICH față de ora de acum a laptopului. De la 3 dimineața ora
+       României, o mașină cu ITP-ul valabil AZI cădea în „expirat": aceeași
+       mașină, aceeași zi, alt răspuns după ora 3. Acum răspunde ajutorul
+       comun, care numără zile de calendar românești, ca vederea din bază. */
     if (alertFilters.length > 0) {
-      const now = new Date();
-      const in30 = new Date();
-      in30.setDate(in30.getDate() + 30);
-
       result = result.filter((car) => {
-        return alertFilters.some((filter) => {
-          const itpDate = car.itp_expiry_date ? new Date(car.itp_expiry_date) : null;
-          const rcaDate = car.rca_expiry_date ? new Date(car.rca_expiry_date) : null;
+        const itp = stareaDocumentului(car.itp_expiry_date);
+        const rca = stareaDocumentului(car.rca_expiry_date);
 
+        return alertFilters.some((filter) => {
           switch (filter) {
             case 'itp_expired':
-              return itpDate && itpDate < now;
+              return itp?.stare === 'expirat';
             case 'itp_30':
-              return itpDate && itpDate >= now && itpDate <= in30;
+              return itp?.stare === 'expira_curand';
             case 'rca_expired':
-              return rcaDate && rcaDate < now;
+              return rca?.stare === 'expirat';
             case 'rca_30':
-              return rcaDate && rcaDate >= now && rcaDate <= in30;
+              return rca?.stare === 'expira_curand';
             default:
               return false;
           }
@@ -549,7 +556,9 @@ const CarsIndex = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `stoc_${new Date().toISOString().slice(0, 10)}.csv`;
+    // Ziua din România. Cu `toISOString()`, un export făcut la 00:30 primea în
+    // nume ziua de IERI — Greenwich e încă acolo.
+    a.download = `stoc_${ziuaDeAzi()}.csv`;
     a.click();
     URL.revokeObjectURL(url);
 

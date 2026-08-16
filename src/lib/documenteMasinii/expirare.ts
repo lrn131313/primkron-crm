@@ -55,8 +55,13 @@ export function ziuaDeAzi(): string {
  *
  * Se socotește pe amiaza zilei, în ora Greenwich, ca să nu poată o schimbare
  * de oră (vara/iarna) să mute rezultatul cu o zi.
+ *
+ * Exportată fiindcă și vechimea unei mașini în stoc se numără la fel — în zile
+ * de calendar, nu în bucăți de 24 de ore de la un moment la altul. Cu
+ * scăderea de milisecunde, o mașină facturată acum zece zile arăta „9 zile"
+ * până la ora 3 dimineața.
  */
-function zileIntre(deLa: string, panaLa: string): number {
+export function zileDeCalendarIntre(deLa: string, panaLa: string): number {
   const a = Date.UTC(
     Number(deLa.slice(0, 4)),
     Number(deLa.slice(5, 7)) - 1,
@@ -86,7 +91,7 @@ export function stareaDocumentului(dataExpirare: string | null): StareaUneiDate 
   if (!FORMA_UNEI_DATE.test(doarZiua)) return null;
   if (Number.isNaN(Date.parse(doarZiua))) return null;
 
-  const zileRamase = zileIntre(ziuaDeAzi(), doarZiua);
+  const zileRamase = zileDeCalendarIntre(ziuaDeAzi(), doarZiua);
 
   if (zileRamase < 0) return { stare: 'expirat', zileRamase };
   if (zileRamase <= ZILE_PRAG_ALERTA) return { stare: 'expira_curand', zileRamase };

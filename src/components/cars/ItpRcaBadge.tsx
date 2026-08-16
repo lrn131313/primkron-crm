@@ -1,26 +1,33 @@
-import { differenceInCalendarDays, format, isValid, parseISO } from 'date-fns';
+import { format, isValid, parseISO } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import { ShieldAlert, ShieldCheck } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { stareaDocumentului } from '@/lib/documenteMasinii/expirare';
 import { cn } from '@/lib/utils';
 
-type AlertLevel = 'expired' | 'critical' | 'warning' | 'ok';
+type AlertLevel = 'expired' | 'critical' | 'ok';
 
 interface AlertInfo {
   level: AlertLevel;
   daysLeft: number;
 }
 
+/**
+ * Eticheta nu-și mai numără singură zilele.
+ *
+ * Socotea cu `differenceInCalendarDays(data, new Date())` — deci pe fusul
+ * laptopului, nu pe cel al României — și avea trei benzi: roșu sub 30 de zile,
+ * GALBEN între 30 și 60, verde peste. Nicăieri altundeva nu exista banda de
+ * 60, așa că aceeași mașină era „atenție" aici și „în regulă" pe celelalte
+ * ecrane. Rămâne un singur prag: 30 de zile, ținut în `ZILE_PRAG_ALERTA`.
+ */
 function getAlertLevel(expiryDate: string | null): AlertInfo | null {
-  if (!expiryDate || !expiryDate.trim()) return null;
-  const parsed = parseISO(expiryDate);
-  if (!isValid(parsed)) return null;
-  const days = differenceInCalendarDays(parsed, new Date());
-  if (days < 0) return { level: 'expired', daysLeft: days };
-  if (days <= 30) return { level: 'critical', daysLeft: days };
-  if (days <= 60) return { level: 'warning', daysLeft: days };
-  return { level: 'ok', daysLeft: days };
+  const stare = stareaDocumentului(expiryDate);
+  if (!stare) return null;
+  if (stare.stare === 'expirat') return { level: 'expired', daysLeft: stare.zileRamase };
+  if (stare.stare === 'expira_curand') return { level: 'critical', daysLeft: stare.zileRamase };
+  return { level: 'ok', daysLeft: stare.zileRamase };
 }
 
 const levelConfig: Record<AlertLevel, { className: string }> = {
@@ -32,10 +39,6 @@ const levelConfig: Record<AlertLevel, { className: string }> = {
     className:
       'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-400 dark:border-red-800',
   },
-  warning: {
-    className:
-      'bg-yellow-100 text-yellow-700 border-yellow-200 dark:bg-yellow-950 dark:text-yellow-400 dark:border-yellow-800',
-  },
   ok: {
     className:
       'bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-400 dark:border-green-800',
@@ -45,7 +48,6 @@ const levelConfig: Record<AlertLevel, { className: string }> = {
 const textColorClass: Record<AlertLevel, string> = {
   expired: 'text-red-600 dark:text-red-400',
   critical: 'text-red-600 dark:text-red-400',
-  warning: 'text-yellow-600 dark:text-yellow-400',
   ok: 'text-green-600 dark:text-green-400',
 };
 
