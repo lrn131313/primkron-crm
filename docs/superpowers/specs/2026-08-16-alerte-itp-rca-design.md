@@ -28,18 +28,20 @@ ușoară.**
 
 ## Ce e stricat azi (măsurat, 16 aug 2026)
 
-### 1. Patru ceasuri care arată ore diferite
+### 1. Praguri de culoare care nu se potrivesc
 
-| unde | „atenție" | „critic" |
+| unde | „atenție" (galben) | „critic" (roșu) |
 |---|---|---|
 | `src/components/cars/ItpRcaBadge.tsx:21-22` | ≤ 60 zile | ≤ 30 zile |
 | `src/components/dashboard/AlertsItpRcaCard.tsx:44-45` | ≤ 30 zile | ≤ 7 zile |
-| `src/hooks/useAlertsPaginated.ts:93,95,108` | — | 30 zile (filtru) |
-| `supabase/functions/run-automations/index.ts:518` (mort) | — | 14 zile (doar RCA) |
+| `supabase/functions/run-automations/index.ts:478,518` (mort) | — | 30 ITP / **14** RCA |
 
 Aceeași mașină, cu ITP la 20 de zile, apare **roșie** pe etichetă și
 **galbenă** pe tabloul de bord. Ca două ceasuri în aceeași casă care arată ore
 diferite: nu știi pe care să-l crezi, așa că nu-l mai crezi pe niciunul.
+
+Separat de culori, **30 de zile** e și hotarul până unde lista aduce mașini
+(`useAlertsPaginated.ts:93,95,108`) — un filtru, nu un prag de severitate.
 
 ### 2. Comutatoarele din Setări sunt butoane fantomă
 
@@ -64,11 +66,33 @@ Consecință: **comutatoarele trebuie scoase din Setări.** Un comutator care nu
 face nimic e mai rău decât niciun comutator — omul crede că e anunțat și nu
 e.
 
-### 3. Ecranul se contrazice singur
+### 3. Se socotește pe două ceasuri: cel de la Greenwich și cel de la noi
 
-`src/components/alerts/AlertsKpiCards.tsx:21-26` numără **și** mașinile
-vândute. Lista de dedesubt (`useAlertsPaginated`) nu. Cardul de sus spune un
-număr, tabelul arată alt număr, pe același ecran.
+🟥 **Corectare.** O versiune anterioară a acestui spec scria că „cardurile de
+sus numără și mașinile vândute, iar lista de dedesubt nu". **E fals** —
+verificat în cod pe 16 aug 2026: nici `AlertsKpiCards`, nici
+`useAlertsPaginated` nu filtrează după stare când filtrul e pe „Toate".
+Amândouă includ vândutele, și numărul de sus se potrivește cu tabelul.
+
+Ce e într-adevăr stricat e altceva, și e mai subtil:
+
+- **Interogările socotesc în ora Greenwich.** `AlertsKpiCards.tsx:18-19` și
+  `useAlertsPaginated.ts:66-70` (`buildDateCutoff`) folosesc amândouă
+  `toISOString()`.
+- **Culorile socotesc în ora calculatorului**, adică ora României:
+  `ItpRcaBadge.tsx` cu `differenceInCalendarDays(…, new Date())`.
+
+Vara sunt **trei ore diferență**. Deci în fiecare noapte, între miezul nopții
+și ora 3, cele două nu mai spun același lucru: o mașină care intră azi în
+fereastra de 30 de zile e încă în afara listei, deși eticheta i-ar da deja
+culoare. Alerta întârzie o zi pentru cine se uită noaptea.
+
+Al doilea, mai mic: cardul „ITP Expirate" numără cu `<= azi`, deci bagă și
+mașina care expiră **chiar azi**. Pe hârtia mașinii, ITP-ul de azi e valabil
+azi.
+
+Amândouă dispar dacă socoteala se face **într-un singur loc, pe un singur
+ceas** (D1). Vezi `feedback_ceasul_bazei_e_utc`.
 
 ### 4. „Rezervat" arată un client, dar mașina e tot a ta
 
@@ -99,9 +123,15 @@ Trei stări, aceleași peste tot:
 **Un singur prag de 30 de zile, și pentru ITP, și pentru RCA** (hotărât de
 owner, 16 aug 2026). Nu se împarte pe tipuri de document.
 
-De ce 30: e deja numărul din bază, din filtre și din funcția de notificare —
-trei din patru locuri îl folosesc. Se alege majoritatea, nu se inventează un
-număr nou. Și e fereastra în care omul chiar poate face ceva.
+De ce 30: e deja hotarul listei, e pragul din funcția de notificare din bază,
+și e unul din cele două praguri ale etichetei. Se alege numărul cel mai
+răspândit, nu se inventează unul nou. Și e fereastra în care omul chiar poate
+face ceva.
+
+**🟥 Un singur ceas, la propriu: ora României.** Locul care socotește
+folosește ora locală, nu `toISOString()`. Azi, jumătate din cod socotește pe
+ora Greenwich și jumătate pe ora noastră (vezi problema 3). O zi de expirare
+e o zi de calendar românesc — nu un moment din timp.
 
 **Se renunță la banda galbenă de 60 de zile** de pe etichetă. Un ITP la 45 de
 zile nu e o urgență, iar data e oricum scrisă acolo.
@@ -136,6 +166,9 @@ scrie din nou și mesajul nou apare.
 | **Vinzi** mașina pe care dăduseși X în stoc | reapare **imediat** (fereastra e deja deschisă), acum la „La client" |
 | Apeși **X** a doua oară, la client | tace definitiv |
 | Nu se schimbă nimic | tace definitiv |
+| Se **șterge** data (rubrica rămâne goală) | nu mai există alertă — n-ai ce număra fără o dată |
+| Data e ștearsă și pusă la loc **identică** | X-ul vechi încă se aplică — e aceeași treabă, nu s-a schimbat nimic |
+| Mașina e **ștearsă** | X-ul pleacă odată cu ea (`on delete cascade`) |
 
 **Exemplu pe zile.** Azi 16 aug, mașină în stoc, ITP expiră 5 septembrie:
 
@@ -158,6 +191,13 @@ oprești, dar ora rămâne ora.
 **X-ul e al firmei, nu al omului.** Îl poate apăsa oricine din firmă, și tace
 pentru toți. Altfel doi agenți ar vedea liste diferite și n-ar ști care e cea
 adevărată. Se reține cine l-a apăsat și când, ca să se poată întreba.
+
+**Apăsat din greșeală: „Anulează", câteva secunde.** X-ul e definitiv, deci un
+deget alunecat ar șterge alerta fără întoarcere. După apăsare apare jos un
+mesaj — *„Alertă închisă · Anulează"* — care stă câteva secunde. Nu e un ecran
+nou și nu e un filtru: e plasa de sub trapez. Fără ea, singura cale înapoi ar
+fi să umbli la data din fișa mașinii, adică să strici un act ca să repari o
+apăsare.
 
 **Lista se curăță singură.** Cazul de care ne temeam — mașină vândută la care
 clientul și-a făcut ITP-ul altundeva și noi n-am aflat — se rezolvă de la
@@ -201,7 +241,9 @@ comandă):
 
 Rămâne căutarea și filtrul ITP/RCA.
 
-**Se repară:** cardurile KPI să numere exact ce numără lista.
+**Se repară:** cardurile KPI socotesc pe același ceas ca restul (ora
+României), iar „ITP/RCA Expirate" numără cu `< azi`, nu `<= azi` — mașina care
+expiră azi e încă bună azi.
 
 **NU se adaugă:**
 - ❌ coloană de cost — costurile se pun în formularul mașinii („Alte costuri",
@@ -241,12 +283,13 @@ dacă nu v-ați ocupat deja, v-am zis din timp."*
 ## Ce se atinge
 
 **Bază de date**
-- masă nouă pentru X-uri: `dealership_id`, `car_id`, `tip` (itp|rca),
-  `data_expirare`, `la_client`, `inchis_de`, `inchis_la`; cheie unică pe
-  (car_id, tip, data_expirare, la_client); RLS pe firmă
+- masă nouă pentru X-uri: `dealership_id`, `car_id` (`on delete cascade`),
+  `tip` (itp|rca), `data_expirare`, `la_client`, `inchis_de`, `inchis_la`;
+  cheie unică pe (car_id, tip, data_expirare, la_client); RLS pe firmă
 - indecșii `idx_cars_itp_expiry` / `idx_cars_rca_expiry` — scot condiția
-  `status != 'sold'`, altfel lista care include acum vândutele nu-i mai
-  folosește
+  `status != 'sold'`. Lista arată de mult și mașinile vândute, dar indecșii
+  le exclud, deci pentru exact rândurile care contează pentru motivul #2
+  căutarea se face fără index.
 
 **Cod**
 - **nou:** un singur loc care socotește starea unei date de expirare
@@ -254,8 +297,8 @@ dacă nu v-ați ocupat deja, v-am zis din timp."*
 - `AlertsItpRcaCard.tsx` — filtrează, nu re-socotește; respectă X-urile
 - `useAlertsPaginated.ts` — ascunde X-urile, join vânzare; pierde filtrele
   scoase
-- `AlertsList.tsx` — buton X, click-through, „Vândută lui … pe …"
-- `AlertsKpiCards.tsx` — aceeași socoteală ca lista
+- `AlertsList.tsx` — buton X (cu „Anulează"), click-through, „Vândută lui … pe …"
+- `AlertsKpiCards.tsx` — același ceas ca restul; „Expirate" cu `< azi`
 - `AlertsFilters.tsx` — scoate „Status mașină" și „Introdusă de"
 - `CarsIndex.tsx`, `CarsFilters.tsx` — folosesc același loc
 - `NotificationsSection.tsx` — scoate „ITP expiră" și „RCA expiră"
@@ -279,13 +322,20 @@ scrise undeva:
 ## Cum se probează
 
 1. **Pragul e unul singur** — test care citește codul și se asigură că niciun
-   fișier nu-și mai numără singur zilele (cu comentariile tăiate — vezi
+   fișier nu-și mai numără singur zilele și că nimeni nu mai folosește
+   `toISOString()` ca să afle „ce zi e azi" (cu comentariile tăiate — vezi
    `feedback_testul_care_se_uita_in_oglinda`).
-2. **Tabelul de adevăr al X-ului** — un test per rând din D2.
-3. **Rezervat ≠ vândut** — mașină `Rezervat` cu client nu apare la „La client".
-4. **Cardul și lista spun același număr** — control pe aceeași firmă.
-5. **Pe viu** — mașină de probă, se trece prin toate cele cinci rânduri ale
-   tabelului de adevăr.
+2. **Tabelul de adevăr al X-ului** — un test per rând din D2, inclusiv cele
+   trei rânduri de margine (data ștearsă, data pusă la loc identică, mașina
+   ștearsă).
+3. **Rezervat contează ca „în stoc"** — X-ul pe o mașină `Rezervat` se scrie
+   cu `la_client = false`; când mașina trece pe `Vândut`, alerta reapare.
+4. **Ceasul** — o mașină care expiră exact azi: nu e „expirată", și e la fel
+   socotită la ora 01:00 ca la ora 13:00 (azi, între 00:00 și 03:00, cele două
+   nu se potrivesc).
+5. **„Anulează" chiar readuce rândul** — apeși X, apeși Anulează, rândul e
+   înapoi și nu rămâne nimic scris în bază.
+6. **Pe viu** — mașină de probă, se trece prin tot tabelul de adevăr.
 
 ## Ce nu putem promite
 
