@@ -78,6 +78,52 @@ export function zileDeCalendarIntre(deLa: string, panaLa: string): number {
 const FORMA_UNEI_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
+ * Ce zi ROMÂNEASCĂ e „momentul ăsta", scrisă `yyyy-MM-dd`.
+ *
+ * Baza ţine două feluri de timp, iar ele nu se traduc la fel:
+ *
+ * - o coloană `date` (ex. `invoice_date`) e **deja** o zi din calendar. Se
+ *   întoarce ca atare. Trecută printr-un fus orar s-ar muta degeaba: `new
+ *   Date('2026-07-16')` înseamnă miezul nopţii la Greenwich, care în America
+ *   e încă 15 iulie.
+ * - o coloană `timestamptz` (ex. `sold_at`) e un **moment**. Ăsta chiar
+ *   trebuie aşezat pe calendarul românesc, altfel o vânzare făcută la 01:00
+ *   noaptea la Bucureşti se socoteşte pe ziua de ieri.
+ *
+ * Întoarce `null` pentru ce nu e nici una, nici alta.
+ */
+export function ziuaRomaneasca(moment: string | null | undefined): string | null {
+  const brut = moment?.trim();
+  if (!brut) return null;
+
+  // Zi de calendar curată — se ia aşa cum e.
+  if (FORMA_UNEI_DATE.test(brut)) return brut;
+
+  const clipa = new Date(brut);
+  if (Number.isNaN(clipa.getTime())) return null;
+
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Bucharest',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(clipa);
+}
+
+/**
+ * Câte zile stă maşina în stoc, de la factură până azi.
+ *
+ * Perechea din bază e `public.vechime_zile(cars)` — aceeaşi regulă, acelaşi
+ * rezultat: zile de calendar româneşti, negativul turtit la 0 (o factură cu
+ * dată în viitor e o greşeală de tastare, dar maşina chiar e în curte azi).
+ */
+export function zileInStoc(dataFacturii: string | null | undefined): number | null {
+  const ziua = ziuaRomaneasca(dataFacturii);
+  if (!ziua) return null;
+  return Math.max(0, zileDeCalendarIntre(ziua, ziuaDeAzi()));
+}
+
+/**
  * Starea unui document, după data lui de expirare.
  *
  * Întoarce `null` când nu există dată — fără dată nu există alertă, și nu

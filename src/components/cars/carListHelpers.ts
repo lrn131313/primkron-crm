@@ -3,7 +3,7 @@
 // the STATUS_OPTIONS label set and the age-in-stock color ramp don't drift
 // between views.
 
-import { zileDeCalendarIntre, ziuaDeAzi } from '@/lib/documenteMasinii/expirare';
+import { zileInStoc } from '@/lib/documenteMasinii/expirare';
 
 export const STATUS_OPTIONS = [
   { value: 'available', label: 'Disponibil' },
@@ -49,13 +49,25 @@ export function statusTriggerClass(status: string | null): string {
  */
 export function getDaysInStock(invoiceDate: string | null): { days: number; label: string } {
   if (!invoiceDate) return { days: 0, label: '—' };
-  const days = Math.max(0, zileDeCalendarIntre(invoiceDate.slice(0, 10), ziuaDeAzi()));
+  const days = zileInStoc(invoiceDate) ?? 0;
   return { days, label: `${days} zile` };
 }
 
+/**
+ * Culoarea numărului de zile în stoc: verde → galben → portocaliu → roşu.
+ *
+ * ⚠️ Nu are nicio legătură cu pragul de 30 de zile al alertelor ITP/RCA —
+ * doar se nimereşte acelaşi număr. Ăsta e un semafor pentru cât stă marfa în
+ * curte, ăla e un termen legal.
+ *
+ * 🟥 Exista în DOUĂ locuri şi deja se despărţiseră: lista scria `orange-500`
+ * şi n-avea culori pentru modul întunecat, fişa maşinii scria `orange-600` şi
+ * avea. Aceeaşi maşină, la 75 de zile, arăta altfel pe două ecrane — iar pe
+ * întuneric, în listă rămâneau culorile de zi.
+ */
 export function getAgeColorClass(days: number): string {
-  if (days <= 30) return 'text-green-600';
-  if (days <= 60) return 'text-yellow-600';
-  if (days <= 90) return 'text-orange-500';
-  return 'text-red-600';
+  if (days <= 30) return 'text-green-600 dark:text-green-400';
+  if (days <= 60) return 'text-yellow-600 dark:text-yellow-400';
+  if (days <= 90) return 'text-orange-600 dark:text-orange-400';
+  return 'text-red-600 dark:text-red-400';
 }

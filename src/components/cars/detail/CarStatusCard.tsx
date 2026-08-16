@@ -1,11 +1,12 @@
-import { differenceInDays } from 'date-fns';
 import { Shield } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import type { CarPipelineDeal } from '@/hooks/useCarPipelineDeals';
 import type { CarSaleHeader } from '@/hooks/useCarSale';
 import type { Car } from '@/hooks/useCars';
+import { zileInStoc } from '@/lib/documenteMasinii/expirare';
 import { cn, safeFormatDate } from '@/lib/utils';
+import { getAgeColorClass } from '../carListHelpers';
 import { ItpRcaAlerts } from '../ItpRcaBadge';
 import { CONDITION_LABELS } from './carLabels';
 
@@ -15,24 +16,12 @@ interface CarStatusCardProps {
   activePipelineDeals?: CarPipelineDeal[];
 }
 
-function getDaysInStock(invoiceDate: string | null): number | null {
-  if (!invoiceDate) return null;
-  return differenceInDays(new Date(), new Date(invoiceDate));
-}
-
-function getDaysInStockColor(days: number): string {
-  if (days <= 30) return 'text-green-600 dark:text-green-400';
-  if (days <= 60) return 'text-yellow-600 dark:text-yellow-400';
-  if (days <= 90) return 'text-orange-600 dark:text-orange-400';
-  return 'text-red-600 dark:text-red-400';
-}
-
 /**
  * Info-tab right-sidebar card: status + condition + days-in-stock,
  * ITP/RCA alerts, active-sale link, pipeline-deal count, added-at date.
  */
 export function CarStatusCard({ car, carSale, activePipelineDeals }: CarStatusCardProps) {
-  const daysInStock = getDaysInStock(car.invoice_date);
+  const daysInStock = zileInStoc(car.invoice_date);
   const customerLabel = carSale?.customer
     ? carSale.customer.customer_type === 'business'
       ? carSale.customer.company_name || 'Firmă'
@@ -58,7 +47,7 @@ export function CarStatusCard({ car, carSale, activePipelineDeals }: CarStatusCa
         <div className="flex items-center justify-between py-1.5">
           <span className="text-sm text-muted-foreground">Zile în Stoc</span>
           {daysInStock != null ? (
-            <span className={cn('text-sm font-medium', getDaysInStockColor(daysInStock))}>
+            <span className={cn('text-sm font-medium', getAgeColorClass(daysInStock))}>
               {daysInStock} zile
             </span>
           ) : (

@@ -127,6 +127,9 @@ describe('ecranul nu-și mai taie singur lista', () => {
        GREENWICH. Până la ora 3 dimineața, o mașină de zece zile arăta „9
        zile" — chiar lângă filtrul „În stoc de", care taie pe zile românești. */
     expect(cod).not.toMatch(/new Date\(\s*[a-zA-Z_$][\w.$?]*\s*\)/);
-    expect(cod).toContain('zileDeCalendarIntre');
+    // Cere ajutorul comun, nu-şi face socoteala lui. (Numele ajutorului s-a
+    // schimbat pe 16 aug din `zileDeCalendarIntre` în `zileInStoc`, când a
+    // devenit o singură funcţie pentru listă ŞI pentru fişa maşinii.)
+    expect(cod).toContain('zileInStoc');
   });
 });
