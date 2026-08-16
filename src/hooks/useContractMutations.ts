@@ -1151,13 +1151,16 @@ export const useDeleteContract = () => {
     mutationFn: async (id: string) => {
       if (!profile?.dealership_id) throw new Error('Nu ești autentificat');
 
-      // F4 (review-all 2026-05-09): the previous 3-step JS orchestration
-      // (revert_sold_car_cascade RPC → cars.status='available' →
-      // contracts.deleted_at) left a double-sale window — if the third
-      // step failed mid-flight the car was already available while the
-      // contract stayed active. The new `delete_contract_with_cascade`
-      // RPC does all three in one transaction, so we either see the
-      // delete fully applied or not at all.
+      // 🟥 Aici ștergerea făcea, pe furiș, o schimbare de stare a vânzării:
+      // pentru un contract SEMNAT chema `revert_sold_car_cascade` și punea
+      // mașina înapoi pe „disponibil". Fără să întrebe, fără motiv scris, fără
+      // urmă în jurnal — și contractul dispărea din blocajele mașinii, ale
+      // vânzării și ale clientului, adică poarta se deschidea dinăuntru.
+      //
+      // Din 17 aug 2026 baza refuză ștergerea unui contract semnat. Drumul
+      // corect e `cancel_signed_contract` („Anulează contractul"), care cere
+      // motivul, păstrează rândul și numărul, și întreabă explicit ce se
+      // întâmplă cu mașina, cu vânzarea și cu clientul.
       const { data, error } = await supabase.rpc('delete_contract_with_cascade', {
         p_contract_id: id,
       });
@@ -1169,7 +1172,6 @@ export const useDeleteContract = () => {
         customer_id: string | null;
         car_id: string | null;
         document_type: string;
-        was_signed_sales: boolean;
       };
 
       return {
@@ -1178,7 +1180,6 @@ export const useDeleteContract = () => {
         customerId: result.customer_id ?? undefined,
         carId: result.car_id ?? undefined,
         documentType: result.document_type,
-        wasSignedSales: result.was_signed_sales,
       };
     },
     onSuccess: async (result) => {
@@ -1215,19 +1216,11 @@ export const useDeleteContract = () => {
         queryClient.invalidateQueries({ queryKey: queryKeys.carActivityLog(result.carId) });
       }
 
-      // F6 (review-all 2026-05-09): when delete_contract_with_cascade
-      // ran the reverse cascade for a signed sales contract, the car
-      // and the pipeline deal both moved (sold → available, castigat →
-      // negociere). The previous onSuccess only invalidated contracts
-      // + calendar + test-drive caches, leaving cars list, pipeline
-      // board, and per-customer state stale until manual refresh.
-      if (result?.wasSignedSales) {
-        queryClient.invalidateQueries({ queryKey: queryKeys.cars });
-        queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
-        queryClient.invalidateQueries({ queryKey: queryKeys.customers });
-        queryClient.invalidateQueries({ queryKey: queryKeys.reportContracts() });
-        queryClient.invalidateQueries({ queryKey: queryKeys.reportCars() });
-      }
+      // Aici se împrospătau mașinile, pipeline-ul și clienții, pentru că
+      // ștergerea unui contract semnat le muta pe toate. Nu se mai poate
+      // întâmpla: baza refuză ștergerea unui contract semnat, iar mutările
+      // alea se fac acum doar prin „Anulează contractul", care își
+      // împrospătează singur cache-urile (vezi `useCancelSignedContract`).
 
       toast.success(isTestDrive ? 'Test drive șters' : 'Document șters');
     },

@@ -138,6 +138,12 @@ export default function DocumentsIndex() {
     setShowBatchDeleteConfirm(false);
   };
 
+  // 🟥 Un document semnat nu se aruncă. A produs efecte: mașina e vândută,
+  // clientul e client, vânzarea există. Se anulează sau se reziliază, cu motiv
+  // scris — drum care există deja pe pagina documentului („Anulează contractul")
+  // și pe care baza îl impune din 17 aug 2026.
+  const tintaESemnata = contractToDelete?.status === 'signed';
+
   if (isError)
     return (
       <ErrorCard
@@ -198,26 +204,53 @@ export default function DocumentsIndex() {
       <AlertDialog open={!!contractToDelete} onOpenChange={() => setContractToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Șterge documentul?</AlertDialogTitle>
+            <AlertDialogTitle>
+              {tintaESemnata ? 'Documentul e semnat' : 'Șterge documentul?'}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              Ești sigur că vrei să ștergi documentul {contractToDelete?.contract_number}? Această
-              acțiune nu poate fi anulată.
+              {tintaESemnata ? (
+                <>
+                  {contractToDelete?.contract_number} a fost semnat, deci a produs efecte: mașina e
+                  vândută, clientul e client, vânzarea există. Un contract semnat nu se aruncă — se{' '}
+                  <strong>anulează</strong> sau se <strong>reziliază</strong>, cu motiv scris.
+                  Rândul rămâne, cu numărul lui, iar tu spui explicit ce se întâmplă cu mașina, cu
+                  vânzarea și cu clientul.
+                </>
+              ) : (
+                <>
+                  Ești sigur că vrei să ștergi documentul {contractToDelete?.contract_number}?
+                  Această acțiune nu poate fi anulată.
+                </>
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           {/* Task 17 delete-impact: FK e SET NULL — anexele supraviețuiesc. */}
-          <ContractAnnexesDeleteNotice annexes={deleteTargetAnnexes} />
+          {tintaESemnata ? null : <ContractAnnexesDeleteNotice annexes={deleteTargetAnnexes} />}
           <AlertDialogFooter>
-            <AlertDialogCancel>Anulează</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={(e) => {
-                e.preventDefault();
-                confirmDelete();
-              }}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              disabled={deleteContract.isPending}
-            >
-              {deleteContract.isPending ? 'Se șterge...' : 'Șterge'}
-            </AlertDialogAction>
+            <AlertDialogCancel>{tintaESemnata ? 'Închide' : 'Anulează'}</AlertDialogCancel>
+            {tintaESemnata ? (
+              <AlertDialogAction
+                onClick={(e) => {
+                  e.preventDefault();
+                  const id = contractToDelete?.id;
+                  setContractToDelete(null);
+                  if (id) navigate(`/documente/${id}`);
+                }}
+              >
+                Deschide documentul
+              </AlertDialogAction>
+            ) : (
+              <AlertDialogAction
+                onClick={(e) => {
+                  e.preventDefault();
+                  confirmDelete();
+                }}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                disabled={deleteContract.isPending}
+              >
+                {deleteContract.isPending ? 'Se șterge...' : 'Șterge'}
+              </AlertDialogAction>
+            )}
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

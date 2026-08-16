@@ -355,15 +355,23 @@ const DocumentDetailPage = () => {
   //     (DocumentActions);
   //   * Previzualizare Rapidă → redundant with the editor's „Previzualizare";
   //   * Duplică → contract duplication removed app-wide.
+  //
+  // 🟥 Pe un document SEMNAT nu se mai arată deloc. A produs efecte — mașina e
+  // vândută, clientul e client, vânzarea există — și se anulează sau se
+  // reziliază, cu motiv scris, din butonul „Anulează ▾" al barei de acțiuni.
+  // Baza refuză oricum ștergerea din 17 aug 2026; un buton care duce sigur la
+  // eroare e mai rău decât niciun buton.
   const secondaryActions: HeaderAction[] = contract
-    ? [
-        {
-          label: 'Șterge',
-          icon: Trash2,
-          onClick: () => setShowDeleteDialog(true),
-          destructive: true,
-        },
-      ]
+    ? contract.status === 'signed'
+      ? []
+      : [
+          {
+            label: 'Șterge',
+            icon: Trash2,
+            onClick: () => setShowDeleteDialog(true),
+            destructive: true,
+          },
+        ]
     : [];
 
   // ── Header identity ──
