@@ -167,24 +167,39 @@ urmărire post-vânzare** (12/24 de luni) — X-ul face treaba mai simplu.
 
 ### D3 — Ce înseamnă „la client"
 
-Se decide după **starea mașinii** (`cars.status = 'sold'`), **nu** după
+**Regula, confirmată de owner (16 aug 2026): orice stare în afară de `Vândut`
+înseamnă „în stoc".** Disponibil, Rezervat, Conformizare — toate sunt mașini
+din curtea ta.
+
+Deci se decide după **starea mașinii** (`cars.status = 'sold'`), **nu** după
 prezența unui nume în `sold_to`.
 
 O mașină `Rezervat` are un client pe ea, dar e încă a ta. Nu se sună.
+
+⚠️ Distincția rămâne, dar **doar în logica X-ului** (D2) — în interfață nu
+devine filtru (vezi D4). Pe fiecare rând se vede oricum, în coloana Status.
 
 ### D4 — Ecranul
 
 Rămâne cel de azi, `/alerte` (`src/pages/alerts/AlertsIndex.tsx`).
 
 **Se adaugă:**
-- filtru **În stoc / La client** (nu file separate — aceeași listă, alt public)
 - buton **X** pe fiecare rând, în coloana Acțiuni
 - click pe mașină:
   - mașină **vândută** → intrarea de **vânzare** (de acolo vezi contextul
     întreg și intri și pe client, și pe mașină)
   - mașină **în stoc** → fișa mașinii (n-are vânzare)
-- rândul de la „La client" arată **„Vândută lui &lt;Client&gt; pe &lt;dată&gt;"**, cu
+- pe rândul unei mașini vândute: **„Vândută lui &lt;Client&gt; pe &lt;dată&gt;"**, cu
   numele clientului dus la fișa lui (de unde iei telefonul)
+
+**Se SCOT două filtre** (decizie owner, 16 aug 2026 — o listă, nu un panou de
+comandă):
+- ❌ „Status mașină: Toate / În stoc / Vândută" (`AlertsFilters.tsx:140-156`) —
+  coloana Status de pe fiecare rând spune deja asta
+- ❌ „Introdusă de: Oricine / …" (`AlertsFilters.tsx:158-175`) — cine a
+  introdus mașina n-are legătură cu expirarea actelor ei
+
+Rămâne căutarea și filtrul ITP/RCA.
 
 **Se repară:** cardurile KPI să numere exact ce numără lista.
 
@@ -192,6 +207,7 @@ Rămâne cel de azi, `/alerte` (`src/pages/alerts/AlertsIndex.tsx`).
 - ❌ coloană de cost — costurile se pun în formularul mașinii („Alte costuri",
   „Activități RAR"). Nu mai adăugăm o rubrică de completat.
 - ❌ butoane „Programează ITP" / „Sună clientul" — nu noi facem ITP-ul.
+- ❌ niciun filtru nou.
 
 ### D5 — Fără notificări. Tabloul de bord E înștiințarea.
 
@@ -199,17 +215,22 @@ Decizie owner, 16 aug 2026: modulul **nu trimite notificări**. Clopoțelul
 devine alt lucru (anunțuri de la PRIMKRON către dealeri).
 
 Deci înștiințarea se face **văzând**, nu primind. Locul unde se vede e cardul
-de pe tabloul de bord — primul ecran deschis dimineața. Cardul:
+de pe tabloul de bord — primul ecran deschis dimineața. Cardul arată numărul
+de mașini cu documente expirate sau care expiră în 30 de zile, și duce în
+listă cu o apăsare. Un singur număr, fără despărțiri — la fel ca lista.
 
-- arată numărul de mașini cu documente expirate sau care expiră în 30 de zile
-- **desparte cele două publicuri**: „în stoc" și „la client", fiindcă sunt
-  două meserii diferite
-- duce în listă cu o apăsare
+**Ce se scoate:** comutatoarele „ITP expiră" / „RCA expiră" din Setări.
 
-**Ce se scoate:**
-- comutatoarele „ITP expiră" / „RCA expiră" din Setări (butoane fantomă)
-- nimic nu se programează, `check_itp_rca_expiring()` rămâne neatinsă și
-  nechemată
+Măsurat pe 16 aug 2026, pe toate cele 13 comutatoare din acel ecran: **10 sunt
+legate corect** de un declanșator sau de o treabă de noapte (zerourile lor
+înseamnă doar că evenimentul nu s-a produs încă). **3 nu sunt legate de
+nimic:** „ITP expiră", „RCA expiră" și „Task depășit".
+
+Primele două se scot aici. Al treilea nu e al modulului ăstuia — se
+semnalează, nu se repară acum.
+
+**Nimic nu se programează.** `check_itp_rca_expiring()` rămâne neatinsă și
+nechemată.
 
 **Textul către client rămâne o amabilitate, nu o somație** — asta rămâne
 valabil pentru ce spune omul la telefon: *„Vă expiră ITP-ul pe 14 martie —
@@ -230,17 +251,30 @@ dacă nu v-ați ocupat deja, v-am zis din timp."*
 **Cod**
 - **nou:** un singur loc care socotește starea unei date de expirare
 - `ItpRcaBadge.tsx` — folosește locul ăla; pierde banda de 60
-- `AlertsItpRcaCard.tsx` — filtrează, nu re-socotește; desparte „în stoc" de
-  „la client"
-- `useAlertsPaginated.ts` — filtru stoc/client, ascunde X-urile, join vânzare
+- `AlertsItpRcaCard.tsx` — filtrează, nu re-socotește; respectă X-urile
+- `useAlertsPaginated.ts` — ascunde X-urile, join vânzare; pierde filtrele
+  scoase
 - `AlertsList.tsx` — buton X, click-through, „Vândută lui … pe …"
 - `AlertsKpiCards.tsx` — aceeași socoteală ca lista
-- `AlertsFilters.tsx` — filtrul nou
+- `AlertsFilters.tsx` — scoate „Status mașină" și „Introdusă de"
 - `CarsIndex.tsx`, `CarsFilters.tsx` — folosesc același loc
-- `NotificationsSection.tsx` — scoate comutatoarele fantomă
+- `NotificationsSection.tsx` — scoate „ITP expiră" și „RCA expiră"
 
 **Neatins, deliberat:** `check_itp_rca_expiring()`, tipurile de notificare
 `itp_expiring` / `rca_expiring`, orice treabă de noapte.
+
+## Găsit pe drum, NU în acest spec
+
+Două lucruri măsurate pe 16 aug 2026 care nu țin de modulul ăsta, dar trebuie
+scrise undeva:
+
+1. **„Task depășit" e tot un buton fantomă.** Funcția `notify_overdue_tasks`
+   există, nu e legată de niciun declanșator și de nicio treabă de noapte —
+   un paznic angajat care n-a primit tura. Aceeași boală ca la ITP/RCA.
+2. **Coloana „e-mail" din Setări → Notificări nu face nimic, la niciunul din
+   cele 13 comutatoare.** Bifa se scrie în `profiles.notification_preferences`,
+   dar `should_notify()` citește **doar** cheia `in_app`. Nimic, nicăieri, nu
+   se uită vreodată la `email`. 13 bife care arată ca o alegere și nu sunt una.
 
 ## Cum se probează
 
