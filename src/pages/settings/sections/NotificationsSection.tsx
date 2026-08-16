@@ -2,7 +2,6 @@ import { useMutation } from '@tanstack/react-query';
 import {
   Bell,
   Car,
-  CarFront,
   ListTodo,
   type LucideIcon,
   MessageSquare,
@@ -30,6 +29,12 @@ import type { Database, Json } from '@/integrations/supabase/types';
 //
 // Always-on types (subscription/payment/approval/new_dealer_signup) are NOT
 // listed here. They bypass should_notify() and always fire.
+//
+// 🟥 Au ieșit „ITP expiră" și „RCA expiră" (16 aug 2026). Erau pornite din
+// fabrică și n-au trimis NIMIC — zero notificări de tipurile astea de când
+// există produsul. Un comutator care nu face nimic e mai rău decât niciun
+// comutator: omul crede că e anunțat și nu e. Înștiințarea pentru ITP/RCA e
+// acum ecranul: cardul de pe tabloul de bord și lista din /alerte.
 // -----------------------------------------------------------------------------
 
 type NotificationType = Database['public']['Enums']['notification_type'];
@@ -52,8 +57,6 @@ type ChannelKey = Extract<
   | 'reservation_expiring_24h'
   | 'reservation_expiring_2h'
   | 'reservation_expired'
-  | 'itp_expiring'
-  | 'rca_expiring'
 >;
 
 type ChannelMap = Partial<Record<ChannelKey, ChannelPref>>;
@@ -74,8 +77,6 @@ const TOGGLE_KEYS: ChannelKey[] = [
   'reservation_expiring_24h',
   'reservation_expiring_2h',
   'reservation_expired',
-  'itp_expiring',
-  'rca_expiring',
 ];
 
 const DEFAULT_PREFS: NotificationPreferences = {
@@ -134,14 +135,6 @@ const CATEGORIES: Category[] = [
       { key: 'reservation_expiring_24h', label: 'Rezervare expiră în 24h' },
       { key: 'reservation_expiring_2h', label: 'Rezervare expiră în 2h' },
       { key: 'reservation_expired', label: 'Rezervare expirată' },
-    ],
-  },
-  {
-    title: 'Mașini',
-    icon: CarFront,
-    items: [
-      { key: 'itp_expiring', label: 'ITP expiră' },
-      { key: 'rca_expiring', label: 'RCA expiră' },
     ],
   },
 ];
