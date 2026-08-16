@@ -4104,6 +4104,52 @@ export type Database = {
           },
         ]
       }
+      numerele_date: {
+        Row: {
+          an: number
+          dealership_id: string
+          fel: string
+          ultimul: number
+          updated_at: string
+        }
+        Insert: {
+          an: number
+          dealership_id: string
+          fel: string
+          ultimul?: number
+          updated_at?: string
+        }
+        Update: {
+          an?: number
+          dealership_id?: string
+          fel?: string
+          ultimul?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "numerele_date_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "numerele_date_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "numerele_date_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       onboarding_progress: {
         Row: {
           completed_at: string | null
@@ -8220,6 +8266,7 @@ export type Database = {
           planul: string
         }[]
       }
+      pleaca_toata_firma: { Args: never; Returns: boolean }
       pot_lua_arhiva: { Args: { p_cale: string }; Returns: boolean }
       promote_waitlist: {
         Args: { p_waitlist_entry_id: string }
@@ -8499,6 +8546,15 @@ export type Database = {
         }
         Returns: string
       }
+      trimite_anunt: {
+        Args: {
+          p_dealership_id?: string
+          p_link?: string
+          p_mesaj: string
+          p_titlu: string
+        }
+        Returns: number
+      }
       unaccent: { Args: { "": string }; Returns: string }
       unfreeze_contract_chips: { Args: { body: Json }; Returns: Json }
       unreserve_car: {
@@ -8567,9 +8623,26 @@ export type Database = {
         Args: { p_dealership_id: string; p_targets: Json }
         Returns: undefined
       }
+      urmatorul_numar: {
+        Args: {
+          p_an: number
+          p_dealership_id: string
+          p_fel: string
+          p_pornire?: number
+        }
+        Returns: number
+      }
       user_belongs_to_dealership: {
         Args: { _dealership_id: string; _user_id: string }
         Returns: boolean
+      }
+      vechime_grupa: {
+        Args: { c: Database["public"]["Tables"]["cars"]["Row"] }
+        Returns: string
+      }
+      vechime_zile: {
+        Args: { c: Database["public"]["Tables"]["cars"]["Row"] }
+        Returns: number
       }
       zile_de_inactivitate: {
         Args: { p_acum?: string; p_inactiv_din: string }
