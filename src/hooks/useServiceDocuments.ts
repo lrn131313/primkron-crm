@@ -16,7 +16,6 @@ export interface ServiceDocument {
   description: string | null;
   uploaded_by: string | null;
   created_at: string;
-  deleted_at: string | null;
 }
 
 const BUCKET = 'service-files';
@@ -71,7 +70,6 @@ export function useServiceDocuments(serviceOrderId: string, options?: { enabled?
         .select('*')
         .eq('service_order_id', serviceOrderId)
         .eq('dealership_id', dealershipId)
-        .is('deleted_at', null)
         .order('created_at', { ascending: false });
       if (error) throw error;
       return (data || []) as ServiceDocument[];
@@ -132,38 +130,47 @@ export function useServiceDocuments(serviceOrderId: string, options?: { enabled?
     mutationFn: async (docId: string) => {
       if (!dealershipId) throw new Error('Dealership invalid');
 
-      // Soft-delete the row first so PII becomes unreachable even if the
-      // storage remove fails. `storage_path` lands in migration
-      // 20260514220000; the type cast keeps us forward-compatible.
+      // Îmi iau calea din depozit înainte să ating ceva. `storage_path` a
+      // apărut în migrarea 20260514220000; rândurile mai vechi o au doar în
+      // `file_url`, de unde se scoate mai jos.
       const { data: docRaw, error: fetchError } = await supabase
         .from('service_documents')
         .select('*')
         .eq('id', docId)
         .eq('dealership_id', dealershipId)
-        .is('deleted_at', null)
         .single();
       if (fetchError) throw fetchError;
       const doc = docRaw as ServiceDocument;
 
-      const { data: updated, error: updateError } = await supabase
-        .from('service_documents')
-        .update({ deleted_at: new Date().toISOString() })
-        .eq('id', docId)
-        .eq('dealership_id', dealershipId)
-        .is('deleted_at', null)
-        .select('id')
-        .maybeSingle();
-      if (updateError) throw updateError;
-      if (!updated) throw new Error('Documentul nu a fost găsit');
-
-      // Now remove from storage. Prefer storage_path; fall back to extracting
-      // from legacy file_url for pre-backfill rows.
+      // 🟥 Aici rândul se marca șters (`deleted_at`) și IMEDIAT după se ștergea
+      // fișierul din depozit, de-a binelea. Rezultatul era cea mai urâtă
+      // combinație posibilă: un rând care rămâne pe veci în bază spunând că
+      // documentul există, un fișier care nu mai există, și niciun drum de
+      // recuperare — pentru că nu există niciunul în aplicație.
+      //
+      // Comparație: e dosarul din bibliorafft din care cineva a șters textul
+      // de pe filă. Fila albă e la locul ei, deci nimeni nu bagă de seamă că
+      // documentul a dispărut. O evidență care minte e mai rea decât o lipsă.
+      //
+      // Acum rândul și fișierul pleacă împreună, în aceeași ordine ca la
+      // documentele mașinii, ale clientului și ale vânzării: fișierul întâi
+      // (ca o eroare de depozit să se vadă și omul să reîncerce), rândul după.
       const storagePath =
         doc.storage_path || decodeURIComponent(doc.file_url.split(`/${BUCKET}/`)[1] || '') || null;
       if (storagePath) {
         const { error: removeError } = await supabase.storage.from(BUCKET).remove([storagePath]);
         if (removeError) throw removeError;
       }
+
+      const { data: deleted, error: deleteError } = await supabase
+        .from('service_documents')
+        .delete()
+        .eq('id', docId)
+        .eq('dealership_id', dealershipId)
+        .select('id')
+        .maybeSingle();
+      if (deleteError) throw deleteError;
+      if (!deleted) throw new Error('Documentul nu a fost găsit');
     },
     onSuccess: () => {
       toast.success('Document șters.');

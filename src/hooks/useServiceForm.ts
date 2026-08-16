@@ -162,7 +162,6 @@ export function useServiceForm({
         .from('cars')
         .select('id, make, model, year, registration_number, mileage')
         .eq('dealership_id', profile.dealership_id)
-        .is('deleted_at', null)
         .order('make')
         .limit(500);
       return (data || []) as ServiceCarOption[];

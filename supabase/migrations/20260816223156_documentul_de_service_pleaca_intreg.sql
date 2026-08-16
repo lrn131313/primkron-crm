@@ -1,0 +1,34 @@
+-- 🟥 Rândul și fișierul pleacă împreună. Coloana care promitea un coș iese.
+--
+-- ## Ce se vedea
+--
+-- La ștergerea unui document de service, `useServiceDocuments` punea
+-- `deleted_at` pe rând (deci rândul RĂMÂNEA) și imediat după ștergea fișierul
+-- din depozit, de-a binelea.
+--
+-- Rezultatul era cea mai urâtă combinație posibilă: un rând care rămâne pe veci
+-- în bază spunând că documentul există, un fișier care nu mai există, și niciun
+-- drum de recuperare — pentru că nu există niciunul în aplicație, și asta e
+-- voit (regula ownerului, 16 aug 2026).
+--
+-- Comparație: e dosarul din bibliorafft din care cineva a șters textul de pe
+-- filă. Fila albă e la locul ei, deci nimeni nu bagă de seamă că documentul a
+-- dispărut. **O evidență care minte e mai rea decât o lipsă** — în fața unui
+-- control, „am pierdut documentul" se reconstituie (L. 82/1991 art. 26), dar
+-- „scrie în bază că-l am" nu se explică deloc.
+--
+-- ## Ce s-a făcut
+--
+-- Rândul se șterge acum de-a binelea, în aceeași ordine ca la documentele
+-- mașinii, ale clientului și ale vânzării: fișierul întâi (ca o eroare de
+-- depozit să se vadă și omul să reîncerce), rândul după.
+--
+-- Deci nimeni nu mai pune `deleted_at`. O coloană pe care n-o mai scrie nimeni
+-- dar pe care codul o filtrează e o promisiune de coș care nu există: următorul
+-- om care o vede va crede că are de unde recupera. Iese.
+--
+-- Verificat înainte: niciuna dintre cele trei funcții care ating masa
+-- (`admin_dealer_detail`, `get_service_order_delete_impact`,
+-- `delete_service_order_cascade`) nu filtrează pe ea. Masa are 0 rânduri.
+
+alter table public.service_documents drop column if exists deleted_at;
