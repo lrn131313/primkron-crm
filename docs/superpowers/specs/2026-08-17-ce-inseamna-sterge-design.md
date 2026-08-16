@@ -113,13 +113,44 @@ Un „5 ani de la data facturii" ar fi greșit cu până la 18 luni.
 
 ## Ordinea de lucru
 
-1. ✅ **Numărul fiscal consumat nu mai poate dispărea** — declanșator în bază pe `invoices`.
-2. **`received_invoices` nu se mai șterge** — același tipar.
-3. **Numărul de comandă service nu se mai refolosește.**
-4. **Contractul semnat nu mai deschide poarta.**
-5. **Coșul: ori ușă și ceas, ori scos** — și cele 8 rânduri prinse se rezolvă (cu acordul ownerului).
-6. **Fișierul nu mai moare de sub rândul care rămâne.**
-7. **Ecranele spun ce face baza** — un singur text, generat din aceeași sursă.
+1. ✅ **Numărul fiscal consumat nu mai poate dispărea** — `trg_numarul_fiscal_nu_dispare`.
+2. ✅ **`received_invoices` nu se mai șterge** — `trg_factura_primita_nu_se_sterge`.
+3. ✅ **Numărul de comandă service nu se mai refolosește** — `numerele_date` + `urmatorul_numar`.
+4. ✅ **Contractul semnat nu mai deschide poarta** — se anulează, prin `cancel_signed_contract`.
+5. ✅ **Ecranele spun ce face baza** — `src/lib/stergere/ceSeIntampla.ts`.
+6. ✅ **Fișierul nu mai moare de sub rândul care rămâne** — la documentele de service.
+7. ✅ **Blocajele se impun și pe ușa din spate** — `trg_paznicul_stergerii` pe 5 mese.
+8. 🟥 **Coșul: ori ușă și ceas, ori scos** — **rămâne de hotărât cu ownerul**, mai jos.
+
+---
+
+## 🟥 Ce rămâne — decizia ownerului
+
+**Șase mese au `deleted_at` pe care nu-l mai pune nimeni**, dar pe care codul îl
+filtrează: `cars`, `customers`, `team_messages`, `invoices`, `sales`, `car_documents`.
+**Opt rânduri sunt prinse acolo pe veci**: 4 mașini (din 11 mai 2026), 1 client
+(11 apr), 3 mesaje de echipă (20 mar). Nu le scoate nimeni și nu le curăță nimic —
+`curata_dupa_registru` le sare de două ori (`termen_luni` e NULL, iar clasa e `dealer`).
+
+Trei mese au coloana **vie**: `contracts` (documentele nesemnate), `sales_pipeline`
+(oportunitățile), `dealerships` (ceasul de inactivitate). Acolo e voit.
+
+Două drumuri, amândouă apărabile:
+
+| | **A. Curățenie + scoaterea coloanelor moarte** | **B. Un ceas pe coș** |
+|---|---|---|
+| Ce face | cele 8 rânduri pleacă, coloanele ies, filtrele dispar | purjare automată la N zile |
+| Pentru | e exact promisiunea ta („orice ștergere nu poate fi recuperată") | e norma pieței: 15–90 de zile la Salesforce / Pipedrive / Zoho / HubSpot |
+| Contra | ~40 de filtre scoase, 2 vederi atinse, 8 rânduri adevărate șterse | se bate cu promisiunea; un coș pe care nu-l vede nimeni rămâne o promisiune în șoaptă |
+
+⚠️ **Capcana drumului A**, măsurată: dacă cineva scoate filtrele **fără** să
+curețe rândurile întâi, **cele 4 mașini reînvie în stoc** — două dintre ele
+`sold`. Ordinea e: curăță, apoi scoate coloana, apoi scoate filtrele.
+
+⚠️ **A doua capcană**: numerele de contract se dau cu `MAX+1` **fără** filtru pe
+`deleted_at`. Cât timp documentele se aruncă la coș, numărul rămâne rezervat.
+Dacă trec pe ștergere adevărată, numerele se refolosesc — de mutat pe
+`public.numerele_date` întâi (mecanica există deja, de la comenzile de service).
 
 ---
 
