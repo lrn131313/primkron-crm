@@ -49,9 +49,9 @@ export type FelDeStergere = 'document' | 'oportunitate';
 
 const PROPOZITII: Record<FelDeStergere, { unul: string; maiMulte: string }> = {
   document: {
-    unul: 'Documentul dispare din CRM și nu poate fi adus înapoi. Numărul lui rămâne rezervat, ca să nu-l primească alt document.',
+    unul: 'Documentul, anexele și fișierele lui se șterg definitiv, din bază și din depozit. Nu pot fi aduse înapoi. Numărul lui nu se dă altui document.',
     maiMulte:
-      'Documentele dispar din CRM și nu pot fi aduse înapoi. Numerele lor rămân rezervate, ca să nu le primească alte documente.',
+      'Documentele, anexele și fișierele lor se șterg definitiv, din bază și din depozit. Nu pot fi aduse înapoi. Numerele lor nu se dau altor documente.',
   },
   oportunitate: {
     unul: 'Oportunitatea dispare din pipeline și nu poate fi adusă înapoi.',

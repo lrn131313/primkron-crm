@@ -38,9 +38,17 @@ describe('ceSeIntamplaLaStergere', () => {
   });
 
   it('spune limpede că nu se mai poate întoarce', () => {
+    // Forma se acordă cu CE pleacă, nu cu câte lucruri ai selectat: la un
+    // singur document pleacă documentul, anexele ȘI fișierele lui, deci
+    // propoziția vorbește la plural chiar şi pentru unul.
     for (const fel of FELURI) {
-      expect(ceSeIntamplaLaStergere(fel, 1)).toMatch(/nu poate fi (adus|adusă) înapoi/);
-      expect(ceSeIntamplaLaStergere(fel, 5)).toMatch(/nu pot fi aduse înapoi/);
+      for (const cate of [1, 5]) {
+        // `i`: propoziţia poate începe cu „Nu pot fi aduse înapoi." ca frază
+        // de sine stătătoare, deci majuscula nu trebuie să treacă drept lipsă.
+        expect(ceSeIntamplaLaStergere(fel, cate)).toMatch(
+          /nu (poate|pot) fi (adus|adusă|aduse) înapoi/i
+        );
+      }
     }
   });
 
@@ -53,12 +61,28 @@ describe('ceSeIntamplaLaStergere', () => {
     }
   });
 
-  it('documentul spune că numărul rămâne rezervat', () => {
-    // Nu e o toană de limbă: `generate_contract_number` ia `MAX+1` peste
-    // `public.contracts` FĂRĂ filtru pe `deleted_at`. Dacă rândul ar dispărea
-    // de tot, numărul s-ar da din nou — exact bugul reparat la comenzile de
-    // service. Cât timp e aşa, fereastra trebuie s-o spună.
-    expect(ceSeIntamplaLaStergere('document')).toMatch(/numărul lui rămâne rezervat/i);
+  it('documentul spune că numărul nu se dă altuia', () => {
+    // 🟥 Afirmaţia s-a SCHIMBAT pe 17 aug 2026, pentru că s-a schimbat baza.
+    //
+    // Înainte, `generate_contract_number` lua `MAX+1` peste `public.contracts`
+    // FĂRĂ filtru pe `deleted_at`, iar documentul şters rămânea în bază — deci
+    // numărul lui „rămânea rezervat", şi fereastra spunea aşa.
+    //
+    // Owner: ştergerea merge până în bază. Rândul nu mai rămâne, deci
+    // rezervarea prin prezenţă a dispărut. Numărul vine acum dintr-un contor
+    // care nu merge înapoi (`public.numerele_date`), aşa că promisiunea e
+    // aceeaşi pentru om — numărul nu se dă a doua oară — dar din alt motiv.
+    expect(ceSeIntamplaLaStergere('document')).toMatch(/numărul lui nu se dă altui document/i);
+  });
+
+  it('documentul spune că pleacă și anexele, și fișierele', () => {
+    // Măsurat: ştergerea trage după ea anexele (FK trecut pe CASCADE, pentru că
+    // baza refuză o anexă fără părinte) şi fişierele din depozit (PDF-ul
+    // generat + ataşamentele, adunate de RPC şi şterse de ecran). Dacă
+    // fereastra n-ar spune, omul ar afla când caută ataşamentul.
+    const text = ceSeIntamplaLaStergere('document');
+    expect(text).toMatch(/anexele/i);
+    expect(text).toMatch(/fișierele/i);
   });
 });
 

@@ -6,18 +6,27 @@ interface ContractAnnexesDeleteNoticeProps {
 }
 
 /**
- * Task 17 / delete-impact convention — amber notice for retention-kept rows.
- * The parent→annex FK is ON DELETE SET NULL, so deleting the parent does NOT
- * delete the annexes: they survive as standalone documents. The dialog must
- * SAY that explicitly (spec §2, review I11). Shared by the detail-page and
- * index delete dialogs.
+ * 🟥 Textul de aici s-a INVERSAT pe 17 aug 2026, pentru că s-a inversat şi ce
+ * face baza.
+ *
+ * Înainte: legătura părinte→anexă era `ON DELETE SET NULL`, documentul se
+ * arunca la coş, iar anexele „supravieţuiau ca documente de sine stătătoare".
+ *
+ * Măsurat: ştergerea ADEVĂRATĂ a documentului **pica** exact din cauza asta —
+ * anexa rămânea fără părinte, iar o regulă din bază
+ * (`contracts_anexa_cere_parinte`) spune că o anexă TREBUIE să aibă părinte.
+ * Adică baza însăşi spunea că o anexă orfană nu e un document valid.
+ *
+ * Deci legătura a trecut pe CASCADE: anexa e o bucată din contract („Anexa 2 la
+ * contractul X"), şi pleacă odată cu el. Cutia roşie, nu chihlimbarul: astea se
+ * ŞTERG, nu rămân.
  */
 export function ContractAnnexesDeleteNotice({ annexes }: ContractAnnexesDeleteNoticeProps) {
   if (annexes.length === 0) return null;
 
   return (
-    <div className="space-y-1.5 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-left">
-      <p className="text-sm font-semibold text-foreground">Anexe legate care devin independente:</p>
+    <div className="space-y-1.5 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-left">
+      <p className="text-sm font-semibold text-foreground">Anexele lui pleacă odată cu el:</p>
       <ul className="space-y-1 text-sm">
         {annexes.map((annex) => (
           <li key={annex.id} className="flex items-start gap-2">
@@ -40,8 +49,7 @@ export function ContractAnnexesDeleteNotice({ annexes }: ContractAnnexesDeleteNo
         ))}
       </ul>
       <p className="pt-1 text-xs text-muted-foreground">
-        Anexele nu vor fi șterse — rămân documente de sine stătătoare, fără legătura cu contractul
-        cadru.
+        O anexă e o bucată din contract și nu poate exista fără el, așa că se șterge odată cu el.
       </p>
     </div>
   );

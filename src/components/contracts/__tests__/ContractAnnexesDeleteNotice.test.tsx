@@ -4,8 +4,19 @@ import type { ContractAnnexSummary } from '@/hooks/useContracts';
 import { ContractAnnexesDeleteNotice } from '../ContractAnnexesDeleteNotice';
 
 // =============================================================================
-// Task 17 step 5bis — delete-impact: deleting a contract WITH annexes must
-// list them and SAY they survive (FK is ON DELETE SET NULL).
+// 🟥 Ce afirmă testul ăsta s-a INVERSAT pe 17 aug 2026, pentru că s-a inversat
+// ce face baza.
+//
+// Vechea regulă: legătura părinte→anexă era `ON DELETE SET NULL`, documentul se
+// arunca la coş, iar anexele „supravieţuiau ca documente de sine stătătoare".
+//
+// Măsurat: ştergerea ADEVĂRATĂ a documentului pica exact din cauza asta —
+// anexa rămânea fără părinte, iar `contracts_anexa_cere_parinte` (o regulă din
+// bază) spune că o anexă TREBUIE să aibă părinte. Adică baza însăşi zicea că o
+// anexă orfană nu e un document valid.
+//
+// Deci cheia străină a trecut pe CASCADE, iar fereastra trebuie să spună
+// adevărul nou: anexele pleacă odată cu documentul.
 // =============================================================================
 
 const ANNEXES: ContractAnnexSummary[] = [
@@ -27,7 +38,7 @@ describe('ContractAnnexesDeleteNotice', () => {
   it('lists every annex with type label + number as a new-tab link', () => {
     render(<ContractAnnexesDeleteNotice annexes={ANNEXES} />);
 
-    expect(screen.getByText('Anexe legate care devin independente:')).toBeInTheDocument();
+    expect(screen.getByText('Anexele lui pleacă odată cu el:')).toBeInTheDocument();
 
     const specLink = screen.getByRole('link', {
       name: /Anexa 1 — Specificație autoturism — DOC-2026-0002/,
@@ -40,10 +51,20 @@ describe('ContractAnnexesDeleteNotice', () => {
     ).toHaveAttribute('href', '/documente/annex-2');
   });
 
-  it('states explicitly that the annexes SURVIVE the delete (FK SET NULL)', () => {
+  it('spune limpede că anexele SE ȘTERG odată cu documentul (FK CASCADE)', () => {
     render(<ContractAnnexesDeleteNotice annexes={ANNEXES} />);
 
-    expect(screen.getByText(/Anexele nu vor fi șterse/)).toBeInTheDocument();
-    expect(screen.getByText(/rămân documente de sine stătătoare/)).toBeInTheDocument();
+    expect(screen.getByText(/se șterge odată cu el/)).toBeInTheDocument();
+    expect(screen.getByText(/nu poate exista fără el/)).toBeInTheDocument();
+  });
+
+  it('nu mai promite nicăieri că anexele supraviețuiesc', () => {
+    // Controlul negativ al schimbării: dacă textul vechi se strecoară înapoi,
+    // fereastra ar promite exact opusul a ce face baza.
+    const { container } = render(<ContractAnnexesDeleteNotice annexes={ANNEXES} />);
+    const text = container.textContent ?? '';
+    expect(text).not.toMatch(/nu vor fi șterse/i);
+    expect(text).not.toMatch(/de sine stătătoare/i);
+    expect(text).not.toMatch(/devin independente/i);
   });
 });

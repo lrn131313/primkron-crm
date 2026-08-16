@@ -1172,7 +1172,30 @@ export const useDeleteContract = () => {
         customer_id: string | null;
         car_id: string | null;
         document_type: string;
+        annexes_deleted: number;
+        storage_paths: string[];
       };
+
+      // Rândurile cad în cascadă, fişierele NU. Baza le adună înainte să
+      // şteargă şi ni le dă înapoi ca să le scoatem din depozit — altfel ar
+      // rămâne acolo PDF-uri şi ataşamente ale unui document care nu mai
+      // există, cu datele omului în ele. Acelaşi tipar ca la comenzile de
+      // service (`delete_service_order_cascade`).
+      if (result.storage_paths?.length) {
+        const { error: removeError } = await supabase.storage
+          .from('contract-files')
+          .remove(result.storage_paths);
+        if (removeError) {
+          // Rândul e deja şters; o eroare de depozit lasă doar fişiere orfane,
+          // vizibile numai adminului. Se raportează, nu se aruncă înapoi în
+          // faţa omului o ştergere care de fapt a reuşit.
+          if (typeof window !== 'undefined' && window.Sentry?.captureException) {
+            window.Sentry.captureException(removeError, {
+              extra: { phase: 'delete_contract.storage_remove', contractId: id },
+            });
+          }
+        }
+      }
 
       return {
         id: result.contract_id,
@@ -1180,6 +1203,7 @@ export const useDeleteContract = () => {
         customerId: result.customer_id ?? undefined,
         carId: result.car_id ?? undefined,
         documentType: result.document_type,
+        annexesDeleted: result.annexes_deleted ?? 0,
       };
     },
     onSuccess: async (result) => {
