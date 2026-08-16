@@ -4,12 +4,12 @@
 --
 -- ## Ce probează
 --
--- O maşină pusă înapoi pe „Disponibil" nu mai are voie să păstreze data
--- vânzării şi cumpărătorul de la vânzarea anulată. E ca şi cum ai şterge
--- numele de pe o rezervare la restaurant, dar ai lăsa masa ocupată: în listă
--- scrie „liberă", în fişă scrie „vândută pe 17 martie lui Ion".
+-- Două reguli, zece probe.
 --
--- Cinci probe, în ordine:
+-- **Prima regulă:** o maşină pusă înapoi pe „Disponibil" nu mai are voie să
+-- păstreze data vânzării şi cumpărătorul de la vânzarea anulată. E ca şi cum
+-- ai şterge numele de pe o rezervare la restaurant, dar ai lăsa masa ocupată:
+-- în listă scrie „liberă", în fişă scrie „vândută pe 17 martie lui Ion".
 --
 --   1. vând maşina, apoi o pun înapoi pe „Disponibil"
 --        → data vânzării şi cumpărătorul trebuie să dispară;
@@ -23,11 +23,24 @@
 --   5. maşină vândută, îi schimb altceva (preţul)
 --        → data vânzării NU se pierde şi NU se rescrie.
 --
+-- **A doua regulă:** o vânzare fără cumpărător nu e o vânzare.
+--
+--   6. „Vândut" fără cumpărător → RESPINS;
+--   7. „Vânzare în curs" fără cumpărător → ACCEPTAT (e o încuietoare, nu o
+--      vânzare: pui maşina deoparte cât se face hârtia, iar omul poate să nu
+--      fie încă în CRM);
+--   8. „Vândut" CU cumpărător → acceptat;
+--   9. o vânzare care ajunge la „contract semnat" scrie ea singură
+--      cumpărătorul pe maşină (înainte îl scria abia la livrare);
+--  10. un rând vechi „Vândut" fără cumpărător rămâne EDITABIL — regula se
+--      impune pentru intrări noi, nu blochează arhiva.
+--
 -- ## ⚠️ Se termină ÎNTOTDEAUNA cu o eroare. Aşa trebuie.
 --
 -- Eroarea finală („PROBA VÂNZĂRII: …") e felul în care baza dă TOTUL înapoi.
 -- Raportul se citeşte din mesajul erorii. Un rând cu 🟥 e ceva stricat. Nimic
--- nu rămâne scris — maşina împrumutată se întoarce exact cum era.
+-- nu rămâne scris — maşina împrumutată se întoarce exact cum era, iar rândul
+-- de vânzare făcut la proba 9 dispare cu tot cu tranzacţie.
 --
 -- ## De ce împrumută o maşină adevărată
 --
@@ -41,9 +54,12 @@ declare
   v_masina uuid;
   v_dealer uuid;
   v_client uuid;
-  v_status_initial text;
+  v_agent uuid;
+  v_vechi uuid;
   v_data timestamptz;
   v_cumparator uuid;
+  v_status text;
+  v_a_dat_eroare boolean;
   v_raport text := '';
   v_stricat int := 0;
 begin
@@ -51,8 +67,8 @@ begin
 
   -- O maşină liberă, fără vânzare activă (altfel sare paza care nu lasă
   -- eliberarea) şi cu preţ (altfel sare paza de preţ la UPDATE).
-  select c.id, c.dealership_id, c.status
-    into v_masina, v_dealer, v_status_initial
+  select c.id, c.dealership_id
+    into v_masina, v_dealer
   from public.cars c
   where c.status = 'available'
     and c.deleted_at is null
@@ -70,6 +86,12 @@ begin
   if v_client is null then
     raise exception 'PROBA VÂNZĂRII: dealership-ul maşinii n-are niciun client.';
   end if;
+
+  select id into v_agent from public.profiles where dealership_id = v_dealer limit 1;
+  select id into v_vechi
+  from public.cars
+  where status = 'sold' and sold_to is null and deleted_at is null
+  limit 1;
 
   -- ── 1. vândută → pusă înapoi pe disponibil ────────────────────────────
   update public.cars set status = 'sold', sold_to = v_client where id = v_masina;
@@ -121,7 +143,7 @@ begin
     v_raport := v_raport || E'\n  🟥 4. rezervarea generală şi-a inventat un client';
   end if;
 
-  -- ── 5. maşină vândută, editez altceva → data vânzării nu se clinteşte ─
+  -- ── 5. maşină vândută, editez altceva → data nu se clinteşte ──────────
   update public.cars set status = 'sold', sold_to = v_client where id = v_masina;
   select sold_at into v_data from public.cars where id = v_masina;
   perform pg_sleep(0.05);
@@ -134,6 +156,94 @@ begin
     v_raport := v_raport || format(
       E'\n  🟥 5. editarea a mutat data vânzării: era %s, a devenit %s',
       v_data, (select sold_at from public.cars where id = v_masina));
+  end if;
+
+  update public.cars set status = 'available' where id = v_masina;
+
+  -- ── 6. „Vândut" fără cumpărător → respins ─────────────────────────────
+  begin
+    v_a_dat_eroare := false;
+    update public.cars set status = 'sold', sold_to = null where id = v_masina;
+  exception when others then
+    v_a_dat_eroare := true;
+  end;
+
+  if v_a_dat_eroare then
+    v_raport := v_raport || E'\n  ✅ 6. „Vândut" fără cumpărător: RESPINS';
+  else
+    v_stricat := v_stricat + 1;
+    v_raport := v_raport || E'\n  🟥 6. „Vândut" fără cumpărător: acceptat — maşină vândută nimănui';
+  end if;
+  update public.cars set status = 'available' where id = v_masina;
+
+  -- ── 7. „Vânzare în curs" fără cumpărător → permis ─────────────────────
+  begin
+    v_a_dat_eroare := false;
+    update public.cars set status = 'sold_pending', sold_to = null where id = v_masina;
+  exception when others then
+    v_a_dat_eroare := true;
+  end;
+
+  if not v_a_dat_eroare then
+    v_raport := v_raport || E'\n  ✅ 7. „Vânzare în curs" fără cumpărător: permisă (e o încuietoare, nu o vânzare)';
+  else
+    v_stricat := v_stricat + 1;
+    v_raport := v_raport || E'\n  🟥 7. „Vânzare în curs" fără cumpărător a fost respinsă — paza taie prea lat';
+  end if;
+  update public.cars set status = 'available' where id = v_masina;
+
+  -- ── 8. „Vândut" CU cumpărător → merge ─────────────────────────────────
+  begin
+    v_a_dat_eroare := false;
+    update public.cars set status = 'sold', sold_to = v_client where id = v_masina;
+  exception when others then
+    v_a_dat_eroare := true;
+  end;
+  select sold_to into v_cumparator from public.cars where id = v_masina;
+
+  if not v_a_dat_eroare and v_cumparator = v_client then
+    v_raport := v_raport || E'\n  ✅ 8. „Vândut" cu cumpărător: acceptat';
+  else
+    v_stricat := v_stricat + 1;
+    v_raport := v_raport || E'\n  🟥 8. „Vândut" cu cumpărător a fost respins pe nedrept';
+  end if;
+  update public.cars set status = 'available' where id = v_masina;
+
+  -- ── 9. contract semnat → maşina ştie pentru cine e încuiată ───────────
+  if v_agent is null then
+    v_raport := v_raport || E'\n  ⚠️  9. sărită: dealership-ul n-are niciun agent';
+  else
+    insert into public.sales (dealership_id, customer_id, agent_id, car_id, status, sale_price)
+    values (v_dealer, v_client, v_agent, v_masina, 'contract_semnat', 1000);
+    select status, sold_to into v_status, v_cumparator from public.cars where id = v_masina;
+
+    if v_status = 'sold_pending' and v_cumparator = v_client then
+      v_raport := v_raport || E'\n  ✅ 9. contract semnat: maşina e „în curs" ŞI ştie cumpărătorul';
+    else
+      v_stricat := v_stricat + 1;
+      v_raport := v_raport || format(
+        E'\n  🟥 9. contract semnat → status=%s cumpărător=%s',
+        v_status, coalesce(v_cumparator::text, 'nimeni'));
+    end if;
+  end if;
+
+  -- ── 10. rândul vechi fără cumpărător rămâne editabil ──────────────────
+  if v_vechi is null then
+    v_raport := v_raport || E'\n  ⚠️  10. sărită: nu mai există niciun rând vechi „Vândut" fără cumpărător';
+  else
+    begin
+      v_a_dat_eroare := false;
+      update public.cars set list_price = list_price where id = v_vechi;
+    exception when others then
+      v_a_dat_eroare := true;
+    end;
+
+    if not v_a_dat_eroare then
+      v_raport := v_raport || E'\n  ✅ 10. rând vechi „Vândut" fără cumpărător: încă se poate edita';
+    else
+      v_stricat := v_stricat + 1;
+      v_raport := v_raport || E'\n  🟥 10. paza a făcut arhiva needitabilă';
+    end if;
   end if;
 
   raise exception E'PROBA VÂNZĂRII (maşina împrumutată: %)\n%\n\n%',
