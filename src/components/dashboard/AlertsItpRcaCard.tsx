@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import { differenceInCalendarDays, format, isValid, parseISO } from 'date-fns';
+import { format, isValid, parseISO } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { AlertTriangle, CheckCircle2, ExternalLink, ShieldAlert } from 'lucide-react';
+import { CheckCircle2, ExternalLink, ShieldAlert } from 'lucide-react';
+import type React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -11,39 +12,48 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { queryKeys } from '@/lib/queryKeys';
 
+/**
+ * Cardul de pe tabloul de bord — de acum, TOATĂ înștiințarea.
+ *
+ * Modulul nu trimite notificări (hotărâre owner): cine trebuie să afle, află
+ * VĂZÂND. De aceea cardul are voie să tacă doar când chiar nu e nimic.
+ *
+ * 🟥 Avea `.neq('status','sold')` — deci NU arăta niciodată o mașină ajunsă la
+ * client. Cu el acolo, al doilea motiv al ownerului („sună clientul înainte
+ * să-i expire ITP-ul, ca să întărim relația") nu era livrat DELOC.
+ *
+ * 🟥 Avea și un hotar de jos de șase luni: ce expirase mai demult dispărea de
+ * pe card. O mașină cu RCA-ul expirat de un an e exact mașina despre care
+ * trebuie vorbit.
+ *
+ * 🟥 Și își socotea singur culorile, cu ceasul laptopului. Acum vin din
+ * vederea `v_alerte_itp_rca`, ca peste tot: același ceas (ora României),
+ * aceeași unitate (o alertă = o pereche mașină-document), X-urile deja scoase.
+ */
+
 /* ── types ── */
 
-interface CarAlert {
+interface AlertaCard {
   id: string;
+  car_id: string;
+  tip: 'itp' | 'rca';
+  data_expirare: string;
+  zile_ramase: number;
+  stare: 'expirat' | 'expira_curand';
   make: string;
   model: string;
-  stock_number: string;
-  itp_expiry_date: string | null;
-  rca_expiry_date: string | null;
-}
-
-type AlertLevel = 'expired' | 'critical' | 'warning';
-
-interface AlertItem {
-  car: CarAlert;
-  type: 'ITP' | 'RCA';
-  date: string;
-  level: AlertLevel;
-  daysLeft: number;
+  stock_number: string | null;
+  la_client: boolean;
+  client_nume: string | null;
+  vanzare_id: string | null;
 }
 
 /* ── helpers ── */
 
-function getAlertLevel(expiryDate: string): { level: AlertLevel; daysLeft: number } | null {
-  const parsed = parseISO(expiryDate);
-  if (!isValid(parsed)) return null;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const days = differenceInCalendarDays(parsed, today);
-  if (days < 0) return { level: 'expired', daysLeft: days };
-  if (days <= 7) return { level: 'critical', daysLeft: days };
-  if (days <= 30) return { level: 'warning', daysLeft: days };
-  return null;
+/** Ziua din calendar, nu un moment în timp — vezi comentariul din AlertsList. */
+function zi(data: string): string {
+  const parsata = parseISO(data);
+  return isValid(parsata) ? format(parsata, 'd MMM yyyy', { locale: ro }) : '—';
 }
 
 /* ── component ── */
@@ -52,65 +62,47 @@ export function AlertsItpRcaCard() {
   const navigate = useNavigate();
   const { dealershipId } = useAuth();
 
-  const { data: cars, isLoading } = useQuery({
+  const { data, isLoading } = useQuery({
     /* Cheia se ia din catalog, nu se scrie de mână: sincronizarea în timp
        real invalidează exact valoarea de acolo. Scrisă de mână, o literă în
        plus n-ar da nicio eroare — cardul ar rămâne doar vechi. */
     queryKey: queryKeys.itpRcaAlerts(dealershipId),
     queryFn: async () => {
-      const thirtyDaysFromNow = new Date();
-      thirtyDaysFromNow.setDate(thirtyDaysFromNow.getDate() + 30);
-      const sixMonthsAgo = new Date();
-      sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
-      const upper = format(thirtyDaysFromNow, 'yyyy-MM-dd');
-      const lower = format(sixMonthsAgo, 'yyyy-MM-dd');
-
-      // Match cars whose ITP or RCA falls in [-6 months, +30 days]:
-      //   (itp BETWEEN lower AND upper) OR (rca BETWEEN lower AND upper)
-      // Lower bound prevents pulling years-expired junk that getAlertLevel
-      // would later discard client-side.
-      const { data, error } = await supabase
-        .from('cars')
-        .select('id, make, model, stock_number, itp_expiry_date, rca_expiry_date')
-        .eq('dealership_id', dealershipId!)
-        .neq('status', 'sold')
-        .is('deleted_at', null)
-        .or(
-          `and(itp_expiry_date.gte.${lower},itp_expiry_date.lte.${upper}),and(rca_expiry_date.gte.${lower},rca_expiry_date.lte.${upper})`
+      /* `count: 'exact'` lângă `limit(5)`: lista arată primele cinci, dar
+         insigna din colț spune câte sunt cu totul. Fără el, insigna ar scrie
+         mereu „5" și n-ai ști niciodată că sunt optsprezece. */
+      const { data, error, count } = await supabase
+        .from('v_alerte_itp_rca')
+        .select(
+          'id, car_id, tip, data_expirare, zile_ramase, stare, make, model, stock_number, la_client, client_nume, vanzare_id',
+          { count: 'exact' }
         )
-        .order('itp_expiry_date', { ascending: true });
+        .eq('dealership_id', dealershipId as string)
+        .order('data_expirare', { ascending: true })
+        .limit(5);
 
       if (error) throw error;
-      return (data || []) as CarAlert[];
+      return { randuri: (data || []) as AlertaCard[], total: count ?? 0 };
     },
     enabled: !!dealershipId,
     retry: 2,
   });
 
-  // Build & sort alerts
-  const alerts: AlertItem[] = [];
-  if (!isLoading) {
-    for (const car of cars || []) {
-      if (car.itp_expiry_date) {
-        const result = getAlertLevel(car.itp_expiry_date);
-        if (result) alerts.push({ car, type: 'ITP', date: car.itp_expiry_date, ...result });
-      }
-      if (car.rca_expiry_date) {
-        const result = getAlertLevel(car.rca_expiry_date);
-        if (result) alerts.push({ car, type: 'RCA', date: car.rca_expiry_date, ...result });
-      }
-    }
-    alerts.sort((a, b) => a.daysLeft - b.daysLeft);
-  }
-
-  const total = alerts.length;
+  const alerts = data?.randuri ?? [];
+  const total = data?.total ?? 0;
 
   /* ── item click ── */
-  const go = (carId: string) => navigate(`/masini?carId=${carId}`);
-  const onKey = (e: React.KeyboardEvent, carId: string) => {
+  /* ⚠️ `car_id`, nu `id`: `id` e sintetic (`car_id:tip`).
+     Vândută → intrarea de vânzare, de unde vezi și clientul; în stoc → fișa
+     mașinii. Adresa veche (`/masini?carId=…`) căuta mașina în pagina deja
+     încărcată din Stoc — pentru una vândută nu o găsea, deci clicul nu făcea
+     nimic. */
+  const go = (alerta: AlertaCard) =>
+    navigate(alerta.vanzare_id ? `/vanzari/${alerta.vanzare_id}` : `/masini/${alerta.car_id}`);
+  const onKey = (e: React.KeyboardEvent, alerta: AlertaCard) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      go(carId);
+      go(alerta);
     }
   };
 
@@ -157,37 +149,37 @@ export function AlertsItpRcaCard() {
           /* ── list ── */
           <>
             <div className="space-y-2">
-              {alerts.slice(0, 5).map((alert) => {
+              {alerts.map((alerta) => {
                 const alertBg =
-                  alert.level === 'expired'
+                  alerta.stare === 'expirat'
                     ? 'bg-red-50 dark:bg-red-950/30'
-                    : alert.level === 'critical'
+                    : alerta.zile_ramase <= 7
                       ? 'bg-orange-50 dark:bg-orange-950/30'
                       : 'bg-yellow-50 dark:bg-yellow-950/30';
                 return (
                   <div
-                    key={`${alert.car.id}-${alert.type}`}
+                    key={alerta.id}
                     role="button"
                     tabIndex={0}
-                    onKeyDown={(e) => onKey(e, alert.car.id)}
-                    onClick={() => go(alert.car.id)}
+                    onKeyDown={(e) => onKey(e, alerta)}
+                    onClick={() => go(alerta)}
                     className={`flex items-center justify-between rounded-md p-2.5 cursor-pointer transition-all hover:ring-1 hover:ring-border ${alertBg}`}
                   >
                     {/* left: icon + text */}
                     <div className="flex items-center gap-2 min-w-0">
                       <div className="min-w-0">
                         <p className="text-[13px] font-medium truncate">
-                          {alert.car.make} {alert.car.model}
+                          {alerta.make} {alerta.model}
                         </p>
                         <p className="text-[11px] text-muted-foreground truncate">
-                          {alert.type} —{' '}
-                          {format(parseISO(alert.date), 'd MMM yyyy', { locale: ro })}
+                          {alerta.tip.toUpperCase()} — {zi(alerta.data_expirare)}
+                          {alerta.la_client && ` · ${alerta.client_nume ?? 'client necunoscut'}`}
                         </p>
                       </div>
                     </div>
 
                     {/* right: badge */}
-                    {alert.level === 'expired' ? (
+                    {alerta.stare === 'expirat' ? (
                       <Badge
                         variant="destructive"
                         className="shrink-0 rounded-md text-xs px-1.5 py-0.5"
@@ -199,7 +191,9 @@ export function AlertsItpRcaCard() {
                         variant="outline"
                         className="shrink-0 rounded-md text-xs px-1.5 py-0.5"
                       >
-                        {alert.daysLeft} {alert.daysLeft === 1 ? 'zi' : 'zile'}
+                        {alerta.zile_ramase === 0
+                          ? 'Azi'
+                          : `${alerta.zile_ramase} ${alerta.zile_ramase === 1 ? 'zi' : 'zile'}`}
                       </Badge>
                     )}
                   </div>
