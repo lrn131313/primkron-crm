@@ -61,7 +61,9 @@ export function DeleteInvoiceDialog({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            Șterge factura{invoiceLabel ? ` — ${invoiceLabel}` : ''}
+            {blocatDeElInsusi
+              ? `Factura ${invoiceLabel ?? ''} nu se poate șterge`.trim()
+              : `Șterge factura${invoiceLabel ? ` — ${invoiceLabel}` : ''}`}
           </AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div className="space-y-3">
@@ -117,17 +119,22 @@ export function DeleteInvoiceDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Anulează</AlertDialogCancel>
-          <AlertDialogAction
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            disabled={isDeleting || blocked || isLoading}
-            onClick={(e) => {
-              e.preventDefault();
-              if (invoiceId && !blocked) onConfirm(invoiceId);
-            }}
-          >
-            {isDeleting ? 'Se șterge...' : 'Șterge definitiv'}
-          </AlertDialogAction>
+          <AlertDialogCancel>{blocatDeElInsusi ? 'Închide' : 'Anulează'}</AlertDialogCancel>
+          {/* Un buton roșu stins, sub un text care spune „nu se poate", e doar
+              zgomot: nu se va aprinde niciodată. Când blocajul e factura însăși,
+              nu se mai arată deloc. */}
+          {blocatDeElInsusi ? null : (
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={isDeleting || blocked || isLoading}
+              onClick={(e) => {
+                e.preventDefault();
+                if (invoiceId && !blocked) onConfirm(invoiceId);
+              }}
+            >
+              {isDeleting ? 'Se șterge...' : 'Șterge definitiv'}
+            </AlertDialogAction>
+          )}
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
