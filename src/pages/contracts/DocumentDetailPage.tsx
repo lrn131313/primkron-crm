@@ -71,6 +71,7 @@ import {
 } from '@/hooks/useContracts';
 import { supabase } from '@/integrations/supabase/client';
 import { pretFinalAsteptat, preturileSeContrazic } from '@/lib/documents/coerentaPreturilor';
+import { ceSeIntamplaLaStergere } from '@/lib/stergere/ceSeIntampla';
 import { safeFormatDate } from '@/lib/utils';
 
 // --- Valid tabs ---
@@ -577,11 +578,14 @@ const DocumentDetailPage = () => {
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Arhivează document</AlertDialogTitle>
+            {/* 🟥 Aici scria „Arhivează … va rămâne în baza de date conform
+                legislației contabile", iar în listă, pentru ACEEAȘI operație,
+                scria „nu poate fi anulată". Amândouă chemau același RPC. Acum
+                propoziția vine dintr-un singur loc: `ceSeIntamplaLaStergere`. */}
+            <AlertDialogTitle>Șterge documentul</AlertDialogTitle>
             <AlertDialogDescription>
-              Sigur vrei să arhivezi documentul <strong>{contract?.contract_number}</strong>?
-              Documentul va fi marcat ca șters, dar va rămâne în baza de date conform legislației
-              contabile.
+              Ștergi documentul <strong>{contract?.contract_number}</strong>?{' '}
+              {ceSeIntamplaLaStergere('document')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           {/* Task 17 delete-impact: FK e SET NULL — anexele supraviețuiesc. */}
@@ -597,7 +601,7 @@ const DocumentDetailPage = () => {
               ) : (
                 <Trash2 className="h-4 w-4 mr-2" />
               )}
-              Arhivează
+              Șterge
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

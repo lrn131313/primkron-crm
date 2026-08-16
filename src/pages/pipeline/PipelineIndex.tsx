@@ -34,6 +34,7 @@ import {
 import { usePipelineMutations } from '@/hooks/usePipelineMutations';
 import { exportToCSV } from '@/lib/csvExport';
 import { queryKeys } from '@/lib/queryKeys';
+import { ceSeIntamplaLaStergere } from '@/lib/stergere/ceSeIntampla';
 
 type ViewMode = 'kanban' | 'list';
 
@@ -305,8 +306,8 @@ const PipelineIndex = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Confirmare ștergere</AlertDialogTitle>
             <AlertDialogDescription>
-              Sigur doriți să ștergeți lead-ul <strong>{deleteConfirmDeal?.deal_name}</strong>?
-              Lead-ul va fi mutat în arhivă și nu va mai apărea în liste.
+              Ștergi oportunitatea <strong>{deleteConfirmDeal?.deal_name}</strong>?{' '}
+              {ceSeIntamplaLaStergere('oportunitate')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -329,8 +330,8 @@ const PipelineIndex = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Confirmare ștergere în masă</AlertDialogTitle>
             <AlertDialogDescription>
-              Sigur doriți să ștergeți <strong>{selectedDealIds.size} lead-uri</strong>? Această
-              acțiune nu poate fi anulată.
+              Ștergi <strong>{selectedDealIds.size} oportunități</strong>?{' '}
+              {ceSeIntamplaLaStergere('oportunitate', selectedDealIds.size)}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

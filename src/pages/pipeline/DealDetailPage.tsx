@@ -28,6 +28,7 @@ import { useDealDetailsStats } from '@/hooks/useDealDetailsStats';
 import { useDealNotesCount } from '@/hooks/useDealNotes';
 import { useDealById } from '@/hooks/usePipeline';
 import { usePipelineMutations } from '@/hooks/usePipelineMutations';
+import { ceSeIntamplaLaStergere } from '@/lib/stergere/ceSeIntampla';
 import { useDealDetailPageHeader } from './useDealDetailPageHeader';
 
 const VALID_TABS = ['info', 'note', 'activitate'];
@@ -191,8 +192,8 @@ const DealDetailPage = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Confirmare ștergere</AlertDialogTitle>
             <AlertDialogDescription>
-              Sigur doriți să ștergeți lead-ul <strong>{deal?.deal_name}</strong>? Lead-ul va fi
-              mutat în arhivă și nu va mai apărea în liste.
+              Ștergi oportunitatea <strong>{deal?.deal_name}</strong>?{' '}
+              {ceSeIntamplaLaStergere('oportunitate')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

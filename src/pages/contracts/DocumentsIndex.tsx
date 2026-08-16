@@ -29,6 +29,7 @@ import {
   useUpdateContract,
 } from '@/hooks/useContracts';
 import { downloadContractsCsv } from '@/lib/exportContractsCsv';
+import { ceSeIntamplaLaStergere } from '@/lib/stergere/ceSeIntampla';
 
 export default function DocumentsIndex() {
   const navigate = useNavigate();
@@ -218,8 +219,8 @@ export default function DocumentsIndex() {
                 </>
               ) : (
                 <>
-                  Ești sigur că vrei să ștergi documentul {contractToDelete?.contract_number}?
-                  Această acțiune nu poate fi anulată.
+                  Ștergi documentul <strong>{contractToDelete?.contract_number}</strong>?{' '}
+                  {ceSeIntamplaLaStergere('document')}
                 </>
               )}
             </AlertDialogDescription>
@@ -261,8 +262,9 @@ export default function DocumentsIndex() {
           <AlertDialogHeader>
             <AlertDialogTitle>Confirmare ștergere în masă</AlertDialogTitle>
             <AlertDialogDescription>
-              Sigur doriți să ștergeți <strong>{selectedContractIds.size} documente</strong>?
-              Această acțiune nu poate fi anulată.
+              Ștergi <strong>{selectedContractIds.size} documente</strong>?{' '}
+              {ceSeIntamplaLaStergere('document', selectedContractIds.size)} Documentele semnate din
+              selecție nu se șterg — ele se anulează, de pe pagina fiecăruia.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
