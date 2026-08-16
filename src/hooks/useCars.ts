@@ -125,6 +125,41 @@ export type Car = CarRow & {
 export type CarInsert = Database['public']['Tables']['cars']['Insert'];
 export type CarUpdate = Database['public']['Tables']['cars']['Update'];
 
+/**
+ * Filtrele de acte expirate din Stoc.
+ *
+ * 🟥 Se aplică pe SERVER, prin coloanele calculate `itp_stare` / `rca_stare`
+ * ale mesei `cars` (migrarea `un_singur_loc_stie_ce_inseamna_expirat`).
+ *
+ * Înainte se aplicau în browser, peste maşinile deja aduse — adică peste
+ * primele 25 din 48. Probat: bifai „ITP expirat" şi scria „Nicio maşină nu
+ * corespunde filtrelor", deşi erau 3; cele 3 stăteau în paginile neîncărcate.
+ * Ca şi cum ai cere „arată-mi facturile neplătite" şi omul s-ar uita doar în
+ * primul sertar.
+ */
+export type CarAlertFilter = 'itp_expired' | 'itp_30' | 'rca_expired' | 'rca_30';
+
+/** Traducerea în limba serverului. O singură hartă. */
+const ALERTA_LA_COLOANA: Record<CarAlertFilter, string> = {
+  itp_expired: 'itp_stare.eq.expirat',
+  itp_30: 'itp_stare.eq.expira_curand',
+  rca_expired: 'rca_stare.eq.expirat',
+  rca_30: 'rca_stare.eq.expira_curand',
+};
+
+/**
+ * Bifele de acte → şirul pe care îl înţelege serverul. Bifele se adună cu SAU.
+ *
+ * ⚠️ Valorile din dreapta (`expirat`, `expira_curand`) sunt exact cele întoarse
+ * de funcţia `public.starea_documentului` din bază. O literă greşită aici n-ar
+ * da nicio eroare — lista ar ieşi pur şi simplu goală, iar omul ar crede că
+ * n-are nicio maşină cu actele expirate. De-aia e probată.
+ */
+export function orDeAlerteMasini(alerte: CarAlertFilter[] | undefined): string | undefined {
+  if (!alerte || alerte.length === 0) return undefined;
+  return alerte.map((a) => ALERTA_LA_COLOANA[a]).join(',');
+}
+
 export interface CarsFilters {
   search?: string;
   status?: string[];
@@ -135,6 +170,8 @@ export interface CarsFilters {
   priceMin?: number;
   priceMax?: number;
   ageRange?: string[];
+  /** Acte expirate / pe terminate. Bifele se adună cu SAU, ca înainte. */
+  alerts?: CarAlertFilter[];
   /**
    * Cine a introdus rândul (`added_by`). Patronul taie orice listă pe agent.
    *
@@ -472,8 +509,19 @@ export const useCarsPaginated = (filters: CarsFilters = {}): UseCarsPaginatedRes
     filters.agentIds,
   ]);
 
+  /**
+   * Bifele de acte se adună cu SAU, într-un singur `.or()`.
+   *
+   * ⚠️ Nicio dată nu se socoteşte aici. Şirul depinde DOAR de ce a bifat omul,
+   * deci nu poate rămâne vechi: ziua o pune serverul, la fiecare cerere. (Pe
+   * ecranul de alerte, hotarul se calcula la deschiderea paginii şi intra în
+   * cheia de cache — o filă lăsată trei zile întreba cu hotarul de-atunci.)
+   */
+  const rawOrFilter = useMemo(() => orDeAlerteMasini(filters.alerts), [filters.alerts]);
+
   return useServerPaginatedQuery<Car>({
     table: 'cars',
+    rawOrFilter,
     select:
       '*, reserved_customer:customers!cars_sold_to_fkey(id, first_name, last_name, company_name, customer_type, phone)',
     dealershipId,

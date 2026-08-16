@@ -30,11 +30,16 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
-import type { CarsFilters as FiltersType } from '@/hooks/useCars';
+import type { CarAlertFilter, CarsFilters as FiltersType } from '@/hooks/useCars';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { cn } from '@/lib/utils';
 
-export type AlertFilterType = 'itp_expired' | 'itp_30' | 'rca_expired' | 'rca_30';
+/**
+ * Aceleaşi patru valori, o singură definiţie: cea din `useCars`, fiindcă acolo
+ * se traduc în limba serverului. Două liste identice în două fişiere e felul
+ * în care apar, peste şase luni, două liste DIFERITE.
+ */
+export type AlertFilterType = CarAlertFilter;
 
 export const ALERT_FILTER_OPTIONS: { value: AlertFilterType; label: string }[] = [
   { value: 'itp_expired', label: 'ITP expirat' },

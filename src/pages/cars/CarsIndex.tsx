@@ -43,11 +43,7 @@ import {
 } from '@/hooks/useCars';
 import type { ContractType } from '@/hooks/useContracts';
 import { supabase } from '@/integrations/supabase/client';
-import {
-  stareaDocumentului,
-  zileDeCalendarIntre,
-  ziuaDeAzi,
-} from '@/lib/documenteMasinii/expirare';
+import { zileDeCalendarIntre, ziuaDeAzi } from '@/lib/documenteMasinii/expirare';
 import { queryKeys } from '@/lib/queryKeys';
 
 type ViewMode = 'list' | 'grid';
@@ -138,7 +134,7 @@ const CarsIndex = () => {
     isFetchingNextPage,
     error,
     totalCount,
-  } = useCarsPaginated(filters);
+  } = useCarsPaginated({ ...filters, alerts: alertFilters });
   const { updateCar, deleteCar, isUpdating, isDeleting } = useCarMutations();
 
   // Client-side filtering: ITP/RCA alerts + age range (both depend on calculated dates, not DB fields)
@@ -158,36 +154,13 @@ const CarsIndex = () => {
       });
     }
 
-    /* Filtrul de alerte ITP/RCA.
-       🟥 Socotea `new Date('2026-08-16') < new Date()` — adică miezul nopții
-       la GREENWICH față de ora de acum a laptopului. De la 3 dimineața ora
-       României, o mașină cu ITP-ul valabil AZI cădea în „expirat": aceeași
-       mașină, aceeași zi, alt răspuns după ora 3. Acum răspunde ajutorul
-       comun, care numără zile de calendar românești, ca vederea din bază. */
-    if (alertFilters.length > 0) {
-      result = result.filter((car) => {
-        const itp = stareaDocumentului(car.itp_expiry_date);
-        const rca = stareaDocumentului(car.rca_expiry_date);
-
-        return alertFilters.some((filter) => {
-          switch (filter) {
-            case 'itp_expired':
-              return itp?.stare === 'expirat';
-            case 'itp_30':
-              return itp?.stare === 'expira_curand';
-            case 'rca_expired':
-              return rca?.stare === 'expirat';
-            case 'rca_30':
-              return rca?.stare === 'expira_curand';
-            default:
-              return false;
-          }
-        });
-      });
-    }
+    /* 🟥 Filtrul de acte NU mai e aici. A plecat pe server, prin coloanele
+       calculate `itp_stare` / `rca_stare` — vezi `useCarsPaginated`.
+       Aici vedea doar maşinile deja aduse (25 din 48), deci răspundea „nicio
+       maşină" când erau trei. */
 
     return result;
-  }, [allCars, filters.ageRange, alertFilters]);
+  }, [allCars, filters.ageRange]);
   const { reserveCarRpc, unreserveCarRpc } = useCarReservationMutations();
   const { batchDelete, batchStatusChange, isBatchDeleting } = useCarBatchOps(cars);
 
