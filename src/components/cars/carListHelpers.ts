@@ -3,6 +3,8 @@
 // the STATUS_OPTIONS label set and the age-in-stock color ramp don't drift
 // between views.
 
+import { zileDeCalendarIntre, ziuaDeAzi } from '@/lib/documenteMasinii/expirare';
+
 export const STATUS_OPTIONS = [
   { value: 'available', label: 'Disponibil' },
   { value: 'reserved', label: 'Rezervat' },
@@ -32,9 +34,22 @@ export function statusTriggerClass(status: string | null): string {
   }
 }
 
+/**
+ * Câte zile stă maşina în stoc — numărul de sub coloana „STOC".
+ *
+ * 🟥 Socotea `Date.now() - new Date('2026-07-16')`, adică de la miezul nopţii
+ * GREENWICH al facturii până acum. Până la ora 3 dimineaţa ora României, o
+ * maşină facturată acum zece zile arăta „9 zile" — şi stătea chiar lângă
+ * filtrul „În stoc de", care de azi taie pe server, cu zile de calendar
+ * româneşti. Două numere alăturate care nu se potrivesc.
+ *
+ * Acum foloseşte acelaşi ajutor ca restul: zile de calendar, ora României,
+ * probat că dă exact acelaşi răspuns ca `public.vechime_zile(cars)` din bază.
+ * Negativul se turteşte la 0, ca în bază (factură cu dată în viitor).
+ */
 export function getDaysInStock(invoiceDate: string | null): { days: number; label: string } {
   if (!invoiceDate) return { days: 0, label: '—' };
-  const days = Math.floor((Date.now() - new Date(invoiceDate).getTime()) / (1000 * 60 * 60 * 24));
+  const days = Math.max(0, zileDeCalendarIntre(invoiceDate.slice(0, 10), ziuaDeAzi()));
   return { days, label: `${days} zile` };
 }
 

@@ -32,7 +32,6 @@ import { useCarBatchOps } from '@/hooks/useCarBatchOps';
 import { useCarMutations } from '@/hooks/useCarMutations';
 import { useCarReservationMutations } from '@/hooks/useCarReservations';
 import {
-  AGE_RANGE_DAYS,
   areFiltreMasiniActive,
   type Car,
   checkIncidentServiceOrder,
@@ -43,7 +42,7 @@ import {
 } from '@/hooks/useCars';
 import type { ContractType } from '@/hooks/useContracts';
 import { supabase } from '@/integrations/supabase/client';
-import { zileDeCalendarIntre, ziuaDeAzi } from '@/lib/documenteMasinii/expirare';
+import { ziuaDeAzi } from '@/lib/documenteMasinii/expirare';
 import { queryKeys } from '@/lib/queryKeys';
 
 type ViewMode = 'list' | 'grid';
@@ -137,30 +136,13 @@ const CarsIndex = () => {
   } = useCarsPaginated({ ...filters, alerts: alertFilters });
   const { updateCar, deleteCar, isUpdating, isDeleting } = useCarMutations();
 
-  // Client-side filtering: ITP/RCA alerts + age range (both depend on calculated dates, not DB fields)
-  const cars = useMemo(() => {
-    let result = allCars;
+  /* 🟥 Aici nu se mai taie NIMIC. Amândouă filtrele care stăteau în locul ăsta
+     — actele expirate şi „În stoc de" — au plecat pe server, prin coloanele
+     calculate `itp_stare`, `rca_stare` şi `vechime_grupa`.
 
-    // Age range filter
-    if (filters.ageRange && filters.ageRange.length > 0) {
-      const ranges = filters.ageRange.map((r) => AGE_RANGE_DAYS[r]).filter(Boolean);
-      result = result.filter((car) => {
-        if (!car.invoice_date) return false;
-        /* Zile de CALENDAR, nu bucăți de 24 de ore. Scăderea de milisecunde
-           pornea de la miezul nopții GREENWICH al facturii: până la ora 3
-           dimineața, o mașină facturată acum zece zile arăta „9 zile". */
-        const days = zileDeCalendarIntre(car.invoice_date.slice(0, 10), ziuaDeAzi());
-        return ranges.some((range) => days >= range.min && days <= range.max);
-      });
-    }
-
-    /* 🟥 Filtrul de acte NU mai e aici. A plecat pe server, prin coloanele
-       calculate `itp_stare` / `rca_stare` — vezi `useCarsPaginated`.
-       Aici vedea doar maşinile deja aduse (25 din 48), deci răspundea „nicio
-       maşină" când erau trei. */
-
-    return result;
-  }, [allCars, filters.ageRange]);
+     Cât timp erau aici, vedeau doar maşinile deja aduse de la server (25 din
+     48): bifai „ITP expirat" şi scria „nicio maşină", deşi erau trei. */
+  const cars = allCars;
   const { reserveCarRpc, unreserveCarRpc } = useCarReservationMutations();
   const { batchDelete, batchStatusChange, isBatchDeleting } = useCarBatchOps(cars);
 

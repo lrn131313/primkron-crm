@@ -30,7 +30,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
-import type { CarAlertFilter, CarsFilters as FiltersType } from '@/hooks/useCars';
+import type { CarAlertFilter, CarsFilters as FiltersType, GrupaVechime } from '@/hooks/useCars';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
 import { cn } from '@/lib/utils';
 
@@ -70,12 +70,21 @@ const statusOptions = [
   { value: 'sold', label: 'Vândut' },
 ];
 
-const ageRangeOptions = [
+/**
+ * Grupele de vechime. Valorile trebuie să fie exact cele întoarse de
+ * `public.vechime_grupa(cars)` — o literă greşită n-ar da nicio eroare, lista
+ * ar ieşi doar goală.
+ *
+ * ⚠️ Ultima scria „120+ zile" pentru o grupă care începe de fapt la 121, iar
+ * graficul de pe tabloul de bord îi zicea, corect, „121+ zile". Aceeaşi grupă,
+ * două nume, pe două ecrane.
+ */
+const ageRangeOptions: { value: GrupaVechime; label: string }[] = [
   { value: '0-30', label: '0-30 zile' },
   { value: '31-60', label: '31-60 zile' },
   { value: '61-90', label: '61-90 zile' },
   { value: '91-120', label: '91-120 zile' },
-  { value: '120+', label: '120+ zile' },
+  { value: '121+', label: '121+ zile' },
 ];
 
 const conditionOptions = [
@@ -202,7 +211,7 @@ export const CarsFilters = ({
     }, 500);
   };
 
-  const toggleAgeRange = (value: string) => {
+  const toggleAgeRange = (value: GrupaVechime) => {
     const current = filters.ageRange || [];
     const next = current.includes(value) ? current.filter((a) => a !== value) : [...current, value];
     onFiltersChange({ ...filters, ageRange: next.length > 0 ? next : undefined });

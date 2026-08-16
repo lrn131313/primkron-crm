@@ -1,43 +1,38 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { differenceInCalendarDays, parseISO } from 'date-fns';
 import { Clock, TrendingDown } from 'lucide-react';
 import { useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
+import type { GrupaVechime } from '@/hooks/useCars';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
 
 const STOCK_STATUSES = ['available', 'reserved', 'in_transit', 'in_compliance'] as const;
 
+/**
+ * Graficul îşi socotea singur vechimea, cu ceasul laptopului, şi îşi ţinea
+ * singur hotarele grupelor. Erau a treia copie: filtrul din Stoc avea altele
+ * (şi le numea „120+" pe cele care încep la 121), iar coloana din listă
+ * socotea a treia oară, pe ora Greenwich.
+ *
+ * Acum grupele vin gata făcute din bază — `public.vechime_grupa(cars)` — iar
+ * aici a rămas doar ce e cu adevărat al ecranului: numele şi culorile.
+ */
 interface AgeRange {
+  grupa: GrupaVechime;
   label: string;
-  min: number;
-  max: number;
   colorClass: string;
   bgClass: string;
 }
 
 const AGE_RANGES: AgeRange[] = [
-  { label: '0-30 zile', min: 0, max: 30, colorClass: 'bg-green-500', bgClass: 'bg-green-100' },
-  { label: '31-60 zile', min: 31, max: 60, colorClass: 'bg-yellow-500', bgClass: 'bg-yellow-100' },
-  { label: '61-90 zile', min: 61, max: 90, colorClass: 'bg-orange-500', bgClass: 'bg-orange-100' },
-  { label: '91-120 zile', min: 91, max: 120, colorClass: 'bg-red-400', bgClass: 'bg-red-100' },
-  {
-    label: '121+ zile',
-    min: 121,
-    max: Number.POSITIVE_INFINITY,
-    colorClass: 'bg-red-600',
-    bgClass: 'bg-red-100',
-  },
+  { grupa: '0-30', label: '0-30 zile', colorClass: 'bg-green-500', bgClass: 'bg-green-100' },
+  { grupa: '31-60', label: '31-60 zile', colorClass: 'bg-yellow-500', bgClass: 'bg-yellow-100' },
+  { grupa: '61-90', label: '61-90 zile', colorClass: 'bg-orange-500', bgClass: 'bg-orange-100' },
+  { grupa: '91-120', label: '91-120 zile', colorClass: 'bg-red-400', bgClass: 'bg-red-100' },
+  { grupa: '121+', label: '121+ zile', colorClass: 'bg-red-600', bgClass: 'bg-red-100' },
 ];
-
-function daysInStock(invoiceDate: string): number {
-  const parsed = parseISO(invoiceDate);
-  if (Number.isNaN(parsed.getTime())) return 0;
-  const days = differenceInCalendarDays(new Date(), parsed);
-  return days < 0 ? 0 : days;
-}
 
 export function InventoryAgeCard() {
   const { dealershipId } = useAuth();
@@ -50,18 +45,22 @@ export function InventoryAgeCard() {
     queryKey: ['inventory-age', dealershipId],
     queryFn: async () => {
       if (!dealershipId) return [];
-      // Lean projection: only invoice_date is needed for age bucketing.
-      // Filtering null invoice_date here keeps the metric consistent with
-      // CarsIndex (`ageRange` filter excludes them) and avoids skewing 0-30.
+      // `vechime_grupa` e coloană calculată: baza pune maşina în grupă, pe ora
+      // României. Aici nu se mai socoteşte nicio dată. Maşinile fără factură
+      // rămân excluse, ca în filtrul din Stoc — altfel ar umfla grupa 0-30.
       const { data, error } = await supabase
         .from('cars')
-        .select('id, invoice_date')
+        .select('id, vechime_grupa')
         .eq('dealership_id', dealershipId)
         .is('deleted_at', null)
         .in('status', STOCK_STATUSES as unknown as string[])
-        .not('invoice_date', 'is', null);
+        .not('invoice_date', 'is', null)
+        /* Generatorul de tipuri al Supabase nu ştie de coloanele calculate —
+           le vede ca inexistente. `.returns<>()` e calea oficială de a-i spune
+           ce vine înapoi, fără nicio conversie forţată. */
+        .returns<{ id: string; vechime_grupa: GrupaVechime | null }[]>();
       if (error) throw error;
-      return (data ?? []) as { id: string; invoice_date: string }[];
+      return data ?? [];
     },
     enabled: !!dealershipId,
     staleTime: 5 * 60 * 1000,
@@ -72,8 +71,7 @@ export function InventoryAgeCard() {
     if (!rows.length) return null;
     const counts = AGE_RANGES.map(() => 0);
     for (const car of rows) {
-      const days = daysInStock(car.invoice_date);
-      const idx = AGE_RANGES.findIndex((r) => days >= r.min && days <= r.max);
+      const idx = AGE_RANGES.findIndex((r) => r.grupa === car.vechime_grupa);
       if (idx !== -1) counts[idx]++;
     }
     const total = rows.length;

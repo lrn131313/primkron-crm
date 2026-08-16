@@ -169,7 +169,8 @@ export interface CarsFilters {
   yearTo?: number;
   priceMin?: number;
   priceMax?: number;
-  ageRange?: string[];
+  /** „În stoc de" — grupele de vechime. Se taie pe SERVER, prin `vechime_grupa`. */
+  ageRange?: GrupaVechime[];
   /** Acte expirate / pe terminate. Bifele se adună cu SAU, ca înainte. */
   alerts?: CarAlertFilter[];
   /**
@@ -201,13 +202,17 @@ export const areFiltreMasiniActive = (filters: CarsFilters): boolean =>
     Array.isArray(valoare) ? valoare.length > 0 : valoare !== undefined && valoare !== ''
   );
 
-export const AGE_RANGE_DAYS: Record<string, { min: number; max: number }> = {
-  '0-30': { min: 0, max: 30 },
-  '31-60': { min: 31, max: 60 },
-  '61-90': { min: 61, max: 90 },
-  '91-120': { min: 91, max: 120 },
-  '120+': { min: 121, max: Infinity },
-};
+/**
+ * Grupele de vechime în stoc.
+ *
+ * 🟥 Numerele NU mai sunt aici. Hotarele stau într-un singur loc — funcţia
+ * `public.vechime_grupa(cars)` din bază — iar browserul trimite doar numele
+ * grupei. Înainte erau scrise în trei locuri (filtrul, eticheta din bara de
+ * filtre, graficul de pe tabloul de bord) şi deja nu se mai potriveau:
+ * filtrul scria „120+ zile" pentru o grupă care începe de fapt la 121.
+ */
+export const GRUPE_VECHIME = ['0-30', '31-60', '61-90', '91-120', '121+'] as const;
+export type GrupaVechime = (typeof GRUPE_VECHIME)[number];
 
 export const useCarById = (id?: string) => {
   const { profile } = useAuth();
@@ -496,6 +501,12 @@ export const useCarsPaginated = (filters: CarsFilters = {}): UseCarsPaginatedRes
     if (filters.agentIds && filters.agentIds.length > 0) {
       result.push({ column: 'added_by', op: 'in', value: filters.agentIds });
     }
+    /* `vechime_grupa` e o coloană calculată: baza o socoteşte pe ora României,
+       la fiecare cerere. Browserul trimite doar numele grupelor bifate, deci
+       filtrul nu se poate învechi peste noapte. */
+    if (filters.ageRange && filters.ageRange.length > 0) {
+      result.push({ column: 'vechime_grupa', op: 'in', value: filters.ageRange });
+    }
 
     return result;
   }, [
@@ -507,6 +518,7 @@ export const useCarsPaginated = (filters: CarsFilters = {}): UseCarsPaginatedRes
     filters.priceMin,
     filters.priceMax,
     filters.agentIds,
+    filters.ageRange,
   ]);
 
   /**
