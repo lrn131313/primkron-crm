@@ -3,6 +3,7 @@ import { LayoutGrid, LayoutList, Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { CarBuyerDialog } from '@/components/cars/CarBuyerDialog';
 import { CarDetailPage } from '@/components/cars/CarDetailPage';
 import { CarLockedBySaleDialog } from '@/components/cars/CarLockedBySaleDialog';
 import { CarReserveDialog } from '@/components/cars/CarReserveDialog';
@@ -92,6 +93,8 @@ const CarsIndex = () => {
   // Reserve dialog state
   const [isReserveDialogOpen, setIsReserveDialogOpen] = useState(false);
   const [carToReserve, setCarToReserve] = useState<Car | null>(null);
+  // Buyer dialog state — „Vândut" nu se poate fără să spui cine cumpără.
+  const [carToSell, setCarToSell] = useState<Car | null>(null);
   const [selectedCarIds, setSelectedCarIds] = useState<Set<string>>(new Set());
   const [showBatchDeleteConfirm, setShowBatchDeleteConfirm] = useState(false);
   const [alertFilters, setAlertFilters] = useState<AlertFilterType[]>([]);
@@ -169,19 +172,41 @@ const CarsIndex = () => {
     navigate(`/masini/${car.id}`);
   };
 
-  const applyStatusChange = async (carId: string, status: string) => {
+  /**
+   * @param soldTo cumpărătorul, obligatoriu când statusul devine „Vândut".
+   *
+   * 🟥 Vechea formă trimitea `sold_to: null` pentru orice status diferit de
+   * „Rezervat" — deci ștergea cumpărătorul fix când îl marca vândut. 22 de
+   * mașini vândute nimănui. Golirea o face acum baza (declanșatorul
+   * `vanzarea_sta_lipita_de_status`), o dată, pentru toate drumurile.
+   */
+  const applyStatusChange = async (carId: string, status: string, soldTo?: string) => {
     const car = cars.find((c) => c.id === carId);
+
+    // Poarta cumpărătorului: din „Vândut" ies factură, contract și garanție,
+    // iar toate trei au nevoie de un nume. Baza refuză oricum intrarea fără
+    // el; dialogul e ca să nu ajungi la refuz.
+    if (status === 'sold' && !soldTo && car) {
+      setCarToSell(car);
+      return;
+    }
+
     if (car?.status === 'reserved' && status !== 'reserved') {
+      // `unreserve_car` nu acceptă „sold" („selling is a separate flow"), așa
+      // că rezervarea se eliberează întâi, apoi se marchează vânzarea.
       await unreserveCarRpc.mutateAsync({
         p_car_id: carId,
-        p_new_status: status,
+        p_new_status: status === 'sold' ? 'available' : status,
         customer_id: car.sold_to || undefined,
       });
+      if (status === 'sold' && soldTo) {
+        await updateCar({ id: carId, status, sold_to: soldTo });
+      }
     } else {
       await updateCar({
         id: carId,
         status,
-        ...(status !== 'reserved' ? { sold_to: null } : {}),
+        ...(soldTo ? { sold_to: soldTo } : {}),
       });
     }
     const label = CAR_STATUS_OPTIONS.find((s) => s.value === status)?.label || status;
@@ -540,6 +565,26 @@ const CarsIndex = () => {
       />
     );
 
+  // Ecranul are două randări (listă / fișă pe tot ecranul), iar dialogul
+  // trebuie să existe în amândouă. Scris o dată, pus în două locuri.
+  const dialogCumparator = (
+    <CarBuyerDialog
+      open={carToSell !== null}
+      onOpenChange={(open) => {
+        if (!open) setCarToSell(null);
+      }}
+      car={carToSell}
+      onConfirm={async ({ carId, customerId }) => {
+        try {
+          await applyStatusChange(carId, 'sold', customerId);
+        } catch {
+          toast.error('Eroare la actualizarea statusului');
+        }
+      }}
+      isLoading={isUpdating}
+    />
+  );
+
   // Full-page detail view
   if (pageView === 'detail' && selectedCar) {
     // Find the latest version of selectedCar from the cars list
@@ -567,6 +612,7 @@ const CarsIndex = () => {
           onReserve={handleConfirmReserve}
           isLoading={isUpdating}
         />
+        {dialogCumparator}
         <IncidentServiceOrderDialog
           open={incidentDialogOpen}
           onConfirm={handleIncidentDialogConfirm}
@@ -701,6 +747,9 @@ const CarsIndex = () => {
         onReserve={handleConfirmReserve}
         isLoading={isUpdating}
       />
+
+      {/* Cine cumpără mașina — poarta dinaintea lui „Vândut" */}
+      {dialogCumparator}
 
       {/* Batch Delete Confirmation */}
       <AlertDialog open={showBatchDeleteConfirm} onOpenChange={setShowBatchDeleteConfirm}>

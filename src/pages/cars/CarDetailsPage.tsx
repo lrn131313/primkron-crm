@@ -11,6 +11,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { CarBuyerDialog } from '@/components/cars/CarBuyerDialog';
 import { CarDetailPage } from '@/components/cars/CarDetailPage';
 import { CarLockedBySaleDialog } from '@/components/cars/CarLockedBySaleDialog';
 import { CarReserveDialog } from '@/components/cars/CarReserveDialog';
@@ -57,6 +58,8 @@ const CarDetailsPage = () => {
   // Reserve dialog
   const [isReserveDialogOpen, setIsReserveDialogOpen] = useState(false);
   const [carToReserve, setCarToReserve] = useState<Car | null>(null);
+  // Poarta dinaintea lui „Vândut": o vânzare fără cumpărător nu e o vânzare.
+  const [carToSell, setCarToSell] = useState<Car | null>(null);
 
   // Document dialog
   // Document creation navigates to /documente/nou (Slice 5)
@@ -93,17 +96,42 @@ const CarDetailsPage = () => {
     customerName: string | null;
   } | null>(null);
 
-  const applyStatusChange = async (carId: string, status: string) => {
+  /**
+   * @param soldTo cumpărătorul, obligatoriu când statusul devine „Vândut".
+   *
+   * 🟥 Vechea formă trimitea `sold_to: null` pentru orice status diferit de
+   * „Rezervat" — deci ștergea cumpărătorul fix când îl marca vândut. Golirea o
+   * face acum baza (`vanzarea_sta_lipita_de_status`), o dată, pentru toate
+   * drumurile.
+   *
+   * @returns `false` când s-a oprit ca să întrebe cine cumpără — atunci nu se
+   * dă mesaj de succes, fiindcă încă nu s-a schimbat nimic.
+   */
+  const applyStatusChange = async (
+    carId: string,
+    status: string,
+    soldTo?: string
+  ): Promise<boolean> => {
+    if (status === 'sold' && !soldTo && car) {
+      setCarToSell(car);
+      return false;
+    }
     if (car?.status === 'reserved' && status !== 'reserved') {
+      // `unreserve_car` nu acceptă „sold" („selling is a separate flow"), așa
+      // că rezervarea se eliberează întâi, apoi se marchează vânzarea.
       await unreserveCarRpc.mutateAsync({
         p_car_id: carId,
-        p_new_status: status,
+        p_new_status: status === 'sold' ? 'available' : status,
         customer_id: car.sold_to || undefined,
       });
+      if (status === 'sold' && soldTo) {
+        await updateCar({ id: carId, status, sold_to: soldTo });
+      }
     } else {
-      await updateCar({ id: carId, status, ...(status !== 'reserved' ? { sold_to: null } : {}) });
+      await updateCar({ id: carId, status, ...(soldTo ? { sold_to: soldTo } : {}) });
     }
     invalidateActivityLog();
+    return true;
   };
 
   const handleStatusChange = async (carId: string, status: string) => {
@@ -217,7 +245,9 @@ const CarDetailsPage = () => {
     }
 
     try {
-      await applyStatusChange(carId, status);
+      // `false` = s-a deschis dialogul „cine cumpără"; mesajul de succes vine
+      // abia după ce omul alege clientul, nu acum.
+      if (!(await applyStatusChange(carId, status))) return;
       const LABELS: Record<string, string> = {
         available: 'Disponibil',
         reserved: 'Rezervat',
@@ -400,6 +430,23 @@ const CarDetailsPage = () => {
         car={carToReserve}
         onReserve={handleConfirmReserve}
         isLoading={isUpdating || reserveCarRpc.isPending}
+      />
+
+      <CarBuyerDialog
+        open={carToSell !== null}
+        onOpenChange={(open) => {
+          if (!open) setCarToSell(null);
+        }}
+        car={carToSell}
+        onConfirm={async ({ carId, customerId }) => {
+          try {
+            await applyStatusChange(carId, 'sold', customerId);
+            toast.success('Status actualizat', { description: 'Vândut' });
+          } catch {
+            toast.error('Eroare la actualizarea statusului');
+          }
+        }}
+        isLoading={isUpdating}
       />
 
       <TestDriveAddDialog

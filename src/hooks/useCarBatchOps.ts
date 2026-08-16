@@ -62,6 +62,13 @@ export function useCarBatchOps(cars: Car[]): UseCarBatchOpsResult {
       toast.error('Rezervarea se face individual, nu în masă');
       return 0;
     }
+    // Fiecare vânzare are cumpărătorul ei, iar cumpărătorul se alege pe o
+    // singură mașină. Fără poarta asta, „Vândut" pe 20 de mașini deodată le
+    // marca vândute nimănui — exact așa au apărut 22 de mașini fără cumpărător.
+    if (status === 'sold') {
+      toast.error('Vânzarea se marchează individual — fiecare mașină are cumpărătorul ei');
+      return 0;
+    }
     const idList = Array.from(ids);
     let updated = 0;
     for (const id of idList) {
