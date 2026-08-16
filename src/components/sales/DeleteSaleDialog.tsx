@@ -1,4 +1,5 @@
 import { DeleteBlockersList } from '@/components/shared/DeleteBlockersList';
+import { ImpactDeStergere } from '@/components/shared/ImpactDeStergere';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -36,16 +37,6 @@ export function DeleteSaleDialog({
   const blocked = !!blockers && blockers.length > 0;
   const isLoading = isLoadingBlockers || isLoadingImpact;
 
-  const items: Array<{ label: string; count: number }> = impact
-    ? [
-        { label: 'plăți', count: impact.payments },
-        { label: 'note', count: impact.notes },
-        { label: 'documente încărcate', count: impact.documents },
-        { label: 'sarcini', count: impact.tasks },
-        { label: 'log-uri comunicare', count: impact.communication_logs },
-      ].filter((it) => it.count > 0)
-    : [];
-
   return (
     <AlertDialog
       open={!!saleId}
@@ -74,21 +65,7 @@ export function DeleteSaleDialog({
                     />
                   ) : null}
 
-                  {items.length > 0 ? (
-                    <div className="space-y-1.5 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-left">
-                      <p className="text-sm font-medium text-foreground">
-                        {blocked ? 'În plus, se vor șterge automat:' : 'Vor fi șterse:'}
-                      </p>
-                      <ul className="space-y-0.5 text-sm">
-                        {items.map((it) => (
-                          <li key={it.label} className="flex items-baseline gap-2">
-                            <span className="font-medium tabular-nums">{it.count}</span>
-                            <span>{it.label}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ) : null}
+                  <ImpactDeStergere impact={impact} blocat={blocked} />
                 </>
               )}
             </div>

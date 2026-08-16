@@ -17,6 +17,7 @@ import {
   snapshotAndPatch,
 } from '@/lib/cache/dualShapeOptimisticUpdate';
 import { queryKeys } from '@/lib/queryKeys';
+import type { ImpactDeStergereBrut } from '@/lib/stergere/impactDeStergere';
 import { translateDbError } from '@/lib/translateDbError';
 import { useAuth } from './useAuth';
 
@@ -567,15 +568,8 @@ export function useUpdateSaleMutation() {
   });
 }
 
-export interface SaleDeleteImpact {
-  payments: number;
-  notes: number;
-  documents: number;
-  tasks: number;
-  communication_logs: number;
-  invoices_unlinked: number;
-  activity_entries: number;
-}
+// Forma o dictează baza (`get_sale_delete_impact`), nu o listă scrisă de mână
+// aici — vezi `src/lib/stergere/impactDeStergere.ts`.
 
 /** Preview counts shown in the delete confirmation dialog. Cheap RPC, only
  *  fetched when the dialog opens. */
@@ -585,13 +579,13 @@ export function useSaleDeleteImpact(saleId: string | null) {
     enabled: !!saleId,
     staleTime: 0,
     gcTime: 0,
-    queryFn: async (): Promise<SaleDeleteImpact> => {
+    queryFn: async (): Promise<ImpactDeStergereBrut> => {
       if (!saleId) throw new Error('saleId required');
       const { data, error } = await supabase.rpc('get_sale_delete_impact', {
         p_sale_id: saleId,
       });
       if (error) throw error;
-      return data as unknown as SaleDeleteImpact;
+      return data as ImpactDeStergereBrut;
     },
   });
 }
@@ -631,7 +625,7 @@ export function useDeleteSaleMutation() {
         p_sale_id: id,
       });
       if (error) throw error;
-      return { id, counts: data as unknown as SaleDeleteImpact & { storage_objects: number } };
+      return { id, counts: data as ImpactDeStergereBrut };
     },
     onSuccess: ({ id, counts }) => {
       // V-M4 — invalidate the same cross-cache set as create/update.
@@ -643,12 +637,15 @@ export function useDeleteSaleMutation() {
         // simplify; intentional no-op.
         void profile;
       }
-      const total =
-        counts.payments +
-        counts.notes +
-        counts.documents +
-        counts.tasks +
-        counts.communication_logs;
+      // Se adună tot ce a întors RPC-ul, nu o listă de câmpuri scrisă aici:
+      // un contor nou intră singur în număr. Fişierele din depozit se lasă
+      // deoparte (nu sunt „înregistrări"), la fel şi -1, semnul că ştergerea
+      // din depozit n-a avut drepturi.
+      const total = Object.entries(counts).reduce<number>(
+        (s, [cheie, v]) =>
+          cheie !== 'storage_objects' && typeof v === 'number' && v > 0 ? s + v : s,
+        0
+      );
       toast.success(
         total > 0
           ? `Vânzare ștearsă (${total} înregistrări asociate eliminate).`

@@ -1,0 +1,270 @@
+"""Ferestrele „ce se pierde dacă ştergi" spun tot adevărul?
+
+    python3 scripts/verifica-ce-pierzi-la-stergere.py
+
+Cod 0 = fiecare masă-copil e pomenită în fereastra de dinaintea ştergerii.
+Cod 1 = există măcar una despre care omul nu află nimic.
+
+## De ce există
+
+Când dai „Şterge" pe o maşină, pe un client, pe o vânzare, apare o fereastră
+care spune ce se duce odată cu ea: „3 poze, 2 note, 1 rezervare". Numărătoarea
+aia e scrisă DE MÂNĂ, masă cu masă, în funcţiile `get_*_delete_impact`.
+
+Iar o listă scrisă de mână rămâne în urmă. Măsurat pe 16 aug 2026: masa
+`inchideri_alerte_documente`, făcută în aceeaşi zi, se ştergea odată cu maşina
+şi nu apărea în nicio numărătoare. Fereastra spunea „se şterg 3 lucruri" când
+se ştergeau 4.
+
+Comparaţie: e ca lista de bagaje de pe uşa dubei. Dacă pui o cutie nouă în
+duba şi nu treci nimic pe listă, la descărcare nimeni nu observă că lipseşte.
+Scriptul ăsta nu citeşte lista de pe uşă — deschide duba şi numără.
+
+## Cum numără
+
+Catalogul Postgres ştie exact ce masă atârnă de care, prin cheile străine, şi
+ce se întâmplă la ştergere:
+
+  * CASCADE  — rândurile MOR odată cu părintele. Omul trebuie să afle.
+  * SET NULL — rândurile RĂMÂN, dar rup legătura. Omul trebuie să afle.
+  * RESTRICT / NO ACTION — baza refuză ştergerea. Aici tace fereastra de
+    impact, fiindcă treaba e a listei de blocaje, nu a numărătorii.
+
+Deci: pentru fiecare pereche (părinte, funcţie de impact), fiecare copil
+CASCADE sau SET NULL trebuie să apară pe numele lui în textul funcţiei.
+
+## Partea a doua: le şi CHEAMĂ
+
+Prima parte citeşte textul funcţiilor. Textul poate fi frumos şi funcţia tot
+ruptă: pe 16 aug 2026, `get_car_delete_blockers` cerea coloana
+`service_orders.deleted_at`, care nu există. Postgres răspundea `42703` la
+fiecare chemare, deci lista de blocaje nu apărea NICIODATĂ, iar
+`delete_car_cascade` — care cheamă chiar el funcţia asta — pica şi el. Nicio
+maşină nu se putea şterge, iar din ecran părea doar că „nu merge".
+
+Aşa că partea a doua chemă fiecare funcţie pe date adevărate, împrumutând
+identitatea unui om real, şi dă totul înapoi. O eroare aici înseamnă un drum
+rupt, nu o listă incompletă.
+
+## Ce NU prinde
+
+Că numărătoarea e CORECTĂ — doar că masa e pomenită şi funcţia merge. O
+funcţie care numără `car_images` cu un filtru greşit trece de paza asta.
+Pentru asta sunt probele din `scripts/proba-*.sql`.
+"""
+
+import json
+import pathlib
+import subprocess
+import sys
+
+PROIECT = pathlib.Path(__file__).resolve().parent.parent
+REF = 'rlimecnytanppzmgbtlp'
+
+# Ce fereastră răspunde pentru ce părinte. O pereche nouă se adaugă aici —
+# dar copiii ei se află singuri, din catalog.
+FERESTRE = {
+    'cars': 'get_car_delete_impact',
+    'customers': 'get_customer_delete_impact',
+    'sales': 'get_sale_delete_impact',
+    'invoices': 'get_invoice_delete_impact',
+    'service_orders': 'get_service_order_delete_impact',
+}
+
+# Copii pe care fereastra n-are de ce să-i pomenească, cu motivul scris.
+# Fără motiv nu se adaugă nimic aici — altfel lista devine tot o listă de mână.
+IERTATE = {
+    ('customers', 'sales'):
+        'doar `referred_by_customer_id` — coloana unui concept scos din produs '
+        '(recomandările, şterse 14 aug 2026), 0 rânduri. De curăţat separat; '
+        'nu punem în faţa dealerului vocabularul unei funcţii moarte. '
+        'Legătura vie, `sales.customer_id`, e RESTRICT: blochează, nu pierde.',
+}
+
+REGULI = {'c': 'CASCADE', 'n': 'SET NULL'}
+
+
+def env() -> dict:
+    d = {}
+    for linie in (PROIECT / '.env.local').read_text(encoding='utf-8').splitlines():
+        if '=' in linie and not linie.strip().startswith('#'):
+            k, _, v = linie.partition('=')
+            d[k.strip()] = v.strip().strip('"').strip("'")
+    return d
+
+
+def sql(interogare: str):
+    """Merge prin API-ul de management; `curl` fiindcă Cloudflare refuză urllib."""
+    jeton = env()['SUPABASE_ACCESS_TOKEN']
+    r = subprocess.run(
+        ['curl', '-s', '-X', 'POST',
+         f'https://api.supabase.com/v1/projects/{REF}/database/query',
+         '-H', f'Authorization: Bearer {jeton}',
+         '-H', 'Content-Type: application/json',
+         '--data-binary', '@-'],
+        input=json.dumps({'query': interogare}), text=True, capture_output=True,
+    )
+    if r.returncode != 0:
+        raise SystemExit(f'curl a picat: {r.stderr[:300]}')
+    try:
+        return json.loads(r.stdout)
+    except json.JSONDecodeError:
+        raise SystemExit(f'răspuns neaşteptat: {r.stdout[:300]}')
+
+
+def copiii(parinti):
+    lista = ', '.join(f"'public.{p}'::regclass" for p in parinti)
+    return sql(f"""
+        select distinct
+          con.confrelid::regclass::text as parinte,
+          con.conrelid::regclass::text  as copil,
+          con.confdeltype               as regula
+        from pg_constraint con
+        where con.contype = 'f'
+          and con.confrelid in ({lista})
+          and con.confdeltype in ('c', 'n')
+        order by 1, 2
+    """)
+
+
+def sursele(functii):
+    lista = ', '.join(f"'{f}'" for f in functii)
+    return sql(f"""
+        select p.proname, pg_get_functiondef(p.oid) as src
+        from pg_proc p
+        join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'public' and p.proname in ({lista})
+    """)
+
+
+# Ce se cheamă cu adevărat, şi de unde se ia un rând de probă pentru fiecare.
+DRUMURI = [
+    ('cars', 'get_car_delete_impact', 'p_car_id'),
+    ('cars', 'get_car_delete_blockers', 'p_car_id'),
+    ('customers', 'get_customer_delete_impact', 'p_customer_id'),
+    ('customers', 'get_customer_delete_blockers', 'p_customer_id'),
+    ('sales', 'get_sale_delete_impact', 'p_sale_id'),
+    ('sales', 'get_sale_delete_blockers', 'p_sale_id'),
+    ('invoices', 'get_invoice_delete_impact', 'p_invoice_id'),
+    ('invoices', 'get_invoice_delete_blockers', 'p_invoice_id'),
+    ('service_orders', 'get_service_order_delete_impact', 'p_id'),
+]
+
+
+def chemate() -> list[tuple[str, str]]:
+    """Cheamă fiecare funcţie pe un rând adevărat. Întoarce (funcţie, eroare)."""
+    bucati = []
+    for masa, fn, param in DRUMURI:
+        bucati.append(f"""
+    select id into v_rand from public.{masa}
+    where dealership_id = v_firma
+    order by created_at limit 1;
+    if v_rand is null then
+      v_raport := v_raport || format(E'\\n  SARITA %s: masa {masa} e goala', '{fn}');
+    else
+      begin
+        perform public.{fn}({param} => v_rand);
+      exception when others then
+        get stacked diagnostics v_mesaj = message_text;
+        v_raport := v_raport || format(E'\\n  {fn}|%s|%s', sqlstate, v_mesaj);
+      end;
+    end if;
+""")
+
+    interogare = """
+do $$
+declare
+  v_om uuid; v_firma uuid; v_rand uuid; v_mesaj text; v_raport text := '';
+begin
+  select p.id, p.dealership_id into v_om, v_firma
+  from public.profiles p
+  join public.cars c on c.dealership_id = p.dealership_id
+  where p.dealership_id is not null
+  group by p.id, p.dealership_id
+  order by count(c.id) desc
+  limit 1;
+
+  if v_om is null then
+    raise exception 'PROBA: n-am gasit niciun om cu firma si masini.';
+  end if;
+
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', v_om, 'role', 'authenticated')::text, true);
+""" + ''.join(bucati) + """
+  raise exception E'REZULTAT%s', v_raport;
+end $$;
+"""
+    r = sql(interogare)
+    text = json.dumps(r)
+    picate = []
+    for linie in text.split('\\n'):
+        if '|' in linie:
+            bucata = linie.strip().split('|')
+            if len(bucata) >= 3:
+                picate.append((bucata[0], f'{bucata[1]} — {bucata[2].rstrip(chr(92))}'))
+    return picate
+
+
+def main() -> int:
+    rand_copii = copiii(FERESTRE)
+    rand_surse = sursele(FERESTRE.values())
+    src = {r['proname']: r['src'] for r in rand_surse}
+
+    lipsa = []
+    for r in FERESTRE:
+        if FERESTRE[r] not in src:
+            lipsa.append((r, FERESTRE[r], '—', 'funcţia nu există în bază'))
+
+    gauri = []
+    numarate = 0
+    for r in rand_copii:
+        parinte, copil, regula = r['parinte'], r['copil'], r['regula']
+        if copil == parinte:
+            continue  # legătură spre ea însăşi (ex. parent_id)
+        if (parinte, copil) in IERTATE:
+            continue
+        fn = FERESTRE.get(parinte)
+        if fn not in src:
+            continue
+        numarate += 1
+        if copil not in src[fn]:
+            gauri.append((parinte, fn, copil, REGULI[regula]))
+
+    rupte = chemate()
+
+    print(f'Copii verificaţi: {numarate} · ferestre: {len(FERESTRE)} · '
+          f'drumuri chemate: {len(DRUMURI)}')
+    print()
+
+    for parinte, fn, _, motiv in lipsa:
+        print(f'🟥 {parinte}: {motiv} ({fn})')
+
+    if rupte:
+        print(f'🟥 {len(rupte)} funcţii PICĂ la chemare (drum rupt, nu listă incompletă):')
+        print()
+        for fn, eroare in rupte:
+            print(f'   {fn}()')
+            print(f'      → {eroare}')
+        print()
+
+    if not gauri and not lipsa and not rupte:
+        print('✅ Fiecare masă-copil e pomenită, şi toate funcţiile merg.')
+        return 0
+
+    if gauri:
+        print(f'🟥 {len(gauri)} mese-copil despre care omul NU află nimic:')
+        print()
+        latime = max(len(g[2]) for g in gauri)
+        for parinte, fn, copil, regula in gauri:
+            urmarea = ('rândurile MOR odată cu părintele' if regula == 'CASCADE'
+                       else 'rândurile rămân, dar rup legătura')
+            print(f'   {copil:<{latime}}  {regula:<9} {urmarea}')
+            print(f'   {"":<{latime}}  → lipseşte din {fn}()')
+        print()
+        print('Se adaugă un contor în funcţia de impact, sau o linie în IERTATE cu motivul.')
+
+    return 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

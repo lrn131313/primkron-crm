@@ -11,16 +11,11 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 import { queryKeys } from '@/lib/queryKeys';
+import type { ImpactDeStergereBrut } from '@/lib/stergere/impactDeStergere';
 import { normalize } from '@/lib/utils';
 
-export interface CustomerDeleteImpact {
-  documents: number;
-  notes: number;
-  communication_logs: number;
-  reservations_past: number;
-  tasks_inactive: number;
-  test_drives_inactive: number;
-}
+// Forma o dictează baza (`get_customer_delete_impact`), nu o listă scrisă de
+// mână aici — vezi `src/lib/stergere/impactDeStergere.ts`.
 
 export function useCustomerDeleteImpact(customerId: string | null) {
   return useQuery({
@@ -28,13 +23,13 @@ export function useCustomerDeleteImpact(customerId: string | null) {
     enabled: !!customerId,
     staleTime: 0,
     gcTime: 0,
-    queryFn: async (): Promise<CustomerDeleteImpact> => {
+    queryFn: async (): Promise<ImpactDeStergereBrut> => {
       if (!customerId) throw new Error('customerId required');
       const { data, error } = await supabase.rpc('get_customer_delete_impact', {
         p_customer_id: customerId,
       });
       if (error) throw error;
-      return data as unknown as CustomerDeleteImpact;
+      return data as ImpactDeStergereBrut;
     },
   });
 }

@@ -1,4 +1,5 @@
 import { DeleteBlockersList } from '@/components/shared/DeleteBlockersList';
+import { ImpactDeStergere } from '@/components/shared/ImpactDeStergere';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,6 +14,7 @@ import {
   useServiceOrderDeleteBlockers,
   useServiceOrderDeleteImpact,
 } from '@/hooks/useServiceOrderDelete';
+import { randuriDeImpact } from '@/lib/stergere/impactDeStergere';
 
 interface DeleteServiceOrderDialogProps {
   /** Service order id. When non-null, dialog is open. */
@@ -42,26 +44,8 @@ export function DeleteServiceOrderDialog({
 
   const blocked = !!blockers && blockers.length > 0;
   const isLoading = isLoadingBlockers || isLoadingImpact;
-
-  const cascadeItems: Array<{ label: string; count: number }> = impact
-    ? [
-        { label: 'lucrări', count: impact.cascade.items },
-        { label: 'piese', count: impact.cascade.parts },
-        { label: 'note', count: impact.cascade.notes },
-        { label: 'fotografii', count: impact.cascade.photos },
-        { label: 'documente', count: impact.cascade.documents },
-        { label: 'intrări în jurnal activitate', count: impact.cascade.activity_entries },
-      ].filter((it) => it.count > 0)
-    : [];
-
-  const unlinkItems: Array<{ label: string; count: number }> = impact
-    ? [
-        {
-          label: 'incidente test drive (rămân în evidență, fără legătură)',
-          count: impact.set_null.test_drive_incidents,
-        },
-      ].filter((it) => it.count > 0)
-    : [];
+  const { seSterg, pierdLegatura } = randuriDeImpact(impact);
+  const areImpact = seSterg.length > 0 || pierdLegatura.length > 0;
 
   return (
     <AlertDialog
@@ -95,37 +79,9 @@ export function DeleteServiceOrderDialog({
                     />
                   ) : null}
 
-                  {cascadeItems.length > 0 ? (
-                    <div className="space-y-1.5 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-left">
-                      <p className="text-sm font-medium text-foreground">
-                        {blocked ? 'În plus, se vor șterge automat:' : 'Vor fi șterse:'}
-                      </p>
-                      <ul className="space-y-0.5 text-sm">
-                        {cascadeItems.map((it) => (
-                          <li key={it.label} className="flex items-baseline gap-2">
-                            <span className="font-medium tabular-nums">{it.count}</span>
-                            <span>{it.label}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ) : null}
+                  <ImpactDeStergere impact={impact} blocat={blocked} />
 
-                  {unlinkItems.length > 0 ? (
-                    <div className="space-y-1.5 rounded-md border border-amber-300/40 bg-amber-50 p-3 text-left dark:border-amber-800/40 dark:bg-amber-950/30">
-                      <p className="text-sm font-medium text-foreground">Vor fi dezlegate:</p>
-                      <ul className="space-y-0.5 text-sm">
-                        {unlinkItems.map((it) => (
-                          <li key={it.label} className="flex items-baseline gap-2">
-                            <span className="font-medium tabular-nums">{it.count}</span>
-                            <span>{it.label}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ) : null}
-
-                  {!blocked && cascadeItems.length === 0 && unlinkItems.length === 0 ? (
+                  {!blocked && areImpact === false ? (
                     <p className="text-sm text-muted-foreground">
                       Comanda nu are date asociate. Va fi ștearsă imediat.
                     </p>

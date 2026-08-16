@@ -11,6 +11,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 import { SALES_CONTRACT_TYPES } from '@/lib/documentTypeGroups';
 import { queryKeys } from '@/lib/queryKeys';
+import type { ImpactDeStergereBrut } from '@/lib/stergere/impactDeStergere';
 import { normalize } from '@/lib/utils';
 
 export async function checkIncidentServiceOrder(carId: string): Promise<string | null> {
@@ -54,28 +55,12 @@ export async function revertSoldCascade(carId: string, dealershipId: string) {
 }
 
 // ── Delete impact preview (powers DeleteCarDialog) ─────────────────────────
-export interface CarDeleteImpact {
-  // CASCADE — deleted with the car
-  documents: number;
-  notes: number;
-  images: number;
-  reservations: number;
-  past_reservations: number;
-  price_history: number;
-  shares: number;
-  // SET NULL — kept, link removed
-  contracts_unlinked: number;
-  tasks_unlinked: number;
-  test_drives_unlinked: number;
-  pipeline_unlinked: number;
-  trade_in_unlinked: number;
-  incidents_unlinked: number;
-  activity_entries: number;
-  // RESTRICT — block deletion
-  blocking_sales: number;
-  blocking_service_orders: number;
-  can_delete: boolean;
-}
+//
+// 🟥 Aici era o listă de câmpuri scrisă de mână — a patra copie a aceleiaşi
+// liste (bază, ecran, tip, plus lista din funcţia de ştergere). Ecranul arăta
+// doar 7 din cele 15 numere, iar tipul le repeta pe toate degeaba. Forma o
+// dictează baza; ecranul arată TOT ce primeşte. Vezi
+// `src/lib/stergere/impactDeStergere.ts`.
 
 export function useCarDeleteImpact(carId: string | null) {
   return useQuery({
@@ -83,13 +68,13 @@ export function useCarDeleteImpact(carId: string | null) {
     enabled: !!carId,
     staleTime: 0,
     gcTime: 0,
-    queryFn: async (): Promise<CarDeleteImpact> => {
+    queryFn: async (): Promise<ImpactDeStergereBrut> => {
       if (!carId) throw new Error('carId required');
       const { data, error } = await supabase.rpc('get_car_delete_impact', {
         p_car_id: carId,
       });
       if (error) throw error;
-      return data as unknown as CarDeleteImpact;
+      return data as ImpactDeStergereBrut;
     },
   });
 }

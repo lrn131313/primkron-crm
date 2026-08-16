@@ -1,4 +1,5 @@
 import { DeleteBlockersList } from '@/components/shared/DeleteBlockersList';
+import { ImpactDeStergere } from '@/components/shared/ImpactDeStergere';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -39,18 +40,6 @@ export function DeleteCarDialog({
   const blocked = !!blockers && blockers.length > 0;
   const isLoading = isLoadingBlockers || isLoadingImpact;
 
-  const cascadeItems: Array<{ label: string; count: number }> = impact
-    ? [
-        { label: 'documente', count: impact.documents },
-        { label: 'note', count: impact.notes },
-        { label: 'imagini', count: impact.images },
-        { label: 'rezervări active', count: impact.reservations },
-        { label: 'rezervări trecute', count: impact.past_reservations },
-        { label: 'istoricuri preț', count: impact.price_history },
-        { label: 'partajări', count: impact.shares },
-      ].filter((it) => it.count > 0)
-    : [];
-
   return (
     <AlertDialog
       open={!!carId}
@@ -81,21 +70,7 @@ export function DeleteCarDialog({
                     />
                   ) : null}
 
-                  {cascadeItems.length > 0 ? (
-                    <div className="space-y-1.5 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-left">
-                      <p className="text-sm font-medium text-foreground">
-                        {blocked ? 'În plus, se vor șterge automat:' : 'Vor fi șterse:'}
-                      </p>
-                      <ul className="space-y-0.5 text-sm">
-                        {cascadeItems.map((it) => (
-                          <li key={it.label} className="flex items-baseline gap-2">
-                            <span className="font-medium tabular-nums">{it.count}</span>
-                            <span>{it.label}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ) : null}
+                  <ImpactDeStergere impact={impact} blocat={blocked} />
                 </>
               )}
             </div>
