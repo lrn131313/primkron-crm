@@ -1,6 +1,15 @@
 # Alerte ITP / RCA — plan de implementare
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> ✅ **EXECUTAT ÎN ÎNTREGIME, 16 august 2026.** Toate cele 12 sarcini, 65 de
+> pași. Comiteri `bfd02923` → `b213599c`, publicate (Vercel Ready). Probe:
+> `npm run typecheck` 0 erori · `npx vitest run` 241 fișiere / 2848 teste verzi
+> · `npx biome check src/` 0 erori · ambele registre cod 0 · tabelul de adevăr
+> probat pe bază vie într-o tranzacție dată înapoi · browser pe
+> `localhost:8080`, zero erori de consolă pe `/alerte` și `/dashboard`.
+> Rezumatul a ce a rămas nereparat e în memoria
+> `project_alerte_itp_rca_2026_08_16.md`.
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Modulul de alerte ITP/RCA arată câte un rând per document care expiră (nu per mașină), pe un singur ceas — cel al bazei, ora României — cu un buton X care închide exact acel fapt și reapare când faptul se schimbă.
 
@@ -72,7 +81,7 @@
   Cheie unică `nulls not distinct` pe
   `(car_id, tip, data_expirare, la_client, destinatar_id)`.
 
-- [ ] **Step 1: Scrie migrarea**
+- [x] **Step 1: Scrie migrarea**
 
 ```sql
 -- Închiderile de alerte: „am văzut treaba asta".
@@ -171,13 +180,13 @@ values (
 );
 ```
 
-- [ ] **Step 2: Aplică migrarea**
+- [x] **Step 2: Aplică migrarea**
 
 Rulează `mcp__supabase__apply_migration` cu numele `masa_inchiderilor_de_alerte` și conținutul de mai sus (fără comentariile de tip `--` de la început, dacă unealta se plânge de mărime — dar preferabil cu tot).
 
 Așteptat: `{"success": true}`.
 
-- [ ] **Step 3: Redenumește fișierul cu versiunea întoarsă de bază**
+- [x] **Step 3: Redenumește fișierul cu versiunea întoarsă de bază**
 
 ```bash
 cd /home/lrn/Projects/CRM/dealership-companion
@@ -186,7 +195,7 @@ python3 scripts/verifica-registrul-migrarilor.py
 Așteptat: raportează „există pe disc ca 20260816120000" și numărul real din bază. Redenumește fișierul cu numărul real, apoi rulează din nou.
 Așteptat a doua oară: `✅ Se potrivesc. Registrul e curat.` (cod 0)
 
-- [ ] **Step 4: Probează cheia unică — control NEGATIV**
+- [x] **Step 4: Probează cheia unică — control NEGATIV**
 
 Rulează cu `mcp__supabase__execute_sql`:
 
@@ -204,7 +213,7 @@ rollback;
 ```
 Așteptat: **eroare `23505`** la a doua inserare. Dacă trece, `nulls not distinct` lipsește și cheia nu e cheie.
 
-- [ ] **Step 5: Probează cheia străină compusă — control NEGATIV**
+- [x] **Step 5: Probează cheia străină compusă — control NEGATIV**
 
 ```sql
 begin;
@@ -219,14 +228,14 @@ rollback;
 ```
 Așteptat: **eroare `23503`** — „mașina altei firme". Dacă trece, lacătul lipsește.
 
-- [ ] **Step 6: Probează registrul de păstrare**
+- [x] **Step 6: Probează registrul de păstrare**
 
 ```bash
 python3 scripts/verifica-registrul-pastrarii.py
 ```
 Așteptat: cod 0. Dacă dă 1, linia din registru lipsește sau e incompletă.
 
-- [ ] **Step 7: Comite**
+- [x] **Step 7: Comite**
 
 ```bash
 cd /home/lrn/Projects/CRM/dealership-companion
@@ -266,7 +275,7 @@ Probat: două închideri identice → 23505; închidere pe mașina altei firme �
   `make text`, `model text`, `year int`, `stock_number text`, `vin text`,
   `status text`.
 
-- [ ] **Step 1: Scrie migrarea**
+- [x] **Step 1: Scrie migrarea**
 
 ```sql
 -- Vederea alertelor de documente: un rând = o treabă de făcut.
@@ -391,11 +400,11 @@ comment on view public.v_alerte_itp_rca is
   'Un rând = o alertă (mașină + document). Ceasul e ora României, calculat aici. Închiderile sunt deja excluse. `id` e sintetic (car_id:tip) fiindcă o mașină poate avea ITP și RCA pe aceeași dată. Vezi migrarea 20260816130000.';
 ```
 
-- [ ] **Step 2: Aplică migrarea și redenumește fișierul**
+- [x] **Step 2: Aplică migrarea și redenumește fișierul**
 
 Ca la Task 1, pașii 2-3. `python3 scripts/verifica-registrul-migrarilor.py` → cod 0.
 
-- [ ] **Step 3: Probează că vederea dă un rând per DOCUMENT, nu per mașină**
+- [x] **Step 3: Probează că vederea dă un rând per DOCUMENT, nu per mașină**
 
 ```sql
 select
@@ -406,7 +415,7 @@ select
 ```
 Așteptat: `randuri_alerte` **strict mai mare** decât `masini_distincte` (măsurat pe 16 aug 2026: 18 vs 17). `la_client` ≥ 2.
 
-- [ ] **Step 4: Probează că `id` e unic — controlul care apără paginarea**
+- [x] **Step 4: Probează că `id` e unic — controlul care apără paginarea**
 
 ```sql
 select count(*) as id_uri_duplicate from (
@@ -423,7 +432,7 @@ group by car_id, data_expirare having count(*) > 1;
 ```
 Așteptat: **cel puțin un rând** (Audi A4 cu ITP și RCA pe aceeași dată). Dacă `id` ar fi fost `car_id`, aceste rânduri s-ar fi călcat.
 
-- [ ] **Step 5: Probează ceasul — mașina care expiră AZI nu e „expirat"**
+- [x] **Step 5: Probează ceasul — mașina care expiră AZI nu e „expirat"**
 
 ```sql
 select stare, zile_ramase
@@ -432,7 +441,7 @@ where data_expirare = (now() at time zone 'Europe/Bucharest')::date;
 ```
 Așteptat: `stare = 'expira_curand'`, `zile_ramase = 0`. **Nu** `expirat`.
 
-- [ ] **Step 6: Probează că închiderea chiar ascunde rândul**
+- [x] **Step 6: Probează că închiderea chiar ascunde rândul**
 
 ```sql
 begin;
@@ -445,7 +454,7 @@ rollback;
 ```
 Așteptat: cu unul mai puțin decât la pasul 3.
 
-- [ ] **Step 7: Comite**
+- [x] **Step 7: Comite**
 
 ```bash
 git add supabase/migrations/
@@ -488,7 +497,7 @@ Probat: 18 alerte pe 17 mașini; 0 id-uri duplicate; mașina care expiră azi e
   - `export function ziuaDeAzi(): string` — data de azi în ora României, `yyyy-MM-dd`
   - `export function stareaDocumentului(dataExpirare: string | null): { stare: StareDocument; zileRamase: number } | null`
 
-- [ ] **Step 1: Scrie testul care pică**
+- [x] **Step 1: Scrie testul care pică**
 
 ```ts
 // src/lib/documenteMasinii/__tests__/expirare.test.ts
@@ -598,7 +607,7 @@ describe('starea unui document', () => {
 });
 ```
 
-- [ ] **Step 2: Rulează testul, verifică falimentul**
+- [x] **Step 2: Rulează testul, verifică falimentul**
 
 ```bash
 cd /home/lrn/Projects/CRM/dealership-companion
@@ -606,7 +615,7 @@ npx vitest run src/lib/documenteMasinii/__tests__/expirare.test.ts
 ```
 Așteptat: FAIL — `Failed to resolve import "@/lib/documenteMasinii/expirare"`.
 
-- [ ] **Step 3: Scrie ajutorul**
+- [x] **Step 3: Scrie ajutorul**
 
 ```ts
 // src/lib/documenteMasinii/expirare.ts
@@ -702,14 +711,14 @@ export function stareaDocumentului(dataExpirare: string | null): StareaUneiDate 
 }
 ```
 
-- [ ] **Step 4: Rulează testul, verifică reușita**
+- [x] **Step 4: Rulează testul, verifică reușita**
 
 ```bash
 npx vitest run src/lib/documenteMasinii/__tests__/expirare.test.ts
 ```
 Așteptat: PASS, 11 teste.
 
-- [ ] **Step 5: Probează că TS-ul și SQL-ul dau același răspuns**
+- [x] **Step 5: Probează că TS-ul și SQL-ul dau același răspuns**
 
 Rulează cu `mcp__supabase__execute_sql`:
 
@@ -726,7 +735,7 @@ node -e "console.log(new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Bucharest
 ```
 Așteptat: **aceeași zi**. Dacă diferă, unul din cele două ceasuri e greșit.
 
-- [ ] **Step 6: Comite**
+- [x] **Step 6: Comite**
 
 ```bash
 git add src/lib/documenteMasinii/
@@ -768,7 +777,7 @@ de expirare ITP e o zi din calendarul românesc, oriunde ar sta omul.
   - `export const areFiltreAlerteActive: (f: AlertsFiltersType) => boolean` (neschimbat)
   - `export function useAlertsPaginated(filters): ServerPaginatedResult<AlertaDocument>`
 
-- [ ] **Step 1: Rescrie hook-ul**
+- [x] **Step 1: Rescrie hook-ul**
 
 ```ts
 import { useMemo } from 'react';
@@ -869,7 +878,7 @@ export function useAlertsPaginated(
 }
 ```
 
-- [ ] **Step 2: Verifică tipurile**
+- [x] **Step 2: Verifică tipurile**
 
 ```bash
 npm run typecheck
@@ -878,7 +887,7 @@ Așteptat: erori **doar** în consumatorii care încă folosesc forma veche
 (`AlertsList.tsx`, `AlertsFilters.tsx`, `AlertsIndex.tsx`). Se repară în Task
 6 și 9. Notează-le, nu le repara acum.
 
-- [ ] **Step 3: Probează pe date reale că vederea răspunde prin PostgREST**
+- [x] **Step 3: Probează pe date reale că vederea răspunde prin PostgREST**
 
 ```bash
 cd /home/lrn/Projects/CRM/dealership-companion
@@ -888,7 +897,7 @@ curl -s "$VITE_SUPABASE_URL/rest/v1/v_alerte_itp_rca?select=id,tip,stare,zile_ra
 ```
 Așteptat: JSON cu `id` de forma `<uuid>:itp`, `stare` din cele două valori.
 
-- [ ] **Step 4: Control NEGATIV — vederea respectă lacătele de rând**
+- [x] **Step 4: Control NEGATIV — vederea respectă lacătele de rând**
 
 ```bash
 curl -s -o /dev/null -w "cu cheia publică: %{http_code}\n" \
@@ -897,7 +906,7 @@ curl -s -o /dev/null -w "cu cheia publică: %{http_code}\n" \
 ```
 Așteptat: **401** sau **200 cu listă goală** — niciodată rânduri. Un `401 "No API key found"` înseamnă variabilă goală, adică probă falsă: verifică `.env.local`.
 
-- [ ] **Step 5: Comite**
+- [x] **Step 5: Comite**
 
 ```bash
 git add src/hooks/useAlertsPaginated.ts
@@ -930,7 +939,7 @@ Căutarea caută și clientul, cum promitea caseta de doi ani."
 - Produces:
   - `export function useInchideriAlerte(): { inchide: (a: AlertaDocument) => void; anuleaza: (idInchidere: string) => void; seScrie: boolean }`
 
-- [ ] **Step 1: Scrie testul care pică**
+- [x] **Step 1: Scrie testul care pică**
 
 ```tsx
 // src/hooks/__tests__/useInchideriAlerte.test.tsx
@@ -1077,14 +1086,14 @@ describe('Anulează', () => {
 });
 ```
 
-- [ ] **Step 2: Rulează testul, verifică falimentul**
+- [x] **Step 2: Rulează testul, verifică falimentul**
 
 ```bash
 npx vitest run src/hooks/__tests__/useInchideriAlerte.test.tsx
 ```
 Așteptat: FAIL — `Failed to resolve import "@/hooks/useInchideriAlerte"`.
 
-- [ ] **Step 3: Scrie hook-ul**
+- [x] **Step 3: Scrie hook-ul**
 
 ```ts
 // src/hooks/useInchideriAlerte.ts
@@ -1190,14 +1199,14 @@ export function useInchideriAlerte() {
 }
 ```
 
-- [ ] **Step 4: Rulează testul, verifică reușita**
+- [x] **Step 4: Rulează testul, verifică reușita**
 
 ```bash
 npx vitest run src/hooks/__tests__/useInchideriAlerte.test.tsx
 ```
 Așteptat: PASS, 4 teste.
 
-- [ ] **Step 5: Comite**
+- [x] **Step 5: Comite**
 
 ```bash
 git add src/hooks/useInchideriAlerte.ts src/hooks/__tests__/useInchideriAlerte.test.tsx
@@ -1228,7 +1237,7 @@ tabloul de bord au chei diferite.
 **Interfaces:**
 - Consumes: `AlertaDocument`, `useAlertsPaginated` (Task 4), `useInchideriAlerte` (Task 5)
 
-- [ ] **Step 1: Citește fișierul actual**
+- [x] **Step 1: Citește fișierul actual**
 
 ```bash
 cd /home/lrn/Projects/CRM/dealership-companion
@@ -1237,7 +1246,7 @@ sed -n '270,440p' src/components/alerts/AlertsList.tsx
 ```
 Reține: `CAR_STATUS_LABELS` (l.41-67), lățimile coloanelor (l.287), numărătoarea de jos (l.430), felierea client-side (l.151-157).
 
-- [ ] **Step 2: Schimbă coloanele tabelului**
+- [x] **Step 2: Schimbă coloanele tabelului**
 
 Înlocuiește capetele „ITP/RCA", „ITP EXPIRĂ", „RCA EXPIRĂ" cu:
 
@@ -1251,7 +1260,7 @@ Reține: `CAR_STATUS_LABELS` (l.41-67), lățimile coloanelor (l.287), numărăt
 | STATUS | eticheta stării mașinii | 10% |
 | ACȚIUNI | ✏️ și ✕ | **10%** (era 8% — al treilea buton nu încăpea la 1366px) |
 
-- [ ] **Step 3: Coloana CLIENT — și cazul „nu știm cui"**
+- [x] **Step 3: Coloana CLIENT — și cazul „nu știm cui"**
 
 ```tsx
 {alerta.la_client ? (
@@ -1275,14 +1284,14 @@ Reține: `CAR_STATUS_LABELS` (l.41-67), lățimile coloanelor (l.287), numărăt
 )}
 ```
 
-- [ ] **Step 4: Click pe rând — vânzarea dacă e vândută, mașina dacă e în stoc**
+- [x] **Step 4: Click pe rând — vânzarea dacă e vândută, mașina dacă e în stoc**
 
 ```tsx
 const undeDuce = alerta.vanzare_id ? `/vanzari/${alerta.vanzare_id}` : `/masini/${alerta.car_id}`;
 ```
 ⚠️ `alerta.car_id`, **nu** `alerta.id` — `id` e sintetic (`car_id:tip`).
 
-- [ ] **Step 5: Butonul X**
+- [x] **Step 5: Butonul X**
 
 ```tsx
 const { inchide, seScrie } = useInchideriAlerte();
@@ -1303,7 +1312,7 @@ const { inchide, seScrie } = useInchideriAlerte();
 </Button>
 ```
 
-- [ ] **Step 6: Eticheta pentru `sold_pending`**
+- [x] **Step 6: Eticheta pentru `sold_pending`**
 
 În `CAR_STATUS_LABELS` adaugă:
 ```tsx
@@ -1311,7 +1320,7 @@ sold_pending: { label: 'Contract semnat', className: 'bg-amber-100 text-amber-80
 ```
 🟥 Fără ea, fallback-ul o arată „Disponibil", **verde** — o mașină cu contract semnat scrie pe ecran că e liberă.
 
-- [ ] **Step 7: Numărătoarea de jos spune totalul real**
+- [x] **Step 7: Numărătoarea de jos spune totalul real**
 
 În `AlertsIndex.tsx`, ia `totalCount` din hook și dă-l mai departe:
 ```tsx
@@ -1324,14 +1333,14 @@ const { data: alerte, isLoading, hasMore, loadMore, totalCount } = useAlertsPagi
 Se afișează {alerte.length} din {totalCount ?? alerte.length} alerte
 ```
 
-- [ ] **Step 8: Verifică tipurile și testele**
+- [x] **Step 8: Verifică tipurile și testele**
 
 ```bash
 npm run typecheck && npx vitest run
 ```
 Așteptat: 0 erori de tip; toate testele verzi.
 
-- [ ] **Step 9: Comite**
+- [x] **Step 9: Comite**
 
 ```bash
 git add src/components/alerts/AlertsList.tsx src/pages/alerts/AlertsIndex.tsx
@@ -1363,7 +1372,7 @@ Coloana Acțiuni crește de la 8% la 10% — al treilea buton nu încăpea la
 **Files:**
 - Modify: `src/components/alerts/AlertsKpiCards.tsx`
 
-- [ ] **Step 1: Înlocuiește interogările**
+- [x] **Step 1: Înlocuiește interogările**
 
 ```tsx
 const baza = () =>
@@ -1382,12 +1391,12 @@ const [totalRes, itpRes, rcaRes] = await Promise.all([
 🟥 Dispar `const today = new Date().toISOString()…` și `in30` — nu se mai
 socotește nicio dată în browser. `< azi` vine din `stare`.
 
-- [ ] **Step 2: Scoate cardul „ITP + RCA Expirate"**
+- [x] **Step 2: Scoate cardul „ITP + RCA Expirate"**
 
 Numără *mașini*, într-o listă de *alerte* — a treia unitate de măsură pe
 același ecran. Owner-ul a cerut un singur număr, fără despărțiri.
 
-- [ ] **Step 3: Verifică pe date reale că lista și cardurile spun același lucru**
+- [x] **Step 3: Verifică pe date reale că lista și cardurile spun același lucru**
 
 ```sql
 select
@@ -1397,7 +1406,7 @@ select
 ```
 Compară cu ce arată ecranul.
 
-- [ ] **Step 4: Comite**
+- [x] **Step 4: Comite**
 
 ```bash
 git add src/components/alerts/AlertsKpiCards.tsx
@@ -1417,7 +1426,7 @@ Cardul „ITP + RCA Expirate" se scoate: numără mașini, într-o listă de ale
 **Files:**
 - Modify: `src/components/dashboard/AlertsItpRcaCard.tsx`
 
-- [ ] **Step 1: Înlocuiește interogarea**
+- [x] **Step 1: Înlocuiește interogarea**
 
 ```tsx
 const { data, error } = await supabase
@@ -1437,13 +1446,13 @@ tot trebuie văzut.
 
 🟥 **Dispare `getAlertLevel`** din fișier — culoarea vine din `stare`.
 
-- [ ] **Step 2: Verifică**
+- [x] **Step 2: Verifică**
 
 ```bash
 npm run typecheck && npx vitest run
 ```
 
-- [ ] **Step 3: Comite**
+- [x] **Step 3: Comite**
 
 ```bash
 git add src/components/dashboard/AlertsItpRcaCard.tsx
@@ -1465,7 +1474,7 @@ Pleacă și hotarul de jos de 6 luni — ce a expirat demult tot trebuie văzut 
 **Files:**
 - Modify: `src/components/alerts/AlertsFilters.tsx`
 
-- [ ] **Step 1: Scoate cele patru randări**
+- [x] **Step 1: Scoate cele patru randări**
 
 🟥 Fiecare filtru e randat de **DOUĂ** ori: o dată în sertarul de telefon, o
 dată în bara de calculator. Cine scoate doar prima pereche lasă filtrele pe
@@ -1474,24 +1483,24 @@ calculator.
 - „Status mașină" — mobil `:139-157`, desktop `:218-233`
 - „Introdusă de" — mobil `:159-176`, desktop `:235-249`
 
-- [ ] **Step 2: Scoate codul rămas mort**
+- [x] **Step 2: Scoate codul rămas mort**
 
 `activeFilterCount` (`:46-50`), `handleAgentChange` (`:54-56`),
 `handleCarStatusChange` (`:70-75`), importul `useTeamMembers` (`:22`).
 
-- [ ] **Step 3: Filtrul ITP/RCA trimite acum litere mici**
+- [x] **Step 3: Filtrul ITP/RCA trimite acum litere mici**
 
 `documentType` a devenit `'itp' | 'rca'` (coloana `tip` din vedere), nu
 `'ITP' | 'RCA'`. Schimbă `SelectItem value` și tipul.
 
-- [ ] **Step 4: Verifică**
+- [x] **Step 4: Verifică**
 
 ```bash
 npm run typecheck && npx vitest run && npx biome check src/components/alerts/
 ```
 Așteptat: 0 erori de tip, teste verzi, biome curat (fără importuri nefolosite).
 
-- [ ] **Step 5: Comite**
+- [x] **Step 5: Comite**
 
 ```bash
 git add src/components/alerts/AlertsFilters.tsx
@@ -1513,7 +1522,7 @@ Plus codul rămas mort după ele."
 - Modify: `src/pages/cars/CarsIndex.tsx`
 - Create: `src/test/alerteleAuUnSingurCeas.test.ts`
 
-- [ ] **Step 1: Scrie paza care pică**
+- [x] **Step 1: Scrie paza care pică**
 
 ```ts
 // src/test/alerteleAuUnSingurCeas.test.ts
@@ -1583,7 +1592,7 @@ describe('un singur ceas', () => {
 });
 ```
 
-- [ ] **Step 2: Rulează, verifică falimentul**
+- [x] **Step 2: Rulează, verifică falimentul**
 
 ```bash
 npx vitest run src/test/alerteleAuUnSingurCeas.test.ts
@@ -1591,7 +1600,7 @@ npx vitest run src/test/alerteleAuUnSingurCeas.test.ts
 Așteptat: FAIL pe `ItpRcaBadge.tsx` (are `<= 30`, `<= 60`, `new Date()`) și pe
 `CarsIndex.tsx` (`new Date(car.itp_expiry_date)`).
 
-- [ ] **Step 3: Repară `ItpRcaBadge.tsx`**
+- [x] **Step 3: Repară `ItpRcaBadge.tsx`**
 
 Înlocuiește `getAlertLevel` cu ajutorul comun:
 ```tsx
@@ -1610,7 +1619,7 @@ function getAlertLevel(expiryDate: string | null): AlertInfo | null {
 Scoate `'warning'` din `AlertLevel`, din `levelConfig` și din `textColorClass`
 — banda galbenă de 60 de zile dispare. Scoate importul `differenceInCalendarDays`.
 
-- [ ] **Step 4: Repară `CarsIndex.tsx`**
+- [x] **Step 4: Repară `CarsIndex.tsx`**
 
 ```tsx
 import { stareaDocumentului } from '@/lib/documenteMasinii/expirare';
@@ -1631,14 +1640,14 @@ result = result.filter((car) => {
 ```
 Scoate `const now = new Date()` și `const in30 = …`.
 
-- [ ] **Step 5: Rulează, verifică reușita**
+- [x] **Step 5: Rulează, verifică reușita**
 
 ```bash
 npx vitest run src/test/alerteleAuUnSingurCeas.test.ts && npm run typecheck
 ```
 Așteptat: PASS; 0 erori de tip.
 
-- [ ] **Step 6: Comite**
+- [x] **Step 6: Comite**
 
 ```bash
 git add src/components/cars/ItpRcaBadge.tsx src/pages/cars/CarsIndex.tsx src/test/alerteleAuUnSingurCeas.test.ts
@@ -1662,7 +1671,7 @@ fi trecut cu bugul înăuntru."
 **Files:**
 - Modify: `src/pages/settings/sections/NotificationsSection.tsx`
 
-- [ ] **Step 1: Scoate grupa „Mașini"**
+- [x] **Step 1: Scoate grupa „Mașini"**
 
 Din `CATEGORIES` scoate blocul cu `itp_expiring` și `rca_expiring` (`:141-147`),
 și cele două chei din `TOGGLE_KEYS` și din `ChannelKey`.
@@ -1675,13 +1684,13 @@ există produsul.
 lor înseamnă doar că evenimentul nu s-a produs încă). Al 11-lea, „Task
 depășit", e tot fantomă, dar nu e treaba acestui plan.
 
-- [ ] **Step 2: Verifică**
+- [x] **Step 2: Verifică**
 
 ```bash
 npm run typecheck && npx vitest run && npx biome check src/pages/settings/
 ```
 
-- [ ] **Step 3: Comite**
+- [x] **Step 3: Comite**
 
 ```bash
 git add src/pages/settings/sections/NotificationsSection.tsx
@@ -1700,7 +1709,7 @@ evenimentul nu s-a produs încă."
 
 ## Task 12: Verificarea finală, pe viu
 
-- [ ] **Step 1: Tot lanțul de verificare**
+- [x] **Step 1: Tot lanțul de verificare**
 
 ```bash
 cd /home/lrn/Projects/CRM/dealership-companion
@@ -1713,7 +1722,7 @@ python3 scripts/verifica-registrul-pastrarii.py
 Așteptat: 0 erori de tip; toate testele verzi (citează linia de rezumat);
 biome curat; ambele registre cod 0.
 
-- [ ] **Step 2: Pornește serverul și verifică în browser**
+- [x] **Step 2: Pornește serverul și verifică în browser**
 
 ```bash
 npm run dev
@@ -1733,7 +1742,7 @@ eroare de consolă**:
 8. `/setari` → Notificări: nu mai există „ITP expiră" / „RCA expiră".
 9. `/masini` → filtrele „ITP expirat" / „ITP expiră în 30 zile" încă merg.
 
-- [ ] **Step 3: Control pe viu al tabelului de adevăr**
+- [x] **Step 3: Control pe viu al tabelului de adevăr**
 
 Pe o mașină de probă, cu `mcp__supabase__execute_sql`:
 
@@ -1756,7 +1765,7 @@ Așteptat: `la_client = true`, `destinatar_id` completat.
 ⚠️ Fă-le într-o tranzacție dată înapoi sau pe o mașină de unică folosință, și
 **șterge urmele la final**.
 
-- [ ] **Step 4: Comite și publică**
+- [x] **Step 4: Comite și publică**
 
 ```bash
 mcp__gitnexus__detect_changes  (repo: primkron-crm, scope: all)
