@@ -7355,6 +7355,7 @@ export type Database = {
         Args: { p_assignee_ids: string[]; p_task_ids: string[] }
         Returns: undefined
       }
+      caile_de_scos: { Args: { p_cai: string[] }; Returns: Json }
       can_manage_users: { Args: { _user_id: string }; Returns: boolean }
       cancel_signed_contract: {
         Args: {

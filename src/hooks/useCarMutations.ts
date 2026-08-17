@@ -5,6 +5,7 @@ import type { Car, CarInsert, CarUpdate } from '@/hooks/useCars';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
 import { queryKeys } from '@/lib/queryKeys';
+import { grupeazaPeGaleti } from '@/lib/stergere/fisiereDeScos';
 
 // Paginated caches are stored as React Query `InfiniteData<PageShape>` where
 // each page has a `rows: Car[]` array (see `useServerPaginatedQuery`). A pure
@@ -436,59 +437,50 @@ export const useCarMutations = () => {
     mutationFn: async (carId: string) => {
       if (!dealershipId) throw new Error('Dealership invalid');
 
-      // Storage cleanup MUST happen client-side via the Storage API: Supabase
-      // ships a `protect_objects_delete` BEFORE DELETE trigger on storage.objects
-      // that rejects any SQL-side delete with 42501. So we list + remove the
-      // car's files here, then call the RPC for the DB cascade.
+      // Ștergerea din depozit se face OBLIGATORIU de aici, din browser:
+      // Supabase are un paznic (`protect_objects_delete`) care refuză cu 42501
+      // orice ștergere de fișier pornită din SQL. Deci baza poate doar să SPUNĂ
+      // ce e de aruncat; brațul care aruncă e ăsta.
       //
-      // Both buckets use flat layouts (no subdirectories) under a per-car prefix:
-      //   car_images:     ${dealershipId}/${carId}/<uuid>.<ext>
-      //   customer-files: ${dealershipId}/cars/${carId}/<uuid>.<ext>
-      // A single .list() returns all files; we tolerate empty/missing folders
-      // and surface only fatal errors to the user (toast). If storage cleanup
-      // fails before the DB delete, we abort so we don't leave orphan rows
-      // pointing at files the user still owns.
-      const imagePrefix = `${dealershipId}/${carId}`;
-      const docPrefix = `${dealershipId}/cars/${carId}`;
-
-      const { data: imageFiles, error: imageListError } = await supabase.storage
-        .from('car_images')
-        .list(imagePrefix, { limit: 1000 });
-      if (imageListError) throw imageListError;
-      if (imageFiles && imageFiles.length > 0) {
-        const paths = imageFiles.map((f) => `${imagePrefix}/${f.name}`);
-        const { error: imageRemoveError } = await supabase.storage.from('car_images').remove(paths);
-        if (imageRemoveError) throw imageRemoveError;
-      }
-
-      const { data: docFiles, error: docListError } = await supabase.storage
-        .from('customer-files')
-        .list(docPrefix, { limit: 1000 });
-      if (docListError) throw docListError;
-      if (docFiles && docFiles.length > 0) {
-        const paths = docFiles.map((f) => `${docPrefix}/${f.name}`);
-        const { error: docRemoveError } = await supabase.storage
-          .from('customer-files')
-          .remove(paths);
-        if (docRemoveError) throw docRemoveError;
-      }
-
-      // Hard-delete via SECURITY DEFINER RPC. The RPC tenant-gates (INV-54),
-      // RESTRICT-blocks if active sales or service orders exist (matching
-      // the FK constraint), cascades dependent rows, and writes the final
-      // activity_log breadcrumb. Returns a JSONB payload with cascade row
-      // counts — useful for the success toast.
+      // 🟥 Înainte, aici se ghiceau folderele după o convenție scrisă de mână
+      // (`<firma>/<mașină>/` în `car_images`, `<firma>/cars/<mașină>/` în
+      // `customer-files`). Măsurat 17 aug 2026: toate cele 40 de poze respectau
+      // convenția, deci pozele chiar se ștergeau — dar lista de găleți era
+      // scrisă tot de mână și îi lipsea una. Mașina își ia cu ea și test
+      // drive-urile, iar de ele atârnă anexe în `test-drive-documents`. Găleata
+      // aia nu era atinsă niciodată: fișierul rămânea în depozit pe veci.
+      //
+      // Acum nu se mai ghicește nimic. Funcția din bază adună căile REALE
+      // înainte să șteargă rândurile și le întoarce ca perechi {galeata, cale},
+      // cu găleata luată din catalogul depozitului, nu dintr-un nume scris de om.
       const { data, error } = await supabase.rpc('delete_car_cascade', {
         p_car_id: carId,
       });
       if (error) throw error;
+
+      // Ordinea s-a inversat: întâi rândul, apoi fișierele — pentru că abia
+      // acum știm căile. Dacă depozitul dă greș, rămân fișiere orfane, pe care
+      // le vede doar adminul. Varianta veche (fișiere întâi) avea eșecul mai
+      // urât: ștergea pozele dealerului și lăsa mașina în stoc fără ele.
+      let fisiereScoase = 0;
+      const peGaleti = grupeazaPeGaleti((data as { fisiere?: unknown } | null)?.fisiere);
+      for (const [galeata, cai] of peGaleti) {
+        const { error: eroareDepozit } = await supabase.storage.from(galeata).remove(cai);
+        if (eroareDepozit) {
+          if (typeof window !== 'undefined' && window.Sentry?.captureException) {
+            window.Sentry.captureException(eroareDepozit, {
+              extra: { phase: 'delete_car.storage_remove', carId, galeata },
+            });
+          }
+        } else {
+          fisiereScoase += cai.length;
+        }
+      }
+
       return {
         carId,
         counts: data as Record<string, number>,
-        storageDeleted: {
-          images: imageFiles?.length ?? 0,
-          docs: docFiles?.length ?? 0,
-        },
+        fisiereScoase,
       };
     },
     onMutate: async (carId): Promise<MutationContext> => {
