@@ -120,37 +120,83 @@ Un „5 ani de la data facturii" ar fi greșit cu până la 18 luni.
 5. ✅ **Ecranele spun ce face baza** — `src/lib/stergere/ceSeIntampla.ts`.
 6. ✅ **Fișierul nu mai moare de sub rândul care rămâne** — la documentele de service.
 7. ✅ **Blocajele se impun și pe ușa din spate** — `trg_paznicul_stergerii` pe 5 mese.
-8. 🟥 **Coșul: ori ușă și ceas, ori scos** — **rămâne de hotărât cu ownerul**, mai jos.
+8. ✅ **Coșul: SCOS** — hotărârea ownerului, mai jos.
 
 ---
 
-## 🟥 Ce rămâne — decizia ownerului
+## ✅ Hotărârea ownerului (17 aug 2026): drumul A
 
-**Șase mese au `deleted_at` pe care nu-l mai pune nimeni**, dar pe care codul îl
-filtrează: `cars`, `customers`, `team_messages`, `invoices`, `sales`, `car_documents`.
-**Opt rânduri sunt prinse acolo pe veci**: 4 mașini (din 11 mai 2026), 1 client
-(11 apr), 3 mesaje de echipă (20 mar). Nu le scoate nimeni și nu le curăță nimic —
-`curata_dupa_registru` le sare de două ori (`termen_luni` e NULL, iar clasa e `dealer`).
+> „Când ștergi o intrare, de orice tip din orice modul, se șterge complet din
+> baza de date și backend. Nu are rost să se șteargă din UI și să rămână în bază,
+> pentru că nu oferim posibilitate de restaurare."
 
-Trei mese au coloana **vie**: `contracts` (documentele nesemnate), `sales_pipeline`
-(oportunitățile), `dealerships` (ceasul de inactivitate). Acolo e voit.
+Drumul A, fără ceas pe coș. Motivul e simplu și corect: un coș fără buton de
+scoatere nu e un coș, e o groapă. Iar un rând pe care nu-l poate vedea nimeni și
+nu-l poate scoate nimeni nu ne apără de nimic — ne face doar să dăm un răspuns
+fals dacă un dealer își cere datele (GDPR art. 15).
 
-Două drumuri, amândouă apărabile:
+### Ce s-a făcut, în ordinea care nu strică nimic
 
-| | **A. Curățenie + scoaterea coloanelor moarte** | **B. Un ceas pe coș** |
-|---|---|---|
-| Ce face | cele 8 rânduri pleacă, coloanele ies, filtrele dispar | purjare automată la N zile |
-| Pentru | e exact promisiunea ta („orice ștergere nu poate fi recuperată") | e norma pieței: 15–90 de zile la Salesforce / Pipedrive / Zoho / HubSpot |
-| Contra | ~40 de filtre scoase, 2 vederi atinse, 8 rânduri adevărate șterse | se bate cu promisiunea; un coș pe care nu-l vede nimeni rămâne o promisiune în șoaptă |
+Ordinea contează: dacă scoți filtrele înainte să cureți, cele 4 mașini reînvie
+în stoc, două dintre ele `sold`.
 
-⚠️ **Capcana drumului A**, măsurată: dacă cineva scoate filtrele **fără** să
-curețe rândurile întâi, **cele 4 mașini reînvie în stoc** — două dintre ele
-`sold`. Ordinea e: curăță, apoi scoate coloana, apoi scoate filtrele.
+**Întâi numerele.** `generate_contract_number` lua `MAX+1` peste `public.contracts`
+fără filtru pe `deleted_at` — cât timp documentul rămânea în bază, numărul lui
+„era rezervat prin prezență". Trecut pe `public.numerele_date` (contorul care nu
+merge înapoi, făcut la comenzile de service), sămânța luată o dată din MAX.
+Migrarea `20260816231209_numerele_de_document_pe_contor`.
 
-⚠️ **A doua capcană**: numerele de contract se dau cu `MAX+1` **fără** filtru pe
-`deleted_at`. Cât timp documentele se aruncă la coș, numărul rămâne rezervat.
-Dacă trec pe ștergere adevărată, numerele se refolosesc — de mutat pe
-`public.numerele_date` întâi (mecanica există deja, de la comenzile de service).
+**Apoi ștergerea adevărată.** `delete_contract_with_cascade` face acum
+`DELETE FROM public.contracts`, nu `set deleted_at`. Legătura părinte→anexă a
+trecut de pe `SET NULL` pe `CASCADE`, pentru că baza însăși refuză o anexă fără
+părinte (`contracts_anexa_cere_parinte`) — ștergerea adevărată pica fix acolo.
+RPC-ul întoarce acum lista de fișiere (PDF-ul propriu + al anexelor +
+atașamentele), iar ecranul le scoate din depozit.
+Migrarea `20260816233113_documentul_sters_pleaca_de_tot`.
+La fel oportunitățile din pipeline: `usePipelineMutations` face `.delete()`.
+
+**Apoi coșul, golit.** Migrarea `20260816234818_golim_cosul_o_data_pentru_totdeauna`:
+
+| Ce | Câte | Ce s-a făcut | De ce |
+|---|---|---|---|
+| Client „Test SRL Auto2555" | 1 | șters de tot | ZERO copii — nicio vânzare, niciun contract, nicio factură, nicio oportunitate, niciun test drive |
+| Mesaje de echipă | 3 | șterse de tot | n-au copii prin definiție |
+| Mașini `STK-2025-001/-004/-005/-009` | 4 | 🟥 **SCOASE DIN COȘ, nu șterse** | vezi mai jos |
+
+**De ce mașinile nu s-au șters.** Sunt ale firmei „Test Dealership SRL"
+(CUI RO12345678), care e **activă**, are 48 de mașini vii și 2 oameni. Iar
+mașinile au copii **vii și vizibili pe ecran**: 8 comenzi de service, 3 vânzări,
+7 test drive-uri, 4 oportunități, 8 rezervări, 1 imagine — **30 de înregistrări**.
+
+Adică: cineva a apăsat „Șterge" în mai, mașina a dispărut din listă, dar vânzarea
+ei a rămas pe ecran cu link către o mașină „care nu există". Ștergerea n-a fost
+niciodată terminată. Dacă am termina-o acum, am arde 30 de înregistrări pe care
+dealerul le vede azi — și, decisiv, `delete_car_cascade` (funcția prin care se
+șterge o mașină AZI) **refuză exact mașinile astea**, fix pentru că au vânzări.
+Am aplica o regulă pe care produsul a abandonat-o între timp.
+
+Deci ies la lumină. Cele 30 de înregistrări își recapătă mașina, iar dealerul
+poate apăsa „Șterge" din nou — și acum aplicația îi spune limpede ce-l oprește.
+Verificat înainte: nicio mașină vie nu are același număr de stoc sau același VIN.
+
+**La final, lacătul.** Migrarea `20260816234907_cosul_se_incuie_definitiv`:
+`trg_cosul_e_incuiat` pe cele 8 mese refuză orice scriere de `deleted_at`, la
+INSERT și la UPDATE. Rubrica NU s-a șters — ar fi însemnat rescrise ~100 de
+funcții, 6 vederi și 30 de indecși dintr-o mișcare, exact felul de schimbare care
+aduce regresii. Lacătul dă aceeași garanție (rubrica e **provabil** moartă, nu
+doar „momentan nefolosită") și lasă curățenia să se facă pe îndelete.
+
+Excepția, singura: `dealerships.deleted_at` — nu e coșul dealerului, e evidența
+noastră despre o firmă închisă, pusă de `reconcile_dealership_active_status` la
+90 de zile fără abonament. Măsurat: e **singura** funcție din toată baza care mai
+scrie `deleted_at`.
+
+**Probat**: 12 probe, 0 erori — refuză pe toate cele 8 mese, refuză și la INSERT,
+lasă UPDATE-urile normale să treacă, se dă la o parte la ștergerea întregii firme,
+și nu încuie `dealerships`. Paza permanentă: `scripts/verifica-ce-pierzi-la-stergere.py`
+(a patra verificare) — se uită și dacă vreo masă nouă și-a deschis coș, și dacă a
+ajuns vreun rând înăuntru. Control negativ: scoate `dealerships` din lista albă →
+scriptul țipă și iese cu 1.
 
 ---
 

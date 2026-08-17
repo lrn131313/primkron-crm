@@ -406,15 +406,24 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
         .select('deal_name, customer_id, car_id')
         .eq('id', id)
         .eq('dealership_id', dealershipId)
-        .is('deleted_at', null)
         .maybeSingle();
 
+      // 🟥 Aici se punea doar o dată în `deleted_at` şi rândul rămânea în bază,
+      // ascuns de toate ecranele. Fereastra promitea chiar „lead-ul va fi mutat
+      // în arhivă" — o arhivă care nu există: zero pagini, zero filtre, zero
+      // butoane care s-o arate.
+      //
+      // Owner, 17 aug 2026: „nu are rost să se şteargă din UI şi să rămână în
+      // bază, pentru că nu oferim posibilitate de restaurare."
+      //
+      // Notiţele oportunităţii cad în cascadă (`deal_notes`), iar o vânzare
+      // pornită din ea îşi pierde doar legătura (`sales.pipeline_deal_id` e
+      // SET NULL) — vânzarea e treaba ei, nu moare cu lead-ul.
       const { data, error } = await supabase
         .from('sales_pipeline')
-        .update({ deleted_at: new Date().toISOString() })
+        .delete()
         .eq('id', id)
         .eq('dealership_id', dealershipId)
-        .is('deleted_at', null)
         .select('id')
         .maybeSingle();
 

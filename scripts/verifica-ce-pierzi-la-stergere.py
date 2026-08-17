@@ -106,6 +106,26 @@ IERTATE_LA_BLOCAJE = {
 
 REGULI = {'c': 'CASCADE', 'n': 'SET NULL', 'r': 'RESTRICT', 'a': 'NO ACTION'}
 
+# Singura masă care are voie să scrie în `deleted_at`. Nu e coşul dealerului, e
+# evidenţa NOASTRĂ despre o firmă închisă: o pune
+# `reconcile_dealership_active_status` la 90 de zile fără abonament, iar
+# ştergerea adevărată a datelor e alt lanţ (`sterge_datele_firmei`, cron 04:00).
+COSURI_PERMISE = ('dealerships',)
+
+
+def cate(n: int, unul: str, mai_multe: str) -> str:
+    """„1 masă", „11 mese", „78 de mese" — româna are TREI forme, nu două.
+
+    De la 20 în sus se intercalează „de". Fără regula asta raportul spune
+    „1 mese", ceea ce îl face să pară scris de-o maşină şi îl scade în ochii
+    celui care-l citeşte la 3 dimineaţa.
+    """
+    if n == 1:
+        return f'{n} {unul}'
+    if n % 100 >= 20 or n % 100 == 0:
+        return f'{n} de {mai_multe}'
+    return f'{n} {mai_multe}'
+
 
 def env() -> dict:
     d = {}
@@ -268,6 +288,51 @@ def paznicii() -> list[tuple[str, str, str]]:
     return lipsuri
 
 
+def cosuri_neincuiate() -> list[dict]:
+    """Vreo masă are rubrică de coş fără lacăt — sau ceva deja aruncat în el?
+
+    🟥 Măsurat 17 aug 2026: 8 rânduri stăteau ascunse în bază de luni de zile,
+    invizibile în aplicaţie şi imposibil de scos. Owner: „când ştergi o intrare,
+    se şterge complet din baza de date şi backend. Nu are rost să se şteargă din
+    UI şi să rămână în bază, pentru că nu oferim posibilitate de restaurare."
+
+    Coşul s-a golit şi s-a încuiat (`trg_cosul_e_incuiat`). Paza asta prinde
+    două feluri de recidivă:
+      1. o masă NOUĂ cu `deleted_at`, fără lacăt — coşul se redeschide pe furiş;
+      2. un rând ajuns totuşi în coş — deci lacătul a fost ocolit sau scos.
+
+    Comparaţie: nu verifică doar că uşa e încuiată, ci se şi uită înăuntru.
+    """
+    return sql(f"""
+      with mese as (
+        select c.oid, c.relname as masa
+          from pg_attribute a
+          join pg_class c on c.oid = a.attrelid
+          join pg_namespace n on n.oid = c.relnamespace
+         where n.nspname = 'public' and c.relkind = 'r'
+           and a.attname = 'deleted_at' and a.attnum > 0 and not a.attisdropped
+           and c.relname not in ({', '.join(f"'{m}'" for m in COSURI_PERMISE)})
+      ),
+      cu_lacat as (
+        select m.masa,
+               exists (select 1 from pg_trigger t
+                        where t.tgrelid = m.oid and not t.tgisinternal
+                          and t.tgname = 'trg_cosul_e_incuiat') as incuiat
+          from mese m
+      )
+      select l.masa, l.incuiat,
+             (xpath('/row/c/text()',
+               query_to_xml(format('select count(*) as c from public.%I where deleted_at is not null', l.masa),
+                            false, true, '')))[1]::text::bigint as in_cos
+        from cu_lacat l
+       where not l.incuiat
+          or (xpath('/row/c/text()',
+               query_to_xml(format('select count(*) as c from public.%I where deleted_at is not null', l.masa),
+                            false, true, '')))[1]::text::bigint > 0
+       order by 1
+    """)
+
+
 def main() -> int:
     rand_copii = copiii(FERESTRE)
     rand_surse = sursele(FERESTRE.values())
@@ -308,6 +373,7 @@ def main() -> int:
 
     rupte = chemate()
     fara_paznic = paznicii()
+    cosuri = cosuri_neincuiate()
 
     print(f'Copii verificaţi: {numarate} · ferestre: {len(FERESTRE)} · '
           f'drumuri chemate: {len(DRUMURI)} · paznici: {len(LISTE_DE_BLOCAJE)}')
@@ -317,7 +383,7 @@ def main() -> int:
         print(f'🟥 {parinte}: {motiv} ({fn})')
 
     if rupte:
-        print(f'🟥 {len(rupte)} funcţii PICĂ la chemare (drum rupt, nu listă incompletă):')
+        print(f'🟥 {cate(len(rupte), "funcţie PICĂ", "funcţii PICĂ")} la chemare (drum rupt, nu listă incompletă):')
         print()
         for fn, eroare in rupte:
             print(f'   {fn}()')
@@ -325,7 +391,7 @@ def main() -> int:
         print()
 
     if fara_paznic:
-        print(f'🟥 {len(fara_paznic)} mese în care blocajele NU se impun în bază:')
+        print(f'🟥 {cate(len(fara_paznic), "masă în care blocajele NU se impun", "mese în care blocajele NU se impun")} în bază:')
         print()
         for masa, fn, gasit in fara_paznic:
             print(f'   {masa}: niciun BEFORE DELETE care să cheme {fn}()')
@@ -333,20 +399,35 @@ def main() -> int:
         print('   Un `.from(masa).delete()` din browser ocoleşte toate blocajele.')
         print()
 
+    if cosuri:
+        print(f'🟥 {cate(len(cosuri), "masă cu coş redeschis", "mese cu coş redeschis")}:')
+        print()
+        for c in cosuri:
+            if not c['incuiat']:
+                print(f'   {c["masa"]}: rubrica `deleted_at` FĂRĂ lacăt '
+                      f'(lipseşte trg_cosul_e_incuiat)')
+            if c['in_cos']:
+                print(f'   {c["masa"]}: {c["in_cos"]} rânduri ASCUNSE în coş — '
+                      f'invizibile în aplicaţie, imposibil de scos')
+        print('   Owner, 17 aug 2026: ştergerea merge până în bază. '
+              'Nu există drum de recuperare, deci un rând ascuns e un rând pierdut.')
+        print()
+
     if gauri_blocaje:
-        print(f'🟥 {len(gauri_blocaje)} mese OPRESC ştergerea fără să apară în listă:')
+        print(f'🟥 {cate(len(gauri_blocaje), "masă OPREŞTE", "mese OPRESC")} ştergerea fără să apară în listă:')
         print()
         for _parinte, fn, copil, regula in gauri_blocaje:
             print(f'   {copil}  ({regula}) → lipseşte din {fn}()')
         print('   Omul apasă butonul şi primeşte o eroare brută de cheie străină.')
         print()
 
-    if not gauri and not lipsa and not rupte and not gauri_blocaje and not fara_paznic:
-        print('✅ Fiecare masă-copil e pomenită, şi toate funcţiile merg.')
+    if not gauri and not lipsa and not rupte and not gauri_blocaje and not fara_paznic and not cosuri:
+        print('✅ Fiecare masă-copil e pomenită, toate funcţiile merg, '
+              'blocajele se impun în bază şi coşul e încuiat peste tot.')
         return 0
 
     if gauri:
-        print(f'🟥 {len(gauri)} mese-copil despre care omul NU află nimic:')
+        print(f'🟥 {cate(len(gauri), "masă-copil despre care omul NU află", "mese-copil despre care omul NU află")} nimic:')
         print()
         latime = max(len(g[2]) for g in gauri)
         for parinte, fn, copil, regula in gauri:
