@@ -5,7 +5,7 @@ import type { Car, CarInsert, CarUpdate } from '@/hooks/useCars';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
 import { queryKeys } from '@/lib/queryKeys';
-import { grupeazaPeGaleti } from '@/lib/stergere/fisiereDeScos';
+import { scoateFisiereleDinDepozit } from '@/lib/stergere/fisiereDeScos';
 
 // Paginated caches are stored as React Query `InfiniteData<PageShape>` where
 // each page has a `rows: Car[]` array (see `useServerPaginatedQuery`). A pure
@@ -462,20 +462,11 @@ export const useCarMutations = () => {
       // acum știm căile. Dacă depozitul dă greș, rămân fișiere orfane, pe care
       // le vede doar adminul. Varianta veche (fișiere întâi) avea eșecul mai
       // urât: ștergea pozele dealerului și lăsa mașina în stoc fără ele.
-      let fisiereScoase = 0;
-      const peGaleti = grupeazaPeGaleti((data as { fisiere?: unknown } | null)?.fisiere);
-      for (const [galeata, cai] of peGaleti) {
-        const { error: eroareDepozit } = await supabase.storage.from(galeata).remove(cai);
-        if (eroareDepozit) {
-          if (typeof window !== 'undefined' && window.Sentry?.captureException) {
-            window.Sentry.captureException(eroareDepozit, {
-              extra: { phase: 'delete_car.storage_remove', carId, galeata },
-            });
-          }
-        } else {
-          fisiereScoase += cai.length;
-        }
-      }
+      const fisiereScoase = await scoateFisiereleDinDepozit(
+        (data as { fisiere?: unknown } | null)?.fisiere,
+        'delete_car.storage_remove',
+        { carId }
+      );
 
       return {
         carId,

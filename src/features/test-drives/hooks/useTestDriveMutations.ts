@@ -15,7 +15,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
 import { queryKeys } from '@/lib/queryKeys';
-import { grupeazaPeGaleti } from '@/lib/stergere/fisiereDeScos';
+import { scoateFisiereleDinDepozit } from '@/lib/stergere/fisiereDeScos';
 
 // Re-export input types for backwards compatibility with existing imports
 export type {
@@ -320,14 +320,9 @@ export function useTestDriveMutations() {
       // Întâi rândul, apoi fișierele — abia acum se știu căile. O eroare de
       // depozit lasă doar fișiere orfane, deci se raportează; nu se aruncă în
       // fața omului o ștergere care a reușit.
-      for (const [galeata, cai] of grupeazaPeGaleti(raspuns.fisiere)) {
-        const { error: eroareDepozit } = await supabase.storage.from(galeata).remove(cai);
-        if (eroareDepozit && typeof window !== 'undefined' && window.Sentry?.captureException) {
-          window.Sentry.captureException(eroareDepozit, {
-            extra: { phase: 'delete_test_drive.storage_remove', testDriveId: id, galeata },
-          });
-        }
-      }
+      await scoateFisiereleDinDepozit(raspuns.fisiere, 'delete_test_drive.storage_remove', {
+        testDriveId: id,
+      });
 
       return {
         id,

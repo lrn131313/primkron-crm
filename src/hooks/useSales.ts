@@ -17,7 +17,7 @@ import {
   snapshotAndPatch,
 } from '@/lib/cache/dualShapeOptimisticUpdate';
 import { queryKeys } from '@/lib/queryKeys';
-import { grupeazaPeGaleti } from '@/lib/stergere/fisiereDeScos';
+import { scoateFisiereleDinDepozit } from '@/lib/stergere/fisiereDeScos';
 import type { ImpactDeStergereBrut } from '@/lib/stergere/impactDeStergere';
 import { translateDbError } from '@/lib/translateDbError';
 import { useAuth } from './useAuth';
@@ -615,15 +615,11 @@ export function useDeleteSaleMutation() {
       // Întâi rândul, apoi fișierele — abia acum se știu căile. O eroare de
       // depozit lasă doar fișiere orfane, deci se raportează, nu se aruncă în
       // fața omului o ștergere care a reușit.
-      const peGaleti = grupeazaPeGaleti((data as { fisiere?: unknown } | null)?.fisiere);
-      for (const [galeata, cai] of peGaleti) {
-        const { error: eroareDepozit } = await supabase.storage.from(galeata).remove(cai);
-        if (eroareDepozit && typeof window !== 'undefined' && window.Sentry?.captureException) {
-          window.Sentry.captureException(eroareDepozit, {
-            extra: { phase: 'delete_sale.storage_remove', saleId: id, galeata },
-          });
-        }
-      }
+      await scoateFisiereleDinDepozit(
+        (data as { fisiere?: unknown } | null)?.fisiere,
+        'delete_sale.storage_remove',
+        { saleId: id }
+      );
 
       return { id, counts: data as ImpactDeStergereBrut };
     },

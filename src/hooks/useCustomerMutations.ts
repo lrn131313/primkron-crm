@@ -12,7 +12,7 @@ import {
   spliceNewRow,
 } from '@/lib/cache/dualShapeOptimisticUpdate';
 import { queryKeys } from '@/lib/queryKeys';
-import { grupeazaPeGaleti } from '@/lib/stergere/fisiereDeScos';
+import { scoateFisiereleDinDepozit } from '@/lib/stergere/fisiereDeScos';
 
 export const useCustomerMutations = (dealershipId: string | undefined) => {
   const { profile } = useAuth();
@@ -181,20 +181,11 @@ export const useCustomerMutations = (dealershipId: string | undefined) => {
       //
       // Baza nu poate şterge din depozit, deci ne dă lista. Găleata vine tot de
       // la ea, citită din `storage.objects` — nu e ghicită aici.
-      const pe_galeti = grupeazaPeGaleti((data as { fisiere?: unknown } | null)?.fisiere);
-      for (const [galeata, cai] of pe_galeti) {
-        const { error: eroareDepozit } = await supabase.storage.from(galeata).remove(cai);
-        if (eroareDepozit) {
-          // Rândul e deja şters; o eroare de depozit lasă doar fişiere orfane,
-          // vizibile numai adminului. Se raportează, nu se aruncă înapoi în
-          // faţa omului o ştergere care de fapt a reuşit.
-          if (typeof window !== 'undefined' && window.Sentry?.captureException) {
-            window.Sentry.captureException(eroareDepozit, {
-              extra: { phase: 'delete_customer.storage_remove', customerId, galeata },
-            });
-          }
-        }
-      }
+      await scoateFisiereleDinDepozit(
+        (data as { fisiere?: unknown } | null)?.fisiere,
+        'delete_customer.storage_remove',
+        { customerId }
+      );
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.customers });
