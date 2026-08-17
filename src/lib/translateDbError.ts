@@ -27,6 +27,55 @@ const ERROR_MAP: Record<string, string> = {
   // entry below (insertion-order matching).
   contracts_anexa_cere_parinte:
     'Anexa are nevoie de un contract cadru. Alege contractul de care se leagă sau creează-l întâi.',
+  // ── Rândul dispărut sub mâna omului ──────────────────────────────────────
+  //
+  // 🟥 Funcţiile din bază ridică astea în ENGLEZĂ, iar ecranul le arăta ca
+  // atare: „Car not found", „Sale not found". Se întâmplă des şi legitim — doi
+  // oameni pe acelaşi CRM, unul şterge, celălalt încă are rândul pe ecran.
+  //
+  // Merg ÎNAINTEA lui „Unauthorized", altfel „Service order not found" ar fi
+  // prins de altceva (potrivirea e pe `includes`, în ordinea scrisă aici).
+  'Car not found': 'Mașina nu mai există — poate a șters-o altcineva între timp.',
+  'Customer not found': 'Clientul nu mai există — poate l-a șters altcineva între timp.',
+  'Sale not found': 'Vânzarea nu mai există — poate a șters-o altcineva între timp.',
+  'Service order not found': 'Comanda de service nu mai există — poate a șters-o altcineva.',
+  'Task not found': 'Sarcina nu mai există — poate a șters-o altcineva între timp.',
+  'Message not found': 'Mesajul nu mai există — poate l-a șters altcineva între timp.',
+  'invoice not found': 'Factura nu mai există — poate a șters-o altcineva între timp.',
+  'upload not found': 'Fișierul încărcat nu mai există.',
+
+  // ── Uşi închise ───────────────────────────────────────────────────────────
+  //
+  // De la cea mai precisă la cea mai largă: `Unauthorized` prinde tot ce începe
+  // aşa, deci trebuie ULTIMUL din grup.
+  'Cross-tenant access denied': 'Înregistrarea nu e a firmei tale.',
+  'Access denied: you are not assigned to this task':
+    'Sarcina nu e a ta. Doar cine e pus pe ea o poate închide.',
+  'Access denied: caller does not belong to dealership': 'Nu ești în firma asta.',
+  'Not authorized for this dealership': 'Nu ai drepturi în firma asta.',
+  'Unauthorized: user does not belong to this dealership': 'Nu ești în firma asta.',
+  'Unauthorized: user does not belong to dealership': 'Nu ești în firma asta.',
+  'Unauthorized: no dealership profile': 'Contul tău nu e legat de nicio firmă.',
+  'Unauthorized: no dealership': 'Contul tău nu e legat de nicio firmă.',
+  'Unauthorized: no auth.uid()': 'Te-ai deconectat. Intră din nou în cont.',
+  'User has no dealership': 'Contul tău nu e legat de nicio firmă.',
+  'Not authenticated': 'Te-ai deconectat. Intră din nou în cont.',
+  'authentication required': 'Te-ai deconectat. Intră din nou în cont.',
+  'Access denied': 'Nu ai dreptul la acțiunea asta.',
+  Unauthorized: 'Nu ai dreptul la acțiunea asta.',
+
+  // ── Semnale de test drive, scrise ca etichete pentru cod ──────────────────
+  TD_UNAUTHENTICATED: 'Te-ai deconectat. Intră din nou în cont.',
+  TD_FORBIDDEN: 'Nu ai dreptul la acțiunea asta.',
+
+  // ── Rest ──────────────────────────────────────────────────────────────────
+  'Subscription inactive': 'Abonamentul firmei nu e activ.',
+  'At least one assignee is required': 'Pune cel puțin o persoană pe sarcină.',
+  'car_id does not belong to this dealership': 'Mașina nu e a firmei tale.',
+  'mechanic_id does not belong to this dealership': 'Mecanicul nu e al firmei tale.',
+  'Agent does not belong to this dealership': 'Agentul nu e al firmei tale.',
+  'service order id is required': 'Lipsește comanda de service.',
+
   'duplicate key value violates unique constraint': 'Înregistrare duplicată — verificați datele',
   'violates foreign key constraint': 'Nu se poate șterge — există înregistrări asociate',
   'violates check constraint': 'Valoare invalidă — verificați câmpurile',
@@ -197,7 +246,11 @@ function numeleBlocajelor(code: unknown, details: unknown): string | undefined {
 
 export function translateDbError(msg: string): string {
   // Match `Tranziție status invalidă: X → Y.` and replace with a path hint.
-  const m = msg.match(/Tranziție status invalidă:\s*(\w+)\s*→\s*(\w+)/);
+  // `change_service_status` ridică ACEEAŞI idee în engleză („Invalid status
+  // transition: X → Y"), iar ecranul o arăta ca atare — de aia intră şi ea aici.
+  const m = msg.match(
+    /(?:Tranziție status invalidă|Invalid status transition):\s*(\w+)\s*→\s*(\w+)/
+  );
   if (m) {
     const key = `${m[1]}→${m[2]}`;
     const hint = CONTRACT_TRANSITION_HINTS[key];

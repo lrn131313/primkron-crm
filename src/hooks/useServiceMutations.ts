@@ -498,7 +498,7 @@ export function useServiceMutations() {
     onError: (error, _vars, context) => {
       const ctx = context as DeleteContext | undefined;
       if (ctx) rollbackSnapshot(ctx);
-      toast.error(humanizeServiceDeleteError(error));
+      aratEroarea(error, 'Nu s-a putut șterge comanda.');
     },
   });
 
@@ -541,13 +541,14 @@ function pickUpdatableServiceFields(raw: Record<string, unknown>): Record<string
   return out;
 }
 
-/** Translates RPC errors from `delete_service_order_cascade` into friendly
- *  Romanian. P0001 with BLOCKED_BY_INVOICES hint is the common case. */
-function humanizeServiceDeleteError(error: Error): string {
-  const msg = error.message || '';
-  if (msg.includes('factură') || msg.includes('facturi')) return msg;
-  if (msg.includes('Unauthorized')) return 'Nu ai permisiunea să ștergi această comandă.';
-  if (msg.includes('Service order not found') || msg.includes('Comanda nu a fost găsită'))
-    return 'Comanda nu a fost găsită.';
-  return msg || 'Nu s-a putut șterge comanda.';
-}
+/*
+ * Aici era `humanizeServiceDeleteError`, un traducător scris doar pentru
+ * ştergerea comenzii de service. Traducea două mesaje englezeşti — şi le lăsa
+ * pe toate celelalte să treacă aşa cum erau. Măsurat 17 aug 2026:
+ * `delete_service_order_cascade` ridică şi `feature_not_in_plan`, şi
+ * „service order id is required" — amândouă ajungeau pe ecran ÎN ENGLEZĂ.
+ *
+ * Cele două traduceri au urcat în `ERROR_MAP` din `translateDbError.ts`, unde
+ * `Unauthorized` şi „not found" apar oricum în zeci de alte funcţii. Un
+ * dicţionar pentru toată casa, nu unul în fiecare cameră.
+ */
