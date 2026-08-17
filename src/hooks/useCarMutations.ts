@@ -4,6 +4,7 @@ import { useAuth } from '@/hooks/useAuth';
 import type { Car, CarInsert, CarUpdate } from '@/hooks/useCars';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { queryKeys } from '@/lib/queryKeys';
 import { scoateFisiereleDinDepozit } from '@/lib/stergere/fisiereDeScos';
 
@@ -136,7 +137,7 @@ export const useCarMutations = () => {
       }
     },
     onError: (error) => {
-      toast.error(error.message || 'Eroare la operația pe mașină.');
+      aratEroarea(error, 'Eroare la operația pe mașină.');
     },
   });
 
@@ -429,7 +430,7 @@ export const useCarMutations = () => {
           });
         }
       }
-      toast.error(error.message || 'Eroare la operația pe mașină.');
+      aratEroarea(error, 'Eroare la operația pe mașină.');
     },
   });
 
@@ -597,7 +598,7 @@ export const useCarMutations = () => {
           });
         }
       }
-      toast.error(error.message || 'Eroare la operația pe mașină.');
+      aratEroarea(error, 'Eroare la operația pe mașină.');
     },
   });
 

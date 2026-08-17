@@ -4,6 +4,7 @@ import { useAuth } from '@/hooks/useAuth';
 import type { TaskInsert, TaskUpdate, TaskWithRelations } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { cate } from '@/lib/numarRo';
 import { queryKeys } from '@/lib/queryKeys';
 import { doarAleSarcinilorSterse, scoateFisiereleDinDepozit } from '@/lib/stergere/fisiereDeScos';
@@ -224,7 +225,7 @@ export function useTaskMutations() {
       await invalidateRelated();
     },
     onError: (error) => {
-      toast.error(error.message || 'Nu s-a putut crea task-ul.');
+      aratEroarea(error, 'Nu s-a putut crea task-ul.');
     },
   });
 
@@ -320,7 +321,7 @@ export function useTaskMutations() {
     onError: (error, _vars, context) => {
       const ctx = context as MutationContext | undefined;
       if (ctx) rollbackSnapshot(ctx);
-      toast.error(error.message || 'Nu s-a putut actualiza task-ul.');
+      aratEroarea(error, 'Nu s-a putut actualiza task-ul.');
     },
   });
 
@@ -410,7 +411,7 @@ export function useTaskMutations() {
       // restoreCount: true so totalCount returns to its pre-optimistic value
       // (onMutate decremented it; without this, repeated failures drift the UI).
       if (ctx) rollbackSnapshot(ctx, { restoreCount: true });
-      toast.error(error.message || 'Nu s-a putut șterge task-ul.');
+      aratEroarea(error, 'Nu s-a putut șterge task-ul.');
     },
   });
 
@@ -476,7 +477,7 @@ export function useTaskMutations() {
     onError: (error, _vars, context) => {
       const ctx = context as MutationContext | undefined;
       if (ctx) rollbackSnapshot(ctx);
-      toast.error(error.message || 'Nu s-a putut finaliza task-ul.');
+      aratEroarea(error, 'Nu s-a putut finaliza task-ul.');
     },
   });
 
@@ -539,7 +540,7 @@ export function useTaskMutations() {
     onError: (error, _vars, context) => {
       const ctx = context as MutationContext | undefined;
       if (ctx) rollbackSnapshot(ctx);
-      toast.error(error.message || 'Nu s-a putut finaliza task-ul.');
+      aratEroarea(error, 'Nu s-a putut finaliza task-ul.');
     },
   });
 
@@ -586,7 +587,7 @@ export function useTaskMutations() {
       await invalidateRelated();
     },
     onError: (error) => {
-      toast.error(error.message || 'Nu s-au putut finaliza task-urile.');
+      aratEroarea(error, 'Nu s-au putut finaliza task-urile.');
     },
   });
 
@@ -648,7 +649,7 @@ export function useTaskMutations() {
       await invalidateRelated();
     },
     onError: (error) => {
-      toast.error(error.message || 'Nu s-au putut șterge task-urile.');
+      aratEroarea(error, 'Nu s-au putut șterge task-urile.');
     },
   });
 
@@ -669,7 +670,7 @@ export function useTaskMutations() {
       await invalidateRelated();
     },
     onError: (error) => {
-      toast.error(error.message || 'Nu s-au putut reasigna task-urile.');
+      aratEroarea(error, 'Nu s-au putut reasigna task-urile.');
     },
   });
 

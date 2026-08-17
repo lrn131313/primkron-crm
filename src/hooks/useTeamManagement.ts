@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuth } from './useAuth';
 
@@ -102,7 +103,7 @@ export function useCreateAgent() {
     },
     onError: (error: Error) => {
       console.error('Create agent error:', error);
-      toast.error(error.message || 'Nu s-a putut trimite invitația.');
+      aratEroarea(error, 'Nu s-a putut trimite invitația.');
     },
   });
 }
@@ -260,7 +261,7 @@ export function useDeleteAgent() {
     },
     onError: (error: Error) => {
       console.error('Delete agent error:', error);
-      toast.error(error.message || 'Nu s-a putut șterge agentul.');
+      aratEroarea(error, 'Nu s-a putut șterge agentul.');
     },
   });
 }

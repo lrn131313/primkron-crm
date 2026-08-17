@@ -13,6 +13,7 @@ import {
 } from '@/hooks/usePipeline';
 import { supabase } from '@/integrations/supabase/client';
 import type { Database, Json } from '@/integrations/supabase/types';
+import { aratEroarea } from '@/lib/aratEroarea';
 import {
   type DualShapeContext,
   isInfinitePages,
@@ -324,7 +325,7 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
     onError: (error, _vars, context) => {
       const ctx = context as DualShapeContext<PipelineDeal> | undefined;
       if (ctx) rollbackPatch<PipelineDeal>(queryClient, ctx);
-      toast.error(error.message || 'Nu s-a putut actualiza lead-ul.');
+      aratEroarea(error, 'Nu s-a putut actualiza lead-ul.');
     },
   });
 

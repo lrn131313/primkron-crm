@@ -4,6 +4,7 @@ import { useAuth } from '@/hooks/useAuth';
 import type { Customer, CustomerInsert, CustomerUpdate } from '@/hooks/useCustomers';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
+import { aratEroarea } from '@/lib/aratEroarea';
 import {
   type DualShapeContext,
   mergeServerRow,
@@ -60,7 +61,7 @@ export const useCustomerMutations = (dealershipId: string | undefined) => {
       queryClient.invalidateQueries({ queryKey: [...queryKeys.customers, 'by-id'] });
     },
     onError: (error) => {
-      toast.error(error.message || 'Nu s-a putut adăuga clientul.');
+      aratEroarea(error, 'Nu s-a putut adăuga clientul.');
     },
   });
 
@@ -155,7 +156,7 @@ export const useCustomerMutations = (dealershipId: string | undefined) => {
     onError: (error, _vars, context) => {
       const ctx = context as DualShapeContext<Customer> | undefined;
       if (ctx) rollbackPatch<Customer>(queryClient, ctx);
-      toast.error(error.message || 'Nu s-a putut actualiza clientul.');
+      aratEroarea(error, 'Nu s-a putut actualiza clientul.');
     },
   });
 
@@ -194,7 +195,7 @@ export const useCustomerMutations = (dealershipId: string | undefined) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.carReservations });
     },
     onError: (error) => {
-      toast.error(error.message || 'Nu s-a putut șterge clientul.');
+      aratEroarea(error, 'Nu s-a putut șterge clientul.');
     },
   });
 

@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuth } from './useAuth';
 
@@ -97,7 +98,7 @@ export function useSaveEtransportData() {
       toast.success('Date e-Transport salvate');
     },
     onError: (error) => {
-      toast.error(error.message || 'Eroare la salvarea datelor e-Transport');
+      aratEroarea(error, 'Eroare la salvarea datelor e-Transport');
     },
   });
 }
@@ -151,7 +152,7 @@ export function useSendEtransportDeclaration() {
     },
     onError: (error) => {
       console.error('e-Transport send error:', error);
-      toast.error(error.message || 'Eroare la trimiterea declarației e-Transport');
+      aratEroarea(error, 'Eroare la trimiterea declarației e-Transport');
     },
   });
 }

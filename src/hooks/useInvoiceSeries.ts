@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { queryKeys } from '@/lib/queryKeys';
 
 export interface InvoiceSeries {
@@ -75,7 +76,7 @@ export const useAddInvoiceSeries = () => {
     },
     onError: (error) => {
       console.error('Error adding invoice series:', error);
-      toast.error(error.message || 'Eroare la adăugarea seriei');
+      aratEroarea(error, 'Eroare la adăugarea seriei');
     },
   });
 };
@@ -113,7 +114,7 @@ export const useUpdateInvoiceSeries = () => {
     },
     onError: (error) => {
       console.error('Error updating invoice series:', error);
-      toast.error(error.message || 'Eroare la actualizarea seriei');
+      aratEroarea(error, 'Eroare la actualizarea seriei');
     },
   });
 };

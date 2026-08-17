@@ -12,6 +12,7 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
 import { logActivity } from '@/lib/activityLogger';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { queryKeys } from '@/lib/queryKeys';
 
 // Centralized mutations for service_orders.
@@ -277,7 +278,7 @@ export function useServiceMutations() {
       await invalidateRelated(order.car_id, order.id);
     },
     onError: (error) => {
-      toast.error(error.message || 'Nu s-a putut crea comanda.');
+      aratEroarea(error, 'Nu s-a putut crea comanda.');
     },
   });
 
@@ -339,7 +340,7 @@ export function useServiceMutations() {
     onError: (error, _vars, context) => {
       const ctx = context as UpdateContext | undefined;
       if (ctx) rollbackSnapshot(ctx);
-      toast.error(error.message || 'Nu s-a putut actualiza comanda.');
+      aratEroarea(error, 'Nu s-a putut actualiza comanda.');
     },
   });
 
@@ -395,7 +396,7 @@ export function useServiceMutations() {
     onError: (error, _vars, context) => {
       const ctx = context as UpdateContext | undefined;
       if (ctx) rollbackSnapshot(ctx);
-      toast.error(error.message || 'Nu s-a putut actualiza statusul.');
+      aratEroarea(error, 'Nu s-a putut actualiza statusul.');
     },
   });
 

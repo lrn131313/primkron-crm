@@ -13,6 +13,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useMfa } from '@/hooks/useMfa';
+import { aratEroarea } from '@/lib/aratEroarea';
 
 interface MfaEnrollDialogProps {
   open: boolean;
@@ -121,7 +122,7 @@ export function MfaEnrollDialog({
       }
 
       if (enrollError || !data) {
-        toast.error(enrollError?.message || 'Eroare la inițializarea 2FA');
+        aratEroarea(enrollError, 'Eroare la inițializarea 2FA');
         onOpenChange(false);
         return;
       }

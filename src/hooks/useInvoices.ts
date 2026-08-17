@@ -8,6 +8,7 @@ import {
   useServerPaginatedQuery,
 } from '@/hooks/useServerPaginatedQuery';
 import { supabase } from '@/integrations/supabase/client';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { parseBankAccounts, primaryBankAccount } from '@/lib/bankAccounts';
 import {
   COTA_TVA_STANDARD,
@@ -383,7 +384,7 @@ export function useInvoices() {
       queryClient.invalidateQueries({ queryKey: ['invoice-kpis'] });
     },
     onError: (error) => {
-      toast.error(error.message || 'Nu s-a putut crea factura.');
+      aratEroarea(error, 'Nu s-a putut crea factura.');
     },
   });
 
@@ -414,7 +415,7 @@ export function useInvoices() {
       queryClient.invalidateQueries({ queryKey: ['invoice-kpis'] });
     },
     onError: (error) => {
-      toast.error(error.message || 'Nu s-a putut actualiza factura.');
+      aratEroarea(error, 'Nu s-a putut actualiza factura.');
     },
   });
 
@@ -446,7 +447,7 @@ export function useInvoices() {
       queryClient.invalidateQueries({ queryKey: ['sale-delete-blockers'] });
     },
     onError: (error) => {
-      toast.error(error.message || 'Nu s-a putut șterge factura.');
+      aratEroarea(error, 'Nu s-a putut șterge factura.');
     },
   });
 
@@ -656,7 +657,7 @@ export function useInvoicesPaginated(filters: InvoicesFilters = {}): UseInvoices
       queryClient.invalidateQueries({ queryKey: ['sale-delete-blockers'] });
     },
     onError: (error) => {
-      toast.error(error.message || 'Nu s-a putut șterge factura.');
+      aratEroarea(error, 'Nu s-a putut șterge factura.');
     },
   });
 
@@ -896,7 +897,7 @@ export function useUpdateInvoiceLineVatRate() {
       queryClient.invalidateQueries({ queryKey: ['invoice-kpis'] });
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Nu s-a putut schimba cota de TVA.');
+      aratEroarea(error, 'Nu s-a putut schimba cota de TVA.');
     },
   });
 }

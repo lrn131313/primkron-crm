@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { queryKeys } from '@/lib/queryKeys';
 
 /**
@@ -59,7 +60,7 @@ export function useEmiteFactura() {
       // Mesajele din RPC sunt scrise ca să fie citite de dealer („Adaugă o
       // serie în Setări → …"), deci se arată ca atare, nu înlocuite cu un
       // „a apărut o eroare" care ascunde tocmai instrucțiunea.
-      toast.error(error.message || 'Emiterea facturii a eșuat');
+      aratEroarea(error, 'Emiterea facturii a eșuat');
     },
   });
 }

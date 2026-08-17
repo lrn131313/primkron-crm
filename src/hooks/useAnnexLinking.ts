@@ -9,6 +9,7 @@ import {
   getContractTypeInfo,
 } from '@/hooks/useContracts';
 import { supabase } from '@/integrations/supabase/client';
+import { aratEroarea } from '@/lib/aratEroarea';
 import {
   type CandidatParinte,
   type MotivDeIntrebat,
@@ -146,7 +147,7 @@ export const useLeagaAnexe = () => {
       );
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Nu s-a putut schimba legătura');
+      aratEroarea(error, 'Nu s-a putut schimba legătura');
     },
   });
 };

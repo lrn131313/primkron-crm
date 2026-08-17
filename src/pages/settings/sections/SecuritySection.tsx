@@ -43,6 +43,7 @@ import { useMfa } from '@/hooks/useMfa';
 import { useResetPassword } from '@/hooks/useProfile';
 import { useSessions } from '@/hooks/useSecurityData';
 import { supabase } from '@/integrations/supabase/client';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { queryKeys } from '@/lib/queryKeys';
 import { safeFormatDate } from '@/lib/utils';
 
@@ -182,7 +183,7 @@ function SecuritySection() {
 
     const { error } = await unenroll(factor.id);
     if (error) {
-      toast.error(error.message || 'Eroare la dezactivarea 2FA');
+      aratEroarea(error, 'Eroare la dezactivarea 2FA');
       return;
     }
     toast.success('2FA dezactivat. Nu uita să ștergi intrarea din aplicația de autentificare.', {
@@ -210,7 +211,7 @@ function SecuritySection() {
     });
     setRevokingSessionId(null);
     if (error) {
-      toast.error(error.message || 'Nu s-a putut termina sesiunea');
+      aratEroarea(error, 'Nu s-a putut termina sesiunea');
       return;
     }
     toast.success('Sesiune terminată');
@@ -236,7 +237,7 @@ function SecuritySection() {
     });
     setDeletingAccount(false);
     if (error) {
-      toast.error(error.message || 'Nu s-a putut trimite cererea');
+      aratEroarea(error, 'Nu s-a putut trimite cererea');
       return;
     }
     setDeleteAccountConfirm('');

@@ -16,6 +16,7 @@ import {
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import { aratEroarea } from '@/lib/aratEroarea';
 
 /**
  * T1.3 — Document types registry hook.
@@ -157,7 +158,7 @@ export const useCreateDocumentType = () => {
       toast.success('Tip de document creat');
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Eroare la creare');
+      aratEroarea(error, 'Eroare la creare');
     },
   });
 };
@@ -193,7 +194,7 @@ export const useUpdateDocumentType = () => {
       toast.success('Tip de document actualizat');
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Eroare la actualizare');
+      aratEroarea(error, 'Eroare la actualizare');
     },
   });
 };
@@ -210,7 +211,7 @@ export const useDeleteDocumentType = () => {
       toast.success('Tip de document șters');
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Eroare la ștergere');
+      aratEroarea(error, 'Eroare la ștergere');
     },
   });
 };

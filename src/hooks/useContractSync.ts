@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { queryKeys } from '@/lib/queryKeys';
 
 /**
@@ -230,7 +231,7 @@ export const useApplyContractSync = () => {
       void variables;
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Eroare la sincronizarea contractelor');
+      aratEroarea(error, 'Eroare la sincronizarea contractelor');
     },
   });
 };

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { validateFileMagicBytes } from '@/lib/fileValidation';
 
 interface SaleDocument {
@@ -112,7 +113,7 @@ export function useSaleDocuments(saleId: string, options?: { enabled?: boolean }
       queryClient.invalidateQueries({ queryKey: ['sale-documents', saleId] });
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Nu s-a putut încărca documentul.');
+      aratEroarea(error, 'Nu s-a putut încărca documentul.');
     },
   });
 
@@ -151,7 +152,7 @@ export function useSaleDocuments(saleId: string, options?: { enabled?: boolean }
       queryClient.invalidateQueries({ queryKey: ['sale-documents', saleId] });
     },
     onError: (err: Error) => {
-      toast.error(err.message || 'Nu s-a putut șterge documentul.');
+      aratEroarea(err, 'Nu s-a putut șterge documentul.');
     },
   });
 

@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuth } from './useAuth';
 
@@ -151,7 +152,7 @@ export function useReceivedInvoices() {
       queryClient.invalidateQueries({ queryKey: queryKeys.receivedInvoices });
     },
     onError: (error) => {
-      toast.error(error.message || 'Eroare la actualizarea statusului');
+      aratEroarea(error, 'Eroare la actualizarea statusului');
     },
   });
 

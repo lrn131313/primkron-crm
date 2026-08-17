@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import type { ContractType } from '@/hooks/useContracts';
 import { supabase } from '@/integrations/supabase/client';
+import { aratEroarea } from '@/lib/aratEroarea';
 
 /**
  * D-U6 Slice 6b — Template intray.
@@ -186,7 +187,7 @@ export const useUploadTemplate = () => {
       );
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Eroare la încărcarea documentului');
+      aratEroarea(error, 'Eroare la încărcarea documentului');
     },
   });
 };
@@ -217,7 +218,7 @@ export const useDeleteTemplateUpload = () => {
       toast.success('Încărcare anulată');
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Eroare la anulare');
+      aratEroarea(error, 'Eroare la anulare');
     },
   });
 };
@@ -303,7 +304,7 @@ export const useClaimTemplateUpload = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ADMIN_QK });
     },
-    onError: (error: Error) => toast.error(error.message || 'Eroare'),
+    onError: (error: Error) => aratEroarea(error, 'Eroare'),
   });
 };
 
@@ -329,7 +330,7 @@ export const useMarkTemplateUploadProcessed = () => {
       queryClient.invalidateQueries({ queryKey: ADMIN_QK });
       toast.success('Marcată ca prelucrată');
     },
-    onError: (error: Error) => toast.error(error.message || 'Eroare'),
+    onError: (error: Error) => aratEroarea(error, 'Eroare'),
   });
 };
 
@@ -356,7 +357,7 @@ export const useNotifyTemplateReady = () => {
       queryClient.invalidateQueries({ queryKey: ADMIN_QK });
       toast.success('Email trimis dealerului');
     },
-    onError: (error: Error) => toast.error(error.message || 'Eroare'),
+    onError: (error: Error) => aratEroarea(error, 'Eroare'),
   });
 };
 
@@ -380,6 +381,6 @@ export const useRejectTemplateUpload = () => {
       queryClient.invalidateQueries({ queryKey: ADMIN_QK });
       toast.success('Marcată ca respinsă');
     },
-    onError: (error: Error) => toast.error(error.message || 'Eroare'),
+    onError: (error: Error) => aratEroarea(error, 'Eroare'),
   });
 };

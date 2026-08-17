@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { queryKeys } from '@/lib/queryKeys';
 
 interface StornoInput {
@@ -34,7 +35,7 @@ export function useCreateStornoInvoice() {
       navigate(`/facturi/${newInvoiceId}`);
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Eroare la crearea facturii storno');
+      aratEroarea(error, 'Eroare la crearea facturii storno');
     },
   });
 }

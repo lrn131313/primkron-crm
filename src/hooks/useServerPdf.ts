@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { aratEroarea } from '@/lib/aratEroarea';
 
 /**
  * Cât ține legătura către un PDF de document — 10 minute.
@@ -124,7 +125,7 @@ export function useServerPdfGenerate() {
       // still get the confirmation toast.
       if (!variables.silent) toast.success('PDF generat cu succes!');
     },
-    onError: (error: Error) => toast.error(error.message || 'Eroare la generarea PDF-ului.'),
+    onError: (error: Error) => aratEroarea(error, 'Eroare la generarea PDF-ului.'),
   });
 }
 

@@ -10,6 +10,7 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables, TablesInsert, TablesUpdate } from '@/integrations/supabase/types';
 import { logActivity } from '@/lib/activityLogger';
+import { aratEroarea } from '@/lib/aratEroarea';
 import {
   type DualShapeContext,
   mergeServerRow,
@@ -356,7 +357,7 @@ export function useCreateSale() {
       }
     },
     onError: (error) => {
-      toast.error(error.message || 'Nu s-a putut crea vânzarea.');
+      aratEroarea(error, 'Nu s-a putut crea vânzarea.');
     },
   });
 }
@@ -546,7 +547,7 @@ export function useUpdateSaleMutation() {
     onError: (error, _vars, context) => {
       const ctx = context as DualShapeContext<SaleWithRelations> | undefined;
       if (ctx) rollbackPatch<SaleWithRelations>(queryClient, ctx);
-      toast.error(error.message || 'Nu s-a putut actualiza vânzarea.');
+      aratEroarea(error, 'Nu s-a putut actualiza vânzarea.');
     },
   });
 }
@@ -649,7 +650,7 @@ export function useDeleteSaleMutation() {
       );
     },
     onError: (error) => {
-      toast.error(error.message || 'Nu s-a putut șterge vânzarea.');
+      aratEroarea(error, 'Nu s-a putut șterge vânzarea.');
     },
   });
 }

@@ -34,6 +34,7 @@ import { useCarReservationMutations } from '@/hooks/useCarReservations';
 import { useCarSearch } from '@/hooks/useCars';
 import type { Customer } from '@/hooks/useCustomers';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import { aratEroarea } from '@/lib/aratEroarea';
 
 interface ReserveCarDialogProps {
   open: boolean;
@@ -157,7 +158,7 @@ export function ReserveCarDialog({ open, onOpenChange, customer, mode }: Reserve
             : 'Mașina are deja o rezervare activă. Anulează rezervarea existentă pentru a face una nouă.'
         );
       } else {
-        toast.error(err?.message || 'Eroare la actualizarea mașinii');
+        aratEroarea(err, 'Eroare la actualizarea mașinii');
       }
     }
   };

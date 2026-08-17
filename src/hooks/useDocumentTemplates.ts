@@ -5,6 +5,7 @@ import { useAuth } from '@/hooks/useAuth';
 import type { ContractType } from '@/hooks/useContracts';
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
+import { aratEroarea } from '@/lib/aratEroarea';
 
 /**
  * D-U6 Slice 6 / Task 16 — document templates with global defaults.
@@ -184,7 +185,7 @@ export const useUpsertDocumentTemplate = (
       queryClient.invalidateQueries({ queryKey: ['document-template'] });
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Eroare la salvarea șablonului');
+      aratEroarea(error, 'Eroare la salvarea șablonului');
     },
   });
 };
@@ -228,7 +229,7 @@ export const useDeleteDocumentTemplate = (
       toast.success('Șablonul personalizat a fost șters — se folosește standardul Primkron');
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Eroare la resetarea șablonului');
+      aratEroarea(error, 'Eroare la resetarea șablonului');
     },
   });
 };

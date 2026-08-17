@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { SALES_CONTRACT_TYPES } from '@/lib/documentTypeGroups';
 import { queryKeys } from '@/lib/queryKeys';
 
@@ -424,7 +425,7 @@ export const useAdminActivate = () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.adminAuditLog });
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Eroare la activarea abonamentului');
+      aratEroarea(error, 'Eroare la activarea abonamentului');
     },
   });
 };
@@ -465,7 +466,7 @@ export const useAdminExtend = () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.adminAuditLog });
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Eroare la extinderea abonamentului');
+      aratEroarea(error, 'Eroare la extinderea abonamentului');
     },
   });
 };
@@ -506,7 +507,7 @@ export const useAdminChangePlan = () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.adminAuditLog });
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Eroare la schimbarea planului');
+      aratEroarea(error, 'Eroare la schimbarea planului');
     },
   });
 };
@@ -543,7 +544,7 @@ export const useAdminDeactivate = () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.adminAuditLog });
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Eroare la dezactivarea abonamentului');
+      aratEroarea(error, 'Eroare la dezactivarea abonamentului');
     },
   });
 };

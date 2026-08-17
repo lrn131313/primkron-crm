@@ -4,6 +4,7 @@ import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables, TablesInsert, TablesUpdate } from '@/integrations/supabase/types';
 import { logActivity } from '@/lib/activityLogger';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuth } from './useAuth';
 
@@ -116,7 +117,7 @@ export function useSalePayments(saleId: string | undefined) {
       }
     },
     onError: (error) => {
-      toast.error(error.message || 'Nu s-a putut înregistra plata.');
+      aratEroarea(error, 'Nu s-a putut înregistra plata.');
     },
   });
 
@@ -152,7 +153,7 @@ export function useSalePayments(saleId: string | undefined) {
       }
     },
     onError: (error) => {
-      toast.error(error.message || 'Nu s-a putut actualiza plata.');
+      aratEroarea(error, 'Nu s-a putut actualiza plata.');
     },
   });
 
@@ -194,7 +195,7 @@ export function useSalePayments(saleId: string | undefined) {
       }
     },
     onError: (error) => {
-      toast.error(error.message || 'Nu s-a putut șterge plata.');
+      aratEroarea(error, 'Nu s-a putut șterge plata.');
     },
   });
 

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { validateFileMagicBytes } from '@/lib/fileValidation';
 
 export interface ContractFile {
@@ -96,7 +97,7 @@ export function useContractFiles(contractId: string, options?: { enabled?: boole
       queryClient.invalidateQueries({ queryKey });
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Nu s-a putut încărca fișierul.');
+      aratEroarea(error, 'Nu s-a putut încărca fișierul.');
     },
   });
 
@@ -133,7 +134,7 @@ export function useContractFiles(contractId: string, options?: { enabled?: boole
       queryClient.invalidateQueries({ queryKey });
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Nu s-a putut șterge fișierul.');
+      aratEroarea(error, 'Nu s-a putut șterge fișierul.');
     },
   });
 
