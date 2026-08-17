@@ -149,7 +149,6 @@ function makeCar(overrides: Partial<Car> = {}): Car {
     flood_damaged: null,
     frame_damage: null,
     financing_available: null,
-    trade_in_value: null,
     market_value_estimated: null,
     featured: null,
     featured_until: null,

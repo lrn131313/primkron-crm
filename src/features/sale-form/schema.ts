@@ -22,7 +22,6 @@ export const SALE_PAYMENT_METHODS = PAYMENT_METHOD_OPTIONS;
 export const SALE_TYPES = [
   { value: 'retail', label: 'Retail' },
   { value: 'fleet', label: 'Fleet' },
-  { value: 'trade_in', label: 'Trade-in' },
   { value: 'buy_back', label: 'Buy-back' },
   { value: 'demo', label: 'Demo' },
   { value: 'internal', label: 'Intern' },

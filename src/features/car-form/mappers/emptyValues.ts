@@ -88,7 +88,6 @@ export const EMPTY_CAR_FORM_VALUES: CarFormValues = {
   flood_damaged: false,
   frame_damage: false,
   financing_available: false,
-  trade_in_value: null,
   market_value_estimated: null,
   featured: false,
   featured_until: null,

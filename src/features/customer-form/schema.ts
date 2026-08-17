@@ -139,8 +139,6 @@ export const customerFormSchema = z
     model_interes: z.string().optional(),
     buget: z.coerce.number().optional(),
     tip_finantare: z.string().optional(),
-    trade_in: z.boolean().default(false),
-    trade_in_descriere: z.string().optional(),
     competitor: z.string().optional(),
     data_estimata_cumparare: z.string().optional(),
 

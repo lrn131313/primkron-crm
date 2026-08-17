@@ -109,14 +109,12 @@ describe('customerToFormValues', () => {
       vat_payer: false,
       gdpr_consent: false,
       marketing_consent: false,
-      trade_in: false,
       contact_same_as_representative: false,
     });
 
     expect(result.vat_payer).toBe(false);
     expect(result.gdpr_consent).toBe(false);
     expect(result.marketing_consent).toBe(false);
-    expect(result.trade_in).toBe(false);
     expect(result.contact_same_as_representative).toBe(false);
   });
 

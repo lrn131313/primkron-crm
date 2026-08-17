@@ -1,16 +1,14 @@
-import { Car, ExternalLink, Info, Package } from 'lucide-react';
+import { Info, Package } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 import { FieldGrid } from '@/components/customers/FieldGrid';
-import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Separator } from '@/components/ui/separator';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import type { SaleWithRelations } from '@/hooks/useSales';
-import { TRADE_IN_ACTIV } from '@/lib/features/launchScope';
 import { paymentMethodLabel } from '@/lib/paymentMethods';
 import { getSaleTypeLabel } from '@/lib/saleLabel';
-import { cn, safeFormatDate } from '@/lib/utils';
+import { safeFormatDate } from '@/lib/utils';
 import { InfoRow } from './SaleDetailFields';
 
 const SALE_EXTRAS = [
@@ -39,7 +37,7 @@ export function SaleInfoTab({
   onSaveFinancingDetails,
   isSavingFinancingDetails,
 }: SaleInfoTabProps) {
-  const navigate = useNavigate();
+  const _navigate = useNavigate();
   const fmt = useCurrencyFormat();
 
   const financingDetails = (sale.financing_details as Record<string, unknown>) || {};
@@ -69,21 +67,14 @@ export function SaleInfoTab({
       ? `${sale.customer.representative_first_name || ''} ${sale.customer.representative_last_name || ''}`.trim()
       : null;
 
-  /* Bara laterală „Trade-in" e ascunsă prin comutatorul `TRADE_IN_ACTIV`
-     (`@/lib/features/launchScope`) — modulul e neterminat, nu mort; de acolo se
-     reaprinde. Comutatorul se pune aici, nu pe card, pentru că `hasSidebar`
-     decide ȘI numărul de coloane: ascuns doar cardul, grid-ul rămânea cu o
-     coloană goală de 360 px lângă „Detalii Vânzare". */
-  const hasSidebar = TRADE_IN_ACTIV && !!sale.trade_in_car_id;
+  /* 🔁 Aici stătea bara laterală „Trade-in", stinsă printr-un comutator de
+     lansare. Mașina primită la schimb a ieșit din produs pe 17 aug 2026, la
+     cererea ownerului — coloanele nu mai există în bază, deci nici bara. A
+     rămas o singură coloană, cât toată lățimea. */
 
   return (
     <div className="flex flex-col gap-5">
-      <div
-        className={cn(
-          'grid grid-cols-1 gap-3 items-start',
-          hasSidebar && 'lg:grid-cols-[1fr_360px]'
-        )}
-      >
+      <div className="grid grid-cols-1 gap-3 items-start">
         {/* LEFT — single catchall card with FieldGrid sections (INV-31, INV-33) */}
         <div className="flex flex-col gap-5">
           <div className="rounded-xl border border-border bg-card p-5">
@@ -289,48 +280,6 @@ export function SaleInfoTab({
             isPending={isSavingFinancingDetails}
           />
         </div>
-
-        {/* DREAPTA — bara auxiliară, doar când vânzarea are trade-in ȘI
-            `TRADE_IN_ACTIV` e aprins (vezi `hasSidebar` mai sus). Codul rămâne
-            întreg: se reaprinde din `launchScope`, nu se rescrie. */}
-        {hasSidebar && (
-          <div className="flex flex-col gap-5">
-            <div className="rounded-xl border border-border bg-card p-5">
-              <div className="flex items-center justify-between mb-4 h-8">
-                <h3 className="text-sm font-semibold flex items-center gap-2">
-                  <Car className="h-4 w-4 text-primary" />
-                  Trade-in
-                </h3>
-                {sale.trade_in_car && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7"
-                    onClick={() => navigate(`/masini/${sale.trade_in_car_id}`)}
-                    aria-label="Deschide detalii Trade-in"
-                  >
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </Button>
-                )}
-              </div>
-              <div className="space-y-0">
-                {sale.trade_in_car && (
-                  <InfoRow
-                    label="Mașină"
-                    value={`${sale.trade_in_car.make} ${sale.trade_in_car.model} (${sale.trade_in_car.year})`}
-                  />
-                )}
-                <InfoRow
-                  label="Valoare"
-                  value={sale.trade_in_value ? fmt(sale.trade_in_value, 'EUR') : null}
-                />
-                {sale.trade_in_car?.vin && (
-                  <InfoRow label="VIN" value={sale.trade_in_car.vin} mono />
-                )}
-              </div>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Below-grid (full-width) */}

@@ -1013,7 +1013,6 @@ export type Database = {
           stock_number: string
           supplier: string | null
           total_cost: number | null
-          trade_in_value: number | null
           transaction_nature: string | null
           transmission: string | null
           transport_mode: string | null
@@ -1127,7 +1126,6 @@ export type Database = {
           stock_number: string
           supplier?: string | null
           total_cost?: number | null
-          trade_in_value?: number | null
           transaction_nature?: string | null
           transmission?: string | null
           transport_mode?: string | null
@@ -1241,7 +1239,6 @@ export type Database = {
           stock_number?: string
           supplier?: string | null
           total_cost?: number | null
-          trade_in_value?: number | null
           transaction_nature?: string | null
           transmission?: string | null
           transport_mode?: string | null
@@ -2290,8 +2287,6 @@ export type Database = {
           street: string | null
           street_number: string | null
           tip_finantare: string | null
-          trade_in: boolean
-          trade_in_descriere: string | null
           updated_at: string | null
           vat_payer: boolean | null
         }
@@ -2366,8 +2361,6 @@ export type Database = {
           street?: string | null
           street_number?: string | null
           tip_finantare?: string | null
-          trade_in?: boolean
-          trade_in_descriere?: string | null
           updated_at?: string | null
           vat_payer?: boolean | null
         }
@@ -2442,8 +2435,6 @@ export type Database = {
           street?: string | null
           street_number?: string | null
           tip_finantare?: string | null
-          trade_in?: boolean
-          trade_in_descriere?: string | null
           updated_at?: string | null
           vat_payer?: boolean | null
         }
@@ -4822,8 +4813,6 @@ export type Database = {
           status: string
           substatus: Json
           total_paid: number
-          trade_in_car_id: string | null
-          trade_in_value: number | null
           updated_at: string
           version: number
         }
@@ -4883,8 +4872,6 @@ export type Database = {
           status?: string
           substatus?: Json
           total_paid?: number
-          trade_in_car_id?: string | null
-          trade_in_value?: number | null
           updated_at?: string
           version?: number
         }
@@ -4944,8 +4931,6 @@ export type Database = {
           status?: string
           substatus?: Json
           total_paid?: number
-          trade_in_car_id?: string | null
-          trade_in_value?: number | null
           updated_at?: string
           version?: number
         }
@@ -4963,20 +4948,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "user_task_workload"
             referencedColumns: ["user_id"]
-          },
-          {
-            foreignKeyName: "fk_sale_trade_in_car"
-            columns: ["trade_in_car_id"]
-            isOneToOne: false
-            referencedRelation: "cars"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "fk_sale_trade_in_car"
-            columns: ["trade_in_car_id"]
-            isOneToOne: false
-            referencedRelation: "v_alerte_itp_rca"
-            referencedColumns: ["car_id"]
           },
           {
             foreignKeyName: "sales_car_id_fkey"

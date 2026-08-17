@@ -69,8 +69,6 @@ export function customerToFormValues(customer: Customer): CustomerFormData {
     model_interes: customer.model_interes || '',
     buget: customer.buget ?? undefined,
     tip_finantare: customer.tip_finantare || '',
-    trade_in: customer.trade_in || false,
-    trade_in_descriere: customer.trade_in_descriere || '',
     competitor: customer.competitor || '',
     data_estimata_cumparare: toDateInput(customer.data_estimata_cumparare),
   };

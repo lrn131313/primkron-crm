@@ -100,7 +100,6 @@ export function carToFormValues(car: Car): CarFormValues {
     flood_damaged: car.flood_damaged || false,
     frame_damage: car.frame_damage || false,
     financing_available: car.financing_available || false,
-    trade_in_value: car.trade_in_value ?? null,
     market_value_estimated: car.market_value_estimated ?? null,
     featured: car.featured || false,
     featured_until: car.featured_until || null,

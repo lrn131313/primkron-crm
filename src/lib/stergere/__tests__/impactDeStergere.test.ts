@@ -41,7 +41,6 @@ describe('fereastra de ștergere arată tot', () => {
       contracts_unlinked: 0,
       tasks_unlinked: 4,
       pipeline_unlinked: 1,
-      trade_in_unlinked: 0,
       activity_unlinked: 0,
     });
 

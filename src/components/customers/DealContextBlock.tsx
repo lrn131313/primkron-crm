@@ -1,19 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import {
-  Banknote,
-  Building2,
-  CalendarClock,
-  Car,
-  CreditCard,
-  Pencil,
-  RefreshCw,
-} from 'lucide-react';
+import { Pencil } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -24,18 +15,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
-import { TRADE_IN_ACTIV } from '@/lib/features/launchScope';
-import { cn } from '@/lib/utils';
 
 interface DealContext {
   id: string;
   model_interes?: string | null;
   buget?: number | null;
   tip_finantare?: string | null;
-  trade_in?: boolean | null;
-  trade_in_descriere?: string | null;
   competitor?: string | null;
   data_estimata_cumparare?: string | null;
 }
@@ -53,7 +39,7 @@ const FINANTARE_LABELS: Record<string, string> = {
   rate_dealer: 'Rate Dealer',
 };
 
-const FINANTARE_COLORS: Record<string, string> = {
+const _FINANTARE_COLORS: Record<string, string> = {
   cash: 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-400',
   leasing: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-400',
   credit_auto: 'bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-400',
@@ -77,8 +63,6 @@ export const DealContextBlock = ({
     model_interes: customer.model_interes ?? '',
     buget: customer.buget?.toString() ?? '',
     tip_finantare: customer.tip_finantare ?? '',
-    trade_in: customer.trade_in ?? false,
-    trade_in_descriere: customer.trade_in_descriere ?? '',
     competitor: customer.competitor ?? '',
     data_estimata_cumparare: customer.data_estimata_cumparare ?? '',
   });
@@ -90,8 +74,6 @@ export const DealContextBlock = ({
         model_interes: customer.model_interes ?? '',
         buget: customer.buget?.toString() ?? '',
         tip_finantare: customer.tip_finantare ?? '',
-        trade_in: customer.trade_in ?? false,
-        trade_in_descriere: customer.trade_in_descriere ?? '',
         competitor: customer.competitor ?? '',
         data_estimata_cumparare: customer.data_estimata_cumparare ?? '',
       });
@@ -116,22 +98,17 @@ export const DealContextBlock = ({
       model_interes: form.model_interes || null,
       buget: form.buget ? Number(form.buget) : null,
       tip_finantare: form.tip_finantare || null,
-      trade_in: form.trade_in,
-      trade_in_descriere: form.trade_in ? form.trade_in_descriere || null : null,
       competitor: form.competitor || null,
       data_estimata_cumparare: form.data_estimata_cumparare || null,
     });
   };
 
-  // Trade-in-ul intră în socoteala „are omul ceva de arătat?" doar cât timp
-  // rubrica lui se vede. Cât e stinsă de `TRADE_IN_ACTIV`, un client care are
-  // DOAR bifa de trade-in pusă ar deschide un card cu antet și corp gol; așa,
-  // vede în loc butonul „Adaugă context vânzare...".
+  // 🔁 Aici intra și bifa de trade-in. A ieșit din produs pe 17 aug 2026, odată
+  // cu coloanele ei din bază.
   const hasData =
     customer.model_interes ||
     customer.buget ||
     customer.tip_finantare ||
-    (TRADE_IN_ACTIV && customer.trade_in) ||
     customer.competitor ||
     customer.data_estimata_cumparare;
 
@@ -198,34 +175,6 @@ export const DealContextBlock = ({
               className="h-8"
             />
           </div>
-
-          {/* Bifa „Dorește trade-in" și descrierea ei sunt ASCUNSE, nu șterse:
-              comutatorul e `TRADE_IN_ACTIV` din `src/lib/features/launchScope.ts`
-              și tot de acolo se reaprind. Starea formularului, salvarea și
-              coloanele rămân neatinse dinadins — așa, la editarea unui client
-              care avea deja bifa pusă, valorile vechi se rescriu identic în bază
-              în loc să fie șterse tăcut. */}
-          {TRADE_IN_ACTIV && (
-            <div className="space-y-2">
-              <label
-                className={`flex items-center gap-3 rounded-md border h-8 px-3 cursor-pointer transition-all ${form.trade_in ? 'border-foreground/80 bg-white shadow-sm dark:bg-background dark:border-foreground/60' : 'border-border/60 bg-white hover:border-border hover:bg-muted/20 dark:bg-background dark:hover:bg-muted/30'}`}
-              >
-                <Checkbox
-                  checked={form.trade_in}
-                  onCheckedChange={(checked) => setForm((f) => ({ ...f, trade_in: !!checked }))}
-                />
-                <span className="text-sm leading-none">Dorește trade-in</span>
-              </label>
-              {form.trade_in && (
-                <Textarea
-                  className="text-sm min-h-[56px] resize-none"
-                  placeholder="ex: Dacia Logan 2018, 80.000 km, stare bună"
-                  value={form.trade_in_descriere}
-                  onChange={(e) => setForm((f) => ({ ...f, trade_in_descriere: e.target.value }))}
-                />
-              )}
-            </div>
-          )}
 
           <div className="flex items-center justify-end gap-2 pt-2">
             <Button
@@ -296,24 +245,6 @@ export const DealContextBlock = ({
                   <div className="flex items-center gap-1.5">
                     <span className="text-sm font-medium">
                       {FINANTARE_LABELS[customer.tip_finantare] ?? customer.tip_finantare}
-                    </span>
-                  </div>
-                </div>
-              )}
-              {/* Aceeași rubrică la citire, ascunsă prin același comutator.
-                  Ocupa un rând întreg (`col-span-2`), deci dispariția ei nu lasă
-                  jumătate de rând gol — rândurile de sub ea urcă la locul lor. */}
-              {TRADE_IN_ACTIV && customer.trade_in && (
-                <div className="group col-span-2 flex flex-col gap-0.5 py-2.5 px-2 rounded-md transition-colors hover:bg-muted/50">
-                  <span className="text-xs text-muted-foreground uppercase tracking-wide">
-                    Trade-in
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    <span
-                      className="text-sm font-medium truncate"
-                      title={customer.trade_in_descriere ?? 'Da'}
-                    >
-                      {customer.trade_in_descriere ?? 'Da'}
                     </span>
                   </div>
                 </div>

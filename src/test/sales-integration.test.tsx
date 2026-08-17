@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -110,8 +110,6 @@ function createMockSaleWithRelations(
     version: 1,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
-    trade_in_car_id: null,
-    trade_in_value: null,
     customer: {
       id: 'cust-1',
       first_name: 'Ion',
@@ -152,7 +150,6 @@ function createMockSaleWithRelations(
       full_name: 'Agent Test',
       avatar_url: null,
     },
-    trade_in_car: null,
     ...overrides,
   } as SaleWithRelations;
 }

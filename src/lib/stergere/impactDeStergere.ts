@@ -98,7 +98,6 @@ export const ETICHETE: Record<string, [string, string]> = {
   contracts_unlinked: ['contract', 'contracte'],
   tasks_unlinked: ['sarcină', 'sarcini'],
   pipeline_unlinked: ['oportunitate din pipeline', 'oportunități din pipeline'],
-  trade_in_unlinked: ['vânzare cu mașina dată la schimb', 'vânzări cu mașina dată la schimb'],
   invoices_unlinked: ['factură', 'facturi'],
   received_invoices_unlinked: ['factură primită', 'facturi primite'],
   customer_documents_unlinked: ['document de client', 'documente de client'],

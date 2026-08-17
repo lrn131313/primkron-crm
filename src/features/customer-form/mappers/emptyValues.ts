@@ -62,8 +62,6 @@ export const EMPTY_FORM_VALUES: CustomerFormData = {
   model_interes: '',
   buget: undefined,
   tip_finantare: '',
-  trade_in: false,
-  trade_in_descriere: '',
   competitor: '',
   data_estimata_cumparare: '',
 };

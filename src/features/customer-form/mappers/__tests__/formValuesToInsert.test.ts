@@ -175,26 +175,6 @@ describe('formValuesToInsert — consent dates', () => {
 });
 
 describe('formValuesToInsert — vehicle interest', () => {
-  it('clears trade_in_descriere when trade_in is false', () => {
-    const out = formValuesToInsert(
-      {
-        ...individualForm,
-        trade_in: false,
-        trade_in_descriere: 'Logan 2018',
-      },
-      null
-    );
-    expect(out.trade_in_descriere).toBeNull();
-  });
-
-  it('preserves trade_in_descriere when trade_in is true', () => {
-    const out = formValuesToInsert(
-      { ...individualForm, trade_in: true, trade_in_descriere: 'Logan 2018' },
-      null
-    );
-    expect(out.trade_in_descriere).toBe('Logan 2018');
-  });
-
   it('passes buget through unchanged, including 0 and undefined', () => {
     expect(formValuesToInsert({ ...individualForm, buget: 50000 }, null).buget).toBe(50000);
     expect(formValuesToInsert({ ...individualForm, buget: 0 }, null).buget).toBe(0);

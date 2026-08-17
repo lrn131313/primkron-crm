@@ -88,15 +88,6 @@ export interface SaleWithRelations extends Sale {
     full_name: string;
     avatar_url: string | null;
   } | null;
-  trade_in_car: {
-    id: string;
-    make: string;
-    model: string;
-    year: number;
-    vin: string | null;
-    stock_number: string;
-    status: string | null;
-  } | null;
 }
 
 /**
@@ -297,15 +288,6 @@ export const SALE_DETAIL_SELECT = `*,
     id,
     full_name,
     avatar_url
-  ),
-  trade_in_car:cars!fk_sale_trade_in_car(
-    id,
-    make,
-    model,
-    year,
-    vin,
-    stock_number,
-    status
   )`;
 
 export function useSaleById(id?: string) {

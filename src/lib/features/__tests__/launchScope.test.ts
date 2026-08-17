@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ETRANSPORT_ACTIV, SPV_IN_PRODUCTIE, TRADE_IN_ACTIV } from '@/lib/features/launchScope';
+import { ETRANSPORT_ACTIV, SPV_IN_PRODUCTIE } from '@/lib/features/launchScope';
 
 /**
  * Un comutator de lansare se strică într-un singur fel: cineva îl stinge într-un
@@ -17,6 +17,19 @@ const sursa = (cale: string) =>
     .replace(/\{\s*\/\*[\s\S]*?\*\/\s*\}/g, '')
     .replace(/(^|[^:])\/\/.*$/gm, '$1');
 
+/** Toate fişierele `.ts`/`.tsx` de sub un folder, la orice adâncime.
+ *  Folosit de probele „a plecat de tot": ele nu enumeră fişiere de mână, ci
+ *  umblă prin tot arborele şi cer să nu găsească nimic. */
+const fisiereleDin = (folder: string): string[] => {
+  const iesire: string[] = [];
+  for (const intrare of readdirSync(folder, { withFileTypes: true })) {
+    const cale = join(folder, intrare.name);
+    if (intrare.isDirectory()) iesire.push(...fisiereleDin(cale));
+    else if (/\.(ts|tsx)$/.test(intrare.name)) iesire.push(cale);
+  }
+  return iesire;
+};
+
 describe('domeniul de lansare', () => {
   it('ambele integrări ANAF sunt stinse pentru CLIENŢI până le testăm pe bune', () => {
     // Dacă pică, cineva reaprinde înainte de lansare. Nu „repara" testul:
@@ -30,52 +43,40 @@ describe('domeniul de lansare', () => {
        `import.meta.env.DEV` devine `false` la compilare. */
     expect(SPV_IN_PRODUCTIE).toBe(false);
   });
-
-  it('trade-in-ul e stins până se termină modulul', () => {
-    // Dacă pică, cineva l-a reaprins. Nu „repara" testul: întreabă dacă
-    // modulul chiar a fost terminat — azi nu există niciun ecran care să SCRIE
-    // `sales.trade_in_value`, deci reaprinderea ar arăta rubrici care nu se
-    // completează niciodată.
-    expect(TRADE_IN_ACTIV).toBe(false);
-  });
 });
 
-describe('trade-in ascuns', () => {
-  const CONSUMATORI = [
-    'src/features/car-form/components/pricing/PricingTab.tsx',
-    'src/features/customer-form/components/contact/VehicleInterestSection.tsx',
-    'src/components/customers/DealContextBlock.tsx',
-    'src/components/sales/detail/SaleInfoTab.tsx',
-    'src/components/sales/SaleFormBasicsTab.tsx',
-  ] as const;
+describe('mașina la schimb a plecat de tot', () => {
+  /* Nu mai e un comutator, e o absenţă — ca la punctele de lucru, mai jos.
+   *
+   * Owner, 17 aug 2026: „la trade in, momentan nu oferim posibilitatea de
+   * mașină primită la schimb. Șterge din memorie/cod partea cu mașina primită
+   * la schimb." Aşa că a plecat tot: comutatorul `TRADE_IN_ACTIV`, rubricile din
+   * cinci ecrane, câmpurile din scheme şi mappere, şi cele cinci coloane din
+   * bază — măsurat înainte, trei aveau ZERO rânduri completate, iar cele două de
+   * pe `customers` aveau 16, toate date de probă puse în aceeaşi zi.
+   *
+   * Proba NU e o listă scrisă de mână: umblă prin tot `src/` şi cere să nu
+   * găsească nimic. Dacă mâine cineva reface funcţia pe jumătate — o coloană
+   * aici, un câmp dincolo — testul o vede.
+   *
+   * Comentariile se taie înainte de căutare (`sursa`), fiindcă mai multe fişiere
+   * explică în cuvinte CE a plecat de acolo. Explicaţia trebuie să rămână;
+   * codul, nu. */
+  it('niciun fişier din src nu mai ştie de maşina la schimb', () => {
+    /* `types.ts` se generează din bază — dacă apare acolo, coloana s-a întors
+       în bază, ceea ce testul TREBUIE să prindă, deci nu se sare peste el. */
+    const vinovate = fisiereleDin(join(process.cwd(), 'src'))
+      // Fişierul ăsta ţine chiar tiparul căutat; altfel s-ar reclama pe sine.
+      .filter((f) => !f.endsWith('launchScope.test.ts'))
+      .filter((f) => /trade_in|TRADE_IN_ACTIV/.test(sursa(f.replace(`${process.cwd()}/`, ''))))
+      .map((f) => f.replace(`${process.cwd()}/`, ''));
 
-  it('fiecare loc care arată trade-in trece prin comutator', () => {
-    for (const cale of CONSUMATORI) {
-      expect(sursa(cale), cale).toMatch(/TRADE_IN_ACTIV/);
-    }
-  });
-
-  it('opțiunea „Trade-in" nu se mai poate ALEGE dintr-o vânzare nouă', () => {
-    // Cea mai importantă dintre toate: celelalte patru ecrane doar AFIȘEAZĂ
-    // trade-in. Ăsta e singurul prin care se pot crea date noi. Ascunse doar
-    // afișările, poarta de intrare rămâne deschisă — agentul alege „Trade-in"
-    // din lista „Tip vânzare" și scrie în bază exact ca înainte.
-    const formular = sursa('src/components/sales/SaleFormBasicsTab.tsx');
-    expect(formular).toMatch(/SALE_TYPES[\s\S]{0,120}TRADE_IN_ACTIV[\s\S]{0,80}trade_in/);
-  });
-
-  it('`trade_in` RĂMÂNE în SALE_TYPES — se filtrează la randare, nu se scoate', () => {
-    // Scos din listă, `getSaleTypeLabel` n-ar mai avea ce traduce și ar tipări
-    // slug-ul brut `trade_in` pe vânzările vechi, iar `Select`-ul ar arăta
-    // placeholderul „Selectează tipul" pe ele — și le-ar rescrie tipul tăcut
-    // la prima salvare.
-    const schema = sursa('src/features/sale-form/schema.ts');
-    expect(schema).toMatch(/value: 'trade_in'/);
+    expect(vinovate, `maşina la schimb rămasă în: ${vinovate.join(', ')}`).toEqual([]);
   });
 
   it('tipul vânzării se tipărește pe românește, nu ca slug', () => {
-    // Fila „Info" scria valoarea brută din coloană: pe o vânzare de trade-in
-    // dealerul citea `trade_in`, netradus, pe un ecran în română.
+    // Fila „Info" scria valoarea brută din coloană: pe o vânzare de tip
+    // necunoscut dealerul citea slug-ul, netradus, pe un ecran în română.
     const fila = sursa('src/components/sales/detail/SaleInfoTab.tsx');
     expect(fila).toMatch(/getSaleTypeLabel\(sale\.sale_type\)/);
     expect(fila).not.toMatch(/sale\.sale_type \|\| 'retail'/);
@@ -187,16 +188,6 @@ describe('punctele de lucru au plecat de tot', () => {
    * Proba de mai jos NU e o listă scrisă de mână. Umblă prin tot `src/` şi
    * cere să nu găsească nimic. Dacă mâine cineva reface funcţia pe jumătate —
    * o coloană aici, un cârlig dincolo — testul o vede. */
-  const fisiereleDin = (folder: string): string[] => {
-    const iesire: string[] = [];
-    for (const intrare of readdirSync(folder, { withFileTypes: true })) {
-      const cale = join(folder, intrare.name);
-      if (intrare.isDirectory()) iesire.push(...fisiereleDin(cale));
-      else if (/\.(ts|tsx)$/.test(intrare.name)) iesire.push(cale);
-    }
-    return iesire;
-  };
-
   it('niciun fişier din src nu mai ştie de puncte de lucru', () => {
     /* `types.ts` se generează din bază — dacă apare acolo, coloana s-a întors
        în bază, ceea ce testul TREBUIE să prindă, deci nu se sare peste el. */

@@ -46,8 +46,6 @@ function baseInsert(
     model_interes: data.model_interes?.trim() || null,
     buget: data.buget ?? null,
     tip_finantare: data.tip_finantare || null,
-    trade_in: data.trade_in || false,
-    trade_in_descriere: data.trade_in ? data.trade_in_descriere?.trim() || null : null,
     competitor: data.competitor?.trim() || null,
     data_estimata_cumparare: data.data_estimata_cumparare || null,
   };

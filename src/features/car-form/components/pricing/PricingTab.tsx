@@ -7,10 +7,8 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { TabsContent } from '@/components/ui/tabs';
-import { Textarea } from '@/components/ui/textarea';
 import { useCarFormInstance, useCarFormPricing } from '@/features/car-form/context/CarFormContext';
 import type { CarFormValues } from '@/hooks/useCarForm';
-import { TRADE_IN_ACTIV } from '@/lib/features/launchScope';
 import { AvertismentMonedaPret } from './AvertismentMonedaPret';
 
 export function PricingTab() {
@@ -538,41 +536,12 @@ export function PricingTab() {
           Valoare & Piață
         </h3>
 
-        {/* Rubrica „Valoare la Schimb (RON)" e ASCUNSĂ, nu ștearsă: se aprinde
-            înapoi din comutatorul `TRADE_IN_ACTIV` („trade-in activ") din
-            `src/lib/features/launchScope.ts`, unde scrie și de ce e stins.
-            Câmpul rămâne în schemă, în starea formularului și în mapper — scos
-            de acolo, prima salvare a unei mașini care avea valoare pusă i-ar
-            șterge-o tăcut din bază. Cât e stins, rândul stă pe o singură
-            coloană, ca „Valoare Estimată Piață" să nu rămână lângă o jumătate
-            de rând goală; la reaprindere se pune la loc pe două. */}
-        <div
-          className={`grid gap-4 ${TRADE_IN_ACTIV ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}
-        >
-          {TRADE_IN_ACTIV && (
-            <FormField
-              control={form.control}
-              name="trade_in_value"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Valoare la Schimb (RON)</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="number"
-                      min={0}
-                      placeholder="0"
-                      className="h-8 text-sm"
-                      value={field.value ?? ''}
-                      onChange={(e) =>
-                        field.onChange(e.target.value ? Number(e.target.value) : null)
-                      }
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          )}
+        {/* 🔁 Aici stătea „Valoare la Schimb (RON)", stinsă printr-un comutator
+            de lansare. Mașina primită la schimb a ieșit din produs pe 17 aug
+            2026, la cererea ownerului: coloana nu mai există în bază (măsurat
+            înainte: 0 completate din 105), deci nici rubrica. „Valoare Estimată
+            Piață" rămâne singură pe rând. */}
+        <div className="grid gap-4 grid-cols-1">
           <FormField
             control={form.control}
             name="market_value_estimated"

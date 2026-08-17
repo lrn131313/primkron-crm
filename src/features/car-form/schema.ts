@@ -108,7 +108,6 @@ export const carFormSchema = z
 
     // Financing
     financing_available: z.boolean().default(false),
-    trade_in_value: z.coerce.number().max(10000000, 'Valoare prea mare').optional().nullable(),
 
     // Market intelligence
     market_value_estimated: z.coerce
@@ -300,7 +299,6 @@ export const TAB_FIELDS: Record<string, string[]> = {
     'leasing_takeover',
     'tva_la_marja',
     'financing_available',
-    'trade_in_value',
     'market_value_estimated',
     'featured',
     'featured_until',
