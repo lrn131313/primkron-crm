@@ -23,20 +23,33 @@ same time keep it simple."
 Nu e un tabel cu 60 de excepții. E **o întrebare**, pusă o dată despre fiecare
 lucru legat: *ține cineva din afară o copie sau o pretenție?*
 
-### Cine blochează — patru lucruri
+### Cine blochează — cinci lucruri
 
 | Ce | De ce ține |
 |---|---|
 | **Vânzare** | banii s-au mișcat, mașina a fost predată |
 | **Factură** — emisă sau primită | clientul o are, ANAF o are, pe ea stă TVA-ul |
 | **Document ieșit din firmă** (`trimis` / `signed`) | clientul ține o copie; dacă îl ștergi, **tu** nu mai știi ce i-ai dat |
-| **Lucrare de service** (orice stare) | piese montate, garanție pe lucrare — sau mașina e fizic în atelier |
+| **Lucrare de service** începută sau făcută (`in_service` / `completed`) | piese montate, garanție — sau mașina e fizic desfăcută în atelier |
+| **Incident de test drive DESCHIS** | e o daună nerezolvată; poliția poate cere „cine conducea" până la 8 luni |
+
+**Două** se citesc direct din cheia străină: vânzarea și factura. Există sau nu —
+nu trebuie întrebat nimic despre ele.
+
+**Trei** depind de **starea** copilului — documentul (`trimis`/`signed`), lucrarea
+de service (`in_service`/`completed`), incidentul (deschis). Alea se scriu ca
+declanșatoare explicite, cu motivul în comentariu; vezi secțiunea de arhitectură.
+
+Împărțirea asta nu e un amănunt de implementare: **prima categorie nu poate drifta
+niciodată** (cheia străină e chiar regula), a doua trebuie citită și întreținută.
+Cu cât sunt mai puține în a doua, cu atât e mai puțin de greșit — de-aia sunt trei
+și nu zece.
 
 ### Ce pleacă odată cu el, numărat în fereastră
 
 Task-uri (**active și închise**) · lead-uri · ciorne și documente generate ·
-notițe · rezervări · poze · comunicări · alerte · test drive-uri (**inclusiv cele
-cu incident**).
+notițe · rezervări · poze · comunicări · alerte · programări de service
+neîncepute · test drive-uri, **inclusiv cele cu incident ÎNCHIS**.
 
 ---
 
@@ -237,30 +250,120 @@ Stările de azi: 417 `draft` · 12 `generated` · 1 `trimis` · 10 `signed` ·
 
 Rândurile vechi își **păstrează** numerele — fără migrări care ghicesc.
 
-### 4. Test drive-ul nu blochează niciodată, incidentul pleacă și el
+### 4. Test drive-ul nu blochează — decât dacă are un incident DESCHIS
 
-Ownerul a ales varianta cea mai simplă, după ce i s-a arătat riscul: se pierde și
-descrierea daunei.
+**Decizia s-a schimbat după ce au venit faptele legale.** Prima variantă aleasă a
+fost „pleacă tot, inclusiv incidentul". Cercetarea a scos trei ceasuri care bat
+peste dealer, și ownerul a revenit:
 
-**Ce face alegerea sigură:** dacă dauna a fost **facturată** clientului, factura
-blochează oricum, prin regula facturilor. Deci partea cu bani rămâne apărată;
-pleacă doar descrierea.
+- **OUG 195/2002 art. 39** — proprietarul e obligat să comunice poliției, la
+  cerere, **cine conducea** vehiculul. Test drive șters = n-ai ce comunica, iar
+  amenda rămâne pe firmă (contravenție clasa a IV-a).
+- **OG 2/2001 art. 13–14** — procesul-verbal se poate încheia în **6 luni** de la
+  faptă și se comunică în încă maximum 2. **O amendă poate ateriza la ~8 luni.**
+- **Prescripție** — 3 ani general (Cod civil art. 2517), 2 ani pentru asigurări
+  (art. 2519).
 
-Azi: 12 făcute · 11 anulate · 4 neprezentări · 6 programate · **1 cu incident**.
+Nu e o obligație de arhivare — e **expunere probatorie**. Iar GDPR taie și în
+cealaltă direcție: nu e voie nici „păstrăm mereu", ci cere un termen **scris și
+motivat**.
 
-### 5. Service-ul blochează în orice stare
+**Regula aleasă:** un incident **deschis** blochează. Îl închizi tu când s-a
+rezolvat (reparat / plătit / renunțat) — și de atunci nu mai blochează. Decizia
+rămâne a omului, nu a unui ceas. Test drive-urile **fără** incident pleacă
+odată cu subiectul, ca orice altceva.
 
-Nu se împarte după stare. O comandă programată înseamnă că i-ai spus clientului
-„adu mașina marți"; una în lucru înseamnă că mașina e desfăcută în atelier; una
-închisă înseamnă piese montate și garanție.
+🟥 **Asta cere ceva ce nu există azi.** `test_drive_incidents` are descriere, zone
+de daună, număr de proces-verbal, poliță, legătură spre comanda de service — dar
+**niciun câmp care să spună „s-a rezolvat"**. Trebuie adăugate:
+
+```sql
+alter table public.test_drive_incidents
+  add column inchis_la        timestamptz,
+  add column inchis_de        uuid references public.profiles(id) on delete set null,
+  add column motiv_inchidere  text;
+```
+
+plus butonul „Închide incidentul" pe ecranul incidentului. **Deschis** înseamnă
+`inchis_la is null`. (`inchis_de` e `SET NULL` legitim — părintele e o persoană.)
+
+Azi: 12 făcute · 11 anulate · 4 neprezentări · 6 programate · **1 incident, deschis
+prin definiție, fiindcă nu se poate închide.**
+
+### 5. Service-ul blochează de la „în lucru" încolo
+
+**Corectat față de prima versiune a specului**, care spunea „orice stare". Norma
+industriei blochează pe *emis / activat*, nu pe ciornă — la Salesforce, un
+contract `Draft` se șterge, unul `Activated` cere permisiune separată de admin.
+Cu regula prea strictă, o comandă deschisă din greșeală devenea de neșters.
+
+| Stare | Ce se întâmplă | De ce |
+|---|---|---|
+| `scheduled` | 💀 pleacă, numărată în fereastră | e o programare; nimeni n-a atins nimic |
+| `in_service` | 🛑 blochează | mașina e desfăcută în atelier |
+| `completed` | 🛑 blochează | piese montate, garanție pe lucrare |
 
 Măsurat: service-ul se face **și** pe mașini din stoc (5) **și** pe mașini vândute
 (8) — amândouă scenariile sunt reale. Azi: 2 programate · 1 în lucru · 14 închise.
 
-Asta e deja comportamentul bazei (`service_orders.car_id` e RESTRICT) — se
-păstrează.
+⚠️ Azi baza blochează **orice** stare (`service_orders.car_id` e RESTRICT). Deci
+regula asta **nu** se poate scrie într-o cheie străină — intră în lista scurtă de
+declanșatoare condiționate de stare, lângă documentul `trimis`.
 
-### 6. Un singur cuvânt: „lead"
+### 6. Ștergerea în masă arată ce pierzi ÎNAINTE
+
+Cel mai mare risc nu e ștergerea de pe un rând — acolo fereastra arată deja tot.
+E cea **în masă, din listă, cu bifă**: bifezi 40 de rânduri dintr-un filtru greșit.
+
+Și exact acolo codul e cel mai slab (măsurat):
+
+- `useTaskMutations.ts:579` — un singur `.delete().in('id', ids)` **fără
+  `.select()`**, deci nu știe câte rânduri au căzut. Dacă RLS filtrează jumătate,
+  toastul de la `:588` spune totuși „40 task-uri șterse". **Succes fals.**
+- `useCarBatchOps.ts:56` — `toast.success` necondiționat → „**0 mașini șterse**"
+  afișat ca mesaj verde de succes.
+- `TasksIndex.tsx:163` — bucla în masă nu verifică `canDelete`, deși drumul pe un
+  rând o face la `:127`.
+- **Nicio buclă în masă nu cheamă lista de blocaje înainte.** Toate deschid „Sigur
+  doriți să ștergeți N…" și află de la server, rând cu rând, după apăsare.
+
+**Ce se construiește:** fereastra cheamă blocajele pentru toate rândurile
+selectate și arată, înainte de apăsare:
+
+```
+STERGI 40 DE CLIENTI?
+  31 se pot sterge
+   9 sunt BLOCATE:  6 au vanzare · 2 au factura · 1 contract semnat
+  Odata cu cei 31 pleaca: 47 taskuri, 18 lead-uri, 93 notite, 12 test drive-uri
+  Scrie STERGE ca sa confirmi: [______]
+```
+
+Plus: mesajul de final spune numărul **real**, iar „0 șterse" nu mai e verde.
+
+**De ce asta și nu un coș de gunoi.** Toate CRM-urile serioase au coș — Salesforce
+15 zile, Pipedrive 30, Zoho 60, HubSpot 90 — iar coșul lor **nu apără o ștergere de
+un rând, apără o cascadă**. Microsoft, singurul care n-avea, a adăugat unul.
+
+Dar hotărârea ownerului rămâne: **fără coș**, fiindcă un coș pe care nu-l vede
+nimeni e o promisiune în șoaptă, iar clienților li se spune explicit că ștergerea
+e definitivă. Deci nu punem plasa înapoi — **astupăm gaura peste care era
+întinsă.**
+
+⚠️ Faptul care face asta obligatoriu, nu opțional: **Supabase Free = zero copii de
+siguranță.** Nu există nicio copie, nicăieri. Un clic greșit pe 40 de rânduri e
+definitiv în sensul cel mai strict al cuvântului.
+
+### 7. Un jurnal de ștergeri
+
+Ridicat de cercetare, și e o consecință directă a lui „rândul pleacă de tot": dacă
+ștergi rândul, **dispare și dovada că a existat**. Nu poți răspunde nici măcar la
+„a fost vreodată clientul X la noi?".
+
+`activity_log` supraviețuiește ștergerii (pointerul se golește, textul rămâne) —
+deci mecanismul există. Ce trebuie: fiecare ștergere să scrie acolo **cine, ce,
+când și câte** au plecat odată cu ea, înainte de a șterge.
+
+### 8. Un singur cuvânt: „lead"
 
 Tot ce vede omul se aliniază la ce scrie deja în meniu: **„lead"**. Fereastra va
 scrie „Ștergi lead-ul *Popescu — Passat*?".
@@ -270,7 +373,7 @@ ar fi o mișcare mecanică pe ~300 de apariții, fără câștig pentru dealer. 
 aliniază doar textul de pe ecran. Ruta `/pipeline` rămâne (o rută redenumită nu-și
 ia mailurile cu ea — [[project_routes_romanian]]).
 
-### 7. Cheile străine SUNT regula
+### 9. Cheile străine SUNT regula
 
 Vezi secțiunea următoare.
 
@@ -328,12 +431,16 @@ lor devine un rând care cheamă funcția generică. Deci:
 
 ### Regulile care nu încap în o cheie străină
 
-Două, și amândouă depind de **starea** copilului, nu de existența lui:
+Patru, și toate depind de **starea** copilului, nu de existența lui:
 
 1. **Documentul blochează doar dacă a ieșit** (`trimis` / `signed`). Cheia
    `contracts.car_id` nu poate exprima asta.
 2. **Documentul care a fost semnat și apoi anulat** rămâne — el e dovada
-   corecției (OMFP 2634/2015, Anexa 1, pct. 15). Deja implementat.
+   corecției (OMFP 2634/2015, Anexa 1, pct. 15). Deja implementat în RPC; trebuie
+   mutat și în declanșator, și în ecran (vezi bugul butonului viu).
+3. **Comanda de service blochează de la `in_service`** — decizia (5).
+4. **Incidentul de test drive blochează cât e deschis** (`inchis_la is null`) —
+   decizia (4).
 
 Astea se scriu ca **declanșatoare `BEFORE DELETE` explicite**, una per caz, cu
 motivul în comentariu. Nu într-o listă generică — o regulă condiționată de stare
@@ -380,12 +487,12 @@ Criteriul aplicat la fiecare dintre cele 18 scurgeri, plus ce era deja corect.
 | Ce e legat | Azi | Devine | De ce |
 |---|---|---|---|
 | vânzare | 🛑 blochează | 🛑 neschimbat | banii s-au mișcat |
-| comandă service (orice stare) | 🛑 blochează | 🛑 neschimbat | piese, garanție, atelier |
+| **comandă service** | 🛑 blochează orice | 🛑 `in_service`/`completed` · 💀 `scheduled` | decizia (5) |
 | **contract** | 👻 orfan | 🛑 dacă `trimis`/`signed` · 💀 dacă ciornă | clientul ține o copie |
 | **lead** | 👻 orfan | 💀 pleacă | intenție internă |
 | **task** | 👻 orfan | 💀 pleacă | notiță internă |
 | **test drive** | 👻 orfan | 💀 pleacă | decizia (4) |
-| **incident de test drive** | 👻 orfan | 💀 pleacă | decizia (4) |
+| **incident de test drive** | 👻 orfan | 🛑 dacă e DESCHIS · 💀 dacă e închis | decizia (4) |
 | **mașină la schimb** | 👻 orfan | ✅ dispare cu coloana | decizia (2) |
 | poze, notițe, rezervări, acte, istoric preț, alerte | 💀 pleacă | 💀 neschimbat | ✅ deja corect |
 | jurnal | 👻 pointer golit | 👻 neschimbat | ✅ jurnalul supraviețuiește tot |
@@ -395,7 +502,7 @@ Criteriul aplicat la fiecare dintre cele 18 scurgeri, plus ce era deja corect.
 | Ce e legat | Azi | Devine | De ce |
 |---|---|---|---|
 | vânzare, contract, factură, mașină cumpărată | 🛑 blochează | 🛑 neschimbat | ✅ deja corect |
-| **test drive** | 🛑 blochează | 💀 **pleacă** | decizia (4) — vezi nota de sub tabel |
+| **test drive** | 🛑 blochează | 💀 **pleacă** (🛑 dacă are incident deschis) | decizia (4) — vezi nota de sub tabel |
 | **factură primită** | 👻 orfan | 🛑 blochează | pe ea stă deducerea TVA |
 | **task** | 👻 orfan | 💀 pleacă | notiță internă |
 | **închideri de alerte** | 👻 orfan | 💀 pleacă | notiță internă |
@@ -404,9 +511,12 @@ Criteriul aplicat la fiecare dintre cele 18 scurgeri, plus ce era deja corect.
 | jurnal | 👻 pointer golit | 👻 neschimbat | ✅ |
 
 ⚠️ **Test drive-ul e o excepție declarată, nu o inconsecvență.** Decizia (4) spune
-că nu blochează niciodată. Deci `test_drives.customer_id` trece de la **RESTRICT la
-CASCADE** — altfel regula s-ar bate cap în cap cu ea însăși: ai putea șterge mașina
-cu test drive, dar nu clientul.
+că test drive-ul în sine nu blochează. Deci `test_drives.customer_id` trece de la
+**RESTRICT la CASCADE** — altfel regula s-ar bate cap în cap cu ea însăși: ai putea
+șterge mașina cu test drive, dar nu clientul.
+
+Ce blochează nu e test drive-ul, ci **incidentul deschis** de pe el. Iar asta
+depinde de stare, deci se scrie ca declanșator, nu ca cheie străină.
 
 ### Ștergi o VÂNZARE
 
@@ -455,6 +565,72 @@ domeniu) rămân neatinse.
 | Ștergerea întregii firme (90 de zile). | Trece peste toate blocajele, prin `pleaca_toata_firma()`. Neschimbat. |
 
 ---
+
+## Buguri găsite de cercetare și confirmate direct
+
+Cinci agenți n-au fost nevoie: doi au ajuns. Ce au raportat a fost **verificat de
+mine în cod și în bază** înainte de a intra aici — nimic pe încredere.
+
+### 🟥 Ștergi clientul → scanul buletinului rămâne în depozit
+
+Confirmat citind ambele drumuri:
+
+| | Curăță depozitul? |
+|---|---|
+| Ștergerea **mașinii** (`useCarMutations.ts:454-474`) | ✅ scoate și pozele (`car_images`), și actele (`customer-files`) |
+| Ștergerea **clientului** (`useCustomerMutations.ts:161-174`) | 🟥 **nu scoate nimic** — cheamă RPC-ul și atât |
+
+Rândurile din `customer_documents` pleacă prin CASCADE, **fișierele rămân**. Iar
+`DeleteCustomerDialog.tsx:58` scrie „**șterge definitiv** clientul și datele
+asociate".
+
+Un client care își cere ștergerea datelor (GDPR art. 17) primește „gata" — și
+buletinul lui e încă în `customer-files`. Asta nu e o inconsecvență de text, e o
+neconformitate.
+
+### 🟥 Blocajul „vânzarea are plăți" are ieșire pe ușa din spate
+
+`useSalePayments.ts:159` șterge o plată direct din browser. Existența plăților e
+blocaj la ștergerea vânzării (`get_sale_delete_blockers`, grupul `payments`). Deci
+drumul de ieșire din blocaj e chiar ăsta: ștergi plățile una câte una, blocajul
+dispare, ștergi vânzarea.
+
+Nu e greșit că o plată se poate corecta — e greșit că se face **în tăcere**, fără
+ca nimeni să spună „tocmai ai scos ultimul lucru care apăra vânzarea asta".
+
+### 🟥 Butonul roșu viu pe documentul semnat-apoi-anulat
+
+`delete_contract_with_cascade` are al doilea refuz (caută `contract_cancelled` /
+`contract_reziliat` în `activity_log`), dar ecranul verifică doar
+`status === 'signed'` — `DocumentsIndex.tsx:155` și `DocumentDetailPage.tsx:366`.
+
+Pe un document `cancelled` **care a fost semnat**, butonul e viu, fereastra promite
+ștergerea, apăsarea dă `23514`. Exact ce comentariul de la `DocumentDetailPage.tsx:363`
+spune că voia să evite.
+
+### Restul, confirmate și de reparat pe drum
+
+| # | Ce | Unde |
+|---|---|---|
+| 1 | Fișierele atașate task-ului rămân în depozit (rândurile cad prin CASCADE, `storage.remove` nu se cheamă niciodată) | `useTaskMutations.ts:326-345` |
+| 2 | `onError` care aruncă motivul: `toast.error('Eroare la ștergerea test drive-ului')` — omul nu află niciodată de ce | `useTestDriveMutations.ts:327` |
+| 3 | **`hint`-ul din bază nu se afișează nicăieri.** `_paznicul_stergerii` trimite lista, `delete_customer_cascade` o pune în `DETAIL` — singurul loc care citește `.hint` e `useSaleStatus.ts:228`. Lista pe care baza o trimite deja **se pierde pe drum** | toate `onError`-ele de ștergere |
+| 4 | `translateDbError.ts:108-111` caută 4 șabloane **englezești**; mesajele paznicilor sunt românești, deci trec netraduse | `src/lib/translateDbError.ts` |
+| 5 | Comentariul „FK e SET NULL — anexele supraviețuiesc" mai există într-o **a doua** copie (prima a fost reparată) | `DocumentDetailPage.tsx:591` |
+| 6 | Comentariu „Delete dialog — **soft delete**"; e hard delete | `DocumentDetailPage.tsx:577` |
+| 7 | Comentariu „Soft-delete a set of cars"; cheamă `delete_car_cascade` | `useCarBatchOps.ts:17` |
+| 8 | `delete_customer_cascade` zice în comentariu „customer_documents are blockers now" — `get_customer_delete_blockers` **nu întoarce niciodată** `customer_document`, deci rubrica din `DeleteBlockersList.tsx:70` nu se poate aprinde | în bază |
+| 9 | Butonul „Șterge" pe test drive-ul altui agent: viu, duce sigur la eroare. Alte module gardează corect (`CarTestDrivesTab.tsx:322`) | `TestDriveHistoryTable.tsx:271,433` |
+| 10 | **A patra copie a regulii**: `CarServiceTab.tsx:318` are fereastra ei proprie de ștergere, fără blocaje și fără impact | `src/components/cars/detail/CarServiceTab.tsx` |
+
+## Ce a confirmat norma industriei
+
+| Decizia | Verdict, cu sursă |
+|---|---|
+| **Task-ul pleacă, fără deosebire activ/închis** | ✅ **Niciun vendor nu face distincția asta la ștergere.** Salesforce: contul duce cu el „Activities"; Opportunity duce „tasks, events, stage history". HubSpot: restaurarea readuce „*property values, associations, and supported activities*". |
+| **Ciorna primește număr la finalizare** | ✅ **Cel mai bine susținut punct din tot specul.** Stripe, textual: *„Invoices that can be deleted (drafts) are only assigned numbers when finalized"*. Legea RO cere **unicitate prin serie**, nu continuitate perfectă — Cod fiscal art. 319 alin. (20) lit. a) + OMFP 2226/2006 art. 5. |
+| **Service blochează în orice stare** | 🟥 **Prea strict.** Industria blochează pe emis/activat. Corectat la decizia (5). |
+| **Fără coș de gunoi** | ⚠️ Abatere reală de la industrie (toți au: 15–90 zile). Se păstrează ca decizie de produs, dar cazul concret pe care coșul îl apără — ștergerea în masă — se astupă separat. Vezi (6). |
 
 ## Ce NU intră aici
 
