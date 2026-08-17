@@ -113,10 +113,19 @@ IERTATE_LA_BLOCAJE = {
         'recuperată", deci poza pleacă, nu rămâne agăţată.',
 }
 
-# Cine ŞTERGE cu adevărat rândul, pentru fiecare fel de lucru. Altceva decât
+# Cine RĂSPUNDE de fişiere, pentru fiecare fel de lucru. Altceva decât
 # `FERESTRE` (care doar NUMĂRĂ înainte) şi decât `LISTE_DE_BLOCAJE` (care spun
-# de ce nu se poate). Funcţiile astea trebuie să adune căile fişierelor înainte
-# să şteargă, fiindcă baza NU poate şterge din depozit — vezi `caile_de_scos`.
+# de ce nu se poate). Funcţiile astea trebuie să ştie de fiecare cale de fişier
+# care ar dispărea, fiindcă baza NU poate şterge din depozit — vezi
+# `caile_de_scos`.
+#
+# De obicei e chiar funcţia care şterge. La SARCINI nu se poate: dreptul de
+# ştergere nu e „firma ta", ci „ce-ai făcut TU, sau eşti patronul". O funcţie
+# `SECURITY DEFINER` care ar şterge ar ocoli regula asta, iar ca s-o păstreze ar
+# trebui rescrisă politica înăuntru — două locuri care spun aceeaşi regulă şi
+# care într-o zi se contrazic. Aşa că ştergerea rămâne sub RLS, în ecran, şi
+# aici e trecută funcţia care doar CITEŞTE fişierele (`fisierele_sarcinilor`).
+# Ce se verifică e acelaşi lucru: cine răspunde de un drum ştie de fişierele lui.
 FUNCTII_DE_STERGERE = {
     'cars': 'delete_car_cascade',
     'customers': 'delete_customer_cascade',
@@ -125,6 +134,7 @@ FUNCTII_DE_STERGERE = {
     'invoices': 'delete_invoice_cascade',
     'service_orders': 'delete_service_order_cascade',
     'test_drives': 'delete_test_drive_cascade',
+    'tasks': 'fisierele_sarcinilor',
 }
 
 # Coloane de fişier pe care funcţia n-are de ce să le culeagă, cu motivul scris.
@@ -143,6 +153,19 @@ IERTATE_LA_FISIERE = {
         'la fel ca la clienţi — adresa web a obiectului din `storage_path`.',
     ('service_orders', 'service_documents', 'file_url'):
         'la fel — adresa web a obiectului din `storage_path`.',
+}
+
+# Găleţi în care se scrie DOAR de pe server, deci n-au nevoie de o regulă de
+# ştergere pentru conturi obişnuite. Fără motiv scris nu se adaugă nimic aici.
+GALETI_DOAR_DE_PE_SERVER = {
+    'arhive-dealeri':
+        'arhiva unei firme închise; o scrie funcţia de margine şi o şterge '
+        'lanţul de 90 de zile, amândouă cu cheia de serviciu.',
+    'email-attachments':
+        'ataşamentele mailurilor primite, scrise de vestitorul Resend. '
+        'Dealerul le citeşte, nu le administrează.',
+    'primkron-assets':
+        'materialele NOASTRE de marketing, nu ale vreunui dealer.',
 }
 
 REGULI = {'c': 'CASCADE', 'n': 'SET NULL', 'r': 'RESTRICT', 'a': 'NO ACTION'}
@@ -308,6 +331,47 @@ def fisiere_neculese():
         if not r['o_stie']
         and (r['radacina'], r['masa'], r['coloana']) not in IERTATE_LA_FISIERE
     ]
+
+
+def galeti_incuiate_pe_dinafara():
+    """Găleţi în care se poate PUNE, dar din care nu se poate SCOATE.
+
+    O găleată fără nicio regulă de ştergere e o cameră în care intri cu cutii şi
+    nu mai ieşi cu niciuna. Şi nu se vede: Supabase răspunde `200 success` când
+    politica îl opreşte — nu ridică eroare, doar întoarce lista goală a celor
+    şterse. Un coş de gunoi cu fund fals.
+
+    🟥 Măsurat 17 aug 2026, de două ori în aceeaşi oră:
+
+      * `task-attachments` cerea `auth.uid() = owner` — doar cine urcase
+        fişierul îl putea scoate. Patronul care ştergea sarcina unui agent nu
+        putea. Reparaţia făcută cu o oră înainte părea că merge; nu mergea.
+      * `team-attachments` n-avea NICIO regulă. Codul care curăţa un ataşament
+        rămas după un mesaj nereuşit chema depozitul degeaba — şi avea deasupra
+        şi un `catch {}` gol, deci două tăceri suprapuse.
+      * `efactura-xml` la fel, zero reguli, prinsă înainte să apuce să doară:
+        găleata era încă goală.
+
+    Verificarea e simplă dinadins: EXISTĂ vreo regulă de ştergere pe găleată?
+    Nu judecă dacă e destul de largă — aia se probează apăsând butonul.
+    """
+    randuri = sql("""
+        select b.id as galeata,
+               count(*) filter (where p.polcmd in ('d','*')) as reguli,
+               (select count(*) from storage.objects o where o.bucket_id = b.id) as fisiere
+          from storage.buckets b
+          left join pg_policy p
+            on p.polrelid = 'storage.objects'::regclass
+           and pg_get_expr(p.polqual, p.polrelid) like '%' || b.id || '%'
+         group by b.id
+        having count(*) filter (where p.polcmd in ('d','*')) = 0
+         order by 3 desc, 1
+    """)
+    if not isinstance(randuri, list):
+        raise SystemExit(f'nu am putut citi politicile depozitului: {str(randuri)[:300]}')
+
+    return [(r['galeata'], r['fisiere']) for r in randuri
+            if r['galeata'] not in GALETI_DOAR_DE_PE_SERVER]
 
 
 def sursele(functii):
@@ -523,6 +587,7 @@ def main() -> int:
     fara_paznic = paznicii()
     cosuri = cosuri_neincuiate()
     orfane = fisiere_neculese()
+    incuiate = galeti_incuiate_pe_dinafara()
 
     print(f'Copii verificaţi: {numarate} · ferestre: {len(FERESTRE)} · '
           f'drumuri chemate: {len(DRUMURI)} · '
@@ -587,8 +652,20 @@ def main() -> int:
         print('   înainte, fişierul rămâne pe disc pe veci — vezi `caile_de_scos`.')
         print()
 
+    if incuiate:
+        print(f'🟥 {cate(len(incuiate), "găleată în care se pune", "găleţi în care se pune")} '
+              f'şi din care nu se poate scoate:')
+        print()
+        for galeata, fisiere in incuiate:
+            print(f'   {galeata}: nicio regulă de ştergere '
+                  f'({cate(fisiere, "fişier", "fişiere")} înăuntru)')
+        print('   Depozitul răspunde „ok" şi nu şterge nimic — un coş cu fund fals.')
+        print('   Se adaugă o politică de ştergere, sau o linie în')
+        print('   GALETI_DOAR_DE_PE_SERVER cu motivul.')
+        print()
+
     if (not gauri and not lipsa and not rupte and not gauri_blocaje
-            and not fara_paznic and not cosuri and not orfane):
+            and not fara_paznic and not cosuri and not orfane and not incuiate):
         print('✅ Fiecare masă-copil e pomenită, toate funcţiile merg, '
               'blocajele se impun în bază, coşul e încuiat peste tot '
               'şi fişierele pleacă odată cu rândurile.')

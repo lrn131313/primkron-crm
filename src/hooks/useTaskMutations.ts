@@ -6,6 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
 import { cate } from '@/lib/numarRo';
 import { queryKeys } from '@/lib/queryKeys';
+import { doarAleSarcinilorSterse, scoateFisiereleDinDepozit } from '@/lib/stergere/fisiereDeScos';
 
 // Centralized mutations for tasks.
 //
@@ -328,6 +329,14 @@ export function useTaskMutations() {
     mutationFn: async (id: string) => {
       if (!dealershipId) throw new Error('Dealership invalid');
 
+      // 🟥 Pasul 1, ÎNAINTE de ștergere: ce fișiere atârnă de sarcină? După
+      // `delete` nu se mai poate afla — rândul anexei cade în cascadă odată cu
+      // ea. Măsurat 17 aug 2026: în găleata `task-attachments` erau 3 fișiere
+      // și 2 rânduri; al treilea aparținea unei sarcini care nu mai există.
+      const { data: fisiere } = await supabase.rpc('fisierele_sarcinilor', {
+        p_ids: [id],
+      });
+
       const { data, error } = await supabase
         .from('tasks')
         .delete()
@@ -337,6 +346,15 @@ export function useTaskMutations() {
         .single();
 
       if (error) throw error;
+
+      // Pasul 3: se scot doar fișierele sarcinii care a plecat de-adevărat.
+      // Ștergerea trece prin RLS — un agent poate șterge doar ce a făcut el.
+      await scoateFisiereleDinDepozit(
+        doarAleSarcinilorSterse(fisiere, [data.id]),
+        'delete_task.storage_remove',
+        { taskId: id }
+      );
+
       return {
         id: data.id,
         title: data.title,
@@ -589,6 +607,13 @@ export function useTaskMutations() {
     mutationFn: async (ids: string[]) => {
       if (!dealershipId) throw new Error('Dealership invalid');
 
+      // Aceeași ordine ca la ștergerea unei singure sarcini — dar aici filtrul
+      // chiar contează: dacă se cer zece și RLS lasă doar trei, fișierele
+      // celorlalte șapte TREBUIE să rămână, fiindcă sarcinile lor au rămas.
+      const { data: fisiere } = await supabase.rpc('fisierele_sarcinilor', {
+        p_ids: ids,
+      });
+
       const { data, error } = await supabase
         .from('tasks')
         .delete()
@@ -597,7 +622,15 @@ export function useTaskMutations() {
         .select('id');
 
       if (error) throw error;
-      return { sterse: data?.length ?? 0, cerute: ids.length };
+
+      const idsSterse = (data ?? []).map((r) => r.id);
+      await scoateFisiereleDinDepozit(
+        doarAleSarcinilorSterse(fisiere, idsSterse),
+        'delete_tasks.storage_remove',
+        { cerute: ids.length, sterse: idsSterse.length }
+      );
+
+      return { sterse: idsSterse.length, cerute: ids.length };
     },
     onSuccess: async ({ sterse, cerute }) => {
       const ramase = cerute - sterse;

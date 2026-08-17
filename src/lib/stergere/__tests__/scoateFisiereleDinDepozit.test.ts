@@ -29,10 +29,16 @@ const FISIERE = [
   { galeata: 'test-drive-documents', cale: 'firma/td/acord.pdf' },
 ];
 
+/** Cum răspunde Supabase pe bune: lista obiectelor CHIAR şterse, plus `error`.
+ *  Mock-ul de dinainte întorcea doar `{error: null}` — o formă care nu există în
+ *  realitate. Din cauza asta testele treceau peste bugul „a răspuns ok şi n-a
+ *  şters nimic": nu-l puteau nici măcar exprima. */
+const auPlecat = (cai: string[]) => ({ data: cai.map((name) => ({ name })), error: null });
+
 beforeEach(() => {
   remove.mockReset();
   from.mockClear();
-  remove.mockResolvedValue({ error: null });
+  remove.mockImplementation(async (cai: string[]) => auPlecat(cai));
 });
 
 describe('scoateFisiereleDinDepozit', () => {
@@ -53,7 +59,7 @@ describe('scoateFisiereleDinDepozit', () => {
   });
 
   it('NU aruncă eroarea mai departe când depozitul refuză', async () => {
-    remove.mockResolvedValue({ error: new Error('nu ai voie') });
+    remove.mockResolvedValue({ data: null, error: new Error('nu ai voie') });
 
     // Dacă asta ar arunca, omul ar vedea „eroare" după o ștergere reușită.
     await expect(scoateFisiereleDinDepozit(FISIERE, 'probă')).resolves.toBe(0);
@@ -61,8 +67,8 @@ describe('scoateFisiereleDinDepozit', () => {
 
   it('merge mai departe la găleata următoare după un refuz', async () => {
     remove
-      .mockResolvedValueOnce({ error: new Error('prima găleată refuză') })
-      .mockResolvedValueOnce({ error: null });
+      .mockResolvedValueOnce({ data: null, error: new Error('prima găleată refuză') })
+      .mockImplementationOnce(async (cai: string[]) => auPlecat(cai));
 
     // Numără doar ce a plecat cu adevărat: a doua găleată, o cale.
     expect(await scoateFisiereleDinDepozit(FISIERE, 'probă')).toBe(1);
@@ -70,7 +76,7 @@ describe('scoateFisiereleDinDepozit', () => {
   });
 
   it('raportează refuzul, cu faza și contextul primite', async () => {
-    remove.mockResolvedValue({ error: new Error('nu ai voie') });
+    remove.mockResolvedValue({ data: null, error: new Error('nu ai voie') });
     const captureException = vi.fn();
     vi.stubGlobal('window', { Sentry: { captureException } });
 
@@ -88,6 +94,41 @@ describe('scoateFisiereleDinDepozit', () => {
         customerId: 'c-1',
       },
     });
+    vi.unstubAllGlobals();
+  });
+
+  it('🟥 nu crede un „ok" gol: depozitul poate răspunde bine și să nu șteargă nimic', async () => {
+    // Măsurat pe 17 aug 2026, pe găleata `task-attachments`: politica cerea ca
+    // ștergătorul să fie chiar cel care a urcat fișierul. Patronul nu era, deci
+    // Supabase a răspuns `200 success` cu listă goală — și fișierul a rămas.
+    // Un coș de gunoi cu fund fals: capacul se închide, hârtia nu pleacă.
+    remove.mockResolvedValue({ data: [], error: null });
+
+    expect(await scoateFisiereleDinDepozit(FISIERE, 'probă')).toBe(0);
+  });
+
+  it('numără doar câte au plecat, când pleacă doar o parte', async () => {
+    remove.mockResolvedValue({ data: [{ name: 'firma/1/buletin.jpg' }], error: null });
+
+    // Două găleți × „a plecat una" = 2, nu 3 câte s-au cerut.
+    expect(await scoateFisiereleDinDepozit(FISIERE, 'probă')).toBe(2);
+  });
+
+  it('raportează refuzul tăcut, cu câte s-au cerut și câte au plecat', async () => {
+    remove.mockResolvedValue({ data: [], error: null });
+    const captureException = vi.fn();
+    vi.stubGlobal('window', { Sentry: { captureException } });
+
+    await scoateFisiereleDinDepozit(
+      [{ galeata: 'task-attachments', cale: 'firma/1/a.png' }],
+      'delete_task.storage_remove',
+      { taskId: 't-1' }
+    );
+
+    expect(captureException).toHaveBeenCalledTimes(1);
+    const [eroare, optiuni] = captureException.mock.calls[0];
+    expect(String(eroare.message)).toContain('a scos 0 din 1');
+    expect(optiuni.extra).toMatchObject({ cerute: 1, plecate: 0, taskId: 't-1' });
     vi.unstubAllGlobals();
   });
 });

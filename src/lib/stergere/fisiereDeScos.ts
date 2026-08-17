@@ -69,6 +69,41 @@ export function grupeazaPeGaleti(fisiere: unknown): Map<string, string[]> {
  * `faza` și `context` ajung în raport, ca să se știe CARE ștergere a lăsat
  * fișierul: „delete_car.storage_remove" cu `carId`.
  */
+/**
+ * Fişierele sarcinilor care CHIAR au plecat.
+ *
+ * ## De ce e nevoie de filtrul ăsta tocmai la sarcini
+ *
+ * La mașini, clienți sau vânzări, funcția din bază face și ștergerea, deci știe
+ * exact ce a plecat. La sarcini nu se poate: dreptul de ștergere nu e „firma
+ * ta", ci „ce-ai făcut TU, sau ești patronul". O funcție care ar șterge ar rula
+ * ca proprietarul bazei și ar ocoli regula asta — deci ștergerea rămâne în
+ * ecran, sub RLS, care judecă rând cu rând.
+ *
+ * Urmarea: baza spune ce fișiere atârnă (`fisierele_sarcinilor`) ÎNAINTE de
+ * ștergere, iar ștergerea spune care rânduri au plecat de-adevărat. Un agent
+ * care cere zece sarcini și primește trei nu trebuie să piardă fișierele
+ * celorlalte șapte, care au rămas în listă cu tot cu ele.
+ *
+ * De asta răspunsul bazei poartă și `sarcina` — fără ea, cele două liste n-ar
+ * avea cum să fie puse una peste alta.
+ */
+export function doarAleSarcinilorSterse(fisiere: unknown, idsSterse: string[]): FisierDeScos[] {
+  if (!Array.isArray(fisiere)) return [];
+  const sterse = new Set(idsSterse);
+
+  const alese: FisierDeScos[] = [];
+  for (const f of fisiere) {
+    if (!f || typeof f !== 'object') continue;
+    const { sarcina, galeata, cale } = f as Partial<FisierDeScos & { sarcina: string }>;
+    if (typeof sarcina !== 'string' || !sterse.has(sarcina)) continue;
+    if (typeof galeata !== 'string' || typeof cale !== 'string') continue;
+    if (!galeata || !cale) continue;
+    alese.push({ galeata, cale });
+  }
+  return alese;
+}
+
 export async function scoateFisiereleDinDepozit(
   fisiere: unknown,
   faza: string,
@@ -77,15 +112,56 @@ export async function scoateFisiereleDinDepozit(
   let scoase = 0;
 
   for (const [galeata, cai] of grupeazaPeGaleti(fisiere)) {
-    const { error } = await supabase.storage.from(galeata).remove(cai);
+    const { data, error } = await supabase.storage.from(galeata).remove(cai);
+
     if (error) {
-      if (typeof window !== 'undefined' && window.Sentry?.captureException) {
-        window.Sentry.captureException(error, { extra: { phase: faza, galeata, ...context } });
-      }
+      raporteaza(error, faza, galeata, context);
       continue;
     }
-    scoase += cai.length;
+
+    // 🟥 „Fără eroare" NU înseamnă „s-a șters". Măsurat 17 aug 2026: ștergerea
+    // unei sarcini a cerut scoaterea anexei, depozitul a răspuns `200 success`
+    // — și fișierul a rămas acolo. Politica găleții `task-attachments` cerea ca
+    // ștergătorul să fie chiar cel care a urcat fișierul; patronul nu era.
+    // Supabase nu se plânge în cazul ăsta: întoarce lista celor șterse, iar
+    // lista e goală.
+    //
+    // E ca un coș de gunoi cu fund fals: arunci hârtia, capacul se închide
+    // frumos, dar hârtia n-a plecat nicăieri. Dacă te uiți doar la capac, juri
+    // că merge.
+    //
+    // Deci adevărul se numără, nu se presupune.
+    const plecate = Array.isArray(data) ? data.length : 0;
+    scoase += plecate;
+
+    if (plecate < cai.length) {
+      raporteaza(
+        new Error(
+          `Depozitul a răspuns „ok" dar a scos ${plecate} din ${cai.length} fișiere — ` +
+            `politica găleții „${galeata}" nu lasă contul ăsta să le șteargă.`
+        ),
+        faza,
+        galeata,
+        { ...context, cerute: cai.length, plecate, cai }
+      );
+    }
   }
 
   return scoase;
+}
+
+/** Trimite necazul la Sentry, cu numele fazei şi cu ce ştim despre rând.
+ *
+ *  `Error` şi atât: `StorageError` de la Supabase e tot un `Error`, iar refuzul
+ *  tăcut îl construim noi. Fără uniuni largi — dacă mâine ajunge aici altceva,
+ *  vrem să crape verificatorul de tipuri, nu Sentry la rulare. */
+function raporteaza(
+  eroare: Error,
+  faza: string,
+  galeata: string,
+  context: Record<string, unknown>
+) {
+  if (typeof window !== 'undefined' && window.Sentry?.captureException) {
+    window.Sentry.captureException(eroare, { extra: { phase: faza, galeata, ...context } });
+  }
 }

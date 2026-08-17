@@ -7711,6 +7711,7 @@ export type Database = {
           zile_inactiv: number
         }[]
       }
+      fisierele_sarcinilor: { Args: { p_ids: string[] }; Returns: Json }
       get_active_test_drive_for_car: {
         Args: { p_car_id: string; p_dealership_id: string }
         Returns: {
