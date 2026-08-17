@@ -32,6 +32,9 @@ export const carFormSchema = z
     mileage: z.coerce.number().optional().nullable(),
     engine_serial: z.string().optional(),
     engine_capacity_cc: z.coerce.number().optional().nullable(),
+    // Masa maximă autorizată (rubrica F.1 din talon). NU e `net_weight_kg`,
+    // care e masa PROPRIE, cerută de Intrastat/e-Transport.
+    masa_maxima_kg: z.coerce.number().optional().nullable(),
     emission_standard: z.string().optional(),
     co2_emissions: z.coerce.number().optional().nullable(),
     doors: z.coerce.number().optional().nullable(),

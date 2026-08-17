@@ -35,6 +35,7 @@ export function carToFormValues(car: Car): CarFormValues {
     mileage: car.mileage ?? null,
     engine_serial: car.engine_serial || '',
     engine_capacity_cc: car.engine_capacity_cc ?? null,
+    masa_maxima_kg: car.masa_maxima_kg ?? null,
     emission_standard: car.emission_standard || '',
     co2_emissions: car.co2_emissions ?? null,
     doors: car.doors ?? null,

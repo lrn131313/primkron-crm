@@ -985,6 +985,7 @@ export type Database = {
           make: string
           make_search: string | null
           market_value_estimated: number | null
+          masa_maxima_kg: number | null
           mileage: number | null
           model: string
           model_search: string | null
@@ -1098,6 +1099,7 @@ export type Database = {
           make: string
           make_search?: string | null
           market_value_estimated?: number | null
+          masa_maxima_kg?: number | null
           mileage?: number | null
           model: string
           model_search?: string | null
@@ -1211,6 +1213,7 @@ export type Database = {
           make?: string
           make_search?: string | null
           market_value_estimated?: number | null
+          masa_maxima_kg?: number | null
           mileage?: number | null
           model?: string
           model_search?: string | null

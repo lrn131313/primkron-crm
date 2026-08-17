@@ -325,6 +325,32 @@ export function TechnicalSpecsTab() {
               </FormItem>
             )}
           />
+          {/* ⚠️ Masa maximă AUTORIZATĂ, nu masa proprie. Cea proprie
+              (`net_weight_kg`) stă la Intrastat, în fila Detalii — sunt două
+              numere diferite despre aceeaşi maşină, iar cumpărătorul are
+              talonul în mână şi le compară. */}
+          <FormField
+            control={form.control}
+            name="masa_maxima_kg"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Masa Maximă Autorizată (kg)</FormLabel>
+                <FormControl>
+                  <Input
+                    {...field}
+                    type="number"
+                    min={250}
+                    max={60000}
+                    placeholder="2400"
+                    className="h-8 text-sm"
+                    value={field.value ?? ''}
+                    onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : null)}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
         </div>
       </div>
 
