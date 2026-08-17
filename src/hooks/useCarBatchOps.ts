@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { useCarMutations } from '@/hooks/useCarMutations';
 import { useCarReservationMutations } from '@/hooks/useCarReservations';
 import type { Car } from '@/hooks/useCars';
+import { cate } from '@/lib/numarRo';
 
 const CAR_STATUS_LABELS: Record<string, string> = {
   available: 'Disponibil',
@@ -14,8 +15,10 @@ const CAR_STATUS_LABELS: Record<string, string> = {
 };
 
 export interface UseCarBatchOpsResult {
-  /** Soft-delete a set of cars. Errors on individual rows are swallowed so
-   *  one failed row doesn't abort the whole batch. Returns the success count. */
+  /** Șterge de-a binelea un teanc de mașini — rândul pleacă din bază, nu se
+   *  ascunde (comentariul de aici zicea „soft-delete", ceea ce nu mai e
+   *  adevărat din 16 aug 2026). O mașină care nu poate pleca nu oprește
+   *  teancul; numărul întors e câte au plecat CU ADEVĂRAT. */
   batchDelete: (ids: Iterable<string>) => Promise<number>;
   /** Change status for a set of cars. If a car is currently `reserved` and the
    *  target is not `reserved`, uses the `unreserve_car` RPC to release the
@@ -53,7 +56,22 @@ export function useCarBatchOps(cars: Car[]): UseCarBatchOpsResult {
       }
     }
     setIsBatchDeleting(false);
-    toast.success(`${deleted} mașini șterse`);
+    // 🟥 Aici scria `toast.success` orice s-ar fi întâmplat. Când toate mașinile
+    // erau blocate (au vânzare, au comandă de service în lucru), pe ecran
+    // apărea o bifă verde cu „0 mașini șterse": culoarea spunea „a mers", cifra
+    // spunea „nu s-a întâmplat nimic". Verdele câștigă la prima privire.
+    const nereusite = idList.length - deleted;
+    if (deleted === 0 && idList.length > 0) {
+      toast.error(
+        'Nicio mașină nu a fost ștearsă — sunt ținute de ceva. Deschide-le una câte una ca să vezi de ce.'
+      );
+    } else if (nereusite > 0) {
+      toast.warning(
+        `${cate(deleted, 'mașină ștearsă', 'mașini șterse')}. ${cate(nereusite, 'mașina a rămas', 'mașini au rămas')} — sunt ținute de ceva.`
+      );
+    } else {
+      toast.success(`${cate(deleted, 'mașină ștearsă', 'mașini șterse')}`);
+    }
     return deleted;
   };
 

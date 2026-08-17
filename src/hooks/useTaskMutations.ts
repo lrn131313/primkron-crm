@@ -4,6 +4,7 @@ import { useAuth } from '@/hooks/useAuth';
 import type { TaskInsert, TaskUpdate, TaskWithRelations } from '@/hooks/useTasks';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
+import { cate } from '@/lib/numarRo';
 import { queryKeys } from '@/lib/queryKeys';
 
 // Centralized mutations for tasks.
@@ -572,20 +573,45 @@ export function useTaskMutations() {
   });
 
   // ---- BULK DELETE ----
+  //
+  // 🟥 Aici ecranul mințea. Ştergerea nu cerea înapoi rândurile atinse
+  // (`.select()`), iar mesajul număra CE S-A CERUT, nu ce a plecat. Politica de
+  // ştergere lasă un agent să şteargă doar task-urile pe care le-a făcut el;
+  // restul sunt filtrate tăcut de bază, fără eroare.
+  //
+  // Măsurat pe 17 aug 2026, cu un agent real: a cerut ştergerea a 5 task-uri,
+  // baza a şters 1, ecranul ar fi spus „5 task-uri șterse." — o minciună de 4
+  // rânduri, care rămân pe listă după reîncărcare.
+  //
+  // Fratele de deasupra, `bulkComplete`, făcea deja diferenţa între reuşite şi
+  // nereuşite. Aici lipsea.
   const bulkDelete = useMutation({
     mutationFn: async (ids: string[]) => {
       if (!dealershipId) throw new Error('Dealership invalid');
 
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('tasks')
         .delete()
         .in('id', ids)
-        .eq('dealership_id', dealershipId);
+        .eq('dealership_id', dealershipId)
+        .select('id');
 
       if (error) throw error;
+      return { sterse: data?.length ?? 0, cerute: ids.length };
     },
-    onSuccess: async (_, ids) => {
-      toast.success(`${ids.length} task-uri șterse.`);
+    onSuccess: async ({ sterse, cerute }) => {
+      const ramase = cerute - sterse;
+      if (sterse === 0) {
+        toast.error(
+          'Niciun task nu a fost șters — pe astea le-a făcut altcineva, iar un agent poate șterge doar task-urile lui.'
+        );
+      } else if (ramase > 0) {
+        toast.warning(
+          `${cate(sterse, 'task șters', 'task-uri șterse')}. ${cate(ramase, 'task a rămas', 'task-uri au rămas')} — le-a făcut altcineva.`
+        );
+      } else {
+        toast.success(`${cate(sterse, 'task șters', 'task-uri șterse')}.`);
+      }
       await invalidateRelated();
     },
     onError: (error) => {

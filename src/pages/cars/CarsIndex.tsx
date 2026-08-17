@@ -41,6 +41,7 @@ import {
 } from '@/hooks/useCars';
 import { supabase } from '@/integrations/supabase/client';
 import { ziuaDeAzi } from '@/lib/documenteMasinii/expirare';
+import { cate } from '@/lib/numarRo';
 import { queryKeys } from '@/lib/queryKeys';
 
 type ViewMode = 'list' | 'grid';
@@ -698,8 +699,11 @@ const CarsIndex = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Confirmare ștergere în masă</AlertDialogTitle>
             <AlertDialogDescription>
-              Sigur doriți să ștergeți <strong>{selectedCarIds.size} mașini</strong>? Această
-              acțiune nu poate fi anulată.
+              {/* „1 mașini" — scria aşa până pe 17 aug 2026, măsurat pe ecran.
+                  Româna are trei forme: 1 mașină / 5 mașini / 22 de mașini. */}
+              Sigur doriți să ștergeți{' '}
+              <strong>{cate(selectedCarIds.size, 'mașină', 'mașini')}</strong>? Această acțiune nu
+              poate fi anulată.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -712,7 +716,9 @@ const CarsIndex = () => {
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               disabled={isBatchDeleting}
             >
-              {isBatchDeleting ? 'Se șterg...' : `Șterge ${selectedCarIds.size} mașini`}
+              {isBatchDeleting
+                ? 'Se șterg...'
+                : `Șterge ${cate(selectedCarIds.size, 'mașină', 'mașini')}`}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
