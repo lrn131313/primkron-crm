@@ -210,7 +210,7 @@ export function useSyncSpvInbox() {
     },
     onError: (error) => {
       console.error('SPV sync error:', error);
-      toast.error('Eroare la sincronizarea cu SPV');
+      aratEroarea(error, 'Eroare la sincronizarea cu SPV');
     },
   });
 }
@@ -272,7 +272,7 @@ export function useDownloadReceivedInvoice() {
     },
     onError: (error) => {
       console.error('Download error:', error);
-      toast.error('Eroare la descărcarea facturii');
+      aratEroarea(error, 'Eroare la descărcarea facturii');
     },
   });
 }

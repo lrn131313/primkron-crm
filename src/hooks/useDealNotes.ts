@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuth } from './useAuth';
 
@@ -84,11 +85,11 @@ export function useDealNotes(dealId: string | null) {
       ]);
       return { previous };
     },
-    onError: (_err, _content, context) => {
+    onError: (err, _content, context) => {
       if (context?.previous) {
         queryClient.setQueryData(notesQueryKey, context.previous);
       }
-      toast.error('Nu s-a putut adăuga nota.');
+      aratEroarea(err, 'Nu s-a putut adăuga nota.');
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: notesQueryKey });
@@ -135,11 +136,11 @@ export function useDealNotes(dealId: string | null) {
       );
       return { previous };
     },
-    onError: (_err, _vars, context) => {
+    onError: (err, _vars, context) => {
       if (context?.previous) {
         queryClient.setQueryData(notesQueryKey, context.previous);
       }
-      toast.error('Nu s-a putut actualiza nota.');
+      aratEroarea(err, 'Nu s-a putut actualiza nota.');
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: notesQueryKey });
@@ -182,11 +183,11 @@ export function useDealNotes(dealId: string | null) {
       );
       return { previous };
     },
-    onError: (_err, _noteId, context) => {
+    onError: (err, _noteId, context) => {
       if (context?.previous) {
         queryClient.setQueryData(notesQueryKey, context.previous);
       }
-      toast.error('Nu s-a putut șterge nota.');
+      aratEroarea(err, 'Nu s-a putut șterge nota.');
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: notesQueryKey });

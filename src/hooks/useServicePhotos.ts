@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { validateFileMagicBytes } from '@/lib/fileValidation';
 import { useAuth } from './useAuth';
 
@@ -182,7 +183,7 @@ export function useServicePhotos(serviceOrderId: string | null) {
       );
       return { previous, objectUrl };
     },
-    onError: (_err, _vars, context) => {
+    onError: (err, _vars, context) => {
       if (context?.previous) {
         queryClient.setQueryData(
           ['service-photos', serviceOrderId, dealershipId],
@@ -190,7 +191,7 @@ export function useServicePhotos(serviceOrderId: string | null) {
         );
       }
       if (context?.objectUrl) URL.revokeObjectURL(context.objectUrl);
-      toast.error('Eroare la încărcarea fotografiei.');
+      aratEroarea(err, 'Eroare la încărcarea fotografiei.');
     },
     onSettled: (_data, _err, _vars, context) => {
       if (context?.objectUrl) URL.revokeObjectURL(context.objectUrl);
@@ -251,14 +252,14 @@ export function useServicePhotos(serviceOrderId: string | null) {
       );
       return { previous };
     },
-    onError: (_err, _vars, context) => {
+    onError: (err, _vars, context) => {
       if (context?.previous) {
         queryClient.setQueryData(
           ['service-photos', serviceOrderId, dealershipId],
           context.previous
         );
       }
-      toast.error('Nu s-a putut actualiza fotografia.');
+      aratEroarea(err, 'Nu s-a putut actualiza fotografia.');
     },
     onSettled: () => {
       queryClient.invalidateQueries({
@@ -320,14 +321,14 @@ export function useServicePhotos(serviceOrderId: string | null) {
       );
       return { previous };
     },
-    onError: (_err, _photoId, context) => {
+    onError: (err, _photoId, context) => {
       if (context?.previous) {
         queryClient.setQueryData(
           ['service-photos', serviceOrderId, dealershipId],
           context.previous
         );
       }
-      toast.error('Nu s-a putut șterge fotografia.');
+      aratEroarea(err, 'Nu s-a putut șterge fotografia.');
     },
     onSettled: () => {
       queryClient.invalidateQueries({

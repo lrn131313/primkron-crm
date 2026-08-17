@@ -135,7 +135,7 @@ export const useDeleteInvoiceSeries = () => {
     },
     onError: (error) => {
       console.error('Error deleting invoice series:', error);
-      toast.error('Eroare la ștergerea seriei');
+      aratEroarea(error, 'Eroare la ștergerea seriei');
     },
   });
 };
@@ -162,7 +162,7 @@ export const useToggleInvoiceSeries = () => {
     },
     onError: (error) => {
       console.error('Error toggling invoice series:', error);
-      toast.error('Eroare la schimbarea stării seriei');
+      aratEroarea(error, 'Eroare la schimbarea stării seriei');
     },
   });
 };

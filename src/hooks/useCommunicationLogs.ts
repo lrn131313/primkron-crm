@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuth } from './useAuth';
 
@@ -179,9 +180,9 @@ export function useCommunicationLogs(
       queryClient.setQueryData<CommunicationLog[]>(queryKey, (old = []) => [optimistic, ...old]);
       return { previous };
     },
-    onError: (_err, _vars, context) => {
+    onError: (err, _vars, context) => {
       if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
-      toast.error('Nu s-a putut înregistra comunicarea.');
+      aratEroarea(err, 'Nu s-a putut înregistra comunicarea.');
     },
     onSuccess: async (newLog) => {
       toast.success('Comunicare înregistrată');
@@ -226,9 +227,9 @@ export function useCommunicationLogs(
       );
       return { previous };
     },
-    onError: (_err, _vars, context) => {
+    onError: (err, _vars, context) => {
       if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
-      toast.error('Nu s-a putut șterge comunicarea.');
+      aratEroarea(err, 'Nu s-a putut șterge comunicarea.');
     },
     onSuccess: async () => {
       toast.success('Comunicare ștearsă');
@@ -269,9 +270,9 @@ export function useCommunicationLogs(
       );
       return { previous };
     },
-    onError: (_err, _vars, context) => {
+    onError: (err, _vars, context) => {
       if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
-      toast.error('Nu s-a putut actualiza comunicarea.');
+      aratEroarea(err, 'Nu s-a putut actualiza comunicarea.');
     },
     onSuccess: () => {
       toast.success('Comunicare actualizată');

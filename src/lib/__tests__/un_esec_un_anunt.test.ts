@@ -57,6 +57,10 @@ const IERTATE: Array<{ fisier: string; deCe: string }> = [
     fisier: 'src/hooks/useContractMutations.ts',
     deCe: '`ContractPackageError` e clasa noastră; `message` e scris de noi, în română, și spune exact care anexe au picat.',
   },
+  {
+    fisier: 'src/hooks/useAcordaPlan.ts',
+    deCe: 'Folosește eroarea mai bine decât cere regula: citește CODUL ei și scoate din `DE_CE_A_REFUZAT` o explicație scrisă anume. Textul nu conține numele erorii, dar vine din ea.',
+  },
 ];
 
 function fisiereSursa(dir: string, gasite: string[] = []): string[] {
@@ -84,6 +88,60 @@ const TIPARE = [
   },
 ];
 
+/**
+ * Corpul mâinii care începe pe rândul `i`, numărând acolade.
+ *
+ * ⚠️ Prima variantă tăia corpul la primul rând care începe cu aceeaşi adâncime
+ * şi acoladă. Pe o mână scrisă pe UN rând (`onError: () => setStare('error'),`)
+ * n-avea ce să găsească, aşa că o lua la vale prin codul de după şi raporta un
+ * `toast.error` care aparţinea altcuiva. Un paznic care arată cu degetul spre
+ * omul greşit e mai rău decât unul care doarme.
+ */
+function corpulMainii(randuri: string[], i: number): string {
+  const primul = randuri[i];
+  const deschide = (primul.match(/\{/g) ?? []).length;
+  if (deschide === 0) return primul; // scrisă pe un rând, fără acolade
+
+  let adancime = 0;
+  const corp: string[] = [];
+  for (let j = i; j < randuri.length; j++) {
+    corp.push(randuri[j]);
+    adancime += (randuri[j].match(/\{/g) ?? []).length;
+    adancime -= (randuri[j].match(/\}/g) ?? []).length;
+    if (j > i && adancime <= 0) break;
+    if (j === i && adancime === 0) break;
+  }
+  return corp.join('\n');
+}
+
+/**
+ * Argumentele fiecărui `toast.error(…)` / `toast.warning(…)` din text.
+ *
+ * ⚠️ ARGUMENTELE, nu apelul întreg. Prima variantă întorcea apelul cu tot cu
+ * nume — iar `toast.error(` conţine el însuşi „err". Paza căuta parametrul
+ * `err` şi-l găsea… în propriul cuvânt „error". A trecut controlul negativ cu
+ * bugul pus înapoi în cod: un paznic care se salută pe sine şi zice că e curat.
+ */
+function anunturileDin(text: string): string[] {
+  const gasite: string[] = [];
+  const cautator = /toast\.(?:error|warning)\(/g;
+  let m = cautator.exec(text);
+  while (m) {
+    let adancime = 0;
+    let k = m.index + m[0].length - 1;
+    for (; k < text.length; k++) {
+      if (text[k] === '(') adancime++;
+      else if (text[k] === ')') {
+        adancime--;
+        if (adancime === 0) break;
+      }
+    }
+    gasite.push(text.slice(m.index + m[0].length, k));
+    m = cautator.exec(text);
+  }
+  return gasite;
+}
+
 describe('un eșec = un anunț', () => {
   it('🟥 nicio pagină nu mai aruncă ce a spus baza', () => {
     const iertate = new Set(IERTATE.map((i) => i.fisier));
@@ -109,20 +167,36 @@ describe('un eșec = un anunț', () => {
         }
       }
 
-      // 🟥 Al treilea tipar, măsurat pe ecran: `onError: () => toast.error('…')`
-      // — o mână care nici măcar nu PRIMEȘTE eroarea. Tot ce a spus baza se
-      // aruncă înainte să apuce cineva s-o citească.
+      // 🟥 Al treilea tipar, măsurat pe ecran de două ori: în mâna care tratează
+      // necazul, un anunț cu TEXT FIX între ghilimele.
       //
-      // Se uită pe două rânduri, fiindcă anunțul stă de obicei pe rândul
-      // următor. `onError: () => setCeva(null)` rămâne în regulă — acolo chiar
-      // nu e nevoie de eroare.
+      // Două feluri, aceeași pagubă:
+      //   `onError: () => toast.error('Eroare la generarea linkului')`
+      //        — mâna nici măcar nu PRIMEȘTE eroarea
+      //   `onError: (_err, …) => { …; toast.error('Nu s-a putut adăuga nota.') }`
+      //        — o primește și o ignoră, cu tot cu underscore
+      //
+      // Regula e simplă: în `onError`, textul fix se dă lui `aratEroarea` ca
+      // REZERVĂ, nu ca răspuns. `onError: () => setCeva(null)` rămâne în regulă
+      // — acolo chiar nu se anunță nimic.
       for (const [i, rand] of randuri.entries()) {
-        if (!/onError: (async )?\(\) =>/.test(rand)) continue;
-        const fereastra = [rand, randuri[i + 1] ?? ''].join('\n');
-        if (/toast\.(error|warning)\(/.test(fereastra)) {
-          vinovati.push(
-            `${relativa}:${i + 1} — onError fără eroare: anunță un text fix și aruncă tot ce a spus baza`
-          );
+        const antet = rand.match(/onError: (?:async )?\(([^)]*)\)/);
+        if (!antet) continue;
+        // `(eroare: Error)` → `eroare`. Fără tăierea tipului, numele nu s-ar
+        // regăsi niciodată în anunţ şi paza ar arăta cu degetul spre toată lumea.
+        const numeEroare = (antet[1].split(',')[0] ?? '').split(':')[0].trim().replace(/^_/, '');
+        const text = corpulMainii(randuri, i);
+        if (text.includes('aratEroarea')) continue;
+
+        // Un anunţ în care eroarea nu apare deloc e un anunţ care o aruncă.
+        // `toast.error('Titlu', { description: eroare.message })` e în regulă:
+        // acolo omul chiar află ce a spus baza.
+        const cuvantIntreg = numeEroare ? new RegExp(`\\b${numeEroare}\\b`) : null;
+        for (const anunt of anunturileDin(text)) {
+          if (!cuvantIntreg || !cuvantIntreg.test(anunt)) {
+            vinovati.push(`${relativa}:${i + 1} — onError cu text fix: aruncă tot ce a spus baza`);
+            break;
+          }
         }
       }
     }

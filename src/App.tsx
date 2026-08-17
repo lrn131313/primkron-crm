@@ -8,6 +8,7 @@ import { Toaster as Sonner } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { CurrencyProvider } from '@/contexts/CurrencyContext';
 import { isAdminSubdomain } from '@/lib/adminHost';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { randulNuMaiExista } from '@/lib/erori';
 import { AdminRoutes } from '@/routes/AdminRoutes';
 import { DealerRoutes } from '@/routes/DealerRoutes';
@@ -23,8 +24,7 @@ const queryClient = new QueryClient({
       // orice altă interogare picată strigă mai departe. Paginile de detaliu au
       // deja starea lor pentru rând lipsă. Vezi `src/lib/erori.ts`.
       if (randulNuMaiExista(error)) return;
-      const message = error instanceof Error ? error.message : 'Eroare la încărcarea datelor.';
-      toast.error(message);
+      aratEroarea(error, 'Eroare la încărcarea datelor.');
     },
   }),
 });

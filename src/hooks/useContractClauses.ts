@@ -103,11 +103,11 @@ export function useContractClauses(contractId: string | null, options?: { enable
       );
       return { previous };
     },
-    onError: (_err, _vars, context) => {
+    onError: (err, _vars, context) => {
       if (context?.previous) {
         queryClient.setQueryData(queryKeys.contractClauses(contractId), context.previous);
       }
-      toast.error('Nu s-a putut actualiza clauza.');
+      aratEroarea(err, 'Nu s-a putut actualiza clauza.');
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.contractClauses(contractId) });
@@ -142,11 +142,11 @@ export function useContractClauses(contractId: string | null, options?: { enable
       );
       return { previous };
     },
-    onError: (_err, _id, context) => {
+    onError: (err, _id, context) => {
       if (context?.previous) {
         queryClient.setQueryData(queryKeys.contractClauses(contractId), context.previous);
       }
-      toast.error('Nu s-a putut șterge clauza.');
+      aratEroarea(err, 'Nu s-a putut șterge clauza.');
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.contractClauses(contractId) });

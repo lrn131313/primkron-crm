@@ -86,9 +86,9 @@ export function useUpdateChecklist() {
         queryClient.invalidateQueries({ queryKey: queryKeys.testDriveActivityPrefix });
       }
     },
-    onError: (_err, variables, ctx) => {
+    onError: (err, variables, ctx) => {
       rollbackOptimisticTestDriveUpdate(queryClient, ctx, variables.id, profile?.dealership_id);
-      toast.error('Eroare la salvarea checklistului');
+      aratEroarea(err, 'Eroare la salvarea checklistului');
     },
   });
 }

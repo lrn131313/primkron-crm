@@ -132,7 +132,7 @@ export function useDeactivateAgent() {
     },
     onError: (error) => {
       console.error('Deactivate agent error:', error);
-      toast.error('Nu s-a putut dezactiva agentul.');
+      aratEroarea(error, 'Nu s-a putut dezactiva agentul.');
     },
   });
 }
@@ -161,7 +161,7 @@ export function useReactivateAgent() {
     },
     onError: (error) => {
       console.error('Reactivate agent error:', error);
-      toast.error('Nu s-a putut reactiva agentul.');
+      aratEroarea(error, 'Nu s-a putut reactiva agentul.');
     },
   });
 }
@@ -200,7 +200,7 @@ export function useUpdateAgent() {
     },
     onError: (error) => {
       console.error('Update agent error:', error);
-      toast.error('Nu s-a putut actualiza agentul.');
+      aratEroarea(error, 'Nu s-a putut actualiza agentul.');
     },
   });
 }
@@ -225,7 +225,7 @@ export function useUpdateAgentRole() {
     },
     onError: (error) => {
       console.error('Update role error:', error);
-      toast.error('Nu s-a putut actualiza rolul.');
+      aratEroarea(error, 'Nu s-a putut actualiza rolul.');
     },
   });
 }

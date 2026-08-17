@@ -615,7 +615,7 @@ export const useDeleteDealership = () => {
         });
         return;
       }
-      toast.error('Eroare la ștergerea dealership-ului');
+      aratEroarea(error, 'Eroare la ștergerea dealership-ului');
     },
   });
 };

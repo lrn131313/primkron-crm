@@ -89,8 +89,7 @@ export function useTaskAttachments(taskId: string | null) {
       toast.success('Fișierul a fost încărcat.');
     },
     onError: (error: unknown) => {
-      const message = error instanceof Error ? error.message : 'Nu s-a putut încărca fișierul.';
-      toast.error(message);
+      aratEroarea(error, 'Nu s-a putut încărca fișierul.');
     },
   });
 

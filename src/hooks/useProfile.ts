@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { validateFileMagicBytes } from '@/lib/fileValidation';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuth } from './useAuth';
@@ -43,7 +44,7 @@ export function useUpdateProfile() {
     },
     onError: (error) => {
       console.error('Profile update error:', error);
-      toast.error('Nu s-a putut actualiza profilul.');
+      aratEroarea(error, 'Nu s-a putut actualiza profilul.');
     },
   });
 }
@@ -111,7 +112,7 @@ export function useUploadAvatar() {
     },
     onError: (error) => {
       console.error('Avatar upload error:', error);
-      toast.error('Nu s-a putut încărca avatarul.');
+      aratEroarea(error, 'Nu s-a putut încărca avatarul.');
     },
   });
 }
@@ -147,7 +148,7 @@ export function useDeleteAvatar() {
     },
     onError: (error) => {
       console.error('Avatar delete error:', error);
-      toast.error('Nu s-a putut șterge avatarul.');
+      aratEroarea(error, 'Nu s-a putut șterge avatarul.');
     },
   });
 }

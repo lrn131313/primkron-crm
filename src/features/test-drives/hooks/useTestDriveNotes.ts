@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { queryKeys } from '@/lib/queryKeys';
 
 export interface TestDriveNote {
@@ -122,11 +123,12 @@ export function useTestDriveNotes(
       ]);
       return { previous };
     },
-    onError: (_err, _content, context) => {
+    onError: (err, _content, context) => {
       if (context?.previous) {
         queryClient.setQueryData(queryKey, context.previous);
       }
-      toast.error(
+      aratEroarea(
+        err,
         noteType === 'note' ? 'Nu s-a putut adăuga nota.' : 'Nu s-a putut adăuga feedback-ul.'
       );
     },
@@ -164,11 +166,11 @@ export function useTestDriveNotes(
       );
       return { previous };
     },
-    onError: (_err, _vars, context) => {
+    onError: (err, _vars, context) => {
       if (context?.previous) {
         queryClient.setQueryData(queryKey, context.previous);
       }
-      toast.error('Nu s-a putut actualiza.');
+      aratEroarea(err, 'Nu s-a putut actualiza.');
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey });
@@ -212,11 +214,11 @@ export function useTestDriveNotes(
       );
       return { previous };
     },
-    onError: (_err, _noteId, context) => {
+    onError: (err, _noteId, context) => {
       if (context?.previous) {
         queryClient.setQueryData(queryKey, context.previous);
       }
-      toast.error('Nu s-a putut șterge.');
+      aratEroarea(err, 'Nu s-a putut șterge.');
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey });

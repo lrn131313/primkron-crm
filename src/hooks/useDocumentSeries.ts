@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { queryKeys } from '@/lib/queryKeys';
 
 export interface DocumentSeries {
@@ -90,7 +91,7 @@ export const useUpdateDocumentSeries = () => {
     },
     onError: (error) => {
       console.error('Error updating document series:', error);
-      toast.error('Eroare la actualizarea seriilor');
+      aratEroarea(error, 'Eroare la actualizarea seriilor');
     },
   });
 };

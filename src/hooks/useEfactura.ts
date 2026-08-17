@@ -133,7 +133,7 @@ export const useSetSpvTestMode = () => {
     },
     onError: (error) => {
       console.error('Error setting SPV test mode:', error);
-      toast.error('Eroare la schimbarea mediului ANAF');
+      aratEroarea(error, 'Eroare la schimbarea mediului ANAF');
     },
   });
 };
@@ -237,7 +237,7 @@ export const useSaveSpvToken = () => {
     },
     onError: (error) => {
       console.error('Error saving SPV token:', error);
-      toast.error('Eroare la salvarea token-ului SPV');
+      aratEroarea(error, 'Eroare la salvarea token-ului SPV');
     },
   });
 };
@@ -329,7 +329,7 @@ export const useTestAnafConnection = () => {
     },
     onError: (error) => {
       console.error('Error testing ANAF connection:', error);
-      toast.error('Nu am putut întreba ANAF. Încearcă din nou.');
+      aratEroarea(error, 'Nu am putut întreba ANAF. Încearcă din nou.');
     },
   });
 };
@@ -367,7 +367,7 @@ export const useDisconnectAnaf = () => {
     },
     onError: (error) => {
       console.error('Error disconnecting ANAF:', error);
-      toast.error('Eroare la deconectare');
+      aratEroarea(error, 'Eroare la deconectare');
     },
   });
 };
@@ -398,7 +398,7 @@ export const useRefreshAnafToken = () => {
     },
     onError: (error) => {
       console.error('Error refreshing ANAF token:', error);
-      toast.error('Eroare la reînnoirea token-ului. Re-autentifică-te cu ANAF.');
+      aratEroarea(error, 'Eroare la reînnoirea token-ului. Re-autentifică-te cu ANAF.');
     },
   });
 };
@@ -500,7 +500,7 @@ export const useGenerateInvoiceXml = () => {
     },
     onError: (error) => {
       console.error('Error generating XML:', error);
-      toast.error('Eroare la generarea XML');
+      aratEroarea(error, 'Eroare la generarea XML');
     },
   });
 };
@@ -536,7 +536,7 @@ export const useDownloadStoredXml = () => {
     },
     onError: (error) => {
       console.error('Error downloading stored XML:', error);
-      toast.error('Eroare la descărcarea XML-ului salvat');
+      aratEroarea(error, 'Eroare la descărcarea XML-ului salvat');
     },
   });
 };
@@ -806,7 +806,7 @@ export const useUpdateAnafStatus = () => {
     },
     onError: (error) => {
       console.error('Error updating ANAF status:', error);
-      toast.error('Eroare la actualizarea statusului ANAF');
+      aratEroarea(error, 'Eroare la actualizarea statusului ANAF');
     },
   });
 };
