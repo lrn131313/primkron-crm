@@ -40,6 +40,7 @@ import { CUSTOMER_STATUSES, useCustomers } from '@/hooks/useCustomers';
 import { useInvoicesByCustomer } from '@/hooks/useInvoices';
 import type { TaskWithRelations } from '@/hooks/useTasks';
 import { useTasks } from '@/hooks/useTasks';
+import { useTintaFerestrei } from '@/hooks/useTintaFerestrei';
 import { logActivity } from '@/lib/activityLogger';
 import { useCustomerDetailPageHeader } from './useCustomerDetailPageHeader';
 
@@ -71,6 +72,11 @@ const CustomerDetailsPage = () => {
     message: string;
     onConfirm: () => void;
   } | null>(null);
+  // Întrebarea se DESENEAZĂ din ținta înghețată: la închidere `confirmDialog`
+  // se golește instant, dar fereastra mai stă ~150 ms cât ține animația, și în
+  // milisecundele alea rămâne o casetă „Confirmare" fără nicio întrebare în ea.
+  // Ce se EXECUTĂ (`onConfirm`) rămâne pe ținta vie.
+  const intrebareaDesenata = useTintaFerestrei(confirmDialog);
 
   const [isReserveDialogOpen, setIsReserveDialogOpen] = useState(false);
   const [isAddTestDriveOpen, setIsAddTestDriveOpen] = useState(false);
@@ -394,7 +400,7 @@ const CustomerDetailsPage = () => {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Confirmare</AlertDialogTitle>
-            <AlertDialogDescription>{confirmDialog?.message}</AlertDialogDescription>
+            <AlertDialogDescription>{intrebareaDesenata?.message}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel onClick={() => setConfirmDialog(null)}>Anulează</AlertDialogCancel>

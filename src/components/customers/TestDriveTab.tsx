@@ -33,6 +33,7 @@ import {
   type TestDriveWithRelations,
   useAllTestDrives,
 } from '@/features/test-drives/hooks/useTestDrives';
+import { useTintaFerestrei } from '@/hooks/useTintaFerestrei';
 import { formatDurataMinute } from '@/lib/durataTestDrive';
 
 // --- Types & Constants ---
@@ -342,6 +343,12 @@ export function TestDriveTab({ customerId, enabled }: TestDriveTabProps) {
 
   const [addOpen, setAddOpen] = useState(false);
   const [editTd, setEditTd] = useState<TestDriveWithRelations | null>(null);
+
+  // Fereastra se DESENEAZĂ din ținta înghețată: `TestDriveEditDialog` face
+  // `if (!testDrive) return null`, deci la închidere dispare brusc, fără
+  // animație, fiindcă `editTd` se golește înainte să apuce să se stingă.
+  // Ce se EXECUTĂ rămâne pe `editTd`.
+  const editareaDesenata = useTintaFerestrei(editTd);
   const [deleteTdId, setDeleteTdId] = useState<string | null>(null);
 
   // Group and sort
@@ -435,7 +442,7 @@ export function TestDriveTab({ customerId, enabled }: TestDriveTabProps) {
         onOpenChange={(open) => {
           if (!open) setEditTd(null);
         }}
-        testDrive={editTd}
+        testDrive={editareaDesenata}
       />
 
       {/* Delete Confirmation */}

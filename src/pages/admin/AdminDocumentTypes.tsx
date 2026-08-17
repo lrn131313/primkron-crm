@@ -48,6 +48,7 @@ import {
   useDeleteDocumentType,
   useUpdateDocumentType,
 } from '@/hooks/useDocumentTypes';
+import { useTintaFerestrei } from '@/hooks/useTintaFerestrei';
 
 /**
  * T1.3 — Admin UI for the document_types registry.
@@ -117,6 +118,12 @@ export default function AdminDocumentTypes() {
   const [form, setForm] = useState<FormState>(emptyForm);
   const [open, setOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<DocumentType | null>(null);
+  // Ce se DESENEAZĂ în fereastra de ștergere vine de aici, nu din `deleteTarget`.
+  // Radix o ține montată ~150 ms cât ține animația de dispariție, iar în
+  // milisecundele alea ținta e deja goală — măsurat pe „Ofertă Autorulat":
+  // titlul trecea de la `Șterge tipul "Ofertă Autorulat"?` la `Șterge tipul ""?`
+  // exact la 15 ms. Ce se EXECUTĂ rămâne pe ținta vie.
+  const tintaDesenata = useTintaFerestrei(deleteTarget);
 
   const grouped = useMemo(() => {
     const globals = types.filter((t) => t.dealership_id === null);
@@ -393,7 +400,7 @@ export default function AdminDocumentTypes() {
       <AlertDialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Șterge tipul "{deleteTarget?.label}"?</AlertDialogTitle>
+            <AlertDialogTitle>Șterge tipul "{tintaDesenata?.label}"?</AlertDialogTitle>
             <AlertDialogDescription>
               Tipul va fi șters definitiv. Contractele existente cu acest slug vor rămâne intacte
               dar nu vor mai apărea în liste. Pentru reactivare, recreează cu același slug. Pentru

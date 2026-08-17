@@ -41,6 +41,7 @@ import {
   DIRECTION_LABELS,
   useCommunicationLogs,
 } from '@/hooks/useCommunicationLogs';
+import { useTintaFerestrei } from '@/hooks/useTintaFerestrei';
 import { cn, safeFormatDate } from '@/lib/utils';
 import { CommunicationLogViewDialog } from './CommunicationLogViewDialog';
 import { LogCommunicationDialog } from './LogCommunicationDialog';
@@ -87,6 +88,10 @@ export function CustomerCommunicationTab({
   };
   const [deletingLogId, setDeletingLogId] = useState<string | null>(null);
   const [viewLog, setViewLog] = useState<CommunicationLog | null>(null);
+
+  // Desenată din ținta înghețată: `CommunicationLogViewDialog` face
+  // `if (!log) return null`, deci la închidere fereastra dispare brusc.
+  const insemnareaDesenata = useTintaFerestrei(viewLog);
 
   // Fix: autoOpen in useEffect instead of render body
   useEffect(() => {
@@ -300,7 +305,7 @@ export function CustomerCommunicationTab({
         onOpenChange={(open) => {
           if (!open) setViewLog(null);
         }}
-        log={viewLog}
+        log={insemnareaDesenata}
       />
     </>
   );

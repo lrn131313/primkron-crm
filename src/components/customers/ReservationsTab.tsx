@@ -22,6 +22,7 @@ import {
   useCarReservationMutations,
   useCarReservations,
 } from '@/hooks/useCarReservations';
+import { useTintaFerestrei } from '@/hooks/useTintaFerestrei';
 import { safeFormatDate } from '@/lib/utils';
 
 // --- Props ---
@@ -269,6 +270,15 @@ export function ReservationsTab({ customerId, enabled, onReserve }: Reservations
   const [isCancelling, setIsCancelling] = useState(false);
   const [viewRes, setViewRes] = useState<CarReservation | null>(null);
 
+  // Cele trei ferestre se DESENEAZĂ din ținta înghețată. Radix le ține montate
+  // ~150 ms cât ține animația de dispariție, iar în milisecundele alea ținta e
+  // deja goală: mașina dispare din „Anulezi rezervarea pentru X?", iar
+  // ferestrele de editare/vizualizare se sting brusc, fără animație, fiindcă
+  // fac `if (!reservation) return null`. Ce se EXECUTĂ rămâne pe ținta vie.
+  const editareaDesenata = useTintaFerestrei(editingRes);
+  const anulareaDesenata = useTintaFerestrei(cancellingRes);
+  const vizualizareaDesenata = useTintaFerestrei(viewRes);
+
   // Sort: active by expiry ascending (soonest first), past by released_at descending
   const sortedActive = useMemo(
     () =>
@@ -364,7 +374,7 @@ export function ReservationsTab({ customerId, enabled, onReserve }: Reservations
         onOpenChange={(open) => {
           if (!open) setEditingRes(null);
         }}
-        reservation={editingRes}
+        reservation={editareaDesenata}
       />
 
       {/* Cancel Confirmation */}
@@ -380,7 +390,7 @@ export function ReservationsTab({ customerId, enabled, onReserve }: Reservations
             <AlertDialogDescription>
               Sigur vrei să anulezi rezervarea pentru{' '}
               <span className="font-medium text-foreground">
-                {cancellingRes ? getReservationCarLabel(cancellingRes) : ''}
+                {anulareaDesenata ? getReservationCarLabel(anulareaDesenata) : ''}
               </span>
               ?
             </AlertDialogDescription>
@@ -407,7 +417,7 @@ export function ReservationsTab({ customerId, enabled, onReserve }: Reservations
         onOpenChange={(open) => {
           if (!open) setViewRes(null);
         }}
-        reservation={viewRes}
+        reservation={vizualizareaDesenata}
       />
     </>
   );

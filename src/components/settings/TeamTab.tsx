@@ -72,6 +72,10 @@ export function TeamTab() {
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingMember, setEditingMember] = useState<TeamMember | null>(null);
   const [viewingMember, setViewingMember] = useState<TeamMember | null>(null);
+  // Desenat din ținta înghețată: `TeamMemberDetailsSheet` face
+  // `if (!member) return null`, deci panoul dispărea brusc, fără să apuce
+  // să gliseze afară. Ce se EXECUTĂ rămâne pe `viewingMember`.
+  const fisaDesenata = useTintaFerestrei(viewingMember);
   const deactivateAgent = useDeactivateAgent();
   const reactivateAgent = useReactivateAgent();
   const deleteAgent = useDeleteAgent();
@@ -498,7 +502,7 @@ export function TeamTab() {
       )}
 
       <TeamMemberDetailsSheet
-        member={viewingMember}
+        member={fisaDesenata}
         open={!!viewingMember}
         onOpenChange={(open) => !open && setViewingMember(null)}
         onEdit={(member) => {

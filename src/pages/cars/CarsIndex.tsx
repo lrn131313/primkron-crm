@@ -39,6 +39,7 @@ import {
   revertSoldCascade,
   useCarsPaginated,
 } from '@/hooks/useCars';
+import { useTintaFerestrei } from '@/hooks/useTintaFerestrei';
 import { supabase } from '@/integrations/supabase/client';
 import { ziuaDeAzi } from '@/lib/documenteMasinii/expirare';
 import { cate } from '@/lib/numarRo';
@@ -111,6 +112,13 @@ const CarsIndex = () => {
   // 20260512120000 + SoldPendingBlockDialog).
   const [soldPendingBlockCar, setSoldPendingBlockCar] = useState<Car | null>(null);
   const [soldPendingBuyerName, setSoldPendingBuyerName] = useState<string | null>(null);
+  // Fereastra se DESENEAZĂ din ținta înghețată. La închidere se golesc TREI
+  // stări deodată, dar Radix ține fereastra montată ~150 ms cât ține animația
+  // de dispariție — și în milisecundele alea rămâne pe ecran „Mașina  are o
+  // vânzare în curs.", fără mașină și fără cumpărător. Ce se EXECUTĂ
+  // (`onGoToSale`) rămâne pe stările vii.
+  const masinaDesenata = useTintaFerestrei(soldPendingBlockCar);
+  const cumparatorulDesenat = useTintaFerestrei(soldPendingBuyerName);
   const [soldPendingSaleId, setSoldPendingSaleId] = useState<string | null>(null);
 
   // Hard-block dialog state — same shape as CarDetailsPage. Fired when
@@ -775,13 +783,13 @@ const CarsIndex = () => {
           }
         }}
         carLabel={
-          soldPendingBlockCar
-            ? `${soldPendingBlockCar.make} ${soldPendingBlockCar.model}${
-                soldPendingBlockCar.year ? ` (${soldPendingBlockCar.year})` : ''
+          masinaDesenata
+            ? `${masinaDesenata.make} ${masinaDesenata.model}${
+                masinaDesenata.year ? ` (${masinaDesenata.year})` : ''
               }`
             : undefined
         }
-        customerName={soldPendingBuyerName}
+        customerName={cumparatorulDesenat}
         onGoToSale={() => {
           const saleId = soldPendingSaleId;
           const carId = soldPendingBlockCar?.id;

@@ -31,6 +31,7 @@ import {
   useDocumentTemplates,
 } from '@/hooks/useDocumentTemplates';
 import { getDocumentTypeIcon, useDocumentTypes } from '@/hooks/useDocumentTypes';
+import { useTintaFerestrei } from '@/hooks/useTintaFerestrei';
 import { cn, safeFormatDate } from '@/lib/utils';
 
 /**
@@ -76,6 +77,10 @@ export function DocumentTemplatesTab({ onRequestModification }: DocumentTemplate
   const { role } = useAuth();
   const isSaasAdmin = role === 'saas_admin';
   const [resetTarget, setResetTarget] = useState<DocumentTemplate | null>(null);
+  // Desenat din ținta înghețată — altfel titlul „Restaurează la default —
+  // Contract Vânzare-Cumpărare" rămâne „Restaurează la default — " cât ține
+  // animația de dispariție. Ce se EXECUTĂ rămâne pe `resetTarget`.
+  const tintaDesenata = useTintaFerestrei(resetTarget);
 
   // Task 16: the fetch returns BOTH the dealer's overrides AND the global
   // Primkron defaults (dealership_id NULL). The row UI keys off the
@@ -267,8 +272,8 @@ export function DocumentTemplatesTab({ onRequestModification }: DocumentTemplate
           <AlertDialogHeader>
             <AlertDialogTitle>
               Restaurează la default —{' '}
-              {displayTypes.find((t) => t.slug === resetTarget?.document_type)?.label ??
-                resetTarget?.document_type}
+              {displayTypes.find((t) => t.slug === tintaDesenata?.document_type)?.label ??
+                tintaDesenata?.document_type}
             </AlertDialogTitle>
             <AlertDialogDescription>
               Șablonul personalizat al dealerului va fi șters; documentele noi vor folosi șablonul

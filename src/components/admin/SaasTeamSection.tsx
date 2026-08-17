@@ -24,6 +24,7 @@ import {
   useSaasAdmins,
 } from '@/hooks/useAdminData';
 import { useAuth } from '@/hooks/useAuth';
+import { useTintaFerestrei } from '@/hooks/useTintaFerestrei';
 
 // stanoiloren20@gmail.com — the only user who can grant/revoke saas_admin.
 // Mirrored in the DB trigger `_gate_saas_admin_role` at migration
@@ -47,6 +48,10 @@ export const SaasTeamSection = () => {
 
   const [email, setEmail] = useState('');
   const [pendingRevoke, setPendingRevoke] = useState<SaasAdmin | null>(null);
+  // Desenat din ținta înghețată — altfel, în cele ~150 ms cât fereastra mai
+  // stă pe ecran la închidere, adresa dispare și rămâne „ nu va mai putea
+  // accesa /administrare". Ce se EXECUTĂ rămâne pe `pendingRevoke`.
+  const tintaDesenata = useTintaFerestrei(pendingRevoke);
 
   const handleGrant = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -184,7 +189,7 @@ export const SaasTeamSection = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Retrage saas_admin?</AlertDialogTitle>
             <AlertDialogDescription>
-              {pendingRevoke?.email} nu va mai putea accesa /administrare. Acțiunea se înregistrează
+              {tintaDesenata?.email} nu va mai putea accesa /administrare. Acțiunea se înregistrează
               în jurnalul de audit.
             </AlertDialogDescription>
           </AlertDialogHeader>

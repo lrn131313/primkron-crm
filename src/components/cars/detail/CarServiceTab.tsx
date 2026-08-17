@@ -28,6 +28,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { type ServiceOrderWithRelations, useServiceOrders } from '@/hooks/useServiceOrders';
+import { useTintaFerestrei } from '@/hooks/useTintaFerestrei';
 import { safeFormatDate } from '@/lib/utils';
 
 // --- Section Component (same pattern as Tasks/TestDrives) ---
@@ -245,6 +246,10 @@ export function CarServiceTab({ carId }: { carId: string }) {
   const [isServiceFormOpen, setIsServiceFormOpen] = useState(false);
   const [editingService, setEditingService] = useState<ServiceOrderWithRelations | null>(null);
   const [deletingService, setDeletingService] = useState<ServiceOrderWithRelations | null>(null);
+  // Desenat din ținta înghețată — altfel, la închidere, „Sigur vrei să ștergi
+  // comanda #SRV-0007?" rămâne „Sigur vrei să ștergi comanda #?" cât ține
+  // animația. Ce se EXECUTĂ rămâne pe `deletingService`.
+  const tintaDesenata = useTintaFerestrei(deletingService);
   const [isDeleting, setIsDeleting] = useState(false);
 
   const activeServices = useMemo(
@@ -345,7 +350,7 @@ export function CarServiceTab({ carId }: { carId: string }) {
             <AlertDialogTitle>Șterge comanda de service</AlertDialogTitle>
             <AlertDialogDescription>
               Sigur vrei să ștergi comanda{' '}
-              <span className="font-medium text-foreground">#{deletingService?.order_number}</span>?
+              <span className="font-medium text-foreground">#{tintaDesenata?.order_number}</span>?
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

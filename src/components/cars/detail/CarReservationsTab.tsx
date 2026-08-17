@@ -25,6 +25,7 @@ import {
   useCarReservationsByCar,
 } from '@/hooks/useCarReservations';
 import type { Car as CarType } from '@/hooks/useCars';
+import { useTintaFerestrei } from '@/hooks/useTintaFerestrei';
 
 // --- Props ---
 
@@ -283,6 +284,15 @@ export function CarReservationsTab({
   const [isCancelling, setIsCancelling] = useState(false);
   const [viewRes, setViewRes] = useState<CarReservation | null>(null);
 
+  // Cele trei ferestre se DESENEAZĂ din ținta înghețată. Radix le ține montate
+  // ~150 ms cât ține animația de dispariție, iar în milisecundele alea ținta e
+  // deja goală: numele clientului dispare din „Anulezi rezervarea lui X?", iar
+  // ferestrele de editare/vizualizare se sting brusc, fără animație, fiindcă
+  // fac `if (!reservation) return null`. Ce se EXECUTĂ rămâne pe ținta vie.
+  const editareaDesenata = useTintaFerestrei(editingRes);
+  const anulareaDesenata = useTintaFerestrei(cancellingRes);
+  const vizualizareaDesenata = useTintaFerestrei(viewRes);
+
   // Sort: active by expiry ascending, past by released_at descending
   const sortedActive = useMemo(
     () =>
@@ -383,7 +393,7 @@ export function CarReservationsTab({
         onOpenChange={(open) => {
           if (!open) setEditingRes(null);
         }}
-        reservation={editingRes}
+        reservation={editareaDesenata}
       />
 
       {/* Cancel Confirmation */}
@@ -399,7 +409,7 @@ export function CarReservationsTab({
             <AlertDialogDescription>
               Sigur vrei să anulezi rezervarea pentru{' '}
               <span className="font-medium text-foreground">
-                {cancellingRes ? getCustomerLabel(cancellingRes) : ''}
+                {anulareaDesenata ? getCustomerLabel(anulareaDesenata) : ''}
               </span>
               ?
             </AlertDialogDescription>
@@ -426,7 +436,7 @@ export function CarReservationsTab({
         onOpenChange={(open) => {
           if (!open) setViewRes(null);
         }}
-        reservation={viewRes}
+        reservation={vizualizareaDesenata}
         context="car"
       />
     </>
