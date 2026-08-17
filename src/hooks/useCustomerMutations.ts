@@ -12,6 +12,7 @@ import {
   spliceNewRow,
 } from '@/lib/cache/dualShapeOptimisticUpdate';
 import { queryKeys } from '@/lib/queryKeys';
+import { grupeazaPeGaleti } from '@/lib/stergere/fisiereDeScos';
 
 export const useCustomerMutations = (dealershipId: string | undefined) => {
   const { profile } = useAuth();
@@ -167,10 +168,33 @@ export const useCustomerMutations = (dealershipId: string | undefined) => {
       // contracts / invoices / sales / test drives — see migration
       // 20260513120000). UI is expected to gate via DeleteCustomerDialog
       // first, but the RPC is the authoritative server-side check.
-      const { error } = await supabase.rpc('delete_customer_cascade', {
+      const { data, error } = await supabase.rpc('delete_customer_cascade', {
         p_customer_id: customerId,
       });
       if (error) throw error;
+
+      // 🟥 Până pe 17 aug 2026 aici se termina. Rândurile plecau, fişierele
+      // rămâneau: scanul buletinului, actele urcate, ataşamentele de la test
+      // drive. Dovedit pe o clientă reală — 0 blocaje, ştergere reuşită,
+      // fişierul tot în depozit. „Ştergere" care lasă datele omului pe un disc
+      // nu e ştergere (GDPR art. 17).
+      //
+      // Baza nu poate şterge din depozit, deci ne dă lista. Găleata vine tot de
+      // la ea, citită din `storage.objects` — nu e ghicită aici.
+      const pe_galeti = grupeazaPeGaleti((data as { fisiere?: unknown } | null)?.fisiere);
+      for (const [galeata, cai] of pe_galeti) {
+        const { error: eroareDepozit } = await supabase.storage.from(galeata).remove(cai);
+        if (eroareDepozit) {
+          // Rândul e deja şters; o eroare de depozit lasă doar fişiere orfane,
+          // vizibile numai adminului. Se raportează, nu se aruncă înapoi în
+          // faţa omului o ştergere care de fapt a reuşit.
+          if (typeof window !== 'undefined' && window.Sentry?.captureException) {
+            window.Sentry.captureException(eroareDepozit, {
+              extra: { phase: 'delete_customer.storage_remove', customerId, galeata },
+            });
+          }
+        }
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.customers });
