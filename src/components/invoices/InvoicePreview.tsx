@@ -223,10 +223,7 @@ export function InvoicePreview({ invoice }: InvoicePreviewProps) {
                 <tr key={line.id} className="align-top border-b border-[#e6e8ec]">
                   <td className="px-2 py-3">{line.line_no}</td>
                   <td className="px-2 py-3">
-                    <p className="font-semibold">{line.description}</p>
-                    {line.vin && (
-                      <p className="mt-1 text-[10px] text-[#5b6472]">Serie Sasiu: {line.vin}</p>
-                    )}
+                    <DescriereaLiniei descriere={line.description} vin={line.vin} />
                   </td>
                   <td className="px-2 py-3">{line.unit_code}</td>
                   <td className="px-2 py-3 tabular-nums">{line.quantity}</td>
@@ -297,6 +294,40 @@ export function InvoicePreview({ invoice }: InvoicePreviewProps) {
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * Descrierea unei linii: numele maşinii îngroşat, apoi specificaţiile mărunt.
+ *
+ * Textul vine ÎNGHEŢAT din `invoice_lines.description`, compus de
+ * `descrierea_masinii_pe_factura` la emitere şi despărţit prin linii noi. Nu se
+ * reciteşte din maşină la tipărire: o factură din iunie n-are voie să se
+ * retipărească peste un an cu kilometrajul de azi.
+ *
+ * ⚠️ `vin` rămâne ca plasă pentru facturile VECHI, emise înainte de blocul de
+ * specificaţii — ele au o singură linie în descriere şi seria de şasiu doar în
+ * coloana ei. Se scrie doar dacă descrierea n-o conţine deja, altfel ar apărea
+ * de două ori pe aceeaşi hârtie.
+ */
+function DescriereaLiniei({ descriere, vin }: { descriere: string; vin: string | null }) {
+  const randuri = (descriere ?? '').split('\n').filter((r) => r.trim() !== '');
+  const [nume, ...specificatii] = randuri;
+
+  return (
+    <>
+      <p className="font-semibold">{nume ?? descriere}</p>
+      {specificatii.length > 0 && (
+        <div className="mt-1.5 flex flex-col gap-px text-[10px] leading-snug text-[#5b6472]">
+          {specificatii.map((rand) => (
+            <span key={rand}>{rand}</span>
+          ))}
+        </div>
+      )}
+      {vin && !descriere?.includes(vin) && (
+        <p className="mt-1 text-[10px] text-[#5b6472]">Serie Sasiu: {vin}</p>
+      )}
+    </>
   );
 }
 

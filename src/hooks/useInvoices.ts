@@ -801,11 +801,25 @@ export async function createInvoiceDataFromSale(saleId: string, dealershipId: st
     notes: regimMarja ? MENTIUNE_MARJA : null,
   };
 
+  // 🟥 Descrierea maşinii se compune ÎNTR-UN SINGUR LOC, în bază.
+  //
+  // Aici scria `${make} ${model} ${year} (VIN: …)`, iar declanşatorul
+  // `auto_generate_deal_drafts` scria „Autoturism ${make} ${model} an ${year}".
+  // Aceeaşi maşină, două hârtii diferite, după uşa pe care intra factura.
+  // Comentariul de mai sus promitea deja că „cele două căi trebuie să producă
+  // acelaşi document" — promitea, dar nimic nu-l ţinea.
+  //
+  // Acum amândouă cheamă `descrierea_masinii_pe_factura`, care scrie şi blocul
+  // de specificaţii de pe factura reală a dealerului (serie motor, capacitate,
+  // normă de poluare, CO2, tracţiune, caroserie, MMA, culoare, rulaj, garanţie).
+  // Rândurile fără date se sar.
+  const { data: descriereMasina } = await supabase.rpc('descrierea_masinii_pe_factura', {
+    p_car_id: (car?.id as string) ?? '',
+  });
+
   const line: Omit<InvoiceLineInsert, 'invoice_id'> = {
     line_no: 1,
-    description: car
-      ? `${car.make} ${car.model} ${car.year}${car.vin ? ` (VIN: ${car.vin})` : ''}`
-      : 'Autoturism',
+    description: descriereMasina || 'Autovehicul',
     quantity: 1,
     unit_code: 'BUC',
     unit_price: totalWithoutVat,

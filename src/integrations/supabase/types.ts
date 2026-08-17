@@ -7631,6 +7631,10 @@ export type Database = {
         Args: { p_dealership_id: string; p_feature_code: string }
         Returns: boolean
       }
+      descrierea_masinii_pe_factura: {
+        Args: { p_car_id: string }
+        Returns: string
+      }
       delete_car_cascade: { Args: { p_car_id: string }; Returns: Json }
       delete_contract_with_cascade: {
         Args: { p_contract_id: string }
