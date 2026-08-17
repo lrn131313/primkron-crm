@@ -137,7 +137,7 @@ export function DetailsTab() {
             name="invoice_date"
             render={({ field }) => (
               <FormItem className="min-w-0 overflow-hidden">
-                <FormLabel>Data Factură</FormLabel>
+                <FormLabel>Data Factură Achiziție *</FormLabel>
                 <FormControl>
                   <DatePicker
                     value={field.value ?? undefined}

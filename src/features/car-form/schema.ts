@@ -139,7 +139,22 @@ export const carFormSchema = z
     country_of_origin: z.string().optional(),
     supplier: z.string().optional(),
     invoice_number: z.string().optional(),
-    invoice_date: z.string().optional().nullable(),
+    // Data de pe factura de ACHIZIȚIE — ziua în care mașina a intrat în curte.
+    // Obligatorie: din ea se socotește vechimea în stoc, iar o mașină fără ea
+    // dispare din jumătate din rapoarte fără să spună nimic.
+    //
+    // Tipul rămâne larg (`string | null | undefined`) ANUME. Golul vine în trei
+    // forme — `null` de la `DatePicker`, `''` de la un câmp șters, `undefined`
+    // de la o cheie lipsă — iar dacă schema ar refuza vreuna la nivel de TIP,
+    // Zod ar răspunde cu „Required", în engleză, peste mesajul nostru. Așa,
+    // toate trei ajung la `refine` și primesc același mesaj românesc.
+    invoice_date: z
+      .string()
+      .nullable()
+      .optional()
+      .refine((v) => !!v && v.length > 0, {
+        message: 'Data facturii de achiziție este obligatorie',
+      }),
     location_spot: z.string().optional(),
 
     // Intrastat fields

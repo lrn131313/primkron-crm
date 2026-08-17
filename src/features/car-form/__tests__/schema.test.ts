@@ -16,6 +16,11 @@ function validCar(overrides: Record<string, unknown> = {}) {
     // februarie. Fixture-ul ăsta declară „câmpurile obligatorii, atât", deci îl
     // conține; testul care verifică lipsa lui îl scoate explicit.
     list_price: 24900,
+    // Data de pe factura de ACHIZIȚIE — obligatorie de pe 18 aug 2026. Din ea
+    // se socotește vechimea în stoc; fără ea, mașina dispare din rapoarte fără
+    // să dea vreo eroare. Fixture-ul declară „câmpurile obligatorii, atât",
+    // deci o conține; testele care verifică lipsa ei o scot explicit.
+    invoice_date: '2026-08-10',
     ...overrides,
   };
 }
@@ -146,5 +151,59 @@ describe('carFormSchema — list_price obligatoriu (prețul de vânzare, euro)',
       const issue = result.error.issues.find((i) => i.path[0] === 'list_price');
       expect(issue?.message).toBe('Maximum 10,000,000');
     }
+  });
+});
+
+describe('carFormSchema — invoice_date obligatorie (data de achiziție)', () => {
+  const MESAJ = 'Data facturii de achiziție este obligatorie';
+
+  it('acceptă o mașină cu dată de achiziție', () => {
+    const result = carFormSchema.safeParse(validCar({ invoice_date: '2026-08-10' }));
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.invoice_date).toBe('2026-08-10');
+    }
+  });
+
+  it('refuză o mașină fără dată de achiziție', () => {
+    const { invoice_date: _lipsa, ...faraData } = validCar();
+    const result = carFormSchema.safeParse(faraData);
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const issue = result.error.issues.find((i) => i.path[0] === 'invoice_date');
+      expect(issue?.message).toBe(MESAJ);
+    }
+  });
+
+  it('refuză null — starea în care calendarul e gol', () => {
+    // `DatePicker` trimite `null` când nu s-a ales nimic (`onChange(date || null)`
+    // în `DetailsTab.tsx`). Ăsta e cazul REAL de pe ecran, nu cel teoretic.
+    const result = carFormSchema.safeParse(validCar({ invoice_date: null }));
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const issue = result.error.issues.find((i) => i.path[0] === 'invoice_date');
+      expect(issue?.message).toBe(MESAJ);
+    }
+  });
+
+  it('refuză șirul gol — „am șters ce scria" nu e o dată', () => {
+    const result = carFormSchema.safeParse(validCar({ invoice_date: '' }));
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const issue = result.error.issues.find((i) => i.path[0] === 'invoice_date');
+      expect(issue?.message).toBe(MESAJ);
+    }
+  });
+
+  it('e trecută la fila „detalii", ca eroarea să ducă unde trebuie', async () => {
+    // Formularul sare pe fila care conține primul câmp greșit. Dacă
+    // `invoice_date` n-ar fi în nicio listă de filă, dealerul ar vedea
+    // „Salvarea a eșuat" fără să afle unde. Comparație: o alarmă care sună,
+    // dar nu spune în care cameră.
+    const { TAB_FIELDS } = await import('../schema');
+    const file = Object.entries(TAB_FIELDS).filter(([, campuri]) =>
+      (campuri as readonly string[]).includes('invoice_date')
+    );
+    expect(file.map(([nume]) => nume)).toEqual(['detalii']);
   });
 });

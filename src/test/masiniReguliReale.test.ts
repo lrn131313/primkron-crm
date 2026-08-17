@@ -40,6 +40,9 @@ const masinaValida = {
   // vânzare (euro), `price_ron` e cel de achiziţie (lei).
   list_price: 50_000,
   price_ron: 240_000,
+  // Data de pe factura de achiziție — obligatorie pentru intrările NOI de pe
+  // 18 aug 2026. Din ea se socotește vechimea în stoc.
+  invoice_date: '2026-08-10',
 };
 
 const verifica = (schimbari: Record<string, unknown> = {}) =>
