@@ -28,6 +28,7 @@ import {
   useDeleteContract,
   useUpdateContract,
 } from '@/hooks/useContracts';
+import { useDeCeRamaneDocumentul } from '@/hooks/useDeCeRamaneDocumentul';
 import { useTintaFerestrei } from '@/hooks/useTintaFerestrei';
 import { downloadContractsCsv } from '@/lib/exportContractsCsv';
 import { ceSeIntamplaLaStergere } from '@/lib/stergere/ceSeIntampla';
@@ -148,11 +149,15 @@ export default function DocumentsIndex() {
     setShowBatchDeleteConfirm(false);
   };
 
-  // 🟥 Un document semnat nu se aruncă. A produs efecte: mașina e vândută,
-  // clientul e client, vânzarea există. Se anulează sau se reziliază, cu motiv
-  // scris — drum care există deja pe pagina documentului („Anulează contractul")
-  // și pe care baza îl impune din 17 aug 2026.
-  const tintaESemnata = tintaDesenata?.status === 'signed';
+  // 🟥 Aici stătea a doua copie a regulii: `status === 'signed'`. Baza are DOUĂ
+  // motive, iar al doilea — „a fost semnat, apoi anulat" — nu se vede în
+  // `status`. Deci pe un document anulat-după-semnare fereastra promitea
+  // ștergerea și abia butonul roșu spunea „nu" (dovedit pe `CC-2026-0021`).
+  // Acum ecranul întreabă baza; textele sunt ale ei, deci nu se pot contrazice.
+  const { data: motivulCareTine, isPending: seVerificaDaca } = useDeCeRamaneDocumentul(
+    tintaDesenata?.id
+  );
+  const documentulRamane = !!motivulCareTine;
 
   if (isError)
     return (
@@ -215,16 +220,25 @@ export default function DocumentsIndex() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {tintaESemnata ? 'Documentul e semnat' : 'Șterge documentul?'}
+              {seVerificaDaca
+                ? 'Se verifică...'
+                : documentulRamane
+                  ? 'Documentul rămâne'
+                  : 'Șterge documentul?'}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {tintaESemnata ? (
+              {seVerificaDaca ? (
+                <>Întreb baza dacă documentul poate pleca.</>
+              ) : documentulRamane ? (
                 <>
-                  {tintaDesenata?.contract_number} a fost semnat, deci a produs efecte: mașina e
-                  vândută, clientul e client, vânzarea există. Un contract semnat nu se aruncă — se{' '}
-                  <strong>anulează</strong> sau se <strong>reziliază</strong>, cu motiv scris.
-                  Rândul rămâne, cu numărul lui, iar tu spui explicit ce se întâmplă cu mașina, cu
-                  vânzarea și cu clientul.
+                  {motivulCareTine?.mesaj}
+                  {motivulCareTine?.indiciu ? (
+                    <>
+                      <br />
+                      <br />
+                      {motivulCareTine.indiciu}
+                    </>
+                  ) : null}
                 </>
               ) : (
                 <>
@@ -238,10 +252,14 @@ export default function DocumentsIndex() {
               supraviețuiesc, pleacă odată cu documentul. Baza refuză oricum o
               anexă fără părinte (`contracts_anexa_cere_parinte`), deci ștergerea
               adevărată pica exact acolo. Cutia e roșie, nu galbenă. */}
-          {tintaESemnata ? null : <ContractAnnexesDeleteNotice annexes={deleteTargetAnnexes} />}
+          {seVerificaDaca || documentulRamane ? null : (
+            <ContractAnnexesDeleteNotice annexes={deleteTargetAnnexes} />
+          )}
           <AlertDialogFooter>
-            <AlertDialogCancel>{tintaESemnata ? 'Închide' : 'Anulează'}</AlertDialogCancel>
-            {tintaESemnata ? (
+            <AlertDialogCancel>
+              {seVerificaDaca || documentulRamane ? 'Închide' : 'Anulează'}
+            </AlertDialogCancel>
+            {seVerificaDaca ? null : documentulRamane ? (
               <AlertDialogAction
                 onClick={(e) => {
                   e.preventDefault();

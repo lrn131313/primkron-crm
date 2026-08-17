@@ -91,6 +91,9 @@ export const queryKeys = {
   contractParent: (parentContractId?: string | null) =>
     ['contract-parent', parentContractId] as const,
   contractParentPrefix: ['contract-parent'] as const,
+  deCeRamaneDocumentul: (contractId?: string | null) =>
+    ['de-ce-ramane-documentul', contractId] as const,
+  deCeRamaneDocumentulPrefix: ['de-ce-ramane-documentul'] as const,
   contractNotes: (contractId?: string | null) => ['contract-notes', contractId] as const,
   contractClauses: (contractId?: string | null) => ['contract-clauses', contractId] as const,
   documentActivityLog: (docId?: string) => ['document-activity-log', docId] as const,

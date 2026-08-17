@@ -69,6 +69,7 @@ import {
   useDeleteContract,
   useUpdateContract,
 } from '@/hooks/useContracts';
+import { useDeCeRamaneDocumentul } from '@/hooks/useDeCeRamaneDocumentul';
 import { supabase } from '@/integrations/supabase/client';
 import { pretFinalAsteptat, preturileSeContrazic } from '@/lib/documents/coerentaPreturilor';
 import { ceSeIntamplaLaStergere } from '@/lib/stergere/ceSeIntampla';
@@ -161,6 +162,10 @@ const DocumentDetailPage = () => {
   useContractRealtime(id);
   const updateContract = useUpdateContract();
   const deleteContract = useDeleteContract();
+
+  // De ce rămâne documentul — răspunsul e al BAZEI, nu al ecranului. Vezi
+  // `useDeCeRamaneDocumentul`: ecranul avea o regulă proprie, incompletă.
+  const { data: motivulCareTine, isPending: seVerificaDaca } = useDeCeRamaneDocumentul(id);
 
   // Related documents (same customer + car)
   const relatedDocsFilters = contract?.customer_id
@@ -357,15 +362,17 @@ const DocumentDetailPage = () => {
   //   * Previzualizare Rapidă → redundant with the editor's „Previzualizare";
   //   * Duplică → contract duplication removed app-wide.
   //
-  // 🟥 Pe un document SEMNAT nu se mai arată deloc. A produs efecte — mașina e
-  // vândută, clientul e client, vânzarea există — și se anulează sau se
-  // reziliază, cu motiv scris, din butonul „Anulează ▾" al barei de acțiuni.
-  // Baza refuză oricum ștergerea din 17 aug 2026; un buton care duce sigur la
-  // eroare e mai rău decât niciun buton.
-  const secondaryActions: HeaderAction[] = contract
-    ? contract.status === 'signed'
-      ? []
-      : [
+  // 🟥 Butonul „Șterge" nu se mai arată dacă baza spune că documentul rămâne.
+  // Un buton care duce sigur la eroare e mai rău decât niciun buton.
+  //
+  // Aici scria `contract.status === 'signed'` — a doua copie a regulii, și cea
+  // incompletă: baza refuză ȘI documentul care a fost semnat și apoi anulat,
+  // fiindcă el e dovada corecției. Ăla nu se vede în `status`, ci în jurnal.
+  // Cât timp răspunsul nu a venit, butonul nu se arată: mai bine lipsește o
+  // clipă decât să apară și să mintă.
+  const secondaryActions: HeaderAction[] =
+    contract && !motivulCareTine && !seVerificaDaca
+      ? [
           {
             label: 'Șterge',
             icon: Trash2,
@@ -373,7 +380,7 @@ const DocumentDetailPage = () => {
             destructive: true,
           },
         ]
-    : [];
+      : [];
 
   // ── Header identity ──
   const headerIdentity =
@@ -574,7 +581,9 @@ const DocumentDetailPage = () => {
         tabs={tabs}
       />
 
-      {/* Delete dialog — soft delete */}
+      {/* Fereastra de ștergere. Ștergere ADEVĂRATĂ: rândul pleacă din bază, nu
+          se ascunde — comentariul de aici zicea „soft delete", ceea ce nu mai e
+          adevărat din 16 aug 2026. */}
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -582,27 +591,48 @@ const DocumentDetailPage = () => {
                 legislației contabile", iar în listă, pentru ACEEAȘI operație,
                 scria „nu poate fi anulată". Amândouă chemau același RPC. Acum
                 propoziția vine dintr-un singur loc: `ceSeIntamplaLaStergere`. */}
-            <AlertDialogTitle>Șterge documentul</AlertDialogTitle>
+            <AlertDialogTitle>
+              {motivulCareTine ? 'Documentul rămâne' : 'Șterge documentul'}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              Ștergi documentul <strong>{contract?.contract_number}</strong>?{' '}
-              {ceSeIntamplaLaStergere('document')}
+              {motivulCareTine ? (
+                <>
+                  {motivulCareTine.mesaj}
+                  {motivulCareTine.indiciu ? (
+                    <>
+                      <br />
+                      <br />
+                      {motivulCareTine.indiciu}
+                    </>
+                  ) : null}
+                </>
+              ) : (
+                <>
+                  Ștergi documentul <strong>{contract?.contract_number}</strong>?{' '}
+                  {ceSeIntamplaLaStergere('document')}
+                </>
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          {/* Task 17 delete-impact: FK e SET NULL — anexele supraviețuiesc. */}
-          <ContractAnnexesDeleteNotice annexes={annexes} />
+          {/* 🟥 Comentariul de aici zicea „FK e SET NULL — anexele supraviețuiesc".
+              Nu mai e adevărat: cheia a trecut pe CASCADE pe 17 aug 2026, anexele
+              pleacă odată cu documentul. */}
+          {motivulCareTine ? null : <ContractAnnexesDeleteNotice annexes={annexes} />}
           <AlertDialogFooter>
-            <AlertDialogCancel>Anulează</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={handleDelete}
-            >
-              {deleteContract.isPending ? (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              ) : (
-                <Trash2 className="h-4 w-4 mr-2" />
-              )}
-              Șterge
-            </AlertDialogAction>
+            <AlertDialogCancel>{motivulCareTine ? 'Închide' : 'Anulează'}</AlertDialogCancel>
+            {motivulCareTine ? null : (
+              <AlertDialogAction
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                onClick={handleDelete}
+              >
+                {deleteContract.isPending ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <Trash2 className="h-4 w-4 mr-2" />
+                )}
+                Șterge
+              </AlertDialogAction>
+            )}
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

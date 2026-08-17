@@ -779,6 +779,10 @@ export const useUpdateContract = () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
       queryClient.invalidateQueries({ queryKey: queryKeys.contract(data.id) });
       queryClient.invalidateQueries({ queryKey: queryKeys.contractSnapshot(data.id) });
+      // Starea s-a schimbat, deci şi răspunsul la „poate pleca documentul?".
+      // Fără asta, butonul „Șterge" ar mai apărea o clipă pe un document tocmai
+      // semnat — iar apoi ar da eroare.
+      queryClient.invalidateQueries({ queryKey: queryKeys.deCeRamaneDocumentul(data.id) });
       queryClient.invalidateQueries({ queryKey: queryKeys.cars });
       queryClient.invalidateQueries({ queryKey: queryKeys.reportContracts() });
       queryClient.invalidateQueries({ queryKey: queryKeys.reportCars() });
@@ -984,6 +988,9 @@ export const useCancelSignedContract = () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
       queryClient.invalidateQueries({ queryKey: queryKeys.contract(variables.id) });
       queryClient.invalidateQueries({ queryKey: queryKeys.contractSnapshot(variables.id) });
+      // Anularea lasă o urmă în jurnal, iar urma aia e chiar al doilea motiv
+      // pentru care documentul rămâne. Deci răspunsul se schimbă aici.
+      queryClient.invalidateQueries({ queryKey: queryKeys.deCeRamaneDocumentul(variables.id) });
       queryClient.invalidateQueries({ queryKey: queryKeys.cars });
       queryClient.invalidateQueries({ queryKey: queryKeys.pipeline });
       queryClient.invalidateQueries({ queryKey: queryKeys.customers });
