@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { queryKeys } from '@/lib/queryKeys';
 import { mergeThresholds } from '@/lib/stagnation';
 
@@ -54,8 +55,8 @@ export function useUpdateStagnationThresholds() {
       });
       toast.success('Pragurile de stagnare au fost salvate');
     },
-    onError: () => {
-      toast.error('Eroare la salvarea pragurilor');
+    onError: (error) => {
+      aratEroarea(error, 'Eroare la salvarea pragurilor');
     },
   });
 }

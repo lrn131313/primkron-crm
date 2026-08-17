@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { queryKeys } from '@/lib/queryKeys';
 
 interface IntrastatReportRow {
@@ -67,7 +68,7 @@ export function useIntrastatReports() {
       queryClient.invalidateQueries({ queryKey: queryKeys.intrastatReports(dealershipId) });
       toast.success('Raport salvat');
     },
-    onError: () => toast.error('Eroare la salvarea raportului'),
+    onError: (error) => aratEroarea(error, 'Eroare la salvarea raportului'),
   });
 
   const deleteMutation = useMutation({

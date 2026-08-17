@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuth } from './useAuth';
 
@@ -75,8 +76,8 @@ export function useContractClauses(contractId: string | null, options?: { enable
       }
       queryClient.invalidateQueries({ queryKey: queryKeys.documentActivityLog(contractId) });
     },
-    onError: () => {
-      toast.error('Nu s-a putut adăuga clauza.');
+    onError: (error) => {
+      aratEroarea(error, 'Nu s-a putut adăuga clauza.');
     },
   });
 
@@ -176,8 +177,8 @@ export function useContractClauses(contractId: string | null, options?: { enable
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.contractClauses(contractId) });
     },
-    onError: () => {
-      toast.error('Nu s-a putut reordona clauzele.');
+    onError: (error) => {
+      aratEroarea(error, 'Nu s-a putut reordona clauzele.');
     },
   });
 

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import { aratEroarea } from '@/lib/aratEroarea';
 import type { BankAccount } from '@/lib/bankAccounts';
 import { validateFileMagicBytes } from '@/lib/fileValidation';
 import { queryKeys } from '@/lib/queryKeys';
@@ -163,8 +164,8 @@ export const useUpdateDealership = () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.fullDealershipData(variables.id) });
       toast.success('Datele firmei au fost actualizate');
     },
-    onError: () => {
-      toast.error('Eroare la actualizarea datelor');
+    onError: (error) => {
+      aratEroarea(error, 'Eroare la actualizarea datelor');
     },
   });
 };
@@ -232,8 +233,8 @@ export const useUpdateDealershipSettings = () => {
       queryClient.invalidateQueries({ queryKey: ['signature-url'] });
       toast.success('Setările au fost actualizate');
     },
-    onError: () => {
-      toast.error('Eroare la actualizarea setărilor');
+    onError: (error) => {
+      aratEroarea(error, 'Eroare la actualizarea setărilor');
     },
   });
 };
@@ -285,8 +286,8 @@ export const useUploadBrandingImage = () => {
 
       return data.publicUrl;
     },
-    onError: () => {
-      toast.error('Eroare la încărcarea imaginii');
+    onError: (error) => {
+      aratEroarea(error, 'Eroare la încărcarea imaginii');
     },
   });
 };
@@ -325,8 +326,8 @@ export const useDeleteBrandingImage = () => {
 
       if (error) throw error;
     },
-    onError: () => {
-      toast.error('Eroare la ștergerea imaginii');
+    onError: (error) => {
+      aratEroarea(error, 'Eroare la ștergerea imaginii');
     },
   });
 };

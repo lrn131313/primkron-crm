@@ -9,6 +9,7 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { queryKeys } from '@/lib/queryKeys';
 
 // ─── Checklist ───
@@ -237,8 +238,8 @@ export function useUploadAttachment() {
         queryClient.invalidateQueries({ queryKey: queryKeys.testDriveActivityPrefix });
       }
     },
-    onError: () => {
-      toast.error('Eroare la încărcarea documentului');
+    onError: (error) => {
+      aratEroarea(error, 'Eroare la încărcarea documentului');
     },
   });
 }
@@ -294,8 +295,8 @@ export function useDeleteAttachment() {
         queryClient.invalidateQueries({ queryKey: queryKeys.testDriveActivityPrefix });
       }
     },
-    onError: () => {
-      toast.error('Eroare la ștergerea documentului');
+    onError: (error) => {
+      aratEroarea(error, 'Eroare la ștergerea documentului');
     },
   });
 }

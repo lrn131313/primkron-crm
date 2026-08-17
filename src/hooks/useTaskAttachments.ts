@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { validateFileMagicBytes } from '@/lib/fileValidation';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuth } from './useAuth';
@@ -111,8 +112,8 @@ export function useTaskAttachments(taskId: string | null) {
       queryClient.invalidateQueries({ queryKey: queryKeys.taskAttachments(taskId ?? undefined) });
       toast.success('Fișierul a fost șters.');
     },
-    onError: () => {
-      toast.error('Nu s-a putut șterge fișierul.');
+    onError: (error) => {
+      aratEroarea(error, 'Nu s-a putut șterge fișierul.');
     },
   });
 

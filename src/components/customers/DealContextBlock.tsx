@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { supabase } from '@/integrations/supabase/client';
+import { aratEroarea } from '@/lib/aratEroarea';
 
 interface DealContext {
   id: string;
@@ -90,7 +91,7 @@ export const DealContextBlock = ({
       toast.success('Context actualizat');
       setEditing(false);
     },
-    onError: () => toast.error('Eroare la salvare'),
+    onError: (error) => aratEroarea(error, 'Eroare la salvare'),
   });
 
   const handleSave = () => {

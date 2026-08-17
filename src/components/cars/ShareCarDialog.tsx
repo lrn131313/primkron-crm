@@ -24,6 +24,7 @@ import { useAuth } from '@/hooks/useAuth';
 import type { Car } from '@/hooks/useCars';
 import { useServerPdfGenerate } from '@/hooks/useServerPdf';
 import { supabase } from '@/integrations/supabase/client';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { queryKeys } from '@/lib/queryKeys';
 
 interface ShareCarDialogProps {
@@ -108,8 +109,8 @@ export function ShareCarDialog({ car, open, onOpenChange }: ShareCarDialogProps)
       queryClient.invalidateQueries({ queryKey: shareQueryKey });
       toast.success('Link generat — valabil 14 zile');
     },
-    onError: () => {
-      toast.error('Eroare la generarea linkului');
+    onError: (error) => {
+      aratEroarea(error, 'Eroare la generarea linkului');
     },
   });
 

@@ -681,8 +681,8 @@ export const useToggleFeature = () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.adminDealershipFeatures });
       queryClient.invalidateQueries({ queryKey: queryKeys.adminAuditLog });
     },
-    onError: () => {
-      toast.error('Eroare la actualizarea funcționalității');
+    onError: (error) => {
+      aratEroarea(error, 'Eroare la actualizarea funcționalității');
     },
   });
 };
@@ -828,8 +828,8 @@ export const useUpdateSetting = () => {
       toast.success('Setare actualizată');
       queryClient.invalidateQueries({ queryKey: queryKeys.adminSystemSettings });
     },
-    onError: () => {
-      toast.error('Eroare la actualizarea setării');
+    onError: (error) => {
+      aratEroarea(error, 'Eroare la actualizarea setării');
     },
   });
 };

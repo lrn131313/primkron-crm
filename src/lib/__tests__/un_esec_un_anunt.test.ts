@@ -96,11 +96,33 @@ describe('un eșec = un anunț', () => {
       if (relativa.endsWith('src/lib/aratEroarea.ts')) continue;
 
       const text = readFileSync(cale, 'utf8');
+      // Comentariile CITEAZĂ tiparele — chiar fişierele reparate explică ce
+      // scria înainte. Un paznic care se sperie de descrierea hoţului nu e
+      // paznic. (Măsurat: primul rulaj a raportat propriul meu comentariu.)
+      const randuri = text.split('\n').map((r) => (/^\s*(\/\/|\*|\/\*)/.test(r) ? '' : r));
+
       for (const tipar of TIPARE) {
-        for (const [i, rand] of text.split('\n').entries()) {
+        for (const [i, rand] of randuri.entries()) {
           if (tipar.regex.test(rand)) {
             vinovati.push(`${relativa}:${i + 1} — ${tipar.nume}: ${tipar.deCe}`);
           }
+        }
+      }
+
+      // 🟥 Al treilea tipar, măsurat pe ecran: `onError: () => toast.error('…')`
+      // — o mână care nici măcar nu PRIMEȘTE eroarea. Tot ce a spus baza se
+      // aruncă înainte să apuce cineva s-o citească.
+      //
+      // Se uită pe două rânduri, fiindcă anunțul stă de obicei pe rândul
+      // următor. `onError: () => setCeva(null)` rămâne în regulă — acolo chiar
+      // nu e nevoie de eroare.
+      for (const [i, rand] of randuri.entries()) {
+        if (!/onError: (async )?\(\) =>/.test(rand)) continue;
+        const fereastra = [rand, randuri[i + 1] ?? ''].join('\n');
+        if (/toast\.(error|warning)\(/.test(fereastra)) {
+          vinovati.push(
+            `${relativa}:${i + 1} — onError fără eroare: anunță un text fix și aruncă tot ce a spus baza`
+          );
         }
       }
     }

@@ -197,8 +197,8 @@ export function useCheckEtransportStatus() {
         toast.info('Status verificat');
       }
     },
-    onError: () => {
-      toast.error('Eroare la verificarea statusului e-Transport');
+    onError: (error) => {
+      aratEroarea(error, 'Eroare la verificarea statusului e-Transport');
     },
   });
 }

@@ -94,6 +94,7 @@ import {
 } from '@/hooks/useInvoices';
 import { useSalePayments } from '@/hooks/useSalePayments';
 import { useTvaLaMarjaFactura } from '@/hooks/useTvaLaMarjaFactura';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { generateInvoiceXml } from '@/lib/efactura/generateInvoiceXml';
 import {
   type DealershipXmlFallback,
@@ -349,8 +350,8 @@ export default function InvoiceDetailPage() {
         { invoice, dealership: dealershipInfo },
         {
           onSuccess: doUpdate,
-          onError: () => {
-            toast.error('Eroare la salvarea XML-ului de audit');
+          onError: (error) => {
+            aratEroarea(error, 'Eroare la salvarea XML-ului de audit');
           },
         }
       );
