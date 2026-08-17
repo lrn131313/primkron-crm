@@ -123,7 +123,10 @@ tasks          → communication_logs.task_id
 
 > Erau **20** când s-a scris specul. Două au plecat pe 17 aug odată cu
 > incidentul de test drive (`test_drive_incidents.car_id` și
-> `.service_order_id`) — măsurat după comitarea `70bd7e28`: 20 → 18.
+> `.service_order_id`) — măsurat după comitarea `70bd7e28`: 20 → 18. A treia,
+> `sales.trade_in_car_id`, a plecat tot atunci odată cu mașina la schimb
+> (comitarea `826cc91a`): **18 → 17**, și rămân **15 de decis**. Era cea mai
+> gravă la bani din toate.
 
 Două dispar singure (trade-in și recomandările), deci rămân **16 de decis**.
 Criteriul le decide pe toate — vezi tabelul „Ce se schimbă, cap-coadă".
@@ -226,6 +229,13 @@ task-uri active pleacă odată cu el", cu link la fiecare și cu numele agentulu
 Nimic nu se pierde în tăcere.
 
 ### 2. Trade-in-ul se șterge de tot
+
+> **✅ LIVRAT 17 aug 2026, comitarea `826cc91a`.** Toate cele 5 coloane au plecat,
+> plus comutatorul, rubricile din 5 ecrane, câmpurile din scheme și mappere, cele
+> 2 funcții din bază și valoarea `'trade_in'` din lacătul lui `sale_type`. Testul
+> „e stins" a fost înlocuit cu unul „a plecat de tot", care umblă prin tot `src/`
+> — la prima rulare a găsit exact cele 4 fișiere de probă rămase. Scurgerile
+> SET NULL între obiecte de business: **18 → 17**.
 
 Ownerul: *„momentan nu oferim posibilitate de mașină primită la schimb. Șterge din
 memorie/cod partea cu mașina primită la schimb. Te anunț în viitor dacă am în plan
