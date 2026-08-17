@@ -20,11 +20,33 @@ const STOCK_STATUSES = ['available', 'reserved', 'in_transit', 'in_compliance'] 
  * aici a rămas doar ce e cu adevărat al ecranului: numele şi culorile.
  */
 interface AgeRange {
-  grupa: GrupaVechime;
+  grupa: GrupaVechime | typeof FARA_DATA;
   label: string;
   colorClass: string;
   bgClass: string;
 }
+
+/**
+ * 🟥 Maşinile FĂRĂ dată de achiziţie nu se mai ascund.
+ *
+ * Măsurat pe 18 aug 2026, pe Test Dealership: în stoc erau 23 de maşini, iar
+ * cardul arăta 18. Cinci n-aveau `invoice_date`, iar interogarea le scotea
+ * anume — cu motivul scris în comentariu: „altfel ar umfla grupa 0-30".
+ *
+ * Motivul e bun, hotărârea era pe jumătate. O maşină fără factură NU e veche
+ * de zero zile, deci n-are ce căuta în „0-30". Dar nici nu dispare din curte
+ * fiindcă n-am completat o dată. Iar procentele ieşeau socotite peste o
+ * populaţie pe care dealerul n-o vedea: „121+ zile: 6 maşini (33%)" era, de
+ * fapt, 6 din 23 — adică 26%.
+ *
+ * Comparaţie: numeri maşinile din parcare, sari peste cinci fiindcă n-au
+ * numărul scris pe parbriz, şi apoi spui câte la sută din parcare sunt roşii.
+ *
+ * Aşa că primesc rândul lor, la coadă, în gri: se văd, se numără, şi se vede
+ * că le lipseşte ceva. (Regula proiectului: rândurile vechi rămân neatinse,
+ * dar se ARATĂ ca incomplete.)
+ */
+const FARA_DATA = 'fara-data' as const;
 
 const AGE_RANGES: AgeRange[] = [
   { grupa: '0-30', label: '0-30 zile', colorClass: 'bg-green-500', bgClass: 'bg-green-100' },
@@ -32,7 +54,39 @@ const AGE_RANGES: AgeRange[] = [
   { grupa: '61-90', label: '61-90 zile', colorClass: 'bg-orange-500', bgClass: 'bg-orange-100' },
   { grupa: '91-120', label: '91-120 zile', colorClass: 'bg-red-400', bgClass: 'bg-red-100' },
   { grupa: '121+', label: '121+ zile', colorClass: 'bg-red-600', bgClass: 'bg-red-100' },
+  {
+    grupa: FARA_DATA,
+    label: 'Fără dată de achiziție',
+    colorClass: 'bg-muted-foreground/60',
+    bgClass: 'bg-muted',
+  },
 ];
+
+/**
+ * Împarte maşinile din stoc pe grupe de vechime.
+ *
+ * Scoasă din componentă ca să poată fi probată fără browser şi fără bază.
+ * Contractul ei, în două propoziţii: **fiecare maşină primită se numără o
+ * dată** (suma grupelor = câte au venit), şi **niciuna nu se strecoară în
+ * „0-30" doar fiindcă n-are dată**.
+ */
+export function impartePeGrupe(
+  rows: { vechime_grupa: GrupaVechime | null }[]
+): { distribution: (AgeRange & { count: number })[]; total: number } | null {
+  if (!rows.length) return null;
+  const counts = AGE_RANGES.map(() => 0);
+  for (const car of rows) {
+    // Fără grupă de la bază ⇒ maşina n-are dată de achiziţie. Nu se pierde
+    // şi nu se strecoară în „0-30": are rândul ei.
+    const grupa = car.vechime_grupa ?? FARA_DATA;
+    const idx = AGE_RANGES.findIndex((r) => r.grupa === grupa);
+    if (idx !== -1) counts[idx]++;
+  }
+  return {
+    distribution: AGE_RANGES.map((range, i) => ({ ...range, count: counts[i] })),
+    total: rows.length,
+  };
+}
 
 export function InventoryAgeCard() {
   const { dealershipId } = useAuth();
@@ -47,14 +101,14 @@ export function InventoryAgeCard() {
       if (!dealershipId) return [];
       // `vechime_grupa` e coloană calculată: baza pune maşina în grupă, pe ora
       // României. Aici nu se mai socoteşte nicio dată. Maşinile fără factură
-      // rămân excluse, ca în filtrul din Stoc — altfel ar umfla grupa 0-30.
+      // vin şi ele — baza le dă grupa `null`, iar ecranul le pune în rândul lor
+      // („Fără dată de achiziție"), ca să nu dispară din curte.
       const { data, error } = await supabase
         .from('cars')
         .select('id, vechime_grupa')
         .eq('dealership_id', dealershipId)
         .is('deleted_at', null)
         .in('status', STOCK_STATUSES as unknown as string[])
-        .not('invoice_date', 'is', null)
         /* Generatorul de tipuri al Supabase nu ştie de coloanele calculate —
            le vede ca inexistente. `.returns<>()` e calea oficială de a-i spune
            ce vine înapoi, fără nicio conversie forţată. */
@@ -67,17 +121,7 @@ export function InventoryAgeCard() {
     placeholderData: keepPreviousData,
   });
 
-  const stats = useMemo(() => {
-    if (!rows.length) return null;
-    const counts = AGE_RANGES.map(() => 0);
-    for (const car of rows) {
-      const idx = AGE_RANGES.findIndex((r) => r.grupa === car.vechime_grupa);
-      if (idx !== -1) counts[idx]++;
-    }
-    const total = rows.length;
-    const distribution = AGE_RANGES.map((range, i) => ({ ...range, count: counts[i] }));
-    return { distribution, total };
-  }, [rows]);
+  const stats = useMemo(() => impartePeGrupe(rows), [rows]);
 
   if (isLoading) {
     return (
