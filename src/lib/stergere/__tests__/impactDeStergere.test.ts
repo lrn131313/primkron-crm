@@ -12,7 +12,7 @@ import { formaPotrivita, randuriDeImpact } from '@/lib/stergere/impactDeStergere
  *     Vor fi șterse:  1 imagine
  *
  * Atât. Nimic despre cele 11 test drive-uri care se ȘTERG odată cu mașina,
- * nimic despre oportunitatea și cele 4 sarcini care rămân agățate de nimic.
+ * nimic despre lead-ul și cele 4 sarcini care rămân agățate de nimic.
  *
  * Cauza: ecranul își alegea singur ce arată, dintr-o listă scrisă de mână care
  * rămăsese în urma bazei. Aceeași listă exista în patru locuri.
@@ -50,7 +50,7 @@ describe('fereastra de ștergere arată tot', () => {
     ]);
     expect(pierdLegatura.map((r) => [r.numar, r.eticheta])).toEqual([
       [4, 'sarcini'],
-      [1, 'oportunitate din pipeline'],
+      [1, 'lead din pipeline'],
     ]);
 
     const total = [...seSterg, ...pierdLegatura].reduce((s, r) => s + r.numar, 0);

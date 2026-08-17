@@ -45,7 +45,7 @@
  * pagini, dar scrise o dată), iar ce spun e adevărat: se șterg de-a binelea.
  * N-au ce căuta aici până nu apare a doua copie a textului.
  */
-export type FelDeStergere = 'document' | 'oportunitate';
+export type FelDeStergere = 'document' | 'lead';
 
 const PROPOZITII: Record<FelDeStergere, { unul: string; maiMulte: string }> = {
   document: {
@@ -53,9 +53,9 @@ const PROPOZITII: Record<FelDeStergere, { unul: string; maiMulte: string }> = {
     maiMulte:
       'Documentele, anexele și fișierele lor se șterg definitiv, din bază și din depozit. Nu pot fi aduse înapoi. Numerele lor nu se dau altor documente.',
   },
-  oportunitate: {
-    unul: 'Oportunitatea dispare din pipeline și nu poate fi adusă înapoi.',
-    maiMulte: 'Oportunitățile dispar din pipeline și nu pot fi aduse înapoi.',
+  lead: {
+    unul: 'Lead-ul dispare din pipeline și nu poate fi adus înapoi.',
+    maiMulte: 'Lead-urile dispar din pipeline și nu pot fi aduse înapoi.',
   },
 };
 

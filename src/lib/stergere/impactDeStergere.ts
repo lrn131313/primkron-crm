@@ -7,7 +7,7 @@
  * lista rămăsese în urmă. Măsurat pe 16 aug 2026, Cupra Formentor VZ5
  * (#STK-2025-010): baza număra 17 lucruri atinse, fereastra arăta **unul** —
  * „1 imagine". Nu spunea nimic despre cele 11 test drive-uri care se ȘTERG cu
- * mașina, nici despre oportunitatea și cele 4 sarcini care rămân fără ea.
+ * mașina, nici despre lead-ul și cele 4 sarcini care rămân fără ea.
  *
  * Comparație: e ca lista de bagaje de pe ușa dubei. Dacă pui o cutie nouă în
  * dubă și nu treci nimic pe listă, la descărcare nimeni nu observă că lipsește.
@@ -87,7 +87,7 @@ export const ETICHETE: Record<string, [string, string]> = {
   payments: ['plată', 'plăți'],
   tasks: ['sarcină', 'sarcini'],
   alerte_inchise: ['alertă ITP/RCA închisă', 'alerte ITP/RCA închise'],
-  pipeline_deals: ['oportunitate din pipeline', 'oportunități din pipeline'],
+  pipeline_deals: ['lead din pipeline', 'lead-uri din pipeline'],
   status_transitions: ['pas din istoricul vânzării', 'pași din istoricul vânzării'],
   items: ['lucrare', 'lucrări'],
   parts: ['piesă', 'piese'],
@@ -97,7 +97,7 @@ export const ETICHETE: Record<string, [string, string]> = {
   // își pierd legătura
   contracts_unlinked: ['contract', 'contracte'],
   tasks_unlinked: ['sarcină', 'sarcini'],
-  pipeline_unlinked: ['oportunitate din pipeline', 'oportunități din pipeline'],
+  pipeline_unlinked: ['lead din pipeline', 'lead-uri din pipeline'],
   invoices_unlinked: ['factură', 'facturi'],
   received_invoices_unlinked: ['factură primită', 'facturi primite'],
   customer_documents_unlinked: ['document de client', 'documente de client'],

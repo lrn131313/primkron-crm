@@ -240,7 +240,7 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
         row: data,
       });
       invalidateRelated(data);
-      toast.success('Oportunitatea a fost creată cu succes.');
+      toast.success('Lead-ul a fost creat cu succes.');
     },
     onError: (error: Error) => {
       toast.error(error.message);
@@ -268,10 +268,10 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
         p_expected_updated_at: passedUpdatedAt ?? undefined,
       });
 
-      if (error) throw new Error(error.message || 'Nu s-a putut actualiza oportunitatea.');
+      if (error) throw new Error(error.message || 'Nu s-a putut actualiza lead-ul.');
 
       const row = data?.[0];
-      if (!row) throw new Error('Oportunitatea nu a fost găsită sau nu mai este disponibilă.');
+      if (!row) throw new Error('Lead-ul nu a fost găsit sau nu mai este disponibil.');
 
       return row;
     },
@@ -324,7 +324,7 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
     onError: (error, _vars, context) => {
       const ctx = context as DualShapeContext<PipelineDeal> | undefined;
       if (ctx) rollbackPatch<PipelineDeal>(queryClient, ctx);
-      toast.error(error.message || 'Nu s-a putut actualiza oportunitatea.');
+      toast.error(error.message || 'Nu s-a putut actualiza lead-ul.');
     },
   });
 
@@ -352,7 +352,7 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
       if (error) throw new Error(error.message || 'Nu s-a putut schimba etapa.');
 
       const row = data?.[0];
-      if (!row) throw new Error('Oportunitatea nu a fost găsită sau nu mai este disponibilă.');
+      if (!row) throw new Error('Lead-ul nu a fost găsit sau nu mai este disponibil.');
 
       return { ...row, prevStage: row.prev_stage };
     },
@@ -416,7 +416,7 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
       // Owner, 17 aug 2026: „nu are rost să se şteargă din UI şi să rămână în
       // bază, pentru că nu oferim posibilitate de restaurare."
       //
-      // Notiţele oportunităţii cad în cascadă (`deal_notes`), iar o vânzare
+      // Notiţele lead-ului cad în cascadă (`deal_notes`), iar o vânzare
       // pornită din ea îşi pierde doar legătura (`sales.pipeline_deal_id` e
       // SET NULL) — vânzarea e treaba ei, nu moare cu lead-ul.
       const { data, error } = await supabase
@@ -428,7 +428,7 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
         .maybeSingle();
 
       if (error) throw new Error(translateDbError(error.message));
-      if (!data) throw new Error('Oportunitatea nu a fost găsită sau a fost deja ștearsă.');
+      if (!data) throw new Error('Lead-ul nu a fost găsit sau a fost deja șters.');
       return {
         id,
         dealName: dealData?.deal_name,
@@ -448,7 +448,7 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
         car_id: result.carId,
         customer_id: result.customerId,
       });
-      toast.success('Oportunitatea a fost eliminată.');
+      toast.success('Lead-ul a fost eliminat.');
     },
     onError: (error, _vars, context) => {
       const ctx = context as DualShapeContext<PipelineDeal> | undefined;

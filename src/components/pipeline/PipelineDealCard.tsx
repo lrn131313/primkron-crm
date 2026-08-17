@@ -121,7 +121,7 @@ export const PipelineDealCard = ({
       )}
       role="button"
       tabIndex={0}
-      aria-label={`Deschide oportunitatea pentru ${customerName}`}
+      aria-label={`Deschide lead-ul pentru ${customerName}`}
       draggable
       onDragStart={(e) => onDragStart(e, deal.id)}
       onClick={handleActivate}

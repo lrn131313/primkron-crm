@@ -45,7 +45,7 @@ import { cn } from '@/lib/utils';
  *
  * Each side-effect is opt-in. The agent picks what to revert:
  *   * Mașina (sold → available)
- *   * Oportunitate (castigat → negociere) — gated by sale_action below
+ *   * Lead (castigat → negociere) — gated by sale_action below
  *   * Vânzarea auto-creată — `pierdut` (with reason) / `delete` (only
  *     if no payments + no etransport) / `keep` (pipeline stays castigat)
  *   * Clientul (client → activ) — server enforces "only if no other
@@ -229,11 +229,11 @@ export function CancelContractDialog({
                 {impact.pipeline_deal && (
                   <ImpactItem
                     icon={Target}
-                    title="Oportunitate pipeline"
+                    title="Lead din pipeline"
                     fromTo={`${translatePipelineStage(impact.pipeline_deal.current_stage)} → ${translatePipelineStage(impact.pipeline_deal.proposed_stage)}`}
                     checked={revertPipeline}
                     onCheckedChange={setRevertPipeline}
-                    label="Mută oportunitatea înapoi în negociere"
+                    label="Mută lead-ul înapoi în negociere"
                   />
                 )}
 
@@ -292,7 +292,7 @@ export function CancelContractDialog({
                           icon={CheckCircle2}
                           tone="amber"
                           title="Păstrează vânzarea"
-                          description="Oportunitatea rămâne pe câștigat — tratează vânzarea manual"
+                          description="Lead-ul rămâne pe câștigat — tratează vânzarea manual"
                           checked={saleAction === 'keep'}
                         />
                       )}
@@ -301,7 +301,7 @@ export function CancelContractDialog({
                       <div className="flex items-start gap-2 px-2.5 py-2 rounded-sm border border-amber-200 bg-amber-50 text-amber-900 text-xs">
                         <AlertCircle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
                         <span>
-                          Pentru că păstrezi vânzarea, oportunitatea NU se va muta din câștigat.
+                          Pentru că păstrezi vânzarea, lead-ul NU se va muta din câștigat.
                         </span>
                       </div>
                     )}

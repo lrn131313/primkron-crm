@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { ceSeIntamplaLaStergere, type FelDeStergere } from '../ceSeIntampla';
 
-const FELURI: FelDeStergere[] = ['document', 'oportunitate'];
+const FELURI: FelDeStergere[] = ['document', 'lead'];
 
 const RADACINA = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
 

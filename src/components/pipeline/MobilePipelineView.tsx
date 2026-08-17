@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/select';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import type { PipelineDeal } from '@/hooks/usePipeline';
+import { cate } from '@/lib/numarRo';
 import { getDealTitle } from '@/lib/pipelineDealLabel';
 import { cn } from '@/lib/utils';
 import { PipelineActionsDropdown } from './PipelineActionsDropdown';
@@ -235,7 +236,7 @@ export const MobilePipelineView = ({
           </div>
 
           <div className="text-sm text-muted-foreground mt-2">
-            {deals.length} {deals.length === 1 ? 'lead' : 'lead-uri'} • {fmt(totalValue, 'EUR')}
+            {cate(deals.length, 'lead', 'lead-uri')} • {fmt(totalValue, 'EUR')}
           </div>
         </CardContent>
       </Card>

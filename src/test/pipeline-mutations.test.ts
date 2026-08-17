@@ -349,7 +349,7 @@ describe('usePipelineMutations.updateDeal — flat-list optimistic update', () =
       data: null,
       error: {
         code: 'serialization_failure',
-        message: 'Oportunitatea a fost modificată de altcineva. Te rugăm să reîncarci pagina.',
+        message: 'Lead-ul a fost modificat de altcineva. Te rugăm să reîncarci pagina.',
       },
     });
 
@@ -358,7 +358,7 @@ describe('usePipelineMutations.updateDeal — flat-list optimistic update', () =
     });
 
     await expect(result.current.updateDeal(updateVars('deal-1', 'Audi Q7'))).rejects.toThrow(
-      /modificată de altcineva/
+      /modificat de altcineva/
     );
     expect(client.getQueryData<Row[]>(flatListKey)?.[0].deal_name).toBe('BMW X5');
   });
@@ -635,7 +635,7 @@ describe('usePipelineMutations.updateStage — server-side RPC propagation', () 
       error: {
         code: 'check_violation',
         message:
-          'Această oportunitate are o vânzare înregistrată. Ștergeți vânzarea înainte de a schimba etapa.',
+          'Acest lead are o vânzare înregistrată. Șterge vânzarea înainte de a schimba etapa.',
       },
     });
 
@@ -659,7 +659,7 @@ describe('usePipelineMutations.updateStage — server-side RPC propagation', () 
       error: {
         code: 'check_violation',
         message:
-          'Această oportunitate are un contract semnat. Anulați contractul înainte de a schimba etapa.',
+          'Acest lead are un contract semnat. Anulează contractul înainte de a schimba etapa.',
       },
     });
 
@@ -682,7 +682,7 @@ describe('usePipelineMutations.updateStage — server-side RPC propagation', () 
       data: null,
       error: {
         code: 'serialization_failure',
-        message: 'Oportunitatea a fost modificată de altcineva. Te rugăm să reîncarci pagina.',
+        message: 'Lead-ul a fost modificat de altcineva. Te rugăm să reîncarci pagina.',
       },
     });
 
@@ -691,7 +691,7 @@ describe('usePipelineMutations.updateStage — server-side RPC propagation', () 
     });
 
     await expect(result.current.updateStage({ id: 'deal-1', stage: 'contactat' })).rejects.toThrow(
-      /modificată de altcineva/
+      /modificat de altcineva/
     );
     expect(client.getQueryData<Row[]>(flatListKey)?.[0].stage).toBe('nou');
   });

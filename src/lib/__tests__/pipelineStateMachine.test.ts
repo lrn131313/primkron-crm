@@ -13,11 +13,29 @@ import { PIPELINE_STAGES } from '@/hooks/usePipeline';
  * tripwire instead: if anyone deletes / renames the trigger or relaxes the
  * won-deal guard, this test breaks before the change ships.
  *
+ * ## 🟥 Ce NU vede fișierul ăsta — citește înainte să adaugi o aserțiune
+ *
+ * Citește UN fișier de migrare din 27 aprilie, care e istorie înghețată: nu se
+ * mai schimbă niciodată. Deci verifică ce a scris migrarea ALEA, nu ce rulează
+ * acum în bază. O migrare de mâine poate șterge trigger-ul cu totul, iar testul
+ * de aici rămâne verde.
+ *
+ * Comparație: e fotografia contorului de la mutare, nu contorul de pe perete.
+ * Bună ca să știi de unde ai plecat; inutilă ca să afli cât consumi azi.
+ *
+ * Măsurat pe 17 aug 2026: migrarea `un_singur_cuvant_lead` a schimbat
+ * propozițiile funcției direct în bază („oportunitate" → „lead"), iar aserțiile
+ * de aici, care cereau textul vechi, au rămas verzi. Exact scenariul de mai sus.
+ *
+ * De aceea aserțiile pe TEXTUL mesajului au fost scoase: vorbele sunt ale bazei,
+ * nu ale acestui fișier. Rămân doar aserțiile pe FORMA gardului (există un
+ * `RAISE EXCEPTION` pe vânzarea legată, unul pe contractul semnat), care descriu
+ * ce a construit migrarea aia și e adevărat pentru totdeauna despre ea.
+ *
  * Verified manually via Supabase Management API the day this trigger
  * landed (commit `baca0a3`):
  *   UPDATE stage='nonsense'  → "Etapă invalidă: nonsense"
- *   castigat→pierdut on a deal with linked sale →
- *     "Această oportunitate are o vânzare înregistrată..."
+ *   castigat→pierdut on a deal with linked sale → refuz cu mesaj în română
  */
 
 const MIGRATION_PATH = path.resolve(
@@ -58,14 +76,15 @@ describe('pipeline_stage_transition_check trigger (INV-55)', () => {
   it('checks for a linked active sale on the deal before allowing the move', () => {
     expect(sql).toMatch(/FROM public\.sales\s+WHERE pipeline_deal_id = p_deal_id/);
     expect(sql).toMatch(/AND deleted_at IS NULL/);
-    expect(sql).toMatch(/RAISE EXCEPTION\s+'Această oportunitate are o vânzare înregistrată\./);
+    // Forma gardului, nu vorbele lui: mesajul îl deține baza (vezi antetul).
+    expect(sql).toMatch(/RAISE EXCEPTION\s+'[^']*vânzare înregistrată/);
   });
 
   it('checks for a signed contract on the same customer/car', () => {
     expect(sql).toMatch(/FROM public\.contracts/);
     expect(sql).toMatch(/AND status = 'signed'/);
     expect(sql).toMatch(/AND \(p_car_id IS NULL OR car_id = p_car_id\)/);
-    expect(sql).toMatch(/RAISE EXCEPTION\s+'Această oportunitate are un contract semnat\./);
+    expect(sql).toMatch(/RAISE EXCEPTION\s+'[^']*contract semnat/);
   });
 
   it('runs as SECURITY DEFINER with a pinned search_path', () => {

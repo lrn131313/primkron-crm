@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type React from 'react';
 import { Button } from '@/components/ui/button';
+import { cate } from '@/lib/numarRo';
 
 export interface ListPaginationFooterProps {
   page: number;
@@ -42,19 +43,23 @@ export function ListPaginationFooter({
 }: ListPaginationFooterProps) {
   if (totalCount === 0) return null;
 
-  const noun = totalCount === 1 ? itemLabel.singular : itemLabel.plural;
+  /* Româna are TREI forme, nu două: „1 mașină", „18 mașini", „25 **de** mașini".
+     Subsolul ăsta e montat în 10 liste, deci scria „din 25 mașini" pe fiecare.
+     Iar când serverul are mai multe decât s-au încărcat, numărul mare era
+     lipit de forma aleasă după numărul mic: 1 încărcată din 48 ieșea
+     „48 mașină în total". `cate()` alege forma după numărul ei propriu. */
+  const cateSunt = (n: number) => cate(n, itemLabel.singular, itemLabel.plural);
   const rangeEnd = Math.min(startIndex + pageSize, totalCount);
   // Mai sunt rânduri pe server care încă n-au fost aduse? Atunci „din N" ar
   // minți, așa că se spune pe față: atâtea încărcate, atâtea în total.
-  const maiSuntPeServer = typeof serverTotal === 'number' && serverTotal > totalCount;
+  const rezumat =
+    typeof serverTotal === 'number' && serverTotal > totalCount
+      ? `Afișare ${startIndex + 1}-${rangeEnd} din ${totalCount} încărcate · ${cateSunt(serverTotal)} în total`
+      : `Afișare ${startIndex + 1}-${rangeEnd} din ${cateSunt(totalCount)}`;
 
   return (
     <div className="flex items-center justify-between gap-2 px-2">
-      <p className="text-sm text-muted-foreground">
-        {maiSuntPeServer
-          ? `Afișare ${startIndex + 1}-${rangeEnd} din ${totalCount} încărcate · ${serverTotal} ${noun} în total`
-          : `Afișare ${startIndex + 1}-${rangeEnd} din ${totalCount} ${noun}`}
-      </p>
+      <p className="text-sm text-muted-foreground">{rezumat}</p>
       {totalPages > 1 && (
         <div className="flex gap-1">
           <Button

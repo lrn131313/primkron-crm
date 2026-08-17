@@ -34,6 +34,7 @@ import {
 import { usePipelineMutations } from '@/hooks/usePipelineMutations';
 import { useTintaFerestrei } from '@/hooks/useTintaFerestrei';
 import { exportToCSV } from '@/lib/csvExport';
+import { cate } from '@/lib/numarRo';
 import { queryKeys } from '@/lib/queryKeys';
 import { ceSeIntamplaLaStergere } from '@/lib/stergere/ceSeIntampla';
 
@@ -49,7 +50,7 @@ const PipelineIndex = () => {
   const [filters, setFilters] = useState<PipelineFiltersType>({ showClosed: true });
   const [deleteConfirmDeal, setDeleteConfirmDeal] = useState<PipelineDeal | null>(null);
   // Numele desenat în fereastră; ținta vie se golește la închidere, dar
-  // fereastra mai stă ~150 ms pe ecran și ar scrie „Ștergi oportunitatea ?".
+  // fereastra mai stă ~150 ms pe ecran și ar scrie „Ștergi lead-ul ?".
   const tintaDesenata = useTintaFerestrei(deleteConfirmDeal);
   const [selectedDealIds, setSelectedDealIds] = useState<Set<string>>(new Set());
   const [showBatchDeleteConfirm, setShowBatchDeleteConfirm] = useState(false);
@@ -173,7 +174,7 @@ const PipelineIndex = () => {
       `lead-uri_${new Date().toISOString().slice(0, 10)}`
     );
 
-    toast.success(`${dataToExport.length} lead-uri exportate`);
+    toast.success(`${cate(dataToExport.length, 'lead', 'lead-uri')} exportate`);
   }, [deals, selectedDealIds]);
 
   const handleBatchStageChange = useCallback(
@@ -186,8 +187,8 @@ const PipelineIndex = () => {
       const succeeded = results.filter((result) => result.status === 'fulfilled').length;
       const failed = results.filter((result) => result.status === 'rejected').length;
 
-      if (succeeded > 0) toast.success(`${succeeded} lead-uri actualizate`);
-      if (failed > 0) toast.error(`${failed} lead-uri nu au putut fi actualizate`);
+      if (succeeded > 0) toast.success(`${cate(succeeded, 'lead', 'lead-uri')} actualizate`);
+      if (failed > 0) toast.error(`${cate(failed, 'lead', 'lead-uri')} nu au putut fi actualizate`);
 
       setSelectedDealIds(new Set());
     },
@@ -204,8 +205,8 @@ const PipelineIndex = () => {
     const failed = results.filter((result) => result.status === 'rejected').length;
     setIsBatchDeleting(false);
     setShowBatchDeleteConfirm(false);
-    if (succeeded > 0) toast.success(`${succeeded} lead-uri șterse`);
-    if (failed > 0) toast.error(`${failed} lead-uri nu au putut fi șterse`);
+    if (succeeded > 0) toast.success(`${cate(succeeded, 'lead', 'lead-uri')} șterse`);
+    if (failed > 0) toast.error(`${cate(failed, 'lead', 'lead-uri')} nu au putut fi șterse`);
 
     setSelectedDealIds(new Set());
   }, [selectedDealIds, deleteDeal]);
@@ -225,7 +226,7 @@ const PipelineIndex = () => {
         <div>
           <h1 className="text-xl font-bold">Lead-uri</h1>
           <p className="text-sm text-muted-foreground">
-            Gestionează lead-urile și oportunitățile de vânzare ale dealership-ului.
+            Urmărește lead-urile dealership-ului, de la primul contact până la vânzare.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -310,8 +311,8 @@ const PipelineIndex = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Confirmare ștergere</AlertDialogTitle>
             <AlertDialogDescription>
-              Ștergi oportunitatea <strong>{tintaDesenata?.deal_name}</strong>?{' '}
-              {ceSeIntamplaLaStergere('oportunitate')}
+              Ștergi lead-ul <strong>{tintaDesenata?.deal_name}</strong>?{' '}
+              {ceSeIntamplaLaStergere('lead')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -334,8 +335,8 @@ const PipelineIndex = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Confirmare ștergere în masă</AlertDialogTitle>
             <AlertDialogDescription>
-              Ștergi <strong>{selectedDealIds.size} oportunități</strong>?{' '}
-              {ceSeIntamplaLaStergere('oportunitate', selectedDealIds.size)}
+              Ștergi <strong>{cate(selectedDealIds.size, 'lead', 'lead-uri')}</strong>?{' '}
+              {ceSeIntamplaLaStergere('lead', selectedDealIds.size)}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -348,7 +349,9 @@ const PipelineIndex = () => {
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               disabled={isBatchDeleting}
             >
-              {isBatchDeleting ? 'Se șterg...' : `Șterge ${selectedDealIds.size} lead-uri`}
+              {isBatchDeleting
+                ? 'Se șterg...'
+                : `Șterge ${cate(selectedDealIds.size, 'lead', 'lead-uri')}`}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

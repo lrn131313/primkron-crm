@@ -22,6 +22,7 @@ import {
   type PipelineFilters as PipelineFiltersType,
 } from '@/hooks/usePipeline';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
+import { cate } from '@/lib/numarRo';
 import { cn } from '@/lib/utils';
 
 interface PipelineFiltersProps {
@@ -477,7 +478,7 @@ export const PipelineFilters = ({
                 <div className="mx-auto mt-2 mb-1 h-1.5 w-12 rounded-full bg-muted" />
                 <SheetHeader className="px-4 py-3 border-b space-y-0">
                   <SheetTitle className="text-sm font-semibold text-left">
-                    {selectedCount} {selectedCount === 1 ? 'lead selectat' : 'lead-uri selectate'}
+                    {cate(selectedCount, 'lead selectat', 'lead-uri selectate')}
                   </SheetTitle>
                 </SheetHeader>
                 {onBatchStatusChange && (

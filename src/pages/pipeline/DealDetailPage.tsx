@@ -192,8 +192,7 @@ const DealDetailPage = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Confirmare ștergere</AlertDialogTitle>
             <AlertDialogDescription>
-              Ștergi oportunitatea <strong>{deal?.deal_name}</strong>?{' '}
-              {ceSeIntamplaLaStergere('oportunitate')}
+              Ștergi lead-ul <strong>{deal?.deal_name}</strong>? {ceSeIntamplaLaStergere('lead')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
