@@ -65,6 +65,7 @@ import { useTestDriveNotes } from '@/features/test-drives/hooks/useTestDriveNote
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { queryKeys } from '@/lib/queryKeys';
+import { SALE_STATUS_LOST } from '@/lib/sales/saleStatus';
 import { useTestDriveDetailPageHeader } from './useTestDriveDetailPageHeader';
 
 // ── Constants ──────────────────────────────────────────────────────────────────
@@ -163,7 +164,12 @@ export default function TestDriveDetailPage() {
         .eq('customer_id', td.customer_id)
         .eq('car_id', td.car_id)
         .is('deleted_at', null)
-        .neq('status', 'cancelled')
+        // 🟥 Aici scria `.neq('status', 'cancelled')`. Vânzările n-au
+        // niciodată starea `cancelled` — verificat în bază: ZERO rânduri, iar
+        // `sales_status_check` nici n-o permite. Deci filtrul nu filtra nimic,
+        // și toate cele 3 vânzări PIERDUTE treceau prin el. Starea moartă se
+        // cheamă `pierdut`; numele ei se ia din vocabular, nu se bate la mașină.
+        .neq('status', SALE_STATUS_LOST)
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();

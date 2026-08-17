@@ -28,6 +28,7 @@ import {
   useServiceOrders,
 } from '@/hooks/useServiceOrders';
 import { supabase } from '@/integrations/supabase/client';
+import { SALE_STATUS_LOST } from '@/lib/sales/saleStatus';
 import { useServiceDetailPageHeader } from './useServiceDetailPageHeader';
 
 /* ─── Helpers ─── */
@@ -99,7 +100,11 @@ export default function ServiceDetailPage() {
         .select('id, status')
         .eq('car_id', order.car_id)
         .is('deleted_at', null)
-        .not('status', 'in', '(cancelled,pierdut)')
+        // 🟥 Aici scria `'(cancelled,pierdut)'` — o listă bătută la maşină cu
+        // o stare care nu există. `sales_status_check` nu permite `cancelled`,
+        // iar în bază sunt ZERO rânduri cu ea. Jumătate din filtru era decor.
+        // Starea moartă e una singură şi are nume în vocabular.
+        .neq('status', SALE_STATUS_LOST)
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import type { TestDriveDetail } from '@/features/test-drives/hooks/useTestDriveById';
 import { parseChecklist } from '@/features/test-drives/hooks/useTestDriveExtras';
 import { arePretDeVanzare } from '@/lib/cars/pretVanzare';
+import { SALE_STATUS_DELIVERED } from '@/lib/sales/saleStatus';
 import { cn } from '@/lib/utils';
 import { TestDriveChecklistCard } from './TestDriveChecklist';
 
@@ -28,7 +29,7 @@ const CHECKLIST_LABELS: Record<string, string> = {
 
 export interface TestDriveInfoTabProps {
   td: TestDriveDetail;
-  linkedSale: { id: string } | null | undefined;
+  linkedSale: { id: string; status: string } | null | undefined;
   isInterestedPending: boolean;
   onMarkInterested: (interested: boolean) => void;
 }
@@ -99,12 +100,23 @@ export function TestDriveInfoTab({
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Sale back-link banner */}
+      {/* Sale back-link banner.
+
+          🟥 Aici scria mereu „Acest client a cumpărat această mașină", pe orice
+          vânzare. Măsurat pe ecran 17 aug 2026, pe test drive-ul Maria Ionescu —
+          BMW 530d: banda verde spunea „a cumpărat", iar în bază vânzarea legată
+          era în starea `negociere`. Nimeni nu cumpărase nimic.
+
+          Un agent care citește „a cumpărat" nu mai sună clientul. Deci acum banda
+          spune ce e adevărat: cumpărat DOAR când mașina e predată (`livrat`); în
+          rest, că există o vânzare în lucru. */}
       {linkedSale && (
         <div className="flex items-center justify-between gap-2 text-sm text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 rounded-md px-3 py-1.5 border border-emerald-200 dark:border-emerald-800">
           <span className="flex items-center gap-2">
             <HandCoins className="h-4 w-4 shrink-0" />
-            Acest client a cumpărat această mașină
+            {linkedSale.status === SALE_STATUS_DELIVERED
+              ? 'Acest client a cumpărat această mașină'
+              : 'Există o vânzare în lucru pentru acest client și această mașină'}
           </span>
           <Button
             variant="ghost"
