@@ -99,13 +99,11 @@ export const ETICHETE: Record<string, [string, string]> = {
   tasks_unlinked: ['sarcină', 'sarcini'],
   pipeline_unlinked: ['oportunitate din pipeline', 'oportunități din pipeline'],
   trade_in_unlinked: ['vânzare cu mașina dată la schimb', 'vânzări cu mașina dată la schimb'],
-  incidents_unlinked: ['incident de la test drive', 'incidente de la test drive'],
   invoices_unlinked: ['factură', 'facturi'],
   received_invoices_unlinked: ['factură primită', 'facturi primite'],
   customer_documents_unlinked: ['document de client', 'documente de client'],
   alerte_inchise_unlinked: ['alertă ITP/RCA închisă', 'alerte ITP/RCA închise'],
   activity_unlinked: ['intrare în jurnalul de activitate', 'intrări în jurnalul de activitate'],
-  test_drive_incidents: ['incident de la test drive', 'incidente de la test drive'],
 };
 
 /**

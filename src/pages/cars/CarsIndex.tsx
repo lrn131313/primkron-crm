@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { LayoutGrid, LayoutList, Plus } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { CarBuyerDialog } from '@/components/cars/CarBuyerDialog';
@@ -12,7 +12,6 @@ import { CarsGridView } from '@/components/cars/CarsGridView';
 import { CarsKpiCards } from '@/components/cars/CarsKpiCards';
 import { CarsList } from '@/components/cars/CarsList';
 import { DeleteCarDialog } from '@/components/cars/DeleteCarDialog';
-import { IncidentServiceOrderDialog } from '@/components/cars/IncidentServiceOrderDialog';
 import { SoldCascadeDialog } from '@/components/cars/SoldCascadeDialog';
 import { SoldPendingBlockDialog } from '@/components/cars/SoldPendingBlockDialog';
 import {
@@ -35,13 +34,11 @@ import { useCarReservationMutations } from '@/hooks/useCarReservations';
 import {
   areFiltreMasiniActive,
   type Car,
-  checkIncidentServiceOrder,
   checkSoldContracts,
   type CarsFilters as FiltersType,
   revertSoldCascade,
   useCarsPaginated,
 } from '@/hooks/useCars';
-import type { ContractType } from '@/hooks/useContracts';
 import { supabase } from '@/integrations/supabase/client';
 import { ziuaDeAzi } from '@/lib/documenteMasinii/expirare';
 import { queryKeys } from '@/lib/queryKeys';
@@ -99,13 +96,11 @@ const CarsIndex = () => {
   const [showBatchDeleteConfirm, setShowBatchDeleteConfirm] = useState(false);
   const [alertFilters, setAlertFilters] = useState<AlertFilterType[]>([]);
 
-  // Incident service order dialog state
-  const [incidentDialogOpen, setIncidentDialogOpen] = useState(false);
+  // Ținta schimbării de stare, ținută cât timp fereastra „cine cumpără" e deschisă
   const [pendingStatusChange, setPendingStatusChange] = useState<{
     carId: string;
     newStatus: string;
   } | null>(null);
-  const [activeServiceOrderId, setActiveServiceOrderId] = useState<string | null>(null);
 
   // Sold cascade dialog state
   const [soldDialogOpen, setSoldDialogOpen] = useState(false);
@@ -312,60 +307,11 @@ const CarsIndex = () => {
       }
     }
 
-    // Check if changing FROM in_compliance — might have an active incident service order
-    if (car?.status === 'in_compliance' && status !== 'in_compliance') {
-      try {
-        const serviceOrderId = await checkIncidentServiceOrder(carId);
-        if (serviceOrderId) {
-          setActiveServiceOrderId(serviceOrderId);
-          setPendingStatusChange({ carId, newStatus: status });
-          setIncidentDialogOpen(true);
-          return;
-        }
-      } catch {
-        // If check fails, proceed with status change anyway
-      }
-    }
-
     try {
       await applyStatusChange(carId, status);
     } catch {
       toast.error('Eroare la actualizarea statusului');
     }
-  };
-
-  const handleIncidentDialogConfirm = async (finalizeServiceOrder: boolean) => {
-    setIncidentDialogOpen(false);
-    if (!pendingStatusChange) return;
-
-    try {
-      // Optionally finalize the service order. Direct UPDATE on
-      // service_orders.status is blocked by `service_orders_status_via_rpc_only`
-      // trigger (migration 20260514220000) — route via change_service_status.
-      if (finalizeServiceOrder && activeServiceOrderId) {
-        const { error } = await (
-          supabase.rpc as unknown as (
-            name: 'change_service_status',
-            args: { p_id: string; p_status: string }
-          ) => Promise<{ error: Error | null }>
-        )('change_service_status', { p_id: activeServiceOrderId, p_status: 'completed' });
-        if (error) throw error;
-      }
-
-      // Apply the car status change
-      await applyStatusChange(pendingStatusChange.carId, pendingStatusChange.newStatus);
-    } catch {
-      toast.error('Eroare la actualizarea statusului');
-    } finally {
-      setPendingStatusChange(null);
-      setActiveServiceOrderId(null);
-    }
-  };
-
-  const handleIncidentDialogCancel = () => {
-    setIncidentDialogOpen(false);
-    setPendingStatusChange(null);
-    setActiveServiceOrderId(null);
   };
 
   const handleSoldCascadeConfirm = async () => {
@@ -613,11 +559,6 @@ const CarsIndex = () => {
           isLoading={isUpdating}
         />
         {dialogCumparator}
-        <IncidentServiceOrderDialog
-          open={incidentDialogOpen}
-          onConfirm={handleIncidentDialogConfirm}
-          onCancel={handleIncidentDialogCancel}
-        />
       </>
     );
   }
@@ -784,13 +725,6 @@ const CarsIndex = () => {
         newStatus={pendingStatusChange?.newStatus || ''}
         contractCount={soldContractCount}
         onConfirm={handleSoldCascadeConfirm}
-      />
-
-      {/* Incident Service Order Confirmation */}
-      <IncidentServiceOrderDialog
-        open={incidentDialogOpen}
-        onConfirm={handleIncidentDialogConfirm}
-        onCancel={handleIncidentDialogCancel}
       />
 
       {/* Hard-block: car owned by an active sale — status is FSM-driven. */}

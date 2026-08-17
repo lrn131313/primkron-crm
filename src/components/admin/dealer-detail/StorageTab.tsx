@@ -1,5 +1,4 @@
 import {
-  AlertTriangle,
   Camera,
   Car,
   FileSignature,
@@ -36,7 +35,6 @@ const BUCKET_META: Record<string, { label: string; icon: LucideIcon }> = {
   'sale-files': { label: 'Documente vânzări', icon: Receipt },
   'service-files': { label: 'Documente service', icon: Wrench },
   'service-photos': { label: 'Poze service', icon: Camera },
-  'incident-files': { label: 'Incidente service', icon: AlertTriangle },
   'contract-files': { label: 'Atașamente contracte', icon: FileSignature },
   contracts: { label: 'Contracte generate', icon: FileSignature },
   'task-attachments': { label: 'Atașamente sarcini', icon: Paperclip },

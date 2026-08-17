@@ -42,7 +42,6 @@ describe('fereastra de ștergere arată tot', () => {
       tasks_unlinked: 4,
       pipeline_unlinked: 1,
       trade_in_unlinked: 0,
-      incidents_unlinked: 0,
       activity_unlinked: 0,
     });
 
@@ -89,15 +88,21 @@ describe('fereastra de ștergere arată tot', () => {
 
   it('grupele îmbucate se desfac singure', () => {
     // Forma întoarsă de `get_service_order_delete_impact`.
+    //
+    // Exemplul din `set_null` era `test_drive_incidents`, singurul copil pe
+    // SET NULL al comenzii de service. Incidentele au fost scoase din produs pe
+    // 17 aug 2026, deci masa nu mai există. Ce probează testul rămâne acelaşi —
+    // că grupul îmbucat se desface şi că eticheta se traduce — doar exemplul
+    // s-a mutat pe o cheie care există.
     const { seSterg, pierdLegatura } = randuriDeImpact({
       order_number: 'CS-2026-0007',
       cascade: { items: 3, parts: 2, notes: 0, photos: 1 },
-      set_null: { test_drive_incidents: 1 },
+      set_null: { tasks_unlinked: 1 },
       blockers: { invoices: 2 },
     });
 
     expect(seSterg.map((r) => r.eticheta)).toEqual(['lucrări', 'piese', 'fotografie']);
-    expect(pierdLegatura.map((r) => r.eticheta)).toEqual(['incident de la test drive']);
+    expect(pierdLegatura.map((r) => r.eticheta)).toEqual(['sarcină']);
   });
 
   it('nimic de arătat pentru null, undefined sau obiect gol', () => {

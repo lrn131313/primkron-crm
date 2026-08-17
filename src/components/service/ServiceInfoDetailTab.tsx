@@ -1,11 +1,8 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { AlertCircle, ExternalLink, FileText } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { FileText } from 'lucide-react';
 import { type FieldDef, FieldGrid } from '@/components/customers/FieldGrid';
-import { Button } from '@/components/ui/button';
 import { SERVICE_PRIORITIES, type ServiceOrderWithRelations } from '@/hooks/useServiceOrders';
-import { useServiceTestDriveIncident } from '@/hooks/useServiceTestDriveIncident';
 import { arePretDeVanzare } from '@/lib/cars/pretVanzare';
 
 const EMPTY = '—';
@@ -158,35 +155,8 @@ export function ServiceInfoDetailTab({
   computedTotal,
   carLabel: _carLabel,
 }: ServiceInfoDetailTabProps) {
-  const navigate = useNavigate();
-  const { data: incidentLink } = useServiceTestDriveIncident(order.id);
-
   return (
     <div className="flex flex-col gap-5">
-      {/* Test drive incident banner — shown above the main card when applicable */}
-      {incidentLink && (
-        <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
-          <div className="flex items-start gap-2">
-            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-            <div className="min-w-0 flex-1">
-              <p className="font-medium">Generat din incident test drive</p>
-              <p className="text-xs mt-0.5 text-amber-700 dark:text-amber-400">
-                {incidentLink.incident.description}
-              </p>
-              <Button
-                variant="link"
-                size="sm"
-                className="h-auto p-0 mt-1 text-amber-800 dark:text-amber-300"
-                onClick={() => navigate(`/test-drive/${incidentLink.incident.test_drive_id}`)}
-              >
-                Vezi test drive
-                <ExternalLink className="h-3 w-3 ml-1" />
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Main "Date comandă" card — mirrors Customer CustomerIdentityCard structure */}
       <div className="rounded-xl border border-border bg-card p-5">
         <div className="flex items-center justify-between mb-4 h-8">

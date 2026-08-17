@@ -14,26 +14,6 @@ import { queryKeys } from '@/lib/queryKeys';
 import type { ImpactDeStergereBrut } from '@/lib/stergere/impactDeStergere';
 import { normalize } from '@/lib/utils';
 
-export async function checkIncidentServiceOrder(carId: string): Promise<string | null> {
-  const { data } = await supabase
-    .from('test_drive_incidents')
-    .select('service_order_id')
-    .eq('car_id', carId)
-    .not('service_order_id', 'is', null)
-    .limit(1);
-
-  if (!data?.[0]?.service_order_id) return null;
-
-  const { data: so } = await supabase
-    .from('service_orders')
-    .select('id, status')
-    .eq('id', data[0].service_order_id)
-    .in('status', ['scheduled', 'in_service'])
-    .maybeSingle();
-
-  return so?.id || null;
-}
-
 export async function checkSoldContracts(carId: string, dealershipId: string): Promise<number> {
   const { count } = await supabase
     .from('contracts')

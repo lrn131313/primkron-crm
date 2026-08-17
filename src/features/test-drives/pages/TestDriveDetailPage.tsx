@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
 import {
-  AlertTriangle,
   Calendar,
   Car,
   FileText,
@@ -24,7 +23,7 @@ import {
 import { TestDriveRescheduleDialog } from '@/features/test-drives/components/TestDriveRescheduleDialog';
 
 // Tabs are lazy-loaded so opening /test-drive/:id doesn't ship the full
-// Notes/Incident/Documents/Info bundles up-front.
+// Notes/Documents/Info bundles up-front.
 const TestDriveInfoTab = lazy(() =>
   import('@/features/test-drives/components/TestDriveInfoTab').then((m) => ({
     default: m.TestDriveInfoTab,
@@ -40,12 +39,6 @@ const TestDriveDocumentsCard = lazy(() =>
     default: m.TestDriveDocumentsCard,
   }))
 );
-const TestDriveIncidentTab = lazy(() =>
-  import('@/features/test-drives/components/TestDriveIncidentTab').then((m) => ({
-    default: m.TestDriveIncidentTab,
-  }))
-);
-
 const TabFallback = () => (
   <div className="rounded-xl border border-border bg-card p-5">
     <div className="space-y-3">
@@ -67,7 +60,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import { useTestDriveById } from '@/features/test-drives/hooks/useTestDriveById';
 import { useTestDriveActivity } from '@/features/test-drives/hooks/useTestDriveExtras';
-import { useTestDriveIncident } from '@/features/test-drives/hooks/useTestDriveIncident';
 import { useTestDriveMutations } from '@/features/test-drives/hooks/useTestDriveMutations';
 import { useTestDriveNotes } from '@/features/test-drives/hooks/useTestDriveNotes';
 import { useAuth } from '@/hooks/useAuth';
@@ -77,7 +69,7 @@ import { useTestDriveDetailPageHeader } from './useTestDriveDetailPageHeader';
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
-const VALID_TABS = ['info', 'note', 'activitate', 'documente', 'incident'];
+const VALID_TABS = ['info', 'note', 'activitate', 'documente'];
 
 // ── Dialog state ───────────────────────────────────────────────────────────────
 
@@ -94,9 +86,9 @@ const dialogReducer = (_state: DialogType, action: DialogAction): DialogType => 
 };
 
 // Action-based icon mapping for TD activity feed. Canonical action_types are
-// produced by `useTestDriveMutations`, `useTestDriveNotes`, `useTestDriveExtras`
-// and the incident hook. Every surface uses this config so rows are visually
-// distinguishable (INV-42 + INV-41).
+// produced by `useTestDriveMutations`, `useTestDriveNotes` și `useTestDriveExtras`.
+// Every surface uses this config so rows are visually distinguishable
+// (INV-42 + INV-41).
 // Status-change events all share the test-drive entity icon (Car) + a single
 // blue color so the activity feed reads as "this is a status transition" at a
 // glance, regardless of which target status was set (INV-42).
@@ -111,7 +103,6 @@ const TEST_DRIVE_ACTION_CONFIG: Record<string, { icon: typeof Car; bg: string }>
   status_changed: STATUS_CHANGE_ICON,
   // Other RPC-emitted lifecycle events
   create: { icon: FileText, bg: 'bg-emerald-500' },
-  incident: { icon: AlertTriangle, bg: 'bg-orange-500' },
   rescheduled: { icon: Calendar, bg: 'bg-blue-500' },
   update: { icon: Pencil, bg: 'bg-amber-500' },
   // Client-emitted (kept for backwards-compat with older rows)
@@ -129,8 +120,6 @@ const TEST_DRIVE_ACTION_CONFIG: Record<string, { icon: typeof Car; bg: string }>
   note_deleted: { icon: Trash2, bg: 'bg-red-500' },
   attachment_uploaded: { icon: Upload, bg: 'bg-sky-500' },
   attachment_deleted: { icon: Paperclip, bg: 'bg-red-500' },
-  incident_reported: { icon: AlertTriangle, bg: 'bg-orange-500' },
-  incident_updated: { icon: AlertTriangle, bg: 'bg-orange-500' },
 };
 
 // ── Main Component ─────────────────────────────────────────────────────────────
@@ -195,9 +184,6 @@ export default function TestDriveDetailPage() {
     customerId: td?.customer_id ?? null,
     carId: td?.car_id ?? null,
   });
-
-  // Incident (for sidebar badge)
-  const { incident } = useTestDriveIncident(id || '');
 
   // Activity log
   const { data: tdActivity = [], isLoading: tdActivityLoading } = useTestDriveActivity(id);
@@ -280,13 +266,11 @@ export default function TestDriveDetailPage() {
   } = useTestDriveDetailPageHeader({
     td,
     internalNotes,
-    incident,
     kmStart,
     kmEnd,
     kmError,
     isStatusPending: isStatusBusy,
     onReschedule: () => dispatchDialog({ type: 'open', dialog: 'reschedule' }),
-    onReportIncident: () => changeTab('incident'),
     onCreateOffer: () => {
       if (!td) return;
       const params = new URLSearchParams();
@@ -379,19 +363,6 @@ export default function TestDriveDetailPage() {
       content: (
         <Suspense fallback={<TabFallback />}>
           <TestDriveDocumentsCard testDriveId={td.id} />
-        </Suspense>
-      ),
-    },
-    {
-      id: 'incident',
-      content: (
-        <Suspense fallback={<TabFallback />}>
-          <TestDriveIncidentTab
-            testDriveId={td.id}
-            carId={td.car_id}
-            testDriveStatus={td.status}
-            kmEnd={td.test_drive_km_end}
-          />
         </Suspense>
       ),
     },

@@ -3438,68 +3438,6 @@ export type Database = {
           },
         ]
       }
-      incident_attachments: {
-        Row: {
-          created_at: string
-          dealership_id: string
-          file_name: string
-          file_size: number | null
-          file_type: string
-          file_url: string
-          id: string
-          incident_id: string
-        }
-        Insert: {
-          created_at?: string
-          dealership_id: string
-          file_name: string
-          file_size?: number | null
-          file_type: string
-          file_url: string
-          id?: string
-          incident_id: string
-        }
-        Update: {
-          created_at?: string
-          dealership_id?: string
-          file_name?: string
-          file_size?: number | null
-          file_type?: string
-          file_url?: string
-          id?: string
-          incident_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "incident_attachments_dealership_id_fkey"
-            columns: ["dealership_id"]
-            isOneToOne: false
-            referencedRelation: "dealerships"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "incident_attachments_dealership_id_fkey"
-            columns: ["dealership_id"]
-            isOneToOne: false
-            referencedRelation: "saas_dealers_overview"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "incident_attachments_dealership_id_fkey"
-            columns: ["dealership_id"]
-            isOneToOne: false
-            referencedRelation: "saas_pending_approvals"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "incident_attachments_incident_id_fkey"
-            columns: ["incident_id"]
-            isOneToOne: false
-            referencedRelation: "test_drive_incidents"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       intrastat_reports: {
         Row: {
           created_at: string
@@ -6799,110 +6737,6 @@ export type Database = {
           },
         ]
       }
-      test_drive_incidents: {
-        Row: {
-          car_id: string | null
-          created_at: string
-          damage_zones: string | null
-          dealership_id: string
-          description: string
-          id: string
-          insurance_company: string | null
-          insurance_policy_number: string | null
-          insurance_type: string | null
-          police_report_number: string | null
-          reported_by: string
-          responsible_party: string
-          service_order_id: string | null
-          test_drive_id: string
-          updated_at: string
-        }
-        Insert: {
-          car_id?: string | null
-          created_at?: string
-          damage_zones?: string | null
-          dealership_id: string
-          description: string
-          id?: string
-          insurance_company?: string | null
-          insurance_policy_number?: string | null
-          insurance_type?: string | null
-          police_report_number?: string | null
-          reported_by: string
-          responsible_party: string
-          service_order_id?: string | null
-          test_drive_id: string
-          updated_at?: string
-        }
-        Update: {
-          car_id?: string | null
-          created_at?: string
-          damage_zones?: string | null
-          dealership_id?: string
-          description?: string
-          id?: string
-          insurance_company?: string | null
-          insurance_policy_number?: string | null
-          insurance_type?: string | null
-          police_report_number?: string | null
-          reported_by?: string
-          responsible_party?: string
-          service_order_id?: string | null
-          test_drive_id?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "test_drive_incidents_car_id_fkey"
-            columns: ["car_id"]
-            isOneToOne: false
-            referencedRelation: "cars"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "test_drive_incidents_car_id_fkey"
-            columns: ["car_id"]
-            isOneToOne: false
-            referencedRelation: "v_alerte_itp_rca"
-            referencedColumns: ["car_id"]
-          },
-          {
-            foreignKeyName: "test_drive_incidents_dealership_id_fkey"
-            columns: ["dealership_id"]
-            isOneToOne: false
-            referencedRelation: "dealerships"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "test_drive_incidents_dealership_id_fkey"
-            columns: ["dealership_id"]
-            isOneToOne: false
-            referencedRelation: "saas_dealers_overview"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "test_drive_incidents_dealership_id_fkey"
-            columns: ["dealership_id"]
-            isOneToOne: false
-            referencedRelation: "saas_pending_approvals"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "test_drive_incidents_service_order_id_fkey"
-            columns: ["service_order_id"]
-            isOneToOne: false
-            referencedRelation: "service_orders"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "test_drive_incidents_test_drive_id_fkey"
-            columns: ["test_drive_id"]
-            isOneToOne: true
-            referencedRelation: "test_drives"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       test_drive_notes: {
         Row: {
           content: string
@@ -8346,15 +8180,6 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
-      }
-      report_test_drive_incident: {
-        Args: {
-          p_damage_zones?: string
-          p_description: string
-          p_responsible_party?: string
-          p_test_drive_id: string
-        }
-        Returns: Json
       }
       reschedule_test_drive: {
         Args: {

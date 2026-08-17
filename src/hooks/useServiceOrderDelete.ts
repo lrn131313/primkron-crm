@@ -13,9 +13,9 @@ export interface ServiceOrderDeleteImpact {
     documents: number;
     activity_entries: number;
   };
-  set_null: {
-    test_drive_incidents: number;
-  };
+  // `set_null` a dispărut pe 17 aug 2026: singurul copil al comenzii de service
+  // pe SET NULL era `test_drive_incidents`, iar incidentele au fost scoase din
+  // produs. Nu mai rămâne nimic care să-și piardă doar legătura.
   blockers: {
     invoices: number;
   };

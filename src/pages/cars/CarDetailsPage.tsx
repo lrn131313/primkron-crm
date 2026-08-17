@@ -15,7 +15,6 @@ import { CarBuyerDialog } from '@/components/cars/CarBuyerDialog';
 import { CarDetailPage } from '@/components/cars/CarDetailPage';
 import { CarLockedBySaleDialog } from '@/components/cars/CarLockedBySaleDialog';
 import { CarReserveDialog } from '@/components/cars/CarReserveDialog';
-import { IncidentServiceOrderDialog } from '@/components/cars/IncidentServiceOrderDialog';
 import { SoldCascadeDialog } from '@/components/cars/SoldCascadeDialog';
 import { SoldPendingBlockDialog } from '@/components/cars/SoldPendingBlockDialog';
 import { ErrorCard } from '@/components/ui/error-card';
@@ -24,14 +23,7 @@ import { TestDriveAddDialog } from '@/features/test-drives/components/TestDriveA
 import { useAuth } from '@/hooks/useAuth';
 import { useCarMutations } from '@/hooks/useCarMutations';
 import { useCarReservationMutations } from '@/hooks/useCarReservations';
-import {
-  type Car,
-  checkIncidentServiceOrder,
-  checkSoldContracts,
-  revertSoldCascade,
-  useCarById,
-} from '@/hooks/useCars';
-import type { ContractType } from '@/hooks/useContracts';
+import { type Car, checkSoldContracts, revertSoldCascade, useCarById } from '@/hooks/useCars';
 import { supabase } from '@/integrations/supabase/client';
 import { queryKeys } from '@/lib/queryKeys';
 
@@ -67,13 +59,11 @@ const CarDetailsPage = () => {
   // Test drive dialog
   const [isAddTestDriveOpen, setIsAddTestDriveOpen] = useState(false);
 
-  // Incident service order dialog state
-  const [incidentDialogOpen, setIncidentDialogOpen] = useState(false);
+  // Ținta schimbării de stare, ținută cât timp fereastra „cine cumpără" e deschisă
   const [pendingStatusChange, setPendingStatusChange] = useState<{
     carId: string;
     newStatus: string;
   } | null>(null);
-  const [activeServiceOrderId, setActiveServiceOrderId] = useState<string | null>(null);
 
   // Sold cascade dialog state
   const [soldDialogOpen, setSoldDialogOpen] = useState(false);
@@ -229,21 +219,6 @@ const CarDetailsPage = () => {
       }
     }
 
-    // Check if changing FROM in_compliance — might have an active incident service order
-    if (car?.status === 'in_compliance' && status !== 'in_compliance') {
-      try {
-        const serviceOrderId = await checkIncidentServiceOrder(carId);
-        if (serviceOrderId) {
-          setActiveServiceOrderId(serviceOrderId);
-          setPendingStatusChange({ carId, newStatus: status });
-          setIncidentDialogOpen(true);
-          return;
-        }
-      } catch {
-        // If check fails, proceed with status change anyway
-      }
-    }
-
     try {
       // `false` = s-a deschis dialogul „cine cumpără"; mesajul de succes vine
       // abia după ce omul alege clientul, nu acum.
@@ -260,38 +235,6 @@ const CarDetailsPage = () => {
     } catch (_err) {
       toast.error('Eroare la actualizarea statusului');
     }
-  };
-
-  const handleIncidentDialogConfirm = async (finalizeServiceOrder: boolean) => {
-    setIncidentDialogOpen(false);
-    if (!pendingStatusChange) return;
-
-    try {
-      if (finalizeServiceOrder && activeServiceOrderId) {
-        // Direct UPDATE on service_orders.status is blocked by the
-        // `service_orders_status_via_rpc_only` trigger
-        // (migration 20260514220000). Route through change_service_status.
-        const { error } = await (
-          supabase.rpc as unknown as (
-            name: 'change_service_status',
-            args: { p_id: string; p_status: string }
-          ) => Promise<{ error: Error | null }>
-        )('change_service_status', { p_id: activeServiceOrderId, p_status: 'completed' });
-        if (error) throw error;
-      }
-      await applyStatusChange(pendingStatusChange.carId, pendingStatusChange.newStatus);
-    } catch {
-      toast.error('Eroare la actualizarea statusului');
-    } finally {
-      setPendingStatusChange(null);
-      setActiveServiceOrderId(null);
-    }
-  };
-
-  const handleIncidentDialogCancel = () => {
-    setIncidentDialogOpen(false);
-    setPendingStatusChange(null);
-    setActiveServiceOrderId(null);
   };
 
   const handleSoldCascadeConfirm = async () => {
@@ -461,12 +404,6 @@ const CarDetailsPage = () => {
         newStatus={pendingStatusChange?.newStatus || ''}
         contractCount={soldContractCount}
         onConfirm={handleSoldCascadeConfirm}
-      />
-
-      <IncidentServiceOrderDialog
-        open={incidentDialogOpen}
-        onConfirm={handleIncidentDialogConfirm}
-        onCancel={handleIncidentDialogCancel}
       />
 
       <CarLockedBySaleDialog

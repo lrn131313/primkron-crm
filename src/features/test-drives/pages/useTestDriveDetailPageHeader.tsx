@@ -1,7 +1,6 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import {
-  AlertTriangle,
   Briefcase,
   Calendar,
   Check,
@@ -26,7 +25,6 @@ import {
   type StatusOption,
 } from '@/components/detail-pages';
 import { Button } from '@/components/ui/button';
-import type { TestDriveIncident } from '@/features/test-drives/hooks/useTestDriveIncident';
 import type { TestDriveNote } from '@/features/test-drives/hooks/useTestDriveNotes';
 import type { TestDriveWithRelations } from '@/features/test-drives/hooks/useTestDrives';
 import { STATUS_OPTIONS } from '@/features/test-drives/lib/testDriveStateMachine';
@@ -44,13 +42,11 @@ const safeFormat = (dateStr: string | null | undefined, fmt: string): string => 
 export interface UseTestDriveDetailPageHeaderInput {
   td: TestDriveWithRelations | null | undefined;
   internalNotes: TestDriveNote[] | undefined;
-  incident: TestDriveIncident | null | undefined;
   kmStart: number | null;
   kmEnd: number | null;
   kmError: boolean;
   isStatusPending: boolean;
   onReschedule: () => void;
-  onReportIncident: () => void;
   onCreateOffer: () => void;
   onDelete: () => void;
   onComplete: () => void;
@@ -80,13 +76,11 @@ export function useTestDriveDetailPageHeader(
   const {
     td,
     internalNotes,
-    incident,
     kmStart,
     kmEnd,
     kmError,
     isStatusPending,
     onReschedule,
-    onReportIncident,
     onCreateOffer,
     onDelete,
     onComplete,
@@ -120,18 +114,6 @@ export function useTestDriveDetailPageHeader(
           label: 'Documente',
           Icon: FileText,
           locked: !allowedFeatures.has('module.documents'),
-        },
-      ],
-    },
-    {
-      key: 'interactiuni',
-      label: 'Interacțiuni',
-      items: [
-        {
-          id: 'incident',
-          label: 'Incident',
-          Icon: AlertTriangle,
-          alertCount: incident ? 1 : undefined,
         },
       ],
     },
@@ -187,11 +169,6 @@ export function useTestDriveDetailPageHeader(
       label: 'Reprogramează',
       icon: RefreshCw,
       onClick: onReschedule,
-    },
-    {
-      label: 'Raportează Incident',
-      icon: AlertTriangle,
-      onClick: onReportIncident,
     },
     {
       label: 'Creează Ofertă',
