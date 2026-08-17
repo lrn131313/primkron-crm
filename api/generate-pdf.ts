@@ -250,11 +250,52 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       //     The body is frozen at that point, so the output is identical.
       //   * trimis/signed stay excluded — regenerating would swap the PDF
       //     behind an already-immutable state.
-      await serviceClient
+      //
+      // 🟥 Fișierul vechi rămânea în depozit. Fiecare regenerare urca unul nou
+      // (numele poartă ora, la milisecundă) și rescria doar rubrica; cel de
+      // dinainte nu-l mai cerea nimeni, dar stătea acolo cu CNP-ul omului în el.
+      // Măsurat pe 17 aug 2026: `CC-2026-000008` avea PATRU copii ale aceluiaşi
+      // PDF, dintre care una singură folosită.
+      //
+      // Deci: se ia calea veche ÎNAINTE, se scrie cea nouă, iar cea veche se
+      // scoate din depozit — dar numai dacă scrierea chiar a prins un rând
+      // (`.select()`). Dacă n-a prins, rubrica arată încă spre fişierul vechi,
+      // deci ăla NU se atinge. E o centură peste bretele: pasul 6 se întoarce
+      // deja mai devreme pentru `trimis`/`signed` (răspunde cu PDF-ul în
+      // trupul cererii, fără să urce nimic), aşa că aici n-ar trebui să ajungă
+      // niciodată o stare din afara listei. Dacă lista aia se lărgeşte cândva
+      // şi cele două se desincronizează, verificarea de aici opreşte ştergerea
+      // unui fişier care încă e folosit.
+      const { data: inainte } = await serviceClient
+        .from('contracts')
+        .select('pdf_url')
+        .eq('id', entityId)
+        .maybeSingle();
+      const caleaVeche = (inainte as { pdf_url: string | null } | null)?.pdf_url ?? null;
+
+      const { data: scris } = await serviceClient
         .from('contracts')
         .update({ pdf_url: storagePath })
         .eq('id', entityId)
-        .in('status', ['draft', 'generated']);
+        .in('status', ['draft', 'generated'])
+        .select('id');
+
+      const aPrins = Array.isArray(scris) && scris.length > 0;
+      if (aPrins && caleaVeche && caleaVeche !== storagePath) {
+        const { error: eroareStergere } = await serviceClient.storage
+          .from('contract-files')
+          .remove([caleaVeche]);
+        if (eroareStergere) {
+          // PDF-ul nou e deja legat de document, deci omul are ce descărca.
+          // O eroare aici lasă doar un fişier fără stăpân — se scrie în jurnal,
+          // nu se aruncă înapoi în faţa omului o generare care a reuşit.
+          console.error('[generate-pdf] PDF-ul înlocuit n-a putut fi scos din depozit', {
+            entityId,
+            caleaVeche,
+            mesaj: eroareStergere.message,
+          });
+        }
+      }
     }
 
     return res.status(200).json({
