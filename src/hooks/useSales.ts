@@ -17,6 +17,7 @@ import {
   snapshotAndPatch,
 } from '@/lib/cache/dualShapeOptimisticUpdate';
 import { queryKeys } from '@/lib/queryKeys';
+import { grupeazaPeGaleti } from '@/lib/stergere/fisiereDeScos';
 import type { ImpactDeStergereBrut } from '@/lib/stergere/impactDeStergere';
 import { translateDbError } from '@/lib/translateDbError';
 import { useAuth } from './useAuth';
@@ -596,17 +597,34 @@ export function useDeleteSaleMutation() {
   return useMutation({
     mutationFn: async (id: string) => {
       // V-M3 (replaced) — hard-delete via `delete_sale_cascade` RPC. The RPC
-      // gates by dealership (INV-54), wipes storage objects under
-      // `sale-files/${dealership}/sales/${id}/`, hard-deletes
-      // tasks + communication_logs that reference the sale, then DELETEs
-      // the sale row (CASCADE wipes payments/notes/documents). Invoices
-      // and activity_log entries auto-NULL their sale_id (legal retention
-      // + audit trail). Returns the per-bucket count for the success
-      // toast.
+      // gates by dealership (INV-54), hard-deletes tasks + communication_logs
+      // that reference the sale, then DELETEs the sale row (CASCADE wipes
+      // payments/notes/documents). Invoices and activity_log entries auto-NULL
+      // their sale_id (legal retention + audit trail).
+      //
+      // 🟥 Fișierele NU le mai șterge baza. Încerca — `DELETE FROM
+      // storage.objects` — și paznicul Supabase o refuza de fiecare dată, iar
+      // funcția prindea refuzul și scria `-1`. Jurnalul din 13 mai 2026 încă
+      // ține mărturisirea. Acum baza doar ADUNĂ căile și le dă aici, unde chiar
+      // se poate șterge.
       const { data, error } = await supabase.rpc('delete_sale_cascade', {
         p_sale_id: id,
       });
       if (error) throw error;
+
+      // Întâi rândul, apoi fișierele — abia acum se știu căile. O eroare de
+      // depozit lasă doar fișiere orfane, deci se raportează, nu se aruncă în
+      // fața omului o ștergere care a reușit.
+      const peGaleti = grupeazaPeGaleti((data as { fisiere?: unknown } | null)?.fisiere);
+      for (const [galeata, cai] of peGaleti) {
+        const { error: eroareDepozit } = await supabase.storage.from(galeata).remove(cai);
+        if (eroareDepozit && typeof window !== 'undefined' && window.Sentry?.captureException) {
+          window.Sentry.captureException(eroareDepozit, {
+            extra: { phase: 'delete_sale.storage_remove', saleId: id, galeata },
+          });
+        }
+      }
+
       return { id, counts: data as ImpactDeStergereBrut };
     },
     onSuccess: ({ id, counts }) => {
@@ -619,13 +637,13 @@ export function useDeleteSaleMutation() {
         // simplify; intentional no-op.
         void profile;
       }
-      // Se adună tot ce a întors RPC-ul, nu o listă de câmpuri scrisă aici:
-      // un contor nou intră singur în număr. Fişierele din depozit se lasă
-      // deoparte (nu sunt „înregistrări"), la fel şi -1, semnul că ştergerea
-      // din depozit n-a avut drepturi.
-      const total = Object.entries(counts).reduce<number>(
-        (s, [cheie, v]) =>
-          cheie !== 'storage_objects' && typeof v === 'number' && v > 0 ? s + v : s,
+      // Se adună tot ce a întors RPC-ul, nu o listă de câmpuri scrisă aici: un
+      // contor nou intră singur în număr. Fișierele nu sunt „înregistrări" și
+      // oricum vin ca listă, nu ca număr, deci pică singure din adunare — nu
+      // mai e nevoie de nicio excepție scrisă pe nume, cum era `storage_objects`
+      // cât timp baza răspundea cu `-1`.
+      const total = Object.values(counts).reduce<number>(
+        (s, v) => (typeof v === 'number' && v > 0 ? s + v : s),
         0
       );
       toast.success(
