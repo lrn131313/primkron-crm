@@ -123,6 +123,42 @@ de aici:**
   rândurile) în loc de `contracts.pdf_url` (12 valori) → PDF-ul cu CNP rămânea în
   depozit pe veci.
 
+### 🟥 Contractul semnat se poate arunca pe ușa din spate (dovedit)
+
+Descoperit după prima versiune a specului, dovedit pe date reale și rulat înapoi:
+
+```
+Ţinta: CC-2026-000001 (semnat)
+Cine apasă: un OWNER al firmei
+  RPC-ul delete_contract_with_cascade → refuză ✅
+  DELETE FROM public.contracts        → 1 rând şters 🟥
+  Declanşatoare BEFORE DELETE pe `contracts` → ZERO
+```
+
+Politica RLS `Owners can delete contracts` verifică trei lucruri: că ești patronul
+firmei, că firma e activă, că modulul e plătit. **Nimic despre stare.** Deci regula
+„contractul semnat nu se aruncă", pusă pe 16 aug, trăiește **doar în RPC** — iar
+RPC-ul nu e singurul drum spre masă.
+
+Aceeași clasă ca [[feedback_blocajele_traiau_doar_in_rpc]], pe singura masă care nu
+fusese acoperită. Mai gravă decât surorile ei, fiindcă:
+
+- contractul semnat e dovada legală a vânzării;
+- `sales.contract_id` e `SET NULL` → vânzarea își pierde contractul **în tăcere**;
+- `contract_party_snapshots` e `CASCADE` → dispare și evidența **cine** a semnat;
+- PDF-ul semnat rămâne în depozit (vezi bugul PDF-ului orfan).
+
+⚠️ **Nota de ordine pentru plan:** regula nouă cere ca ciornele să fie ștergibile,
+adică o politică DELETE mai permisivă. Paznicul `BEFORE DELETE` trebuie pus
+**înainte** de orice atingere a politicii — altfel fereastra de expunere se
+lărgește exact în pasul în care crezi că repari.
+
+**Prima capcană a probei, notată fiindcă se repetă:** primul rulaj a raportat
+„ușa e închisă, 0 rânduri". Era fals — alesesem un profil oarecare
+(`limit 1`), care nu era owner, deci RLS îl oprise pe el, nu ștergerea. Un
+`DELETE` care atinge 0 rânduri **nu ridică nicio excepție**. Proba trebuie să
+aleagă un profil pe care politica îl LASĂ, și să citească `ROW_COUNT`.
+
 ### 417 ciorne pentru 102 intenții reale
 
 `generate_contract_number_trigger` e **BEFORE INSERT**: fiecare document primește
@@ -302,6 +338,24 @@ Două, și amândouă depind de **starea** copilului, nu de existența lui:
 Astea se scriu ca **declanșatoare `BEFORE DELETE` explicite**, una per caz, cu
 motivul în comentariu. Nu într-o listă generică — o regulă condiționată de stare
 merită să fie citită, nu dedusă.
+
+Și, obligatoriu: **`contracts` capătă `trg_paznicul_stergerii`**, ca surorile ei.
+Azi n-are niciun paznic `BEFORE DELETE`, iar patronul poate arunca un contract
+semnat direct din browser — dovedit mai sus.
+
+### De ce declanșator, și nu doar RLS
+
+RLS răspunde la întrebarea „**ai dreptul** să atingi rândul?". Regula de aici
+răspunde la alta: „rândul **poate** să plece?". Sunt două întrebări diferite, și
+amestecarea lor a produs deja două buguri:
+
+- politica `Owners can delete contracts` zice „da, ești patron" și nu are cum să
+  știe că documentul e semnat;
+- ca să scrii starea în politică, ar trebui să repeți regula în fiecare politică
+  DELETE, pe fiecare masă — adică exact lista scrisă de mână, mutată în alt loc.
+
+Declanșatorul e locul unde regula se scrie **o dată** și se impune pe **toate**
+drumurile: RPC, browser, script de întreținere, import.
 
 ### Paznicul
 
