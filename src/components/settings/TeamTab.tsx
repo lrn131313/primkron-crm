@@ -38,6 +38,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useLocurileDeAgent } from '@/hooks/useLocurileDeAgent';
 import { useDeactivateAgent, useDeleteAgent, useReactivateAgent } from '@/hooks/useTeamManagement';
 import { type TeamMember, useTeamMembers } from '@/hooks/useTeamMembers';
+import { useTintaFerestrei } from '@/hooks/useTintaFerestrei';
 import { cn } from '@/lib/utils';
 import { AddAgentDialog } from './AddAgentDialog';
 import { EditAgentDialog } from './EditAgentDialog';
@@ -85,6 +86,19 @@ export function TeamTab() {
     type: 'deactivate' | 'delete';
     member: TeamMember;
   } | null>(null);
+  /**
+   * 🟥 Măsurat în browser, din 15 în 15 ms, pe agenta „Elena Marinescu":
+   * apeşi „Şterge Definitiv", apoi „Anulează", şi cât fereastra încă e pe ecran
+   * TOT ce scria pe ea se răstoarnă —
+   *
+   *   „Şterge definitiv agentul?"                    → „Dezactivează agentul?"
+   *   „IREVERSIBILĂ … agentului Elena Marinescu."    → „Agentul undefined …"
+   *   butonul roşu „Şterge"                          → „Dezactivează", stins
+   *
+   * Fiindcă tot ce se desenează vine din `confirmAction`, iar el e deja `null`.
+   * Fereastra se DESCHIDE tot după ţinta vie; se DESENEAZĂ după asta.
+   */
+  const actiuneAratata = useTintaFerestrei(confirmAction);
   const [search, setSearch] = useState('');
 
   const filteredMembers = members.filter((member) => {
@@ -503,27 +517,29 @@ export function TeamTab() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {confirmAction?.type === 'delete'
+              {actiuneAratata?.type === 'delete'
                 ? 'Șterge definitiv agentul?'
                 : 'Dezactivează agentul?'}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {confirmAction?.type === 'delete'
-                ? `Această acțiune este IREVERSIBILĂ și va șterge contul și toate datele asociate agentului ${confirmAction.member.full_name}.`
-                : `Agentul ${confirmAction?.member.full_name} nu va mai putea accesa platforma.`}
+              {actiuneAratata?.type === 'delete'
+                ? `Această acțiune este IREVERSIBILĂ și va șterge contul și toate datele asociate agentului ${actiuneAratata.member.full_name}.`
+                : `Agentul ${actiuneAratata?.member.full_name} nu va mai putea accesa platforma.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel className="h-8">Anulează</AlertDialogCancel>
             <AlertDialogAction
+              // ⚠️ Ce se EXECUTĂ rămâne pe ţinta vie: `executeConfirmAction`
+              // citeşte `confirmAction` şi iese dacă e gol.
               onClick={executeConfirmAction}
               className={cn(
                 'h-8',
-                confirmAction?.type === 'delete' &&
+                actiuneAratata?.type === 'delete' &&
                   'bg-destructive text-destructive-foreground hover:bg-destructive/90'
               )}
             >
-              {confirmAction?.type === 'delete' ? 'Șterge' : 'Dezactivează'}
+              {actiuneAratata?.type === 'delete' ? 'Șterge' : 'Dezactivează'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
