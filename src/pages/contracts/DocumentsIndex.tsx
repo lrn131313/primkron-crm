@@ -28,6 +28,7 @@ import {
   useDeleteContract,
   useUpdateContract,
 } from '@/hooks/useContracts';
+import { useTintaFerestrei } from '@/hooks/useTintaFerestrei';
 import { downloadContractsCsv } from '@/lib/exportContractsCsv';
 import { ceSeIntamplaLaStergere } from '@/lib/stergere/ceSeIntampla';
 
@@ -38,12 +39,20 @@ export default function DocumentsIndex() {
   const [selectedContractIds, setSelectedContractIds] = useState<Set<string>>(new Set());
   const [showBatchDeleteConfirm, setShowBatchDeleteConfirm] = useState(false);
 
+  // Ce se DESENEAZĂ în fereastra de ștergere vine de aici, nu din
+  // `contractToDelete`. Măsurat în browser pe 17 aug 2026: la închidere ținta se
+  // golește, dar fereastra mai stă ~150 ms pe ecran cât ține animația — și în
+  // milisecundele alea se re-desena cu ținta goală, adică sărea de pe
+  // „Documentul e semnat" pe „Șterge documentul ?", fără număr, cu butonul roșu
+  // viu. Ce se EXECUTĂ rămâne pe ținta vie. Vezi `useTintaFerestrei`.
+  const tintaDesenata = useTintaFerestrei(contractToDelete);
+
   const { data: contracts = [], isLoading, isError } = useContracts(filters);
   const deleteContract = useDeleteContract();
   const updateContract = useUpdateContract();
-  // Task 17 delete-impact: list the annexes that survive (FK SET NULL) in
-  // the delete confirmation. Enabled only while a target is selected.
-  const { data: deleteTargetAnnexes = [] } = useContractAnnexes(contractToDelete?.id ?? '');
+  // Anexele arătate în fereastra de ștergere. Tot pe ținta desenată: altfel
+  // lista dispare în timpul animației și fereastra se prăbușește în ea însăși.
+  const { data: deleteTargetAnnexes = [] } = useContractAnnexes(tintaDesenata?.id ?? '');
 
   // Diacritic-insensitive client-side search across customer + car + contract number
   const filteredContracts = useMemo(() => {
@@ -143,7 +152,7 @@ export default function DocumentsIndex() {
   // clientul e client, vânzarea există. Se anulează sau se reziliază, cu motiv
   // scris — drum care există deja pe pagina documentului („Anulează contractul")
   // și pe care baza îl impune din 17 aug 2026.
-  const tintaESemnata = contractToDelete?.status === 'signed';
+  const tintaESemnata = tintaDesenata?.status === 'signed';
 
   if (isError)
     return (
@@ -211,7 +220,7 @@ export default function DocumentsIndex() {
             <AlertDialogDescription>
               {tintaESemnata ? (
                 <>
-                  {contractToDelete?.contract_number} a fost semnat, deci a produs efecte: mașina e
+                  {tintaDesenata?.contract_number} a fost semnat, deci a produs efecte: mașina e
                   vândută, clientul e client, vânzarea există. Un contract semnat nu se aruncă — se{' '}
                   <strong>anulează</strong> sau se <strong>reziliază</strong>, cu motiv scris.
                   Rândul rămâne, cu numărul lui, iar tu spui explicit ce se întâmplă cu mașina, cu
@@ -219,13 +228,16 @@ export default function DocumentsIndex() {
                 </>
               ) : (
                 <>
-                  Ștergi documentul <strong>{contractToDelete?.contract_number}</strong>?{' '}
+                  Ștergi documentul <strong>{tintaDesenata?.contract_number}</strong>?{' '}
                   {ceSeIntamplaLaStergere('document')}
                 </>
               )}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          {/* Task 17 delete-impact: FK e SET NULL — anexele supraviețuiesc. */}
+          {/* 🟥 Cheia străină a trecut pe CASCADE pe 17 aug 2026: anexele NU mai
+              supraviețuiesc, pleacă odată cu documentul. Baza refuză oricum o
+              anexă fără părinte (`contracts_anexa_cere_parinte`), deci ștergerea
+              adevărată pica exact acolo. Cutia e roșie, nu galbenă. */}
           {tintaESemnata ? null : <ContractAnnexesDeleteNotice annexes={deleteTargetAnnexes} />}
           <AlertDialogFooter>
             <AlertDialogCancel>{tintaESemnata ? 'Închide' : 'Anulează'}</AlertDialogCancel>

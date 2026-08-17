@@ -32,6 +32,7 @@ import {
   usePipelinePaginated,
 } from '@/hooks/usePipeline';
 import { usePipelineMutations } from '@/hooks/usePipelineMutations';
+import { useTintaFerestrei } from '@/hooks/useTintaFerestrei';
 import { exportToCSV } from '@/lib/csvExport';
 import { queryKeys } from '@/lib/queryKeys';
 import { ceSeIntamplaLaStergere } from '@/lib/stergere/ceSeIntampla';
@@ -47,6 +48,9 @@ const PipelineIndex = () => {
   });
   const [filters, setFilters] = useState<PipelineFiltersType>({ showClosed: true });
   const [deleteConfirmDeal, setDeleteConfirmDeal] = useState<PipelineDeal | null>(null);
+  // Numele desenat în fereastră; ținta vie se golește la închidere, dar
+  // fereastra mai stă ~150 ms pe ecran și ar scrie „Ștergi oportunitatea ?".
+  const tintaDesenata = useTintaFerestrei(deleteConfirmDeal);
   const [selectedDealIds, setSelectedDealIds] = useState<Set<string>>(new Set());
   const [showBatchDeleteConfirm, setShowBatchDeleteConfirm] = useState(false);
   const [isBatchDeleting, setIsBatchDeleting] = useState(false);
@@ -306,7 +310,7 @@ const PipelineIndex = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Confirmare ștergere</AlertDialogTitle>
             <AlertDialogDescription>
-              Ștergi oportunitatea <strong>{deleteConfirmDeal?.deal_name}</strong>?{' '}
+              Ștergi oportunitatea <strong>{tintaDesenata?.deal_name}</strong>?{' '}
               {ceSeIntamplaLaStergere('oportunitate')}
             </AlertDialogDescription>
           </AlertDialogHeader>
