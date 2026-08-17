@@ -18,6 +18,7 @@ import {
 } from '@/lib/fiscal/cotaTva';
 import { MENTIUNE_MARJA } from '@/lib/fiscal/regimMarja';
 import { queryKeys } from '@/lib/queryKeys';
+import { scoateFisiereleDinDepozit } from '@/lib/stergere/fisiereDeScos';
 import { useAuth } from './useAuth';
 
 // ============================================================================
@@ -419,8 +420,20 @@ export function useInvoices() {
 
   const deleteInvoice = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.rpc('delete_invoice_cascade', { p_invoice_id: id });
+      // Funcția adună calea XML-ului de e-Factura ÎNAINTE să șteargă rândul și
+      // ne-o dă aici: baza n-are voie să șteargă din depozit, paznicul Supabase
+      // îi refuză orice ștergere de fișier. Fără pasul ăsta, XML-ul unei facturi
+      // respinse de ANAF ar rămâne pe disc pentru totdeauna.
+      const { data, error } = await supabase.rpc('delete_invoice_cascade', {
+        p_invoice_id: id,
+      });
       if (error) throw error;
+
+      await scoateFisiereleDinDepozit(
+        (data as { fisiere?: unknown } | null)?.fisiere,
+        'delete_invoice.storage_remove',
+        { invoiceId: id }
+      );
       return id;
     },
     onSuccess: () => {
@@ -618,8 +631,20 @@ export function useInvoicesPaginated(filters: InvoicesFilters = {}): UseInvoices
 
   const deleteInvoice = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.rpc('delete_invoice_cascade', { p_invoice_id: id });
+      // Funcția adună calea XML-ului de e-Factura ÎNAINTE să șteargă rândul și
+      // ne-o dă aici: baza n-are voie să șteargă din depozit, paznicul Supabase
+      // îi refuză orice ștergere de fișier. Fără pasul ăsta, XML-ul unei facturi
+      // respinse de ANAF ar rămâne pe disc pentru totdeauna.
+      const { data, error } = await supabase.rpc('delete_invoice_cascade', {
+        p_invoice_id: id,
+      });
       if (error) throw error;
+
+      await scoateFisiereleDinDepozit(
+        (data as { fisiere?: unknown } | null)?.fisiere,
+        'delete_invoice.storage_remove',
+        { invoiceId: id }
+      );
       return id;
     },
     onSuccess: () => {

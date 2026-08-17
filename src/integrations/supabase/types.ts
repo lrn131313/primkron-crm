@@ -7637,10 +7637,7 @@ export type Database = {
         Args: { p_customer_id: string }
         Returns: Json
       }
-      delete_invoice_cascade: {
-        Args: { p_invoice_id: string }
-        Returns: undefined
-      }
+      delete_invoice_cascade: { Args: { p_invoice_id: string }; Returns: Json }
       delete_sale_cascade: { Args: { p_sale_id: string }; Returns: Json }
       delete_service_order_cascade: { Args: { p_id: string }; Returns: Json }
       delete_team_message: {
