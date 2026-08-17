@@ -168,6 +168,16 @@ GALETI_DOAR_DE_PE_SERVER = {
         'materialele NOASTRE de marketing, nu ale vreunui dealer.',
 }
 
+# Fişiere aşezate în afara rafturilor pe firmă, dar despre care ŞTIM ce sunt.
+# Cheia e `galeata/calea`. Fără măsurătoare scrisă nu se adaugă nimic aici — un
+# fişier necunoscut care „pare de probă" poate fi actul cuiva.
+FISIERE_RATACITE_STIUTE = {
+    'customer-files/test/test.txt':
+        'urmă de probă manuală: 9 octeţi, `text/plain`, fără proprietar, '
+        '28 mar 2026. Nu e act de client. Lăsat pe loc — ştergerea din depozit '
+        'e ireversibilă şi Supabase e pe planul gratuit, fără copii de siguranţă.',
+}
+
 REGULI = {'c': 'CASCADE', 'n': 'SET NULL', 'r': 'RESTRICT', 'a': 'NO ACTION'}
 
 # Singura masă care are voie să scrie în `deleted_at`. Nu e coşul dealerului, e
@@ -372,6 +382,50 @@ def galeti_incuiate_pe_dinafara():
 
     return [(r['galeata'], r['fisiere']) for r in randuri
             if r['galeata'] not in GALETI_DOAR_DE_PE_SERVER]
+
+
+def fisiere_in_afara_firmei():
+    """Fişiere pe care mătura firmei nu le-ar găsi niciodată.
+
+    Când o firmă se şterge, `ce_fisiere_are_firma()` adună tot ce are calea
+    începând cu **numărul firmei**, din orice găleată. Curat, fără liste scrise
+    de mână — dar stă pe o presupunere: că fiecare fişier e aşezat aşa.
+
+    Presupunerea aia nu e impusă nicăieri. Un drum de încărcare nou care ar pune
+    fişierul altundeva ar trece toate probele — şi s-ar vedea abia la ştergerea
+    firmei, adică exact atunci când nu mai poţi repara nimic. Un dosar pus pe alt
+    raft decât cel cu numele clientului: se găseşte cât timp îl cauţi anume, dar
+    la mutare rămâne în urmă.
+
+    Sunt DOUĂ feluri de rătăciţi, amândoi verificaţi aici:
+      * fără numărul unei firme în faţă → mătura nu-i vede
+      * cu numărul unei firme care NU MAI EXISTĂ → au supravieţuit deja unei
+        ştergeri, deci sunt date rămase pe veci
+
+    Măsurat 17 aug 2026: 96 de fişiere, unul singur rătăcit —
+    `customer-files/test/test.txt`, 9 octeţi, `text/plain`, fără proprietar, din
+    28 martie. Urmă de probă manuală, nu date de client.
+    """
+    randuri = sql("""
+        with obiecte as (
+          select o.bucket_id, o.name, split_part(o.name, '/', 1) as raft
+            from storage.objects o
+           where o.bucket_id not in ('primkron-assets', 'arhive-dealeri')
+        )
+        select bucket_id, name,
+               case when raft !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+                    then 'fara numarul unei firme in fata'
+                    else 'firma nu mai exista' end as de_ce
+          from obiecte
+         where raft !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+            or not exists (select 1 from public.dealerships d where d.id::text = raft)
+         order by bucket_id, name
+    """)
+    if not isinstance(randuri, list):
+        raise SystemExit(f'nu am putut citi depozitul: {str(randuri)[:300]}')
+
+    return [(r['bucket_id'], r['name'], r['de_ce']) for r in randuri
+            if f"{r['bucket_id']}/{r['name']}" not in FISIERE_RATACITE_STIUTE]
 
 
 def sursele(functii):
@@ -588,6 +642,7 @@ def main() -> int:
     cosuri = cosuri_neincuiate()
     orfane = fisiere_neculese()
     incuiate = galeti_incuiate_pe_dinafara()
+    ratacite = fisiere_in_afara_firmei()
 
     print(f'Copii verificaţi: {numarate} · ferestre: {len(FERESTRE)} · '
           f'drumuri chemate: {len(DRUMURI)} · '
@@ -664,11 +719,26 @@ def main() -> int:
         print('   GALETI_DOAR_DE_PE_SERVER cu motivul.')
         print()
 
+    if ratacite:
+        print(f'🟥 {cate(len(ratacite), "fişier aşezat", "fişiere aşezate")} '
+              f'în afara raftului firmei:')
+        print()
+        for galeata, cale, de_ce in ratacite:
+            print(f'   {galeata}/{cale}')
+            print(f'      → {de_ce}')
+        print('   Mătura firmei adună doar ce începe cu numărul firmei. Ce e')
+        print('   aşezat altfel supravieţuieşte ştergerii — pe veci, şi fără')
+        print('   ca cineva să afle. Se mută pe raftul firmei, sau se scrie o')
+        print('   linie în FISIERE_RATACITE_STIUTE, cu măsurătoarea.')
+        print()
+
     if (not gauri and not lipsa and not rupte and not gauri_blocaje
-            and not fara_paznic and not cosuri and not orfane and not incuiate):
+            and not fara_paznic and not cosuri and not orfane and not incuiate
+            and not ratacite):
         print('✅ Fiecare masă-copil e pomenită, toate funcţiile merg, '
-              'blocajele se impun în bază, coşul e încuiat peste tot '
-              'şi fişierele pleacă odată cu rândurile.')
+              'blocajele se impun în bază, coşul e încuiat peste tot, '
+              'fişierele pleacă odată cu rândurile şi niciunul nu e aşezat '
+              'în afara raftului firmei.')
         return 0
 
     if gauri:
