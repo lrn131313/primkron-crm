@@ -137,8 +137,10 @@ const CustomersIndex = () => {
       await deleteCustomer(customerToDelete.id);
       toast.success('Client șters cu succes!');
       setCustomerToDelete(null);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Eroare la ștergerea clientului');
+    } catch {
+      // Mutaţia a anunţat deja, prin `onError` → `aratEroarea`. Un al doilea
+      // anunţ ar acoperi ce a spus baza cu un text fix. Fereastra rămâne
+      // deschisă, cu clientul în ea.
     }
   };
 
@@ -146,8 +148,8 @@ const CustomersIndex = () => {
     try {
       await updateCustomer({ id: customerId, lead_status: status });
       toast.success('Status actualizat!');
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Eroare la actualizarea statusului');
+    } catch {
+      // `updateCustomer` anunţă deja prin `onError`; aici doar nu dăm verdele.
     }
   };
 

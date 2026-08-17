@@ -217,7 +217,8 @@ export default function DocumentFormPage() {
           handlePartialPackage(error);
           return;
         }
-        toast.error(error instanceof Error ? error.message : 'Eroare la salvare');
+        // `useCreateContract` a anunţat deja prin `onError`. Aruncăm mai
+        // departe ca formularul să rămână deschis, fără al doilea anunţ.
         throw error;
       }
     },

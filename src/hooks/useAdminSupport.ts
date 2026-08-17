@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { logAdminAudit } from '@/hooks/useAdminData';
 import type { SupportAttachmentMeta } from '@/hooks/useSupportTickets';
 import { supabase } from '@/integrations/supabase/client';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { queryKeys } from '@/lib/queryKeys';
 
 export interface AdminSupportTicket {
@@ -98,7 +98,7 @@ export function useSetSupportStatus() {
       queryClient.invalidateQueries({ queryKey: queryKeys.adminStats });
     },
     onError: (e: unknown) => {
-      toast.error(e instanceof Error ? e.message : 'Nu s-a putut actualiza statusul.');
+      aratEroarea(e, 'Nu s-a putut actualiza statusul.');
     },
   });
 }

@@ -1,7 +1,6 @@
 import { CalendarClock, Euro, Pencil, Percent, Timer } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { toast } from 'sonner';
 import {
   DetailPageHeader,
   DetailPageLayout,
@@ -83,8 +82,9 @@ const DealDetailPage = () => {
     try {
       await deleteDeal(deal.id);
       navigate('/pipeline');
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Eroare la ștergerea lead-ului');
+    } catch {
+      // `deleteDeal` anunţă deja prin `onError` (şi tot acolo pune rândul la
+      // loc în listă). Aici doar nu navigăm.
     }
   };
 

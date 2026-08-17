@@ -15,7 +15,6 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { toast } from 'sonner';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { AdminStateBlock } from '@/components/admin/AdminStateBlock';
 import {
@@ -53,6 +52,7 @@ import {
   useNotifyTemplateReady,
   useRejectTemplateUpload,
 } from '@/hooks/useTemplateUploads';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { cn } from '@/lib/utils';
 import AdminDocumentTypes from './AdminDocumentTypes';
 
@@ -359,7 +359,7 @@ function UploadCard({ upload }: { upload: AdminTemplateUpload }) {
       const url = await getTemplateUploadSignedUrl(upload.storage_path);
       window.open(url, '_blank', 'noopener,noreferrer');
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Eroare la descărcare');
+      aratEroarea(err, 'Eroare la descărcare');
     } finally {
       setDownloading(false);
     }

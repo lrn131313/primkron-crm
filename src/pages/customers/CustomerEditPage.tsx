@@ -30,14 +30,13 @@ const CustomerEditPage = () => {
   const handleSubmit = useCallback(
     async (data: Omit<CustomerInsert, 'dealership_id' | 'added_by'>) => {
       if (!id) return;
-      try {
-        await updateCustomer({ id, ...data });
-        toast.success('Client actualizat cu succes!');
-        navigate(`/clienti/${id}`);
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : 'Eroare la actualizarea clientului');
-        throw error;
-      }
+      // Fără `try/catch`: `updateCustomer` anunţă singur necazul, prin
+      // `onError` → `aratEroarea`, cu tot ce a spus baza. Un al doilea anunţ
+      // aici l-ar acoperi cu un text fix. Eroarea trece mai departe neatinsă —
+      // formularul are nevoie de ea ca să rămână deschis.
+      await updateCustomer({ id, ...data });
+      toast.success('Client actualizat cu succes!');
+      navigate(`/clienti/${id}`);
     },
     [id, updateCustomer, navigate]
   );

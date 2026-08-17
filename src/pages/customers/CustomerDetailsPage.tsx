@@ -128,8 +128,11 @@ const CustomerDetailsPage = () => {
       await deleteCustomer(customer.id);
       toast.success('Client șters cu succes!');
       navigate('/clienti');
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Eroare la ștergerea clientului');
+    } catch {
+      // Mutaţia a anunţat deja necazul, prin `onError` → `aratEroarea`, cu tot
+      // ce a spus baza. Un al doilea anunţ aici l-ar acoperi cu un text fix —
+      // măsurat: două anunţuri roşii pentru un singur refuz, iar cel inutil
+      // deasupra. Aici doar oprim drumul de succes (verdele şi navigarea).
     }
   };
 
@@ -171,8 +174,9 @@ const CustomerDetailsPage = () => {
       }
       setEditingTask(null);
       setIsTaskFormOpen(false);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Eroare la salvarea task-ului');
+    } catch {
+      // `addTask` / `updateTask` anunţă deja prin `onError`. Aici doar ţinem
+      // formularul deschis, ca omul să poată încerca din nou.
     }
   };
 

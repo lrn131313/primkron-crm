@@ -35,29 +35,27 @@ const CustomerFormPage = () => {
 
   const handleSubmit = useCallback(
     async (data: Omit<CustomerInsert, 'dealership_id' | 'added_by'>) => {
-      try {
-        const newCustomer = await addCustomer(data);
-        toast.success('Client adăugat cu succes!');
+      // Fără `try/catch`: `addCustomer` anunţă singur prin `onError`. Un al
+      // doilea anunţ aici l-ar acoperi cu un text fix. Eroarea trece mai
+      // departe neatinsă, ca formularul să rămână deschis.
+      const newCustomer = await addCustomer(data);
+      toast.success('Client adăugat cu succes!');
 
-        if (profile) {
-          const customerName =
-            data.customer_type === 'business'
-              ? data.company_name || 'Companie'
-              : `${data.first_name || ''} ${data.last_name || ''}`.trim() || 'Client necunoscut';
-          void logActivity({
-            actionType: 'create',
-            entityType: 'customer',
-            entityId: newCustomer?.id,
-            customerId: newCustomer?.id,
-            description: `Client adăugat: ${customerName}`,
-          });
-        }
-
-        navigate(newCustomer?.id ? `/clienti/${newCustomer.id}` : '/clienti');
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : 'Eroare la adăugarea clientului');
-        throw error;
+      if (profile) {
+        const customerName =
+          data.customer_type === 'business'
+            ? data.company_name || 'Companie'
+            : `${data.first_name || ''} ${data.last_name || ''}`.trim() || 'Client necunoscut';
+        void logActivity({
+          actionType: 'create',
+          entityType: 'customer',
+          entityId: newCustomer?.id,
+          customerId: newCustomer?.id,
+          description: `Client adăugat: ${customerName}`,
+        });
       }
+
+      navigate(newCustomer?.id ? `/clienti/${newCustomer.id}` : '/clienti');
     },
     [addCustomer, dealershipId, navigate, profile]
   );

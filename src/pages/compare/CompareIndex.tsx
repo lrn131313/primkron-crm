@@ -28,6 +28,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { type Car, useCars } from '@/hooks/useCars';
 import { useComparisonShare } from '@/hooks/useComparisonShare';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { cn } from '@/lib/utils';
 
 const MAX_CARS = 2;
@@ -138,7 +139,7 @@ const CompareIndex = () => {
       await navigator.clipboard.writeText(url);
       toast.success('Link copiat — valabil 14 zile');
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Nu s-a putut crea link-ul');
+      aratEroarea(err, 'Nu s-a putut crea link-ul');
     }
   }, [selectedIds, createShare]);
 

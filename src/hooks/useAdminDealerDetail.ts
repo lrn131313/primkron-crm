@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { validateFileMagicBytes } from '@/lib/fileValidation';
 
 export interface AdminDealerDetail {
@@ -194,7 +195,7 @@ export function useAdminSetDealerLogo(dealershipId: string) {
       toast.success('Logo actualizat');
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : 'Eroare la actualizarea logo-ului');
+      aratEroarea(error, 'Eroare la actualizarea logo-ului');
     },
   });
 }

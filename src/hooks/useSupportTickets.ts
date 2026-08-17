@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { validateFileMagicBytes } from '@/lib/fileValidation';
 import { queryKeys } from '@/lib/queryKeys';
 import type { SupportCategory } from '@/lib/supportLabels';
@@ -129,7 +130,7 @@ export function useSupportTickets() {
       queryClient.invalidateQueries({ queryKey: queryKeys.supportMyTickets });
     },
     onError: (e: unknown) => {
-      toast.error(e instanceof Error ? e.message : 'Nu s-a putut trimite mesajul.');
+      aratEroarea(e, 'Nu s-a putut trimite mesajul.');
     },
   });
 

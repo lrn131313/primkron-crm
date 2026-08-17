@@ -263,8 +263,9 @@ export default function SaleDetailPage() {
       toast.success('Task creat cu succes!');
       setIsTaskFormOpen(false);
       queryClient.invalidateQueries({ queryKey: ['sale-tasks', id] });
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Eroare la salvarea task-ului');
+    } catch {
+      // `addTask` anunţă deja prin `onError`. Aici doar ţinem formularul
+      // deschis, ca omul să poată încerca din nou.
     }
   };
 

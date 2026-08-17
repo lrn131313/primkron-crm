@@ -1,6 +1,5 @@
 import { useCallback, useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -30,13 +29,11 @@ export default function DocumentEditPage() {
   const handleSubmit = useCallback(
     async (data) => {
       if (!id) return;
-      try {
-        await updateContract.mutateAsync({ id, ...data });
-        navigate(`/documente/${id}`);
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : 'Eroare la actualizare');
-        throw error;
-      }
+      // Fără `try/catch`: `useUpdateContract` anunţă singur prin `onError`. Un
+      // al doilea anunţ aici l-ar acoperi cu un text fix. Eroarea trece mai
+      // departe neatinsă, ca formularul să rămână deschis.
+      await updateContract.mutateAsync({ id, ...data });
+      navigate(`/documente/${id}`);
     },
     [id, updateContract, navigate]
   );

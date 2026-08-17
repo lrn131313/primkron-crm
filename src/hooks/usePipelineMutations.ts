@@ -244,7 +244,7 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
       toast.success('Lead-ul a fost creat cu succes.');
     },
     onError: (error: Error) => {
-      toast.error(error.message);
+      aratEroarea(error, 'Nu s-a putut crea lead-ul.');
     },
   });
 
@@ -394,7 +394,7 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
     onError: (error, _vars, context) => {
       const ctx = context as DualShapeContext<PipelineDeal> | undefined;
       if (ctx) rollbackPatch<PipelineDeal>(queryClient, ctx);
-      toast.error(error.message);
+      aratEroarea(error, 'Nu s-a putut actualiza lead-ul.');
     },
   });
 
@@ -454,7 +454,7 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
     onError: (error, _vars, context) => {
       const ctx = context as DualShapeContext<PipelineDeal> | undefined;
       if (ctx) restoreDeletedRow<PipelineDeal>(queryClient, ctx);
-      toast.error(error.message);
+      aratEroarea(error, 'Nu s-a putut șterge lead-ul.');
     },
   });
 
