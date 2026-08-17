@@ -15,6 +15,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
 import { queryKeys } from '@/lib/queryKeys';
+import { grupeazaPeGaleti } from '@/lib/stergere/fisiereDeScos';
 
 // Re-export input types for backwards compatibility with existing imports
 export type {
@@ -294,17 +295,45 @@ export function useTestDriveMutations() {
   const remove = useMutation({
     mutationFn: async (id: string) => {
       if (!dealershipId) throw new Error('Nu se poate șterge test drive-ul');
-      const { data, error } = await supabase
-        .from('test_drives')
-        .delete()
-        .eq('id', id)
-        .eq('dealership_id', dealershipId)
-        .select('id, customer_id, car_id')
-        .single();
 
+      // 🟥 Înainte, ștergerea lovea masa direct: `.from('test_drives').delete()`.
+      // Test drive-ul era singurul modul fără funcție în bază — deci nimeni nu
+      // aduna căile fișierelor înainte. Actele semnate de client (buletin,
+      // permis, proces-verbal) rămâneau în depozit pe veci, dovedit cu o sondă
+      // pe 17 aug 2026.
+      //
+      // Acum trece prin funcție: ea verifică firma, adună căile cât rândurile
+      // mai există și le întoarce aici, unde chiar se pot scoate din depozit —
+      // baza n-are voie, paznicul Supabase îi refuză orice ștergere de fișier.
+      const { data, error } = await supabase.rpc('delete_test_drive_cascade', {
+        p_test_drive_id: id,
+      });
       if (error) throw error;
-      if (!data) throw new Error('Nu se poate șterge test drive-ul');
-      return data;
+      const raspuns = data as {
+        id?: string;
+        customer_id?: string | null;
+        car_id?: string | null;
+        fisiere?: unknown;
+      } | null;
+      if (!raspuns) throw new Error('Nu se poate șterge test drive-ul');
+
+      // Întâi rândul, apoi fișierele — abia acum se știu căile. O eroare de
+      // depozit lasă doar fișiere orfane, deci se raportează; nu se aruncă în
+      // fața omului o ștergere care a reușit.
+      for (const [galeata, cai] of grupeazaPeGaleti(raspuns.fisiere)) {
+        const { error: eroareDepozit } = await supabase.storage.from(galeata).remove(cai);
+        if (eroareDepozit && typeof window !== 'undefined' && window.Sentry?.captureException) {
+          window.Sentry.captureException(eroareDepozit, {
+            extra: { phase: 'delete_test_drive.storage_remove', testDriveId: id, galeata },
+          });
+        }
+      }
+
+      return {
+        id,
+        customer_id: raspuns.customer_id ?? null,
+        car_id: raspuns.car_id ?? null,
+      };
     },
     onSuccess: async (data, id) => {
       invalidateTestDriveCaches(queryClient, {

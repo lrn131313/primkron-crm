@@ -7647,6 +7647,10 @@ export type Database = {
         Args: { p_message_id: string }
         Returns: undefined
       }
+      delete_test_drive_cascade: {
+        Args: { p_test_drive_id: string }
+        Returns: Json
+      }
       dismiss_notifications: { Args: { p_ids: string[] }; Returns: number }
       edit_team_message: {
         Args: { p_content: string; p_message_id: string }
