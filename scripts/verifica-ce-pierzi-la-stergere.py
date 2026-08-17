@@ -82,6 +82,15 @@ LISTE_DE_BLOCAJE = {
     'service_orders': 'get_service_order_delete_blockers',
 }
 
+# Reguli care nu depind de COPII, ci de STAREA rândului însuşi. N-au listă de
+# blocaje (n-ar avea ce pune în ea — nu-l ţine nimeni din afară), au o funcţie
+# care spune de ce rândul rămâne. Paza se verifică la fel: un declanşator
+# BEFORE DELETE care CHEAMĂ acea funcţie, ca uşa din faţă şi uşa din spate să nu
+# poată spune vreodată lucruri diferite.
+REGULI_DE_STARE = {
+    'contracts': 'de_ce_ramane_documentul',
+}
+
 # Copii pe care fereastra n-are de ce să-i pomenească, cu motivul scris.
 # Fără motiv nu se adaugă nimic aici — altfel lista devine tot o listă de mână.
 IERTATE = {
@@ -260,30 +269,39 @@ def paznicii() -> list[tuple[str, str, str]]:
     Rudă cu „paznic angajat, fără tură": o funcţie de verificare pe care n-o
     cheamă niciun declanşator arată exact ca una care merge.
 
+    Numele funcţiei aşteptate se caută în DOUĂ locuri, fiindcă cele două feluri
+    de paznic o poartă altfel: paznicul generic o primeşte ca argument (deci
+    apare în definiţia declanşatorului), iar paznicul de stare o cheamă din
+    corpul lui (deci apare în sursa funcţiei de declanşator).
+
     Întoarce lista lipsurilor: (masă, funcţia aşteptată, ce s-a găsit).
     """
     randuri = sql("""
       select c.relname as masa,
              t.tgname  as declansator,
-             pg_get_triggerdef(t.oid) as def
+             pg_get_triggerdef(t.oid) as def,
+             p.prosrc  as sursa
         from pg_trigger t
         join pg_class c on c.oid = t.tgrelid
+        join pg_proc  p on p.oid = t.tgfoid
         join pg_namespace n on n.oid = c.relnamespace
        where n.nspname = 'public'
          and not t.tgisinternal
          and (t.tgtype & 8) = 8      -- DELETE
          and (t.tgtype & 2) = 2      -- BEFORE
     """)
-    pe_masa: dict[str, list[str]] = {}
+    pe_masa: dict[str, list[dict]] = {}
     for r in randuri:
-        pe_masa.setdefault(r['masa'], []).append(r['def'])
+        pe_masa.setdefault(r['masa'], []).append(r)
 
     lipsuri = []
-    for masa, fn in LISTE_DE_BLOCAJE.items():
-        defs = pe_masa.get(masa, [])
-        if any(fn in d for d in defs):
+    for masa, fn in {**LISTE_DE_BLOCAJE, **REGULI_DE_STARE}.items():
+        gasite = pe_masa.get(masa, [])
+        if any(fn in t['def'] or fn in (t['sursa'] or '') for t in gasite):
             continue
-        gasit = ', '.join(d.split(' EXECUTE FUNCTION ')[-1] for d in defs) or 'niciun declanşator BEFORE DELETE'
+        gasit = ', '.join(
+            t['def'].split(' EXECUTE FUNCTION ')[-1] for t in gasite
+        ) or 'niciun declanşator BEFORE DELETE'
         lipsuri.append((masa, fn, gasit))
     return lipsuri
 
@@ -376,7 +394,8 @@ def main() -> int:
     cosuri = cosuri_neincuiate()
 
     print(f'Copii verificaţi: {numarate} · ferestre: {len(FERESTRE)} · '
-          f'drumuri chemate: {len(DRUMURI)} · paznici: {len(LISTE_DE_BLOCAJE)}')
+          f'drumuri chemate: {len(DRUMURI)} · '
+          f'paznici: {len(LISTE_DE_BLOCAJE) + len(REGULI_DE_STARE)}')
     print()
 
     for parinte, fn, _, motiv in lipsa:

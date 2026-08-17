@@ -7648,6 +7648,10 @@ export type Database = {
         }[]
       }
       curata_dupa_registru: { Args: { p_in_gol?: boolean }; Returns: Json }
+      de_ce_ramane_documentul: {
+        Args: { p_contract_id: string }
+        Returns: Json
+      }
       dealership_has_feature: {
         Args: { p_dealership_id: string; p_feature_code: string }
         Returns: boolean
