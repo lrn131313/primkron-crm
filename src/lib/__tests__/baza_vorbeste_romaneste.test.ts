@@ -76,6 +76,38 @@ describe('baza vorbește românește pe ecran', () => {
     expect(translateDbError('Service order not found')).not.toMatch(/dreptul/);
   });
 
+  it('🟥 semnalele de test drive au venit în dicționarul comun, nu în al lor', () => {
+    // Erau într-un al doilea dicționar, `TD_ERROR_MESSAGES`, cu un text fix
+    // („Eroare la programarea test drive-ului") care înghițea tot restul —
+    // inclusiv `feature_not_in_plan`, adică poarta de plan.
+    expect(translateDbError('TD_ACTIVE_CAR_CONFLICT')).toMatch(/test drive activ/);
+    expect(translateDbError('TD_CAR_REQUIRED')).toMatch(/Alege o mașină/);
+    expect(translateDbError('TD_CAR_SOLD')).toMatch(/vândută/);
+    expect(translateDbError('TD_NOT_FOUND')).toMatch(/nu mai există/);
+    expect(translateDbError('TD_FORBIDDEN')).toMatch(/Nu ai dreptul/);
+    expect(translateDbError('TD_UNAUTHENTICATED')).toMatch(/Intră din nou în cont/);
+  });
+
+  it('🟥 „Not authorized to…" nu e înghițit de „Not authorized"', () => {
+    expect(translateDbError('Not authorized to delete this message')).toMatch(/mesajele tale/);
+    expect(translateDbError('Not authorized to modify assignees')).toMatch(/Doar patronul/);
+    expect(translateDbError('Not authorized')).toBe('Nu ai dreptul la acțiunea asta.');
+  });
+
+  it('coloana înghețată se explică o singură dată, pentru toate', () => {
+    for (const m of [
+      'notifications.title is immutable',
+      'test_drives.dealership_id is immutable',
+      'dealership_id is immutable on service_orders',
+    ]) {
+      expect(translateDbError(m)).toMatch(/nu se mai poate schimba/);
+    }
+    // …dar costul de la semnare are explicaţia lui, mai precisă.
+    expect(translateDbError('cost_at_signing is immutable once set')).toMatch(
+      /Costul de la semnare/
+    );
+  });
+
   it('schimbarea de status refuzată se explică și în engleză, cu valorile ei', () => {
     const r = translateDbError('Invalid status transition: in_progress → completed');
     expect(r).toContain('in_progress');

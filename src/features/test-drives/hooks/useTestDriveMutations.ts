@@ -6,7 +6,6 @@ import {
   type CreateOrReplaceTestDriveInput,
   invalidateTestDriveCaches,
   type MutationContext,
-  mapTestDriveError,
   rollbackOptimisticTestDriveUpdate,
   type TestDriveCreateInput,
   type TestDriveUpdateInput,
@@ -14,6 +13,7 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
+import { aratEroarea } from '@/lib/aratEroarea';
 import { queryKeys } from '@/lib/queryKeys';
 import { scoateFisiereleDinDepozit } from '@/lib/stergere/fisiereDeScos';
 
@@ -282,10 +282,10 @@ export function useTestDriveMutations() {
       }
     },
     onError: (error: Error) => {
-      const message = mapTestDriveError(error);
-      // Don't show toast for conflict — frontend handles it with dialog
+      // Conflictul de maşină NU se anunţă aici — ecranul deschide o fereastră
+      // pentru el, iar un anunţ roşu pe deasupra ar fi al doilea vorbitor.
       if (!error.message.includes('TD_ACTIVE_CAR_CONFLICT')) {
-        toast.error(message);
+        aratEroarea(error, 'Nu s-a putut programa test drive-ul.');
       }
     },
   });
@@ -348,8 +348,12 @@ export function useTestDriveMutations() {
         });
       }
     },
-    onError: () => {
-      toast.error('Eroare la ștergerea test drive-ului');
+    // 🟥 Aici scria `onError: () => toast.error('Eroare la ștergerea test
+    // drive-ului')` — fără să primească măcar eroarea. Tot ce spunea baza se
+    // arunca: motivul, sfatul, poarta de plan. Măsurat pe ecran: baza a răspuns
+    // `TD_CAR_SOLD`, iar omul a citit „Eroare la ștergerea test drive-ului".
+    onError: (error) => {
+      aratEroarea(error, 'Nu s-a putut șterge test drive-ul.');
     },
   });
 

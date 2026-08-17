@@ -220,26 +220,13 @@ export function invalidateTestDriveCaches(
   }
 }
 
-// ── Error code mapping (server → Romanian) ────────────────────────────────
-
-export const TD_ERROR_MESSAGES: Record<string, string> = {
-  TD_ACTIVE_CAR_CONFLICT: 'Mașina selectată are deja un test drive activ.',
-  TD_CAR_REQUIRED: 'Selectați o mașină pentru a programa test drive-ul.',
-  TD_FORBIDDEN: 'Nu aveți permisiunea necesară.',
-  TD_NOT_FOUND: 'Test drive-ul nu a fost găsit.',
-  TD_CAR_SOLD: 'Nu se poate programa test drive pentru o mașină vândută.',
-  // RPC error messages
-  'Test drive not found or access denied': 'Test drive-ul nu a fost găsit.',
-  'Invalid status transition': 'Tranziția de status nu este permisă.',
-  'Car is currently in use': 'Mașina este în uz la un alt test drive.',
-  'Customer not found or access denied': 'Clientul nu a fost găsit.',
-  'Can only reschedule a scheduled': 'Se poate reprograma doar un test drive programat.',
-};
-
-export function mapTestDriveError(error: unknown): string {
-  const msg = error instanceof Error ? error.message : String(error);
-  for (const [code, label] of Object.entries(TD_ERROR_MESSAGES)) {
-    if (msg.includes(code)) return label;
-  }
-  return 'Eroare la programarea test drive-ului';
-}
+/*
+ * Aici erau `TD_ERROR_MESSAGES` şi `mapTestDriveError` — un al doilea dicţionar,
+ * doar pentru test drive, cu un text fix („Eroare la programarea test
+ * drive-ului") care înghiţea tot ce nu recunoştea. Printre înghiţite:
+ * `feature_not_in_plan`, adică poarta de plan, şi sfatul din `hint`.
+ *
+ * Aceeaşi boală ca la `humanizeServiceDeleteError`. Toate intrările au urcat în
+ * `ERROR_MAP` din `src/lib/translateDbError.ts`; anunţurile se dau cu
+ * `aratEroarea(error, 'text de rezervă')`.
+ */

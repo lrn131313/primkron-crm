@@ -8,11 +8,11 @@ import {
   applyOptimisticTestDriveUpdate,
   invalidateTestDriveCaches,
   type MutationContext,
-  mapTestDriveError,
   rollbackOptimisticTestDriveUpdate,
 } from '@/features/test-drives/lib/testDriveMutationHelpers';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import { aratEroarea } from '@/lib/aratEroarea';
 
 export interface CancelInput {
   id: string;
@@ -64,7 +64,7 @@ export function useTestDriveCommands() {
         id,
         dealershipId
       );
-      toast.error(mapTestDriveError(error));
+      aratEroarea(error, 'Nu s-a putut salva test drive-ul.');
     },
     onSettled: (_data, _error, { id }, context) => {
       // TD-U6: derive customer_id/car_id from optimistic context so cross-
@@ -99,7 +99,7 @@ export function useTestDriveCommands() {
         id,
         dealershipId
       );
-      toast.error(mapTestDriveError(error));
+      aratEroarea(error, 'Nu s-a putut salva test drive-ul.');
     },
     onSettled: (_data, _error, { id }, context) => {
       // TD-U6: derive customer_id/car_id from optimistic context so cross-
@@ -143,7 +143,7 @@ export function useTestDriveCommands() {
         id,
         dealershipId
       );
-      toast.error(mapTestDriveError(error));
+      aratEroarea(error, 'Nu s-a putut salva test drive-ul.');
     },
     onSettled: (_data, _error, { id }, context) => {
       // TD-U6: derive customer_id/car_id from optimistic context so cross-
@@ -187,7 +187,7 @@ export function useTestDriveCommands() {
         id,
         dealershipId
       );
-      toast.error(mapTestDriveError(error));
+      aratEroarea(error, 'Nu s-a putut salva test drive-ul.');
     },
     onSettled: (_data, _error, { id }, context) => {
       // TD-U6: derive customer_id/car_id from optimistic context so cross-

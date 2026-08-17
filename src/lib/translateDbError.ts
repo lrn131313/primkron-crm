@@ -35,46 +35,140 @@ const ERROR_MAP: Record<string, string> = {
   //
   // Merg ÎNAINTEA lui „Unauthorized", altfel „Service order not found" ar fi
   // prins de altceva (potrivirea e pe `includes`, în ordinea scrisă aici).
+  'Test drive not found or access denied': 'Test drive-ul nu mai există.',
+  'Test drive not found': 'Test drive-ul nu mai există.',
+  'Reservation not found or already released': 'Rezervarea nu mai există sau a fost deja ridicată.',
+  'Waitlist entry not found or already processed': 'Cererea din listă a fost deja rezolvată.',
   'Car not found': 'Mașina nu mai există — poate a șters-o altcineva între timp.',
   'Customer not found': 'Clientul nu mai există — poate l-a șters altcineva între timp.',
+  'customer not found': 'Clientul nu mai există — poate l-a șters altcineva între timp.',
   'Sale not found': 'Vânzarea nu mai există — poate a șters-o altcineva între timp.',
+  'sale not found': 'Vânzarea nu mai există — poate a șters-o altcineva între timp.',
   'Service order not found': 'Comanda de service nu mai există — poate a șters-o altcineva.',
+  'service order not found': 'Comanda de service nu mai există — poate a șters-o altcineva.',
   'Task not found': 'Sarcina nu mai există — poate a șters-o altcineva între timp.',
   'Message not found': 'Mesajul nu mai există — poate l-a șters altcineva între timp.',
   'invoice not found': 'Factura nu mai există — poate a șters-o altcineva între timp.',
   'upload not found': 'Fișierul încărcat nu mai există.',
+  'Image not found': 'Poza nu mai există.',
+  'session not found': 'Sesiunea nu mai există — probabil a fost deja închisă.',
+  dealership_not_found: 'Firma nu mai există.',
+  member_not_found: 'Persoana nu mai există în echipă.',
+  'no user with email': 'Nu există niciun cont cu adresa asta.',
+  TD_NOT_FOUND: 'Test drive-ul nu mai există.',
 
   // ── Uşi închise ───────────────────────────────────────────────────────────
   //
-  // De la cea mai precisă la cea mai largă: `Unauthorized` prinde tot ce începe
-  // aşa, deci trebuie ULTIMUL din grup.
+  // De la cea mai precisă la cea mai largă. `Unauthorized`, `unauthorized`,
+  // `Not authorized` şi `forbidden` prind tot ce începe aşa, deci fiecare
+  // trebuie ULTIMUL din grupul lui.
   'Cross-tenant access denied': 'Înregistrarea nu e a firmei tale.',
   'Access denied: you are not assigned to this task':
     'Sarcina nu e a ta. Doar cine e pus pe ea o poate închide.',
   'Access denied: caller does not belong to dealership': 'Nu ești în firma asta.',
   'Not authorized for this dealership': 'Nu ai drepturi în firma asta.',
+  'Not authorized to delete this message': 'Poți șterge doar mesajele tale.',
+  'Not authorized to edit this message': 'Poți schimba doar mesajele tale.',
+  'Not authorized to update this task': 'Nu poți schimba sarcina asta.',
+  'Not authorized to modify assignees': 'Doar patronul poate schimba cine e pus pe sarcină.',
+  'Not authorized: user has no dealership': 'Contul tău nu e legat de nicio firmă.',
   'Unauthorized: user does not belong to this dealership': 'Nu ești în firma asta.',
   'Unauthorized: user does not belong to dealership': 'Nu ești în firma asta.',
   'Unauthorized: no dealership profile': 'Contul tău nu e legat de nicio firmă.',
   'Unauthorized: no dealership': 'Contul tău nu e legat de nicio firmă.',
   'Unauthorized: no auth.uid()': 'Te-ai deconectat. Intră din nou în cont.',
+  'User is not associated with any dealership': 'Contul tău nu e legat de nicio firmă.',
+  'User not associated with a dealership': 'Contul tău nu e legat de nicio firmă.',
   'User has no dealership': 'Contul tău nu e legat de nicio firmă.',
+  'Caller not in specified dealership': 'Nu ești în firma asta.',
+  'User not in same dealership': 'Persoana nu e în firma ta.',
+  'All assignees must belong to the same dealership':
+    'Toți cei puși pe sarcină trebuie să fie din firma ta.',
+  'Image does not belong to this car': 'Poza nu e a mașinii ăsteia.',
+  'Not a member of this channel': 'Nu ești în discuția asta.',
+  'Only owner can post in announcements': 'Doar patronul poate scrie la anunțuri.',
+  'Only owners can save objectives': 'Doar patronul poate salva obiectivele.',
+  'Only owners can set targets': 'Doar patronul poate pune ținte.',
+  'Only owners can update settings': 'Doar patronul poate schimba setările.',
+  'Only owners can view agent targets': 'Doar patronul vede țintele agenților.',
+  'Only owners can view targets': 'Doar patronul vede țintele.',
+  'Only administrators can approve financial security status':
+    'Doar patronul poate confirma că banii sunt asigurați.',
+  'only the Primkron founder': 'Doar fondatorul Primkron poate face asta.',
+  'cannot revoke saas_admin from self': 'Nu-ți poți lua singur drepturile de administrator.',
+  'cannot revoke saas_admin from the founder': 'Fondatorului Primkron nu i se pot lua drepturile.',
   'Not authenticated': 'Te-ai deconectat. Intră din nou în cont.',
+  'Authentication required': 'Te-ai deconectat. Intră din nou în cont.',
   'authentication required': 'Te-ai deconectat. Intră din nou în cont.',
   'Access denied': 'Nu ai dreptul la acțiunea asta.',
+  'Not authorized': 'Nu ai dreptul la acțiunea asta.',
+  not_authorized: 'Nu ai dreptul la acțiunea asta.',
   Unauthorized: 'Nu ai dreptul la acțiunea asta.',
-
-  // ── Semnale de test drive, scrise ca etichete pentru cod ──────────────────
+  unauthorized: 'Nu ai dreptul la acțiunea asta.',
+  forbidden: 'Nu ai dreptul la acțiunea asta.',
   TD_UNAUTHENTICATED: 'Te-ai deconectat. Intră din nou în cont.',
   TD_FORBIDDEN: 'Nu ai dreptul la acțiunea asta.',
+
+  // ── Maşină, rezervare, test drive ─────────────────────────────────────────
+  TD_ACTIVE_CAR_CONFLICT: 'Mașina are deja un test drive activ.',
+  TD_CAR_REQUIRED: 'Alege o mașină pentru test drive.',
+  TD_CAR_SOLD: 'Mașina e vândută — nu se mai poate face test drive cu ea.',
+  'Car is currently in use': 'Mașina e plecată la alt test drive.',
+  'Can only reschedule a scheduled': 'Se poate muta doar un test drive programat.',
+  'Cannot reserve a sold car': 'Mașina e vândută — nu se mai poate rezerva.',
+  'Car cannot be reserved in status': 'Mașina nu poate fi rezervată în starea asta.',
+  'Car is not currently reserved': 'Mașina nu e rezervată.',
+  'Cannot promote: car is sold': 'Mașina e vândută — nu mai are cine s-o preia din listă.',
+
+  // ── Mesaje de echipă ──────────────────────────────────────────────────────
+  'Content must be between 1 and 4000 characters':
+    'Mesajul trebuie să aibă între 1 și 4000 de caractere.',
+  'Message too long': 'Mesajul e prea lung — maximum 4000 de caractere.',
+  'Message content or attachment required': 'Scrie ceva sau atașează un fișier.',
+  'Reply target invalid': 'Mesajul la care răspunzi nu mai există.',
+  'Idempotency conflict': 'Mesajul a plecat deja o dată. Reîncarcă discuția.',
 
   // ── Rest ──────────────────────────────────────────────────────────────────
   'Subscription inactive': 'Abonamentul firmei nu e activ.',
   'At least one assignee is required': 'Pune cel puțin o persoană pe sarcină.',
+  'No task IDs provided': 'Nu ai ales nicio sarcină.',
+  'Invalid status: must be completed or cancelled': 'Sarcina se poate doar închide sau anula.',
+  'Invalid status:': 'Stare necunoscută.',
+
+  // ── Declanşatoare: nu le cheamă niciun ecran, dar se aprind la scrierile din
+  //    browser, deci textul lor ajunge tot sub ochii omului. ────────────────
+  'Conflict: sale was modified by another user':
+    'Altcineva a schimbat vânzarea între timp. Reîncarcă pagina și încearcă din nou.',
+  'Cannot reduce payments below full amount on a delivered sale':
+    'Mașina e livrată — plățile nu mai pot scădea sub prețul întreg.',
+  'Cannot change sale_id on an existing payment':
+    'Plata rămâne pe vânzarea pe care a fost făcută. Șterge-o și fă alta.',
+  'cost_at_signing is immutable once set':
+    'Costul de la semnare s-a scris o dată și nu se mai schimbă.',
+  'comparison_shares.car_ids must reference live cars':
+    'Una dintre mașinile din comparație nu mai există.',
+  // Generică, DUPĂ cele de mai sus: prinde toate coloanele îngheţate
+  // (`notifications.*`, `dealership_id`, `test_drives.*`).
+  'is immutable': 'Câmpul ăsta nu se mai poate schimba după ce a fost scris.',
   'car_id does not belong to this dealership': 'Mașina nu e a firmei tale.',
   'mechanic_id does not belong to this dealership': 'Mecanicul nu e al firmei tale.',
   'Agent does not belong to this dealership': 'Agentul nu e al firmei tale.',
   'service order id is required': 'Lipsește comanda de service.',
+  'order id is required': 'Lipsește comanda.',
+  'id and status are required': 'Lipsește comanda sau starea nouă.',
+  'dealership_id is required': 'Lipsește firma.',
+  'status must be changed via change_service_status RPC':
+    'Statusul comenzii se schimbă din butonul de status, nu din formular.',
+  'invoice has blockers': 'Factura nu se poate șterge — vezi ce o ține.',
+  'notes required for rejection': 'Scrie motivul respingerii.',
+  rate_limit_exceeded: 'Prea multe cereri într-un timp scurt. Mai încearcă peste un minut.',
+  'Invalid customer_type': 'Tip de client necunoscut.',
+  'Invalid note_type': 'Tip de notă necunoscut.',
+  'Invalid reservation type': 'Tip de rezervare necunoscut.',
+  'Invalid period': 'Perioadă necunoscută.',
+  'sale_action invalid': 'Acțiune necunoscută pe vânzare.',
+  'p_action_type must be': 'Tipul acțiunii lipsește sau e prea lung.',
+  'p_entity_type must be': 'Tipul înregistrării lipsește sau e prea lung.',
 
   'duplicate key value violates unique constraint': 'Înregistrare duplicată — verificați datele',
   'violates foreign key constraint': 'Nu se poate șterge — există înregistrări asociate',
