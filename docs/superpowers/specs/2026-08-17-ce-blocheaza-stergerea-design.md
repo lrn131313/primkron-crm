@@ -23,7 +23,7 @@ same time keep it simple."
 Nu e un tabel cu 60 de excepții. E **o întrebare**, pusă o dată despre fiecare
 lucru legat: *ține cineva din afară o copie sau o pretenție?*
 
-### Cine blochează — cinci lucruri
+### Cine blochează — patru lucruri
 
 | Ce | De ce ține |
 |---|---|
@@ -31,25 +31,32 @@ lucru legat: *ține cineva din afară o copie sau o pretenție?*
 | **Factură** — emisă sau primită | clientul o are, ANAF o are, pe ea stă TVA-ul |
 | **Document ieșit din firmă** (`trimis` / `signed`) | clientul ține o copie; dacă îl ștergi, **tu** nu mai știi ce i-ai dat |
 | **Lucrare de service** începută sau făcută (`in_service` / `completed`) | piese montate, garanție — sau mașina e fizic desfăcută în atelier |
-| **Incident de test drive DESCHIS** | e o daună nerezolvată; poliția poate cere „cine conducea" până la 8 luni |
 
 **Două** se citesc direct din cheia străină: vânzarea și factura. Există sau nu —
 nu trebuie întrebat nimic despre ele.
 
-**Trei** depind de **starea** copilului — documentul (`trimis`/`signed`), lucrarea
-de service (`in_service`/`completed`), incidentul (deschis). Alea se scriu ca
-declanșatoare explicite, cu motivul în comentariu; vezi secțiunea de arhitectură.
+**Două** depind de **starea** copilului — documentul (`trimis`/`signed`) și
+lucrarea de service (`in_service`/`completed`). Alea se scriu ca declanșatoare
+explicite, cu motivul în comentariu; vezi secțiunea de arhitectură.
 
 Împărțirea asta nu e un amănunt de implementare: **prima categorie nu poate drifta
 niciodată** (cheia străină e chiar regula), a doua trebuie citită și întreținută.
-Cu cât sunt mai puține în a doua, cu atât e mai puțin de greșit — de-aia sunt trei
+Cu cât sunt mai puține în a doua, cu atât e mai puțin de greșit — de-aia sunt două
 și nu zece.
+
+> **Actualizat 17 aug 2026, după livrare.** Al cincilea blocaj era **incidentul de
+> test drive deschis**. Ownerul a cerut între timp ca incidentul să iasă complet
+> din produs („scoate complet"), și a ieșit — comitarea `70bd7e28`: ecranele,
+> masa `test_drive_incidents`, găleata de fișiere, funcția din bază. Rămân **patru**
+> blocaje, din care **două** de stare, nu trei. Ce citești mai jos la decizia (4)
+> e istoria deciziei, păstrată pentru că explică de ce test drive-ul **nu**
+> blochează; partea despre incident e închisă, nu de făcut.
 
 ### Ce pleacă odată cu el, numărat în fereastră
 
 Task-uri (**active și închise**) · lead-uri · ciorne și documente generate ·
 notițe · rezervări · poze · comunicări · alerte · programări de service
-neîncepute · test drive-uri, **inclusiv cele cu incident ÎNCHIS**.
+neîncepute · test drive-uri.
 
 ---
 
@@ -83,10 +90,11 @@ Ultima era cea mai gravă: `sales.trade_in_car_id` era `SET NULL`. Ștergeai ma�
 primită la schimb și **vânzarea uita că a existat** — zeci de mii de lei dispăreau
 din socoteală, în tăcere.
 
-### Douăzeci de chei `SET NULL` care produc orfani — și 43 care sunt corecte
+### Optsprezece chei `SET NULL` care produc orfani — și 43 care sunt corecte
 
-Baza are **63** de chei `SET NULL`. Prima numărătoare (7) era greșită prin lipsă,
-iar „toate sunt greșite" ar fi greșită prin exces. Împărțite cinstit:
+Baza avea **63** de chei `SET NULL` când s-a numărat. Prima numărătoare (7) era
+greșită prin lipsă, iar „toate sunt greșite" ar fi greșită prin exces. Împărțite
+cinstit:
 
 | Fel | Chei | De ce e corect / greșit |
 |---|---|---|
@@ -94,14 +102,14 @@ iar „toate sunt greșite" ar fi greșită prin exces. Împărțite cinstit:
 | **Copilul e JURNALUL** (`activity_log`) | 3 | ✅ Corect. Jurnalul supraviețuiește tot și nu blochează nimic — asta e treaba lui. Textul „s-a șters mașina X" rămâne citibil și fără mașină. |
 | **Legătură spre ea însăși** | 2 | ✅ Corect. Un răspuns la un mesaj șters, un subtask al unui task șters. |
 | **Alt domeniu** (abonamente, șabloane, chat) | 4 | ✅ În afara acestei reguli. |
-| **🟥 Două entități de business** | **20** | Aici e scurgerea. |
+| **🟥 Două entități de business** | **18** | Aici e scurgerea. |
 
-Cele 20:
+Cele 18:
 
 ```
 cars           → contracts.car_id                          tasks.related_car_id
                → sales_pipeline.car_id                      test_drives.car_id
-               → test_drive_incidents.car_id                sales.trade_in_car_id ⟵ dispare cu (2)
+               → sales.trade_in_car_id                     ⟵ dispare cu (2)
 customers      → tasks.related_customer_id                  received_invoices.customer_id
                → inchideri_alerte_documente.destinatar_id
                → sales.referred_by_customer_id             ⟵ concept mort (recomandările, șterse 14 aug)
@@ -110,17 +118,29 @@ sales          → invoices.sale_id                           contracts.sale_id
                → tasks.related_sale_id                      communication_logs.sale_id
                → customer_documents.deal_id
 sales_pipeline → sales.pipeline_deal_id
-service_orders → test_drive_incidents.service_order_id
 tasks          → communication_logs.task_id
 ```
 
-Două dispar singure (trade-in și recomandările), deci rămân **18 de decis**.
+> Erau **20** când s-a scris specul. Două au plecat pe 17 aug odată cu
+> incidentul de test drive (`test_drive_incidents.car_id` și
+> `.service_order_id`) — măsurat după comitarea `70bd7e28`: 20 → 18.
+
+Două dispar singure (trade-in și recomandările), deci rămân **16 de decis**.
 Criteriul le decide pe toate — vezi tabelul „Ce se schimbă, cap-coadă".
 
-Ele au produs cele **30 de înregistrări** care arătau spre o mașină inexistentă
-(8 comenzi service, 3 vânzări, 7 test drive-uri, 4 lead-uri, 8 rezervări, 1 poză).
+Ele au produs **31 de înregistrări** care arătau spre o mașină pe care n-o mai
+vedea nimeni: 8 comenzi service, 3 vânzări, 7 test drive-uri, 4 lead-uri,
+8 rezervări, 1 poză. (Prima scriere zicea „30" — greșeală de adunare a mea;
+părțile date sunt cele măsurate și fac 31.)
 
-Cea mai gravă din cele 18: **`invoices.sale_id`**. Ștergi o vânzare și **factura ei
+⚠️ **Măsurătoarea nu se mai reproduce, și e bine că nu se reproduce.** Ea s-a
+făcut cât încă existau 4 mașini *ascunse* în coș — rândurile arătau spre ele, iar
+pe ecran mașina „nu exista". De când coșul e gol și încuiat (16–17 aug), verificat
+azi: **zero** comenzi service, test drive-uri, rezervări sau poze fără mașină; au
+rămas **2** legături rupte de-adevăratelea (o vânzare și un lead cu `car_id` gol).
+Scurgerea nu era imaginară — era doar mascată de coș, care o amâna.
+
+Cea mai gravă din cele 16: **`invoices.sale_id`**. Ștergi o vânzare și **factura ei
 rămâne fără vânzare** — o factură fiscală care nu mai știe ce a vândut.
 
 ### Zece liste scrise de mână
@@ -250,11 +270,29 @@ Stările de azi: 417 `draft` · 12 `generated` · 1 `trimis` · 10 `signed` ·
 
 Rândurile vechi își **păstrează** numerele — fără migrări care ghicesc.
 
-### 4. Test drive-ul nu blochează — decât dacă are un incident DESCHIS
+### 4. Test drive-ul nu blochează — niciodată
 
-**Decizia s-a schimbat după ce au venit faptele legale.** Prima variantă aleasă a
-fost „pleacă tot, inclusiv incidentul". Cercetarea a scos trei ceasuri care bat
-peste dealer, și ownerul a revenit:
+> **Închis 17 aug 2026, comitarea `70bd7e28`.** Regula finală e cea din titlu:
+> **test drive-ul nu blochează niciodată.** Excepția de mai jos — „decât dacă are
+> un incident deschis" — a murit odată cu incidentul: ownerul a cerut „haide să
+> scoatem din modulul de test drive și service secțiunea de incident, ca să
+> simplificăm lucrurile. Scoate complet", și s-a scos: ecranele, masa
+> `test_drive_incidents`, funcția din bază, găleata de fișiere. Nu mai există
+> incident, deci nu mai există nici blocajul, nici cele trei coloane de închidere
+> propuse mai jos, nici butonul „Închide incidentul". **Nimic din blocul de mai
+> jos nu e de făcut.**
+>
+> Îl păstrez fiindcă răspunde la o întrebare care revine: *dar dacă vine poliția
+> la 8 luni și întreabă cine conducea?* Răspunsul de acum: dealerul care vrea să
+> țină urma unei daune își face **o comandă de service normală** pe mașina
+> respectivă — decizia ownerului la întrebarea „ce punem în loc". Comanda de
+> service **blochează** de la `in_service` încolo (decizia 5), deci urma chiar
+> rezistă. Ce se pierde față de varianta cu incident: numărul de proces-verbal
+> și polița de asigurare n-au câmp propriu — se scriu în descrierea comenzii.
+
+**Istoria deciziei (nu se implementează).** Prima variantă aleasă a fost „pleacă
+tot, inclusiv incidentul". Cercetarea a scos trei ceasuri care bat peste dealer,
+și ownerul a revenit:
 
 - **OUG 195/2002 art. 39** — proprietarul e obligat să comunice poliției, la
   cerere, **cine conducea** vehiculul. Test drive șters = n-ai ce comunica, iar
@@ -287,8 +325,8 @@ alter table public.test_drive_incidents
 plus butonul „Închide incidentul" pe ecranul incidentului. **Deschis** înseamnă
 `inchis_la is null`. (`inchis_de` e `SET NULL` legitim — părintele e o persoană.)
 
-Azi: 12 făcute · 11 anulate · 4 neprezentări · 6 programate · **1 incident, deschis
-prin definiție, fiindcă nu se poate închide.**
+Azi: 12 făcute · 11 anulate · 4 neprezentări · 6 programate. (Incidentul unic care
+exista atunci a plecat odată cu masa, pe 17 aug.)
 
 ### 5. Service-ul blochează de la „în lucru" încolo
 
@@ -431,7 +469,7 @@ lor devine un rând care cheamă funcția generică. Deci:
 
 ### Regulile care nu încap în o cheie străină
 
-Patru, și toate depind de **starea** copilului, nu de existența lui:
+Trei, și toate depind de **starea** copilului, nu de existența lui:
 
 1. **Documentul blochează doar dacă a ieșit** (`trimis` / `signed`). Cheia
    `contracts.car_id` nu poate exprima asta.
@@ -439,8 +477,9 @@ Patru, și toate depind de **starea** copilului, nu de existența lui:
    corecției (OMFP 2634/2015, Anexa 1, pct. 15). Deja implementat în RPC; trebuie
    mutat și în declanșator, și în ecran (vezi bugul butonului viu).
 3. **Comanda de service blochează de la `in_service`** — decizia (5).
-4. **Incidentul de test drive blochează cât e deschis** (`inchis_la is null`) —
-   decizia (4).
+
+(A patra era incidentul de test drive deschis. A plecat pe 17 aug odată cu
+incidentul — vezi nota de la decizia 4.)
 
 Astea se scriu ca **declanșatoare `BEFORE DELETE` explicite**, una per caz, cu
 motivul în comentariu. Nu într-o listă generică — o regulă condiționată de stare
@@ -480,7 +519,7 @@ Control negativ obligatoriu: se face una `SET NULL` înadins, scriptul trebuie s
 
 ## Ce se schimbă, cap-coadă
 
-Criteriul aplicat la fiecare dintre cele 18 scurgeri, plus ce era deja corect.
+Criteriul aplicat la fiecare dintre cele 16 scurgeri, plus ce era deja corect.
 
 ### Ștergi o MAȘINĂ
 
@@ -492,7 +531,6 @@ Criteriul aplicat la fiecare dintre cele 18 scurgeri, plus ce era deja corect.
 | **lead** | 👻 orfan | 💀 pleacă | intenție internă |
 | **task** | 👻 orfan | 💀 pleacă | notiță internă |
 | **test drive** | 👻 orfan | 💀 pleacă | decizia (4) |
-| **incident de test drive** | 👻 orfan | 🛑 dacă e DESCHIS · 💀 dacă e închis | decizia (4) |
 | **mașină la schimb** | 👻 orfan | ✅ dispare cu coloana | decizia (2) |
 | poze, notițe, rezervări, acte, istoric preț, alerte | 💀 pleacă | 💀 neschimbat | ✅ deja corect |
 | jurnal | 👻 pointer golit | 👻 neschimbat | ✅ jurnalul supraviețuiește tot |
@@ -502,7 +540,7 @@ Criteriul aplicat la fiecare dintre cele 18 scurgeri, plus ce era deja corect.
 | Ce e legat | Azi | Devine | De ce |
 |---|---|---|---|
 | vânzare, contract, factură, mașină cumpărată | 🛑 blochează | 🛑 neschimbat | ✅ deja corect |
-| **test drive** | 🛑 blochează | 💀 **pleacă** (🛑 dacă are incident deschis) | decizia (4) — vezi nota de sub tabel |
+| **test drive** | 🛑 blochează | 💀 **pleacă** | decizia (4) — vezi nota de sub tabel |
 | **factură primită** | 👻 orfan | 🛑 blochează | pe ea stă deducerea TVA |
 | **task** | 👻 orfan | 💀 pleacă | notiță internă |
 | **închideri de alerte** | 👻 orfan | 💀 pleacă | notiță internă |
@@ -515,8 +553,9 @@ că test drive-ul în sine nu blochează. Deci `test_drives.customer_id` trece d
 **RESTRICT la CASCADE** — altfel regula s-ar bate cap în cap cu ea însăși: ai putea
 șterge mașina cu test drive, dar nu clientul.
 
-Ce blochează nu e test drive-ul, ci **incidentul deschis** de pe el. Iar asta
-depinde de stare, deci se scrie ca declanșator, nu ca cheie străină.
+Dacă dealerul vrea totuși să țină urma unei daune de la un test drive, o face
+printr-o **comandă de service** pe mașina respectivă — iar aia blochează de la
+`in_service` încolo (decizia 5). Urma rezistă, fără o masă separată.
 
 ### Ștergi o VÂNZARE
 
@@ -536,16 +575,16 @@ depinde de stare, deci se scrie ca declanșator, nu ca cheie străină.
 | lead → **vânzare** | 👻 orfan | 🛑 blochează | vânzarea e dovada; nu se rupe de originea ei |
 | document → **vânzare** | 👻 orfan | 🛑 blochează | vânzarea ține documentul |
 | document → **test drive** | 👻 orfan | 💀 pleacă | decizia (4) |
-| comandă service → **incident** | 👻 orfan | 💀 pleacă | decizia (4) |
 | task → **comunicări** | 👻 orfan | 💀 pleacă | notiță internă |
 | document ciornă | 💀 se șterge | 💀 neschimbat, dar **fără număr** | decizia (3) |
 | document `trimis` | 💀 se șterge | 🛑 **doar anulare** | gaură reparată |
 | document `signed` | 🛑 doar anulare | 🛑 neschimbat | ✅ deja corect |
 | comandă service → **factură** | 🛑 blochează | 🛑 neschimbat | ✅ deja corect |
 
-**Bilanț: 18 `SET NULL` devin ori blocaj (6), ori plecare (12). Zero orfani între
+**Bilanț: 16 `SET NULL` devin ori blocaj (6), ori plecare (10). Zero orfani între
 entități de business.** Cele 43 legitime (persoană / jurnal / auto-referință / alt
-domeniu) rămân neatinse.
+domeniu) rămân neatinse. (Erau 18 și 12 înainte ca incidentul să iasă din produs
+pe 17 aug — cele două chei ale lui erau amândouă în categoria „pleacă".)
 
 ---
 
@@ -553,13 +592,13 @@ domeniu) rămân neatinse.
 
 | Întrebarea | Răspunsul, și de ce |
 |---|---|
-| Mașina e **în atelier**, desfăcută. O șterg? | **Nu.** Service-ul blochează în orice stare. |
+| Mașina e **în atelier**, desfăcută. O șterg? | **Nu.** Comanda e `in_service`, deci blochează — decizia (5). O comandă doar `scheduled` (programată, neîncepută) **nu** blochează. |
 | Clientul are un task **al altui agent**. | **Pleacă**, dar fereastra scrie al cui e. Munca nu dispare în tăcere; dispare cu știre. |
 | Documentul a fost semnat, apoi **anulat**. | **Rămâne.** El e dovada că vânzarea a fost desfăcută. |
 | Ciorna a consumat un număr, apoi o șterg. | De acum **nu mai consumă**. Cele 417 vechi își păstrează numerele. |
 | Șterg mașina; **contractul ciornă** ce face? | Pleacă odată cu ea, numărat în fereastră. |
 | Șterg mașina; contractul e **trimis**? | **Blochează.** Anulează documentul întâi, apoi se poate. |
-| Test drive **cu daună nefacturată**. | Pleacă. Ownerul a ales asta, cu riscul explicat. |
+| Test drive **cu daună nefacturată**. | Pleacă. Dacă vrei să rămână urma, faci o **comandă de service** pe mașină: aia blochează de la `in_service`. |
 | Test drive **cu daună facturată**. | **Blochează** — prin factură, nu prin test drive. |
 | Adaug mâine o masă nouă legată de `cars`. | Apare **singură** în fereastră. Dacă o pun `SET NULL`, paznicul țipă. |
 | Ștergerea întregii firme (90 de zile). | Trece peste toate blocajele, prin `pleaca_toata_firma()`. Neschimbat. |
