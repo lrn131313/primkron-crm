@@ -113,6 +113,38 @@ IERTATE_LA_BLOCAJE = {
         'recuperată", deci poza pleacă, nu rămâne agăţată.',
 }
 
+# Cine ŞTERGE cu adevărat rândul, pentru fiecare fel de lucru. Altceva decât
+# `FERESTRE` (care doar NUMĂRĂ înainte) şi decât `LISTE_DE_BLOCAJE` (care spun
+# de ce nu se poate). Funcţiile astea trebuie să adune căile fişierelor înainte
+# să şteargă, fiindcă baza NU poate şterge din depozit — vezi `caile_de_scos`.
+FUNCTII_DE_STERGERE = {
+    'cars': 'delete_car_cascade',
+    'customers': 'delete_customer_cascade',
+    'sales': 'delete_sale_cascade',
+    'contracts': 'delete_contract_with_cascade',
+    'invoices': 'delete_invoice_cascade',
+    'service_orders': 'delete_service_order_cascade',
+    'test_drives': 'delete_test_drive_cascade',
+}
+
+# Coloane de fişier pe care funcţia n-are de ce să le culeagă, cu motivul scris.
+IERTATE_LA_FISIERE = {
+    ('contracts', 'contracts', 'docx_url'):
+        'coloană MOARTĂ: 0 rânduri completate din 441 şi ZERO apelanţi în tot '
+        'depozitul de cod (măsurat 17 aug 2026). A rămas dintr-o migrare din '
+        'februarie care pregătea export DOCX; funcţia n-a fost scrisă niciodată. '
+        'De scos separat — ştergerea unei coloane e ireversibilă pe planul fără '
+        'copii de siguranţă, deci nu se face în treacăt.',
+    ('customers', 'customer_documents', 'file_url'):
+        'NU e alt fişier: e adresa web a ACELUIAŞI obiect pe care îl ţine '
+        '`storage_path`, care se culege. Verificat rând cu rând: file_url = '
+        '".../object/public/customer-files/" || storage_path.',
+    ('cars', 'car_documents', 'file_url'):
+        'la fel ca la clienţi — adresa web a obiectului din `storage_path`.',
+    ('service_orders', 'service_documents', 'file_url'):
+        'la fel — adresa web a obiectului din `storage_path`.',
+}
+
 REGULI = {'c': 'CASCADE', 'n': 'SET NULL', 'r': 'RESTRICT', 'a': 'NO ACTION'}
 
 # Singura masă care are voie să scrie în `deleted_at`. Nu e coşul dealerului, e
@@ -178,6 +210,104 @@ def copiii(parinti, reguli=('c', 'n')):
           and con.confdeltype in ({feluri})
         order by 1, 2
     """)
+
+
+def fisiere_neculese():
+    """Ce FIŞIERE rămân în depozit după ce rândul pleacă din bază.
+
+    Baza nu poate şterge din depozit: paznicul Supabase
+    (`storage.protect_delete`) refuză orice ştergere pornită din SQL. Deci
+    funcţia de ştergere trebuie să ADUNE căile cât rândurile mai există şi să le
+    întoarcă ecranului, care are voie. Dacă n-o face, fişierul rămâne pe disc
+    pentru totdeauna — cu CNP-ul, buletinul sau contractul omului în el, şi fără
+    niciun rând în bază care să mai ştie de el.
+
+    ## Se caută în DOUĂ feluri, fiindcă unul singur minte
+
+    **1. Arborele cheilor străine**, recursiv. Nu doar copiii direcţi: la
+    vânzare, `tasks → task_attachments` e la al DOILEA nivel, iar o interogare
+    pe un singur nivel îl pierde.
+
+    **2. Sursa funcţiei**, după `DELETE FROM public.<masă>`. 🟥 Asta e partea
+    fără de care auditul sună convingător şi e greşit: `tasks.related_sale_id` e
+    `SET NULL`, deci catalogul spune că sarcinile SUPRAVIEŢUIESC vânzării. Le
+    omoară o linie scrisă de mână în `delete_sale_cascade`. Orice `DELETE` scris
+    în cod e invizibil pentru catalog.
+
+    Mesele găsite pe drumul al doilea intră în arbore ca rădăcini noi, cu tot cu
+    cascada lor.
+
+    Pentru fiecare masă din arbore se iau coloanele de text care ţin căi
+    (`%path%`, `%url%`) şi se cere ca sursa funcţiei să pomenească **şi masa, şi
+    coloana**. Nu e o dovadă că le culege bine — e o dovadă că ştie de ele.
+
+    🟥 Amândouă, nu doar coloana. Prima versiune cerea doar numele coloanei şi
+    era verde degeaba: `storage_path` se cheamă la fel în şase mese, aşa că
+    `delete_customer_cascade`, care culege `customer_documents.storage_path`,
+    trecea şi pentru `task_attachments.storage_path` — pe care nu-l culegea.
+    Un cuvânt prea des ca să însemne ceva.
+    """
+    perechi = ', '.join(f"('{m}', '{f}')" for m, f in FUNCTII_DE_STERGERE.items())
+    randuri = sql(f"""
+        with recursive
+        radacini(masa, functia) as (values {perechi}),
+        -- mesele omorâte de un DELETE scris de mână în sursa funcţiei
+        sterse_de_mana as (
+          select * from (
+            select r.masa as radacina, r.functia,
+                   (regexp_matches(pg_get_functiondef(p.oid),
+                                   'DELETE\\s+FROM\\s+public\\.(\\w+)', 'gi'))[1] as masa
+              from radacini r
+              join pg_proc p on p.proname = r.functia
+              join pg_namespace n on n.oid = p.pronamespace and n.nspname = 'public'
+          ) x
+          -- Fiecare funcţie îşi şterge şi propria masă; aia nu e o cale în plus,
+          -- e chiar rădăcina. Fără filtrul ăsta, orice gaură se raportează de
+          -- două ori, ceea ce face raportul să pară mai rău decât e.
+          where x.masa <> x.radacina
+        ),
+        seminte(radacina, functia, masa, drum) as (
+          select masa, functia, masa, masa from radacini
+          union all
+          select radacina, functia, masa, radacina || ' →(cod) ' || masa
+            from sterse_de_mana
+        ),
+        arbore(radacina, functia, masa, adancime, drum) as (
+          select radacina, functia, masa, 0, drum from seminte
+          union all
+          select a.radacina, a.functia,
+                 replace(con.conrelid::regclass::text, 'public.', ''),
+                 a.adancime + 1,
+                 a.drum || ' → ' || replace(con.conrelid::regclass::text, 'public.', '')
+            from arbore a
+            join pg_constraint con
+              on con.contype = 'f' and con.confdeltype = 'c'
+             and con.confrelid = ('public.' || a.masa)::regclass
+           where a.adancime < 4
+             and position(replace(con.conrelid::regclass::text, 'public.', '') in a.drum) = 0
+        )
+        select distinct a.radacina, a.functia, a.masa, a.drum, c.column_name as coloana,
+               coalesce((select pg_get_functiondef(p.oid) ~ ('\\m' || a.masa || '\\M')
+                              and pg_get_functiondef(p.oid) ~ ('\\m' || c.column_name || '\\M')
+                           from pg_proc p
+                           join pg_namespace n on n.oid = p.pronamespace
+                          where n.nspname = 'public' and p.proname = a.functia
+                          limit 1), false) as o_stie
+          from arbore a
+          join information_schema.columns c
+            on c.table_schema = 'public' and c.table_name = a.masa
+           and c.column_name ~ 'path|url' and c.data_type = 'text'
+         order by 1, 4, 5
+    """)
+    if not isinstance(randuri, list):
+        raise SystemExit(f'nu am putut citi arborele de fişiere: {str(randuri)[:300]}')
+
+    return [
+        (r['radacina'], r['functia'], r['drum'], r['coloana'])
+        for r in randuri
+        if not r['o_stie']
+        and (r['radacina'], r['masa'], r['coloana']) not in IERTATE_LA_FISIERE
+    ]
 
 
 def sursele(functii):
@@ -392,10 +522,12 @@ def main() -> int:
     rupte = chemate()
     fara_paznic = paznicii()
     cosuri = cosuri_neincuiate()
+    orfane = fisiere_neculese()
 
     print(f'Copii verificaţi: {numarate} · ferestre: {len(FERESTRE)} · '
           f'drumuri chemate: {len(DRUMURI)} · '
-          f'paznici: {len(LISTE_DE_BLOCAJE) + len(REGULI_DE_STARE)}')
+          f'paznici: {len(LISTE_DE_BLOCAJE) + len(REGULI_DE_STARE)} · '
+          f'drumuri de ştergere cu fişiere: {len(FUNCTII_DE_STERGERE)}')
     print()
 
     for parinte, fn, _, motiv in lipsa:
@@ -440,9 +572,26 @@ def main() -> int:
         print('   Omul apasă butonul şi primeşte o eroare brută de cheie străină.')
         print()
 
-    if not gauri and not lipsa and not rupte and not gauri_blocaje and not fara_paznic and not cosuri:
+    if orfane:
+        # Verbul se acordă şi el, nu doar substantivul: „1 coloană care rămân"
+        # sună a raport scris de-o maşină, exact ce nu vrei la 3 dimineaţa.
+        ramane = 'rămâne' if len(orfane) == 1 else 'rămân'
+        print(f'🟥 {cate(len(orfane), "coloană de fişier", "coloane de fişier")} '
+              f'care {ramane} în depozit după ce rândul pleacă:')
+        print()
+        latime = max(len(o[3]) for o in orfane)
+        for _radacina, fn, drum, coloana in orfane:
+            print(f'   {coloana:<{latime}}  pe {drum}')
+            print(f'   {"":<{latime}}  → {fn}() nu o pomeneşte')
+        print('   Baza NU poate şterge din depozit. Dacă funcţia nu adună calea')
+        print('   înainte, fişierul rămâne pe disc pe veci — vezi `caile_de_scos`.')
+        print()
+
+    if (not gauri and not lipsa and not rupte and not gauri_blocaje
+            and not fara_paznic and not cosuri and not orfane):
         print('✅ Fiecare masă-copil e pomenită, toate funcţiile merg, '
-              'blocajele se impun în bază şi coşul e încuiat peste tot.')
+              'blocajele se impun în bază, coşul e încuiat peste tot '
+              'şi fişierele pleacă odată cu rândurile.')
         return 0
 
     if gauri:
