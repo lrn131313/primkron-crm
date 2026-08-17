@@ -10,6 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { useFereastraDeStergere } from '@/hooks/useFereastraDeStergere';
 import { useSaleDeleteBlockers, useSaleDeleteImpact } from '@/hooks/useSales';
 
 interface DeleteSaleDialogProps {
@@ -31,11 +32,22 @@ export function DeleteSaleDialog({
   onConfirm,
   isDeleting,
 }: DeleteSaleDialogProps) {
-  const { data: blockers, isLoading: isLoadingBlockers } = useSaleDeleteBlockers(saleId);
-  const { data: impact, isLoading: isLoadingImpact } = useSaleDeleteImpact(saleId);
+  const { data: blockersBruti, isLoading: isLoadingBlockers } = useSaleDeleteBlockers(saleId);
+  const { data: impactBrut, isLoading: isLoadingImpact } = useSaleDeleteImpact(saleId);
 
-  const blocked = !!blockers && blockers.length > 0;
-  const isLoading = isLoadingBlockers || isLoadingImpact;
+  // Ce se DESENEAZĂ e înghețat cât timp fereastra dispare; ce se EXECUTĂ rămâne
+  // pe ținta vie. Vezi `useFereastraDeStergere` pentru ce se vedea fără asta.
+  const {
+    blocaje: blockers,
+    impact,
+    seCalculeaza: isLoading,
+    blocat: blocked,
+    seInchide,
+  } = useFereastraDeStergere(saleId, {
+    blocaje: blockersBruti,
+    impact: impactBrut,
+    seCalculeaza: isLoadingBlockers || isLoadingImpact,
+  });
 
   return (
     <AlertDialog
@@ -75,7 +87,7 @@ export function DeleteSaleDialog({
           <AlertDialogCancel>Anulează</AlertDialogCancel>
           <AlertDialogAction
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            disabled={isDeleting || blocked || isLoading}
+            disabled={seInchide || isDeleting || blocked || isLoading}
             onClick={(e) => {
               e.preventDefault();
               if (saleId && !blocked) onConfirm(saleId);

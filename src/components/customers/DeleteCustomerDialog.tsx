@@ -11,6 +11,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { useCustomerDeleteBlockers, useCustomerDeleteImpact } from '@/hooks/useCustomers';
+import { useFereastraDeStergere } from '@/hooks/useFereastraDeStergere';
 
 interface DeleteCustomerDialogProps {
   /** When non-null, dialog is open and impact for this customer is fetched. */
@@ -34,11 +35,25 @@ export function DeleteCustomerDialog({
   onConfirm,
   isDeleting,
 }: DeleteCustomerDialogProps) {
-  const { data: blockers, isLoading: isLoadingBlockers } = useCustomerDeleteBlockers(customerId);
-  const { data: impact, isLoading: isLoadingImpact } = useCustomerDeleteImpact(customerId);
+  const { data: blockersBruti, isLoading: isLoadingBlockers } =
+    useCustomerDeleteBlockers(customerId);
+  const { data: impactBrut, isLoading: isLoadingImpact } = useCustomerDeleteImpact(customerId);
 
-  const blocked = !!blockers && blockers.length > 0;
-  const isLoading = isLoadingBlockers || isLoadingImpact;
+  // Ce se DESENEAZĂ e înghețat cât timp fereastra dispare; ce se EXECUTĂ rămâne
+  // pe ținta vie. Vezi `useFereastraDeStergere` pentru ce se vedea fără asta.
+  const {
+    blocaje: blockers,
+    impact,
+    seCalculeaza: isLoading,
+    blocat: blocked,
+    seInchide,
+    eticheta,
+  } = useFereastraDeStergere(customerId, {
+    blocaje: blockersBruti,
+    impact: impactBrut,
+    seCalculeaza: isLoadingBlockers || isLoadingImpact,
+    eticheta: customerLabel,
+  });
 
   return (
     <AlertDialog
@@ -49,9 +64,7 @@ export function DeleteCustomerDialog({
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>
-            Șterge clientul{customerLabel ? ` — ${customerLabel}` : ''}
-          </AlertDialogTitle>
+          <AlertDialogTitle>Șterge clientul{eticheta ? ` — ${eticheta}` : ''}</AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div className="space-y-3">
               <p>
@@ -68,7 +81,7 @@ export function DeleteCustomerDialog({
                       blockers={blockers}
                       heading="Nu poți șterge acest client. Există:"
                       footer="Șterge mai întâi aceste înregistrări."
-                      parentLabel={customerLabel}
+                      parentLabel={eticheta}
                     />
                   ) : null}
 
@@ -82,7 +95,7 @@ export function DeleteCustomerDialog({
           <AlertDialogCancel>Anulează</AlertDialogCancel>
           <AlertDialogAction
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            disabled={isDeleting || blocked || isLoading}
+            disabled={seInchide || isDeleting || blocked || isLoading}
             onClick={(e) => {
               e.preventDefault();
               if (customerId && !blocked) onConfirm(customerId);

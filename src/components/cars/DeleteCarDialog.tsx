@@ -11,6 +11,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { useCarDeleteBlockers, useCarDeleteImpact } from '@/hooks/useCars';
+import { useFereastraDeStergere } from '@/hooks/useFereastraDeStergere';
 
 interface DeleteCarDialogProps {
   /** When non-null, dialog is open and impact for this car is fetched. */
@@ -34,11 +35,24 @@ export function DeleteCarDialog({
   onConfirm,
   isDeleting,
 }: DeleteCarDialogProps) {
-  const { data: blockers, isLoading: isLoadingBlockers } = useCarDeleteBlockers(carId);
-  const { data: impact, isLoading: isLoadingImpact } = useCarDeleteImpact(carId);
+  const { data: blockersBruti, isLoading: isLoadingBlockers } = useCarDeleteBlockers(carId);
+  const { data: impactBrut, isLoading: isLoadingImpact } = useCarDeleteImpact(carId);
 
-  const blocked = !!blockers && blockers.length > 0;
-  const isLoading = isLoadingBlockers || isLoadingImpact;
+  // Ce se DESENEAZĂ e înghețat cât timp fereastra dispare; ce se EXECUTĂ rămâne
+  // pe ținta vie. Vezi `useFereastraDeStergere` pentru ce se vedea fără asta.
+  const {
+    blocaje: blockers,
+    impact,
+    seCalculeaza: isLoading,
+    blocat: blocked,
+    seInchide,
+    eticheta,
+  } = useFereastraDeStergere(carId, {
+    blocaje: blockersBruti,
+    impact: impactBrut,
+    seCalculeaza: isLoadingBlockers || isLoadingImpact,
+    eticheta: carLabel,
+  });
 
   return (
     <AlertDialog
@@ -49,7 +63,7 @@ export function DeleteCarDialog({
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Șterge mașina{carLabel ? ` — ${carLabel}` : ''}</AlertDialogTitle>
+          <AlertDialogTitle>Șterge mașina{eticheta ? ` — ${eticheta}` : ''}</AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div className="space-y-3">
               <p>
@@ -66,7 +80,7 @@ export function DeleteCarDialog({
                       blockers={blockers}
                       heading="Nu poți șterge această mașină. Există:"
                       footer="Șterge mai întâi aceste înregistrări."
-                      parentLabel={carLabel}
+                      parentLabel={eticheta}
                     />
                   ) : null}
 
@@ -80,7 +94,7 @@ export function DeleteCarDialog({
           <AlertDialogCancel>Anulează</AlertDialogCancel>
           <AlertDialogAction
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            disabled={isDeleting || blocked || isLoading}
+            disabled={seInchide || isDeleting || blocked || isLoading}
             onClick={(e) => {
               e.preventDefault();
               if (carId && !blocked) onConfirm(carId);

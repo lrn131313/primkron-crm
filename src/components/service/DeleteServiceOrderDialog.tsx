@@ -10,6 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { useFereastraDeStergere } from '@/hooks/useFereastraDeStergere';
 import {
   useServiceOrderDeleteBlockers,
   useServiceOrderDeleteImpact,
@@ -38,12 +39,27 @@ export function DeleteServiceOrderDialog({
   onConfirm,
   isDeleting,
 }: DeleteServiceOrderDialogProps) {
-  const { data: blockers, isLoading: isLoadingBlockers } =
+  const { data: blockersBruti, isLoading: isLoadingBlockers } =
     useServiceOrderDeleteBlockers(serviceOrderId);
-  const { data: impact, isLoading: isLoadingImpact } = useServiceOrderDeleteImpact(serviceOrderId);
+  const { data: impactBrut, isLoading: isLoadingImpact } =
+    useServiceOrderDeleteImpact(serviceOrderId);
 
-  const blocked = !!blockers && blockers.length > 0;
-  const isLoading = isLoadingBlockers || isLoadingImpact;
+  // Ce se DESENEAZĂ e înghețat cât timp fereastra dispare; ce se EXECUTĂ rămâne
+  // pe ținta vie. Vezi `useFereastraDeStergere` pentru ce se vedea fără asta.
+  const {
+    blocaje: blockers,
+    impact,
+    seCalculeaza: isLoading,
+    blocat: blocked,
+    seInchide,
+    eticheta,
+  } = useFereastraDeStergere(serviceOrderId, {
+    blocaje: blockersBruti,
+    impact: impactBrut,
+    seCalculeaza: isLoadingBlockers || isLoadingImpact,
+    eticheta: orderNumber,
+  });
+
   const { seSterg, pierdLegatura } = randuriDeImpact(impact);
   const areImpact = seSterg.length > 0 || pierdLegatura.length > 0;
 
@@ -57,7 +73,7 @@ export function DeleteServiceOrderDialog({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            Șterge comanda{orderNumber ? ` ${orderNumber}` : ' de service'}
+            Șterge comanda{eticheta ? ` ${eticheta}` : ' de service'}
           </AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div className="space-y-3">
@@ -75,7 +91,7 @@ export function DeleteServiceOrderDialog({
                       blockers={blockers}
                       heading="Nu poți șterge această comandă. Există:"
                       footer="Storno mai întâi facturile sau dezleagă-le de comandă."
-                      parentLabel={orderNumber}
+                      parentLabel={eticheta}
                     />
                   ) : null}
 
@@ -95,7 +111,7 @@ export function DeleteServiceOrderDialog({
           <AlertDialogCancel>Anulează</AlertDialogCancel>
           <AlertDialogAction
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            disabled={isDeleting || blocked || isLoading}
+            disabled={seInchide || isDeleting || blocked || isLoading}
             onClick={(e) => {
               e.preventDefault();
               if (serviceOrderId && !blocked) onConfirm(serviceOrderId);

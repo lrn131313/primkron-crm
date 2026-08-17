@@ -9,6 +9,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { useFereastraDeStergere } from '@/hooks/useFereastraDeStergere';
 import { useInvoiceDeleteBlockers, useInvoiceDeleteImpact } from '@/hooks/useInvoices';
 
 interface DeleteInvoiceDialogProps {
@@ -33,16 +34,34 @@ export function DeleteInvoiceDialog({
   onConfirm,
   isDeleting,
 }: DeleteInvoiceDialogProps) {
-  const { data: blockers, isLoading: isLoadingBlockers } = useInvoiceDeleteBlockers(invoiceId);
-  const { data: impact, isLoading: isLoadingImpact } = useInvoiceDeleteImpact(invoiceId);
+  const { data: blockersBruti, isLoading: isLoadingBlockers } = useInvoiceDeleteBlockers(invoiceId);
+  const { data: impactBrut, isLoading: isLoadingImpact } = useInvoiceDeleteImpact(invoiceId);
 
-  const blocked = !!blockers && blockers.length > 0;
-  const isLoading = isLoadingBlockers || isLoadingImpact;
+  // Ce se DESENEAZĂ e înghețat cât timp fereastra dispare; ce se EXECUTĂ rămâne
+  // pe ținta vie. Vezi `useFereastraDeStergere` pentru ce se vedea fără asta.
+  const {
+    blocaje: blockers,
+    impact,
+    seCalculeaza: isLoading,
+    blocat: blocked,
+    tintaAratata,
+    seInchide,
+    eticheta,
+  } = useFereastraDeStergere(invoiceId, {
+    blocaje: blockersBruti,
+    impact: impactBrut,
+    seCalculeaza: isLoadingBlockers || isLoadingImpact,
+    eticheta: invoiceLabel,
+  });
 
   // 🟥 Blocajul poate fi FACTURA ÎNSĂȘI — a luat un număr din seria fiscală sau
   // a plecat la ANAF. Atunci „Șterge mai întâi aceste înregistrări" e un sfat
   // imposibil de urmat: nu poți șterge întâi lucrul pe care încerci să-l ștergi.
-  const blocatDeElInsusi = !!blockers?.some((b) => b.id === invoiceId);
+  //
+  // Comparația se face cu ținta ÎNGHEȚATĂ: cu `invoiceId` deja gol, `b.id === null`
+  // ar da „nu", iar titlul s-ar răsturna din „nu se poate șterge" în „Șterge
+  // factura" chiar în timp ce fereastra dispare.
+  const blocatDeElInsusi = !!blockers?.some((b) => b.id === tintaAratata);
 
   const cascadeItems: Array<{ label: string; count: number }> = impact
     ? [
@@ -62,8 +81,8 @@ export function DeleteInvoiceDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>
             {blocatDeElInsusi
-              ? `Factura ${invoiceLabel ?? ''} nu se poate șterge`.trim()
-              : `Șterge factura${invoiceLabel ? ` — ${invoiceLabel}` : ''}`}
+              ? `Factura ${eticheta ?? ''} nu se poate șterge`.trim()
+              : `Șterge factura${eticheta ? ` — ${eticheta}` : ''}`}
           </AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div className="space-y-3">
@@ -91,7 +110,7 @@ export function DeleteInvoiceDialog({
                           ? 'O factură care a intrat în evidență se corectează, nu se șterge: o anulezi (rămâne cu numărul ei) sau emiți un storno.'
                           : 'Șterge mai întâi aceste înregistrări.'
                       }
-                      parentLabel={invoiceLabel}
+                      parentLabel={eticheta}
                     />
                   ) : null}
 
@@ -126,7 +145,7 @@ export function DeleteInvoiceDialog({
           {blocatDeElInsusi ? null : (
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              disabled={isDeleting || blocked || isLoading}
+              disabled={seInchide || isDeleting || blocked || isLoading}
               onClick={(e) => {
                 e.preventDefault();
                 if (invoiceId && !blocked) onConfirm(invoiceId);
