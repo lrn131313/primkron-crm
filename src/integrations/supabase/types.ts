@@ -7389,6 +7389,10 @@ export type Database = {
           marime: number
         }[]
       }
+      ce_lipseste_ca_sa_emiti_factura: {
+        Args: { p_invoice_id: string }
+        Returns: string
+      }
       change_sale_status: {
         Args: {
           p_acknowledge_anaf_mismatch?: boolean

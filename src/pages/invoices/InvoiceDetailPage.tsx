@@ -74,6 +74,7 @@ import { useCurrency, useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useAuth } from '@/hooks/useAuth';
 import { useAvansurileVanzarii } from '@/hooks/useAvansurileVanzarii';
 import { useBnrRateLaData } from '@/hooks/useBnrRate';
+import { useCeLipsesteLaEmitere } from '@/hooks/useCeLipsesteLaEmitere';
 import { useDealershipInfo } from '@/hooks/useDealershipSettings';
 import {
   useDownloadStoredXml,
@@ -276,6 +277,10 @@ export default function InvoiceDetailPage() {
   const { data: avansurileVanzarii } = useAvansurileVanzarii(
     invoice?.invoice_type === 'standard' ? invoice.sale_id : null
   );
+
+  // Regimul de TVA — aceeaşi funcţie din bază pe care o cheamă şi
+  // `emite_factura`. Tot sus, înaintea `return`-ului timpuriu.
+  const { data: lipsaLaEmitere } = useCeLipsesteLaEmitere(invoice?.id);
 
   // --- Validation helper ---
   const runValidation = (inv: InvoiceWithLines): { hasErrors: boolean; hasWarnings: boolean } => {
@@ -521,7 +526,11 @@ export default function InvoiceDetailPage() {
     invoice.invoice_type !== 'proforma' &&
     seriaAleasa != null &&
     !cursLipsaLaEmitere &&
-    verdictAvans.sePoate;
+    verdictAvans.sePoate &&
+    // Regimul de TVA trebuie ALES, nu ghicit. `undefined` (întrebarea încă n-a
+    // răspuns) NU e „e liber": butonul stă stins până se ştie. Un `?? null` aici
+    // ar fi aprins butonul exact în fereastra în care nu se ştie nimic.
+    lipsaLaEmitere === null;
 
   const isOverdue =
     invoice?.due_date &&
@@ -1239,6 +1248,11 @@ export default function InvoiceDetailPage() {
                         {!verdictAvans.sePoate && (
                           <p className="text-xs text-amber-800 dark:text-amber-300">
                             {verdictAvans.motiv}
+                          </p>
+                        )}
+                        {lipsaLaEmitere && (
+                          <p className="text-xs text-amber-800 dark:text-amber-300">
+                            {lipsaLaEmitere}
                           </p>
                         )}
                         <Button

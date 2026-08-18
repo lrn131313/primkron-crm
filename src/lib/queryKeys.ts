@@ -161,6 +161,8 @@ export const queryKeys = {
     ['invoices-by-customer', customerId, dealershipId] as const,
   invoiceNotes: (invoiceId?: string | null) => ['invoice-notes', invoiceId] as const,
   avansurileVanzarii: (saleId?: string | null) => ['avansurile-vanzarii', saleId] as const,
+  ceLipsesteLaEmitere: (invoiceId?: string | null) =>
+    ['ce-lipseste-la-emitere', invoiceId] as const,
   receivedInvoices: ['received-invoices'] as const,
 
   // Branches
