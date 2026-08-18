@@ -87,6 +87,64 @@ export function recalculeazaLinieLaCotaNoua(
 }
 
 /**
+ * O linie nouă de factură, din ce introduce omul: cantitate, preţ unitar, cotă.
+ *
+ * # De ce cota NU se alege liber
+ *
+ * Cota vine de pe FACTURĂ, nu din capul dealerului. O factură în regim de marjă
+ * (art. 312) sau emisă de o firmă neplătitoare de TVA (art. 310) n-are TVA pe
+ * hârtie; o linie cu 21% pe un astfel de document l-ar contrazice pe el însuşi,
+ * iar cifra ar pleca aşa la ANAF. Apelantul citeşte cota de pe factură şi o
+ * trimite aici — funcţia doar socoteşte.
+ *
+ * # Ce înseamnă `pretUnitar`
+ *
+ * În regim normal e preţul FĂRĂ TVA — aşa scrie şi în capul coloanei de pe
+ * factură. La cotă 0 (marjă / neplătitor) taxa e ori înăuntrul preţului, ori
+ * inexistentă, iar formula dă `vat_amount = 0` de la sine: acelaşi rezultat pe
+ * care-l scrie şi declanşatorul din bază (`v_baza := v_total`).
+ */
+export function linieNoua(intrare: { cantitate: number; pretUnitar: number; cota: number }): {
+  quantity: number;
+  unit_price: number;
+  line_total: number;
+  vat_rate: number;
+  vat_amount: number;
+} {
+  const total = laBani(intrare.cantitate * intrare.pretUnitar);
+  return {
+    quantity: intrare.cantitate,
+    unit_price: laBani(intrare.pretUnitar),
+    line_total: total,
+    vat_rate: intrare.cota,
+    vat_amount: laBani((total * intrare.cota) / 100),
+  };
+}
+
+/**
+ * Cota de TVA a unei facturi — cea pe care o primeşte o linie NOUĂ.
+ *
+ * Se citeşte de pe factură, în ordinea în care sursele sunt de încredere:
+ *   1. cota liniilor care există deja — sigur potriveşte documentul;
+ *   2. altfel, dacă factura n-are TVA în antet, cota e 0 (marjă / neplătitor);
+ *   3. altfel, cota standard.
+ *
+ * Pasul 2 nu e o presupunere: `vat_total = 0` pe o factură cu valoare înseamnă
+ * exact că documentul a fost emis fără TVA.
+ */
+export function cotaFacturii(factura: {
+  invoice_lines?: ReadonlyArray<{ vat_rate: number }> | null;
+  vat_total?: number | null;
+  total_with_vat?: number | null;
+}): number {
+  const cuCota = (factura.invoice_lines ?? []).find((l) => l.vat_rate > 0);
+  if (cuCota) return cuCota.vat_rate;
+  if ((factura.invoice_lines ?? []).length > 0) return 0;
+  if (Number(factura.vat_total ?? 0) === 0 && Number(factura.total_with_vat ?? 0) !== 0) return 0;
+  return COTA_TVA_STANDARD;
+}
+
+/**
  * Totalurile facturii, recalculate din linii.
  *
  * Antetul nu e o valoare independentă: e suma liniilor. Regulile BR-CO-10 și

@@ -40,6 +40,7 @@ import {
   type StatusOption,
   useDetailPageTabs,
 } from '@/components/detail-pages';
+import { AdaugaLinieFactura } from '@/components/invoices/AdaugaLinieFactura';
 import { DeleteInvoiceDialog } from '@/components/invoices/DeleteInvoiceDialog';
 import { InvoiceLineVatSelect } from '@/components/invoices/InvoiceLineVatSelect';
 import { InvoiceNotesTab } from '@/components/invoices/InvoiceNotesTab';
@@ -90,6 +91,7 @@ import {
   getAnafStatusLabel,
   getInvoiceTypeLabel,
   type InvoiceWithLines,
+  useDeleteInvoiceLine,
   useInvoice,
   useInvoices,
 } from '@/hooks/useInvoices';
@@ -105,6 +107,7 @@ import {
 import { type ValidationError, validateInvoiceForAnaf } from '@/lib/efactura/validateInvoice';
 import { CONEXIUNE_SPV_ACTIVA } from '@/lib/features/launchScope';
 import { poateEmiteFacturaFinala } from '@/lib/fiscal/avans';
+import { cotaFacturii } from '@/lib/fiscal/cotaTva';
 import { areNumarFiscal, ETICHETA_FARA_NUMAR, numarAfisat } from '@/lib/invoices/numarFactura';
 import { convertAmount, invoiceCurrency } from '@/lib/money';
 import { canStorno } from '@/lib/stornoValidation';
@@ -246,6 +249,7 @@ export default function InvoiceDetailPage() {
   const { data: invoiceSeries } = useInvoiceSeries();
   const emiteFactura = useEmiteFactura();
   const serverPdf = useServerPdfGenerate();
+  const stergeLinie = useDeleteInvoiceLine();
   // Cursul se cere pentru DATA FACTURII, nu pentru ziua în care se apasă
   // butonul: art. 290 alin. (2) leagă cursul de data la care taxa devine
   // exigibilă, iar pentru o livrare aia e data facturii. O ciornă făcută vineri
@@ -471,8 +475,23 @@ export default function InvoiceDetailPage() {
   // Ciornele se corectează; ce a plecat la ANAF se stornează. Aceeași regulă e
   // impusă și în bază de trigger-ul `_invoice_lines_block_after_send` —
   // ascunderea unui control nu e o protecție.
+  //
+  // 🟥 A doua condiţie a venit pe 18 aug 2026. Numărul fiscal se dă la „Emite
+  // factura", iar starea ANAF rămâne `draft` până la transmitere — deci o
+  // factură EMISĂ, tipărită şi dată clientului, îşi mai putea schimba liniile.
+  // Măsurat pe PKR-2026-0002: se putea şi STRECURA o linie nouă. Baza refuză
+  // acum; ecranul spune acelaşi lucru, ca să nu ofere un control care va fi
+  // respins.
   const liniiEditabile =
-    invoice?.anaf_status === 'draft' || invoice?.anaf_status === 'xml_generated';
+    (invoice?.anaf_status === 'draft' || invoice?.anaf_status === 'xml_generated') &&
+    !areNumarFiscal(invoice?.invoice_number);
+
+  /** De ce nu se mai umblă la linii — se arată acolo unde controlul lipseşte. */
+  const motivLiniiBlocate = liniiEditabile
+    ? undefined
+    : areNumarFiscal(invoice?.invoice_number)
+      ? 'Factura are număr fiscal — un act emis nu se rescrie. Corectura se face prin stornare.'
+      : 'Factura a plecat la ANAF — corectura se face prin stornare, nu prin rescriere.';
   const lines = invoice?.invoice_lines || [];
 
   // ── Numărul legal ────────────────────────────────────────────────────────
@@ -913,6 +932,7 @@ export default function InvoiceDetailPage() {
                       <TableHead className="text-right">TVA %</TableHead>
                       <TableHead className="text-right">TVA</TableHead>
                       <TableHead className="text-right">Total</TableHead>
+                      {liniiEditabile && <TableHead className="w-[44px]" />}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -938,11 +958,7 @@ export default function InvoiceDetailPage() {
                             lineId={line.id}
                             cota={line.vat_rate}
                             editabil={liniiEditabile}
-                            motivBlocare={
-                              liniiEditabile
-                                ? undefined
-                                : 'Factura a plecat la ANAF — corectura se face prin stornare, nu prin rescriere.'
-                            }
+                            motivBlocare={motivLiniiBlocate}
                           />
                         </TableCell>
                         <TableCell className="text-right">
@@ -951,12 +967,31 @@ export default function InvoiceDetailPage() {
                         <TableCell className="text-right font-medium">
                           {fmt(line.line_total, invoiceCurrency(invoice.currency), 2)}
                         </TableCell>
+                        {liniiEditabile && (
+                          <TableCell className="text-right">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                              aria-label={`Șterge linia ${line.line_no}`}
+                              disabled={stergeLinie.isPending}
+                              onClick={() =>
+                                stergeLinie.mutate({ invoiceId: invoice.id, lineId: line.id })
+                              }
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </TableCell>
+                        )}
                       </TableRow>
                     ))}
                   </TableBody>
                   <TableFooter>
                     <TableRow>
-                      <TableCell colSpan={7} className="text-right font-medium">
+                      <TableCell
+                        colSpan={liniiEditabile ? 8 : 7}
+                        className="text-right font-medium"
+                      >
                         Total fără TVA
                       </TableCell>
                       <TableCell className="text-right font-medium">
@@ -964,7 +999,10 @@ export default function InvoiceDetailPage() {
                       </TableCell>
                     </TableRow>
                     <TableRow>
-                      <TableCell colSpan={7} className="text-right font-medium">
+                      <TableCell
+                        colSpan={liniiEditabile ? 8 : 7}
+                        className="text-right font-medium"
+                      >
                         TVA
                       </TableCell>
                       <TableCell className="text-right font-medium">
@@ -972,7 +1010,7 @@ export default function InvoiceDetailPage() {
                       </TableCell>
                     </TableRow>
                     <TableRow>
-                      <TableCell colSpan={7} className="text-right font-bold">
+                      <TableCell colSpan={liniiEditabile ? 8 : 7} className="text-right font-bold">
                         Total cu TVA
                       </TableCell>
                       <TableCell className="text-right font-bold">
@@ -981,6 +1019,16 @@ export default function InvoiceDetailPage() {
                     </TableRow>
                   </TableFooter>
                 </Table>
+              )}
+              {liniiEditabile && (
+                <AdaugaLinieFactura
+                  invoiceId={invoice.id}
+                  moneda={invoiceCurrency(invoice.currency)}
+                  cota={cotaFacturii(invoice)}
+                />
+              )}
+              {!liniiEditabile && motivLiniiBlocate && (
+                <p className="mt-3 text-xs text-muted-foreground">{motivLiniiBlocate}</p>
               )}
             </div>
           ),

@@ -11,8 +11,10 @@ import { supabase } from '@/integrations/supabase/client';
 import { aratEroarea } from '@/lib/aratEroarea';
 import { parseBankAccounts, primaryBankAccount } from '@/lib/bankAccounts';
 import {
+  cotaFacturii,
   descompuneDinTotal,
   esteCotaTvaValida,
+  linieNoua,
   recalculeazaLinieLaCotaNoua,
   totaluriDinLinii,
 } from '@/lib/fiscal/cotaTva';
@@ -924,6 +926,164 @@ export function useUpdateInvoiceLineVatRate() {
       aratEroarea(error, 'Nu s-a putut schimba cota de TVA.');
     },
   });
+}
+
+/**
+ * Adaugă o linie pe factură şi recalculează totalurile.
+ *
+ * # De ce e nevoie
+ *
+ * Fila „Linii factură" era doar de citit: se putea schimba DOAR cota de TVA a
+ * unei linii existente. Pe o factură reală mai apar însă transport, un set de
+ * chei, un covoraş — lucruri care există în viaţă şi n-aveau unde să intre.
+ *
+ * # Cota nu se alege
+ *
+ * Vine de pe factură (`cotaFacturii`). O linie cu 21% pe o factură în regim de
+ * marjă sau de la o firmă neplătitoare de TVA ar contrazice documentul, iar
+ * cifra ar pleca aşa la ANAF.
+ *
+ * # Antetul e suma liniilor
+ *
+ * `total_without_vat` / `vat_total` / `total_with_vat` nu sunt valori
+ * independente: ANAF verifică exact egalitatea asta (`BR-CO-10`, `BR-CO-15`).
+ * De aceea se rescriu din linii la fiecare schimbare, cu `totaluriDinLinii` —
+ * aceeaşi funcţie folosită de schimbarea cotei.
+ *
+ * # Paza nu e aici
+ *
+ * O factură cu număr fiscal nu-şi mai schimbă liniile — asta o refuză BAZA
+ * (`_invoice_lines_block_after_send`), fiindcă un avertisment pe ecran se
+ * ocoleşte reîncărcând pagina. Măsurat pe 18 aug 2026: până la reparaţia aia se
+ * putea STRECURA o linie pe un act deja emis.
+ */
+export function useAddInvoiceLine() {
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      invoiceId,
+      descriere,
+      unitCode,
+      cantitate,
+      pretUnitar,
+    }: {
+      invoiceId: string;
+      descriere: string;
+      unitCode: string;
+      cantitate: number;
+      pretUnitar: number;
+    }) => {
+      if (!profile?.dealership_id) throw new Error('Dealership invalid');
+      if (!descriere.trim()) throw new Error('Denumirea liniei este obligatorie.');
+      if (!(cantitate > 0)) throw new Error('Cantitatea trebuie să fie mai mare decât zero.');
+
+      const { data: factura, error: eroareFactura } = await supabase
+        .from('invoices')
+        .select(
+          'vat_total, total_with_vat, invoice_lines(id, line_no, vat_rate, line_total, vat_amount)'
+        )
+        .eq('id', invoiceId)
+        .eq('dealership_id', profile.dealership_id)
+        .single();
+      if (eroareFactura) throw eroareFactura;
+
+      const existente = factura.invoice_lines ?? [];
+      const linie = linieNoua({
+        cantitate,
+        pretUnitar,
+        cota: cotaFacturii(factura),
+      });
+      // Numărul urmează CEL MAI MARE, nu numărul de linii: dacă s-a şters linia
+      // 2 din trei, `length + 1` ar da 3 — un număr deja folosit pe hârtie.
+      const urmatorul = existente.reduce((max, l) => Math.max(max, l.line_no), 0) + 1;
+
+      const { data: adaugata, error: eroareLinie } = await supabase
+        .from('invoice_lines')
+        .insert({
+          invoice_id: invoiceId,
+          line_no: urmatorul,
+          description: descriere.trim(),
+          unit_code: unitCode,
+          ...linie,
+        })
+        .select('line_total, vat_amount')
+        .single();
+      if (eroareLinie) throw eroareLinie;
+
+      const { error: eroareTotaluri } = await supabase
+        .from('invoices')
+        .update(totaluriDinLinii([...existente, adaugata]))
+        .eq('id', invoiceId)
+        .eq('dealership_id', profile.dealership_id);
+      if (eroareTotaluri) throw eroareTotaluri;
+    },
+    onSuccess: (_data, { invoiceId }) => {
+      toast.success('Linia a fost adăugată, iar totalurile recalculate.');
+      invalideazaFactura(queryClient, invoiceId);
+    },
+    onError: (error: Error) => aratEroarea(error, 'Nu s-a putut adăuga linia.'),
+  });
+}
+
+/**
+ * Şterge o linie de pe factură şi recalculează totalurile.
+ *
+ * Numerele celorlalte linii NU se renumerotează. Pe hârtia deja tipărită linia 3
+ * rămâne linia 3; o renumerotare ar face ca două tipăriri ale aceleiaşi facturi
+ * să arate diferit. Golul se vede, şi e mai onest decât o rearanjare tăcută.
+ *
+ * Paza pentru actele emise stă în BAZĂ, ca la adăugare.
+ */
+export function useDeleteInvoiceLine() {
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ invoiceId, lineId }: { invoiceId: string; lineId: string }) => {
+      if (!profile?.dealership_id) throw new Error('Dealership invalid');
+
+      const { data: linii, error: eroareLinii } = await supabase
+        .from('invoice_lines')
+        .select('id, line_total, vat_amount')
+        .eq('invoice_id', invoiceId);
+      if (eroareLinii) throw eroareLinii;
+
+      const { error: eroareStergere } = await supabase
+        .from('invoice_lines')
+        .delete()
+        .eq('id', lineId)
+        .eq('invoice_id', invoiceId);
+      if (eroareStergere) throw eroareStergere;
+
+      const { error: eroareTotaluri } = await supabase
+        .from('invoices')
+        .update(totaluriDinLinii((linii ?? []).filter((l) => l.id !== lineId)))
+        .eq('id', invoiceId)
+        .eq('dealership_id', profile.dealership_id);
+      if (eroareTotaluri) throw eroareTotaluri;
+    },
+    onSuccess: (_data, { invoiceId }) => {
+      toast.success('Linia a fost ştearsă, iar totalurile recalculate.');
+      invalideazaFactura(queryClient, invoiceId);
+    },
+    onError: (error: Error) => aratEroarea(error, 'Nu s-a putut şterge linia.'),
+  });
+}
+
+/**
+ * Cheile care trebuie reîmprospătate după orice schimbare de linii.
+ *
+ * 🟥 Cheia SINGULARĂ `['invoice', id]` e cea citită de pagina de detaliu, şi e
+ * ALTA decât lista `['invoices', dealershipId]`. Fără ea, scrierea reuşea în
+ * bază iar ecranul rămânea pe cifrele vechi — cu un mesaj de succes deasupra,
+ * ceea ce e mai rău decât o eroare. (Bug prins la schimbarea cotei de TVA.)
+ */
+function invalideazaFactura(queryClient: ReturnType<typeof useQueryClient>, invoiceId: string) {
+  queryClient.invalidateQueries({ queryKey: ['invoice', invoiceId] });
+  queryClient.invalidateQueries({ queryKey: queryKeys.invoices() });
+  queryClient.invalidateQueries({ queryKey: ['invoice-kpis'] });
 }
 
 // ============================================================================

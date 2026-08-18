@@ -109,6 +109,46 @@ describe('numărul fiscal încuie şi liniile facturii', () => {
     expect(iStins).toBeGreaterThan(iLinii);
   });
 
+  it('🟥 ecranul urmează BAZA: controalele dispar când factura are număr', () => {
+    // Dacă ecranul ar oferi „Adaugă linie" pe un act emis, dealerul ar apăsa şi
+    // ar primi o eroare din bază. Iar dacă baza s-ar relaxa fără ecran, ecranul
+    // ar ascunde un control care de fapt merge. Cele două trebuie să spună la
+    // fel — de aceea condiţia din pagină e verificată aici.
+    const pagina = readFileSync(
+      path.join(RADACINA, 'src/pages/invoices/InvoiceDetailPage.tsx'),
+      'utf8'
+    );
+    expect(pagina).toMatch(
+      /liniiEditabile =[\s\S]{0,220}!areNumarFiscal\(invoice\?\.invoice_number\)/
+    );
+    // Şi păstrează şi regula veche, pe starea ANAF.
+    expect(pagina).toMatch(/liniiEditabile =[\s\S]{0,220}anaf_status === 'draft'/);
+  });
+
+  it('🟥 spune DE CE controalele lipsesc, nu doar le ascunde', () => {
+    const pagina = readFileSync(
+      path.join(RADACINA, 'src/pages/invoices/InvoiceDetailPage.tsx'),
+      'utf8'
+    );
+    // Două motive diferite: act emis vs act trimis la ANAF. Un singur mesaj
+    // pentru amândouă ar minţi într-unul din cazuri.
+    expect(pagina).toContain('are număr fiscal — un act emis nu se rescrie');
+    expect(pagina).toContain('a plecat la ANAF');
+    // Ancorat pe PARAGRAFUL care-l scrie, nu pe simpla apariţie a numelui:
+    // `motivBlocare={motivLiniiBlocate}` conţine acelaşi şir, iar prima formă a
+    // probei trecea şi cu paragraful golit. (Prins de controlul negativ.)
+    expect(pagina).toMatch(/<p[^>]*>\{motivLiniiBlocate\}<\/p>/);
+  });
+
+  it('🟥 butoanele apar doar cât timp liniile sunt editabile', () => {
+    const pagina = readFileSync(
+      path.join(RADACINA, 'src/pages/invoices/InvoiceDetailPage.tsx'),
+      'utf8'
+    );
+    expect(pagina).toMatch(/\{liniiEditabile && \(\s*<AdaugaLinieFactura/);
+    expect(pagina).toMatch(/\{liniiEditabile && \(\s*<TableCell[\s\S]{0,400}Șterge linia/);
+  });
+
   it('stornarea nu şi-a pierdut niciuna din regulile ei', () => {
     const { text } = migrareaVie('create_storno_invoice');
     for (const regula of [
