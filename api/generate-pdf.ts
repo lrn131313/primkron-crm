@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { fetchCarShareData } from './_pdf/data/fetchCarShareData.js';
 import { type ContractPdfData, fetchContractData } from './_pdf/data/fetchContractData.js';
+import { fetchInvoiceData } from './_pdf/data/fetchInvoiceData.js';
 import { type PdfRenderChrome, renderHtmlToPdf } from './_pdf/renderer.js';
 import { AuthError, authenticateRequest, getServiceClient } from './_pdf/utils/auth.js';
 import { buildContractChrome } from './_pdf/utils/footer.js';
@@ -49,16 +50,21 @@ export function numeDeFisier(
       first_name?: string | null;
       last_name?: string | null;
       company_name?: string | null;
+      /** Facturile poartă numele clientului ca UN singur şir, îngheţat la
+       *  emitere (`invoices.customer_name`) — nu prenume + nume separat. */
+      name?: string | null;
     } | null;
     car?: { make?: string | null; model?: string | null } | null;
   };
 
   const client = date.customer?.company_name?.trim()
     ? date.customer.company_name.trim()
-    : [date.customer?.first_name, date.customer?.last_name]
-        .filter((x) => typeof x === 'string' && x.trim() !== '')
-        .join(' ')
-        .trim();
+    : date.customer?.name?.trim()
+      ? date.customer.name.trim()
+      : [date.customer?.first_name, date.customer?.last_name]
+          .filter((x) => typeof x === 'string' && x.trim() !== '')
+          .join(' ')
+          .trim();
   const masina = [date.car?.make, date.car?.model]
     .filter((x) => typeof x === 'string' && x.trim() !== '')
     .join(' ')
@@ -127,6 +133,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         documentNumber = `SHARE-${entityId.slice(0, 8).toUpperCase()}`;
         break;
       }
+      case 'invoice': {
+        const data = await fetchInvoiceData(userClient, entityId, user.dealership_id);
+        templateData = data as unknown as Record<string, unknown>;
+        // Numărul FISCAL, dacă îl are. O ciornă poartă `DRAFT-<uuid>` sau nimic;
+        // atunci fişierul iese ca „Ciorna factura - Client - Maşină.pdf", ca
+        // dealerul să nu confunde o previzualizare cu un act.
+        documentNumber =
+          data.invoice.invoice_number && !/^(DRAFT|TEST-LIVE)-/.test(data.invoice.invoice_number)
+            ? data.invoice.invoice_number
+            : 'Ciorna factura';
+        break;
+      }
       default:
         return res.status(400).json({ error: 'Tip entitate invalid.', code: 'VALIDATION_ERROR' });
     }
@@ -181,6 +199,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     // 6. Inline responses — no upload, no persist:
     //    * preview mode / car_share (as before);
+    //    * FACTURILE, mereu. Hârtia se face din coloanele îngheţate ale
+    //      facturii, deci se poate reface identic oricând — iar o a doua copie a
+    //      unui act fiscal, ţinută în depozit, e o răspundere (ştergere, GDPR,
+    //      versiuni care se despart), nu un serviciu. `persistable` e deja
+    //      `false` pentru ele, prin `entityType === 'contract'`;
     //    * contracts whose status is OUTSIDE draft/generated — pdf_url writes
     //      are excluded for them anyway (see step 9), so uploading would only
     //      accumulate orphan PII objects in contract-files on every on-demand

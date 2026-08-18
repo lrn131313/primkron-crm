@@ -17,7 +17,7 @@ const CONTRACT_PDF_SIGNED_URL_TTL_SECONDS = 600;
 interface ServerPdfInput {
   // 'sale' was removed alongside the legacy sale proces_verbal PDF — the
   // sale PV is now a `pvr` contract document created via /documente/nou.
-  entityType: 'contract' | 'car_share';
+  entityType: 'contract' | 'car_share' | 'invoice';
   entityId: string;
   documentType: string;
   /**

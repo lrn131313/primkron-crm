@@ -94,6 +94,7 @@ import {
   useInvoices,
 } from '@/hooks/useInvoices';
 import { useSalePayments } from '@/hooks/useSalePayments';
+import { useServerPdfGenerate } from '@/hooks/useServerPdf';
 import { useTvaLaMarjaFactura } from '@/hooks/useTvaLaMarjaFactura';
 import { aratEroarea } from '@/lib/aratEroarea';
 import { generateInvoiceXml } from '@/lib/efactura/generateInvoiceXml';
@@ -244,6 +245,7 @@ export default function InvoiceDetailPage() {
   const { payments } = useSalePayments(invoice?.sale_id ?? undefined);
   const { data: invoiceSeries } = useInvoiceSeries();
   const emiteFactura = useEmiteFactura();
+  const serverPdf = useServerPdfGenerate();
   // Cursul se cere pentru DATA FACTURII, nu pentru ziua în care se apasă
   // butonul: art. 290 alin. (2) leagă cursul de data la care taxa devine
   // exigibilă, iar pentru o livrare aia e data facturii. O ciornă făcută vineri
@@ -400,8 +402,22 @@ export default function InvoiceDetailPage() {
   };
 
   // --- Download PDF placeholder ---
+  /**
+   * Hârtia facturii.
+   *
+   * 🟥 Butonul ăsta arăta ca oricare altul şi nu făcea nimic: doar o notificare
+   * „Generarea PDF nu este încă disponibilă." Erau DOUĂ butoane care minţeau —
+   * unul în fila „Documente", altul în meniul „Acţiuni". Dealerul putea emite
+   * factura, îi putea da număr fiscal, o putea trimite la ANAF — şi nu i-o putea
+   * da clientului.
+   *
+   * Se face pe server, din coloanele ÎNGHEŢATE ale facturii, prin acelaşi
+   * endpoint care face contractele şi fişa maşinii. Nu se arhivează: se poate
+   * reface identic oricând, iar o a doua copie a unui act fiscal e o răspundere.
+   */
   const handleDownloadPdf = () => {
-    toast.info('Generarea PDF nu este încă disponibilă.');
+    if (!invoice) return;
+    serverPdf.mutate({ entityType: 'invoice', entityId: invoice.id, documentType: 'factura' });
   };
 
   // ========================================================================

@@ -621,6 +621,7 @@ export function renderTemplate(
   // through here.
   const templateMap: Record<string, string> = {
     'car_share:car_share': 'car/car-share.html',
+    'invoice:factura': 'invoice/factura.html',
   };
 
   const templatePath = templateMap[`${entityType}:${documentType}`];

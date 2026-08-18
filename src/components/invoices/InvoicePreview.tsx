@@ -67,7 +67,17 @@ export function InvoicePreview({ invoice }: InvoicePreviewProps) {
   // maşină, fiindcă regimul se decide o dată şi rămâne pe act.
   const esteMarja = invoice.regim_marja === true;
 
-  // Cotele chiar folosite pe linii. La marjă nu există niciuna de arătat.
+  // 🟥 Regimurile fără TVA sunt DOUĂ, nu unul. Aici se ştia doar de marjă, iar
+  // o firmă NEPLĂTITOARE de TVA (art. 310) tipărea „Cota TVA (0% - Normala)" şi
+  // o coloană de `0.00` — fără menţiunea pe care art. 319 alin. (20) lit. l) o
+  // cere pe hârtie. Menţiunea o scrie baza în `invoices.notes`
+  // (`regimul_de_tva_al_facturii`); ecranul o CITEŞTE, nu o compune, ca hârtia
+  // (`api/_pdf/templates/invoice/factura.html`) să nu poată spune altceva.
+  const mentiune = (invoice.notes ?? '').trim() || null;
+  const faraTva = Number(invoice.vat_total ?? 0) === 0;
+  const mentiuneInLocDeCifra = esteMarja || (faraTva && mentiune !== null);
+
+  // Cotele chiar folosite pe linii. Fără TVA nu există niciuna de arătat.
   const cotaAfisata = lines.find((l) => l.vat_rate > 0)?.vat_rate ?? null;
 
   const conturi = parseBankAccounts(firmaVie?.dealership?.bank_accounts);
@@ -119,7 +129,13 @@ export function InvoicePreview({ invoice }: InvoicePreviewProps) {
               {/* Regimul se anunţă SUS, nu doar pe linie: e primul lucru la care
                   se uită un contabil când primeşte hârtia. */}
               <p className="whitespace-nowrap font-semibold">
-                Cota TVA ({esteMarja ? 'TVA Inclus' : `${cotaAfisata ?? 0}% - Normala`})
+                Cota TVA (
+                {esteMarja
+                  ? 'TVA Inclus'
+                  : mentiuneInLocDeCifra
+                    ? 'Neplatitor'
+                    : `${cotaAfisata ?? 0}% - Normala`}
+                )
               </p>
             </div>
           </div>
@@ -202,7 +218,7 @@ export function InvoicePreview({ invoice }: InvoicePreviewProps) {
               </th>
               <th
                 className={`px-2 py-2 text-right font-semibold leading-tight ${
-                  esteMarja ? 'w-[128px]' : 'w-[80px]'
+                  mentiuneInLocDeCifra ? 'w-[128px]' : 'w-[80px]'
                 }`}
               >
                 TVA
@@ -233,9 +249,16 @@ export function InvoicePreview({ invoice }: InvoicePreviewProps) {
                       Un „0%" ar spune că operaţiunea e scutită — fals: taxa
                       există, e înăuntrul preţului şi se socoteşte pe marjă. */}
                   <td className="px-2 py-3 text-right">
-                    {esteMarja ? (
+                    {mentiuneInLocDeCifra ? (
                       <span className="text-[10px] leading-snug text-[#5b6472]">
-                        {MENTIUNE_MARJA}
+                        {/* `?? MENTIUNE_MARJA` nu e o plasă pentru un caz
+                            imposibil: menţiunea art. 312 e CERUTĂ pe document
+                            (art. 312 alin. 12). Dacă un rând vechi n-a
+                            apucat-o în `notes`, hârtia trebuie s-o poarte
+                            oricum — altfel documentul nu spune sub ce regim s-a
+                            emis. Măsurat 18 aug 2026: zero facturi la marjă în
+                            bază, deci nu acoperă nimic existent. */}
+                        {mentiune ?? MENTIUNE_MARJA}
                       </span>
                     ) : (
                       <span className="tabular-nums">{nr(line.vat_amount)}</span>

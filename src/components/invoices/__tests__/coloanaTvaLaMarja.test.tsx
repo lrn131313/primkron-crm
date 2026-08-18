@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { MENTIUNE_MARJA } from '@/lib/fiscal/regimMarja';
+import { MENTIUNE_MARJA, MENTIUNE_NEPLATITOR } from '@/lib/fiscal/regimMarja';
 import { InvoicePreview } from '../InvoicePreview';
 
 /**
@@ -116,6 +116,73 @@ describe('coloana de TVA', () => {
     expect(screen.getAllByText('17815.16')).toHaveLength(2);
     expect(screen.getByText(/Cota TVA \(21% - Normala\)/)).toBeTruthy();
     expect(screen.queryByText(MENTIUNE_MARJA)).toBeNull();
+  });
+
+  it('🟥 firmă NEPLĂTITOARE de TVA: menţiunea art. 310, nu un „0.00" mut', () => {
+    // Măsurat pe 18 aug 2026: previzualizarea ştia doar de marjă, deci o firmă
+    // neplătitoare de TVA (`dealerships.vat_payer = false`) tipărea
+    // „Cota TVA (0% - Normala)" şi o coloană de `0.00` — fără menţiunea pe care
+    // art. 319 alin. (20) lit. l) o cere pe hârtie.
+    //
+    // Menţiunea NU se compune pe ecran: se citeşte din `invoices.notes`, scrisă
+    // de bază (`regimul_de_tva_al_facturii`), ca hârtia PDF să nu poată spune
+    // altceva.
+    render(
+      <InvoicePreview
+        invoice={factura({
+          regim_marja: false,
+          vat_total: 0,
+          notes: MENTIUNE_NEPLATITOR,
+          invoice_lines: [
+            {
+              id: 'l1',
+              line_no: 1,
+              description: 'TOYOTA RAV-4 2.5 HEV',
+              quantity: 1,
+              unit_code: 'BUC',
+              unit_price: 148111.6,
+              vat_rate: 0,
+              line_total: 148111.6,
+              vat_amount: 0,
+              vin: 'JTMR63FV30J004127',
+            },
+          ],
+        })}
+      />
+    );
+
+    expect(screen.getByText(MENTIUNE_NEPLATITOR)).toBeTruthy();
+    expect(screen.getByText(/Cota TVA \(Neplatitor\)/)).toBeTruthy();
+    expect(screen.queryByText(/Cota TVA \(0% - Normala\)/)).toBeNull();
+  });
+
+  it('🟥 nu ia ORICE notiţă drept menţiune: dacă factura are TVA, cifra rămâne', () => {
+    render(
+      <InvoicePreview
+        invoice={factura({
+          regim_marja: false,
+          vat_total: 17815.16,
+          notes: 'de discutat cu clientul',
+          invoice_lines: [
+            {
+              id: 'l1',
+              line_no: 1,
+              description: 'TOYOTA Corolla 1.8 Hybrid',
+              quantity: 1,
+              unit_code: 'BUC',
+              unit_price: 84834.12,
+              vat_rate: 21,
+              line_total: 84834.12,
+              vat_amount: 17815.16,
+              vin: 'SB1Z93BEX0E339332',
+            },
+          ],
+        })}
+      />
+    );
+
+    expect(screen.getAllByText('17815.16')).toHaveLength(2);
+    expect(screen.queryByText('de discutat cu clientul')).toBeNull();
   });
 
   it('cursul de facturare nu se amestecă în coloana de TVA', () => {

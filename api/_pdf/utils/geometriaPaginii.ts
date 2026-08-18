@@ -94,9 +94,18 @@ const PROCESUL_VERBAL: Margini = dinLetter(25.4, 25.4, 25.4, 25.4);
 /** Anexa 1, acordul GDPR, oferta și contractul cadru — aceeași rețetă. */
 const RESTUL: Margini = dinLetter(25.4, 25.4, 25.4, 15.9);
 
+/**
+ * Factura fiscală. Nu vine dintr-un draft Word ca celelalte, deci n-are ce
+ * converti din Letter: aşezarea e copiată după facturile reale HTM 0230/0242,
+ * care sunt tipărite pe A4 cu margini strânse. 25,4 mm (reţeta contractelor) ar
+ * fi înghesuit tabelul de linii — la şapte coloane, fiecare milimetru se vede.
+ */
+const FACTURA: Margini = { sus: 12, jos: 10, stanga: 12, dreapta: 12 };
+
 const DUPA_TIP: Readonly<Record<string, Margini>> = {
   cvc_national: FORMULARUL_NATIONAL,
   pvr: PROCESUL_VERBAL,
+  factura: FACTURA,
 };
 
 /**

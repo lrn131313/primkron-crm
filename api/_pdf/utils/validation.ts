@@ -10,11 +10,15 @@ const ENTITY_DOCUMENT_MAP: Record<string, string[]> = {
   // document created via /documente/nou.
   contract: ['oferta', 'cvc_cadru', 'anexa_spec', 'gdpr', 'pvr', 'cvc_national', 'test_drive'],
   car_share: ['car_share'],
+  // Un singur tip de document pentru toate cele patru feluri de factură
+  // (standard/avans/storno/proformă): aceeaşi hârtie, aceeaşi aşezare, aceleaşi
+  // margini. Ce se schimbă e doar eticheta din bandă, care vine din date.
+  invoice: ['factura'],
 };
 
 export const generatePdfSchema = z
   .object({
-    entityType: z.enum(['contract', 'car_share']),
+    entityType: z.enum(['contract', 'car_share', 'invoice']),
     entityId: z.string().regex(UUID_REGEX, 'entityId must be a valid UUID'),
     documentType: z.string(),
     preview: z.boolean().optional().default(false),

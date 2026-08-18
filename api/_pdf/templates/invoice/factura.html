@@ -1,0 +1,207 @@
+{{!-- Factura fiscală — şablon Handlebars.
+      Aşezarea e copiată după DOUĂ facturi reale trimise de owner pe 9 aug 2026:
+      HTM 0230 (regim de marjă) şi HTM 0242 (regim normal), emise de programul
+      lor de contabilitate. Aceeaşi aşezare o are şi previzualizarea de pe ecran
+      (`src/components/invoices/InvoicePreview.tsx`) — hârtia şi ecranul trebuie
+      să arate la fel, altfel primul gând al clientului e că e alt document.
+
+      Datele vin gata formatate din `fetchInvoiceData`: cifrele ca şiruri cu
+      două zecimale, datele ca `zz.ll.aaaa`, menţiunea obligatorie citită de pe
+      factură. Şablonul nu socoteşte şi nu compune nimic. --}}
+
+<style>
+  body { font-family: 'Montserrat', 'Noto Sans', sans-serif; font-size: 8pt; color: #1f2430; }
+
+  .f-antet { display: flex; align-items: flex-start; justify-content: space-between; gap: 8mm; }
+  .f-logo { max-height: 16mm; max-width: 60mm; object-fit: contain; }
+  .f-nume-furnizor { font-size: 15pt; font-weight: 700; letter-spacing: -0.2pt; }
+
+  .f-banda-wrap { width: 78mm; flex-shrink: 0; }
+  .f-banda {
+    display: flex; align-items: baseline; justify-content: space-between;
+    background: #e8622a; color: #fff; padding: 2mm 3mm;
+  }
+  .f-banda-tip { font-size: 12pt; font-weight: 600; }
+  .f-banda-nr { font-size: 12pt; font-weight: 700; font-family: 'Noto Sans', monospace; }
+  .f-sub-banda { display: flex; align-items: flex-start; justify-content: space-between; gap: 3mm; padding: 1.5mm 0.5mm 0; }
+  .f-cota { white-space: nowrap; font-weight: 600; }
+
+  .f-parti { display: flex; gap: 8mm; margin-top: 6mm; }
+  .f-parte { flex: 1; }
+  .f-parte-titlu { font-weight: 600; }
+  .f-parte-nume { margin-top: 1mm; font-size: 11pt; font-weight: 700; }
+  .f-rand { display: flex; gap: 1.5mm; margin-top: 0.4mm; }
+  .f-eticheta { width: 22mm; flex-shrink: 0; font-weight: 600; }
+  .f-mono { font-family: 'Noto Sans', monospace; }
+
+  table.f-linii { width: 100%; border-collapse: collapse; margin-top: 5mm; }
+  /* `font-size` şi `border` se scriu ANUME: stilul comun (`shared/_styles.css`)
+     are `th, td { font-size: 10pt; border: 0.5pt solid #d1d5db; }`, iar un
+     selector de element bate `body`. Fără ele, capul de tabel ieşea cu literă
+     mai mare decât restul facturii — văzut pe hârtia tipărită. */
+  table.f-linii thead th {
+    background: #e8622a; color: #fff; font-weight: 600; font-size: 8pt; border: none;
+    padding: 1.6mm 1.5mm; text-align: left; vertical-align: bottom;
+  }
+  table.f-linii thead th.la-dreapta { text-align: right; }
+  table.f-linii thead th span { font-weight: 400; }
+  table.f-linii tbody td { font-size: 8pt; padding: 2mm 1.5mm; vertical-align: top; border: none; border-bottom: 0.3pt solid #e6e8ec; }
+  table.f-linii tbody td.la-dreapta { text-align: right; }
+  .f-linie-nume { font-weight: 600; }
+  .f-linie-spec { margin-top: 0.8mm; font-size: 7pt; line-height: 1.25; color: #5b6472; }
+  .f-linie-vin { margin-top: 0.8mm; font-size: 7pt; color: #5b6472; }
+  .f-mentiune-celula { font-size: 6.8pt; line-height: 1.25; color: #5b6472; text-align: right; }
+
+  .f-totaluri { display: flex; justify-content: flex-end; margin-top: 3mm; }
+  .f-totaluri-cutie { width: 105mm; }
+  .f-subtotal { display: flex; align-items: center; justify-content: space-between; border-bottom: 0.3pt solid #e6e8ec; padding: 1.5mm 0; }
+  .f-subtotal-baza { flex: 1; text-align: right; padding-right: 14mm; }
+  .f-subtotal-tva { width: 24mm; text-align: right; }
+  .f-total { display: flex; align-items: center; justify-content: space-between; padding: 2.2mm 0; }
+  .f-total-eticheta { font-size: 11pt; font-weight: 700; }
+  .f-total-suma { font-size: 11pt; font-weight: 700; }
+
+  .f-subsol { margin-top: 4mm; font-size: 7.5pt; }
+  .f-cartus {
+    display: flex; gap: 4mm; margin-top: 3mm;
+    border: 0.5pt solid #e8622a; padding: 2.2mm 3mm; font-size: 7.5pt;
+  }
+  .f-cartus > div { flex: 1; }
+  .f-cartus-titlu { font-weight: 600; }
+  .f-cartus-dreapta { text-align: right; }
+</style>
+
+{{!-- ── Antet: logo la stânga, banda cu numărul la dreapta ─────────────── --}}
+<div class="f-antet">
+  <div>
+    {{#if supplier.logo_base64}}
+      <img class="f-logo" src="{{supplier.logo_base64}}" alt="{{supplier.name}}" />
+    {{else}}
+      <div class="f-nume-furnizor">{{supplier.name}}</div>
+    {{/if}}
+  </div>
+
+  <div class="f-banda-wrap">
+    <div class="f-banda">
+      <span class="f-banda-tip">{{invoice.tip_eticheta}}</span>
+      <span class="f-banda-nr">{{invoice.invoice_number}}</span>
+    </div>
+    <div class="f-sub-banda">
+      <div>
+        <div><strong>Data emiterii:</strong> {{invoice.issue_date}}</div>
+        {{#if invoice.due_date}}
+          <div><strong>Termen plata:</strong> {{invoice.due_date}}</div>
+        {{/if}}
+      </div>
+      {{!-- Regimul se anunţă SUS, nu doar pe linie: e primul lucru la care se
+            uită un contabil când primeşte hârtia. --}}
+      <div class="f-cota">Cota TVA ({{invoice.antet_cota}})</div>
+    </div>
+  </div>
+</div>
+
+{{!-- ── Părţile ────────────────────────────────────────────────────────── --}}
+<div class="f-parti">
+  <div class="f-parte">
+    <div class="f-parte-titlu">Furnizor:</div>
+    <div class="f-parte-nume">{{supplier.name}}</div>
+    {{#if supplier.reg_com}}<div class="f-rand"><span class="f-eticheta">Reg. com.:</span><span>{{supplier.reg_com}}</span></div>{{/if}}
+    {{#if supplier.cui}}<div class="f-rand"><span class="f-eticheta">CIF:</span><span>{{supplier.cui}}</span></div>{{/if}}
+    {{#if supplier.adresa}}<div class="f-rand"><span class="f-eticheta">Adresa:</span><span>{{supplier.adresa}}</span></div>{{/if}}
+    {{#each supplier.conturi}}
+      <div class="f-rand"><span class="f-eticheta">{{this.eticheta}}</span><span class="f-mono">{{this.iban}}</span></div>
+    {{/each}}
+    {{#if supplier.phone}}<div class="f-rand"><span class="f-eticheta">Tel.:</span><span>{{supplier.phone}}</span></div>{{/if}}
+    {{#if supplier.email}}<div class="f-rand"><span class="f-eticheta">Email:</span><span>{{supplier.email}}</span></div>{{/if}}
+    {{!-- Obligatoriu pe documentele unui SRL — L31/1990 art. 74. --}}
+    {{#if supplier.capital_social}}<div class="f-rand"><span class="f-eticheta">Capital social:</span><span>{{supplier.capital_social}}</span></div>{{/if}}
+  </div>
+
+  <div class="f-parte">
+    <div class="f-parte-titlu">Client:</div>
+    <div class="f-parte-nume">{{customer.name}}</div>
+    {{#if customer.cif_cnp}}<div class="f-rand"><span class="f-eticheta">CIF/CNP:</span><span>{{customer.cif_cnp}}</span></div>{{/if}}
+    {{#if customer.adresa}}<div class="f-rand"><span class="f-eticheta">Adresa:</span><span>{{customer.adresa}}</span></div>{{/if}}
+    {{#if customer.county}}<div class="f-rand"><span class="f-eticheta">Judet:</span><span>{{customer.county}}</span></div>{{/if}}
+    <div class="f-rand"><span class="f-eticheta">Tara:</span><span>Romania</span></div>
+    {{#if customer.email}}<div class="f-rand"><span class="f-eticheta">Email:</span><span>{{customer.email}}</span></div>{{/if}}
+    {{#if customer.phone}}<div class="f-rand"><span class="f-eticheta">Tel.:</span><span>{{customer.phone}}</span></div>{{/if}}
+  </div>
+</div>
+
+{{!-- ── Liniile ────────────────────────────────────────────────────────── --}}
+<table class="f-linii">
+  <thead>
+    <tr>
+      <th style="width: 8mm;">Nr.</th>
+      <th>Denumire produs/serviciu</th>
+      <th style="width: 11mm;">U.M.</th>
+      <th style="width: 11mm;">Cant.</th>
+      <th class="la-dreapta" style="width: 26mm;">Preț unitar<br><span>({{invoice.moneda}} fara TVA)</span></th>
+      <th class="la-dreapta" style="width: 22mm;">Valoare<br><span>({{invoice.moneda}})</span></th>
+      <th class="la-dreapta" style="width: {{#if invoice.mentiune_in_loc_de_cifra}}32mm{{else}}20mm{{/if}};">TVA<br><span>({{invoice.moneda}})</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    {{#each lines}}
+      <tr>
+        <td>{{this.line_no}}</td>
+        <td>
+          <div class="f-linie-nume">{{this.nume}}</div>
+          {{#if this.specificatii}}
+            <div class="f-linie-spec">
+              {{#each this.specificatii}}<div>{{this}}</div>{{/each}}
+            </div>
+          {{/if}}
+          {{#if this.serie_sasiu}}<div class="f-linie-vin">Serie Sasiu: {{this.serie_sasiu}}</div>{{/if}}
+        </td>
+        <td>{{this.unit_code}}</td>
+        <td>{{this.quantity}}</td>
+        <td class="la-dreapta">{{this.unit_price}}</td>
+        <td class="la-dreapta">{{this.line_total}}</td>
+        {{!-- Fără TVA aici NU stă o cifră, ci MENŢIUNEA legală. Un „0.00" ar
+              spune „taxă zero" — fals la marjă (taxa există, e în preţ) şi mut
+              la o firmă neplătitoare (art. 310 cere să scrie de ce). --}}
+        <td class="{{#if ../invoice.mentiune_in_loc_de_cifra}}f-mentiune-celula{{else}}la-dreapta{{/if}}">
+          {{#if ../invoice.mentiune_in_loc_de_cifra}}{{../invoice.mentiune}}{{else}}{{this.vat_amount}}{{/if}}
+        </td>
+      </tr>
+    {{/each}}
+  </tbody>
+</table>
+
+{{!-- ── Totaluri ───────────────────────────────────────────────────────── --}}
+<div class="f-totaluri">
+  <div class="f-totaluri-cutie">
+    <div class="f-subtotal">
+      <span>Subtotal</span>
+      <span class="f-subtotal-baza">{{invoice.total_without_vat}}</span>
+      <span class="f-subtotal-tva">{{invoice.vat_total}}</span>
+    </div>
+    <div class="f-total">
+      <span class="f-total-eticheta">Total plata</span>
+      <span class="f-total-suma">{{invoice.total_with_vat}} {{invoice.moneda}}</span>
+    </div>
+  </div>
+</div>
+
+{{!-- ── Subsol legal ───────────────────────────────────────────────────── --}}
+<div class="f-subsol">
+  {{#if invoice.anaf_index_incarcare}}<div>Index incarcare ANAF: {{invoice.anaf_index_incarcare}}</div>{{/if}}
+  <div>Factura este valabila fara semnatura si stampila, conform art. 319 alin. 29 din C.F.</div>
+</div>
+
+<div class="f-cartus">
+  <div>
+    <div class="f-cartus-titlu">Intocmit de:</div>
+    <div>-</div>
+    <div>CNP: -</div>
+  </div>
+  <div>
+    <div class="f-cartus-titlu">Date privind expeditia:</div>
+    <div>Numele delegatului: -, CI: -. -. Expediere la data de .........., ora .....</div>
+  </div>
+  <div class="f-cartus-dreapta">
+    <div class="f-cartus-titlu">Semnatura de primire:</div>
+  </div>
+</div>
