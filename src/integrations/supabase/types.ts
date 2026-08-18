@@ -8125,6 +8125,15 @@ export type Database = {
         Args: { p_user_agent?: string }
         Returns: undefined
       }
+      regimul_de_tva_al_facturii: {
+        Args: { p_car_id?: string; p_dealership_id: string }
+        Returns: {
+          cota: number
+          fel: string
+          mentiune: string | null
+          regim_marja: boolean
+        }[]
+      }
       registrul_migrarilor: {
         Args: never
         Returns: {

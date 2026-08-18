@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { MENTIUNE_MARJA } from '../regimMarja';
@@ -28,21 +28,36 @@ import { MENTIUNE_MARJA } from '../regimMarja';
 
 const RADACINA = path.resolve(__dirname, '../../../..');
 
-/** Migrarea care a CREAT trigger-ul — de aici vin regulile de TVA zero. */
-const MIGRARE = readFileSync(
-  path.join(
-    RADACINA,
-    'supabase/migrations/20260804130800_ciorna_facturii_respecta_regimul_de_marja.sql'
-  ),
-  'utf-8'
-);
-
 /**
- * Migrarea care dictează ACUM formularea (9 aug 2026). Când textul se schimbă
- * din nou, se schimbă şi fişierul de aici — altfel testul trece degeaba,
- * uitându-se la o migrare care nu mai are ultimul cuvânt.
+ * Migrarea VIE pentru un simbol — ultima pe număr care îl (re)scrie.
+ *
+ * 🟥 Fişierele erau numite de mână aici, iar comentariul de mai sus avertiza
+ * exact ce s-a şi întâmplat pe 18 aug 2026: formularea s-a mutat în
+ * `regimul_de_tva_al_facturii`, iar proba se uita mai departe la migrarea din
+ * 9 august — care nu mai avea ultimul cuvânt. Trecea verde degeaba.
+ *
+ * `scripts/verifica-registrul-migrarilor.py` garantează că fişierele de pe disc
+ * sunt aceleaşi cu înscrierile din bază, deci „ultima pe număr" chiar e cea vie.
  */
-const MIGRARE_TEXT_CURENT = readFileSync(
+function migrareaVie(simbol: string): string {
+  const dir = path.join(RADACINA, 'supabase/migrations');
+  const potrivite = readdirSync(dir)
+    .filter((f) => f.endsWith('.sql'))
+    .sort()
+    .filter((f) => readFileSync(path.join(dir, f), 'utf-8').includes(`function public.${simbol}`));
+  if (!potrivite.length) throw new Error(`nicio migrare nu scrie \`${simbol}\``);
+  return readFileSync(path.join(dir, potrivite[potrivite.length - 1]), 'utf-8');
+}
+
+/** Cine scrie ACUM menţiunea şi pune cota pe zero. */
+const REGIMUL = migrareaVie('regimul_de_tva_al_facturii');
+
+/** Cine face ACUM ciorna — de aici vine socoteala de TVA zero. */
+const DECLANSATORUL = migrareaVie('auto_generate_deal_drafts');
+
+/** Migrarea din 9 aug 2026 care a IMPUS formularea. Rămâne aici ca istorie:
+ *  ea a şters-o pe cea veche, nu doar a adăugat-o pe cea nouă. */
+const MIGRARE_ISTORICA = readFileSync(
   path.join(
     RADACINA,
     'supabase/migrations/20260809180233_mentiunea_marjei_are_formularea_ceruta_de_contabil.sql'
@@ -52,16 +67,16 @@ const MIGRARE_TEXT_CURENT = readFileSync(
 
 describe('mențiunea regimului de marjă', () => {
   it('e aceeași în bază și în cod', () => {
-    expect(MIGRARE_TEXT_CURENT).toContain(MENTIUNE_MARJA);
+    expect(REGIMUL).toContain(MENTIUNE_MARJA);
   });
 
   it('migrarea a ŞTERS formularea veche, nu doar a adăugat-o pe cea nouă', () => {
     // O migrare care doar adaugă textul nou ar trece testul de mai sus şi ar
     // lăsa baza să scrie mai departe formularea veche.
-    expect(MIGRARE_TEXT_CURENT).toContain(
+    expect(MIGRARE_ISTORICA).toContain(
       'Regimul marjei - bunuri second-hand, conform art. 312 Cod fiscal'
     );
-    expect(MIGRARE_TEXT_CURENT).toMatch(/replace\(/);
+    expect(MIGRARE_ISTORICA).toMatch(/replace\(/);
   });
 
   it('🟥 e formularea cerută de contabil, nu una rescrisă „mai frumos"', () => {
@@ -78,7 +93,16 @@ describe('mențiunea regimului de marjă', () => {
 
   it('migrarea pune TVA-ul pe zero, nu îl calculează', () => {
     // Art. 312 alin. (12): pe factura clientului nu se înscrie TVA separat.
-    expect(MIGRARE).toMatch(/v_tva\s*:=\s*0;/);
-    expect(MIGRARE).toMatch(/v_cota\s*:=\s*0;/);
+    expect(DECLANSATORUL).toMatch(/v_tva\s*:=\s*0;/);
+    // Cota nu se mai pune pe zero ÎN declanşator: vine deja zero de la funcţia
+    // de regim. Se prind AMBELE ramuri care dau zero, fiecare cu condiţia ei —
+    // un simplu `/then 0::numeric/` trecea şi cu ramura de neplătitor stricată,
+    // fiindcă ramura de marjă îl conţine oricum. (Prins de controlul negativ.)
+    expect(REGIMUL, 'firma neplătitoare de TVA').toMatch(
+      /not coalesce\(d\.vat_payer, false\)\s+then 0::numeric/
+    );
+    expect(REGIMUL, 'regimul marjei').toMatch(
+      /coalesce\(c\.tva_la_marja, false\)\s+then 0::numeric/
+    );
   });
 });

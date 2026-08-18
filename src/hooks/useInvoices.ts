@@ -11,13 +11,11 @@ import { supabase } from '@/integrations/supabase/client';
 import { aratEroarea } from '@/lib/aratEroarea';
 import { parseBankAccounts, primaryBankAccount } from '@/lib/bankAccounts';
 import {
-  COTA_TVA_STANDARD,
   descompuneDinTotal,
   esteCotaTvaValida,
   recalculeazaLinieLaCotaNoua,
   totaluriDinLinii,
 } from '@/lib/fiscal/cotaTva';
-import { MENTIUNE_MARJA } from '@/lib/fiscal/regimMarja';
 import { queryKeys } from '@/lib/queryKeys';
 import { scoateFisiereleDinDepozit } from '@/lib/stergere/fisiereDeScos';
 import { useAuth } from './useAuth';
@@ -701,7 +699,7 @@ export async function createInvoiceDataFromSale(saleId: string, dealershipId: st
         phone, email, cnp, cui, street, street_number, city, county
       ),
       car:cars!car_id(
-        id, make, model, year, vin, list_price, stock_number, tva_la_marja
+        id, make, model, year, vin, list_price, stock_number
       )
     `
     )
@@ -725,11 +723,10 @@ export async function createInvoiceDataFromSale(saleId: string, dealershipId: st
   const supplierAccount = primaryBankAccount(parseBankAccounts(dealership.bank_accounts));
 
   const customer = sale.customer as Record<string, string | null> | null;
-  // `boolean` intră în tip fiindcă `tva_la_marja` chiar e bifă. Fără el,
-  // comparația `=== true` de mai jos ar fi fost respinsă de compilator ca fiind
-  // între tipuri care nu se ating — adică exact semnalul că mașina nu aducea
-  // câmpul, dat ÎNAINTE ca factura să iasă cu regimul greșit.
-  const car = sale.car as Record<string, string | number | boolean | null> | null;
+  // `tva_la_marja` nu se mai aduce: bifa singură nu hotăra corect regimul
+  // (lipsea `dealerships.vat_payer`), iar acum hotărăşte baza. Ce se ia de pe
+  // maşină e doar ce se TIPĂREŞTE pe factură.
+  const car = sale.car as Record<string, string | number | null> | null;
 
   // Build customer name
   const customerName = customer
@@ -744,18 +741,31 @@ export async function createInvoiceDataFromSale(saleId: string, dealershipId: st
   // rotunjire.
   const salePrice = (sale.sale_price as number) || (car?.list_price as number) || 0;
 
-  // Regimul de marjă (art. 312): pe factura clientului NU se scrie TVA separat,
-  // iar documentul poartă mențiunea obligatorie. Taxa există — dealerul o
-  // datorează pe MARJĂ — dar e o socoteală între el și stat, nu o linie pe
-  // factura cumpărătorului. Aceeași regulă o aplică `auto_generate_deal_drafts`
-  // în bază; cele două căi trebuie să producă același document.
-  const regimMarja = car?.tva_la_marja === true;
-  // Cota vine din `@/lib/fiscal/cotaTva`, nu scrisă aici: era `19` în trei
-  // locuri independente, care trebuiau schimbate împreună și nu erau.
-  const vatRate = regimMarja ? 0 : COTA_TVA_STANDARD;
-  const { baza: totalWithoutVat, tva: vatTotal } = regimMarja
-    ? { baza: salePrice, tva: 0 }
-    : descompuneDinTotal(salePrice, vatRate);
+  // 🟥 Regimul de TVA se cere BAZEI, nu se deduce aici.
+  //
+  // Aici se uita DOAR la bifa mașinii (`tva_la_marja`). Măsurat pe 18 aug 2026:
+  // Test Dealership SRL are `vat_payer = false` — e NEPLĂTITOR de TVA — și
+  // totuși 22 din 23 de facturi purtau TVA, două dintre ele deja emise, cu
+  // numere fiscale reale. Coloana `vat_payer` nu era citită nicăieri în
+  // facturare. Art. 310 alin. (10) lit. b) interzice înscrierea TVA pe factură
+  // în regimul special de scutire.
+  //
+  // Aceeași hotărâre e nevoie în două locuri: aici și în declanșatorul
+  // `auto_generate_deal_drafts`. Un declanșator nu poate chema o funcție
+  // TypeScript, deci singurul loc din care pot bea amândoi e baza — același
+  // tipar ca la `descrierea_masinii_pe_factura`.
+  const { data: regimuri, error: eroareRegim } = await supabase.rpc('regimul_de_tva_al_facturii', {
+    p_dealership_id: dealershipId,
+    p_car_id: (car?.id as string) ?? undefined,
+  });
+  if (eroareRegim) throw eroareRegim;
+  const regim = regimuri?.[0];
+  if (!regim) throw new Error('Regimul de TVA nu a putut fi determinat pentru această firmă.');
+
+  const regimMarja = regim.regim_marja === true;
+  const vatRate = Number(regim.cota);
+  const { baza: totalWithoutVat, tva: vatTotal } =
+    vatRate === 0 ? { baza: salePrice, tva: 0 } : descompuneDinTotal(salePrice, vatRate);
 
   const invoiceData: InvoiceInsert = {
     dealership_id: dealershipId,
@@ -798,7 +808,7 @@ export async function createInvoiceDataFromSale(saleId: string, dealershipId: st
     // cursul BNR din data facturii. O ciornă nu e document fiscal.
     exchange_rate_used: null,
     regim_marja: regimMarja,
-    notes: regimMarja ? MENTIUNE_MARJA : null,
+    notes: regim.mentiune,
   };
 
   // 🟥 Descrierea maşinii se compune ÎNTR-UN SINGUR LOC, în bază.
