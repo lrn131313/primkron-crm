@@ -21,7 +21,7 @@
 // Import relativ, nu prin alias `@/`: modulul trebuie să poată fi rulat și de
 // `scripts/validate-efactura-xml.ts` sub tsx, în afara Vite.
 import { parseBankAccounts, primaryBankAccount } from '../bankAccounts';
-import { MENTIUNE_MARJA, MENTIUNE_SCUTIT } from '../fiscal/regimMarja';
+import { MENTIUNE_MARJA, MENTIUNE_NEPLATITOR, MENTIUNE_SCUTIT } from '../fiscal/regimMarja';
 import { esteDocumentFiscal, type TipFiscal } from '../invoices/tipDocument';
 import { cuiVatId } from './cui';
 import type { InvoiceXmlData } from './generateInvoiceXml';
@@ -250,14 +250,8 @@ export function mapInvoiceToXmlData(
       vatRate: rate,
       vatCategoryCode: categorie,
       // ANAF respinge o categorie `E` fără motiv (`BR-E-10`) — verificat pe
-      // validatorul public, 4 aug 2026. Textul e cel al regimului de marjă
-      // când factura e emisă sub el, altfel unul general de scutire.
-      taxExemptionReason:
-        categorie === 'E'
-          ? invoice.regim_marja === true
-            ? MENTIUNE_MARJA
-            : MENTIUNE_SCUTIT
-          : undefined,
+      // validatorul public, 4 aug 2026.
+      taxExemptionReason: categorie === 'E' ? motivulScutirii(invoice) : undefined,
     };
   });
 
@@ -319,6 +313,32 @@ export function mapInvoiceToXmlData(
     paymentNote: invoice.payment_terms || undefined,
     note: invoice.notes || undefined,
   };
+}
+
+/**
+ * De ce n-are TVA factura asta — textul care ajunge în `<cbc:TaxExemptionReason>`.
+ *
+ * Trei motive, în ordinea în care se exclud:
+ *
+ *   1. **Regimul marjei** (art. 312) — maşină second-hand cumpărată fără TVA
+ *      deductibil. Taxa există, dar e pe marjă, între dealer şi stat.
+ *   2. **Firma nu e înregistrată în scopuri de TVA** (art. 310) — atunci nici
+ *      n-are voie să scrie TVA pe factură.
+ *   3. Altceva — o scutire despre care programul nu ştie mai mult.
+ *
+ * Pentru cazul 2 nu se citeşte `notes` ca text liber: se compară cu constanta
+ * pe care o scrie chiar baza (`regimul_de_tva_al_facturii`). Un câmp editabil de
+ * dealer n-are ce căuta nefiltrat într-un act fiscal care pleacă la ANAF.
+ *
+ * 🟥 Înainte, orice factură cu cotă zero care nu era la marjă primea
+ * „Operaţiune scutită de TVA" — un text care trece validarea, dar nu spune
+ * NIMIC despre motiv. Probat pe validatorul public (18 aug 2026): şi textul
+ * care citează art. 310 e acceptat, deci nu există motiv să rămână vag.
+ */
+function motivulScutirii(invoice: InvoiceForXml): string {
+  if (invoice.regim_marja === true) return MENTIUNE_MARJA;
+  if (invoice.notes === MENTIUNE_NEPLATITOR) return MENTIUNE_NEPLATITOR;
+  return MENTIUNE_SCUTIT;
 }
 
 /**

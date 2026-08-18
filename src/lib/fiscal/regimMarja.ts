@@ -63,6 +63,31 @@
  */
 export const MENTIUNE_MARJA = 'Regim special conform art. 312 regimul marjei - bunuri second-hand';
 
+/**
+ * Menţiunea pentru o firmă NEÎNREGISTRATĂ în scopuri de TVA — regimul special
+ * de scutire pentru întreprinderi mici.
+ *
+ * Art. 310 alin. (10) lit. b) din Codul fiscal: cine e în regimul ăsta n-are
+ * VOIE să înscrie TVA pe factură. Art. 319 alin. (20) lit. l) cere în schimb o
+ * menţiune din care să reiasă scutirea.
+ *
+ * 🟥 Textul trebuie să fie IDENTIC cu cel scris de `regimul_de_tva_al_facturii`
+ * în bază — Postgres nu poate importa din TypeScript. Paza:
+ * `fiscal/__tests__/mentiuneaMarjeiEUnaSingura.test.ts`.
+ *
+ * Probat pe validatorul PUBLIC al ANAF (18 aug 2026), pe o factură de la o
+ * firmă neplătitoare: categoria `E` cu textul ăsta → `{"stare":"ok"}`. Aceeaşi
+ * factură fără niciun motiv → respinsă, `BR-E-10`, deci proba poate chiar pica.
+ *
+ * ⚠️ Recomandarea care circulă — categoria `O` cu `VATEX-EU-O` — a fost probată
+ * şi RESPINSĂ: `BR-O-02` (categoria `O` interzice identificatorul de TVA al
+ * vânzătorului), `BR-O-05` (interzice procentul pe linie), iar scoţând
+ * `PartyTaxScheme` dispare CUI-ul vânzătorului cu totul → `ERRIdentif: Nu a
+ * fost identificat cui vanzator`. Nu se schimbă categoria fără să se mute
+ * întâi CUI-ul în `PartyLegalEntity`.
+ */
+export const MENTIUNE_NEPLATITOR = 'Neplătitor de TVA conform art. 310 din Codul fiscal';
+
 /** Motivul scutirii pentru facturile cu TVA 0 care NU sunt în regim de marjă. */
 export const MENTIUNE_SCUTIT = 'Operațiune scutită de TVA';
 
