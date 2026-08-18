@@ -3718,7 +3718,9 @@ export type Database = {
           subscription_id: string | null
           supplier_address: string | null
           supplier_bank: string | null
+          supplier_capital_social: number | null
           supplier_city: string | null
+          supplier_logo_url: string | null
           supplier_county: string | null
           supplier_cui: string
           supplier_email: string | null
@@ -3769,7 +3771,9 @@ export type Database = {
           subscription_id?: string | null
           supplier_address?: string | null
           supplier_bank?: string | null
+          supplier_capital_social?: number | null
           supplier_city?: string | null
+          supplier_logo_url?: string | null
           supplier_county?: string | null
           supplier_cui: string
           supplier_email?: string | null
@@ -3820,7 +3824,9 @@ export type Database = {
           subscription_id?: string | null
           supplier_address?: string | null
           supplier_bank?: string | null
+          supplier_capital_social?: number | null
           supplier_city?: string | null
+          supplier_logo_url?: string | null
           supplier_county?: string | null
           supplier_cui?: string
           supplier_email?: string | null

@@ -54,6 +54,8 @@ export interface Invoice {
   supplier_county: string | null;
   supplier_iban: string | null;
   supplier_bank: string | null;
+  supplier_capital_social: number | null;
+  supplier_logo_url: string | null;
   supplier_phone: string | null;
   supplier_email: string | null;
   customer_name: string;
@@ -136,6 +138,8 @@ export interface InvoiceInsert {
   supplier_county?: string | null;
   supplier_iban?: string | null;
   supplier_bank?: string | null;
+  supplier_capital_social?: number | null;
+  supplier_logo_url?: string | null;
   supplier_phone?: string | null;
   supplier_email?: string | null;
   customer_name: string;
@@ -714,7 +718,7 @@ export async function createInvoiceDataFromSale(saleId: string, dealershipId: st
   const { data: dealership, error: dealershipError } = await supabase
     .from('dealerships')
     .select(
-      'id, company_name, cui, reg_commerce, address, city, county, phone, email, bank_accounts'
+      'id, company_name, cui, reg_commerce, address, city, county, phone, email, bank_accounts, capital_social'
     )
     .eq('id', dealershipId)
     .single();
@@ -723,6 +727,16 @@ export async function createInvoiceDataFromSale(saleId: string, dealershipId: st
     throw dealershipError || new Error('Dealership-ul nu a fost găsit');
 
   const supplierAccount = primaryBankAccount(parseBankAccounts(dealership.bank_accounts));
+
+  // Sigla stă în `dealership_settings`, nu pe firmă. Aceeaşi sursă pe care o
+  // citeşte şi declanşatorul din bază — cele două căi trebuie să pună aceeaşi
+  // poză pe factură.
+  const { data: setari } = await supabase
+    .from('dealership_settings')
+    .select('logo_url')
+    .eq('dealership_id', dealershipId)
+    .maybeSingle();
+  const siglaFirmei = setari?.logo_url ?? null;
 
   const customer = sale.customer as Record<string, string | null> | null;
   // `tva_la_marja` nu se mai aduce: bifa singură nu hotăra corect regimul
@@ -786,6 +800,11 @@ export async function createInvoiceDataFromSale(saleId: string, dealershipId: st
     // ulterior conturile. Selecția per factură nu există (și nu e cerută).
     supplier_iban: supplierAccount?.iban ?? null,
     supplier_bank: supplierAccount?.bank_name || null,
+    // 🟥 Capitalul social şi sigla se citeau din firma VIE la fiecare deschidere
+    // a facturii, deci o factură din iunie se retipărea în decembrie cu cifra şi
+    // sigla de ACUM. Intră şi ele în POZĂ, ca restul antetului.
+    supplier_capital_social: dealership.capital_social ?? null,
+    supplier_logo_url: siglaFirmei,
     supplier_phone: dealership.phone,
     supplier_email: dealership.email,
     customer_name: customerName,

@@ -54,7 +54,11 @@ function ultimaMigrareA(simbol: string): { fisier: string; text: string } {
   const potrivite = readdirSync(dir)
     .filter((f) => f.endsWith('.sql'))
     .sort()
-    .filter((f) => readFileSync(path.join(dir, f), 'utf-8').includes(`function public.${simbol}`));
+    .filter((f) =>
+      readFileSync(path.join(dir, f), 'utf-8').match(
+        new RegExp(`function\\s+public\\.${simbol}\\b`, 'i')
+      )
+    );
   const fisier = potrivite[potrivite.length - 1];
   return { fisier, text: readFileSync(path.join(dir, fisier), 'utf-8') };
 }

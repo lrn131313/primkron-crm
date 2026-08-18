@@ -119,6 +119,7 @@ export async function fetchInvoiceData(
        total_without_vat, vat_total, total_with_vat, anaf_index_incarcare,
        supplier_name, supplier_reg_com, supplier_cui, supplier_address, supplier_city,
        supplier_county, supplier_iban, supplier_bank, supplier_phone, supplier_email,
+       supplier_capital_social, supplier_logo_url,
        customer_name, customer_cui, customer_cnp, customer_address, customer_county,
        customer_email, customer_phone,
        invoice_lines(line_no, description, unit_code, quantity, unit_price, vat_rate, line_total, vat_amount, vin),
@@ -132,19 +133,13 @@ export async function fetchInvoiceData(
   if (error) throw new Error(`Eroare la încărcarea facturii: ${error.message}`);
   if (!invoice) throw new Error('Factura nu a fost găsită.');
 
-  const { data: ds } = await supabase
-    .from('dealership_settings')
-    .select('logo_url')
-    .eq('dealership_id', dealershipId)
-    .single();
-
-  const { data: firma } = await supabase
-    .from('dealerships')
-    .select('bank_accounts, capital_social')
-    .eq('id', dealershipId)
-    .single();
-
-  const logoBase64 = ds?.logo_url ? await urlToBase64(ds.logo_url) : null;
+  // 🟥 Sigla, capitalul social şi conturile se citeau AICI, din firma VIE — deci
+  // o factură din iunie se retipărea în decembrie cu cifra şi sigla de ACUM.
+  // Acum vin din POZA de pe factură, ca restul antetului. Singurul lucru care
+  // mai iese din factură e imaginea în sine, adusă după adresa îngheţată.
+  const logoBase64 = invoice.supplier_logo_url
+    ? await urlToBase64(invoice.supplier_logo_url)
+    : null;
 
   const brute = (invoice.invoice_lines ?? []) as Array<{
     line_no: number;
@@ -191,22 +186,16 @@ export async function fetchInvoiceData(
 
   const cotaAfisata = brute.find((l) => Number(l.vat_rate ?? 0) > 0)?.vat_rate ?? null;
 
-  const conturiFirma = parseConturi(firma?.bank_accounts).map((c) => ({
-    eticheta: `IBAN (${c.currency ?? moneda}):`,
-    iban: c.iban,
-  }));
-  const conturi = conturiFirma.length
-    ? conturiFirma
-    : invoice.supplier_iban
-      ? [{ eticheta: 'IBAN:', iban: invoice.supplier_iban }]
-      : [];
+  // Contul ÎNGHEŢAT pe factură, unul singur — owner a cerut „doar un IBAN"
+  // (9 aug 2026). Lista vie a firmei nu se mai citeşte.
+  const conturi = invoice.supplier_iban ? [{ eticheta: 'IBAN:', iban: invoice.supplier_iban }] : [];
 
   const masina = ((invoice.sales as { cars?: { make: string; model: string } | null } | null)
     ?.cars ?? null) as { make: string; model: string } | null;
 
   return {
     invoice: {
-      invoice_number: invoice.invoice_number ?? '',
+      invoice_number: numarDeTiparit(invoice.invoice_number),
       tip_eticheta: etichetaTipului(invoice.invoice_type),
       issue_date: dataRo(invoice.issue_date),
       due_date: invoice.due_date ? dataRo(invoice.due_date) : null,
@@ -241,7 +230,8 @@ export async function fetchInvoiceData(
       conturi,
       phone: invoice.supplier_phone ?? null,
       email: invoice.supplier_email ?? null,
-      capital_social: firma?.capital_social != null ? String(firma.capital_social) : null,
+      capital_social:
+        invoice.supplier_capital_social != null ? String(invoice.supplier_capital_social) : null,
       logo_base64: logoBase64,
     },
     customer: {
@@ -263,6 +253,25 @@ function dataRo(zi: string): string {
   return `${z}.${l}.${a}`;
 }
 
+/**
+ * Ce scrie în banda portocalie, în locul numărului.
+ *
+ * 🟥 O ciornă are `invoice_number = ''` (drumul din ecran) sau
+ * `DRAFT-<uuid>` (declanşatorul). Prima ieşea ca o bandă ALBĂ — arăta a hârtie
+ * stricată, nu a ciornă. A doua ar fi tipărit 40 de caractere de uuid pe un
+ * document care ajunge la client.
+ *
+ * Se scrie acelaşi lucru ca pe ecran: „Fără număr". Textul e copiat din
+ * `src/lib/invoices/numarFactura.ts` (`ETICHETA_FARA_NUMAR`) fiindcă `api/` nu
+ * importă din `src/`; paza care le ţine identice e în
+ * `api/_pdf/__tests__/hartiaFacturiiPeTreiRegimuri.test.ts`.
+ */
+function numarDeTiparit(numar: string | null): string {
+  const n = (numar ?? '').trim();
+  if (n === '' || /^(DRAFT|TEST-LIVE)-/.test(n)) return 'Fără număr';
+  return n;
+}
+
 function etichetaTipului(tip: string | null): string {
   switch (tip) {
     case 'proforma':
@@ -273,28 +282,5 @@ function etichetaTipului(tip: string | null): string {
       return 'Factura storno';
     default:
       return 'Factura';
-  }
-}
-
-/**
- * `dealerships.bank_accounts` e JSON. Se citeşte defensiv fiindcă e o coloană
- * liberă, nu o masă: un rând scris de mână poate să n-aibă `iban`.
- */
-function parseConturi(brut: unknown): Array<{ iban: string; currency?: string | null }> {
-  const lista = typeof brut === 'string' ? safeJson(brut) : brut;
-  if (!Array.isArray(lista)) return [];
-  return lista
-    .filter(
-      (c): c is { iban: string; currency?: string | null } =>
-        typeof c === 'object' && c !== null && typeof (c as { iban?: unknown }).iban === 'string'
-    )
-    .map((c) => ({ iban: c.iban, currency: c.currency ?? null }));
-}
-
-function safeJson(s: string): unknown {
-  try {
-    return JSON.parse(s);
-  } catch {
-    return null;
   }
 }

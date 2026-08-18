@@ -1,4 +1,9 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+
+const RADACINA = path.resolve(__dirname, '../../..');
+
 import { renderTemplate } from '../utils/template-engine.js';
 
 /**
@@ -153,6 +158,24 @@ describe('hârtia facturii', () => {
     expect(html).not.toContain('Index incarcare ANAF');
     // Clientul din fixture n-are telefon/email — nu apar etichete goale.
     expect(html).not.toMatch(/Email:<\/span><span><\/span>/);
+  });
+
+  it('🟥 o ciornă scrie „Fără număr", nu o bandă albă şi nu un uuid', () => {
+    // Aceeaşi etichetă ca pe ecran (`ETICHETA_FARA_NUMAR`). Textul trăieşte în
+    // două locuri fiindcă `api/` nu importă din `src/` — paza le ţine identice.
+    const dinAplicatie = readFileSync(
+      path.join(RADACINA, 'src/lib/invoices/numarFactura.ts'),
+      'utf8'
+    );
+    const dePeHartie = readFileSync(
+      path.join(RADACINA, 'api/_pdf/data/fetchInvoiceData.ts'),
+      'utf8'
+    );
+    const eticheta = dinAplicatie.match(/ETICHETA_FARA_NUMAR = '([^']+)'/)?.[1];
+    expect(eticheta, 'nu găsesc eticheta în aplicaţie').toBeTruthy();
+    expect(dePeHartie, 'hârtia scrie altceva decât ecranul').toContain(`return '${eticheta}';`);
+    // Şi un `DRAFT-<uuid>` nu se tipăreşte brut.
+    expect(dePeHartie).toMatch(/\/\^\(DRAFT\|TEST-LIVE\)-\//);
   });
 
   it('🟥 litera capului de tabel nu e moştenită din stilul comun', () => {

@@ -29,6 +29,12 @@ import { MENTIUNE_MARJA } from '../regimMarja';
 const RADACINA = path.resolve(__dirname, '../../../..');
 
 /**
+ * 🟥 Căutarea e FĂRĂ literă mare/mică. Prima formă folosea `includes('function
+ * public.X')`, iar o migrare scrisă cu `CREATE OR REPLACE FUNCTION` (majuscule)
+ * nu se potrivea — proba se uita atunci la migrarea VECHE şi cădea arătând un
+ * fişier care nu mai avea ultimul cuvânt. Prins pe 18 aug 2026.
+ */
+/**
  * Migrarea VIE pentru un simbol — ultima pe număr care îl (re)scrie.
  *
  * 🟥 Fişierele erau numite de mână aici, iar comentariul de mai sus avertiza
@@ -44,7 +50,11 @@ function migrareaVie(simbol: string): string {
   const potrivite = readdirSync(dir)
     .filter((f) => f.endsWith('.sql'))
     .sort()
-    .filter((f) => readFileSync(path.join(dir, f), 'utf-8').includes(`function public.${simbol}`));
+    .filter((f) =>
+      readFileSync(path.join(dir, f), 'utf-8').match(
+        new RegExp(`function\\s+public\\.${simbol}\\b`, 'i')
+      )
+    );
   if (!potrivite.length) throw new Error(`nicio migrare nu scrie \`${simbol}\``);
   return readFileSync(path.join(dir, potrivite[potrivite.length - 1]), 'utf-8');
 }

@@ -1,8 +1,6 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { useFullDealershipData } from '@/hooks/useDealershipSettings';
 import { getInvoiceTypeLabel, type InvoiceWithLines } from '@/hooks/useInvoices';
-import { parseBankAccounts } from '@/lib/bankAccounts';
 import { MENTIUNE_MARJA } from '@/lib/fiscal/regimMarja';
 import { invoiceCurrency } from '@/lib/money';
 
@@ -56,8 +54,6 @@ function nr(v: number | null | undefined): string {
 }
 
 export function InvoicePreview({ invoice }: InvoicePreviewProps) {
-  const { data: firmaVie } = useFullDealershipData();
-
   // Toate sumele de pe factură sunt exprimate în moneda FACTURII, nu în lei:
   // cele generate automat din vânzări sunt în euro (`sales.sale_price`).
   const moneda = invoiceCurrency(invoice.currency);
@@ -80,9 +76,13 @@ export function InvoicePreview({ invoice }: InvoicePreviewProps) {
   // Cotele chiar folosite pe linii. Fără TVA nu există niciuna de arătat.
   const cotaAfisata = lines.find((l) => l.vat_rate > 0)?.vat_rate ?? null;
 
-  const conturi = parseBankAccounts(firmaVie?.dealership?.bank_accounts);
-  const capitalSocial = firmaVie?.dealership?.capital_social ?? null;
-  const logo = firmaVie?.settings?.logo_url ?? null;
+  // 🟥 Astea trei se citeau din firma VIE — deci o factură din iunie se
+  // retipărea în decembrie cu capitalul social şi sigla de ACUM. Acum vin din
+  // POZA de pe factură, ca restul antetului. Rândurile vechi n-au valorile şi
+  // pur şi simplu nu tipăresc rubricile: n-au purtat niciodată datele astea, iar
+  // a le umple din firma de azi ar fi exact minciuna pe care o repar.
+  const capitalSocial = invoice.supplier_capital_social ?? null;
+  const logo = invoice.supplier_logo_url ?? null;
 
   const adresaFurnizor = [invoice.supplier_address, invoice.supplier_city, invoice.supplier_county]
     .filter(Boolean)
@@ -152,18 +152,11 @@ export function InvoicePreview({ invoice }: InvoicePreviewProps) {
               )}
               {invoice.supplier_cui && <Rand eticheta="CIF:" valoare={invoice.supplier_cui} />}
               {adresaFurnizor && <Rand eticheta="Adresa:" valoare={adresaFurnizor} />}
-              {conturi.length > 0
-                ? conturi.map((cont) => (
-                    <Rand
-                      key={cont.iban}
-                      eticheta={`IBAN (${cont.currency ?? 'RON'}):`}
-                      valoare={cont.iban}
-                      mono
-                    />
-                  ))
-                : invoice.supplier_iban && (
-                    <Rand eticheta="IBAN:" valoare={invoice.supplier_iban} mono />
-                  )}
+              {/* Contul ÎNGHEŢAT pe factură, unul singur — owner a cerut „doar un
+                  IBAN" (9 aug 2026). Lista vie a firmei nu se mai citeşte. */}
+              {invoice.supplier_iban && (
+                <Rand eticheta="IBAN:" valoare={invoice.supplier_iban} mono />
+              )}
               {invoice.supplier_phone && <Rand eticheta="Tel.:" valoare={invoice.supplier_phone} />}
               {invoice.supplier_email && (
                 <Rand eticheta="Email:" valoare={invoice.supplier_email} />

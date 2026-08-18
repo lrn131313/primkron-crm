@@ -36,13 +36,21 @@ const IN_APLICATIE = citeste('src/lib/fiscal/regimMarja.ts');
 
 const TEXTUL = 'Regim special conform art. 312 regimul marjei - bunuri second-hand';
 
+/**
+ * 🟥 Căutarea e FĂRĂ literă mare/mică. Prima formă folosea `includes('function
+ * public.X')`, iar o migrare scrisă cu `CREATE OR REPLACE FUNCTION` (majuscule)
+ * nu se potrivea — proba se uita atunci la migrarea VECHE şi cădea arătând un
+ * fişier care nu mai avea ultimul cuvânt. Prins pe 18 aug 2026.
+ */
 /** Migrarea VIE — ultima pe număr care rescrie funcţia de regim. */
 function migrareaVie(simbol: string): string {
   const dir = join(RADACINA, 'supabase/migrations');
   const potrivite = readdirSync(dir)
     .filter((f) => f.endsWith('.sql'))
     .sort()
-    .filter((f) => readFileSync(join(dir, f), 'utf8').includes(`function public.${simbol}`));
+    .filter((f) =>
+      readFileSync(join(dir, f), 'utf8').match(new RegExp(`function\\s+public\\.${simbol}\\b`, 'i'))
+    );
   if (!potrivite.length) throw new Error(`nicio migrare nu scrie \`${simbol}\``);
   return readFileSync(join(dir, potrivite[potrivite.length - 1]), 'utf8');
 }
