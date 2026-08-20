@@ -63,6 +63,23 @@ function stateBadge(state: SubscriptionState) {
   }
 }
 
+/**
+ * Mai are omul ceva de plătit pe factura asta?
+ *
+ * 🟥 De asta atârnă butonul. Până pe 20 aug 2026 fiecare rând avea acelaşi link
+ * palid, „Vezi" — şi pentru o factură achitată acum trei luni, şi pentru una
+ * neplătită căreia îi expiră scadenţa mâine. Dealerul căruia îi picase cardul
+ * primea un mesaj care-i spunea că are cinci zile, şi niciun loc vizibil în care
+ * să plătească.
+ *
+ * `open` = Stripe a emis-o şi aşteaptă banii. `uncollectible` = Stripe a renunţat
+ * să mai încerce, dar omul TOT poate plăti din pagina lui — de-aia intră şi ea.
+ * Exportată ca să poată fi probată fără să desenăm tot ecranul.
+ */
+export function facturaSePoatePlati(status: StripeInvoice['status']): boolean {
+  return status === 'open' || status === 'uncollectible';
+}
+
 function invoiceStatusLabel(status: StripeInvoice['status']): {
   label: string;
   variant: 'default' | 'secondary' | 'destructive' | 'outline';
@@ -71,7 +88,8 @@ function invoiceStatusLabel(status: StripeInvoice['status']): {
     case 'paid':
       return { label: 'Plătită', variant: 'default' };
     case 'open':
-      return { label: 'Deschisă', variant: 'secondary' };
+      // „Deschisă" e limbaj de contabil. Pentru dealer, întrebarea e una singură.
+      return { label: 'De plătit', variant: 'secondary' };
     case 'draft':
       return { label: 'Schiță', variant: 'outline' };
     case 'uncollectible':
@@ -378,6 +396,7 @@ const PlanSection = () => {
                 <tbody>
                   {billing.invoices.map((inv) => {
                     const statusInfo = invoiceStatusLabel(inv.status);
+                    const dePlata = facturaSePoatePlati(inv.status);
                     return (
                       <tr key={inv.id} className="border-b last:border-0">
                         <td className="py-2.5 pr-4">
@@ -408,9 +427,13 @@ const PlanSection = () => {
                               href={inv.hosted_invoice_url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-primary underline-offset-4 hover:underline inline-flex items-center gap-1"
+                              className={
+                                dePlata
+                                  ? 'inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground hover:bg-primary/90 transition-colors'
+                                  : 'text-primary underline-offset-4 hover:underline inline-flex items-center gap-1'
+                              }
                             >
-                              Vezi
+                              {dePlata ? 'Plătește' : 'Vezi'}
                               <ExternalLink className="h-3 w-3" />
                             </a>
                           ) : (
