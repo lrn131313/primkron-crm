@@ -1,4 +1,12 @@
-import { AlertCircle, Clock, CreditCard, FileText, MessageSquare, UserCheck } from 'lucide-react';
+import {
+  AlertCircle,
+  Clock,
+  CreditCard,
+  FileText,
+  MessageSquare,
+  Receipt,
+  UserCheck,
+} from 'lucide-react';
 import type { AlertCategory } from '@/hooks/useAdminAlerts';
 
 interface AlertCardData {
@@ -33,6 +41,16 @@ export function AdminAlertsColumn({
   onSupportClick,
 }: AdminAlertsColumnProps) {
   const cards: AlertCardData[] = [
+    /* Primul, dinadins: e singura alarmă în care am ÎNCASAT bani şi n-am dat
+       factura. Termenul de e-Factura curge de la emitere, iar un rând lipsă
+       din listă nu sare în ochi nimănui. */
+    {
+      category: 'invoicesFailed',
+      count: counts.invoicesFailed,
+      label: (n) => `${n} facturi de abonament neemise`,
+      icon: <Receipt aria-hidden="true" className="h-4 w-4" />,
+      severity: 'critical',
+    },
     {
       category: 'emailsBounced',
       count: counts.emailsBounced,

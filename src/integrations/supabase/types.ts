@@ -3333,6 +3333,61 @@ export type Database = {
           },
         ]
       }
+      esecuri_facturare_abonament: {
+        Row: {
+          cod: string | null
+          dealership_id: string
+          id: string
+          incercari: number
+          incercat_la: string
+          motiv: string
+          rezolvat_la: string | null
+          stripe_invoice_id: string
+        }
+        Insert: {
+          cod?: string | null
+          dealership_id: string
+          id?: string
+          incercari?: number
+          incercat_la?: string
+          motiv: string
+          rezolvat_la?: string | null
+          stripe_invoice_id: string
+        }
+        Update: {
+          cod?: string | null
+          dealership_id?: string
+          id?: string
+          incercari?: number
+          incercat_la?: string
+          motiv?: string
+          rezolvat_la?: string | null
+          stripe_invoice_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "esecuri_facturare_abonament_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "esecuri_facturare_abonament_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_dealers_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "esecuri_facturare_abonament_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "saas_pending_approvals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       feature_definitions: {
         Row: {
           code: string
@@ -3721,6 +3776,7 @@ export type Database = {
           subscription_id: string | null
           supplier_address: string | null
           supplier_bank: string | null
+          supplier_bank_accounts: Json | null
           supplier_capital_social: number | null
           supplier_city: string | null
           supplier_county: string | null
@@ -3777,6 +3833,7 @@ export type Database = {
           subscription_id?: string | null
           supplier_address?: string | null
           supplier_bank?: string | null
+          supplier_bank_accounts?: Json | null
           supplier_capital_social?: number | null
           supplier_city?: string | null
           supplier_county?: string | null
@@ -3833,6 +3890,7 @@ export type Database = {
           subscription_id?: string | null
           supplier_address?: string | null
           supplier_bank?: string | null
+          supplier_bank_accounts?: Json | null
           supplier_capital_social?: number | null
           supplier_city?: string | null
           supplier_county?: string | null
@@ -7160,10 +7218,6 @@ export type Database = {
       }
     }
     Functions: {
-      _assert_car_available: {
-        Args: { p_car_id: string; p_dealership_id: string }
-        Returns: undefined
-      }
       _assert_customer_belongs_to_dealership: {
         Args: { p_customer_id: string; p_dealership_id: string }
         Returns: undefined
@@ -8410,6 +8464,13 @@ export type Database = {
           p_subject: string
         }
         Returns: string
+      }
+      sursele_functiilor: {
+        Args: never
+        Returns: {
+          nume: string
+          sursa: string
+        }[]
       }
       sync_subscription_from_site: {
         Args: {

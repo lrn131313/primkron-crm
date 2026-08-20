@@ -7,6 +7,7 @@ const ZERO = {
   trialExpiringSoon: 0,
   pendingApproval: 0,
   templatesPending: 0,
+  invoicesFailed: 0,
 };
 
 describe('AdminAlertsColumn', () => {
@@ -23,6 +24,35 @@ describe('AdminAlertsColumn', () => {
     expect(screen.getByText(/Plăți eșuate/i)).toBeInTheDocument();
     expect(screen.getAllByText(/Soon/i).length).toBe(1);
     expect(screen.queryByText(/Phase 2/i)).not.toBeInTheDocument();
+  });
+
+  /* 🟥 Bani încasaţi la Stripe, factură nedată. Până pe 21 aug 2026 vestea
+     ajungea doar într-un `console.error` din jurnalul site-ului — nicăieri pe
+     un ecran. E singura alarmă din listă în care ceasul de 5 zile lucrătoare
+     către ANAF curge deja. */
+  it('🟥 arată facturile de abonament neemise, primele în listă', () => {
+    render(<AdminAlertsColumn counts={{ ...ZERO, invoicesFailed: 2, emailsBounced: 3 }} />);
+    const alarma = screen.getByText(/2 facturi de abonament neemise/i);
+    expect(alarma).toBeInTheDocument();
+
+    // Prima, nu undeva la coadă: e cea mai scumpă dintre ele.
+    const butoane = screen.getAllByRole('button');
+    expect(butoane[0]).toHaveTextContent(/facturi de abonament neemise/i);
+  });
+
+  it('🟥 tace când nu e nicio factură neemisă', () => {
+    render(<AdminAlertsColumn counts={ZERO} />);
+    expect(screen.queryByText(/facturi de abonament neemise/i)).not.toBeInTheDocument();
+  });
+
+  it('duce la ecranul facturilor de abonament, nu la lista de dealeri', () => {
+    const onCardClick = vi.fn();
+    render(<AdminAlertsColumn counts={{ ...ZERO, invoicesFailed: 1 }} onCardClick={onCardClick} />);
+    screen
+      .getByText(/1 facturi de abonament neemise/i)
+      .closest('button')
+      ?.click();
+    expect(onCardClick).toHaveBeenCalledWith('invoicesFailed');
   });
 
   it('hides zero-count cards (reserved slot stays)', () => {

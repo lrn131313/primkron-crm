@@ -14,11 +14,14 @@ import { useAdminStats } from '@/hooks/useAdminData';
 
 // Auth gating is handled by ProtectedRoute (allowedRoles=['saas_admin']) in App.tsx.
 
+/* Unde te duce fiecare alarmă. Cele care încep cu „/" sunt ecrane de sine
+   stătătoare; restul sunt filtre peste lista de dealeri. */
 const ALERT_FILTER_MAP: Record<string, string> = {
   emailsBounced: 'email_status=bounced',
   trialExpiringSoon: 'status=trial',
   pendingApproval: 'status=pending',
   templatesPending: 'tab=documents',
+  invoicesFailed: '/administrare/facturi-abonamente',
 };
 
 const VALID_TABS = ['reports', 'system'] as const;
@@ -76,7 +79,8 @@ export default function AdminDashboard() {
             <AdminAlertsColumn
               counts={stats.alertCounts}
               onCardClick={(category) => {
-                navigate(`/administrare/dealeri?${ALERT_FILTER_MAP[category]}`);
+                const tinta = ALERT_FILTER_MAP[category];
+                navigate(tinta.startsWith('/') ? tinta : `/administrare/dealeri?${tinta}`);
               }}
               supportNewCount={stats.alertCounts.supportNewTickets}
               onSupportClick={() => navigate('/administrare/suport')}

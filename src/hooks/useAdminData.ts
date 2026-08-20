@@ -65,6 +65,8 @@ export interface AdminStats {
     trialExpiringSoon: number;
     pendingApproval: number;
     templatesPending: number;
+    /** Facturi de abonament plătite la Stripe, dar pe care nu le-am putut emite. */
+    invoicesFailed: number;
     supportNewTickets: number;
   };
 }

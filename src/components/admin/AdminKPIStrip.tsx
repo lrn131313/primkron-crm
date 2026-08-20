@@ -18,12 +18,12 @@ function formatEur(cents: number | null) {
  * stays clickable (scrolls to the alerts column) with an amber accent.
  */
 export function AdminKPIStrip({ stats, onAlertsClick }: AdminKPIStripProps) {
-  const alertTotal =
-    stats.alertCounts.emailsBounced +
-    stats.alertCounts.trialExpiringSoon +
-    stats.alertCounts.pendingApproval +
-    stats.alertCounts.templatesPending +
-    stats.alertCounts.supportNewTickets;
+  /* 🟥 Suma se face peste OBIECT, nu peste o listă scrisă de mână.
+     Măsurat 21 aug 2026: lista enumera cinci feluri de alarmă, iar al şaselea
+     („facturi de abonament neemise") tocmai apăruse. Cifra din capul paginii
+     arăta 1, coloana de dedesubt arăta 2 — şi nimic nu se plângea.
+     O listă scrisă de mână rămâne mereu în urmă; obiectul nu poate. */
+  const alertTotal = Object.values(stats.alertCounts).reduce((a, n) => a + n, 0);
 
   const cards = [
     {
