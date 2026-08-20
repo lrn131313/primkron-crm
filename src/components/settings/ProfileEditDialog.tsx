@@ -13,6 +13,8 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useAuth } from '@/hooks/useAuth';
+import { useOnboarding } from '@/hooks/useOnboarding';
 import { useUpdateProfile } from '@/hooks/useProfile';
 
 const profileSchema = z.object({
@@ -39,6 +41,23 @@ interface ProfileEditDialogProps {
 
 export function ProfileEditDialog({ open, onOpenChange, profile }: ProfileEditDialogProps) {
   const updateProfile = useUpdateProfile();
+
+  /**
+   * Numele PROPRIETARULUI se încuie când se termină configurarea.
+   *
+   * 🟥 Ownerul, 20 aug 2026, aratand spre cutia „DATELE TALE" de pe
+   * primkron.ro/cont: „nu se schimba nici astea din onboarding."
+   *
+   * Numele lui se tipareste pe contracte si procese-verbale deja semnate —
+   * „intocmit de". Al unui AGENT nu: agentul nu trece prin configurare, deci
+   * daca l-am incuia n-ar putea nici macar sa-si scrie numele o data.
+   *
+   * Ecranul oglindeste lacatul din baza
+   * (`profiles_datele_din_configurare_se_incuie`).
+   */
+  const { role } = useAuth();
+  const { onboardingStatus } = useOnboarding();
+  const incuiat = role === 'owner' && onboardingStatus?.isComplete === true;
 
   const {
     register,
@@ -91,6 +110,7 @@ export function ProfileEditDialog({ open, onOpenChange, profile }: ProfileEditDi
                 id="first_name"
                 {...register('first_name')}
                 placeholder="Ion"
+                disabled={incuiat}
                 className="h-8 text-sm"
               />
               {errors.first_name && (
@@ -104,6 +124,7 @@ export function ProfileEditDialog({ open, onOpenChange, profile }: ProfileEditDi
                 id="last_name"
                 {...register('last_name')}
                 placeholder="Popescu"
+                disabled={incuiat}
                 className="h-8 text-sm"
               />
               {errors.last_name && (
@@ -124,6 +145,7 @@ export function ProfileEditDialog({ open, onOpenChange, profile }: ProfileEditDi
               id="phone"
               {...register('phone')}
               placeholder="+40 721 234 567"
+              disabled={incuiat}
               className="h-8 text-sm"
             />
           </div>
@@ -134,9 +156,17 @@ export function ProfileEditDialog({ open, onOpenChange, profile }: ProfileEditDi
               id="position"
               {...register('position')}
               placeholder="Manager Vânzări"
+              disabled={incuiat}
               className="h-8 text-sm"
             />
           </div>
+
+          {incuiat && (
+            <p className="text-xs text-muted-foreground">
+              Datele completate la configurare nu se mai schimbă din aplicație. Scrie-ne la
+              office@primkron.ro și le modificăm noi.
+            </p>
+          )}
 
           <DialogFooter>
             <Button
@@ -150,7 +180,12 @@ export function ProfileEditDialog({ open, onOpenChange, profile }: ProfileEditDi
               <X className="h-4 w-4 mr-2" />
               Anulează
             </Button>
-            <Button type="submit" size="sm" className="h-8" disabled={updateProfile.isPending}>
+            <Button
+              type="submit"
+              size="sm"
+              className="h-8"
+              disabled={updateProfile.isPending || incuiat}
+            >
               {updateProfile.isPending ? 'Se salvează...' : 'Salvează'}
             </Button>
           </DialogFooter>

@@ -3,20 +3,31 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Antetul de pe factură se completează O DATĂ şi rămâne.
+ * Ce completezi la configurare rămâne aşa.
  *
  * # Hotărârea ownerului (20 aug 2026)
  *
- * *„Avem nevoie sa stim ca odata setate niste date, ele raman acolo neputand fi
- * modificate. Daca vor modificari la firma sau facturi/documente, ne cauta pe
- * noi."*
+ * *„Odata ce ai completat onboarding-ul, acele date se blocheaza si nu mai pot
+ * fi editate. Daca vor sa schimbe ceva, contacteaza suportul."*
+ *
+ * Şi, despre conturi: *„Daca vrea sa mai adauge un cont bancar, trebuie sa ne
+ * contacteze deoarece noi trebuie sa mapam si pe facturi si tot. El nu va putea
+ * adauga independent inca un cont bancar din setari."*
  *
  * # Ce se vedea înainte
  *
- * Probat pe bază ca PROPRIETAR real, după onboarding terminat: adresa, numărul
- * din registrul comerţului, capitalul social, contul bancar, telefonul şi
- * e-mailul se puteau rescrie oricând. Doar denumirea şi CUI-ul erau încuiate.
- * Adică tot antetul care se tipăreşte pe cele 23 de facturi de maşină.
+ * HardTech Motors are configurarea terminată din 5 februarie. Măsurat pe bază
+ * ca proprietar real, în tranzacţii anulate: îşi putea schimba calitatea de
+ * plătitor de TVA, site-ul şi reprezentantul legal, şi îşi putea adăuga singur
+ * al doilea cont bancar. Toate ajung pe hârtii semnate.
+ *
+ * # Ce s-a schimbat faţă de prima variantă
+ *
+ * Prima variantă îngheţa doar rubricile DEJA SCRISE, ca să nu rămână cineva
+ * blocat cu o rubrică goală. Ownerul a arătat de ce e greşit: rândurile alea
+ * erau de test, iar cine rămâne cu o rubrică goală NU e blocat — echipa
+ * Primkron i-o completează. Aşa că lacătul se uită acum la un singur lucru:
+ * **s-a terminat configurarea?**
  *
  * # De ce proba se uită la migrare
  *
@@ -30,15 +41,17 @@ import { describe, expect, it } from 'vitest';
 
 const MIGRARI = path.resolve(__dirname, '../../../..', 'supabase/migrations');
 
-function migrareaVie(simbol: string): string {
-  const potrivite = readdirSync(MIGRARI)
+const fisiereleMigrarilor = () =>
+  readdirSync(MIGRARI)
     .filter((f) => f.endsWith('.sql'))
-    .sort()
-    .filter((f) =>
-      readFileSync(path.join(MIGRARI, f), 'utf8').match(
-        new RegExp(`function\\s+public\\.${simbol}\\b`, 'i')
-      )
-    );
+    .sort();
+
+function migrareaVie(simbol: string): string {
+  const potrivite = fisiereleMigrarilor().filter((f) =>
+    readFileSync(path.join(MIGRARI, f), 'utf8').match(
+      new RegExp(`function\\s+public\\.${simbol}\\b`, 'i')
+    )
+  );
   if (!potrivite.length) throw new Error(`nicio migrare nu scrie \`${simbol}\``);
   return readFileSync(path.join(MIGRARI, potrivite[potrivite.length - 1]), 'utf8');
 }
@@ -53,64 +66,101 @@ const faraComentarii = (sql: string) =>
 const LACAT = '_antetul_firmei_se_incuie_odata_scris';
 const sql = faraComentarii(migrareaVie(LACAT));
 
-/** Fiecare câmp care se tipăreşte pe antetul facturii, cu numele lui din bază. */
-const CAMPURI_DE_PE_FACTURA = [
+/**
+ * Exact ce scrie configurarea în `dealerships`.
+ *
+ * Lista NU e inventată aici: e culeasă din cele două salvări din
+ * `OnboardingPage.tsx` — `handleStep1` şi `handleStepDocuments`. Dacă
+ * configurarea începe să ceară o rubrică nouă, ea trebuie să apară şi în lacăt,
+ * altfel rămâne singura rubrică pe care dealerul o poate rescrie după.
+ */
+const SCRISE_LA_CONFIGURARE = [
   'company_name',
   'cui',
   'reg_commerce',
+  'capital_social',
+  'vat_payer',
   'address',
   'city',
   'county',
   'postal_code',
   'phone',
   'email',
-  'capital_social',
+  'website',
+  'bank_accounts',
+  'representative_name',
+  'representative_title',
 ];
 
-describe('lacătul antetului de firmă', () => {
-  it.each(CAMPURI_DE_PE_FACTURA)('🟥 `%s` e păzit', (camp) => {
-    expect(sql).toMatch(
-      new RegExp(`new\\.${camp}\\s+is\\s+distinct\\s+from\\s+old\\.${camp}`, 'i')
-    );
+describe('lacătul datelor de configurare', () => {
+  it.each(SCRISE_LA_CONFIGURARE)('🟥 `%s` e păzit', (camp) => {
+    expect(sql).toMatch(new RegExp(`'${camp}'`));
   });
 
-  it('🟥 şi contul bancar de pe factură — primul, nu toate', () => {
-    // Al doilea şi al treilea cont se pot adăuga oricând: nu schimbă ce scrie pe
-    // hârtie, iar conturile multiple sunt o funcţie livrată.
-    expect(sql).toMatch(/bank_accounts\s*->\s*0/);
+  it('🟥 lista trăieşte O SINGURĂ dată — ieşirea rapidă o citeşte pe aceeaşi', () => {
+    /* Când erau două liste (una pentru „s-a mişcat ceva?", alta pentru mesaj),
+       una rămânea în urmă. Acum ambele merg prin `v_campuri`, iar comparaţia se
+       face pe `to_jsonb(old/new)`, nu pe nume scrise a doua oară. */
+    for (const camp of SCRISE_LA_CONFIGURARE) {
+      expect(sql.match(new RegExp(`'${camp}'`, 'g'))).toHaveLength(1);
+    }
+    expect(sql).toMatch(/to_jsonb\(old\)/);
+    expect(sql).toMatch(/to_jsonb\(new\)/);
   });
 
-  it('🟥 un câmp GOL se poate completa — altfel jumătate din dealeri rămân blocaţi', () => {
-    /* Măsurat înainte de a pune lacătul: 4 din 6 dealeri n-aveau capital social,
-       iar doi n-aveau nimic completat. Încuiate goale, n-ar mai fi putut emite
-       nicio factură (poarta `antetul_legal_lipsa` cere capitalul) şi n-ar fi
-       avut nicio cale de reparaţie. */
-    expect(sql).toMatch(/coalesce\(trim\(old\.address\), ''\)\s*<>\s*''/);
-    expect(sql).toMatch(/old\.capital_social is not null and old\.capital_social > 0/);
+  it('🟥 „gol" scris în două feluri nu e o schimbare', () => {
+    /* HardTech n-are cod poştal în bază (`null`), dar formularul îl trimite
+       drept text gol (`''`) — un `<input>` nu poate ţine „nimic". Lacătul
+       compara brut, citea o schimbare şi refuza TOATĂ salvarea, inclusiv
+       rubricile lăsate deschise anume pentru el (seria buletinului).
+       Măsurat pe bază ca proprietar HardTech, în tranzacţie anulată. */
+    expect(sql).toMatch(/jsonb_typeof\(v_a\)\s*=\s*'string'/);
+    expect(sql).toMatch(/jsonb_typeof\(v_b\)\s*=\s*'string'/);
+    expect(sql).toMatch(/btrim\(v_a #>> '\{\}'\)\s*=\s*''/);
+    expect(sql).toMatch(/btrim\(v_b #>> '\{\}'\)\s*=\s*''/);
+    // Lista goală înseamnă tot „niciun cont", nu „alte conturi".
+    expect(sql).toMatch(/v_a\s*=\s*'\[\]'::jsonb/);
+    expect(sql).toMatch(/v_b\s*=\s*'\[\]'::jsonb/);
+    // Şi comparaţia brută, care citea `null` ≠ `''`, nu mai există.
+    expect(sql).not.toMatch(/v_nou\s*->\s*v_campuri\[i\]\[1\]\s*is distinct from/);
   });
 
-  it('🟥 marcajele de la provizionare numără drept GOL', () => {
-    // Un CUI `TEMP_…` sau o denumire „Companie nouă" nu sunt date reale — dacă
-    // le-am trata ca scrise, dealerul s-ar naşte încuiat cu ele pe factură.
-    expect(sql).toMatch(/TEMP\\_%/);
-    expect(sql).toMatch(/Companie nouă/);
+  it('🟥 conturile bancare se încuie TOATE, nu doar primul', () => {
+    // „El nu va putea adauga independent inca un cont bancar din setari."
+    expect(sql).not.toMatch(/bank_accounts\s*->\s*0/);
+  });
+
+  it('🟥 lacătul se uită la configurarea TERMINATĂ, nu la rubrica plină', () => {
+    expect(sql).toMatch(/onboarding_progress[\s\S]{0,160}is_complete/);
+    // Nicio scăpare per rubrică: „gol → se poate completa" a fost scoasă.
+    expect(sql).not.toMatch(/coalesce\(trim\(old\./);
+    expect(sql).not.toMatch(/old\.capital_social is not null/);
   });
 
   it('🟥 uşa de scăpare e echipa Primkron, şi doar ea', () => {
-    // „Daca vor modificari la firma sau facturi/documente, ne cauta pe noi."
     expect(sql).toMatch(/is_saas_admin\s*\(/);
     expect(sql).toMatch(/office@primkron\.ro/);
   });
 
-  it('cât ţine onboarding-ul, omul îşi corectează liber ce a greşit la tastat', () => {
-    expect(sql).toMatch(/onboarding_progress[\s\S]{0,120}is_complete/);
-  });
-
-  it('🟥 declanşatorul e chiar PUS pe masă — nu doar scris', () => {
-    // Un paznic angajat fără tură nu păzeşte nimic.
-    const text = migrareaVie(LACAT);
-    expect(text).toMatch(
-      /create trigger \w+\s+before update on public\.dealerships[\s\S]{0,160}_antetul_firmei_se_incuie_odata_scris/i
-    );
+  it('🟥 declanşatorul e chiar PUS pe masă — şi nescos de atunci', () => {
+    /* Un paznic angajat fără tură nu păzeşte nimic. Se caută prin TOATE
+       migrările, în ordine, fiindcă funcţia se rescrie fără să se remonteze
+       declanşatorul — ultima migrare care scrie funcţia poate să n-aibă
+       `create trigger` deloc. */
+    let montat = false;
+    for (const f of fisiereleMigrarilor()) {
+      const text = faraComentarii(readFileSync(path.join(MIGRARI, f), 'utf8'));
+      if (
+        /create trigger \w+\s+before update on public\.dealerships[\s\S]{0,200}_antetul_firmei_se_incuie_odata_scris/i.test(
+          text
+        )
+      ) {
+        montat = true;
+      }
+      if (/drop trigger[^;]*dealerships_antetul_se_incuie/i.test(text)) {
+        montat = false;
+      }
+    }
+    expect(montat).toBe(true);
   });
 });

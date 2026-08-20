@@ -333,7 +333,8 @@ export function EfacturaSettingsTab() {
                     <span className="text-foreground">3.</span>
                     <span>
                       <span className="font-medium text-foreground">CUI-ul firmei</span> completat
-                      corect la Setări → Firmă. ANAF lucrează pe CUI, nu pe denumire.
+                      corect. ANAF lucrează pe CUI, nu pe denumire. Dacă e greșit, scrie-ne la
+                      office@primkron.ro — datele din configurare se schimbă doar prin noi.
                     </span>
                   </li>
                 </ul>

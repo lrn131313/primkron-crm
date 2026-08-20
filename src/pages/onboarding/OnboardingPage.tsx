@@ -1,4 +1,4 @@
-import { CheckCircle, FileText, Loader2 } from 'lucide-react';
+import { CheckCircle, FileText, Loader2, Lock } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -508,6 +508,12 @@ export default function OnboardingPage() {
 
   // Entry notice (user 2026-07-04): say EXACTLY why this flow exists —
   // the data lands on the generated documents. Shown on every step.
+  //
+  // 🟥 Ultima frază promitea „Le poți modifica oricând din Setări - Firmă".
+  // Din 20 aug 2026 nu mai e adevărat, iar o promisiune falsă e mai rea decât
+  // tăcerea: omul trece în viteză peste rubrici crezând că le repară mâine.
+  // Ownerul a cerut explicit ca avertismentul să stea AICI, „ca sa stie
+  // userul".
   const purposeNotice = (
     <div className="mb-6 rounded-md border border-primary/20 bg-primary/5 p-4">
       <div className="flex items-start gap-3">
@@ -521,8 +527,27 @@ export default function OnboardingPage() {
             </span>{' '}
             — contracte de vânzare, oferte, acorduri GDPR, procese-verbale. Datele firmei și contul
             bancar apar în antetul și subsolul fiecărui document, iar reprezentantul legal semnează
-            contractele în numele firmei. Le poți modifica oricând din{' '}
-            <span className="font-medium text-foreground">Setări - Firmă</span>.
+            contractele în numele firmei.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+
+  // Avertismentul, separat de explicație: e o regulă, nu un motiv.
+  const lockNotice = (
+    <div className="mb-6 rounded-md border border-amber-300 bg-amber-50 p-4">
+      <div className="flex items-start gap-3">
+        <Lock className="h-5 w-5 text-amber-600 mt-0.5 shrink-0" />
+        <div className="space-y-1">
+          <h4 className="text-sm font-semibold text-amber-900">
+            Verifică-le acum — după configurare nu se mai pot schimba
+          </h4>
+          <p className="text-sm text-amber-900/80">
+            Când termini pașii de mai jos, datele firmei, contul bancar și datele tale{' '}
+            <span className="font-medium">se blochează</span>. Ajung pe facturi și pe contracte
+            semnate, așa că orice modificare trece prin noi: scrie-ne la{' '}
+            <span className="font-medium">office@primkron.ro</span> și o facem în aceeași zi.
           </p>
         </div>
       </div>
@@ -574,6 +599,7 @@ export default function OnboardingPage() {
         {/* Form — single instance, takes remaining space */}
         <div className="flex-1 min-w-0">
           {purposeNotice}
+          {lockNotice}
           {formCard}
 
           <p className="lg:hidden text-center text-xs text-muted-foreground/50 mt-6">

@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, Building2, Landmark, Mail, MapPin, Plus, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Building2, Landmark, Lock, Mail, MapPin, Plus, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
@@ -24,12 +24,14 @@ import {
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDealershipInfo, useUpdateDealership } from '@/hooks/useDealershipSettings';
+import { useOnboarding } from '@/hooks/useOnboarding';
 import {
   MAX_BANK_ACCOUNTS,
   normalizeIban,
   parseBankAccounts,
   ROMANIAN_IBAN,
 } from '@/lib/bankAccounts';
+import { golInseamnaNimic } from '@/lib/dealership/golInseamnaNimic';
 
 const ROMANIAN_COUNTIES = [
   'Alba',
@@ -186,30 +188,25 @@ const CompanyEditPage = () => {
   const { data: dealership, isLoading } = useDealershipInfo();
 
   /**
-   * Câmpul ăsta e deja completat, deci e ÎNCUIAT?
+   * S-a terminat configurarea? Atunci datele firmei sunt ÎNCUIATE.
    *
-   * 🟥 Regula ownerului (20 aug 2026): „odată setate niste date, ele raman
-   * acolo neputand fi modificate. Daca vor modificari la firma sau
-   * facturi/documente, ne cauta pe noi."
+   * 🟥 Regula ownerului (20 aug 2026): „Odata ce ai completat onboarding-ul,
+   * acele date se blocheaza si nu mai pot fi editate. Daca vor sa schimbe ceva,
+   * contacteaza suportul."
    *
    * Antetul de aici ajunge, cuvânt cu cuvânt, pe fiecare factură pe care
-   * dealerul o dă unui cumpărător. Un câmp GOL se poate completa oricând; unul
-   * deja scris se schimbă doar prin echipa Primkron.
+   * dealerul o dă unui cumpărător şi pe fiecare contract pe care îl semnează.
+   *
+   * ⚠️ Nu se uită la ce SCRIE în rubrică. O primă variantă îngheţa doar
+   * rubricile deja completate, ca să nu rămână cineva blocat cu una goală — dar
+   * cine rămâne cu o rubrică goală NU e blocat: echipa Primkron i-o completează.
    *
    * Ecranul doar OGLINDEŞTE regula — lacătul adevărat e în bază
    * (`dealerships_antetul_se_incuie`). Fără oglindă, omul ar completa liniştit
    * şi ar lua o eroare abia la „Salvează".
-   *
-   * `TEMP_…` şi „Companie nouă" sunt marcaje de la provizionare, nu date reale:
-   * numără drept gol, exact ca în bază.
    */
-  const incuiat = (valoare: string | number | null | undefined): boolean => {
-    if (valoare === null || valoare === undefined) return false;
-    if (typeof valoare === 'number') return valoare > 0;
-    const curat = valoare.trim();
-    if (curat === '' || curat === 'Companie nouă' || curat.startsWith('TEMP_')) return false;
-    return true;
-  };
+  const { onboardingStatus } = useOnboarding();
+  const incuiat = onboardingStatus?.isComplete === true;
   const updateDealership = useUpdateDealership();
   const [activeStep, setActiveStep] = useState<string>('legal');
 
@@ -280,6 +277,7 @@ const CompanyEditPage = () => {
       {
         id: dealership.id,
         ...rest,
+        ...golInseamnaNimic(rest),
         bank_accounts: accounts,
       },
       { onSuccess: onClose }
@@ -354,6 +352,25 @@ const CompanyEditPage = () => {
             <form onSubmit={(e) => e.preventDefault()} className="flex flex-col gap-5">
               <FormStepper steps={STEPS} activeStep={activeStep} onStepChange={setActiveStep} />
 
+              {/* Spune de la început de ce sunt rubricile cenuşii. Fără rândul
+                  ăsta, ecranul arată ca un formular stricat. */}
+              {incuiat && (
+                <div className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4">
+                  <Lock className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+                  <div className="space-y-1">
+                    <p className="text-sm font-semibold text-amber-900">
+                      Rubricile cenușii sunt blocate
+                    </p>
+                    <p className="text-sm text-amber-900/80">
+                      Le-ai completat la configurarea contului și de atunci apar pe facturi și pe
+                      contracte semnate. Ca să schimbi ceva — inclusiv să adaugi un cont bancar —
+                      scrie-ne la <span className="font-medium">office@primkron.ro</span> și
+                      modificăm noi. Rubricile rămase albe le poți completa și salva oricând.
+                    </p>
+                  </div>
+                </div>
+              )}
+
               {/* Date Legale */}
               {activeStep === 'legal' && (
                 <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
@@ -361,19 +378,21 @@ const CompanyEditPage = () => {
                     <Building2 className="h-4 w-4 text-primary" />
                     Date Legale
                   </h3>
-                  {/* 🟥 Lacătul de antet (20 aug 2026, extins de la denumire+CUI
-                      la tot ce se tipăreşte pe factură). Regula trăieşte în bază,
-                      în declanşatorul `dealerships_antetul_se_incuie`; câmpurile
-                      cenuşii de aici doar o oglindesc, ca omul să nu completeze
-                      degeaba şi să ia eroare abia la Salvează. */}
-                  <p className="text-xs text-muted-foreground -mt-1">
-                    Datele astea se tipăresc pe fiecare factură pe care o emiți. Odată completate,
-                    rămân — pentru modificări scrie-ne la{' '}
-                    <a href="mailto:office@primkron.ro" className="underline underline-offset-2">
-                      office@primkron.ro
-                    </a>
-                    . Câmpurile încă goale le poți completa oricând.
-                  </p>
+                  {/* Banda galbenă de sus spune deja că totul e blocat — aici
+                      rămâne doar de ce contează rubricile astea. Textul vechi
+                      promitea „câmpurile încă goale le poți completa oricând",
+                      adevărat cât ţinea regula pe valoare, fals de când ţine pe
+                      terminarea configurării. */}
+                  {!incuiat && (
+                    <p className="text-xs text-muted-foreground -mt-1">
+                      Datele astea se tipăresc pe fiecare factură pe care o emiți. Când termini
+                      configurarea contului, se blochează — după aceea se schimbă doar prin{' '}
+                      <a href="mailto:office@primkron.ro" className="underline underline-offset-2">
+                        office@primkron.ro
+                      </a>
+                      .
+                    </p>
+                  )}
                   <FormField
                     control={form.control}
                     name="company_name"
@@ -383,7 +402,7 @@ const CompanyEditPage = () => {
                         <FormControl>
                           <Input
                             {...field}
-                            disabled={incuiat(dealership?.company_name)}
+                            disabled={incuiat}
                             className="h-8 text-sm"
                             placeholder="S.C. Example S.R.L."
                           />
@@ -402,7 +421,7 @@ const CompanyEditPage = () => {
                           <FormControl>
                             <Input
                               {...field}
-                              disabled={incuiat(dealership?.cui)}
+                              disabled={incuiat}
                               className="h-8 text-sm"
                               placeholder="RO12345678"
                             />
@@ -420,7 +439,7 @@ const CompanyEditPage = () => {
                           <FormControl>
                             <Input
                               {...field}
-                              disabled={incuiat(dealership?.reg_commerce)}
+                              disabled={incuiat}
                               value={field.value ?? ''}
                               className="h-8 text-sm"
                               placeholder="J40/1234/2020"
@@ -442,7 +461,7 @@ const CompanyEditPage = () => {
                           <FormControl>
                             <Input
                               {...field}
-                              disabled={incuiat(dealership?.capital_social)}
+                              disabled={incuiat}
                               type="number"
                               min="1"
                               step="0.01"
@@ -472,6 +491,7 @@ const CompanyEditPage = () => {
                               value={field.value ?? ''}
                               className="h-8 text-sm"
                               placeholder="Ion Popescu"
+                              disabled={incuiat}
                             />
                           </FormControl>
                           <FormMessage />
@@ -490,6 +510,7 @@ const CompanyEditPage = () => {
                               value={field.value ?? ''}
                               className="h-8 text-sm"
                               placeholder="Administrator"
+                              disabled={incuiat}
                             />
                           </FormControl>
                           <FormMessage />
@@ -561,7 +582,7 @@ const CompanyEditPage = () => {
                           <FormControl>
                             <Input
                               {...field}
-                              disabled={incuiat(dealership?.email)}
+                              disabled={incuiat}
                               value={field.value ?? ''}
                               type="email"
                               className="h-8 text-sm"
@@ -581,7 +602,7 @@ const CompanyEditPage = () => {
                           <FormControl>
                             <Input
                               {...field}
-                              disabled={incuiat(dealership?.phone)}
+                              disabled={incuiat}
                               value={field.value ?? ''}
                               className="h-8 text-sm"
                               placeholder="0712 345 678"
@@ -605,6 +626,7 @@ const CompanyEditPage = () => {
                               value={field.value ?? ''}
                               className="h-8 text-sm"
                               placeholder="https://www.firma.ro"
+                              disabled={incuiat}
                             />
                           </FormControl>
                           <FormMessage />
@@ -631,7 +653,7 @@ const CompanyEditPage = () => {
                         <FormControl>
                           <Input
                             {...field}
-                            disabled={incuiat(dealership?.address)}
+                            disabled={incuiat}
                             value={field.value ?? ''}
                             className="h-8 text-sm"
                             placeholder="Str. Principală, Nr. 10"
@@ -651,7 +673,7 @@ const CompanyEditPage = () => {
                           <FormControl>
                             <Input
                               {...field}
-                              disabled={incuiat(dealership?.city)}
+                              disabled={incuiat}
                               value={field.value ?? ''}
                               className="h-8 text-sm"
                               placeholder="București"
@@ -670,7 +692,7 @@ const CompanyEditPage = () => {
                           <Select
                             onValueChange={field.onChange}
                             value={field.value ?? undefined}
-                            disabled={incuiat(dealership?.county)}
+                            disabled={incuiat}
                           >
                             <FormControl>
                               <SelectTrigger className="h-8 text-sm">
@@ -713,7 +735,7 @@ const CompanyEditPage = () => {
                           <FormControl>
                             <Input
                               {...field}
-                              disabled={incuiat(dealership?.postal_code)}
+                              disabled={incuiat}
                               value={field.value ?? ''}
                               className="h-8 text-sm"
                               placeholder="010000"
@@ -737,7 +759,11 @@ const CompanyEditPage = () => {
                       <Landmark className="h-4 w-4 text-primary" />
                       Date Bancare
                     </h3>
-                    {bankAccounts.fields.length < MAX_BANK_ACCOUNTS && (
+                    {/* 🟥 După configurare NU se mai adaugă conturi din Setări.
+                        Ownerul, 20 aug 2026: „trebuie sa ne contacteze deoarece
+                        noi trebuie sa mapam si pe facturi si tot." Un cont nou
+                        schimbă ce scrie pe hârtie, deci trece prin noi. */}
+                    {!incuiat && bankAccounts.fields.length < MAX_BANK_ACCOUNTS && (
                       <Button
                         type="button"
                         variant="outline"
@@ -755,17 +781,17 @@ const CompanyEditPage = () => {
 
                   {bankAccounts.fields.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
-                      Niciun cont bancar. Adaugă unul — se tipărește în subsolul fiecărui document
-                      și pe facturi.
+                      {incuiat
+                        ? 'Niciun cont bancar. Scrie-ne la office@primkron.ro și îl adăugăm noi — se tipărește în subsolul fiecărui document și pe facturi.'
+                        : 'Niciun cont bancar. Adaugă unul — se tipărește în subsolul fiecărui document și pe facturi.'}
                     </p>
                   ) : (
                     bankAccounts.fields.map((row, index) => {
-                      /* 🟥 Doar contul PRINCIPAL e încuiat — ăla se tipăreşte pe
-                         factură. Al doilea, al treilea se adaugă şi se şterg
-                         oricând: nu schimbă ce scrie pe hârtie. Lacătul adevărat
-                         e în bază; asta e oglinda lui. */
-                      const contPrincipalIncuiat =
-                        index === 0 && parseBankAccounts(dealership?.bank_accounts).length > 0;
+                      /* 🟥 TOATE conturile se încuie odată terminată
+                         configurarea, nu doar primul: pe factură apar amândouă
+                         (hotărâre owner, 20 aug 2026), deci al doilea nu mai e o
+                         notiţă internă. Lacătul adevărat e în bază; asta e
+                         oglinda lui. */
                       return (
                         <div
                           key={row.id}
@@ -775,7 +801,7 @@ const CompanyEditPage = () => {
                             <span className="text-sm font-medium">
                               {index === 0 ? 'Cont principal' : `Cont ${index + 1}`}
                             </span>
-                            {contPrincipalIncuiat ? (
+                            {incuiat ? (
                               <span className="text-xs text-muted-foreground">
                                 Apare pe facturi — se schimbă prin echipa Primkron
                               </span>
@@ -802,7 +828,7 @@ const CompanyEditPage = () => {
                                   <Input
                                     {...field}
                                     value={field.value ?? ''}
-                                    disabled={contPrincipalIncuiat}
+                                    disabled={incuiat}
                                     className="h-8 text-sm font-mono"
                                     placeholder="RO49AAAA1B31007593840000"
                                   />
@@ -822,7 +848,7 @@ const CompanyEditPage = () => {
                                     <Input
                                       {...field}
                                       value={field.value ?? ''}
-                                      disabled={contPrincipalIncuiat}
+                                      disabled={incuiat}
                                       className="h-8 text-sm"
                                       placeholder="Banca Transilvania"
                                     />
@@ -852,6 +878,7 @@ const CompanyEditPage = () => {
                                     <Input
                                       {...field}
                                       value={field.value ?? ''}
+                                      disabled={incuiat}
                                       className="h-8 text-sm"
                                       placeholder="Sucursala București"
                                     />
