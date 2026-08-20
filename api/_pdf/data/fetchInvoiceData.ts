@@ -107,6 +107,35 @@ function nr(v: number | string | null | undefined): string {
   return Number(v ?? 0).toFixed(2);
 }
 
+/** Un cont bancar aşa cum stă îngheţat pe factură. */
+interface ContInghetat {
+  iban?: string | null;
+  currency?: string | null;
+}
+
+/**
+ * Conturile de tipărit, în ordinea în care le-a pus firma.
+ *
+ * Eticheta poartă moneda doar dacă o ştim: „IBAN (RON):" pe un cont care spune
+ * RON, „IBAN:" pe unul care nu spune nimic. Nu se ghiceşte — un IBAN nu-şi
+ * poartă moneda în cifre, iar un cont etichetat greşit trimite banii pe drumul
+ * scump.
+ */
+export function conturileDePeFactura(
+  lista: unknown,
+  ibanVechi: string | null | undefined
+): Array<{ eticheta: string; iban: string }> {
+  const conturi = Array.isArray(lista) ? (lista as ContInghetat[]) : [];
+  const dinLista = conturi
+    .filter((c) => typeof c?.iban === 'string' && c.iban.trim() !== '')
+    .map((c) => ({
+      eticheta: c.currency ? `IBAN (${c.currency}):` : 'IBAN:',
+      iban: (c.iban as string).trim(),
+    }));
+  if (dinLista.length > 0) return dinLista;
+  return ibanVechi ? [{ eticheta: 'IBAN:', iban: ibanVechi }] : [];
+}
+
 export async function fetchInvoiceData(
   supabase: SupabaseClient,
   invoiceId: string,
@@ -118,7 +147,8 @@ export async function fetchInvoiceData(
       `id, invoice_number, invoice_type, issue_date, due_date, currency, regim_marja, notes,
        total_without_vat, vat_total, total_with_vat, anaf_index_incarcare,
        supplier_name, supplier_reg_com, supplier_cui, supplier_address, supplier_city,
-       supplier_county, supplier_iban, supplier_bank, supplier_phone, supplier_email,
+       supplier_county, supplier_iban, supplier_bank, supplier_bank_accounts,
+       supplier_phone, supplier_email,
        supplier_capital_social, supplier_logo_url,
        customer_name, customer_cui, customer_cnp, customer_address, customer_county,
        customer_email, customer_phone,
@@ -186,9 +216,14 @@ export async function fetchInvoiceData(
 
   const cotaAfisata = brute.find((l) => Number(l.vat_rate ?? 0) > 0)?.vat_rate ?? null;
 
-  // Contul ÎNGHEŢAT pe factură, unul singur — owner a cerut „doar un IBAN"
-  // (9 aug 2026). Lista vie a firmei nu se mai citeşte.
-  const conturi = invoice.supplier_iban ? [{ eticheta: 'IBAN:', iban: invoice.supplier_iban }] : [];
+  // Conturile ÎNGHEŢATE pe factură — toate, de pe 20 aug 2026: „Pe factura vor
+  // aparea ambele conturi bancare." Lista vie a firmei nu se citeşte niciodată
+  // aici: o factură din august se retipăreşte în decembrie cu conturile din
+  // august.
+  //
+  // Facturile de dinainte n-au lista, doar cele două rubrici vechi. Un act emis
+  // nu se rescrie, deci se citesc ele.
+  const conturi = conturileDePeFactura(invoice.supplier_bank_accounts, invoice.supplier_iban);
 
   const masina = ((invoice.sales as { cars?: { make: string; model: string } | null } | null)
     ?.cars ?? null) as { make: string; model: string } | null;

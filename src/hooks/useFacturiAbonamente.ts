@@ -67,6 +67,12 @@ export interface FacturaAbonament {
   supplier_email: string | null;
   supplier_iban: string | null;
   supplier_bank: string | null;
+  /** Poza TUTUROR conturilor la emitere. Gol pe facturile de dinainte de 20 aug 2026. */
+  supplier_bank_accounts: Array<{
+    iban?: string | null;
+    bank_name?: string | null;
+    currency?: string | null;
+  }> | null;
   customer_name: string | null;
   customer_cui: string | null;
   customer_address: string | null;

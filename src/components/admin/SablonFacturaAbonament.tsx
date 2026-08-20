@@ -1,5 +1,6 @@
 import { format } from 'date-fns';
 import type { FacturaAbonamentCompleta } from '@/hooks/useFacturiAbonamente';
+import { conturileDePeFactura } from '@/lib/invoices/conturiDePeFactura';
 
 /**
  * Factura de abonament PRIMKRON, desenată după şablonul aprobat de owner
@@ -81,6 +82,12 @@ export function SablonFacturaAbonament({ date }: { date: FacturaAbonamentComplet
   ]
     .filter(Boolean)
     .join(', ');
+
+  const conturi = conturileDePeFactura(
+    factura.supplier_bank_accounts,
+    factura.supplier_iban,
+    factura.supplier_bank
+  );
 
   const cotaTva = linii.find((l) => l.vat_rate > 0)?.vat_rate ?? 21;
 
@@ -178,8 +185,16 @@ export function SablonFacturaAbonament({ date }: { date: FacturaAbonamentComplet
             <div>Reg. com.: {factura.supplier_reg_com ?? GOL}</div>
             <div>Capital social: {capital_social != null ? lei(capital_social) : GOL} lei</div>
             <div>Adresa: {adresaFurnizor || GOL}</div>
-            <div>IBAN: {factura.supplier_iban ?? '________________________'}</div>
-            <div>Banca: {factura.supplier_bank ?? GOL}</div>
+            {conturi.length > 0 ? (
+              conturi.map((cont) => (
+                <div key={cont.iban}>
+                  {cont.eticheta} {cont.iban}
+                  {cont.banca ? ` — ${cont.banca}` : ''}
+                </div>
+              ))
+            ) : (
+              <div>IBAN: ________________________</div>
+            )}
             {factura.supplier_email && <div>Email: {factura.supplier_email}</div>}
             {factura.supplier_phone && <div>Telefon: {factura.supplier_phone}</div>}
           </RanduriParte>
