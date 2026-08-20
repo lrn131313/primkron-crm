@@ -37,6 +37,31 @@ function desparteDescrierea(descriere: string): { titlu: string; perioada: strin
 
 const GOL = '________';
 
+/**
+ * Ce scrie pe factură despre plată.
+ *
+ * 🟥 Aici era scris FIX cuvântul „achitată", pe orice factură. Adică hârtia
+ * spunea „plătit" şi când nu plătise nimeni — un chitanţier pe care scrie
+ * „ACHITAT" din tipografie nu poate fi crezut niciodată, fiindcă spune la fel
+ * indiferent ce s-a întâmplat. Nu era o minciună de afişare: până pe 20 aug
+ * 2026 nu exista în bază nicio coloană care să ştie răspunsul.
+ *
+ * Acum îl citeşte: `paid_at` completat = achitată; gol = are un termen. Iar
+ * termenul e chiar ziua în care i se închide uşa CRM-ului, nu o dată separată.
+ *
+ * Fără scadenţă şi fără plată n-avem ce afirma — se arată ca dată lipsă, nu se
+ * ghiceşte. Rândurile vechi rămân neatinse, dar se văd ca incomplete.
+ */
+export function termenulDePlata(factura: {
+  paid_at: string | null;
+  due_date: string | null;
+}): string {
+  if (factura.paid_at) return 'Achitată';
+  if (factura.due_date)
+    return `Termen de plată: ${format(new Date(factura.due_date), 'dd.MM.yyyy')}`;
+  return `Termen de plată: ${GOL}`;
+}
+
 export function SablonFacturaAbonament({ date }: { date: FacturaAbonamentCompleta }) {
   const { factura, linii, capital_social, cod_postal } = date;
 
@@ -126,7 +151,8 @@ export function SablonFacturaAbonament({ date }: { date: FacturaAbonamentComplet
             Seria PK nr. {factura.invoice_number || GOL}
           </div>
           <div style={{ fontSize: '9pt', fontWeight: 300, color: '#5A5D62' }}>
-            Data emiterii: {format(new Date(factura.issue_date), 'dd.MM.yyyy')} · Scadenţa: achitată
+            Data emiterii: {format(new Date(factura.issue_date), 'dd.MM.yyyy')} ·{' '}
+            {termenulDePlata(factura)}
           </div>
         </div>
       </div>
