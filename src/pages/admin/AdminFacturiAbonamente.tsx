@@ -99,10 +99,24 @@ export default function AdminFacturiAbonamente() {
                             {r.invoice_number}
                           </Badge>
                         </Link>
-                        <span className="text-xs text-muted-foreground">
-                          {/* Paşii următori — se aprind după aprobarea şablonului. */}
-                          ANAF şi mailul: urmează
-                        </span>
+                        {/* 🟥 Starea plăţii, citită din act. Fără ea staff-ul
+                            vedea doar că factura EXISTĂ — nu şi cine e restant,
+                            adică singurul lucru după care poate suna pe cineva
+                            înainte să i se închidă uşa. */}
+                        {r.platita ? (
+                          <Badge
+                            variant="outline"
+                            className="text-emerald-700 border-emerald-300 dark:text-emerald-400 dark:border-emerald-800"
+                          >
+                            Achitată
+                          </Badge>
+                        ) : (
+                          <Badge variant="destructive" className="whitespace-nowrap">
+                            {r.scadenta
+                              ? `Scadentă ${format(new Date(r.scadenta), 'd MMM', { locale: ro })}`
+                              : 'Neachitată'}
+                          </Badge>
+                        )}
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1">

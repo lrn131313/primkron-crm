@@ -27,6 +27,12 @@ export interface RandFacturaAbonament {
   invoice_number: string | null;
   anaf_status: string | null;
   emisa_la: string | null;
+  /** Ziua până la care trebuie plătit — aceeaşi zi în care se închide uşa CRM-ului. */
+  scadenta: string | null;
+  /** A intrat vreun ban pe factura asta? Citit din `paid_at`, nu presupus. */
+  platita: boolean | null;
+  /** Pagina de plată de la Stripe, dacă factura a venit dinspre el. */
+  link_de_plata: string | null;
 }
 
 export const useFacturiAbonamente = () =>
@@ -45,6 +51,12 @@ export interface FacturaAbonament {
   id: string;
   invoice_number: string;
   issue_date: string;
+  /** Ziua până la care trebuie plătit — aceeaşi zi în care se închide uşa CRM-ului. */
+  due_date: string | null;
+  /** Clipa plăţii, aşa cum o spune Stripe. `null` = neachitată. */
+  paid_at: string | null;
+  /** Pagina de plată a lui Stripe, dacă factura a venit dinspre el. */
+  stripe_hosted_invoice_url: string | null;
   supplier_name: string | null;
   supplier_cui: string | null;
   supplier_reg_com: string | null;
