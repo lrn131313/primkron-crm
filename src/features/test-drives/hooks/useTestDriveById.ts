@@ -112,7 +112,7 @@ export function useTestDriveById(id: string | undefined) {
 }
 
 /**
- * Returns the active test drive (scheduled/in_progress) for a given car, or null.
+ * Returns the active test drive (scheduled) for a given car, or null.
  * Used by the add-dialog liability flow to detect conflicts before submission.
  */
 export function useActiveTestDriveForCar(carId: string | undefined) {
