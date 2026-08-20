@@ -153,6 +153,21 @@ IERTATE_LA_FISIERE = {
         'la fel ca la clienţi — adresa web a obiectului din `storage_path`.',
     ('service_orders', 'service_documents', 'file_url'):
         'la fel — adresa web a obiectului din `storage_path`.',
+    ('invoices', 'invoices', 'stripe_hosted_invoice_url'):
+        'NU e fişierul nostru: e adresa paginii de plată de pe stripe.com '
+        '(`hosted_invoice_url`), pusă din semnalul Stripe. N-avem ce şterge '
+        'dintr-o găleată — obiectul nu e la noi. Măsurat 21 aug 2026: singurul '
+        'loc care o scrie e `factura_de_abonament_din_semnal_stripe`, din '
+        '`p_hosted_url`.',
+    ('invoices', 'invoices', 'supplier_logo_url'):
+        'e ACELAŞI obiect ca `dealership_settings.logo_url` — sigla firmei, '
+        'îngheţată pe factură ca adresă, nu copiată ca fişier nou. Toate cele '
+        'PATRU funcţii care o scriu o iau de acolo (`_emite_factura_abonament`, '
+        '`auto_generate_deal_drafts`, `admin_previzualizeaza_factura_abonament`, '
+        '`stornarea_facturilor_neplatite`), verificat 21 aug 2026. Dacă '
+        '`delete_invoice_cascade` ar culege-o, ştergerea UNEI facturi ar lăsa '
+        'firma fără siglă pe toate celelalte hârtii. Sigla pleacă odată cu '
+        'firma, prin `cleanup-dealership-storage`.',
 }
 
 # Găleţi în care se scrie DOAR de pe server, deci n-au nevoie de o regulă de
