@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { ACTIVE_STATES, deriveState } from '@/hooks/useSubscriptionStatus';
+import { ZILE_DE_GRATIE } from '@/lib/subscription/gratie';
 
 /**
  * Poarta CRM-ului: cine intră şi cine nu.
@@ -21,6 +22,19 @@ import { ACTIVE_STATES, deriveState } from '@/hooks/useSubscriptionStatus';
  * O singură întrebare: **mai e plătită ziua de azi?** Nu mai există fereastră
  * de graţie peste perioada plătită — erau 7 zile de CRM pe care nu le cumpărase
  * nimeni, şi le primea inclusiv cel care ANULASE.
+ *
+ * ## Singura excepţie, adăugată pe 20 aug 2026
+ *
+ * *„Accesul continuă cu +5 zile după expirarea abonamentului ca și cum, scadența
+ * tot 5 zile."*
+ *
+ * Doar pentru `suspended` — omul căruia i-a picat plata reînnoirii. Şi nu e
+ * gratis: în aceeaşi clipă i se emite factura pe luna aia, cu scadenţa fix în
+ * ziua în care se închide uşa. E un termen de plată, nu o favoare. Cine a
+ * ANULAT nu primeşte nimic — n-are ce plăti, şi-a dus luna la capăt.
+ *
+ * Numărul nu se scrie aici: se citeşte din `@/lib/subscription/gratie`, iar
+ * `gratiaEUnSingurNumar.test.ts` îl ţine faţă în faţă cu cel din bază.
  */
 
 const ZI = 24 * 60 * 60 * 1000;
@@ -46,13 +60,16 @@ describe('deriveState — cine trece de poartă', () => {
     // 🟥 Ziua în care se termină plata e ziua în care se termină accesul.
     ['active', -0.01, 'expired'],
     ['trial', -0.01, 'expired'],
-    ['suspended', -0.01, 'expired'],
     ['cancelled', -0.01, 'expired'],
 
     // Nici mai târziu nu se înmoaie.
     ['active', -3, 'expired'],
     ['cancelled', -3, 'expired'],
-    ['suspended', -3, 'expired'],
+
+    // Excepţia: plata reînnoirii a picat, are factură cu scadenţă de plătit.
+    ['suspended', -0.01, 'suspended'],
+    ['suspended', -4, 'suspended'],
+    ['suspended', -5.01, 'expired'], // scadenţa a trecut, gata
 
     ['expired', 100, 'expired'], // scris explicit „expirat" — ceasul nu contează
   ])('„%s" cu %s zile plătite rămase → %s', (status, zile, asteptat) => {
@@ -66,13 +83,20 @@ describe('deriveState — cine trece de poartă', () => {
     expect(deriveState(rand('', 100))).toBe('expired');
   });
 
-  /* Controlul care ar fi prins vechea gaură: 7 zile după expirare intra oricine. */
-  it('🟥 nu mai există nicio zi de acces peste perioada plătită', () => {
-    for (const stare of ['active', 'trial', 'suspended', 'cancelled']) {
+  /* Controlul care ar fi prins vechea gaură: 7 zile după expirare intra oricine,
+     inclusiv cel care anunţase că pleacă. */
+  it('🟥 nicio zi de acces peste perioada plătită, în afară de plata picată', () => {
+    for (const stare of ['active', 'trial', 'cancelled']) {
       for (const zileTrecute of [0, 1, 3, 6, 7]) {
-        expect(deriveState(rand(stare, -zileTrecute - 0.01))).toBe('expired');
+        expect(deriveState(rand(stare, -zileTrecute - 0.01)), stare).toBe('expired');
       }
     }
+  });
+
+  it('🟥 fereastra celui suspendat e exact cât scrie în `gratie.ts`', () => {
+    // Cu o clipă înainte de scadenţă e încă înăuntru; cu o clipă după, afară.
+    expect(deriveState(rand('suspended', -ZILE_DE_GRATIE + 0.01))).toBe('suspended');
+    expect(deriveState(rand('suspended', -ZILE_DE_GRATIE - 0.01))).toBe('expired');
   });
 });
 
@@ -104,8 +128,11 @@ describe('ACTIVE_STATES — lista celor care intră', () => {
     for (const stocata of DA_ACCES_IN_BAZA) {
       // Cât timp perioada plătită ţine, fiecare dintre ele deschide poarta.
       expect(ACTIVE_STATES).toContain(deriveState(rand(stocata, 3)));
-      // Şi niciuna nu mai deschide nimic după ce s-a terminat.
-      expect(deriveState(rand(stocata, -0.01))).toBe('expired');
+      // Şi niciuna nu mai deschide nimic după ce se închide uşa — pentru cel
+      // suspendat asta e la capătul scadenţei, pentru ceilalţi chiar la capătul
+      // perioadei plătite.
+      const dupaInchidere = stocata === 'suspended' ? -ZILE_DE_GRATIE - 0.01 : -0.01;
+      expect(deriveState(rand(stocata, dupaInchidere)), stocata).toBe('expired');
     }
 
     // Iar starea din afara listei bazei nu deschide poarta nici în perioadă.

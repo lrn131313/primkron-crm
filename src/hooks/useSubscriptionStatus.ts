@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { queryKeys } from '@/lib/queryKeys';
+import { accesulSeInchideLa } from '@/lib/subscription/gratie';
 import { type SeatLimit, seatLimitFromPlan } from '@/lib/subscription/seats';
 
 export type SubscriptionState =
@@ -47,10 +48,12 @@ interface SubscriptionRow {
  * până pe 12 aug 2026 n-avea niciun test — testul lui `ProtectedRoute` pune o
  * păpuşă în locul cârligului, deci tabelul de mai jos nu era verificat nicăieri.
  *
- * ⚠️ Regula asta trăieşte în patru locuri: aici, în declanşatorul din bază
- * (`trg_abonamentul_cere_dovada_platii`), în oglinda de administrare
- * (`deriveSubscriptionDisplay.ts`) şi în site (`acces-aplicatie.ts`). Testul de
- * lângă acest fişier o prinde pe asta; celelalte îşi au testele lor.
+ * ⚠️ Regula asta trăieşte în patru locuri: aici, în bază
+ * (`public.abonamentul_da_acces`, chemată de `trg_abonamentul_cere_dovada_platii`),
+ * în oglinda de administrare (`deriveSubscriptionDisplay.ts`) şi în site
+ * (`acces-aplicatie.ts`). Fereastra de graţie e însă un SINGUR număr, în
+ * `@/lib/subscription/gratie` — toate patru îl citesc de acolo (baza îl are pe
+ * al ei, iar o probă le compară).
  */
 export function deriveState(
   sub: { status: string; current_period_end: string } | null
@@ -58,14 +61,20 @@ export function deriveState(
   if (!sub) return 'no_subscription';
   if (sub.status === 'expired') return 'expired';
 
-  /* 🟥 O SINGURĂ întrebare: mai e plătită ziua de azi?
+  /* 🟥 O SINGURĂ întrebare: mai e deschisă uşa azi?
      Owner, 12 aug 2026: „ai platit ai acces pana la urmatorul billing cycle,
      nu ai platit, nu ai acces."
 
-     Aici stăteau 7 zile de graţie peste perioada plătită. Sunau a bunăvoinţă,
-     dar erau 7 zile de CRM pe care nu le cumpărase nimeni — şi le primea şi
-     cel care ANULASE, adică omul care ne spusese limpede că pleacă. */
-  if (new Date() >= new Date(sub.current_period_end)) return 'expired';
+     Aici stăteau 7 zile de graţie peste perioada plătită, pentru toată lumea.
+     Sunau a bunăvoinţă, dar erau 7 zile de CRM pe care nu le cumpărase nimeni —
+     şi le primea şi cel care ANULASE, adică omul care ne spusese că pleacă.
+
+     Din 20 aug 2026 a rămas o singură excepţie, cu factură în spate: cui i-a
+     picat plata reînnoirii (`suspended`) i se emite factura pe luna aia cu
+     scadenţă peste 5 zile, iar uşa stă deschisă exact până atunci. Numărul e
+     scris o singură dată, în `gratie.ts`, şi încă o dată în bază
+     (`public.fereastra_de_gratie`); o probă le ţine faţă în faţă. */
+  if (new Date() >= accesulSeInchideLa(sub.status, sub.current_period_end)) return 'expired';
 
   switch (sub.status) {
     // A anulat, dar a plătit luna: o duce la capăt. Nu e o favoare, e ce a
