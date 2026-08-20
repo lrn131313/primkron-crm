@@ -184,6 +184,32 @@ type CompanyFormValues = z.infer<typeof companyFormSchema>;
 const CompanyEditPage = () => {
   const navigate = useNavigate();
   const { data: dealership, isLoading } = useDealershipInfo();
+
+  /**
+   * Câmpul ăsta e deja completat, deci e ÎNCUIAT?
+   *
+   * 🟥 Regula ownerului (20 aug 2026): „odată setate niste date, ele raman
+   * acolo neputand fi modificate. Daca vor modificari la firma sau
+   * facturi/documente, ne cauta pe noi."
+   *
+   * Antetul de aici ajunge, cuvânt cu cuvânt, pe fiecare factură pe care
+   * dealerul o dă unui cumpărător. Un câmp GOL se poate completa oricând; unul
+   * deja scris se schimbă doar prin echipa Primkron.
+   *
+   * Ecranul doar OGLINDEŞTE regula — lacătul adevărat e în bază
+   * (`dealerships_antetul_se_incuie`). Fără oglindă, omul ar completa liniştit
+   * şi ar lua o eroare abia la „Salvează".
+   *
+   * `TEMP_…` şi „Companie nouă" sunt marcaje de la provizionare, nu date reale:
+   * numără drept gol, exact ca în bază.
+   */
+  const incuiat = (valoare: string | number | null | undefined): boolean => {
+    if (valoare === null || valoare === undefined) return false;
+    if (typeof valoare === 'number') return valoare > 0;
+    const curat = valoare.trim();
+    if (curat === '' || curat === 'Companie nouă' || curat.startsWith('TEMP_')) return false;
+    return true;
+  };
   const updateDealership = useUpdateDealership();
   const [activeStep, setActiveStep] = useState<string>('legal');
 
@@ -335,13 +361,18 @@ const CompanyEditPage = () => {
                     <Building2 className="h-4 w-4 text-primary" />
                     Date Legale
                   </h3>
-                  {/* Identity lock (2026-07-04): after onboarding, the tenant's
-                      legal identity changes only through the Primkron team —
-                      enforced in the DB by the dealerships_identity_lock
-                      trigger; the disabled inputs just mirror that rule. */}
+                  {/* 🟥 Lacătul de antet (20 aug 2026, extins de la denumire+CUI
+                      la tot ce se tipăreşte pe factură). Regula trăieşte în bază,
+                      în declanşatorul `dealerships_antetul_se_incuie`; câmpurile
+                      cenuşii de aici doar o oglindesc, ca omul să nu completeze
+                      degeaba şi să ia eroare abia la Salvează. */}
                   <p className="text-xs text-muted-foreground -mt-1">
-                    Denumirea firmei și CUI-ul definesc identitatea contului — pentru modificări
-                    contactează echipa Primkron.
+                    Datele astea se tipăresc pe fiecare factură pe care o emiți. Odată completate,
+                    rămân — pentru modificări scrie-ne la{' '}
+                    <a href="mailto:office@primkron.ro" className="underline underline-offset-2">
+                      office@primkron.ro
+                    </a>
+                    . Câmpurile încă goale le poți completa oricând.
                   </p>
                   <FormField
                     control={form.control}
@@ -352,7 +383,7 @@ const CompanyEditPage = () => {
                         <FormControl>
                           <Input
                             {...field}
-                            disabled
+                            disabled={incuiat(dealership?.company_name)}
                             className="h-8 text-sm"
                             placeholder="S.C. Example S.R.L."
                           />
@@ -371,7 +402,7 @@ const CompanyEditPage = () => {
                           <FormControl>
                             <Input
                               {...field}
-                              disabled
+                              disabled={incuiat(dealership?.cui)}
                               className="h-8 text-sm"
                               placeholder="RO12345678"
                             />
@@ -389,6 +420,7 @@ const CompanyEditPage = () => {
                           <FormControl>
                             <Input
                               {...field}
+                              disabled={incuiat(dealership?.reg_commerce)}
                               value={field.value ?? ''}
                               className="h-8 text-sm"
                               placeholder="J40/1234/2020"
@@ -410,6 +442,7 @@ const CompanyEditPage = () => {
                           <FormControl>
                             <Input
                               {...field}
+                              disabled={incuiat(dealership?.capital_social)}
                               type="number"
                               min="1"
                               step="0.01"
@@ -528,6 +561,7 @@ const CompanyEditPage = () => {
                           <FormControl>
                             <Input
                               {...field}
+                              disabled={incuiat(dealership?.email)}
                               value={field.value ?? ''}
                               type="email"
                               className="h-8 text-sm"
@@ -547,6 +581,7 @@ const CompanyEditPage = () => {
                           <FormControl>
                             <Input
                               {...field}
+                              disabled={incuiat(dealership?.phone)}
                               value={field.value ?? ''}
                               className="h-8 text-sm"
                               placeholder="0712 345 678"
@@ -596,6 +631,7 @@ const CompanyEditPage = () => {
                         <FormControl>
                           <Input
                             {...field}
+                            disabled={incuiat(dealership?.address)}
                             value={field.value ?? ''}
                             className="h-8 text-sm"
                             placeholder="Str. Principală, Nr. 10"
@@ -615,6 +651,7 @@ const CompanyEditPage = () => {
                           <FormControl>
                             <Input
                               {...field}
+                              disabled={incuiat(dealership?.city)}
                               value={field.value ?? ''}
                               className="h-8 text-sm"
                               placeholder="București"
@@ -630,7 +667,11 @@ const CompanyEditPage = () => {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Județ</FormLabel>
-                          <Select onValueChange={field.onChange} value={field.value ?? undefined}>
+                          <Select
+                            onValueChange={field.onChange}
+                            value={field.value ?? undefined}
+                            disabled={incuiat(dealership?.county)}
+                          >
                             <FormControl>
                               <SelectTrigger className="h-8 text-sm">
                                 <SelectValue placeholder="Alege județul" />
@@ -672,6 +713,7 @@ const CompanyEditPage = () => {
                           <FormControl>
                             <Input
                               {...field}
+                              disabled={incuiat(dealership?.postal_code)}
                               value={field.value ?? ''}
                               className="h-8 text-sm"
                               placeholder="010000"
@@ -717,69 +759,84 @@ const CompanyEditPage = () => {
                       și pe facturi.
                     </p>
                   ) : (
-                    bankAccounts.fields.map((row, index) => (
-                      <div
-                        key={row.id}
-                        className="flex flex-col gap-4 rounded-lg border border-border/60 bg-muted/20 p-4"
-                      >
-                        <div className="flex items-center justify-between h-8">
-                          <span className="text-sm font-medium">
-                            {index === 0 ? 'Cont principal' : `Cont ${index + 1}`}
-                          </span>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="h-8 text-destructive hover:text-destructive"
-                            onClick={() => bankAccounts.remove(index)}
-                          >
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Șterge
-                          </Button>
-                        </div>
-                        <FormField
-                          control={form.control}
-                          name={`bank_accounts.${index}.iban`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>IBAN *</FormLabel>
-                              <FormControl>
-                                <Input
-                                  {...field}
-                                  value={field.value ?? ''}
-                                  className="h-8 text-sm font-mono"
-                                  placeholder="RO49AAAA1B31007593840000"
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    bankAccounts.fields.map((row, index) => {
+                      /* 🟥 Doar contul PRINCIPAL e încuiat — ăla se tipăreşte pe
+                         factură. Al doilea, al treilea se adaugă şi se şterg
+                         oricând: nu schimbă ce scrie pe hârtie. Lacătul adevărat
+                         e în bază; asta e oglinda lui. */
+                      const contPrincipalIncuiat =
+                        index === 0 && parseBankAccounts(dealership?.bank_accounts).length > 0;
+                      return (
+                        <div
+                          key={row.id}
+                          className="flex flex-col gap-4 rounded-lg border border-border/60 bg-muted/20 p-4"
+                        >
+                          <div className="flex items-center justify-between h-8">
+                            <span className="text-sm font-medium">
+                              {index === 0 ? 'Cont principal' : `Cont ${index + 1}`}
+                            </span>
+                            {contPrincipalIncuiat ? (
+                              <span className="text-xs text-muted-foreground">
+                                Apare pe facturi — se schimbă prin echipa Primkron
+                              </span>
+                            ) : (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 text-destructive hover:text-destructive"
+                                onClick={() => bankAccounts.remove(index)}
+                              >
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                Șterge
+                              </Button>
+                            )}
+                          </div>
                           <FormField
                             control={form.control}
-                            name={`bank_accounts.${index}.bank_name`}
+                            name={`bank_accounts.${index}.iban`}
                             render={({ field }) => (
                               <FormItem>
-                                <FormLabel>Banca *</FormLabel>
+                                <FormLabel>IBAN *</FormLabel>
                                 <FormControl>
                                   <Input
                                     {...field}
                                     value={field.value ?? ''}
-                                    className="h-8 text-sm"
-                                    placeholder="Banca Transilvania"
+                                    disabled={contPrincipalIncuiat}
+                                    className="h-8 text-sm font-mono"
+                                    placeholder="RO49AAAA1B31007593840000"
                                   />
                                 </FormControl>
                                 <FormMessage />
                               </FormItem>
                             )}
                           />
-                          <FormField
-                            control={form.control}
-                            name={`bank_accounts.${index}.bank_branch`}
-                            render={({ field }) => (
-                              <FormItem>
-                                {/* Aceeași etichetă ȘI același exemplu ca la
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <FormField
+                              control={form.control}
+                              name={`bank_accounts.${index}.bank_name`}
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Banca *</FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      {...field}
+                                      value={field.value ?? ''}
+                                      disabled={contPrincipalIncuiat}
+                                      className="h-8 text-sm"
+                                      placeholder="Banca Transilvania"
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name={`bank_accounts.${index}.bank_branch`}
+                              render={({ field }) => (
+                                <FormItem>
+                                  {/* Aceeași etichetă ȘI același exemplu ca la
                                     onboarding (OnboardingStepDocuments.tsx).
                                     Ce se scrie aici se tipărește ca atare pe
                                     contractul cadru: „…deschis la Banca
@@ -790,22 +847,23 @@ const CompanyEditPage = () => {
                                     partenerului scrie „Sucursala Brasov", adică
                                     CU cuvântul, la fel ca 3 din cele 4 conturi
                                     din bază. */}
-                                <FormLabel>Sucursală</FormLabel>
-                                <FormControl>
-                                  <Input
-                                    {...field}
-                                    value={field.value ?? ''}
-                                    className="h-8 text-sm"
-                                    placeholder="Sucursala București"
-                                  />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
+                                  <FormLabel>Sucursală</FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      {...field}
+                                      value={field.value ?? ''}
+                                      className="h-8 text-sm"
+                                      placeholder="Sucursala București"
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
                         </div>
-                      </div>
-                    ))
+                      );
+                    })
                   )}
 
                   {bankAccounts.fields.length >= MAX_BANK_ACCOUNTS && (
