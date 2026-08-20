@@ -39,6 +39,18 @@ Ia din bază, prin `valorile_permise_de_baza()`, toate coloanele cu listă înch
 `src/` lanţurile care încep cu `.from('masa')` şi verifică fiecare
 `.eq/.neq/.in/.not` pe o astfel de coloană.
 
+## Se uită în DOUĂ locuri
+
+1. **`src/*.ts*`** — lanţurile PostgREST: `.from('masa').eq('col', 'valoare')`.
+2. **Trupul funcţiilor PL/pgSQL din bază**, luat prin `sursele_functiilor()`.
+   Jumătate din regulile produsului trăiesc acolo, iar defectul arată la fel:
+   `where status = 'cancelled'` pe o masă care n-a avut niciodată starea aia
+   întoarce zero rânduri şi tace. Un `if not found` care nu se aprinde
+   niciodată e o pază care doarme.
+
+   Se citeşte din BAZĂ, nu din fişierele de migrare: o funcţie se rescrie de
+   mai multe ori, iar migrările vechi păstrează trupul VECHI.
+
 ## 🟥 Ce NU acoperă (citeşte, ca să nu te bizui pe el degeaba)
 
 **Doar filtrele trimise LA BAZĂ.** Filtrele făcute în memorie, pe rânduri deja
@@ -79,10 +91,10 @@ SRV = env['SUPABASE_SERVICE_ROLE_KEY']
 IERTATE: list[dict[str, str]] = []
 
 
-def din_baza():
+def din_baza(rpc: str = 'valorile_permise_de_baza'):
     """O eroare de reţea n-are voie să raporteze fals „totul e curat"."""
     cerere = urllib.request.Request(
-        f'{URL}/rest/v1/rpc/valorile_permise_de_baza',
+        f'{URL}/rest/v1/rpc/{rpc}',
         data=b'{}',
         headers={'apikey': SRV, 'Authorization': f'Bearer {SRV}',
                  'Content-Type': 'application/json'})
@@ -113,6 +125,113 @@ def lantul(randuri, i):
         if re.search(r';\s*$', randuri[j]):
             break
     return '\n'.join(bucata)
+
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Partea a doua: acelaşi defect, dar în PL/pgSQL
+# ─────────────────────────────────────────────────────────────────────────────
+
+CUVINTE = {
+    'where', 'on', 'set', 'select', 'values', 'using', 'left', 'right', 'inner',
+    'outer', 'full', 'cross', 'join', 'order', 'group', 'limit', 'offset',
+    'returning', 'and', 'or', 'not', 'as', 'into', 'from', 'having', 'union',
+    'for', 'update', 'delete', 'insert', 'with', 'lateral', 'loop', 'if',
+}
+
+
+def fara_comentarii_sql(sql: str) -> str:
+    """Comentariile POVESTESC ce era greşit — deci scriu chiar valoarea veche.
+
+    Se taie şi `--`, şi blocurile. Aceeaşi lecţie ca la scanarea TypeScript.
+    """
+    fara_bloc = re.sub(r'/\*.*?\*/', ' ', sql, flags=re.S)
+    return re.sub(r'--[^\n]*', ' ', fara_bloc)
+
+
+def ascunde_textele(sql: str) -> tuple[str, list[str]]:
+    """Scoate şirurile din text şi lasă în loc un jeton.
+
+    De ce: un mesaj de eroare poate să CITEZE o comparaţie —
+    `raise exception 'status = ''cancelled'' nu mai există'`. Fără pasul ăsta,
+    paznicul s-ar speria de descrierea hoţului. Cu el, o comparaţie adevărată
+    rămâne vizibilă (`col = <jeton>`), iar una din interiorul unui mesaj e
+    ascunsă în acelaşi jeton cu tot mesajul.
+    """
+    texte: list[str] = []
+
+    def prinde(m: re.Match) -> str:
+        texte.append(m.group(1).replace("''", "'"))
+        return f'\x01{len(texte) - 1}\x01'
+
+    return re.sub(r"'((?:[^']|'')*)'", prinde, sql), texte
+
+
+def mesele_din_fraza(fraza: str) -> dict[str, str]:
+    """Ce mese atinge fraza, plus poreclele lor (`from sales s` → `s` = sales)."""
+    harta: dict[str, str] = {}
+    # ⚠️ Porecla NU are voie să înghită un cuvânt-cheie. Prima variantă citea
+    # `into n from public.test_drives` şi lua `from` drept poreclă — aşa că
+    # `test_drives` nu mai era văzută deloc, iar controlul negativ n-a sunat.
+    # Măsurat 21 aug 2026, cu un filtru pus înadins pe o stare inexistentă.
+    nu_e_cuvant = r'(?!(?:' + '|'.join(sorted(CUVINTE)) + r')\b)'
+    for m in re.finditer(
+            r'\b(?:from|join|update|into)\s+(?:public\.)?(\w+)'
+            r'(?:\s+(?:as\s+)?' + nu_e_cuvant + r'(\w+))?',
+            fraza, re.I):
+        masa = m.group(1).lower()
+        harta[masa] = masa
+        porecla = (m.group(2) or '').lower()
+        if porecla and porecla not in CUVINTE:
+            harta[porecla] = masa
+    return harta
+
+
+def filtrele_din_sql(permise: dict[str, set[str]]):
+    """Filtrele din trupul funcţiilor, comparate cu ce acceptă baza."""
+    suspecti = []
+    for f in din_baza('sursele_functiilor'):
+        curat, texte = ascunde_textele(fara_comentarii_sql(f['sursa']))
+
+        for fraza in curat.split(';'):
+            mese = mesele_din_fraza(fraza)
+            if not mese:
+                continue
+
+            perechi = []
+            # `col = 'x'` / `col <> 'x'`. Lookbehind ca să NU prindă `v := 'x'`,
+            # `<=`, `>=`, `!=`, `==`.
+            for m in re.finditer(
+                    r'(?:(\w+)\.)?(\w+)\s*(?<![:<>!=])(=|<>)\s*\x01(\d+)\x01', fraza):
+                perechi.append((m.group(1), m.group(2), [int(m.group(4))]))
+            # `col in ('a','b')`
+            for m in re.finditer(
+                    r'(?:(\w+)\.)?(\w+)\s+in\s*\(([^)]*)\)', fraza, re.I):
+                indici = [int(i) for i in re.findall(r'\x01(\d+)\x01', m.group(3))]
+                if indici:
+                    perechi.append((m.group(1), m.group(2), indici))
+
+            for porecla, coloana, indici in perechi:
+                coloana = coloana.lower()
+                if porecla:
+                    masa = mese.get(porecla.lower())
+                    candidate = [masa] if masa else []
+                else:
+                    candidate = sorted(set(mese.values()))
+                chei = [f'{t}.{coloana}' for t in candidate
+                        if f'{t}.{coloana}' in permise]
+                if not chei:
+                    continue
+                for i in indici:
+                    valoare = texte[i]
+                    if any(valoare in permise[k] for k in chei):
+                        continue
+                    ok: set[str] = set()
+                    for k in chei:
+                        ok |= permise[k]
+                    suspecti.append((f"funcţia {f['nume']}()", 0,
+                                     ' / '.join(chei), 'where', valoare, ok))
+    return suspecti
 
 
 def main():
@@ -160,10 +279,15 @@ def main():
                         suspecti.append((relativa, i + 1, cheie, f'.{mm.group(1)}',
                                          val, permise[cheie]))
 
+    din_ts = len(suspecti)
+    suspecti += filtrele_din_sql(permise)
+    din_sql = len(suspecti) - din_ts
+
     suspecti = [s for s in suspecti if (s[0], s[4]) not in iertate]
 
     print(f'Coloane cu listă închisă în bază: {len(permise)}')
-    print(f'Filtre pe valori pe care baza NU le acceptă: {len(suspecti)}\n')
+    print(f'Filtre pe valori pe care baza NU le acceptă: {len(suspecti)}'
+          f'  ({din_ts} în TypeScript, {din_sql} în PL/pgSQL)\n')
 
     if not suspecti:
         print('✅ Niciun filtru pe o valoare inexistentă.')
@@ -172,9 +296,10 @@ def main():
         return 0
 
     for fisier, linie, cheie, verb, valoare, ok in suspecti:
-        masa, coloana = cheie.split('.', 1)
-        print(f'🟥 {fisier}:{linie}')
-        print(f"     {verb}('{coloana}', '{valoare}')  pe masa `{masa}`")
+        coloana = cheie.split('.', 1)[1] if '.' in cheie else cheie
+        mese = ', '.join(sorted({k.split('.', 1)[0] for k in cheie.split(' / ')}))
+        print(f'🟥 {fisier}' + (f':{linie}' if linie else ''))
+        print(f"     {verb} {coloana} = '{valoare}'  pe masa `{mese}`")
         print(f"     baza acceptă doar: {', '.join(sorted(ok))}")
         print('     → filtrul nu se potriveşte cu nimic: zero rânduri, fără eroare.\n')
     return 1
