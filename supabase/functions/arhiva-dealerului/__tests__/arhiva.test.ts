@@ -27,6 +27,7 @@ const REZUMAT: RezumatArhiva = {
   randuri: 4312,
   fisiere: 87,
   documente: 44,
+  facturi: 12,
   bucati: 1,
   lipsuri: [],
 };
@@ -249,7 +250,7 @@ describe('citesteMa', () => {
 
   it('explică fiecare folder', () => {
     const t = citesteMa(REZUMAT);
-    for (const folder of ['date/', 'date-json/', 'fisiere/', 'documente/']) {
+    for (const folder of ['date/', 'date-json/', 'fisiere/', 'documente/', 'documente/facturi/']) {
       expect(t).toContain(folder);
     }
   });

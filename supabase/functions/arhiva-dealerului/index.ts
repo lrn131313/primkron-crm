@@ -15,6 +15,9 @@
 //   fisiere/    tot ce a încărcat dealerul, din toate depozitele
 //   documente/  contractele şi anexele, ca pagini de sine stătătoare, din
 //               corpul ÎNGHEŢAT la semnare (`contracts.body_html`)
+//   documente/facturi/  facturile, ca pagini de sine stătătoare, din POZA
+//               îngheţată la emitere. Nu există niciun PDF de factură în
+//               depozit — se face la cerere şi nu se păstrează.
 //
 // Mesele şi depozitele se enumeră din CATALOG (`ce_date_are_firma`,
 // `ce_fisiere_are_firma`), nu din liste scrise de mână. Aşa un modul nou intră
@@ -41,12 +44,17 @@ import { BlobWriter, TextReader, Uint8ArrayReader, ZipWriter } from 'jsr:@zip-js
 import {
   caCsv,
   caleaBucatii,
+  ceFisierEsteSigla,
   citesteMa,
   documentPrintabil,
+  type FacturaDeTiparit,
+  facturaPrintabila,
+  felulImaginii,
   type Intrare,
   imparteInBucati,
   numeleBucatii,
   numeleDocumentului,
+  numeleFacturii,
 } from './arhiva.ts';
 
 const ALLOWED_ORIGINS = [
@@ -117,6 +125,7 @@ async function strangeIntrarile(
   randuri: number;
   fisiere: number;
   documente: number;
+  facturi: number;
   scapari: string[];
 }> {
   const intrari: IntrareCuContinut[] = [];
@@ -154,6 +163,9 @@ async function strangeIntrarile(
   if (eroareFisiere) throw new Error(`Nu s-au putut enumera fişierele: ${eroareFisiere.message}`);
 
   const listaFisiere = (fisiere ?? []) as { depozit: string; cale: string; marime: number }[];
+  // Octeţii rămân la îndemână: sigla de pe factură e unul dintre fişierele
+  // astea, iar pagina de factură o pune ca `data:` — fără o a doua descărcare.
+  const octetiiFisierelor = new Map<string, Uint8Array>();
   let luate = 0;
   for (const f of listaFisiere) {
     const { data, error } = await admin.storage.from(f.depozit).download(f.cale);
@@ -167,6 +179,7 @@ async function strangeIntrarile(
       ? f.cale.slice(firma.dealership_id.length + 1)
       : f.cale;
     intrari.push({ nume: `fisiere/${f.depozit}/${subCale}`, marime: octeti.length, octeti });
+    octetiiFisierelor.set(`${f.depozit}/${f.cale}`, octeti);
     luate += 1;
   }
 
@@ -207,14 +220,91 @@ async function strangeIntrarile(
     );
   }
 
+  // ── Stratul 4: facturile tipăribile ────────────────────────────────────
+  //
+  // 🟥 Fără stratul ăsta, dealerul care pleacă primea facturile DOAR ca rânduri
+  // de CSV. Măsurat 21 aug 2026: în tot depozitul nu e niciun PDF de factură —
+  // se face la cerere, pe alt server, cu sesiune de om, şi nu se păstrează.
+  // Adică exact documentul pentru care „CITESTE-MA.txt" invocă Legea 82/1991
+  // art. 25 lipsea din arhivă.
+  const facturiBrute: FacturaDeTiparit[] = [];
+  for (let de_la = 0; ; de_la += PAS_CITIRE) {
+    const { data, error } = await admin
+      .from('invoices')
+      .select(
+        `id, invoice_number, invoice_type, issue_date, due_date, currency, regim_marja, notes,
+         total_without_vat, vat_total, total_with_vat, anaf_index_incarcare,
+         supplier_name, supplier_reg_com, supplier_cui, supplier_address, supplier_city,
+         supplier_county, supplier_iban, supplier_bank_accounts, supplier_phone, supplier_email,
+         supplier_capital_social, supplier_logo_url,
+         customer_name, customer_cui, customer_cnp, customer_address, customer_county,
+         customer_email, customer_phone,
+         invoice_lines(line_no, description, unit_code, quantity, unit_price, vat_rate,
+                       line_total, vat_amount, vin)`
+      )
+      .eq('dealership_id', firma.dealership_id)
+      .is('deleted_at', null)
+      .order('issue_date', { ascending: true })
+      .range(de_la, de_la + PAS_CITIRE - 1);
+    if (error) throw new Error(`Nu s-au putut citi facturile: ${error.message}`);
+    const bucata = (data ?? []) as unknown as Array<
+      Record<string, unknown> & { invoice_lines?: unknown }
+    >;
+    if (bucata.length === 0) break;
+    for (const f of bucata) {
+      const { invoice_lines, ...restul } = f;
+      facturiBrute.push({
+        ...(restul as unknown as FacturaDeTiparit),
+        linii: (invoice_lines ?? []) as FacturaDeTiparit['linii'],
+      });
+    }
+    if (bucata.length < PAS_CITIRE) break;
+  }
+
+  const numeFolosite = new Set<string>();
+  let facturi = 0;
+  for (const f of facturiBrute) {
+    const cheiaSiglei = ceFisierEsteSigla(f.supplier_logo_url, [...octetiiFisierelor.keys()]);
+    const octetiiSiglei = cheiaSiglei ? octetiiFisierelor.get(cheiaSiglei) : undefined;
+    const sigla =
+      cheiaSiglei && octetiiSiglei
+        ? `data:${felulImaginii(cheiaSiglei)};base64,${caBase64(octetiiSiglei)}`
+        : null;
+
+    let nume = numeleFacturii(f);
+    // Două storno-uri fără număr s-ar suprascrie tăcut în ZIP.
+    if (numeFolosite.has(nume)) nume = `${nume.slice(0, -5)} (${f.id.slice(0, 8)}).html`;
+    numeFolosite.add(nume);
+
+    const html = facturaPrintabila(f, sigla);
+    intrari.push({ nume: `documente/facturi/${nume}`, marime: html.length, text: html });
+    facturi += 1;
+  }
+
   return {
     intrari,
     mese: ((mese ?? []) as unknown[]).length,
     randuri,
     fisiere: luate,
     documente,
+    facturi,
     scapari,
   };
+}
+
+/**
+ * Octeţi → base64, pe bucăţi.
+ *
+ * `btoa(String.fromCharCode(...octeti))` cade cu „Maximum call stack size
+ * exceeded" pe orice siglă mai mare de câteva zeci de kilobaiţi: fiecare octet
+ * ajunge un argument separat.
+ */
+function caBase64(octeti: Uint8Array): string {
+  let binar = '';
+  for (let i = 0; i < octeti.length; i += 8192) {
+    binar += String.fromCharCode(...octeti.subarray(i, i + 8192));
+  }
+  return btoa(binar);
 }
 
 /** Face un ZIP din intrări. */
@@ -349,11 +439,9 @@ Deno.serve(async (req: Request) => {
         randuri: strans.randuri,
         fisiere: strans.fisiere,
         documente: strans.documente,
+        facturi: strans.facturi,
         bucati: Math.max(bucati.length, 1),
-        lipsuri: [
-          'Facturile n-au copie gata de tipărit. Datele lor sunt întregi în „date/invoices.csv" şi „date/invoice_lines.csv", iar XML-urile e-Factura sunt în „fisiere/".',
-          ...strans.scapari,
-        ],
+        lipsuri: strans.scapari,
       });
       if (bucati.length === 0) bucati.push([]);
       bucati[0].unshift({ nume: 'CITESTE-MA.txt', marime: citeste.length, text: citeste });
@@ -418,6 +506,7 @@ Deno.serve(async (req: Request) => {
         randuri: strans.randuri,
         fisiere: strans.fisiere,
         documente: strans.documente,
+        facturi: strans.facturi,
         bucati: parti.length,
         marime: marimeTotala,
         scapari: strans.scapari,
