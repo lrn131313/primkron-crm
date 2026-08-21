@@ -12,6 +12,7 @@ import {
   RECEIVED_STATUS_LABELS,
   type ReceivedInvoice,
 } from '@/hooks/useReceivedInvoices';
+import { numeleFurnizorului } from '@/lib/efactura/furnizorulDePeFactura';
 import { invoiceCurrency } from '@/lib/money';
 
 interface ReceivedInvoicesMobileCardsProps {
@@ -22,9 +23,14 @@ interface ReceivedInvoicesMobileCardsProps {
 
 /**
  * Card-per-message renderer for /facturi Primite on mobile + tablet
- * (`<lg`). Mirrors InvoicesMobileCards layout — header row carries
- * the supplier (linked when matched) + message type, body shows the
- * details + ANAF date, footer shows the status pill + Download button.
+ * (`<lg`). Mirrors InvoicesMobileCards layout — header row carries the
+ * supplier name AS ANAF SENT IT + message type, body shows the details +
+ * ANAF date, footer shows the status pill + Download button.
+ *
+ * Numele furnizorului nu se mai împrumută din fişele de clienţi: o factură
+ * primită e un act venit din afară şi rămâne cum a venit. Când emitentul e
+ * şi client de-al dealerului, CUI-ul de dedesubt devine link către fişa lui.
+ * Regula şi de ce: `lib/efactura/furnizorulDePeFactura`.
  */
 export function ReceivedInvoicesMobileCards({
   invoices,
@@ -43,22 +49,39 @@ export function ReceivedInvoicesMobileCards({
                 <Badge variant="outline" className="text-[10px] uppercase tracking-wider">
                   {MESSAGE_TYPE_LABELS[inv.message_type] || inv.message_type}
                 </Badge>
-                {inv.matched_customer ? (
-                  <Link
-                    to={`/clienti/${inv.matched_customer.id}`}
-                    className="text-sm font-medium text-primary hover:underline truncate"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {inv.matched_customer.name}
-                  </Link>
-                ) : inv.supplier_name ? (
-                  <span className="text-sm font-medium truncate">{inv.supplier_name}</span>
-                ) : (
-                  <span className="text-sm font-mono">{inv.sender_cui || '—'}</span>
-                )}
+                {/* Numele vine DOAR de pe factura ANAF — vezi
+                    `lib/efactura/furnizorulDePeFactura`. */}
+                {(() => {
+                  const furnizor = numeleFurnizorului(inv);
+                  return (
+                    <span
+                      className={
+                        furnizor.fel === 'nume'
+                          ? 'text-sm font-medium truncate'
+                          : furnizor.fel === 'cui'
+                            ? 'text-sm font-mono truncate'
+                            : 'text-sm text-muted-foreground truncate'
+                      }
+                    >
+                      {furnizor.text}
+                    </span>
+                  );
+                })()}
               </div>
-              {inv.matched_customer && inv.sender_cui && (
-                <div className="text-xs text-muted-foreground font-mono">{inv.sender_cui}</div>
+              {inv.sender_cui && (
+                <div className="text-xs font-mono">
+                  {inv.matched_customer ? (
+                    <Link
+                      to={`/clienti/${inv.matched_customer.id}`}
+                      className="text-primary hover:underline"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {inv.sender_cui}
+                    </Link>
+                  ) : (
+                    <span className="text-muted-foreground">{inv.sender_cui}</span>
+                  )}
+                </div>
               )}
               {/* Numărul şi totalul facturii, citite din arhiva ANAF. Cât timp
                   n-a fost desfăcută, scrie „date lipsă" — nu „—": liniuţa

@@ -62,6 +62,7 @@ import {
   useSpvSyncInfo,
   useSyncSpvInbox,
 } from '@/hooks/useReceivedInvoices';
+import { numeleFurnizorului } from '@/lib/efactura/furnizorulDePeFactura';
 import { exportInvoicesCsv } from '@/lib/exportInvoicesCsv';
 import { CONEXIUNE_SPV_ACTIVA } from '@/lib/features/launchScope';
 import { areNumarFiscal, ETICHETA_FARA_NUMAR } from '@/lib/invoices/numarFactura';
@@ -220,22 +221,39 @@ function ReceivedInvoicesTab() {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-sm">
-                        {inv.matched_customer ? (
-                          <Link
-                            to={`/clienti/${inv.matched_customer.id}`}
-                            className="font-medium text-primary hover:underline"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            {inv.matched_customer.name}
-                          </Link>
-                        ) : inv.supplier_name ? (
-                          <span className="font-medium">{inv.supplier_name}</span>
-                        ) : (
-                          <span className="font-mono">{inv.sender_cui || '—'}</span>
-                        )}
-                        {inv.matched_customer && inv.sender_cui && (
-                          <span className="block text-xs text-muted-foreground font-mono">
-                            {inv.sender_cui}
+                        {/* Numele vine DOAR de pe factura ANAF — un act venit din
+                            afară nu se rescrie. Potrivirea pe client rămâne, dar
+                            ca link pe CUI, nu ca înlocuitor al numelui.
+                            Regula: `lib/efactura/furnizorulDePeFactura`. */}
+                        {(() => {
+                          const furnizor = numeleFurnizorului(inv);
+                          return (
+                            <span
+                              className={
+                                furnizor.fel === 'nume'
+                                  ? 'font-medium'
+                                  : furnizor.fel === 'cui'
+                                    ? 'font-mono'
+                                    : 'text-muted-foreground'
+                              }
+                            >
+                              {furnizor.text}
+                            </span>
+                          );
+                        })()}
+                        {inv.sender_cui && (
+                          <span className="block text-xs font-mono">
+                            {inv.matched_customer ? (
+                              <Link
+                                to={`/clienti/${inv.matched_customer.id}`}
+                                className="text-primary hover:underline"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                {inv.sender_cui}
+                              </Link>
+                            ) : (
+                              <span className="text-muted-foreground">{inv.sender_cui}</span>
+                            )}
                           </span>
                         )}
                       </TableCell>
