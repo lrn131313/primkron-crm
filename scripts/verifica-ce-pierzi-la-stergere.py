@@ -614,6 +614,116 @@ def cosuri_neincuiate() -> list[dict]:
     """)
 
 
+# ---------------------------------------------------------------------------
+# A cincea verificare: cheile care fac ORFANI
+# ---------------------------------------------------------------------------
+#
+# Regula ownerului (spec `2026-08-17-ce-blocheaza-stergerea-design.md`):
+#
+#   „Orfani nu există. Nimic nu rămâne pe ecran arătând spre ceva care nu mai e."
+#
+# `ON DELETE SET NULL` între două lucruri de business face exact opusul: ştergi
+# maşina, iar contractul rămâne pe ecran cu rubrica „maşină" goală. Nimeni nu
+# primeşte nicio eroare. Nimeni nu află.
+#
+# Comparaţie: rupi o pagină din dosar şi laşi în urmă o trimitere „vezi pagina
+# 12". Pagina 12 nu mai există, dar trimiterea arată la fel de încrezătoare.
+#
+# TREI feluri de `SET NULL` sunt corecte, şi se recunosc DIN CATALOG, nu dintr-o
+# listă scrisă de mână:
+#   1. părintele e o PERSOANĂ (`profiles`, `auth.users`) — angajatul pleacă,
+#      notiţa lui rămâne, doar autorul devine necunoscut;
+#   2. copilul e JURNALUL (`activity_log`) — el supravieţuieşte tot, asta îi e
+#      treaba;
+#   3. legătură spre EA ÎNSĂŞI — răspunsul la un mesaj şters, subtask-ul unui
+#      task şters.
+#
+# Restul intră în `SET_NULL_STIUTE`. Cine are motiv scris e în regulă. Cine are
+# `None` e MĂSURAT şi AŞTEAPTĂ hotărârea ownerului — se tipăreşte la fiecare
+# rulare, ca să nu se uite, dar nu strică codul de ieşire (altfel paznicul ar
+# ţipa în fiecare zi acelaşi lucru şi l-ar învăţa pe om să nu-l mai citească).
+#
+# 🟥 Orice cheie care NU e în listă e o SCURGERE NOUĂ şi opreşte scriptul. Ăsta
+# e clichetul: nu repară trecutul, dar îl împiedică să crească.
+
+SET_NULL_STIUTE = {
+    ('customers', 'sales', 'referred_by_customer_id'):
+        'coloana unui concept scos din produs (recomandările, 14 aug 2026), '
+        '0 rânduri. Legătura vie, `sales.customer_id`, e RESTRICT.',
+    ('team_messages', 'team_channel_members', 'last_read_message_id'):
+        'semn de carte, nu legătură de business: „unde am rămas cu cititul". '
+        'Mesajul şters TREBUIE să lase semnul gol — altfel n-ai unde-l pune.',
+
+    # ↓ Măsurate 21 aug 2026. Aşteaptă hotărârea ownerului: fiecare devine ori
+    #   BLOCAJ (cineva din afară ţine o copie), ori PLECARE (moare cu părintele).
+    ('cars', 'contracts', 'car_id'): None,
+    ('cars', 'sales_pipeline', 'car_id'): None,
+    ('cars', 'tasks', 'related_car_id'): None,
+    ('cars', 'test_drives', 'car_id'): None,
+    ('contracts', 'sales', 'contract_id'): None,
+    ('contracts', 'test_drives', 'contract_id'): None,
+    ('customers', 'inchideri_alerte_documente', 'destinatar_id'): None,
+    ('customers', 'received_invoices', 'customer_id'): None,
+    ('customers', 'tasks', 'related_customer_id'): None,
+    ('dealership_document_templates', 'dealership_template_uploads',
+     'target_template_id'): None,
+    ('dealership_document_templates', 'dealership_template_uploads',
+     'resulting_template_id'): None,
+    ('sales', 'communication_logs', 'sale_id'): None,
+    ('sales', 'contracts', 'sale_id'): None,
+    ('sales', 'customer_documents', 'deal_id'): None,
+    ('sales', 'invoices', 'sale_id'): None,
+    ('sales', 'tasks', 'related_sale_id'): None,
+    ('sales_pipeline', 'sales', 'pipeline_deal_id'): None,
+    ('subscriptions', 'invoices', 'subscription_id'): None,
+    ('tasks', 'communication_logs', 'task_id'): None,
+}
+
+# Părinţii care sunt OAMENI, nu obiecte de business. Se citesc pe nume fiindcă
+# „e o persoană" nu se poate deduce din catalog — dar sunt doi, nu douăzeci.
+PARINTI_PERSOANE = ('profiles', 'auth.users')
+
+# Copiii care sunt JURNALE: supravieţuiesc tot, asta le e treaba.
+COPII_JURNALE = ('activity_log',)
+
+
+def chei_care_fac_orfani() -> tuple[list, list]:
+    """Cheile `SET NULL` între două lucruri de business.
+
+    Întoarce (scurgeri NOI, cele ştiute şi neholărâte). Cele cu motiv scris nu
+    se întorc deloc — sunt în regulă.
+    """
+    persoane = ', '.join(f"'{p}'" for p in PARINTI_PERSOANE)
+    jurnale = ', '.join(f"'{c}'" for c in COPII_JURNALE)
+    randuri = sql(f"""
+        select
+          con.confrelid::regclass::text as parinte,
+          con.conrelid::regclass::text  as copil,
+          (select string_agg(a.attname, ',' order by k.ord)
+             from unnest(con.conkey) with ordinality k(att, ord)
+             join pg_attribute a
+               on a.attrelid = con.conrelid and a.attnum = k.att) as coloana
+        from pg_constraint con
+        join pg_class pc     on pc.oid = con.conrelid
+        join pg_namespace pn on pn.oid = pc.relnamespace
+        where con.contype = 'f'
+          and con.confdeltype = 'n'
+          and pn.nspname = 'public'
+          and con.conrelid <> con.confrelid
+          and con.confrelid::regclass::text not in ({persoane})
+          and con.conrelid::regclass::text  not in ({jurnale})
+        order by 1, 2, 3
+    """)
+    noi, de_hotarat = [], []
+    for r in randuri:
+        cheie = (r['parinte'], r['copil'], r['coloana'])
+        if cheie not in SET_NULL_STIUTE:
+            noi.append(cheie)
+        elif SET_NULL_STIUTE[cheie] is None:
+            de_hotarat.append(cheie)
+    return noi, de_hotarat
+
+
 def main() -> int:
     rand_copii = copiii(FERESTRE)
     rand_surse = sursele(FERESTRE.values())
@@ -658,11 +768,13 @@ def main() -> int:
     orfane = fisiere_neculese()
     incuiate = galeti_incuiate_pe_dinafara()
     ratacite = fisiere_in_afara_firmei()
+    orfani_noi, orfani_stiuti = chei_care_fac_orfani()
 
     print(f'Copii verificaţi: {numarate} · ferestre: {len(FERESTRE)} · '
           f'drumuri chemate: {len(DRUMURI)} · '
           f'paznici: {len(LISTE_DE_BLOCAJE) + len(REGULI_DE_STARE)} · '
-          f'drumuri de ştergere cu fişiere: {len(FUNCTII_DE_STERGERE)}')
+          f'drumuri de ştergere cu fişiere: {len(FUNCTII_DE_STERGERE)} · '
+          f'chei SET NULL ştiute: {len(SET_NULL_STIUTE)}')
     print()
 
     for parinte, fn, _, motiv in lipsa:
@@ -747,14 +859,42 @@ def main() -> int:
         print('   linie în FISIERE_RATACITE_STIUTE, cu măsurătoarea.')
         print()
 
+    if orfani_stiuti:
+        print(f'⏳ {cate(len(orfani_stiuti), "cheie care face ORFANI", "chei care fac ORFANI")}, '
+              f'măsurate şi neholărâte:')
+        print()
+        latime = max(len(f'{o[1]}.{o[2]}') for o in orfani_stiuti)
+        for parinte, copil, coloana in orfani_stiuti:
+            print(f'   {copil + "." + coloana:<{latime}}  ştergi din {parinte} '
+                  f'→ rândul rămâne cu rubrica goală')
+        print('   Fiecare devine ori BLOCAJ (cineva din afară ţine o copie), ori')
+        print('   PLECARE (moare cu părintele). Hotărăşte ownerul — spec')
+        print('   `docs/superpowers/specs/2026-08-17-ce-blocheaza-stergerea-design.md`.')
+        print()
+
     if (not gauri and not lipsa and not rupte and not gauri_blocaje
             and not fara_paznic and not cosuri and not orfane and not incuiate
-            and not ratacite):
+            and not ratacite and not orfani_noi):
         print('✅ Fiecare masă-copil e pomenită, toate funcţiile merg, '
               'blocajele se impun în bază, coşul e încuiat peste tot, '
               'fişierele pleacă odată cu rândurile şi niciunul nu e aşezat '
               'în afara raftului firmei.')
+        if orfani_stiuti:
+            # Bifa verde de mai sus e despre CE ŞTIE paznicul azi. Cele de mai
+            # sus, neholărâte, rămân o datorie — se spune, nu se ascunde sub bifă.
+            print(f'   ⏳ Mai puţin cele {cate(len(orfani_stiuti), "cheie", "chei")} '
+                  f'de mai sus, care aşteaptă hotărârea ownerului.')
         return 0
+
+    if orfani_noi:
+        print(f'🟥 {cate(len(orfani_noi), "cheie NOUĂ care face orfani", "chei NOI care fac orfani")}:')
+        print()
+        for parinte, copil, coloana in orfani_noi:
+            print(f'   {copil}.{coloana}  →  {parinte}   (ON DELETE SET NULL)')
+        print('   Ştergi părintele şi copilul rămâne pe ecran, arătând spre gol.')
+        print('   Se pune CASCADE (pleacă cu el) sau RESTRICT (îl opreşte), sau o')
+        print('   linie în SET_NULL_STIUTE cu motivul scris.')
+        print()
 
     if gauri:
         print(f'🟥 {cate(len(gauri), "masă-copil despre care omul NU află", "mese-copil despre care omul NU află")} nimic:')
