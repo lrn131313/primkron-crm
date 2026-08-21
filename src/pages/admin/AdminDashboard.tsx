@@ -18,7 +18,7 @@ import { useAdminStats } from '@/hooks/useAdminData';
    stătătoare; restul sunt filtre peste lista de dealeri. */
 const ALERT_FILTER_MAP: Record<string, string> = {
   emailsBounced: 'email_status=bounced',
-  trialExpiringSoon: 'status=trial',
+  trialExpiringSoon: 'status=proba',
   pendingApproval: 'status=pending',
   templatesPending: 'tab=documents',
   invoicesFailed: '/administrare/facturi-abonamente',

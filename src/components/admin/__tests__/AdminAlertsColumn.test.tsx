@@ -18,7 +18,7 @@ describe('AdminAlertsColumn', () => {
       />
     );
     expect(screen.getByText(/3 emails respinse/i)).toBeInTheDocument();
-    expect(screen.getByText(/1 trial expir/i)).toBeInTheDocument();
+    expect(screen.getByText(/1 probă dată de noi expir/i)).toBeInTheDocument();
     expect(screen.getByText(/2 dealeri în așteptare/i)).toBeInTheDocument();
     // Only one reserved slot remains (support is now live, not a placeholder).
     expect(screen.getByText(/Plăți eșuate/i)).toBeInTheDocument();
@@ -58,7 +58,11 @@ describe('AdminAlertsColumn', () => {
   it('hides zero-count cards (reserved slot stays)', () => {
     render(<AdminAlertsColumn counts={ZERO} />);
     expect(screen.queryByText(/emails respinse/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/trial expir/i)).not.toBeInTheDocument();
+    /* 🟥 Textul trebuie să fie cel de ACUM. Cu vechiul „trial expiră", proba
+       trecea verde orice s-ar fi întâmplat — eticheta nu mai conţine cuvântul,
+       deci căutarea n-avea cum să găsească ceva. O probă care nu mai poate cădea
+       nu păzeşte nimic. */
+    expect(screen.queryByText(/dat[ăa] de noi expir/i)).not.toBeInTheDocument();
     expect(screen.getByText(/Plăți eșuate/i)).toBeInTheDocument();
   });
 

@@ -31,6 +31,21 @@ interface DealerTableProps {
   onToggleActive?: (row: AdminDealerRow) => void;
 }
 
+/**
+ * „expiră în 3 zile" / „expirat" — cât mai are proba dată de noi.
+ *
+ * Zilele se rotunjesc în SUS: o probă care se termină peste 30 de ore mai are
+ * „2 zile", nu „1". Cine se uită în panou vrea să ştie până când mai poate suna
+ * omul, nu câte ore fix au rămas.
+ */
+function expiraLa(pana: string): string {
+  const ms = new Date(pana).getTime() - Date.now();
+  if (Number.isNaN(ms)) return '';
+  if (ms <= 0) return 'expirat';
+  const zile = Math.ceil(ms / 86_400_000);
+  return zile === 1 ? 'expiră mâine' : `expiră în ${zile} zile`;
+}
+
 const PLAN_COLOR: Record<string, string> = {
   basic: 'bg-slate-200 text-slate-700 hover:bg-slate-200',
   premium: 'bg-amber-200 text-amber-800 hover:bg-amber-200',
@@ -136,11 +151,30 @@ export function DealerTable({
                   </TableCell>
                   <TableCell className="font-mono text-xs">{r.cui}</TableCell>
                   <TableCell>
-                    {r.current_plan_code && (
-                      <Badge className={PLAN_COLOR[r.current_plan_code] ?? ''}>
-                        {planLabel(r.current_plan_code)}
-                      </Badge>
-                    )}
+                    <div className="flex flex-col gap-0.5">
+                      <div className="flex items-center gap-1">
+                        {r.current_plan_code && (
+                          <Badge className={PLAN_COLOR[r.current_plan_code] ?? ''}>
+                            {planLabel(r.current_plan_code)}
+                          </Badge>
+                        )}
+                        {/* Planul dat de noi din panou. Semnul dispare SINGUR când
+                            omul plăteşte pe site: baza mută motivul pe „plata". */}
+                        {r.proba_data_de_noi && (
+                          <Badge
+                            variant="outline"
+                            className="border-amber-500 text-amber-700 dark:text-amber-400"
+                          >
+                            Manual
+                          </Badge>
+                        )}
+                      </div>
+                      {r.proba_data_de_noi && r.period_end && (
+                        <span className="text-[11px] text-muted-foreground whitespace-nowrap">
+                          {expiraLa(r.period_end)}
+                        </span>
+                      )}
+                    </div>
                   </TableCell>
                   <TableCell>
                     <Badge variant={r.is_active ? 'default' : 'outline'}>

@@ -58,7 +58,9 @@ const PLAN_OPTIONS = [
 ];
 const STATUS_OPTIONS = [
   { value: 'active', label: 'Activ' },
-  { value: 'trial', label: 'Trial' },
+  // Planul dat de noi din panou, cât timp încă merge. Dispare singur când
+  // omul plăteşte pe site — baza mută motivul de pe „acordat" pe „plata".
+  { value: 'proba', label: 'Probă (plan manual)' },
   { value: 'pending', label: 'În așteptare' },
 ];
 const EMAIL_OPTIONS = [

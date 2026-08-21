@@ -41,7 +41,10 @@ export function AdminKPIStrip({ stats, onAlertsClick }: AdminKPIStripProps) {
       bg: 'bg-green-100 dark:bg-green-950',
     },
     {
-      label: 'Trial',
+      // Planuri DATE de noi din panou, care încă merg. Eticheta zicea „Trial",
+      // dar numărul se lua după o stare pe care baza n-o scrie niciodată — deci
+      // arăta 0 oricâte probe dădeai.
+      label: 'În probă',
       value: stats.trialDealerships,
       icon: Clock,
       color: 'text-blue-700 dark:text-blue-300',

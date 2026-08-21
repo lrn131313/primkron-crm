@@ -61,7 +61,10 @@ export function AdminAlertsColumn({
     {
       category: 'trialExpiringSoon',
       count: counts.trialExpiringSoon,
-      label: (n) => `${n} trial expiră în <7 zile`,
+      /* „1 probe” nu se citeşte în română. Restul cardurilor au aceeaşi
+         scăpare, de mai demult („1 facturi”, „1 dealeri”) — se repară
+         separat, nu în lotul ăsta. */
+      label: (n) => `${n} ${n === 1 ? 'probă dată' : 'probe date'} de noi expiră în <7 zile`,
       icon: <Clock aria-hidden="true" className="h-4 w-4" />,
       severity: 'warning',
     },

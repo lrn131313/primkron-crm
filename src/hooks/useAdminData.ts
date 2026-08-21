@@ -6,6 +6,7 @@ import type { Json } from '@/integrations/supabase/types';
 import { aratEroarea } from '@/lib/aratEroarea';
 import { SALES_CONTRACT_TYPES } from '@/lib/documentTypeGroups';
 import { queryKeys } from '@/lib/queryKeys';
+import { eProbaDataDeNoi } from '@/lib/subscription/probaDataDeNoi';
 
 /**
  * Listele din panoul de administrare arată CLIENŢII, nu şi firma care le vinde.
@@ -256,6 +257,15 @@ export interface AdminDealerRow {
   /** Status of the dealer's most-recent active-like subscription (e.g. 'trial').
    *  Used for client-side multi-select status filtering. */
   subscription_status: string | null;
+  /**
+   * Planul e o PROBĂ dată de noi din panou şi încă merge.
+   *
+   * Se stinge SINGUR când omul plăteşte pe site: baza mută `motiv` de pe
+   * „acordat" pe „plata". Nimeni nu şterge nimic cu mâna.
+   */
+  proba_data_de_noi: boolean;
+  /** Ziua în care se termină perioada — a probei sau a lunii plătite. */
+  period_end: string | null;
   users_count: number;
   cars_count: number;
 }
@@ -290,7 +300,7 @@ export function useAllAdminDealers() {
       const { data, error } = await supabase
         .from('dealerships')
         .select(
-          'id, company_name, cui, email, is_active, status, email_status, created_at, subscriptions:subscriptions(plan_id, status, subscription_plans(code))'
+          'id, company_name, cui, email, is_active, status, email_status, created_at, subscriptions:subscriptions(plan_id, status, motiv, current_period_end, subscription_plans(code))'
         )
         .is('deleted_at', null)
         .eq('is_platform', FARA_PLATFORMA);
@@ -302,6 +312,8 @@ export function useAllAdminDealers() {
           ? (subsRaw as Array<{
               plan_id: string | null;
               status: string;
+              motiv: string | null;
+              current_period_end: string;
               subscription_plans: { code: string } | null;
             }>)
           : [];
@@ -319,6 +331,10 @@ export function useAllAdminDealers() {
           created_at: d.created_at ?? '',
           current_plan_code: planCode,
           subscription_status: activeSub?.status ?? null,
+          /* Aceeaşi regulă ca în bază (`e_proba_data_de_noi`), scrisă o dată în
+             `@/lib/subscription/probaDataDeNoi` şi ţinută faţă în faţă de o probă. */
+          proba_data_de_noi: eProbaDataDeNoi(activeSub ?? null),
+          period_end: activeSub?.current_period_end ?? null,
           users_count: 0,
           cars_count: 0,
         };

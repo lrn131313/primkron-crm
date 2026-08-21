@@ -8,7 +8,12 @@ import type { AdminDealerRow, DealerFilters } from '@/hooks/useAdminData';
  * PostgREST `.or()` search that 400'd on commas.
  *
  * Status is heterogeneous: active → `is_active`, pending → `!is_active`,
- * trial → the embedded subscription status.
+ * proba → planul e o probă DATĂ de noi şi încă merge.
+ *
+ * 🟥 Aici scria `trial → r.subscription_status === 'trial'`. Nicio firmă n-a
+ * avut vreodată starea aia: planul dat din panou se scrie `active`. Filtrul
+ * întorcea listă goală de fiecare dată, iar cardul din tabloul de bord ducea
+ * fix în el. Măsurat 21 aug 2026: ZERO rânduri cu `status = 'trial'`.
  */
 export function filterDealers(rows: AdminDealerRow[], f: DealerFilters): AdminDealerRow[] {
   const q = f.q?.trim().toLowerCase();
@@ -22,8 +27,8 @@ export function filterDealers(rows: AdminDealerRow[], f: DealerFilters): AdminDe
         ? r.is_active
         : s === 'pending'
           ? !r.is_active
-          : s === 'trial'
-            ? r.subscription_status === 'trial'
+          : s === 'proba'
+            ? r.proba_data_de_noi
             : false
     );
 

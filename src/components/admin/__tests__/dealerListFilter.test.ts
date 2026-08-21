@@ -14,6 +14,8 @@ function row(p: Partial<AdminDealerRow>): AdminDealerRow {
     created_at: p.created_at ?? '2026-01-01T00:00:00Z',
     current_plan_code: p.current_plan_code ?? null,
     subscription_status: p.subscription_status ?? null,
+    proba_data_de_noi: p.proba_data_de_noi ?? false,
+    period_end: p.period_end ?? null,
     users_count: 0,
     cars_count: 0,
   };
@@ -37,7 +39,8 @@ const ROWS: AdminDealerRow[] = [
     email: 'bravo@y.ro',
     is_active: false,
     current_plan_code: 'premium',
-    subscription_status: 'trial',
+    subscription_status: 'active',
+    proba_data_de_noi: true,
     email_status: 'bounced',
     created_at: '2026-02-01T00:00:00Z',
   }),
@@ -66,10 +69,18 @@ describe('filterDealers', () => {
     ]);
   });
 
-  it('filters by status: active=is_active, pending=!is_active, trial=subscription_status', () => {
+  it('filters by status: active=is_active, pending=!is_active, proba=plan dat de noi', () => {
     expect(filterDealers(ROWS, { status: ['active'] }).map((r) => r.id)).toEqual(['a']);
     expect(filterDealers(ROWS, { status: ['pending'] }).map((r) => r.id)).toEqual(['b', 'c']);
-    expect(filterDealers(ROWS, { status: ['trial'] }).map((r) => r.id)).toEqual(['b']);
+    expect(filterDealers(ROWS, { status: ['proba'] }).map((r) => r.id)).toEqual(['b']);
+  });
+
+  /* 🟥 „trial" nu mai e un filtru — e o valoare pe care baza n-o scrie
+     niciodată. Un filtru pe ea întorcea listă goală de fiecare dată, iar
+     cardul din tabloul de bord ducea fix în el. Măsurat 21 aug 2026: ZERO
+     rânduri cu `status = 'trial'` în toată baza. */
+  it('🟥 filtrul vechi „trial" nu mai prinde nimic — nu era o stare reală', () => {
+    expect(filterDealers(ROWS, { status: ['trial'] })).toEqual([]);
   });
 
   it('filters by email_status', () => {
@@ -83,7 +94,7 @@ describe('filterDealers', () => {
   });
 
   it('combines filters (AND across dimensions)', () => {
-    expect(filterDealers(ROWS, { plan: ['premium'], status: ['trial'] }).map((r) => r.id)).toEqual([
+    expect(filterDealers(ROWS, { plan: ['premium'], status: ['proba'] }).map((r) => r.id)).toEqual([
       'b',
     ]);
     expect(filterDealers(ROWS, { plan: ['basic'], status: ['pending'] })).toHaveLength(0);
