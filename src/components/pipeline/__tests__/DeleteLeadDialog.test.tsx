@@ -1,0 +1,149 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { DeleteBlocker } from '@/components/shared/DeleteBlockersList';
+import { DeleteLeadDialog } from '../DeleteLeadDialog';
+
+/**
+ * 🟥 Ce se vedea
+ *
+ * Deschizi un lead din care a ieşit o vânzare, apeşi „Şterge", fereastra spune
+ * „Lead-ul dispare din pipeline şi nu poate fi adus înapoi", butonul roşu e
+ * aprins. Apeşi — şi lead-ul chiar dispare. Vânzarea rămâne, dar fără origine:
+ * `sales.pipeline_deal_id` (coloana care spune din ce lead s-a născut vânzarea)
+ * devine NULL, tăcut, fiindcă cheia străină era `ON DELETE SET NULL`.
+ *
+ * Măsurat 22 aug 2026, în tranzacţie anulată: lead „Deal Elena - Audi" şters,
+ * vânzarea 53048501 rămasă orfană. 6 din 21 de lead-uri aveau vânzare.
+ *
+ * Comparaţie: rupi din dosar pagina pe care scrie de unde a venit clientul.
+ * Contractul rămâne, dar nu mai ştie nimeni din ce a ieşit.
+ */
+
+const blocaje = vi.hoisted(() => ({ date: undefined as DeleteBlocker[] | undefined, cere: false }));
+
+vi.mock('@/hooks/usePipeline', () => ({
+  useLeadDeleteBlockers: () => ({ data: blocaje.date, isLoading: blocaje.cere }),
+}));
+
+const VANZARE: DeleteBlocker = {
+  entity_type: 'sale',
+  id: '53048501',
+  label: 'Vânzare ieșită din acest lead · Elena Vasilescu · Audi A4 Avant 40 TDI',
+  route: '/vanzari/53048501',
+  hint: 'șterge întâi vânzarea, din modulul Vânzări',
+};
+
+const desenam = (onConfirm = vi.fn()) => {
+  render(
+    <DeleteLeadDialog
+      dealId="20bc299b"
+      dealLabel="Deal Elena - Audi"
+      onClose={vi.fn()}
+      onConfirm={onConfirm}
+      isDeleting={false}
+    />
+  );
+  return onConfirm;
+};
+
+describe('DeleteLeadDialog', () => {
+  beforeEach(() => {
+    blocaje.date = undefined;
+    blocaje.cere = false;
+  });
+
+  it('🟥 lead-ul care a scos o vânzare: butonul roşu e STINS, iar vânzarea se vede pe nume', () => {
+    blocaje.date = [VANZARE];
+    desenam();
+
+    expect(screen.getByText(/Elena Vasilescu · Audi A4 Avant 40 TDI/)).toBeInTheDocument();
+    expect(screen.getByText(/șterge întâi vânzarea/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Șterge definitiv/ })).toBeDisabled();
+  });
+
+  it('🟥 butonul stins nu doar arată stins — nu cheamă ştergerea', () => {
+    /* Controlul negativ care contează: un buton „dezactivat" care tot execută
+       la click e acelaşi bug, doar mai greu de văzut. */
+    blocaje.date = [VANZARE];
+    const onConfirm = desenam();
+    screen.getByRole('button', { name: /Șterge definitiv/ }).click();
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it('lead fără vânzare: se poate şterge, cu propoziţia adevărată', () => {
+    blocaje.date = [];
+    const onConfirm = desenam();
+
+    expect(screen.getByText(/nu poate fi adus înapoi/)).toBeInTheDocument();
+    const buton = screen.getByRole('button', { name: /Șterge definitiv/ });
+    expect(buton).toBeEnabled();
+    buton.click();
+    expect(onConfirm).toHaveBeenCalledWith('20bc299b');
+  });
+
+  it('cât timp baza n-a răspuns, butonul stă stins', () => {
+    /* „N-am întrebat încă" nu se citeşte „nu e nimic în cale". */
+    blocaje.cere = true;
+    const onConfirm = desenam();
+    expect(screen.getByText(/Se verifică ce ține lead-ul/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Șterge definitiv/ })).toBeDisabled();
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+});
+
+describe('🟥 paza nu trăieşte doar în ecran', () => {
+  const MIGRARI = path.resolve(__dirname, '../../../..', 'supabase/migrations');
+  const migrari = readdirSync(MIGRARI)
+    .filter((f) => f.endsWith('.sql'))
+    .sort();
+  const citeste = (f: string) => readFileSync(path.join(MIGRARI, f), 'utf8');
+
+  it('declanşatorul din bază cheamă ACEEAŞI funcţie ca ecranul', () => {
+    /* Dacă paza ar trăi doar în fereastră, orice alt drum (RPC direct, script,
+       altă filă) ar şterge lead-ul liniştit. Clasa e măsurată aici de mai multe
+       ori: „blocajele trăiau doar în RPC". */
+    const cu_declansator = migrari.filter((f) =>
+      /create trigger trg_paznicul_stergerii[\s\S]*?on public\.sales_pipeline/i.test(citeste(f))
+    );
+    expect(cu_declansator.length).toBeGreaterThan(0);
+    const sql = citeste(cu_declansator[cu_declansator.length - 1]);
+    expect(sql).toMatch(/_paznicul_stergerii\('get_lead_delete_blockers'\)/);
+    expect(sql).toMatch(/before delete on public\.sales_pipeline/i);
+  });
+
+  it('🟥 portiţa pentru ştergerea întregii firme rămâne deschisă', () => {
+    /* Fără `pleaca_toata_firma()`, paznicul ridică 23503, `sterge_datele_firmei`
+       îl înghite, bucla nu mai face progres, totul se dă înapoi — şi firma
+       devine imposibil de şters la 90 de zile, fără nicio alarmă afară.
+       Proba se uită la paznicul comun, fiindcă lead-ul îl foloseşte pe ăla. */
+    const cu_paznic = migrari.filter((f) =>
+      /function public\._paznicul_stergerii\s*\(/i.test(citeste(f))
+    );
+    expect(cu_paznic.length).toBeGreaterThan(0);
+    const sql = citeste(cu_paznic[cu_paznic.length - 1]);
+    expect(sql).toMatch(/pleaca_toata_firma\(\)/);
+  });
+});
+
+describe('🟥 ecranele nu-şi mai scriu singure fereastra de ştergere a lead-ului', () => {
+  const SRC = path.resolve(__dirname, '../../..');
+  const ECRANE = ['pages/pipeline/PipelineIndex.tsx', 'pages/pipeline/DealDetailPage.tsx'];
+
+  it.each(ECRANE)('%s foloseşte fereastra comună', (rel) => {
+    /* Două ferestre scrise de mână = două adevăruri care pot să difere. Prima
+     dată s-a întâmplat exact aşa: una spunea „mutat în arhivă", alta „nu poate
+     fi anulată", pentru ACEEAŞI operaţie. */
+    const s = readFileSync(path.join(SRC, rel), 'utf8');
+    expect(s).toContain('<DeleteLeadDialog');
+    /* Comentariile se taie întâi: o probă care citeşte cod trebuie să se sperie
+       de hoţ, nu de descrierea lui. */
+    const curat = s
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .split('\n')
+      .map((r) => r.replace(/\/\/.*$/, ''))
+      .join('\n');
+    expect(curat).not.toMatch(/Ștergi lead-ul/);
+  });
+});

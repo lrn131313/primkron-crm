@@ -5,6 +5,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
+import type { DeleteBlocker } from '@/components/shared/DeleteBlockersList';
 import { useAuth } from '@/hooks/useAuth';
 import {
   type ServerFilter,
@@ -391,4 +392,33 @@ export const useDealPrefetch = () => {
     },
     [queryClient, dealershipId]
   );
+};
+
+/**
+ * Ce ţine lead-ul pe loc, întrebat de fiecare dată când se deschide fereastra.
+ *
+ * Aceeaşi funcţie din bază pe care o cheamă şi paznicul de la ştergere
+ * (`trg_paznicul_stergerii` de pe `sales_pipeline`) — deci ecranul nu poate
+ * spune „e liber" când baza spune „nu".
+ *
+ * 🟥 `staleTime: 0` şi `gcTime: 0` sunt obligatorii: o vânzare se poate naşte
+ * fără ca nimeni să atingă lead-ul (`fn_vanzarea_inchide_dealul_deschis` leagă
+ * singură o vânzare creată în alt modul de lead-ul deschis potrivit). O
+ * memorie veche ar arăta „nu e nimic în cale" pentru un lead deja legat.
+ */
+export const useLeadDeleteBlockers = (dealId: string | null | undefined) => {
+  return useQuery({
+    queryKey: ['lead-delete-blockers', dealId],
+    enabled: !!dealId,
+    staleTime: 0,
+    gcTime: 0,
+    queryFn: async (): Promise<DeleteBlocker[]> => {
+      if (!dealId) throw new Error('dealId required');
+      const { data, error } = await supabase.rpc('get_lead_delete_blockers', {
+        p_deal_id: dealId,
+      });
+      if (error) throw error;
+      return (data ?? []) as unknown as DeleteBlocker[];
+    },
+  });
 };

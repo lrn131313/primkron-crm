@@ -80,6 +80,11 @@ LISTE_DE_BLOCAJE = {
     'sales': 'get_sale_delete_blockers',
     'invoices': 'get_invoice_delete_blockers',
     'service_orders': 'get_service_order_delete_blockers',
+    # Lead-ul are UN copil pe cheie tare: vânzarea ieşită din el. Cheia era
+    # `SET NULL`, deci nu apare la verificarea pe RESTRICT — rostul rândului
+    # ăstuia e paznicul: `trg_paznicul_stergerii` de pe `sales_pipeline`
+    # trebuie să CHEME funcţia asta, nu doar ecranul (22 aug 2026).
+    'sales_pipeline': 'get_lead_delete_blockers',
 }
 
 # Reguli care nu depind de COPII, ci de STAREA rândului însuşi. N-au listă de
@@ -697,7 +702,14 @@ SET_NULL_STIUTE = {
     ('sales', 'customer_documents', 'deal_id'): None,
     ('sales', 'invoices', 'sale_id'): None,
     ('sales', 'tasks', 'related_sale_id'): None,
-    ('sales_pipeline', 'sales', 'pipeline_deal_id'): None,
+    ('sales_pipeline', 'sales', 'pipeline_deal_id'):
+        'HOTĂRÂT 22 aug 2026: lead-ul din care a ieşit o vânzare NU se mai\n'
+        'şterge — `get_lead_delete_blockers` + `trg_paznicul_stergerii` pe\n'
+        '`sales_pipeline`. Cheia rămâne SET NULL fiindcă drumul care O\n'
+        'foloseşte e ştergerea întregii firme, unde vânzarea pleacă oricum\n'
+        '(`sales` se şterge înaintea lui `sales_pipeline`). Măsurat: 6 din 21\n'
+        'de lead-uri aveau vânzare; înainte, ştergerea lor lăsa vânzarea fără\n'
+        'origine, tăcut.',
     ('subscriptions', 'invoices', 'subscription_id'): None,
     ('tasks', 'communication_logs', 'task_id'): None,
 }

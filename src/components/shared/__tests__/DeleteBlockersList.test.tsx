@@ -58,6 +58,7 @@ describe('🟥 cuvintele bazei şi cele ale ecranului nu se despart', () => {
     'get_sale_delete_blockers',
     'get_invoice_delete_blockers',
     'get_service_order_delete_blockers',
+    'get_lead_delete_blockers',
   ];
 
   it('fiecare cuvânt scris de bază e cunoscut de ecran', () => {

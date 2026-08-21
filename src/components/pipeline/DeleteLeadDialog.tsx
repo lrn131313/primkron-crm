@@ -1,0 +1,107 @@
+import { DeleteBlockersList } from '@/components/shared/DeleteBlockersList';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { useFereastraDeStergere } from '@/hooks/useFereastraDeStergere';
+import { useLeadDeleteBlockers } from '@/hooks/usePipeline';
+import { ceSeIntamplaLaStergere } from '@/lib/stergere/ceSeIntampla';
+
+interface DeleteLeadDialogProps {
+  /** Cât timp nu e `null`, fereastra e deschisă şi întreabă baza pentru lead-ul ăsta. */
+  dealId: string | null;
+  /** Numele lead-ului, scris în titlu. */
+  dealLabel?: string;
+  onClose: () => void;
+  onConfirm: (id: string) => void;
+  isDeleting: boolean;
+}
+
+/**
+ * Fereastra de ştergere a unui lead.
+ *
+ * # Ce se vedea
+ *
+ * Fereastra spunea „Lead-ul dispare din pipeline" şi butonul roşu era aprins —
+ * pentru orice lead. Dacă din lead ieşise o vânzare, ştergerea mergea oricum,
+ * iar vânzarea rămânea fără origine (`sales.pipeline_deal_id` devenea NULL,
+ * tăcut). Măsurat 22 aug 2026: 6 din 21 de lead-uri aveau vânzare.
+ *
+ * # Ce face acum
+ *
+ * Întreabă `get_lead_delete_blockers` — ACEEAŞI funcţie pe care o cheamă şi
+ * paznicul din bază — şi, dacă e ceva în cale, arată lista cu link în loc să
+ * lase butonul aprins. Ecranul şi baza nu pot spune lucruri diferite: e o
+ * singură sursă.
+ *
+ * Comparaţie: e ca la casa de bilete — nu-ţi vinde bilet la un tren care nu
+ * pleacă, în loc să te lase să urci şi să te dea jos controlorul.
+ */
+export function DeleteLeadDialog({
+  dealId,
+  dealLabel,
+  onClose,
+  onConfirm,
+  isDeleting,
+}: DeleteLeadDialogProps) {
+  const { data: blocajeVii, isLoading } = useLeadDeleteBlockers(dealId);
+
+  // Ce se DESENEAZĂ e îngheţat cât timp fereastra dispare; ce se EXECUTĂ rămâne
+  // pe ţinta vie. Vezi `useFereastraDeStergere`.
+  const { blocaje, seCalculeaza, blocat, seInchide, eticheta } = useFereastraDeStergere(dealId, {
+    blocaje: blocajeVii,
+    impact: undefined,
+    seCalculeaza: isLoading,
+    eticheta: dealLabel,
+  });
+
+  return (
+    <AlertDialog
+      open={!!dealId}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Șterge lead-ul{eticheta ? ` — ${eticheta}` : ''}</AlertDialogTitle>
+          <AlertDialogDescription asChild>
+            <div className="space-y-3">
+              {seCalculeaza ? (
+                <p className="text-sm text-muted-foreground">Se verifică ce ține lead-ul…</p>
+              ) : blocat ? (
+                <DeleteBlockersList
+                  blockers={blocaje}
+                  heading="Nu poți șterge acest lead. Există:"
+                  footer="Lead-ul e originea vânzării. Șterge mai întâi vânzarea."
+                  parentLabel={eticheta}
+                />
+              ) : (
+                <p>{ceSeIntamplaLaStergere('lead')}</p>
+              )}
+            </div>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Anulează</AlertDialogCancel>
+          <AlertDialogAction
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            disabled={seInchide || isDeleting || blocat || seCalculeaza}
+            onClick={(e) => {
+              e.preventDefault();
+              if (dealId && !blocat) onConfirm(dealId);
+            }}
+          >
+            {isDeleting ? 'Se șterge...' : 'Șterge definitiv'}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}

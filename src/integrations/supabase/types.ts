@@ -7895,6 +7895,7 @@ export type Database = {
         }
         Returns: Json
       }
+      get_lead_delete_blockers: { Args: { p_deal_id: string }; Returns: Json }
       get_monthly_sales: {
         Args: { p_dealership_id: string }
         Returns: {

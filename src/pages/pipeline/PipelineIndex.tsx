@@ -3,6 +3,7 @@ import { LayoutGrid, List, Plus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { DeleteLeadDialog } from '@/components/pipeline/DeleteLeadDialog';
 import { PipelineFilters } from '@/components/pipeline/PipelineFilters';
 import { PipelineKanban } from '@/components/pipeline/PipelineKanban';
 import { PipelineKpiCards } from '@/components/pipeline/PipelineKpiCards';
@@ -32,7 +33,6 @@ import {
   usePipelinePaginated,
 } from '@/hooks/usePipeline';
 import { usePipelineMutations } from '@/hooks/usePipelineMutations';
-import { useTintaFerestrei } from '@/hooks/useTintaFerestrei';
 import { exportToCSV } from '@/lib/csvExport';
 import { cate } from '@/lib/numarRo';
 import { queryKeys } from '@/lib/queryKeys';
@@ -49,9 +49,6 @@ const PipelineIndex = () => {
   });
   const [filters, setFilters] = useState<PipelineFiltersType>({ showClosed: true });
   const [deleteConfirmDeal, setDeleteConfirmDeal] = useState<PipelineDeal | null>(null);
-  // Numele desenat în fereastră; ținta vie se golește la închidere, dar
-  // fereastra mai stă ~150 ms pe ecran și ar scrie „Ștergi lead-ul ?".
-  const tintaDesenata = useTintaFerestrei(deleteConfirmDeal);
   const [selectedDealIds, setSelectedDealIds] = useState<Set<string>>(new Set());
   const [showBatchDeleteConfirm, setShowBatchDeleteConfirm] = useState(false);
   const [isBatchDeleting, setIsBatchDeleting] = useState(false);
@@ -62,7 +59,7 @@ const PipelineIndex = () => {
   const deals = viewMode === 'kanban' ? fullPipeline.deals : paginatedPipeline.deals;
   const isLoading = viewMode === 'kanban' ? fullPipeline.isLoading : paginatedPipeline.isLoading;
   const error = viewMode === 'kanban' ? fullPipeline.error : paginatedPipeline.error;
-  const { updateStage, deleteDeal } = usePipelineMutations(profile?.dealership_id);
+  const { updateStage, deleteDeal, isDeleting } = usePipelineMutations(profile?.dealership_id);
   const prefetchDeal = useDealPrefetch();
 
   useEffect(() => {
@@ -198,18 +195,27 @@ const PipelineIndex = () => {
   const handleBatchDelete = useCallback(async () => {
     if (selectedDealIds.size === 0) return;
     setIsBatchDeleting(true);
-    const results = await Promise.allSettled(
-      Array.from(selectedDealIds).map((id) => deleteDeal(id))
-    );
+    const idsCerute = Array.from(selectedDealIds);
+    const results = await Promise.allSettled(idsCerute.map((id) => deleteDeal(id)));
     const succeeded = results.filter((result) => result.status === 'fulfilled').length;
-    const failed = results.filter((result) => result.status === 'rejected').length;
+    // 🟥 Înainte scria doar „3 lead-uri nu au putut fi șterse". CARE trei? De ce?
+    // Nicăieri. Acum le spune pe nume — de cele mai multe ori sunt exact
+    // lead-urile din care a ieşit o vânzare, iar omul ştie unde să se ducă.
+    const esuate = idsCerute.filter((_, i) => results[i].status === 'rejected');
     setIsBatchDeleting(false);
     setShowBatchDeleteConfirm(false);
     if (succeeded > 0) toast.success(`${cate(succeeded, 'lead', 'lead-uri')} șterse`);
-    if (failed > 0) toast.error(`${cate(failed, 'lead', 'lead-uri')} nu au putut fi șterse`);
+    if (esuate.length > 0) {
+      const nume = esuate.map(
+        (id) => deals.find((deal) => deal.id === id)?.deal_name ?? 'lead fără nume'
+      );
+      toast.error(
+        `${cate(esuate.length, 'lead', 'lead-uri')} nu au putut fi șterse: ${nume.join(', ')}`
+      );
+    }
 
     setSelectedDealIds(new Set());
-  }, [selectedDealIds, deleteDeal]);
+  }, [selectedDealIds, deleteDeal, deals]);
 
   if (error) {
     return (
@@ -306,29 +312,13 @@ const PipelineIndex = () => {
         />
       )}
 
-      <AlertDialog open={!!deleteConfirmDeal} onOpenChange={() => setDeleteConfirmDeal(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Confirmare ștergere</AlertDialogTitle>
-            <AlertDialogDescription>
-              Ștergi lead-ul <strong>{tintaDesenata?.deal_name}</strong>?{' '}
-              {ceSeIntamplaLaStergere('lead')}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Anulează</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={(e) => {
-                e.preventDefault();
-                void confirmDelete();
-              }}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              Șterge
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DeleteLeadDialog
+        dealId={deleteConfirmDeal?.id ?? null}
+        dealLabel={deleteConfirmDeal?.deal_name ?? undefined}
+        onClose={() => setDeleteConfirmDeal(null)}
+        onConfirm={() => void confirmDelete()}
+        isDeleting={isDeleting}
+      />
 
       <AlertDialog open={showBatchDeleteConfirm} onOpenChange={setShowBatchDeleteConfirm}>
         <AlertDialogContent>

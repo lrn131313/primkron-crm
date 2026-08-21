@@ -10,16 +10,7 @@ import {
 import { DealActivityTab } from '@/components/pipeline/DealActivityTab';
 import { DealInfoTab } from '@/components/pipeline/DealInfoTab';
 import { DealNotesDetailTab } from '@/components/pipeline/DealNotesDetailTab';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import { DeleteLeadDialog } from '@/components/pipeline/DeleteLeadDialog';
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import { useAuth } from '@/hooks/useAuth';
 import { useDealActivityLog } from '@/hooks/useDealActivityLog';
@@ -27,7 +18,6 @@ import { useDealDetailsStats } from '@/hooks/useDealDetailsStats';
 import { useDealNotesCount } from '@/hooks/useDealNotes';
 import { useDealById } from '@/hooks/usePipeline';
 import { usePipelineMutations } from '@/hooks/usePipelineMutations';
-import { ceSeIntamplaLaStergere } from '@/lib/stergere/ceSeIntampla';
 import { useDealDetailPageHeader } from './useDealDetailPageHeader';
 
 const VALID_TABS = ['info', 'note', 'activitate'];
@@ -187,29 +177,13 @@ const DealDetailPage = () => {
         tabs={tabContents}
       />
 
-      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Confirmare ștergere</AlertDialogTitle>
-            <AlertDialogDescription>
-              Ștergi lead-ul <strong>{deal?.deal_name}</strong>? {ceSeIntamplaLaStergere('lead')}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Anulează</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={(event) => {
-                event.preventDefault();
-                void handleDelete();
-              }}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              disabled={isDeleting}
-            >
-              {isDeleting ? 'Se șterge...' : 'Șterge'}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DeleteLeadDialog
+        dealId={showDeleteDialog ? (deal?.id ?? null) : null}
+        dealLabel={deal?.deal_name ?? undefined}
+        onClose={() => setShowDeleteDialog(false)}
+        onConfirm={() => void handleDelete()}
+        isDeleting={isDeleting}
+      />
     </>
   );
 };

@@ -417,9 +417,14 @@ export const usePipelineMutations = (dealershipId: string | undefined) => {
       // Owner, 17 aug 2026: „nu are rost să se şteargă din UI şi să rămână în
       // bază, pentru că nu oferim posibilitate de restaurare."
       //
-      // Notiţele lead-ului cad în cascadă (`deal_notes`), iar o vânzare
-      // pornită din ea îşi pierde doar legătura (`sales.pipeline_deal_id` e
-      // SET NULL) — vânzarea e treaba ei, nu moare cu lead-ul.
+      // Notiţele lead-ului cad în cascadă (`deal_notes`).
+      //
+      // 🟥 Aici scria, până pe 22 aug 2026, că „o vânzare pornită din lead îşi
+      // pierde doar legătura — vânzarea e treaba ei". Aşa era, şi era greşit:
+      // vânzarea rămânea fără origine, tăcut. Acum lead-ul din care a ieşit o
+      // vânzare NU se mai şterge — `trg_paznicul_stergerii` de pe
+      // `sales_pipeline` cheamă `get_lead_delete_blockers` şi opreşte, cu
+      // mesaj. Ştergerea de aici primeşte `23503`, tradus de `translateDbError`.
       const { data, error } = await supabase
         .from('sales_pipeline')
         .delete()

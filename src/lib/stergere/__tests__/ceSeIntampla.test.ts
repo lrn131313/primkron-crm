@@ -96,7 +96,12 @@ describe('ecranele folosesc propoziţia din locul unic', () => {
     'src/pages/contracts/DocumentsIndex.tsx',
     'src/pages/contracts/DocumentDetailPage.tsx',
     'src/pages/pipeline/PipelineIndex.tsx',
-    'src/pages/pipeline/DealDetailPage.tsx',
+    // 22 aug 2026: fereastra pentru UN lead s-a mutat din cele două pagini
+    // într-un singur loc (`DeleteLeadDialog`), fiindcă trebuia să întrebe baza
+    // ce ţine lead-ul. Propoziţia a mers cu ea. `DealDetailPage` nu mai apare
+    // aici: n-o mai scrie, o cheamă prin fereastră. `PipelineIndex` rămâne —
+    // fereastra de ştergere în MASĂ e tot a lui.
+    'src/components/pipeline/DeleteLeadDialog.tsx',
   ];
 
   it.each(ECRANE)('%s cheamă ceSeIntamplaLaStergere', (cale) => {
