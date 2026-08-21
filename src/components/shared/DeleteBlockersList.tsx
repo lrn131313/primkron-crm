@@ -1,40 +1,18 @@
 import { ExternalLink } from 'lucide-react';
 
-export type DeleteBlockerEntityType =
-  | 'sale'
-  | 'contract'
-  | 'invoice'
-  | 'test_drive'
-  | 'service_order'
-  | 'reservation'
-  | 'task'
-  | 'customer_document'
-  | 'car_document'
-  | 'payments';
-
-export type DeleteBlocker = {
-  entity_type: DeleteBlockerEntityType;
-  id: string;
-  label: string;
-  route: string;
-  hint: string | null;
-};
-
-interface DeleteBlockersListProps {
-  blockers: DeleteBlocker[];
-  /** Heading inside the warning box (e.g. "Nu poți șterge clientul:") */
-  heading: string;
-  /** Hint footer (e.g. "Șterge mai întâi aceste înregistrări.") */
-  footer?: string;
-  /** Optional human-readable name of the parent entity (customer/car/sale) —
-   *  used in aggregated hints ("Caută [parentName] în modulul Test Drive"). */
-  parentLabel?: string;
-}
-
-const AGGREGATE_META: Record<
-  DeleteBlockerEntityType,
-  { singular: string; plural: string; module: string; moduleRoute: string }
-> = {
+/** Cuvântul pe care baza îl scrie pentru fiecare fel de piedică, plus cum se
+ *  spune pe româneşte când se adună mai multe.
+ *
+ *  🟥 O SINGURĂ listă. Tipul se DERIVĂ din ea (`keyof typeof`), ca să nu poată
+ *  exista un cuvânt în tip fără rând în hartă. Aşa s-a stricat pe 22 aug 2026:
+ *  baza a început să trimită `car` (maşina vândută clientului), harta n-avea
+ *  rândul, iar la DOUĂ maşini ecranul crăpa — `AGGREGATE_META['car']` era
+ *  `undefined`, iar `.plural` pe `undefined` aruncă. Cu o singură maşină nu se
+ *  vedea, fiindcă ramura „una singură" nu atinge harta.
+ *
+ *  Cine ştie ce cuvinte scrie baza: proba din `__tests__`, care citeşte
+ *  MIGRĂRILE, nu o copie a lor. */
+const AGGREGATE_META = {
   sale: { singular: 'vânzare', plural: 'vânzări', module: 'Vânzări', moduleRoute: '/vanzari' },
   contract: {
     singular: 'document',
@@ -80,7 +58,40 @@ const AGGREGATE_META: Record<
     moduleRoute: '/masini',
   },
   payments: { singular: 'plată', plural: 'plăți', module: 'Vânzări', moduleRoute: '/vanzari' },
+  car: {
+    singular: 'mașină vândută',
+    plural: 'mașini vândute',
+    module: 'Mașini',
+    moduleRoute: '/masini',
+  },
+} as const satisfies Record<
+  string,
+  { singular: string; plural: string; module: string; moduleRoute: string }
+>;
+
+/** Cuvintele pe care ecranul le ştie — valoare, ca să se poată citi din probe. */
+export const CUVINTE_DE_PIEDICA = Object.keys(AGGREGATE_META) as DeleteBlockerEntityType[];
+
+export type DeleteBlockerEntityType = keyof typeof AGGREGATE_META;
+
+export type DeleteBlocker = {
+  entity_type: DeleteBlockerEntityType;
+  id: string;
+  label: string;
+  route: string;
+  hint: string | null;
 };
+
+interface DeleteBlockersListProps {
+  blockers: DeleteBlocker[];
+  /** Heading inside the warning box (e.g. "Nu poți șterge clientul:") */
+  heading: string;
+  /** Hint footer (e.g. "Șterge mai întâi aceste înregistrări.") */
+  footer?: string;
+  /** Optional human-readable name of the parent entity (customer/car/sale) —
+   *  used in aggregated hints ("Caută [parentName] în modulul Test Drive"). */
+  parentLabel?: string;
+}
 
 /** Shared blocker list. Renders blockers from `get_*_delete_blockers` as
  *  target=_blank links so the user can navigate without losing the dialog

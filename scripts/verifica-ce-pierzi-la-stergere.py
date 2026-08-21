@@ -251,7 +251,11 @@ def copiii(parinti, reguli=('c', 'n')):
         select distinct
           con.confrelid::regclass::text as parinte,
           con.conrelid::regclass::text  as copil,
-          con.confdeltype               as regula
+          con.confdeltype               as regula,
+          (select string_agg(a.attname, ',' order by k.ord)
+             from unnest(con.conkey) with ordinality k(att, ord)
+             join pg_attribute a
+               on a.attrelid = con.conrelid and a.attnum = k.att) as coloana
         from pg_constraint con
         where con.contype = 'f'
           and con.confrelid in ({lista})
@@ -645,6 +649,25 @@ def cosuri_neincuiate() -> list[dict]:
 #
 # 🟥 Orice cheie care NU e în listă e o SCURGERE NOUĂ şi opreşte scriptul. Ăsta
 # e clichetul: nu repară trecutul, dar îl împiedică să crească.
+#
+# ## Ce NU vede paza asta (măsurat 22 aug 2026)
+#
+# Catalogul ştie doar de legături scrise ca CHEIE STRĂINĂ. Trei coloane arată
+# spre alte mese fără cheie, fiindcă sunt „polimorfe" — perechea (`entity_type`,
+# `entity_id`) poate arăta azi spre o maşină, mâine spre un client, deci nu se
+# poate lega de o singură masă:
+#
+#   activity_log.entity_id          — JURNALUL. Supravieţuieşte tot, asta îi e
+#                                     treaba; nu e orfan, e istorie.
+#   tasks.linked_entity_id          — 0 rânduri completate azi.
+#   notifications.related_entity_id — 0 rânduri completate azi.
+#
+# Plus `arhive_dealeri` şi `stergeri_firme`, care sunt evidenţa NOASTRĂ despre o
+# firmă ştearsă: trebuie să supravieţuiască firmei, altfel n-ar mai avea rost.
+#
+# Cele două cu 0 rânduri sunt gaura reală: în ziua în care cineva începe să le
+# scrie, paza asta n-o să afle. Atunci se adaugă o a şasea verificare care
+# numără orfanii POLIMORFI direct pe date. Azi ar fi un paznic fără tură.
 
 SET_NULL_STIUTE = {
     ('customers', 'sales', 'referred_by_customer_id'):
@@ -759,8 +782,27 @@ def main() -> int:
         if (parinte, copil) in IERTATE_LA_BLOCAJE:
             continue
         fn = LISTE_DE_BLOCAJE.get(parinte)
-        if fn in surse_blocaje and copil not in surse_blocaje[fn]:
-            gauri_blocaje.append((parinte, fn, copil, REGULI[regula]))
+        if fn not in surse_blocaje:
+            continue
+        # 🟥 Numele MESEI nu e de-ajuns. `get_customer_delete_blockers` pomeneşte
+        # `cars` de patru ori — dar numai ca `LEFT JOIN` decorativ, ca să scoată
+        # marca şi modelul lângă vânzare. Blocajul adevărat, `cars.sold_to`
+        # („maşina asta e a lui"), nu era numărat nicăieri, iar paza tăcea de
+        # luni de zile fiindcă vedea cuvântul „cars" şi se liniştea.
+        #
+        # Comparaţie: cauţi în raport cuvântul „frână" şi te opreşti mulţumit —
+        # dar scria „lumina de frână", nu „frâna".
+        #
+        # Numele COLOANEI e semnul care nu se poate confunda: o funcţie care
+        # chiar numără blocajul trebuie să scrie coloana pe care se leagă.
+        # Măsurat 22 aug 2026 pe toate cele 9 perechi: prinde exact defectul
+        # real, cu ZERO alarme false.
+        coloane = (r.get('coloana') or '').split(',')
+        pomenita = copil in surse_blocaje[fn]
+        numarata = any(c and c in surse_blocaje[fn] for c in coloane)
+        if not pomenita or not numarata:
+            gauri_blocaje.append((parinte, fn, f"{copil}.{r.get('coloana')}",
+                                  REGULI[regula]))
 
     rupte = chemate()
     fara_paznic = paznicii()

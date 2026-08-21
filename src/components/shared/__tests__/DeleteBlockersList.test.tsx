@@ -1,0 +1,123 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import type { DeleteBlocker } from '../DeleteBlockersList';
+import { CUVINTE_DE_PIEDICA, DeleteBlockersList } from '../DeleteBlockersList';
+
+/**
+ * 🟥 Ce se vedea
+ *
+ * Deschizi fişa unui client, apeşi „Şterge". Fereastra spune că nu e nimic în
+ * cale. Apeşi butonul roşu şi primeşti o eroare de bază de date, brută:
+ * `violates foreign key constraint "cars_sold_to_fkey"`. Fără nume de maşină,
+ * fără link, fără ce să faci mai departe.
+ *
+ * Măsurat 22 aug 2026, în tranzacţie anulată: fereastra a răspuns `[]`,
+ * ştergerea a fost oprită cu `23503`. Trei clienţi din 14 erau aşa.
+ *
+ * # De ce
+ *
+ * Piedica era reală, dar trăia DOAR în cheia străină. Funcţia care adună
+ * piedicile ca să i le arate omului nu se uita niciodată la ea.
+ *
+ * # Şi partea care se poate repeta
+ *
+ * Baza scrie un cuvânt (`entity_type`) pentru fiecare fel de piedică. Ecranul
+ * ţine o listă scrisă de mână cu cuvintele pe care le ştie. Când baza învaţă un
+ * cuvânt nou şi ecranul nu, rândul nu se randează greşit — ecranul **crapă**
+ * (`AGGREGATE_META[cuvânt]` e `undefined`, iar `.plural` pe `undefined` aruncă).
+ *
+ * Comparaţie: bucătăria trimite o farfurie cu un fel nou, iar chelnerul caută
+ * denumirea în lista lui. N-o găseşte şi, în loc să spună „nu ştiu ce e",
+ * scapă farfuria pe jos.
+ *
+ * Proba de mai jos citeşte MIGRĂRILE, nu o copie a lor.
+ */
+
+const MIGRARI = path.resolve(__dirname, '../../../..', 'supabase/migrations');
+
+describe('🟥 cuvintele bazei şi cele ale ecranului nu se despart', () => {
+  const migrari = readdirSync(MIGRARI)
+    .filter((f) => f.endsWith('.sql'))
+    .sort();
+
+  /** Ultima migrare care REscrie funcţia — celelalte sunt istorie. */
+  const ultimaCare = (simbol: string): string | undefined =>
+    migrari
+      .filter((f) =>
+        readFileSync(path.join(MIGRARI, f), 'utf8').match(
+          new RegExp(`function\\s+public\\.${simbol}\\s*\\(`, 'i')
+        )
+      )
+      .pop();
+
+  const FUNCTII = [
+    'get_customer_delete_blockers',
+    'get_car_delete_blockers',
+    'get_sale_delete_blockers',
+    'get_invoice_delete_blockers',
+    'get_service_order_delete_blockers',
+  ];
+
+  it('fiecare cuvânt scris de bază e cunoscut de ecran', () => {
+    const gasite = new Set<string>();
+    for (const fn of FUNCTII) {
+      const fisier = ultimaCare(fn);
+      if (!fisier) continue;
+      const sql = readFileSync(path.join(MIGRARI, fisier), 'utf8');
+      /* Fiecare ramură de UNION începe cu cuvântul felului de piedică:
+         `SELECT\n  'car'::text`. Comentariile se taie întâi — altfel paza se
+         sperie de descrierea hoţului. */
+      const curat = sql
+        .split('\n')
+        .map((r) => r.replace(/--.*$/, ''))
+        .join('\n');
+      for (const m of curat.matchAll(/SELECT\s+'([a-z_]+)'::text/gi)) {
+        gasite.add(m[1]);
+      }
+    }
+    expect(gasite.size).toBeGreaterThan(5);
+    /* Lista se CITEŞTE din ecran, nu se rescrie aici — altfel proba s-ar uita
+       în oglindă şi ar trece verde chiar când cele două s-au despărţit. */
+    const necunoscute = [...gasite].filter((c) => !(CUVINTE_DE_PIEDICA as string[]).includes(c));
+    expect(necunoscute).toEqual([]);
+  });
+
+  it('🟥 maşina vândută e printre cuvintele bazei', () => {
+    /* Controlul negativ: scoate ramura `'car'::text` din migrare şi proba cade. */
+    const fisier = ultimaCare('get_customer_delete_blockers') as string;
+    const sql = readFileSync(path.join(MIGRARI, fisier), 'utf8');
+    expect(sql).toMatch(/SELECT\s+'car'::text/i);
+    expect(sql).toContain('ca5.sold_to = p_customer_id');
+  });
+});
+
+describe('DeleteBlockersList randează maşina vândută', () => {
+  const masina = (id: string): DeleteBlocker => ({
+    entity_type: 'car',
+    id,
+    label: `Mașină vândută acestui client · Toyota RAV4 · D0312${id}`,
+    route: `/masini/${id}`,
+    hint: 'schimbă cumpărătorul din pagina mașinii întâi',
+  });
+
+  it('o singură maşină se arată pe numele ei, cu îndemn', () => {
+    render(<DeleteBlockersList blockers={[masina('54')]} heading="Nu poți șterge clientul:" />);
+    expect(screen.getByText(/Toyota RAV4/)).toBeInTheDocument();
+    expect(screen.getByText(/schimbă cumpărătorul/)).toBeInTheDocument();
+  });
+
+  it('🟥 două maşini se adună într-un rând, fără să crape ecranul', () => {
+    /* Ăsta e rândul care crăpa: `AGGREGATE_META['car']` era `undefined`, iar
+       `.plural` pe `undefined` aruncă. Cu O maşină nu se vedea — se intra pe
+       ramura „una singură", care nu atinge harta. */
+    render(
+      <DeleteBlockersList
+        blockers={[masina('54'), masina('55')]}
+        heading="Nu poți șterge clientul:"
+      />
+    );
+    expect(screen.getByText(/2 mașini vândute/)).toBeInTheDocument();
+  });
+});
