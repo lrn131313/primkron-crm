@@ -7812,7 +7812,10 @@ export type Database = {
         Args: { p_dealership_id: string }
         Returns: boolean
       }
-      firma_are_deja_cont: { Args: { p_cui: string }; Returns: boolean }
+      firma_are_deja_cont: {
+        Args: { p_cui: string; p_user_id?: string }
+        Returns: boolean
+      }
       firme_fara_patron: {
         Args: never
         Returns: {
