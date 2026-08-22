@@ -94,9 +94,18 @@ Deno.serve(async (req) => {
     const origin = req.headers.get('Origin') || '';
     const safeOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
 
+    /* 🟥 `/settings/plan` NU EXISTĂ. Ruta reală e `/setari/plan`
+       (`src/lib/routes.ts:88`), iar aplicația n-are nicio rută `/settings` —
+       prinderea finală (`DealerRoutes.tsx:444`) trimite orice altceva în
+       „Pagina nu a fost găsită". Adică omul își schimba cardul în Stripe, apăsa
+       „Înapoi" și ateriza într-o pagină de eroare, convins că i-a picat plata.
+
+       `locale: 'ro'` — portalul e al lui Stripe, dar dealerul e român. Fără el,
+       pagina unde se anulează abonamentul vorbește engleză. */
     const session = await stripe.billingPortal.sessions.create({
       customer: sub.stripe_customer_id,
-      return_url: `${safeOrigin}/settings/plan`,
+      return_url: `${safeOrigin}/setari/plan`,
+      locale: 'ro',
     });
 
     return new Response(JSON.stringify({ url: session.url }), {
