@@ -7346,6 +7346,10 @@ export type Database = {
         Returns: Json
       }
       admin_alerts_detail: { Args: { p_category: string }; Returns: Json }
+      admin_cati_primesc_anuntul: {
+        Args: { p_dealership_id?: string }
+        Returns: number
+      }
       admin_change_plan: {
         Args: { p_dealership_id: string; p_plan_code: string }
         Returns: Json
@@ -7416,6 +7420,15 @@ export type Database = {
       admin_set_support_status: {
         Args: { p_status: string; p_ticket_id: string }
         Returns: undefined
+      }
+      admin_trimite_anunt: {
+        Args: {
+          p_dealership_id?: string
+          p_link?: string
+          p_mesaj: string
+          p_titlu: string
+        }
+        Returns: number
       }
       agentii_activi: { Args: { p_dealership_id: string }; Returns: number }
       agentul_vanzarii: { Args: { p_sale_id: string }; Returns: string }
@@ -7756,6 +7769,13 @@ export type Database = {
       descrierea_masinii_pe_factura: {
         Args: { p_car_id: string }
         Returns: string
+      }
+      destinatarii_anuntului: {
+        Args: { p_dealership_id?: string }
+        Returns: {
+          dealership_id: string
+          user_id: string
+        }[]
       }
       dismiss_notifications: { Args: { p_ids: string[] }; Returns: number }
       edit_team_message: {
