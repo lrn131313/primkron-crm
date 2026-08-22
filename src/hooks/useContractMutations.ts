@@ -1233,9 +1233,13 @@ export const useDeleteContract = () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarEvents });
       queryClient.invalidateQueries({ queryKey: queryKeys.allTestDrives });
       queryClient.invalidateQueries({ queryKey: queryKeys.upcomingTestDrives() });
-      // Task 17: deleting a parent detaches its annexes (FK SET NULL) and
-      // deleting an annex shrinks its parent's list — the RPC result does
-      // not carry parent_contract_id, so invalidate by prefix (INV-51).
+      // Task 17: ștergerea unui contract-părinte îi DUCE anexele cu el
+      // (`contracts_parent_contract_id_fkey` e `ON DELETE CASCADE`, verificat
+      // 22 aug 2026 — comentariul de dinainte zicea SET NULL, adică exact pe
+      // dos), iar ștergerea unei anexe scurtează lista părintelui. Răspunsul
+      // RPC nu poartă `parent_contract_id`, deci se invalidează pe prefix
+      // (INV-51). Ce se pierde e anunțat înainte, în `ContractAnnexesDeleteNotice`,
+      // iar `delete_contract_with_cascade` strânge și fișierele anexelor.
       queryClient.invalidateQueries({ queryKey: queryKeys.contractAnnexesPrefix });
       queryClient.invalidateQueries({ queryKey: queryKeys.contractParentPrefix });
       if (result?.customerId) {
