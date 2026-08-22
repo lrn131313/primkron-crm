@@ -82,6 +82,34 @@ describe('🟥 cheia sarcinilor spune acelaşi lucru ca aplicaţia', () => {
   });
 });
 
+describe('🟥 piedicile din fereastră au şi lacăt în bază', () => {
+  /* Paznicul are, prin construcţie, o portiţă: `if auth.uid() is null then
+     return old`. Orice drum FĂRĂ cont — script, ceas de noapte, funcţie de
+     margine — trece pe lângă piedică. `RESTRICT` n-are portiţe.
+     Măsurat 22 aug 2026 pe drumul fără cont: maşina „Dacia Duster" (cu
+     contract) şi vânzarea cu factură au fost REFUZATE; o maşină liberă s-a
+     şters. Comparaţie: uşa are un paznic care întreabă cine eşti; cine intră
+     pe geam nu e întrebat nimic. Lacătul nu întreabă pe nimeni. */
+  const LACATE: [string, string][] = [
+    ['contracts_car_id_fkey', 'contractul nu rămâne fără maşină'],
+    ['invoices_sale_id_fkey', 'factura nu rămâne fără vânzare'],
+  ];
+
+  it.each(LACATE)('%s e `on delete restrict` — %s', (constrangere) => {
+    /* 🟥 Se citeşte ULTIMA migrare care atinge cheia, şi doar bucata de DUPĂ
+       numele ei. Prima variantă a probei căuta `on delete restrict` oriunde în
+       fişier: o migrare veche din martie, care punea `ON DELETE SET NULL` pe
+       cheia asta dar avea `RESTRICT` mai jos pe alta, o făcea să treacă verde
+       cu bugul pus înapoi. Găsit prin control negativ. */
+    const ating = migrari.filter((f) => citeste(f).includes(constrangere));
+    expect(ating.length).toBeGreaterThan(0);
+    const sql = citeste(ating[ating.length - 1]);
+    const i = sql.toLowerCase().lastIndexOf(`constraint ${constrangere}`);
+    expect(i).toBeGreaterThanOrEqual(0);
+    expect(sql.slice(i, i + 240).toLowerCase()).toContain('on delete restrict');
+  });
+});
+
 describe('proba pe bază există şi se poate rula', () => {
   it('`scripts/proba-stergerea-firmei-merge.sql` chiar cheamă ştergerea', () => {
     /* O probă care doar citeşte cod nu prinde clasa asta: ambele defecte erau

@@ -684,7 +684,6 @@ SET_NULL_STIUTE = {
 
     # ↓ Măsurate 21 aug 2026. Aşteaptă hotărârea ownerului: fiecare devine ori
     #   BLOCAJ (cineva din afară ţine o copie), ori PLECARE (moare cu părintele).
-    ('cars', 'contracts', 'car_id'): None,
     ('cars', 'sales_pipeline', 'car_id'):
         'HOTĂRÂT 22 aug 2026: rămâne SET NULL, dar lead-ul nu mai pierde nimic.\n'
         '`trg_leadul_isi_noteaza_masina` copiază marca, modelul şi anul pe\n'
@@ -707,7 +706,6 @@ SET_NULL_STIUTE = {
     ('sales', 'communication_logs', 'sale_id'): None,
     ('sales', 'contracts', 'sale_id'): None,
     ('sales', 'customer_documents', 'deal_id'): None,
-    ('sales', 'invoices', 'sale_id'): None,
     ('sales', 'tasks', 'related_sale_id'): None,
     ('sales_pipeline', 'sales', 'pipeline_deal_id'):
         'HOTĂRÂT 22 aug 2026: lead-ul din care a ieşit o vânzare NU se mai\n'
