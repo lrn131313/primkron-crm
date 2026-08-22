@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { type SubscriptionPlanRow, useSubscriptionPlans } from '@/hooks/useSubscriptionPlans';
 import { useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
 import { FEATURE_LABELS, type FeatureKey } from '@/lib/featurePlans';
 import { LINK_PRETURI } from '@/lib/marketingLinks';
@@ -12,27 +13,47 @@ interface Plan {
   id: 'basic' | 'premium' | 'enterprise';
   name: string;
   icon: typeof Star;
-  monthlyPriceEur: number;
   // Included seats. `null` = unlimited.
   seats: number | null;
-  extraSeatPriceEur: number | null;
+  /** Locul de agent peste cei incluşi, în LEI. `null` = planul n-are limită. */
+  extraSeatPriceLei: number | null;
   features: string[];
   cta: string;
   recommended?: boolean;
 }
 
-// Sursa de adevăr: PLANS-SPEC.md în SITE PREZENTARE PRIMKRON.
-// 3 tier-uri publice: Silver / Gold / Platinum (49 / 79 / 99 € + TVA / lună).
-// Trial 15 zile · 5 utilizatori incluși pentru Silver+Gold (+5€ extra) ·
-// Platinum nelimitat fără supliment.
+/**
+ * Locul de agent peste cei incluşi în plan, în lei + TVA (Silver şi Gold).
+ *
+ * ⚠️ Singurul preţ care a rămas scris în cod: baza n-are coloană pentru el
+ * (`subscription_plans` are `price_ron`, `max_agents`, dar nimic despre locul
+ * suplimentar). Hotărât de owner pe 14 aug 2026, odată cu trecerea la lei:
+ * 26 lei (era 5 €). Dacă se schimbă, se schimbă ŞI pe site, în `site.ts`.
+ */
+const PRET_LOC_EXTRA_LEI = 26;
+
+/**
+ * Cele 3 planuri publice: Silver / Gold / Platinum.
+ *
+ * 🟥 PREŢUL NU MAI STĂ AICI. Până pe 22 aug 2026 scria, cu mâna, „€49 / €79 /
+ * €99 + TVA / lună", în timp ce cardul dealerului era debitat cu 257 / 414 /
+ * 519 LEI. Aceeaşi sumă, altă monedă pe hârtie — iar despre bani nu se minte
+ * deloc. Acum se citeşte din `subscription_plans.price_ron`, adică din acelaşi
+ * loc din care îl citeşte şi ecranul „Plan & Facturare".
+ *
+ * Regula proiectului: preţul e DOAR în lei, fix, ajustat manual de owner.
+ * Vezi `scripts/verifica-cursul-abonamentelor.py`, care ţine Stripe şi baza
+ * faţă în faţă.
+ *
+ * Trial 15 zile · 5 utilizatori incluşi la Silver+Gold · Platinum nelimitat.
+ */
 const PLANS: Plan[] = [
   {
     id: 'basic',
     name: 'Silver',
     icon: Star,
-    monthlyPriceEur: 49,
     seats: 5,
-    extraSeatPriceEur: 5,
+    extraSeatPriceLei: PRET_LOC_EXTRA_LEI,
     features: [
       'Gestionare Clienți (PF + PJ, validare CUI ANAF)',
       'Gestionare Stoc & vehicule',
@@ -47,9 +68,8 @@ const PLANS: Plan[] = [
     id: 'premium',
     name: 'Gold',
     icon: Crown,
-    monthlyPriceEur: 79,
     seats: 5,
-    extraSeatPriceEur: 5,
+    extraSeatPriceLei: PRET_LOC_EXTRA_LEI,
     features: [
       'Tot din Silver',
       'Test Drive & programări',
@@ -66,9 +86,8 @@ const PLANS: Plan[] = [
     id: 'enterprise',
     name: 'Platinum',
     icon: Rocket,
-    monthlyPriceEur: 99,
     seats: null,
-    extraSeatPriceEur: null,
+    extraSeatPriceLei: null,
     features: [
       'Tot din Gold',
       'Service & comenzi de lucru',
@@ -91,6 +110,21 @@ const PLAN_ID_BY_TIER: Record<'Gold' | 'Platinum', Plan['id']> = {
   Platinum: 'enterprise',
 };
 
+/**
+ * Preţul lunar al planului, în lei, luat din bază.
+ *
+ * Întoarce `null` când baza n-a răspuns încă sau când preţul e gol — iar gol pe
+ * bani înseamnă „nu s-a completat", nu „gratis". Ecranul scrie atunci „—", nu
+ * „0 lei": un zero pe o pagină de preţuri e o promisiune.
+ */
+export function pretulPlanului(
+  codPlan: string,
+  planuri: SubscriptionPlanRow[] | undefined
+): number | null {
+  const plan = planuri?.find((p) => p.code === codPlan);
+  return plan?.priceRon ? plan.priceRon : null;
+}
+
 function isFeatureKey(value: string | null): value is FeatureKey {
   return value !== null && value in FEATURE_LABELS;
 }
@@ -98,6 +132,7 @@ function isFeatureKey(value: string | null): value is FeatureKey {
 const PricingPage = () => {
   const navigate = useNavigate();
   const { data: sub } = useSubscriptionStatus();
+  const { data: planuri } = useSubscriptionPlans();
   const currentPlanId = sub?.planCode as Plan['id'] | undefined;
 
   // Slice 9 — `?highlight=module.<key>` deep-links from FeatureLock /
@@ -143,7 +178,7 @@ const PricingPage = () => {
           const seatLine =
             plan.seats === null
               ? 'Utilizatori nelimitați (fără supliment)'
-              : `${plan.seats} utilizatori incluși · +€${plan.extraSeatPriceEur} / utilizator extra`;
+              : `${plan.seats} utilizatori incluși · +${plan.extraSeatPriceLei} lei / utilizator extra`;
 
           return (
             <Card
@@ -191,8 +226,16 @@ const PricingPage = () => {
                   </p>
                 )}
                 <div className="mt-3">
-                  <span className="text-3xl font-bold">€{plan.monthlyPriceEur}</span>
-                  <span className="text-muted-foreground text-sm"> + TVA / lună</span>
+                  {pretulPlanului(plan.id, planuri) === null ? (
+                    <span className="text-3xl font-bold">—</span>
+                  ) : (
+                    <>
+                      <span className="text-3xl font-bold">
+                        {pretulPlanului(plan.id, planuri)?.toLocaleString('ro-RO')} lei
+                      </span>
+                      <span className="text-muted-foreground text-sm"> + TVA / lună</span>
+                    </>
+                  )}
                 </div>
                 <CardDescription className="mt-1">{seatLine}</CardDescription>
               </CardHeader>
