@@ -72,6 +72,7 @@ export const queryKeys = {
   saleNotes: (saleId?: string | null) => ['sale-notes', saleId] as const,
   customerServiceTotal: (customerId: string) => ['customer-service-total', customerId] as const,
   customerCarsUnified: (customerId: string) => ['customer-cars-unified', customerId] as const,
+  cerereaGdpr: (customerId?: string) => ['cererea-gdpr', customerId] as const,
 
   // Pipeline / Deals
   pipeline: ['pipeline'] as const,

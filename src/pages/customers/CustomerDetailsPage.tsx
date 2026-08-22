@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ActivityTab } from '@/components/customers/ActivityTab';
+import { CerereGdprDialog } from '@/components/customers/CerereGdprDialog';
 import { CustomerCommunicationTab } from '@/components/customers/CustomerCommunicationTab';
 import { CustomerDetailKPIs } from '@/components/customers/CustomerDetailKPIs';
 import { CustomerInfoTab } from '@/components/customers/CustomerInfoTab';
@@ -64,6 +65,7 @@ const CustomerDetailsPage = () => {
   const { activeTab, changeTab } = useDetailPageTabs({ validTabs: VALID_TABS });
 
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [showGdprDialog, setShowGdprDialog] = useState(false);
 
   const [dealContextEditing, setDealContextEditing] = useState(false);
   const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
@@ -214,6 +216,7 @@ const CustomerDetailsPage = () => {
       },
       onScheduleTestDriveClick: () => setIsAddTestDriveOpen(true),
       onGenerateDocumentClick: () => navigate(`/documente/nou?customerId=${id}`),
+      onCerereGdprClick: () => setShowGdprDialog(true),
       onDeleteClick: () => setShowDeleteDialog(true),
     });
 
@@ -425,6 +428,13 @@ const CustomerDetailsPage = () => {
           void handleDelete();
         }}
         isDeleting={isDeleting}
+      />
+
+      {/* Cerere GDPR — CITEŞTE ce ar pleca, nu şterge nimic */}
+      <CerereGdprDialog
+        customerId={showGdprDialog && customer ? customer.id : null}
+        customerLabel={getDisplayName()}
+        onClose={() => setShowGdprDialog(false)}
       />
 
       {/* Task Form Dialog */}

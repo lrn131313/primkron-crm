@@ -9,6 +9,7 @@ import {
   MessageSquare,
   Phone,
   Receipt,
+  ShieldAlert,
   Trash2,
   TrendingUp,
 } from 'lucide-react';
@@ -48,6 +49,7 @@ export interface UseCustomerDetailPageHeaderInput {
   onAddTaskClick: () => void;
   onScheduleTestDriveClick: () => void;
   onGenerateDocumentClick: () => void;
+  onCerereGdprClick: () => void;
   onDeleteClick: () => void;
 }
 
@@ -76,6 +78,7 @@ export function useCustomerDetailPageHeader(
     onAddTaskClick,
     onScheduleTestDriveClick,
     onGenerateDocumentClick,
+    onCerereGdprClick,
     onDeleteClick,
   } = input;
 
@@ -191,6 +194,13 @@ export function useCustomerDetailPageHeader(
       label: 'Generare Document',
       icon: FileText,
       onClick: onGenerateDocumentClick,
+    },
+    {
+      // CITEŞTE ce ar pleca la o cerere GDPR. Nu şterge nimic — de asta stă
+      // deasupra liniei roşii, nu lângă „Șterge client".
+      label: 'Cerere ștergere date (GDPR)',
+      icon: ShieldAlert,
+      onClick: onCerereGdprClick,
     },
     {
       label: 'Șterge client',

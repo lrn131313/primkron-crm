@@ -7549,6 +7549,16 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      cererea_gdpr_ce_ar_pleca: {
+        Args: { p_customer_id: string }
+        Returns: {
+          cate: number
+          felie: string
+          hotarare: string
+          masa: string
+          temei: string
+        }[]
+      }
       check_and_update_streak: { Args: { p_agent_id: string }; Returns: Json }
       check_rate_limit: {
         Args: {
