@@ -1,0 +1,28 @@
+-- Prima captură a paznicului de paznici: `log_activity()`, varianta fără
+-- argumente, scrisă ca declanşator şi nelegată de nimic.
+--
+-- ## Ce era
+--
+-- Pe 3 februarie 2026 a fost pusă pe trei mese — `cars`, `customers`,
+-- `contracts` — şi scria în jurnal propoziţii englezeşti croite din numele
+-- mesei: „Created new cars", „Updated customers". Măsurat azi: **761 de rânduri**
+-- scrise aşa, ultimul pe **29 martie 2026**.
+--
+-- De atunci jurnalul se scrie altfel: prin `log_activity(...)` cu şapte
+-- argumente, chemată din `src/lib/activityLogger.ts`, care primeşte explicit
+-- felul, entitatea, clientul şi maşina — şi textul în româneşte. Declanşatoarele
+-- vechi au fost scoase odată cu schimbarea; funcţia a rămas.
+--
+-- ## De ce se scoate
+--
+-- Nu poate rula: o funcţie `returns trigger` fără niciun declanşator e moartă
+-- prin construcţie. Dar poartă un nume care în cod arată viu, iar lângă ea
+-- există o funcţie CHIAR folosită, cu acelaşi nume. Cine o citeşte crede că
+-- jurnalul se scrie singur pe cele trei mese. Nu se scrie.
+--
+-- Se şterge doar varianta fără argumente. `log_activity(text, text, uuid, uuid,
+-- uuid, text, jsonb)` rămâne neatinsă — ea e cea vie.
+--
+-- Rândurile vechi din jurnal NU se ating: sunt istoric, nu greşeală.
+
+drop function if exists public.log_activity();
