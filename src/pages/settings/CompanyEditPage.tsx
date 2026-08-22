@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useAuth } from '@/hooks/useAuth';
 import { useDealershipInfo, useUpdateDealership } from '@/hooks/useDealershipSettings';
 import { useOnboarding } from '@/hooks/useOnboarding';
 import {
@@ -206,7 +207,14 @@ const CompanyEditPage = () => {
    * şi ar lua o eroare abia la „Salvează".
    */
   const { onboardingStatus } = useOnboarding();
-  const incuiat = onboardingStatus?.isComplete === true;
+  /* 🟥 Uşa de scăpare trebuie să existe ŞI pe ecran, nu doar în bază.
+     Banda galbenă promite „scrie-ne la office@primkron.ro şi modificăm noi" —
+     dar până pe 22 aug 2026 oglinda n-avea excepţia pe care baza o are
+     (`is_saas_admin(auth.uid())` în `_antetul_firmei_se_incuie_odata_scris`).
+     Adică echipa Primkron deschidea pagina şi găsea tot gri: promisiunea
+     ducea într-un zid, iar singura cale rămasă era SQL scris de mână. */
+  const { role } = useAuth();
+  const incuiat = onboardingStatus?.isComplete === true && role !== 'saas_admin';
   const updateDealership = useUpdateDealership();
   const [activeStep, setActiveStep] = useState<string>('legal');
 
@@ -359,13 +367,16 @@ const CompanyEditPage = () => {
                   <Lock className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
                   <div className="space-y-1">
                     <p className="text-sm font-semibold text-amber-900">
-                      Rubricile cenușii sunt blocate
+                      Datele firmei sunt blocate
                     </p>
+                    {/* 🟥 Ultima frază spunea „Rubricile rămase albe le poți completa și salva
+                        oricând". De pe 22 aug 2026 nu mai e adevărat: nu mai există rubrici albe.
+                        O promisiune care nu se mai poate ține e mai rea decât una lipsă. */}
                     <p className="text-sm text-amber-900/80">
                       Le-ai completat la configurarea contului și de atunci apar pe facturi și pe
-                      contracte semnate. Ca să schimbi ceva — inclusiv să adaugi un cont bancar —
-                      scrie-ne la <span className="font-medium">office@primkron.ro</span> și
-                      modificăm noi. Rubricile rămase albe le poți completa și salva oricând.
+                      contracte semnate. Ca să schimbi ceva — inclusiv să adaugi un cont bancar sau
+                      seria actului de identitate — scrie-ne la{' '}
+                      <span className="font-medium">office@primkron.ro</span> și modificăm noi.
                     </p>
                   </div>
                 </div>
@@ -535,6 +546,7 @@ const CompanyEditPage = () => {
                             <Input
                               {...field}
                               value={field.value ?? ''}
+                              disabled={incuiat}
                               className="h-8 text-sm"
                               placeholder="BV"
                             />
@@ -553,6 +565,7 @@ const CompanyEditPage = () => {
                             <Input
                               {...field}
                               value={field.value ?? ''}
+                              disabled={incuiat}
                               className="h-8 text-sm"
                               placeholder="445566"
                             />
@@ -720,7 +733,12 @@ const CompanyEditPage = () => {
                         <FormItem>
                           <FormLabel>Țară</FormLabel>
                           <FormControl>
-                            <Input {...field} value={field.value ?? ''} className="h-8 text-sm" />
+                            <Input
+                              {...field}
+                              value={field.value ?? ''}
+                              disabled={incuiat}
+                              className="h-8 text-sm"
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
