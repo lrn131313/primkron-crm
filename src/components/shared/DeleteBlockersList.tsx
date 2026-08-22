@@ -39,9 +39,16 @@ const AGGREGATE_META = {
     module: 'Mașini',
     moduleRoute: '/masini',
   },
+  /* 🟥 Fără „activă". Până pe 22 aug 2026 doar sarcinile deschise ţineau rândul
+     pe loc, deci cuvântul era adevărat. Ownerul a schimbat regula — „nimic nu
+     dispare, chiar dacă e finalizată sau anulată" — iar baza nu mai filtrează
+     pe `status`. Ecranul scria „2 sarcini active" pentru două sarcini
+     `completed`. Cele închise se recunosc după „· închisă", scris de bază pe
+     rândul fiecăreia. (Rezervarea, mai sus, RĂMÂNE „activă": acolo baza chiar
+     filtrează, cu `released_at IS NULL`.) */
   task: {
-    singular: 'sarcină activă',
-    plural: 'sarcini active',
+    singular: 'sarcină',
+    plural: 'sarcini',
     module: 'Task-uri',
     moduleRoute: '/sarcini',
   },

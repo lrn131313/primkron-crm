@@ -122,3 +122,72 @@ describe('DeleteBlockersList randează maşina vândută', () => {
     expect(screen.getByText(/2 mașini vândute/)).toBeInTheDocument();
   });
 });
+
+describe('🟥 cuvântul „activă" a rămas după ce regula s-a schimbat', () => {
+  /**
+   * ## Ce se vedea
+   *
+   * Fişa maşinii Ford Mustang Mach-E, buton „Şterge". Fereastra scria, printre
+   * piedici: **„2 sarcini active"**. Măsurat în bază pe 22 aug 2026, aceleaşi
+   * două sarcini: amândouă `completed`. Adică ecranul spunea „active" despre
+   * două treburi terminate.
+   *
+   * ## De ce
+   *
+   * Până pe 22 aug, doar sarcinile deschise ţineau rândul pe loc. Ownerul a
+   * schimbat regula: *„Nimic nu dispare, chiar dacă e finalizată sau anulată.
+   * NU poţi face asta, nu e logic să ştergi că rămâne tasku în aer chiar dacă e
+   * finalizat."* Baza s-a mutat — `get_car_delete_blockers` nu mai filtrează pe
+   * `status` şi scrie „· închisă" pe cele terminate. Cuvântul de pe ecran a
+   * rămas în urmă.
+   *
+   * Comparaţie: ai mutat magazinul peste drum şi ai uitat firma veche pe
+   * clădirea goală. Nu e o minciună inventată — e un adevăr expirat.
+   *
+   * ## De ce contează
+   *
+   * Rândul adunat („2 sarcini") e singurul loc unde dealerul vede CÂTE sunt.
+   * Dacă scrie „active", omul caută în Task-uri filtrul „active", nu găseşte
+   * nimic, şi crede că fereastra minte — sau că sarcinile au dispărut.
+   */
+  const sarcina = (id: string, inchisa: boolean): DeleteBlocker => ({
+    entity_type: 'task',
+    id,
+    label: `Sarcină · test${inchisa ? ' · închisă' : ''}`,
+    route: `/sarcini/${id}`,
+    hint: 'șterge sarcina întâi — altfel rămâne arătând spre o mașină care nu mai există',
+  });
+
+  it('două sarcini ÎNCHISE nu se adună sub cuvântul „active"', () => {
+    /* Controlul negativ: pune la loc `plural: 'sarcini active'` în
+       `AGGREGATE_META` şi proba cade. */
+    render(
+      <DeleteBlockersList
+        blockers={[sarcina('1', true), sarcina('2', true)]}
+        heading="Nu poți șterge această mașină. Există:"
+      />
+    );
+    expect(screen.getByText('2 sarcini')).toBeInTheDocument();
+    expect(screen.queryByText(/sarcini active/)).not.toBeInTheDocument();
+  });
+
+  it('rezervarea RĂMÂNE „activă" — acolo baza chiar filtrează', () => {
+    /* `get_car_delete_blockers` are `r.released_at IS NULL` pe rezervări. Deci
+       cuvântul e adevărat şi nu se atinge. Fără proba asta, „curăţenia" ar
+       şterge şi un cuvânt corect. */
+    const rezervare = (id: string): DeleteBlocker => ({
+      entity_type: 'reservation',
+      id,
+      label: 'Rezervare activă · Cristina Popa',
+      route: `/clienti/${id}`,
+      hint: 'eliberează rezervarea din pagina mașinii întâi',
+    });
+    render(
+      <DeleteBlockersList
+        blockers={[rezervare('1'), rezervare('2')]}
+        heading="Nu poți șterge această mașină. Există:"
+      />
+    );
+    expect(screen.getByText('2 rezervări active')).toBeInTheDocument();
+  });
+});
