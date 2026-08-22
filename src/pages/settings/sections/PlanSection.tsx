@@ -55,8 +55,20 @@ export function etichetaPretului(
  * Exportată ca să poată fi probată fără să desenăm tot ecranul.
  */
 export function seApropieCapatul(sub: SubscriptionStatus | null | undefined): boolean {
-  if (!sub) return true; // fără niciun rând de abonament, singurul drum e casa
+  /* 🟥 Aici scria `if (!sub) return true` cu comentariul „fără niciun rând de
+     abonament". Comentariul descria altceva decât făcea codul: `sub` e gol
+     doar CÂT SE ÎNCARCĂ. Firma fără niciun rând vine ca
+     `{ state: 'no_subscription', daysRemaining: null }` — şi cădea pe ultima
+     linie, care răspundea `false`. Adică exact invers: pe cine încă nu ştiam
+     îl trimiteam la casă, iar pe cine chiar n-avea abonament nu-l trimiteam.
+
+     Nu afirmăm nimic până nu ştim. */
+  if (!sub) return false;
+  if (sub.state === 'no_subscription') return true;
   if (sub.state === 'expired' || sub.state === 'suspended' || sub.state === 'grace') return true;
+  /* `daysRemaining` e `null` pentru administratorul Primkron şi pentru orice
+     rând fără dată de sfârşit. `null <= 7` ar fi `true` în JavaScript (null se
+     face 0) — o întrebare fără răspuns n-are voie să răspundă „da". */
   return sub.daysRemaining !== null && sub.daysRemaining <= 7;
 }
 

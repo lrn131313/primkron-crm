@@ -54,9 +54,23 @@ describe('seApropieCapatul', () => {
     }
   });
 
-  it('fără niciun rând de abonament, singurul drum e casa', () => {
-    expect(seApropieCapatul(null)).toBe(true);
-    expect(seApropieCapatul(undefined)).toBe(true);
+  it('🟥 fără niciun rând de abonament, singurul drum e casa', () => {
+    /* 🪞 Proba asta se uita în oglindă: se numea aşa, dar probează
+       `seApropieCapatul(null)` — adică starea de ÎNCĂRCARE, nu „n-are
+       abonament". Firma fără niciun rând vine de la `useSubscriptionStatus`
+       ca `state: 'no_subscription'`, iar codul răspundea `false` pentru ea.
+       Acum se probează starea adevărată. */
+    expect(
+      seApropieCapatul(
+        abonament({ state: 'no_subscription', daysRemaining: null, expiresAt: null })
+      )
+    ).toBe(true);
+  });
+
+  it('cât timp nu ştim încă, nu afirmăm nimic', () => {
+    // `sub` gol înseamnă „răspunsul n-a venit", nu „n-are abonament".
+    expect(seApropieCapatul(null)).toBe(false);
+    expect(seApropieCapatul(undefined)).toBe(false);
   });
 
   it('🟥 „nu ştiu câte zile" nu se citeşte ca „mai are timp"', () => {
