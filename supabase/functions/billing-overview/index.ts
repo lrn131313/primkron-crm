@@ -76,9 +76,26 @@ Deno.serve(async (req) => {
       .eq('dealership_id', profile.dealership_id)
       .single();
 
+    /* Firma are dosar la Stripe?
+     *
+     * Pana acum, o firma fara dosar primea acelasi raspuns gol ca una care are
+     * dosar dar n-a platit inca nimic: invoices [], payment_method null,
+     * subscription null. Ecranul n-avea cum sa le deosebeasca, desi pentru om
+     * sunt doua lumi diferite: unul isi poate gestiona singur abonamentul,
+     * celalalt trebuie sa ne scrie. 4 din 6 firme din baza sunt in a doua
+     * situatie (abonament acordat de echipa Primkron, fara plata prin Stripe).
+     *
+     * Butonul „Gestioneaza abonamentul" atarna de campul asta: fara dosar la
+     * Stripe, `create-portal-session` raspunde 400 („Nu ai un abonament activ
+     * pentru a gestiona") — adica exact o eroare in loc de o explicatie. */
     if (!sub?.stripe_customer_id) {
       return new Response(
-        JSON.stringify({ invoices: [], payment_method: null, subscription: null }),
+        JSON.stringify({
+          invoices: [],
+          payment_method: null,
+          subscription: null,
+          are_client_stripe: false,
+        }),
         {
           status: 200,
           headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
@@ -150,6 +167,7 @@ Deno.serve(async (req) => {
         invoices,
         payment_method,
         subscription: subscriptionInfo,
+        are_client_stripe: true,
       }),
       {
         status: 200,
