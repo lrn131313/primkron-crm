@@ -72,11 +72,12 @@ const NU_SE_ARATA = new Set([
  * brut, nu dispare.
  *
  * 🟥 Nu figurează `reservations`, `invoices_unlinked`,
- * `alerte_inchise_unlinked` şi `tasks_inactive`, fiindcă din 22 aug 2026 nicio
- * funcţie din bază nu le mai întoarce. `tasks_inactive` a ieşit odată cu
- * hotărârea ownerului „nimic nu dispare, nici finalizat, nici anulat": sarcina
- * nu mai pleacă singură cu clientul, deci n-are ce promite la „se şterg" —
- * te opreşte, şi o scoţi tu. Celelalte trei: primele două numărau chiar rândurile care OPRESC ştergerea
+ * `alerte_inchise_unlinked`, `tasks_inactive` şi `tasks`, fiindcă din 22 aug
+ * 2026 nicio funcţie din bază nu le mai întoarce. Cele două cu sarcini au ieşit
+ * odată cu hotărârea ownerului „nimic nu dispare, nici finalizat, nici anulat":
+ * sarcina nu mai pleacă singură nici cu clientul, nici cu mașina, nici cu
+ * VÂNZAREA — te opreşte, şi o scoţi tu. Deci n-are ce promite la „se şterg".
+ * Celelalte: primele două numărau chiar rândurile care OPRESC ştergerea
  * (rezervarea activă, factura), iar a treia a rămas în urmă după ce bifele de
  * alertă au început să plece odată cu clientul. O etichetă fără stăpân e o
  * promisiune că rubrica există.
@@ -93,7 +94,6 @@ export const ETICHETE: Record<string, [string, string]> = {
   test_drives_inactive: ['test drive închis', 'test drive-uri închise'],
   communication_logs: ['log de comunicare', 'log-uri de comunicare'],
   payments: ['plată', 'plăți'],
-  tasks: ['sarcină', 'sarcini'],
   alerte_inchise: ['alertă ITP/RCA închisă', 'alerte ITP/RCA închise'],
   pipeline_deals: ['lead din pipeline', 'lead-uri din pipeline'],
   status_transitions: ['pas din istoricul vânzării', 'pași din istoricul vânzării'],

@@ -131,6 +131,7 @@ describe('🟥 piedicile din fereastră au şi lacăt în bază', () => {
        Deci sarcina nu pleacă singură ŞI nu rămâne orfană: te opreşte. */
     ['tasks_related_car_id_fkey', 'sarcina nu rămâne arătând spre o maşină ştearsă'],
     ['tasks_related_customer_id_fkey', 'sarcina nu rămâne arătând spre un client şters'],
+    ['tasks_related_sale_id_fkey', 'sarcina nu pleacă tăcut odată cu vânzarea'],
   ];
 
   it.each(LACATE)('%s e `on delete restrict` — %s', (constrangere) => {

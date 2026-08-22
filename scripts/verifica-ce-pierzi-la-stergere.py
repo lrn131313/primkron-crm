@@ -286,10 +286,12 @@ def fisiere_neculese():
     pe un singur nivel îl pierde.
 
     **2. Sursa funcţiei**, după `DELETE FROM public.<masă>`. 🟥 Asta e partea
-    fără de care auditul sună convingător şi e greşit: `tasks.related_sale_id` e
-    `SET NULL`, deci catalogul spune că sarcinile SUPRAVIEŢUIESC vânzării. Le
-    omoară o linie scrisă de mână în `delete_sale_cascade`. Orice `DELETE` scris
-    în cod e invizibil pentru catalog.
+    fără de care auditul sună convingător şi e greşit. Cazul măsurat, de două
+    ori pe `tasks.related_sale_id`: catalogul spunea că sarcinile SUPRAVIEŢUIESC
+    vânzării, iar o linie scrisă de mână în `delete_sale_cascade` le omora
+    oricum. (Pe 22 aug 2026 cheia a devenit `RESTRICT` şi linia a fost scoasă —
+    vezi migrările `20260822025242` şi `20260822025443` — dar clasa rămâne:
+    orice `DELETE` scris în cod e invizibil pentru catalog.)
 
     Mesele găsite pe drumul al doilea intră în arbore ca rădăcini noi, cu tot cu
     cascada lor.
@@ -760,7 +762,6 @@ SET_NULL_STIUTE = {
         'potriviri în sursă): pusă pe CASCADE, ar fi lăsat fişierul în depozit\n'
         'fără niciun rând care să-l mai ştie. Măsurat şi întors pe 22 aug\n'
         '(migrarea 20260822004926).',
-    ('sales', 'tasks', 'related_sale_id'): None,
     ('sales_pipeline', 'sales', 'pipeline_deal_id'):
         'HOTĂRÂT 22 aug 2026: lead-ul din care a ieşit o vânzare NU se mai\n'
         'şterge — `get_lead_delete_blockers` + `trg_paznicul_stergerii` pe\n'

@@ -39,23 +39,31 @@ describe('fereastra de ștergere arată tot', () => {
       test_drives_inactive: 11,
       alerte_inchise: 0,
       contracts_unlinked: 0,
-      tasks: 4,
       pipeline_unlinked: 1,
       activity_unlinked: 0,
     });
 
-    /* 🟥 „sarcini" s-a mutat din „îşi pierd legătura" în „se şterg" pe 22 aug
-       2026: sarcina e o notiţă internă şi pleacă odată cu maşina (migrarea
-       `20260822010720`). Numărul rămâne 4, doar coloana s-a schimbat. */
+    /* 🟥 „sarcini" a plecat de tot din fereastră pe 22 aug 2026 — nu s-a mutat
+       dintr-o coloană în alta, a ieşit din tabel.
+
+       Povestea, pe scurt: întâi le-am pus la „se şterg" (migrarea
+       `20260822010720`, sarcina ca notiţă internă care pleacă odată cu maşina).
+       Ownerul a corectat de două ori: „Nimic nu dispare, chiar dacă e
+       finalizată sau anulată. NU poţi face asta, nu e logic să ştergi că rămâne
+       task-ul în aer." Deci sarcina OPREŞTE ştergerea (`20260822015302`), iar
+       ce opreşte n-are voie să apară şi la „ce se pierde" — ar zice deopotrivă
+       „se şterge" şi „nu te las".
+
+       Cifrele de mai jos sunt exact ce întoarce azi `get_car_delete_impact`
+       pentru maşina aia (măsurat pe baza reală, 22 aug), nu o copie din cap. */
     expect(seSterg.map((r) => [r.numar, r.eticheta])).toEqual([
       [1, 'imagine'],
       [11, 'test drive-uri închise'],
-      [4, 'sarcini'],
     ]);
     expect(pierdLegatura.map((r) => [r.numar, r.eticheta])).toEqual([[1, 'lead din pipeline']]);
 
     const total = [...seSterg, ...pierdLegatura].reduce((s, r) => s + r.numar, 0);
-    expect(total, 'fereastra veche arăta 1 din 17').toBe(17);
+    expect(total, 'fereastra veche arăta 1 din 13').toBe(13);
   });
 
   it('o cheie fără traducere NU dispare — se vede brut', () => {

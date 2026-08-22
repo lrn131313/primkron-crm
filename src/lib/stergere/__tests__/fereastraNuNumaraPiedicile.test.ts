@@ -97,6 +97,14 @@ const INTERZISE: [string, string, string][] = [
     'tasks_inactive',
     'și sarcina închisă oprește ștergerea clientului, nu mai pleacă cu el',
   ],
+  /* Aceeași regulă, extinsă pe vânzare (22 aug). Măsurat înainte, în
+     tranzacție anulată: o sarcină FINALIZATĂ legată de o vânzare devenea 0
+     rânduri imediat după ștergerea vânzării — fără întrebare, fără urmă. */
+  [
+    'get_sale_delete_impact',
+    "'tasks'",
+    'sarcina de pe vânzare oprește ștergerea, deci nu se mai promite la „se șterg"',
+  ],
 ];
 
 describe('🟥 fereastra nu mai numără piedicile ca pierderi', () => {
@@ -114,6 +122,29 @@ describe('🟥 fereastra nu mai numără piedicile ca pierderi', () => {
   });
 });
 
+describe('🟥 lacătul de pe cheie n-are uşă din spate', () => {
+  /* Măsurat 22 aug 2026: am pus `tasks.related_sale_id` pe `RESTRICT`, iar în
+     `delete_sale_cascade` — drumul pe care îl foloseşte CHIAR aplicaţia — stătea
+     scris de mână `DELETE FROM public.tasks WHERE related_sale_id = …`.
+
+     Un `DELETE` scris în cod e invizibil pentru catalog: `pg_constraint` arată
+     cheia ca RESTRICT şi sarcinile ca supravieţuitoare, iar linia le omoară
+     oricum. Ai pus lacăt pe uşa din faţă, dar uşa din spate se deschide din
+     interior.
+
+     Controlul negativ: pune linia la loc în migrarea vie şi proba cade. */
+  it.each([
+    'delete_sale_cascade',
+    'delete_car_cascade',
+    'delete_customer_cascade',
+  ])('%s nu mai şterge sarcini cu mâna', (fn) => {
+    /* `functiaVie` taie deja comentariile — altfel proba s-ar speria de
+         propria noastră explicaţie, care CITEAZĂ linia scoasă. Exact aşa m-am
+         păcălit prima dată când am măsurat direct în bază. */
+    expect(functiaVie(fn)).not.toMatch(/delete\s+from\s+public\.tasks/i);
+  });
+});
+
 describe('🟥 nicio etichetă fără stăpân', () => {
   it('dicționarul nu mai traduce rubrici pe care baza nu le mai întoarce', () => {
     /* O etichetă fără producător e o promisiune că rubrica există. Trei au
@@ -123,6 +154,7 @@ describe('🟥 nicio etichetă fără stăpân', () => {
       'invoices_unlinked',
       'alerte_inchise_unlinked',
       'tasks_inactive',
+      'tasks',
     ]) {
       expect(Object.keys(ETICHETE)).not.toContain(orfana);
     }
@@ -138,7 +170,6 @@ describe('🟥 nicio etichetă fără stăpân', () => {
       'shares',
       'test_drives_inactive',
       'alerte_inchise',
-      'tasks',
       'pipeline_unlinked',
       'activity_unlinked',
       'contracts_unlinked',
