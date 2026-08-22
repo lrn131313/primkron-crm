@@ -69,6 +69,10 @@ FERESTRE = {
     'sales': 'get_sale_delete_impact',
     'invoices': 'get_invoice_delete_impact',
     'service_orders': 'get_service_order_delete_impact',
+    # Lead-ul a fost singurul FĂRĂ fereastră de impact până pe 22 aug 2026:
+    # scria o propoziţie fixă, „Lead-ul dispare din pipeline". `deal_notes` e pe
+    # CASCADE şi pleca tăcut — 9 notiţe pe 7 lead-uri din 21, măsurat.
+    'sales_pipeline': 'get_lead_delete_impact',
 }
 
 # Cine spune DE CE nu se poate şterge. Copiii pe RESTRICT / NO ACTION opresc
@@ -475,6 +479,7 @@ DRUMURI = [
     ('invoices', 'get_invoice_delete_impact', 'p_invoice_id'),
     ('invoices', 'get_invoice_delete_blockers', 'p_invoice_id'),
     ('service_orders', 'get_service_order_delete_impact', 'p_id'),
+    ('sales_pipeline', 'get_lead_delete_impact', 'p_deal_id'),
 ]
 
 

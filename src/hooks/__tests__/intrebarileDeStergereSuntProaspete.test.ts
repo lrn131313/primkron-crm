@@ -57,6 +57,7 @@ const INTREBARI: Array<[cheie: string, fisier: string]> = [
   ['service-order-delete-impact', 'hooks/useServiceOrderDelete.ts'],
   ['service-order-delete-blockers', 'hooks/useServiceOrderDelete.ts'],
   ['lead-delete-blockers', 'hooks/usePipeline.ts'],
+  ['lead-delete-impact', 'hooks/usePipeline.ts'],
 ];
 
 describe('🟥 nicio fereastră de ştergere nu răspunde din buzunar', () => {

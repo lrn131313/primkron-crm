@@ -22,9 +22,21 @@ import { DeleteLeadDialog } from '../DeleteLeadDialog';
  */
 
 const blocaje = vi.hoisted(() => ({ date: undefined as DeleteBlocker[] | undefined, cere: false }));
+/* A doua întrebare, adăugată pe 22 aug: câte notiţe pleacă odată cu lead-ul.
+   Păpuşa dă un răspuns ADEVĂRAT (un obiect), nu `undefined` — altfel fereastra
+   ar zice, corect, „n-am putut întreba" şi n-am mai proba nimic despre blocaje. */
+const impact = vi.hoisted(() => ({
+  date: {} as Record<string, unknown> | undefined,
+  cere: false,
+}));
 
 vi.mock('@/hooks/usePipeline', () => ({
-  useLeadDeleteBlockers: () => ({ data: blocaje.date, isLoading: blocaje.cere }),
+  useLeadDeleteBlockers: () => ({
+    data: blocaje.date,
+    isLoading: blocaje.cere,
+    refetch: vi.fn(),
+  }),
+  useLeadDeleteImpact: () => ({ data: impact.date, isLoading: impact.cere, refetch: vi.fn() }),
 }));
 
 const VANZARE: DeleteBlocker = {
@@ -52,6 +64,8 @@ describe('DeleteLeadDialog', () => {
   beforeEach(() => {
     blocaje.date = undefined;
     blocaje.cere = false;
+    impact.date = {};
+    impact.cere = false;
   });
 
   it('🟥 lead-ul care a scos o vânzare: butonul roşu e STINS, iar vânzarea se vede pe nume', () => {
@@ -81,6 +95,32 @@ describe('DeleteLeadDialog', () => {
     expect(buton).toBeEnabled();
     buton.click();
     expect(onConfirm).toHaveBeenCalledWith('20bc299b');
+  });
+
+  it('🟥 notiţele lead-ului se numără, nu pleacă tăcut', () => {
+    /* Până pe 22 aug 2026, fereastra spunea DOAR „Lead-ul dispare din pipeline".
+       Măsurat în bază: `deal_notes` e pe CASCADE şi 7 lead-uri din 21 aveau
+       notiţe — 9 cu totul. Plecau fără ca omul să afle câte.
+       Controlul negativ: pune `impact: null` înapoi în fereastră şi proba cade. */
+    // Lead FĂRĂ vânzare — altfel s-ar arăta lista de blocaje. Şi cu un răspuns
+    // ADEVĂRAT la piedici (listă goală), nu `undefined`: fără el fereastra ar
+    // zice, corect, „n-am putut întreba".
+    blocaje.date = [];
+    impact.date = { notes: 2 };
+    desenam();
+    expect(screen.getByText('2')).toBeInTheDocument();
+    expect(screen.getByText('note')).toBeInTheDocument();
+  });
+
+  it('🟥 dacă întrebarea despre notiţe pică, butonul roşu moare', () => {
+    /* Nu ştim ce se pierde ⇒ nu promitem nimic. Aceeaşi regulă ca la celelalte
+       cinci ferestre — vezi `useFereastraDeStergere`. */
+    blocaje.date = [];
+    impact.date = undefined;
+    const onConfirm = desenam();
+    expect(screen.getByText(/Nu am putut întreba baza/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Șterge definitiv/ })).toBeDisabled();
+    expect(onConfirm).not.toHaveBeenCalled();
   });
 
   it('cât timp baza n-a răspuns, butonul stă stins', () => {

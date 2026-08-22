@@ -105,12 +105,30 @@ const INTERZISE: [string, string, string][] = [
     "'tasks'",
     'sarcina de pe vânzare oprește ștergerea, deci nu se mai promite la „se șterg"',
   ],
+  /* Fereastra lead-ului s-a născut pe 22 aug 2026, DUPĂ ce vânzarea devenise
+     piedică. Deci n-a apucat să greșească — dar dacă mâine cineva adaugă acolo
+     un contor de vânzări, rândul ăsta îl prinde: același lead ar spune și
+     „pierzi o vânzare", și „nu te las". */
+  [
+    'get_lead_delete_impact',
+    "'sales'",
+    'vânzarea ieșită din lead OPREȘTE ștergerea, deci nu e o pierdere de promis',
+  ],
 ];
 
 describe('🟥 fereastra nu mai numără piedicile ca pierderi', () => {
   it.each(INTERZISE)('%s nu mai întoarce %s — %s', (fn, cheie) => {
     /* Controlul negativ: pune rubrica la loc în migrarea vie și proba cade. */
     expect(functiaVie(fn)).not.toContain(cheie);
+  });
+
+  it('🟥 fereastra lead-ului numără notițele — singurul lucru care chiar pleacă', () => {
+    /* Până pe 22 aug 2026, lead-ul era singura fereastră din șase fără funcție
+       de impact: scria o propoziție fixă. Măsurat atunci: `deal_notes` e pe
+       CASCADE, 7 lead-uri din 21 aveau notițe, 9 cu totul — plecau tăcut.
+       Controlul negativ: scoate `deal_notes` din migrare și proba cade. */
+    expect(functiaVie('get_lead_delete_impact')).toContain('deal_notes');
+    expect(functiaVie('get_lead_delete_impact')).toContain("'notes'");
   });
 
   it('rubricile cu FILTRU diferit de piedică rămân pe loc', () => {

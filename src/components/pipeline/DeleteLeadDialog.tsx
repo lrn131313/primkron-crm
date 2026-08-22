@@ -1,4 +1,5 @@
 import { DeleteBlockersList } from '@/components/shared/DeleteBlockersList';
+import { ImpactDeStergere } from '@/components/shared/ImpactDeStergere';
 import { IntrebareaFaraRaspuns } from '@/components/shared/IntrebareaFaraRaspuns';
 import {
   AlertDialog,
@@ -11,7 +12,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { useFereastraDeStergere } from '@/hooks/useFereastraDeStergere';
-import { useLeadDeleteBlockers } from '@/hooks/usePipeline';
+import { useLeadDeleteBlockers, useLeadDeleteImpact } from '@/hooks/usePipeline';
 import { ceSeIntamplaLaStergere } from '@/lib/stergere/ceSeIntampla';
 
 interface DeleteLeadDialogProps {
@@ -53,17 +54,15 @@ export function DeleteLeadDialog({
 }: DeleteLeadDialogProps) {
   // 🟥 Întrebarea se dă ÎNTREAGĂ — vezi `useFereastraDeStergere`.
   const intrebareaBlocaje = useLeadDeleteBlockers(dealId);
+  const intrebareaImpact = useLeadDeleteImpact(dealId);
 
   // Ce se DESENEAZĂ e îngheţat cât timp fereastra dispare; ce se EXECUTĂ rămâne
   // pe ţinta vie. Vezi `useFereastraDeStergere`.
   //
-  // `impact: null` = fereastra asta NU întreabă ce se mai pierde. Baza n-are
-  // `get_lead_delete_impact`. Cu `undefined` în loc de `null`, „nu întreb" s-ar
-  // fi citit „am întrebat şi n-am primit nimic", iar butonul ar fi murit pe veci.
-  const { blocaje, seCalculeaza, blocat, faraRaspuns, reintreaba, seInchide, eticheta } =
+  const { blocaje, impact, seCalculeaza, blocat, faraRaspuns, reintreaba, seInchide, eticheta } =
     useFereastraDeStergere(dealId, {
       blocaje: intrebareaBlocaje,
-      impact: null,
+      impact: intrebareaImpact,
       eticheta: dealLabel,
     });
 
@@ -83,16 +82,25 @@ export function DeleteLeadDialog({
                 <p className="text-sm text-muted-foreground">Se verifică ce ține lead-ul…</p>
               ) : faraRaspuns ? (
                 <IntrebareaFaraRaspuns despre="acest lead" onReincearca={reintreaba} />
-              ) : blocat ? (
-                <DeleteBlockersList
-                  felParinte="lead"
-                  blockers={blocaje}
-                  heading="Nu poți șterge acest lead. Există:"
-                  footer="Lead-ul e originea vânzării. Șterge mai întâi vânzarea."
-                  parentLabel={eticheta}
-                />
               ) : (
-                <p>{ceSeIntamplaLaStergere('lead')}</p>
+                <>
+                  {blocat ? (
+                    <DeleteBlockersList
+                      felParinte="lead"
+                      blockers={blocaje}
+                      heading="Nu poți șterge acest lead. Există:"
+                      footer="Lead-ul e originea vânzării. Șterge mai întâi vânzarea."
+                      parentLabel={eticheta}
+                    />
+                  ) : (
+                    <p>{ceSeIntamplaLaStergere('lead')}</p>
+                  )}
+
+                  {/* 🟥 Notiţele lead-ului plecau tăcut: `deal_notes` e pe
+                      CASCADE, iar propoziţia de mai sus nu le pomenea. Acum
+                      cifra vine din bază, ca la celelalte cinci ferestre. */}
+                  <ImpactDeStergere impact={impact} blocat={blocat} />
+                </>
               )}
             </div>
           </AlertDialogDescription>

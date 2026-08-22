@@ -16,6 +16,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { PageShape } from '@/lib/cache/dualShapeOptimisticUpdate';
 import { isInfinitePages } from '@/lib/cache/dualShapeOptimisticUpdate';
 import { queryKeys } from '@/lib/queryKeys';
+import type { ImpactDeStergereBrut } from '@/lib/stergere/impactDeStergere';
 
 export const PIPELINE_STAGES = [
   { value: 'nou', label: 'Nou', color: 'slate', probability: 10 },
@@ -425,6 +426,35 @@ export const useLeadDeleteBlockers = (dealId: string | null | undefined) => {
       });
       if (error) throw error;
       return (data ?? []) as unknown as DeleteBlocker[];
+    },
+  });
+};
+
+/**
+ * Ce PLEACĂ odată cu lead-ul — numărat de bază, nu scris de mână în ecran.
+ *
+ * 🟥 Până pe 22 aug 2026, fereastra lead-ului era singura din şase fără aşa
+ * ceva: scria o propoziţie fixă, „Lead-ul dispare din pipeline şi nu poate fi
+ * adus înapoi." Măsurat în bază în aceeaşi zi: `deal_notes` e pe CASCADE, iar
+ * 7 lead-uri din 21 aveau notiţe (9 cu totul). Plecau fără ca omul să afle
+ * câte.
+ *
+ * `staleTime: 0` şi `gcTime: 0` — ca la toate celelalte zece. Vezi
+ * `intrebarileDeStergereSuntProaspete.test.ts`.
+ */
+export const useLeadDeleteImpact = (dealId: string | null | undefined) => {
+  return useQuery({
+    queryKey: ['lead-delete-impact', dealId],
+    enabled: !!dealId,
+    staleTime: 0,
+    gcTime: 0,
+    queryFn: async (): Promise<ImpactDeStergereBrut> => {
+      if (!dealId) throw new Error('dealId required');
+      const { data, error } = await supabase.rpc('get_lead_delete_impact', {
+        p_deal_id: dealId,
+      });
+      if (error) throw error;
+      return (data ?? {}) as ImpactDeStergereBrut;
     },
   });
 };
