@@ -6,17 +6,17 @@ import { queryKeys } from '@/lib/queryKeys';
 /**
  * „Dă-i acces" — staff-ul Primkron acordă un plan unui lead.
  *
- * Cazul din viaţa reală: cineva s-a înscris pe primkron.ro, s-a oprit înainte
+ * Cazul din viața reală: cineva s-a înscris pe primkron.ro, s-a oprit înainte
  * de plată, iar tu îl convingi la telefon. Owner, 13 aug 2026: „sau îi dăm noi
  * acces din dashboard."
  *
- * Firma nu există încă — se naşte ACUM, în bază, cu CUI-ul şi denumirea pe
+ * Firma nu există încă — se naște ACUM, în bază, cu CUI-ul și denumirea pe
  * care le-a scris el la înregistrare. Toată treaba se face într-o singură
  * chemare (`acorda_plan`), fiindcă e o singură poveste: fie se nasc firma,
- * rolul de patron, configurarea şi abonamentul, fie nu se naşte niciunul.
+ * rolul de patron, configurarea și abonamentul, fie nu se naște niciunul.
  */
 
-/** Planurile, cu numele de pe ecran şi codul din bază. */
+/** Planurile, cu numele de pe ecran și codul din bază. */
 export const PLANURI_DE_ACORDAT = [
   { cod: 'basic', nume: 'Silver' },
   { cod: 'premium', nume: 'Gold' },
@@ -32,20 +32,20 @@ export const codDePlan = (planDeSite: string | null): string => {
 };
 
 /**
- * Motivele pentru care baza REFUZĂ să nască firma, pe româneşte.
+ * Motivele pentru care baza REFUZĂ să nască firma, pe românește.
  *
- * 🟥 Codurile vin de la `acorda_plan` şi înseamnă acelaşi lucru ca la naşterea
+ * 🟥 Codurile vin de la `acorda_plan` și înseamnă același lucru ca la nașterea
  * prin plată (`provision_self_serve_dealership`) — un singur adevăr despre ce e
- * o firmă validă. Un refuz NU e o defecţiune: e regula „un dealership pe un
- * CUI" care îşi face treaba, şi omul din faţa ecranului trebuie să afle care
+ * o firmă validă. Un refuz NU e o defecțiune: e regula „un dealership pe un
+ * CUI" care își face treaba, și omul din fața ecranului trebuie să afle care
  * anume, nu doar că „n-a mers".
  */
 const DE_CE_A_REFUZAT: Record<string, string> = {
   PK001:
-    'Lead-ul n-are un CUI valid pe fişă. Fără CUI nu se poate naşte o firmă — cere-i-l şi scrie-l întâi.',
+    'Lead-ul n-are un CUI valid pe fișă. Fără CUI nu se poate naște o firmă — cere-i-l și scrie-l întâi.',
   PK002:
-    'CUI-ul lui aparţine deja unei firme cu cont. Un CUI, un singur dealership — verifică dacă nu cumva firma e deja la noi, sub alt cont.',
-  PK003: 'Lead-ul n-are denumirea firmei pe fişă. Fără ea, contractele ar ieşi cu antetul gol.',
+    'CUI-ul lui aparține deja unei firme cu cont. Un CUI, un singur dealership — verifică dacă nu cumva firma e deja la noi, sub alt cont.',
+  PK003: 'Lead-ul n-are denumirea firmei pe fișă. Fără ea, contractele ar ieși cu antetul gol.',
 };
 
 export interface PlanDeAcordat {
@@ -76,7 +76,7 @@ export const useAcordaPlan = () => {
     },
     onSuccess: (_data, { numeLead }) => {
       toast.success(`${numeLead} are acces`, {
-        description: 'Firma s-a creat cu CUI-ul lui, iar configurarea îl aşteaptă la logare.',
+        description: 'Firma s-a creat cu CUI-ul lui, iar configurarea îl așteaptă la logare.',
       });
       queryClient.invalidateQueries({ queryKey: queryKeys.adminLeaduriFaraPlata });
       queryClient.invalidateQueries({ queryKey: queryKeys.admin });

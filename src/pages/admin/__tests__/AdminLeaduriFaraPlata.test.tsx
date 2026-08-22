@@ -141,7 +141,7 @@ describe('Lead-uri', () => {
     deseneaza();
     expect(screen.getByText('HardTech Motors SRL')).toBeInTheDocument();
     expect(screen.getByText('49548767')).toBeInTheDocument();
-    expect(screen.getByText(/date şterse/)).toBeInTheDocument();
+    expect(screen.getByText(/date șterse/)).toBeInTheDocument();
   });
 
   it('nu lasă niciodată să se creadă că lista goală e o eroare', () => {

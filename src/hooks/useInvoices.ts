@@ -73,7 +73,7 @@ export interface Invoice {
   exchange_rate_used: number | null;
   /**
    * Factura e emisă sub regimul special al marjei (art. 312): TVA-ul nu se
-   * înscrie separat, iar documentul poartă mențiunea obligatorie. Îngheţat pe
+   * înscrie separat, iar documentul poartă mențiunea obligatorie. Înghețat pe
    * factură — regimul unui act emis nu se schimbă.
    */
   regim_marja: boolean;
@@ -410,7 +410,7 @@ export function useInvoices() {
       // Cheia SINGULARĂ e cea citită de pagina de detaliu (`useInvoice`).
       // Lipsea, deci orice actualizare — status ANAF, scadență, termen de plată
       // — arăta un mesaj de succes deasupra unor cifre nemodificate. Exact
-      // bug-ul prins la schimbarea cotei de TVA, în aceeaşi familie de mutaţii.
+      // bug-ul prins la schimbarea cotei de TVA, în aceeași familie de mutații.
       queryClient.invalidateQueries({ queryKey: ['invoice', data.id] });
       queryClient.invalidateQueries({ queryKey: queryKeys.invoices() });
       queryClient.invalidateQueries({ queryKey: ['invoices-by-customer'] });
@@ -517,7 +517,7 @@ export interface InvoicesFilters {
    * listă pe agent, iar Facturi era unul dintre modulele fără filtrul ăsta.
    *
    * Se filtrează pe SERVER, ca restul: dacă s-ar tăia doar pagina adusă,
-   * numărătoarea de sus ar spune 21 iar lista ar arăta 3, şi omul ar crede
+   * numărătoarea de sus ar spune 21 iar lista ar arăta 3, și omul ar crede
    * că a terminat când mai are patru pagini.
    */
   agentIds?: string[];
@@ -728,8 +728,8 @@ export async function createInvoiceDataFromSale(saleId: string, dealershipId: st
 
   const supplierAccount = primaryBankAccount(parseBankAccounts(dealership.bank_accounts));
 
-  // Sigla stă în `dealership_settings`, nu pe firmă. Aceeaşi sursă pe care o
-  // citeşte şi declanşatorul din bază — cele două căi trebuie să pună aceeaşi
+  // Sigla stă în `dealership_settings`, nu pe firmă. Aceeași sursă pe care o
+  // citește și declanșatorul din bază — cele două căi trebuie să pună aceeași
   // poză pe factură.
   const { data: setari } = await supabase
     .from('dealership_settings')
@@ -740,8 +740,8 @@ export async function createInvoiceDataFromSale(saleId: string, dealershipId: st
 
   const customer = sale.customer as Record<string, string | null> | null;
   // `tva_la_marja` nu se mai aduce: bifa singură nu hotăra corect regimul
-  // (lipsea `dealerships.vat_payer`), iar acum hotărăşte baza. Ce se ia de pe
-  // maşină e doar ce se TIPĂREŞTE pe factură.
+  // (lipsea `dealerships.vat_payer`), iar acum hotărăște baza. Ce se ia de pe
+  // mașină e doar ce se TIPĂREȘTE pe factură.
   const car = sale.car as Record<string, string | number | null> | null;
 
   // Build customer name
@@ -800,9 +800,9 @@ export async function createInvoiceDataFromSale(saleId: string, dealershipId: st
     // ulterior conturile. Selecția per factură nu există (și nu e cerută).
     supplier_iban: supplierAccount?.iban ?? null,
     supplier_bank: supplierAccount?.bank_name || null,
-    // 🟥 Capitalul social şi sigla se citeau din firma VIE la fiecare deschidere
-    // a facturii, deci o factură din iunie se retipărea în decembrie cu cifra şi
-    // sigla de ACUM. Intră şi ele în POZĂ, ca restul antetului.
+    // 🟥 Capitalul social și sigla se citeau din firma VIE la fiecare deschidere
+    // a facturii, deci o factură din iunie se retipărea în decembrie cu cifra și
+    // sigla de ACUM. Intră și ele în POZĂ, ca restul antetului.
     supplier_capital_social: dealership.capital_social ?? null,
     supplier_logo_url: siglaFirmei,
     supplier_phone: dealership.phone,
@@ -832,17 +832,17 @@ export async function createInvoiceDataFromSale(saleId: string, dealershipId: st
     notes: regim.mentiune,
   };
 
-  // 🟥 Descrierea maşinii se compune ÎNTR-UN SINGUR LOC, în bază.
+  // 🟥 Descrierea mașinii se compune ÎNTR-UN SINGUR LOC, în bază.
   //
-  // Aici scria `${make} ${model} ${year} (VIN: …)`, iar declanşatorul
+  // Aici scria `${make} ${model} ${year} (VIN: …)`, iar declanșatorul
   // `auto_generate_deal_drafts` scria „Autoturism ${make} ${model} an ${year}".
-  // Aceeaşi maşină, două hârtii diferite, după uşa pe care intra factura.
+  // Aceeași mașină, două hârtii diferite, după ușa pe care intra factura.
   // Comentariul de mai sus promitea deja că „cele două căi trebuie să producă
-  // acelaşi document" — promitea, dar nimic nu-l ţinea.
+  // același document" — promitea, dar nimic nu-l ținea.
   //
-  // Acum amândouă cheamă `descrierea_masinii_pe_factura`, care scrie şi blocul
-  // de specificaţii de pe factura reală a dealerului (serie motor, capacitate,
-  // normă de poluare, CO2, tracţiune, caroserie, MMA, culoare, rulaj, garanţie).
+  // Acum amândouă cheamă `descrierea_masinii_pe_factura`, care scrie și blocul
+  // de specificații de pe factura reală a dealerului (serie motor, capacitate,
+  // normă de poluare, CO2, tracțiune, caroserie, MMA, culoare, rulaj, garanție).
   // Rândurile fără date se sar.
   const { data: descriereMasina } = await supabase.rpc('descrierea_masinii_pe_factura', {
     p_car_id: (car?.id as string) ?? '',
@@ -948,32 +948,32 @@ export function useUpdateInvoiceLineVatRate() {
 }
 
 /**
- * Adaugă o linie pe factură şi recalculează totalurile.
+ * Adaugă o linie pe factură și recalculează totalurile.
  *
  * # De ce e nevoie
  *
  * Fila „Linii factură" era doar de citit: se putea schimba DOAR cota de TVA a
  * unei linii existente. Pe o factură reală mai apar însă transport, un set de
- * chei, un covoraş — lucruri care există în viaţă şi n-aveau unde să intre.
+ * chei, un covoraș — lucruri care există în viață și n-aveau unde să intre.
  *
  * # Cota nu se alege
  *
  * Vine de pe factură (`cotaFacturii`). O linie cu 21% pe o factură în regim de
  * marjă sau de la o firmă neplătitoare de TVA ar contrazice documentul, iar
- * cifra ar pleca aşa la ANAF.
+ * cifra ar pleca așa la ANAF.
  *
  * # Antetul e suma liniilor
  *
  * `total_without_vat` / `vat_total` / `total_with_vat` nu sunt valori
  * independente: ANAF verifică exact egalitatea asta (`BR-CO-10`, `BR-CO-15`).
  * De aceea se rescriu din linii la fiecare schimbare, cu `totaluriDinLinii` —
- * aceeaşi funcţie folosită de schimbarea cotei.
+ * aceeași funcție folosită de schimbarea cotei.
  *
  * # Paza nu e aici
  *
- * O factură cu număr fiscal nu-şi mai schimbă liniile — asta o refuză BAZA
+ * O factură cu număr fiscal nu-și mai schimbă liniile — asta o refuză BAZA
  * (`_invoice_lines_block_after_send`), fiindcă un avertisment pe ecran se
- * ocoleşte reîncărcând pagina. Măsurat pe 18 aug 2026: până la reparaţia aia se
+ * ocolește reîncărcând pagina. Măsurat pe 18 aug 2026: până la reparația aia se
  * putea STRECURA o linie pe un act deja emis.
  */
 export function useAddInvoiceLine() {
@@ -1014,7 +1014,7 @@ export function useAddInvoiceLine() {
         pretUnitar,
         cota: cotaFacturii(factura),
       });
-      // Numărul urmează CEL MAI MARE, nu numărul de linii: dacă s-a şters linia
+      // Numărul urmează CEL MAI MARE, nu numărul de linii: dacă s-a șters linia
       // 2 din trei, `length + 1` ar da 3 — un număr deja folosit pe hârtie.
       const urmatorul = existente.reduce((max, l) => Math.max(max, l.line_no), 0) + 1;
 
@@ -1047,11 +1047,11 @@ export function useAddInvoiceLine() {
 }
 
 /**
- * Şterge o linie de pe factură şi recalculează totalurile.
+ * Șterge o linie de pe factură și recalculează totalurile.
  *
  * Numerele celorlalte linii NU se renumerotează. Pe hârtia deja tipărită linia 3
- * rămâne linia 3; o renumerotare ar face ca două tipăriri ale aceleiaşi facturi
- * să arate diferit. Golul se vede, şi e mai onest decât o rearanjare tăcută.
+ * rămâne linia 3; o renumerotare ar face ca două tipăriri ale aceleiași facturi
+ * să arate diferit. Golul se vede, și e mai onest decât o rearanjare tăcută.
  *
  * Paza pentru actele emise stă în BAZĂ, ca la adăugare.
  */
@@ -1084,18 +1084,18 @@ export function useDeleteInvoiceLine() {
       if (eroareTotaluri) throw eroareTotaluri;
     },
     onSuccess: (_data, { invoiceId }) => {
-      toast.success('Linia a fost ştearsă, iar totalurile recalculate.');
+      toast.success('Linia a fost ștearsă, iar totalurile recalculate.');
       invalideazaFactura(queryClient, invoiceId);
     },
-    onError: (error: Error) => aratEroarea(error, 'Nu s-a putut şterge linia.'),
+    onError: (error: Error) => aratEroarea(error, 'Nu s-a putut șterge linia.'),
   });
 }
 
 /**
  * Cheile care trebuie reîmprospătate după orice schimbare de linii.
  *
- * 🟥 Cheia SINGULARĂ `['invoice', id]` e cea citită de pagina de detaliu, şi e
- * ALTA decât lista `['invoices', dealershipId]`. Fără ea, scrierea reuşea în
+ * 🟥 Cheia SINGULARĂ `['invoice', id]` e cea citită de pagina de detaliu, și e
+ * ALTA decât lista `['invoices', dealershipId]`. Fără ea, scrierea reușea în
  * bază iar ecranul rămânea pe cifrele vechi — cu un mesaj de succes deasupra,
  * ceea ce e mai rău decât o eroare. (Bug prins la schimbarea cotei de TVA.)
  */

@@ -11,18 +11,18 @@ import {
 /**
  * Foaia A4 a unei facturi de abonament + butonul de tipărire. Două moduri:
  *
- * - `…/:invoiceId/tiparire` — factura EMISĂ, aşa cum e îngheţată în bază;
+ * - `…/:invoiceId/tiparire` — factura EMISĂ, așa cum e înghețată în bază;
  * - `…/:subscriptionId/previzualizare` — cum AR arăta factura dacă s-ar emite
  *   acum. Nu se scrie nimic, nu se taie niciun număr; banner + filigran
- *   „PREVIZUALIZARE", ca hârtia tipărită din greşeală să nu poată trece
- *   drept factură reală. Baza garantează că previzualizarea şi emiterea dau
- *   aceleaşi date (aceeaşi formulă internă, probat câmp cu câmp).
+ *   „PREVIZUALIZARE", ca hârtia tipărită din greșeală să nu poată trece
+ *   drept factură reală. Baza garantează că previzualizarea și emiterea dau
+ *   aceleași date (aceeași formulă internă, probat câmp cu câmp).
  *
  * Pagina stă DINADINS în afara `AdminLayout`: la imprimare trebuie să iasă
- * doar foaia, nu şi bara laterală a adminului. Bara de sus (înapoi/tipăreşte)
+ * doar foaia, nu și bara laterală a adminului. Bara de sus (înapoi/tipărește)
  * dispare singură la imprimare (`print:hidden`).
  *
- * Fiind în afara layout-ului, derularea e treaba paginii — de-aia învelişul
+ * Fiind în afara layout-ului, derularea e treaba paginii — de-aia învelișul
  * are `h-screen overflow-y-auto` (clasa de buguri „paginile din afara
  * layout-ului nu derulau", măsurată pe 7 ecrane).
  */
@@ -43,7 +43,7 @@ export default function AdminFacturaAbonamentPrint() {
     <div className="h-screen overflow-y-auto bg-muted/40 print:h-auto print:overflow-visible print:bg-white">
       {/* Foaia e deja A4 cu marginile ei; imprimanta nu mai adaugă nimic.
           `print-color-adjust` păstrează portocaliul din antetul tabelului —
-          altfel browserul „economiseşte" cerneala şi scoate tabelul alb. */}
+          altfel browserul „economisește" cerneala și scoate tabelul alb. */}
       <style>{`
         @page { size: A4; margin: 0; }
         @media print {
@@ -60,13 +60,13 @@ export default function AdminFacturaAbonamentPrint() {
         </Button>
         <Button size="sm" className="gap-2" disabled={!data} onClick={() => window.print()}>
           <Printer className="h-4 w-4" />
-          Tipăreşte
+          Tipărește
         </Button>
       </div>
 
       {ePrevizualizare && (
         <div className="mx-auto mb-3 w-full max-w-[210mm] rounded-md border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900 print:hidden">
-          Previzualizare — nicio factură nu s-a emis şi niciun număr nu s-a tăiat. Aşa va arăta
+          Previzualizare — nicio factură nu s-a emis și niciun număr nu s-a tăiat. Așa va arăta
           factura clientului la emitere.
         </div>
       )}

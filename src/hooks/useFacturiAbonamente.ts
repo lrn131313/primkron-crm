@@ -5,20 +5,20 @@ import { queryKeys } from '@/lib/queryKeys';
 import { translateDbError } from '@/lib/translateDbError';
 
 /**
- * Facturile de abonament — faţa din admin a celor două RPC-uri din bază.
+ * Facturile de abonament — fața din admin a celor două RPC-uri din bază.
  *
  * Regulile NU sunt aici. Adminul nu e membru al firmei PRIMKRON, deci RLS-ul
- * obişnuit al facturilor nu l-ar lăsa să scrie; totul trece prin
- * `admin_facturile_abonamentelor` (lista) şi `admin_genereaza_factura_abonament`
+ * obișnuit al facturilor nu l-ar lăsa să scrie; totul trece prin
+ * `admin_facturile_abonamentelor` (lista) și `admin_genereaza_factura_abonament`
  * (butonul), amândouă păzite de rolul saas_admin ÎN bază. Hook-ul doar le
- * cheamă şi traduce erorile pe româneşte.
+ * cheamă și traduce erorile pe românește.
  */
 
 export interface RandFacturaAbonament {
   /**
-   * `null` = abonamentul s-a încheiat şi rândul e din ARHIVĂ: factura rămâne,
+   * `null` = abonamentul s-a încheiat și rândul e din ARHIVĂ: factura rămâne,
    * legătura nu. Se întâmplă la 90 de zile după plecarea firmei, când
-   * `subscriptions` pleacă în cascadă şi `invoices.subscription_id` se goleşte.
+   * `subscriptions` pleacă în cascadă și `invoices.subscription_id` se golește.
    * Rândurile astea n-au buton „Generează" — n-ai ce genera pentru un
    * abonament care nu mai există.
    */
@@ -35,7 +35,7 @@ export interface RandFacturaAbonament {
   invoice_number: string | null;
   anaf_status: string | null;
   emisa_la: string | null;
-  /** Ziua până la care trebuie plătit — aceeaşi zi în care se închide uşa CRM-ului. */
+  /** Ziua până la care trebuie plătit — aceeași zi în care se închide ușa CRM-ului. */
   scadenta: string | null;
   /** A intrat vreun ban pe factura asta? Citit din `paid_at`, nu presupus. */
   platita: boolean | null;
@@ -54,14 +54,14 @@ export const useFacturiAbonamente = () =>
     staleTime: 30_000,
   });
 
-/** Poza îngheţată de pe factură — doar câmpurile pe care le desenează şablonul. */
+/** Poza înghețată de pe factură — doar câmpurile pe care le desenează șablonul. */
 export interface FacturaAbonament {
   id: string;
   invoice_number: string;
   issue_date: string;
-  /** Ziua până la care trebuie plătit — aceeaşi zi în care se închide uşa CRM-ului. */
+  /** Ziua până la care trebuie plătit — aceeași zi în care se închide ușa CRM-ului. */
   due_date: string | null;
-  /** Clipa plăţii, aşa cum o spune Stripe. `null` = neachitată. */
+  /** Clipa plății, așa cum o spune Stripe. `null` = neachitată. */
   paid_at: string | null;
   /** Pagina de plată a lui Stripe, dacă factura a venit dinspre el. */
   stripe_hosted_invoice_url: string | null;
@@ -106,7 +106,7 @@ export interface LinieFacturaAbonament {
 export interface FacturaAbonamentCompleta {
   factura: FacturaAbonament;
   linii: LinieFacturaAbonament[];
-  /** Din firma VIE a platformei — nu se îngheaţă pe factură (limită notată). */
+  /** Din firma VIE a platformei — nu se îngheață pe factură (limită notată). */
   capital_social: number | null;
   cod_postal: string | null;
 }
@@ -117,8 +117,8 @@ export const useFacturaAbonament = (invoiceId: string | undefined) =>
     enabled: Boolean(invoiceId),
     queryFn: async (): Promise<FacturaAbonamentCompleta> => {
       if (!invoiceId) {
-        // `enabled` opreşte apelul fără id; ramura există doar pentru tipuri.
-        throw new Error('Lipseşte id-ul facturii.');
+        // `enabled` oprește apelul fără id; ramura există doar pentru tipuri.
+        throw new Error('Lipsește id-ul facturii.');
       }
       const { data, error } = await supabase.rpc('admin_factura_abonament', {
         p_invoice_id: invoiceId,
@@ -132,11 +132,11 @@ export const useFacturaAbonament = (invoiceId: string | undefined) =>
   });
 
 /**
- * Factura aşa cum AR arăta dacă s-ar emite acum — fără să se emită nimic.
+ * Factura așa cum AR arăta dacă s-ar emite acum — fără să se emită nimic.
  *
  * Baza garantează că e identică cu cea emisă: amândouă RPC-urile folosesc
- * aceeaşi formulă internă (`_compune_factura_abonament`). Nu cere antetul
- * complet — golurile ies ca spaţii de completat, ca în machetă.
+ * aceeași formulă internă (`_compune_factura_abonament`). Nu cere antetul
+ * complet — golurile ies ca spații de completat, ca în machetă.
  */
 export const usePrevizualizareFacturaAbonament = (subscriptionId: string | undefined) =>
   useQuery({
@@ -144,8 +144,8 @@ export const usePrevizualizareFacturaAbonament = (subscriptionId: string | undef
     enabled: Boolean(subscriptionId),
     queryFn: async (): Promise<FacturaAbonamentCompleta> => {
       if (!subscriptionId) {
-        // `enabled` opreşte apelul fără id; ramura există doar pentru tipuri.
-        throw new Error('Lipseşte id-ul abonamentului.');
+        // `enabled` oprește apelul fără id; ramura există doar pentru tipuri.
+        throw new Error('Lipsește id-ul abonamentului.');
       }
       const { data, error } = await supabase.rpc('admin_previzualizeaza_factura_abonament', {
         p_subscription_id: subscriptionId,
@@ -171,7 +171,7 @@ export const useGenereazaFacturaAbonament = () => {
     },
     onSuccess: (rezultat) => {
       toast.success(`Factura ${rezultat.invoice_number} a fost emisă`, {
-        description: `Total ${rezultat.total_with_vat} lei, cu TVA. Numărul e tăiat din serie şi nu se mai schimbă.`,
+        description: `Total ${rezultat.total_with_vat} lei, cu TVA. Numărul e tăiat din serie și nu se mai schimbă.`,
       });
       void queryClient.invalidateQueries({ queryKey: queryKeys.adminFacturiAbonamente });
     },

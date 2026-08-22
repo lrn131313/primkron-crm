@@ -3,24 +3,24 @@ import type { FacturaAbonamentCompleta } from '@/hooks/useFacturiAbonamente';
 import { conturileDePeFactura } from '@/lib/invoices/conturiDePeFactura';
 
 /**
- * Factura de abonament PRIMKRON, desenată după şablonul aprobat de owner
+ * Factura de abonament PRIMKRON, desenată după șablonul aprobat de owner
  * (Claude Design, „Factura PrimKron.dc.html", 11 aug 2026).
  *
- * Transcriere FIDELĂ: aceleaşi dimensiuni în milimetri, aceleaşi culori
- * (#D9531E portocaliul brandului, #17181A aproape-negru), acelaşi Poppins.
- * Singura diferenţă faţă de machetă: datele de probă sunt înlocuite cu poza
- * îngheţată de pe factură. Ce firma încă n-a completat (capital, IBAN, banca)
- * se tipăreşte ca spaţiu de completat — „________" — exact ca în machetă,
- * deşi în practică garda din bază nu lasă factura să se emită fără ele.
+ * Transcriere FIDELĂ: aceleași dimensiuni în milimetri, aceleași culori
+ * (#D9531E portocaliul brandului, #17181A aproape-negru), același Poppins.
+ * Singura diferență față de machetă: datele de probă sunt înlocuite cu poza
+ * înghețată de pe factură. Ce firma încă n-a completat (capital, IBAN, banca)
+ * se tipărește ca spațiu de completat — „________" — exact ca în machetă,
+ * deși în practică garda din bază nu lasă factura să se emită fără ele.
  *
- * Componenta e foaia A4 însăşi (210×297 mm) — pagina de tipărire o aşază
+ * Componenta e foaia A4 însăși (210×297 mm) — pagina de tipărire o așază
  * pe ecran, iar la imprimare iese pe hârtie fără margini suplimentare.
  */
 
 const PORTOCALIU = '#D9531E';
 const CERNEALA = '#17181A';
 
-/** Cifrele pe româneşte: virgulă la zecimale, mereu două — „395,00". */
+/** Cifrele pe românește: virgulă la zecimale, mereu două — „395,00". */
 function lei(v: number | null | undefined): string {
   return (v ?? 0).toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
@@ -42,16 +42,16 @@ const GOL = '________';
  * Ce scrie pe factură despre plată.
  *
  * 🟥 Aici era scris FIX cuvântul „achitată", pe orice factură. Adică hârtia
- * spunea „plătit" şi când nu plătise nimeni — un chitanţier pe care scrie
+ * spunea „plătit" și când nu plătise nimeni — un chitanțier pe care scrie
  * „ACHITAT" din tipografie nu poate fi crezut niciodată, fiindcă spune la fel
- * indiferent ce s-a întâmplat. Nu era o minciună de afişare: până pe 20 aug
- * 2026 nu exista în bază nicio coloană care să ştie răspunsul.
+ * indiferent ce s-a întâmplat. Nu era o minciună de afișare: până pe 20 aug
+ * 2026 nu exista în bază nicio coloană care să știe răspunsul.
  *
- * Acum îl citeşte: `paid_at` completat = achitată; gol = are un termen. Iar
- * termenul e chiar ziua în care i se închide uşa CRM-ului, nu o dată separată.
+ * Acum îl citește: `paid_at` completat = achitată; gol = are un termen. Iar
+ * termenul e chiar ziua în care i se închide ușa CRM-ului, nu o dată separată.
  *
- * Fără scadenţă şi fără plată n-avem ce afirma — se arată ca dată lipsă, nu se
- * ghiceşte. Rândurile vechi rămân neatinse, dar se văd ca incomplete.
+ * Fără scadență și fără plată n-avem ce afirma — se arată ca dată lipsă, nu se
+ * ghicește. Rândurile vechi rămân neatinse, dar se văd ca incomplete.
  */
 export function termenulDePlata(factura: {
   paid_at: string | null;
@@ -166,7 +166,7 @@ export function SablonFacturaAbonament({ date }: { date: FacturaAbonamentComplet
 
       <div style={{ height: '2.2mm', background: PORTOCALIU, marginTop: '7mm' }} />
 
-      {/* ── Părţile ────────────────────────────────────────────────────────── */}
+      {/* ── Părțile ────────────────────────────────────────────────────────── */}
       <div
         style={{
           display: 'grid',
@@ -227,7 +227,7 @@ export function SablonFacturaAbonament({ date }: { date: FacturaAbonamentComplet
               Denumire produs / serviciu
             </CapColoana>
             <CapColoana>Cant.</CapColoana>
-            <CapColoana>Preţ unitar</CapColoana>
+            <CapColoana>Preț unitar</CapColoana>
             <CapColoana>Valoare</CapColoana>
             <CapColoana umplutura="3.2mm 4mm 3.2mm 3mm">TVA ({cotaTva}%)</CapColoana>
           </tr>
@@ -334,11 +334,11 @@ export function SablonFacturaAbonament({ date }: { date: FacturaAbonamentComplet
         >
           <div>{randSubsol}</div>
           <div>
-            Factură transmisă în sistemul naţional RO e-Factura. Exemplarul original este fişierul
-            XML semnat de Ministerul Finanţelor, disponibil în SPV (OUG 120/2021, art. 4).
+            Factură transmisă în sistemul național RO e-Factura. Exemplarul original este fișierul
+            XML semnat de Ministerul Finanțelor, disponibil în SPV (OUG 120/2021, art. 4).
           </div>
           <div>
-            Emisă din CRM Primkron · valabilă fără semnătură şi ştampilă (Cod fiscal, art. 319 alin.
+            Emisă din CRM Primkron · valabilă fără semnătură și ștampilă (Cod fiscal, art. 319 alin.
             29)
           </div>
         </div>
@@ -347,7 +347,7 @@ export function SablonFacturaAbonament({ date }: { date: FacturaAbonamentComplet
   );
 }
 
-/** Eticheta mică, rărită, de deasupra fiecărei părţi — „FURNIZOR" / „CLIENT". */
+/** Eticheta mică, rărită, de deasupra fiecărei părți — „FURNIZOR" / „CLIENT". */
 function Eticheta({ children }: { children: React.ReactNode }) {
   return (
     <div
@@ -364,7 +364,7 @@ function Eticheta({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Rândurile subţiri dintr-un bloc de parte (CUI, adresă, …). */
+/** Rândurile subțiri dintr-un bloc de parte (CUI, adresă, …). */
 function RanduriParte({ children }: { children: React.ReactNode }) {
   return (
     <div
@@ -408,7 +408,7 @@ function CapColoana({
   );
 }
 
-/** Celulă de cifre — aliniată la dreapta, cu cifre de lăţime egală. */
+/** Celulă de cifre — aliniată la dreapta, cu cifre de lățime egală. */
 function CelulaCifra({
   children,
   umplutura = '4.5mm 3mm',

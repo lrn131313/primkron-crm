@@ -35,20 +35,20 @@ import { codDePlan, PLANURI_DE_ACORDAT, useAcordaPlan } from '@/hooks/useAcordaP
 import { type LeadFaraPlata, useLeaduriFaraPlata } from '@/hooks/useLeaduriFaraPlata';
 
 /**
- * „Înregistraţi fără plată" — lead-urile de marketing.
+ * „Înregistrați fără plată" — lead-urile de marketing.
  *
- * Cineva îşi face cont pe primkron.ro, scrie CUI-ul şi denumirea firmei
- * (obligatorii la înregistrare), apoi se opreşte în pagina de plată. Până
- * acum, omul ăsta dispărea: în CRM nu se naşte nimic până la o plată reuşită,
+ * Cineva își face cont pe primkron.ro, scrie CUI-ul și denumirea firmei
+ * (obligatorii la înregistrare), apoi se oprește în pagina de plată. Până
+ * acum, omul ăsta dispărea: în CRM nu se naște nimic până la o plată reușită,
  * deci nu apărea în niciun ecran.
  *
- * Datele lui există totuşi, pe contul de autentificare. Ecranul le scoate la
+ * Datele lui există totuși, pe contul de autentificare. Ecranul le scoate la
  * lumină, ca să se poată da un telefon sau un mail. Owner, 11 aug 2026:
- * „măcar să avem o intrare şi să o folosim în viitor pentru marketing."
+ * „măcar să avem o intrare și să o folosim în viitor pentru marketing."
  *
  * Un singur buton: „Dă-i acces". Owner, 13 aug 2026: „sau îi dăm noi acces din
- * dashboard." Naşte firma cu CUI-ul şi denumirea LUI şi porneşte abonamentul —
- * vezi `useAcordaPlan`. Nu trimite mailuri şi nu şterge conturi.
+ * dashboard." Naște firma cu CUI-ul și denumirea LUI și pornește abonamentul —
+ * vezi `useAcordaPlan`. Nu trimite mailuri și nu șterge conturi.
  */
 export default function AdminLeaduriFaraPlata() {
   const { data: leaduri = [], isLoading, error } = useLeaduriFaraPlata();
@@ -71,7 +71,7 @@ export default function AdminLeaduriFaraPlata() {
   const numeIntreg = (prenume: string | null, nume: string | null) =>
     [prenume, nume].filter(Boolean).join(' ') || null;
 
-  /* Acordul cu numărul, în româneşte: 1 cont · 2–19 conturi · 20 de conturi. */
+  /* Acordul cu numărul, în românește: 1 cont · 2–19 conturi · 20 de conturi. */
   const conturi = (n: number) => (n === 1 ? '1 cont' : n < 20 ? `${n} conturi` : `${n} de conturi`);
 
   return (
@@ -96,12 +96,12 @@ export default function AdminLeaduriFaraPlata() {
       ) : error ? (
         <AdminStateBlock variant="error" message="Lista nu s-a putut încărca." />
       ) : leaduri.length === 0 ? (
-        /* Textul spune EXACT ce s-a numărat. Vechiul „Toţi cei înregistraţi au
+        /* Textul spune EXACT ce s-a numărat. Vechiul „Toți cei înregistrați au
            un dealership" nu se putea deduce din interogare — aceea nici nu
            atingea masa firmelor. */
         <AdminStateBlock
           variant="empty"
-          message="Niciun cont de logare fără firmă. Nici înscrişi care s-au oprit înainte de plată, nici foşti dealeri cărora li s-au şters datele."
+          message="Niciun cont de logare fără firmă. Nici înscriși care s-au oprit înainte de plată, nici foști dealeri cărora li s-au șters datele."
         />
       ) : (
         <div className="rounded-lg border bg-card overflow-x-auto">
@@ -134,7 +134,7 @@ export default function AdminLeaduriFaraPlata() {
                         <Badge variant="outline">a fost dealer</Badge>
                         {lead.dealer_pana_la && (
                           <span className="text-xs text-muted-foreground">
-                            date şterse{' '}
+                            date șterse{' '}
                             {formatDistanceToNow(new Date(lead.dealer_pana_la), {
                               addSuffix: true,
                               locale: ro,
@@ -170,7 +170,7 @@ export default function AdminLeaduriFaraPlata() {
                         </a>
                       )}
                       {/* Cine n-a confirmat emailul n-a văzut niciodată pagina de
-                          plată — e un lead mai slab, şi merită spus pe faţă. */}
+                          plată — e un lead mai slab, și merită spus pe față. */}
                       {!lead.email_confirmat && (
                         <span className="text-xs text-amber-600 dark:text-amber-500">
                           email neconfirmat
@@ -229,7 +229,7 @@ export default function AdminLeaduriFaraPlata() {
           <DialogHeader>
             <DialogTitle>Dă-i acces</DialogTitle>
             <DialogDescription>
-              Se creează firma <b>{acces?.firma}</b> (CUI {acces?.cui}) şi se porneşte abonamentul.
+              Se creează firma <b>{acces?.firma}</b> (CUI {acces?.cui}) și se pornește abonamentul.
               La următoarea logare, {acces?.prenume ?? 'omul'} intră direct în configurare.
             </DialogDescription>
           </DialogHeader>
@@ -266,7 +266,7 @@ export default function AdminLeaduriFaraPlata() {
                 onChange={(e) => setZile(Math.max(1, Number(e.target.value) || 1))}
               />
               <p className="text-xs text-muted-foreground">
-                Accesul ţine până pe{' '}
+                Accesul ține până pe{' '}
                 {format(new Date(Date.now() + zile * 86_400_000), 'd MMMM yyyy', { locale: ro })}.
               </p>
             </div>
@@ -274,7 +274,7 @@ export default function AdminLeaduriFaraPlata() {
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setAcces(null)}>
-              Renunţă
+              Renunță
             </Button>
             <Button
               disabled={acordaPlan.isPending}
@@ -296,7 +296,7 @@ export default function AdminLeaduriFaraPlata() {
               }}
             >
               {acordaPlan.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              Creează firma şi dă-i acces
+              Creează firma și dă-i acces
             </Button>
           </DialogFooter>
         </DialogContent>

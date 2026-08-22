@@ -312,11 +312,11 @@ const DocumentDetailPage = () => {
   };
 
   // ── Status options for DetailPageHeader ──
-  // Oglinda maşinii de stări trăieşte într-un singur loc (`useContracts`). Aici
+  // Oglinda mașinii de stări trăiește într-un singur loc (`useContracts`). Aici
   // era o a DOUA hartă, scrisă de mână — două liste care puteau diverge tăcut;
-  // a fost ştearsă. `getPickerStatusTransitions` scoate în plus `draft →
-  // generated`: aceea nu e o schimbare de status, ci operaţia din editor care
-  // îngheaţă chip-urile şi randează PDF-ul.
+  // a fost ștearsă. `getPickerStatusTransitions` scoate în plus `draft →
+  // generated`: aceea nu e o schimbare de status, ci operația din editor care
+  // îngheață chip-urile și randează PDF-ul.
   const currentStatus = contract?.status ?? 'draft';
   const offerableStatuses = new Set(getPickerStatusTransitions(currentStatus));
   const statusOptions: StatusOption[] = CONTRACT_STATUSES.map((s) => ({
@@ -333,10 +333,10 @@ const DocumentDetailPage = () => {
 
   // ── Primary action: Editează ──
   // Slice 4 (B1), restrâns 2026-07-28: formularul de DATE scrie doar pe ciorne.
-  // Pe „generat" schimba coloanele fără să atingă textul deja îngheţat — CRM-ul
-  // arăta o cifră, hârtia clientului alta. Motivele şi uşa înapoi stau într-un
+  // Pe „generat" schimba coloanele fără să atingă textul deja înghețat — CRM-ul
+  // arăta o cifră, hârtia clientului alta. Motivele și ușa înapoi stau într-un
   // singur loc, `DOCUMENT_DATA_EDIT_BLOCK_REASONS`; `switch`-ul local de aici a
-  // fost şters, ca să nu existe două texte care pot diverge.
+  // fost șters, ca să nu existe două texte care pot diverge.
   const isEditable = contract ? isDocumentDataEditable(contract.status) : false;
   const editTooltip = contract ? documentDataEditBlockedReason(contract.status) : undefined;
   const primaryAction = contract
@@ -477,7 +477,7 @@ const DocumentDetailPage = () => {
                       {formatCurrency(contract.discount ?? 0)} reducere, ceea ce dă{' '}
                       {formatCurrency(asteptatDinListaMinusReducere)}, dar prețul final tipărit este{' '}
                       {formatCurrency(contract.sale_price)}. Documentul a fost generat înainte de
-                      verificarea de coerență, iar textul lui e îngheţat la creare — verifică-l
+                      verificarea de coerență, iar textul lui e înghețat la creare — verifică-l
                       înainte să-l retrimiți clientului.
                     </p>
                   </div>

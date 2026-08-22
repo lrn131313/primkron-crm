@@ -65,7 +65,7 @@ export function AddPaymentDialog({
   /**
    * Cursul se cere pentru DATA PLĂȚII, nu pentru ziua în care se completează
    * formularul. Oamenii înregistrează banii cu două-trei zile întârziere; luat
-   * de la tastare ar fi alt număr, iar fiind îngheţat n-ar mai putea fi corectat.
+   * de la tastare ar fi alt număr, iar fiind înghețat n-ar mai putea fi corectat.
    *
    * `bnr.date` poate fi ANTERIOARĂ zilei alese — weekendul n-are curs propriu,
    * se ia ultimul publicat (art. 290 Cod fiscal). Se arată ca atare, ca omul să
@@ -114,7 +114,7 @@ export function AddPaymentDialog({
   const handleSubmit = () => {
     if (!numAmount || numAmount <= 0) return;
     // Fără curs, suma n-are echivalent în cealaltă monedă. Salvată așa, ar
-    // rămâne pe jumătate calculată — și îngheţată în starea aia.
+    // rămâne pe jumătate calculată — și înghețată în starea aia.
     if (cursLipsa) return;
 
     addPayment.mutate(
@@ -164,7 +164,7 @@ export function AddPaymentDialog({
           {/* Și pentru cititoarele de ecran: Radix cerea un `Description` pe
               orice `DialogContent`, iar dialogul ăsta n-avea niciunul. */}
           <DialogDescription>
-            Cursul se ia din ziua plății și rămâne îngheţat pe încasare — nu se mai poate schimba
+            Cursul se ia din ziua plății și rămâne înghețat pe încasare — nu se mai poate schimba
             după salvare.
           </DialogDescription>
         </DialogHeader>
