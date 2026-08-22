@@ -121,14 +121,32 @@ def main():
 
     # Grupate pe produs. De pe 14 aug 2026 vindem DOAR în lei — preţurile în
     # euro din Stripe au fost arhivate ("operăm cu dealeri din România").
+    #
+    # 🟥 O LISTĂ per monedă, nu un singur preţ.
+    #
+    # Aici scria `pe_produs[nume][moneda] = p` — adică al doilea preţ în lei al
+    # aceluiaşi produs îl ştergea tăcut pe primul, iar care rămâne depindea de
+    # ordinea în care răspunde Stripe. Măsurat 22 aug 2026: fiecare din cele
+    # trei planuri are DOUĂ preţuri active în lei (245/257, 395/414, 495/519) —
+    # cel vechi n-a fost arhivat pe 14 aug, când s-a făcut cel nou. Scriptul
+    # compara cu cel vechi şi striga 🟥 „baza nu spune ce încasează Stripe" la
+    # fiecare rulare, deşi baza şi preţul NOU se potrivesc la bănuţ.
+    #
+    # Un paznic care strigă mereu nu mai e ascultat.
     pe_produs = {}
     for p in preturi:
         prod = p['product']
         nume = prod['name'] if isinstance(prod, dict) else str(prod)
-        pe_produs.setdefault(nume, {})[p['currency']] = p
+        pe_produs.setdefault(nume, {}).setdefault(p['currency'], []).append(p)
 
     baza = planurile_din_baza()
     oglinda_stramba = []
+    # 🟥 Câte planuri am chiar MĂSURAT. Fără cifra asta, un plan sărit (două
+    # preţuri active, fără reper în euro) ieşea la final drept „✅ Baza spune
+    # acelaşi lucru cu Stripe" — adică tăcerea era citită ca sănătate, exact
+    # ce scriptul există ca să spargă.
+    masurate = 0
+    sarite = []
 
     ceva_de_facut = False
     for nume in sorted(pe_produs):
@@ -136,7 +154,25 @@ def main():
         if 'ron' not in val:
             continue
 
-        lei = val['ron']['unit_amount'] / 100
+        lista_ron = val['ron']
+        if len(lista_ron) > 1:
+            # Nu se poate ghici care se încasează: amândouă sunt ACTIVE, deci
+            # amândouă se pot cumpăra. Cel care ajunge pe card e cel al cărui
+            # `price_id` îl trimite pagina de plată — care stă în ALT depozit
+            # (`web/src/lib/site.ts`), nu aici.
+            #
+            # ⚠️ Şi NU se arhivează pe nevăzute: dacă site-ul încă trimite
+            # id-ul vechi, arhivarea rupe plata din clipa aia.
+            print(f'🟥 {nume}: DOUĂ preţuri active în lei — nu pot spune care se încasează:')
+            for q in sorted(lista_ron, key=lambda x: x['unit_amount']):
+                print(f"     {q['id']}   {q['unit_amount'] / 100:.2f} lei")
+            print('     Verifică ce `price_id` trimite pagina de plată (web/src/lib/site.ts).')
+            print('     Cel nefolosit se arhivează DUPĂ ce ai confirmat asta — nu înainte.\n')
+            ceva_de_facut = True
+            sarite.append(nume)
+            continue
+
+        lei = lista_ron[0]['unit_amount'] / 100
 
         # 🟥 Reperul în euro vine din BAZĂ, nu din Stripe.
         #
@@ -152,8 +188,10 @@ def main():
             print(f'⚠️  {nume}: n-am reper în euro în `subscription_plans`.')
             print('     Fără el nu se poate spune dacă preţul în lei a rămas în urmă.\n')
             ceva_de_facut = True
+            sarite.append(nume)
             continue
 
+        masurate += 1
         corect = euro * curs
         derapaj = (corect - lei) / corect * 100
 
@@ -182,11 +220,20 @@ def main():
                   f'  ≠  Stripe {s_eur:.2f} € / {s_ron:.2f} lei')
         print('    Se repară cu o migrare pe `subscription_plans`.\n')
         ceva_de_facut = True
+    elif masurate:
+        print(f'✅ Baza spune acelaşi lucru cu Stripe, pe cele {masurate} planuri măsurate.\n')
     else:
-        print('✅ Baza spune acelaşi lucru cu Stripe.\n')
+        print('⚠️  N-am măsurat NICIUN plan — deci n-am ce compara cu baza.\n')
+
+    if sarite:
+        print(f"🟥 Sărite, necontrolate: {', '.join(sarite)}.")
+        print('    „Fără alarmă" aici înseamnă „n-am putut întreba", nu „e în regulă".\n')
 
     if not pe_produs:
         print('Niciun preț recurent în Stripe.')
+    elif sarite:
+        print('Repară întâi ce e mai sus — până atunci, derapajul de curs pe planurile')
+        print('alea nu se poate spune.')
     elif ceva_de_facut:
         print('Ai cel puţin un plan peste 4%. Se schimbă din Stripe → Product catalog:')
         print('  preţul vechi se ARHIVEAZĂ, se face unul nou în lei cu suma de mai sus.')
