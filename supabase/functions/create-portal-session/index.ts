@@ -72,17 +72,54 @@ Deno.serve(async (req) => {
     }
 
     // Get stripe_customer_id from subscriptions
-    const { data: sub } = await supabase
+    /* 🟥 Aici scria `.single()`, fara sa citeasca `error`.
+     *
+     * Indexul unic de pe `subscriptions` e PARTIAL — pazeste un singur rand
+     * `trial|active` per firma, dar lasa oricate `expired`/`cancelled`. Iar
+     * `acorda_plan` (butonul „Da-i acces" din panou) EXPIRA randul vechi si
+     * INSEREAZA unul nou. Deci a doua acordare catre aceeasi firma naste sigur
+     * doua randuri — probat 22 aug 2026, in tranzactie anulata.
+     *
+     * Pe doua randuri, PostgREST raspunde 406 / PGRST116 („Cannot coerce the
+     * result to a single JSON object"), `data` ramane null, iar codul de mai
+     * jos citea asta ca „firma n-are dosar la Stripe". O firma care PLATESTE
+     * ar fi ramas fara buton si fara facturi, in tacere.
+     *
+     * Se ia acelasi rand pe care il ia si restul codului: cel mai nou.
+     * (`useSubscriptionStatus`, `sync_subscription_from_site` si
+     * `factura_de_abonament_din_semnal_stripe` fac toate `order by created_at
+     * desc limit 1`.) */
+    const { data: sub, error: subError } = await supabase
       .from('subscriptions')
       .select('stripe_customer_id')
       .eq('dealership_id', profile.dealership_id)
-      .single();
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
 
-    if (!sub?.stripe_customer_id) {
-      return new Response(JSON.stringify({ error: 'Nu ai un abonament activ pentru a gestiona' }), {
-        status: 400,
+    if (subError) {
+      console.error('create-portal-session: nu am putut citi abonamentul', subError);
+      return new Response(JSON.stringify({ error: 'Nu am putut citi abonamentul firmei' }), {
+        status: 500,
         headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
+    }
+
+    /* 🟥 Mesajul vechi era „Nu ai un abonament activ pentru a gestiona" — fals
+     * pentru fix oamenii care il primeau: firma ARE abonament, doar ca i l-am
+     * dat noi din panou, fara sa treaca prin casa de marcat. */
+    if (!sub?.stripe_customer_id) {
+      return new Response(
+        JSON.stringify({
+          error:
+            'Abonamentul firmei nu a trecut prin Stripe, deci nu are ce gestiona acolo. ' +
+            'Scrie-ne la office@primkron.ro.',
+        }),
+        {
+          status: 400,
+          headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
+        }
+      );
     }
 
     // Init Stripe
