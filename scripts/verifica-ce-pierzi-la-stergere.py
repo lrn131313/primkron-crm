@@ -695,17 +695,41 @@ SET_NULL_STIUTE = {
         'stocului fără să câştige nimic.',
     ('cars', 'tasks', 'related_car_id'): None,
     ('cars', 'test_drives', 'car_id'): None,
-    ('contracts', 'sales', 'contract_id'): None,
+    ('contracts', 'sales', 'contract_id'):
+        'RĂMÂNE (22 aug 2026). Documentul IEŞIT din firmă nu se poate şterge\n'
+        'oricum — `_documentul_iesit_nu_se_arunca` îl opreşte. Ce se şterge e\n'
+        'doar ciorna făcută automat, iar „vânzarea nu mai are hârtia aia" e\n'
+        'atunci ADEVĂRUL, nu o rubrică pierdută. 1 rând.',
     ('contracts', 'test_drives', 'contract_id'): None,
     ('customers', 'inchideri_alerte_documente', 'destinatar_id'): None,
-    ('customers', 'received_invoices', 'customer_id'): None,
+    ('customers', 'received_invoices', 'customer_id'):
+        'RĂMÂNE (22 aug 2026). Factura primită stă 5 ani, cum cere legea\n'
+        '(82/1991 art. 25, modificat de 36/2023) — `factura_primita_nu_se_sterge`\n'
+        'o apără. Săgeata către fişa de client se goleşte, şi ASTA e chiar ce\n'
+        'cere dreptul de a fi uitat: actul rămâne, omul nu mai e legat de el.\n'
+        'Cele două nu se bat cap în cap. 0 rânduri.',
     ('dealership_document_templates', 'dealership_template_uploads',
-     'target_template_id'): None,
+     'target_template_id'):
+        'RĂMÂNE (22 aug 2026). Masa ţine un FIŞIER (`storage_path`). Pe 22 aug\n'
+        'am pus-o o oră pe CASCADE „ca să se alinieze"; nu se alinia cu nimic —\n'
+        'nicio funcţie de ştergere nu se atinge de ea, deci era purtare NOUĂ,\n'
+        'iar rândul plecat ar fi lăsat hârtia pe disc pe veci. Pusă la loc pe\n'
+        'SET NULL prin migrarea 20260822004926. 0 rânduri.',
     ('dealership_document_templates', 'dealership_template_uploads',
-     'resulting_template_id'): None,
+     'resulting_template_id'):
+        'RĂMÂNE (22 aug 2026). Notiţă internă a echipei noastre: „din hârtia\n'
+        'asta a ieşit şablonul ăla". N-o vede niciun ecran al dealerului.\n'
+        '0 rânduri.',
     ('sales', 'communication_logs', 'sale_id'): None,
     ('sales', 'contracts', 'sale_id'): None,
-    ('sales', 'customer_documents', 'deal_id'): None,
+    ('sales', 'customer_documents', 'deal_id'):
+        'RĂMÂNE (22 aug 2026). Hârtia e a CLIENTULUI — aşa se şi cheamă masa.\n'
+        '`deal_id` e doar eticheta „ţine de vânzarea asta". Vânzarea se şterge,\n'
+        'hârtia rămâne la dosarul omului. Şi masa ţine FIŞIERE (`file_url`,\n'
+        '`storage_path`), iar `delete_sale_cascade` n-o pomeneşte deloc (0\n'
+        'potriviri în sursă): pusă pe CASCADE, ar fi lăsat fişierul în depozit\n'
+        'fără niciun rând care să-l mai ştie. Măsurat şi întors pe 22 aug\n'
+        '(migrarea 20260822004926).',
     ('sales', 'tasks', 'related_sale_id'): None,
     ('sales_pipeline', 'sales', 'pipeline_deal_id'):
         'HOTĂRÂT 22 aug 2026: lead-ul din care a ieşit o vânzare NU se mai\n'
@@ -715,8 +739,17 @@ SET_NULL_STIUTE = {
         '(`sales` se şterge înaintea lui `sales_pipeline`). Măsurat: 6 din 21\n'
         'de lead-uri aveau vânzare; înainte, ştergerea lor lăsa vânzarea fără\n'
         'origine, tăcut.',
-    ('subscriptions', 'invoices', 'subscription_id'): None,
-    ('tasks', 'communication_logs', 'task_id'): None,
+    ('subscriptions', 'invoices', 'subscription_id'):
+        'RĂMÂNE (22 aug 2026). Factura e a PRIMKRON şi are pe ea numele, CUI-ul,\n'
+        'adresa, planul şi perioada — se explică singură. Rândul de abonament e\n'
+        'doar întrerupătorul „are acces până pe X", nu act contabil.\n'
+        '⚠️ Reparaţia a venit cu hotărârea: până pe 22 aug factura SUPRAVIEŢUIA\n'
+        'dar nu se mai putea DESCHIDE, fiindcă lista din panou pornea de la\n'
+        'abonament. Acum porneşte şi de la facturi (migrarea 20260822001359).',
+    ('tasks', 'communication_logs', 'task_id'):
+        'RĂMÂNE (22 aug 2026). Convorbirea a avut loc indiferent dacă notiţa\n'
+        'care a provocat-o mai există. Jurnalul de comunicare e urma faptei, nu\n'
+        'a sarcinii. 0 rânduri.',
 }
 
 # Părinţii care sunt OAMENI, nu obiecte de business. Se citesc pe nume fiindcă
