@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import type { DeleteBlocker } from '@/components/shared/DeleteBlockersList';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from './useAuth';
 
 export interface ServiceOrderDeleteImpact {
   order_number: string;
@@ -26,6 +25,13 @@ export function useServiceOrderDeleteImpact(serviceOrderId: string | null) {
   return useQuery<ServiceOrderDeleteImpact | null>({
     queryKey: ['service-order-delete-impact', serviceOrderId],
     enabled: !!serviceOrderId,
+    // 🟥 Obligatorii, ca la celelalte NOUĂ întrebări de ştergere. Fără ele,
+    // React Query scoate din buzunar răspunsul de acum cinci minute şi îl arată
+    // INSTANT, fără să spună că e vechi. Măsurat în browser pe SR-2026-0022: la
+    // 300 ms după redeschidere fereastra scria tot „Vor fi șterse…" şi butonul
+    // roşu era APRINS, deşi între timp comanda primise o factură.
+    staleTime: 0,
+    gcTime: 0,
     queryFn: async () => {
       if (!serviceOrderId) return null;
       // RPC is added in migration 20260514210000; supabase types haven't been
@@ -56,14 +62,17 @@ export function useServiceOrderDeleteImpact(serviceOrderId: string | null) {
  * și o cheamă declanșatorul din bază (`trg_paznicul_stergerii`) — ca un
  * `.from('service_orders').delete()` din browser să nu treacă pe lângă ea. */
 export function useServiceOrderDeleteBlockers(serviceOrderId: string | null) {
-  const { profile } = useAuth();
-  const dealershipId = profile?.dealership_id;
-
   return useQuery<DeleteBlocker[]>({
-    queryKey: ['service-order-delete-blockers', serviceOrderId, dealershipId],
-    enabled: !!serviceOrderId && !!dealershipId,
+    queryKey: ['service-order-delete-blockers', serviceOrderId],
+    // 🟥 Aici era şi `&& !!dealershipId`, singura dintre cele unsprezece
+    // întrebări cu poarta asta. `get_service_order_delete_blockers` primeşte
+    // DOAR id-ul comenzii şi află firma singură, din `auth.uid()` — deci poarta
+    // nu apăra nimic; doar oprea întrebarea cât timp fişa omului se încarcă.
+    enabled: !!serviceOrderId,
+    staleTime: 0,
+    gcTime: 0,
     queryFn: async () => {
-      if (!serviceOrderId || !dealershipId) return [];
+      if (!serviceOrderId) return [];
       const { data, error } = await supabase.rpc('get_service_order_delete_blockers', {
         p_service_order_id: serviceOrderId,
       });
