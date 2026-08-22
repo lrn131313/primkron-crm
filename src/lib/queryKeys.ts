@@ -279,4 +279,12 @@ export const queryKeys = {
 
   // Subscription
   subscriptionStatus: (dealershipId?: string) => ['subscription-status', dealershipId] as const,
+  /**
+   * Ce ştie Stripe despre firmă: facturi, card, abonament.
+   *
+   * Stă aici, nu scrisă de mână în cârlig, fiindcă santinela de timp real de
+   * pe rândul de abonament trebuie s-o poată şterge din cache — vezi
+   * `useSubscriptionStatus`.
+   */
+  billingOverview: (dealershipId?: string) => ['billing-overview', dealershipId] as const,
 } as const;

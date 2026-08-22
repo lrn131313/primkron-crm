@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import { queryKeys } from '@/lib/queryKeys';
 
 export interface StripeInvoice {
   id: string;
@@ -54,7 +55,7 @@ export function useBillingOverview() {
   const dealershipId = profile?.dealership_id;
 
   return useQuery<BillingOverview>({
-    queryKey: ['billing-overview', dealershipId],
+    queryKey: queryKeys.billingOverview(dealershipId),
     enabled: !!dealershipId,
     staleTime: 60_000,
     queryFn: async () => {

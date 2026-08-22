@@ -138,6 +138,16 @@ export function useSubscriptionStatus(): {
           queryClient.invalidateQueries({
             queryKey: queryKeys.subscriptionStatus(dealershipId),
           });
+          /* 🟥 Şi ce ştie Stripe despre firmă. Când dealerul plăteşte pe site,
+             rândul de abonament se schimbă (primeşte `stripe_customer_id`),
+             dar `useBillingOverview` ţine răspunsul vechi încă un minut
+             (`staleTime: 60_000`). Adică omul tocmai a plătit, iar ecranul îi
+             spune încă „abonamentul a fost activat de echipa Primkron, fără
+             plată cu cardul" şi îi ascunde butonul spre portal. Aceeaşi
+             santinelă vede schimbarea; doar că uita să dea şi vestea asta. */
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.billingOverview(dealershipId),
+          });
         }
       )
       .subscribe();
