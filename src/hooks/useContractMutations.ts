@@ -106,9 +106,9 @@ async function createContractRow(input: CreateContractInput, ctx: CreateContract
       sale_id: input.sale_id ?? null,
       // 🟥 Din ce PROGRAMARE de test drive vine acordul.
       //
-      // Lipsea din lista de mai jos, deşi formularul o completa: măsurat pe
+      // Lipsea din lista de mai jos, deși formularul o completa: măsurat pe
       // ecran 22 aug 2026 — alegeai programarea, formularul o arăta, apăsai
-      // „Creează Document" şi primeai „Valoare invalidă — verificați câmpurile".
+      // „Creează Document" și primeai „Valoare invalidă — verificați câmpurile".
       // Legătura se pierdea AICI, iar `contracts_acordul_nou_are_programare`
       // refuza o hârtie care, pe ecran, avea tot ce trebuia.
       //
@@ -166,11 +166,18 @@ export const useCreateContract = () => {
       if (profile) {
         await logActivity({
           actionType: isTestDrive ? 'test_drive_created' : 'contract_created',
-          entityType: isTestDrive ? 'test_drives' : 'contracts',
+          // Rândul e despre un CONTRACT și poartă un id de contract, așa că
+          // asta scrie. Aici a stat `isTestDrive ? 'test_drives' : …`, o
+          // scriere pe care N-O CITEA NIMENI: fișa documentului filtrează
+          // `'contracts'`, iar fișa programării filtrează `'test_drive'`
+          // (singular) pe id-ul PROGRAMĂRII. Măsurat 22 aug 2026: acordul
+          // TD-2026-0007 avea un rând în bază și scria pe ecran „Nicio
+          // activitate înregistrată".
+          entityType: 'contracts',
           entityId: data.id,
           customerId: data.customer_id || undefined,
           carId: data.car_id || undefined,
-          // 🟥 Acelaşi neadevăr ca la anunţul de mai jos: „programat" descrie
+          // 🟥 Același neadevăr ca la anunțul de mai jos: „programat" descrie
           // punerea în agendă, care se face în modulul Test Drive. Aici se
           // creează HÂRTIA plimbării.
           description: isTestDrive
@@ -200,7 +207,7 @@ export const useCreateContract = () => {
         });
       }
       // 🟥 Acordul emis trebuie să apară pe fișa programării fără reîncărcare —
-      // altfel agentul se întoarce acolo, nu vede banda, şi tipărește încă unul.
+      // altfel agentul se întoarce acolo, nu vede banda, și tipărește încă unul.
       if (data.test_drive_id) {
         queryClient.invalidateQueries({ queryKey: ['acord-test-drive', data.test_drive_id] });
         queryClient.invalidateQueries({ queryKey: [...queryKeys.testDrives, 'pentru-document'] });
@@ -208,7 +215,7 @@ export const useCreateContract = () => {
       // 🟥 Aici scria „Test drive programat cu succes". Era adevărat pe vremea
       // când documentul ERA programarea. De pe 22 aug 2026 nu mai e: plimbarea
       // stă în agendă, hârtia e tipăritura ei. Un agent care citește „programat"
-      // crede că a pus şi întâlnirea în calendar — şi n-o mai pune.
+      // crede că a pus și întâlnirea în calendar — și n-o mai pune.
       toast.success(isTestDrive ? 'Acord de test drive creat' : 'Document creat cu succes');
     },
     onError: (error: Error) => {
@@ -771,11 +778,14 @@ export const useUpdateContract = () => {
       const isTestDrive = data.document_type === 'test_drive';
       if (profile) {
         const statusLabel = variables.status ? getContractStatusInfo(variables.status).label : null;
-        // D-M5: entityType + actionType + description must branch on
-        // document_type, mirroring CREATE/DELETE. Previously all three
-        // were hard-coded to the contract path even for test drives,
-        // so the test_drive Activity feed silently skipped UPDATE rows
-        // (filter `entity_type='test_drives'` matched nothing).
+        // D-M5: `actionType` și descrierea se ramifică pe `document_type`,
+        // ca la CREATE/DELETE — altfel o modificare de acord se citea ca
+        // modificare de contract.
+        //
+        // ⚠️ `entityType` NU se mai ramifică. Ramificarea de aici a fost
+        // scrisă pe presupunerea că fișa programării filtrează
+        // `entity_type='test_drives'`. Nu asta filtrează — vezi comentariul
+        // de mai jos. Presupunerea n-a fost măsurată atunci.
         await logActivity({
           actionType: isTestDrive
             ? isSigned
@@ -784,14 +794,21 @@ export const useUpdateContract = () => {
             : isSigned
               ? 'contract_signed'
               : 'contract_updated',
-          entityType: isTestDrive ? 'test_drives' : 'contracts',
+          // Rândul e despre un CONTRACT și poartă un id de contract, așa că
+          // asta scrie. Aici a stat `isTestDrive ? 'test_drives' : …`, o
+          // scriere pe care N-O CITEA NIMENI: fișa documentului filtrează
+          // `'contracts'`, iar fișa programării filtrează `'test_drive'`
+          // (singular) pe id-ul PROGRAMĂRII. Măsurat 22 aug 2026: acordul
+          // TD-2026-0007 avea un rând în bază și scria pe ecran „Nicio
+          // activitate înregistrată".
+          entityType: 'contracts',
           entityId: data.id,
           customerId: data.customer_id || undefined,
           carId: data.car_id || undefined,
           description: isTestDrive
             ? statusLabel
-              ? `Test drive actualizat: ${statusLabel}`
-              : `Test drive actualizat: ${data.contract_number}`
+              ? `Acord de test drive actualizat: ${statusLabel}`
+              : `Acord de test drive actualizat: ${data.contract_number}`
             : isSigned
               ? `Contract semnat: ${data.contract_number}`
               : statusLabel
@@ -803,7 +820,7 @@ export const useUpdateContract = () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.contracts });
       queryClient.invalidateQueries({ queryKey: queryKeys.contract(data.id) });
       queryClient.invalidateQueries({ queryKey: queryKeys.contractSnapshot(data.id) });
-      // Starea s-a schimbat, deci şi răspunsul la „poate pleca documentul?".
+      // Starea s-a schimbat, deci și răspunsul la „poate pleca documentul?".
       // Fără asta, butonul „Șterge" ar mai apărea o clipă pe un document tocmai
       // semnat — iar apoi ar da eroare.
       queryClient.invalidateQueries({ queryKey: queryKeys.deCeRamaneDocumentul(data.id) });
@@ -874,12 +891,12 @@ export const useUpdateContractBody = () => {
       const { data, error } = await supabase
         .from('contracts')
         // `pdf_url: null` — orice scriere de corp invalidează forma tipăribilă
-        // pusă în cache. `useContractPdfDownload` serveşte `pdf_url` VERBATIM
-        // când există, pe ORICE status, aşa că fără linia asta o ciornă
-        // reîmprospătată din şablon ar continua să livreze PDF-ul dinainte.
-        // Aceeaşi regulă pe care sincronizarea de preţ o aplică deja; aici
+        // pusă în cache. `useContractPdfDownload` servește `pdf_url` VERBATIM
+        // când există, pe ORICE status, așa că fără linia asta o ciornă
+        // reîmprospătată din șablon ar continua să livreze PDF-ul dinainte.
+        // Aceeași regulă pe care sincronizarea de preț o aplică deja; aici
         // lipsea. Obiectul vechi din storage rămâne pe seama măturii existente —
-        // un fişier orfan e mai ieftin decât un document greşit.
+        // un fișier orfan e mai ieftin decât un document greșit.
         .update({ body_json: input.body_json, body_html: input.body_html, pdf_url: null })
         .eq('id', input.id)
         .eq('dealership_id', dealershipId)
@@ -1207,19 +1224,19 @@ export const useDeleteContract = () => {
         storage_paths: string[];
       };
 
-      // Rândurile cad în cascadă, fişierele NU. Baza le adună înainte să
-      // şteargă şi ni le dă înapoi ca să le scoatem din depozit — altfel ar
-      // rămâne acolo PDF-uri şi ataşamente ale unui document care nu mai
-      // există, cu datele omului în ele. Acelaşi tipar ca la comenzile de
+      // Rândurile cad în cascadă, fișierele NU. Baza le adună înainte să
+      // șteargă și ni le dă înapoi ca să le scoatem din depozit — altfel ar
+      // rămâne acolo PDF-uri și atașamente ale unui document care nu mai
+      // există, cu datele omului în ele. Același tipar ca la comenzile de
       // service (`delete_service_order_cascade`).
       if (result.storage_paths?.length) {
         const { error: removeError } = await supabase.storage
           .from('contract-files')
           .remove(result.storage_paths);
         if (removeError) {
-          // Rândul e deja şters; o eroare de depozit lasă doar fişiere orfane,
+          // Rândul e deja șters; o eroare de depozit lasă doar fișiere orfane,
           // vizibile numai adminului. Se raportează, nu se aruncă înapoi în
-          // faţa omului o ştergere care de fapt a reuşit.
+          // fața omului o ștergere care de fapt a reușit.
           if (typeof window !== 'undefined' && window.Sentry?.captureException) {
             window.Sentry.captureException(removeError, {
               extra: { phase: 'delete_contract.storage_remove', contractId: id },
@@ -1243,12 +1260,19 @@ export const useDeleteContract = () => {
       if (profile && result) {
         await logActivity({
           actionType: isTestDrive ? 'test_drive_deleted' : 'contract_deleted',
-          entityType: isTestDrive ? 'test_drives' : 'contracts',
+          // Rândul e despre un CONTRACT și poartă un id de contract, așa că
+          // asta scrie. Aici a stat `isTestDrive ? 'test_drives' : …`, o
+          // scriere pe care N-O CITEA NIMENI: fișa documentului filtrează
+          // `'contracts'`, iar fișa programării filtrează `'test_drive'`
+          // (singular) pe id-ul PROGRAMĂRII. Măsurat 22 aug 2026: acordul
+          // TD-2026-0007 avea un rând în bază și scria pe ecran „Nicio
+          // activitate înregistrată".
+          entityType: 'contracts',
           entityId: result.id,
           customerId: result.customerId || undefined,
           carId: result.carId || undefined,
           description: isTestDrive
-            ? `Test drive șters: ${result.contractNumber || ''}`
+            ? `Acord de test drive șters: ${result.contractNumber || ''}`
             : `Document șters: ${result.contractNumber || ''}`,
         });
       }
@@ -1281,7 +1305,8 @@ export const useDeleteContract = () => {
       // alea se fac acum doar prin „Anulează contractul", care își
       // împrospătează singur cache-urile (vezi `useCancelSignedContract`).
 
-      toast.success(isTestDrive ? 'Test drive șters' : 'Document șters');
+      // Se șterge HÂRTIA, nu plimbarea din agendă — vezi anunțul de la creare.
+      toast.success(isTestDrive ? 'Acord de test drive șters' : 'Document șters');
     },
     onError: (error: Error) => {
       toast.error(translateDbError(error.message) || 'Eroare la ștergere');

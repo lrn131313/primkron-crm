@@ -154,7 +154,10 @@ const FILTER_TO_ENTITY_TYPES: Record<string, string[]> = {
   notes: ['notes'],
   contracts: ['contracts'],
   cars: ['cars'],
-  td: ['test_drive', 'test_drives'],
+  // 'test_drives' (plural) a ieșit pe 22 aug 2026: era scrierea sub care
+  // `useContractMutations` punea acordurile și pe care n-o citea nimeni.
+  // Acordurile stau acum sub 'contracts', unde le caută omul.
+  td: ['test_drive'],
   comm: ['communication'],
   service: ['service_orders'],
   sales: ['sale', 'sale_payments', 'sales_pipeline'],
