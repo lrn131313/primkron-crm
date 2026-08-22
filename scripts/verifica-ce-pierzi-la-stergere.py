@@ -700,7 +700,6 @@ SET_NULL_STIUTE = {
     ('contracts', 'test_drives', 'contract_id'): None,
     ('customers', 'inchideri_alerte_documente', 'destinatar_id'): None,
     ('customers', 'received_invoices', 'customer_id'): None,
-    ('customers', 'tasks', 'related_customer_id'): None,
     ('dealership_document_templates', 'dealership_template_uploads',
      'target_template_id'): None,
     ('dealership_document_templates', 'dealership_template_uploads',

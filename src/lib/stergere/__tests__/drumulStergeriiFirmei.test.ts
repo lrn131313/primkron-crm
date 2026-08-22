@@ -1,0 +1,97 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+/**
+ * 🟥 Ce se vedea
+ *
+ * Nimic. Ceasul de noapte cheamă `sterge_datele_firmei` (ştergerea la 90 de
+ * zile), iar aceasta se opreşte cu o eroare care n-are nicio legătură cu
+ * ştergerea. Măsurat 22 aug 2026, în tranzacţii anulate, pe toate cele 6 firme:
+ * DOUĂ nu se puteau şterge deloc.
+ *
+ *   Test Dealership SRL → 42501 „Factura PKR-2026-0002 are deja număr fiscal."
+ *   (altă firmă)        → 23505 „duplicate key … idx_tasks_dedup_pending"
+ *
+ * Amândouă vin de la reguli BUNE, care nu ştiau de drumul ăsta:
+ *   1. `_invoice_lines_block_after_send` (paznicul liniilor de pe factură) nu
+ *      se dădea la o parte la semnalul „pleacă toată firma" — părintele
+ *      (factura) îl ştia, copilul (liniile) nu;
+ *   2. `tasks.related_customer_id` era `SET NULL`: golirea rubricii făcea două
+ *      sarcini identice pentru indexul de dedublare.
+ *
+ * Niciunul dintre coduri (`42501`, `23505`) nu e prins de
+ * `sterge_datele_firmei` — ea prinde doar `foreign_key_violation` şi
+ * `restrict_violation`. Deci ieşeau brut, iar firma rămânea nestearsă.
+ *
+ * Comparaţie: ai anunţat toată clădirea că se demolează. Paznicii de la etaje
+ * s-au dat la o parte; cel de la subsol n-a primit vestea şi nu lasă pe nimeni
+ * să scoată nimic. Demolarea se opreşte.
+ *
+ * ⚠️ Proba de aici citeşte migrările. Proba PE BAZĂ, care chiar rulează
+ * ştergerea (în tranzacţie anulată), e `scripts/proba-stergerea-firmei-merge.sql`
+ * şi se rulează după ORICE regulă nouă pusă pe un `BEFORE DELETE` sau pe o
+ * cheie străină.
+ */
+
+const MIGRARI = path.resolve(__dirname, '../../../..', 'supabase/migrations');
+const migrari = readdirSync(MIGRARI)
+  .filter((f) => f.endsWith('.sql'))
+  .sort();
+const citeste = (f: string) => readFileSync(path.join(MIGRARI, f), 'utf8');
+
+/** Ultima migrare care REscrie funcţia — celelalte sunt istorie. */
+function migrareaVie(simbol: string): string {
+  const gasite = migrari.filter((f) =>
+    new RegExp(`function\\s+public\\.${simbol}\\s*\\(`, 'i').test(citeste(f))
+  );
+  if (gasite.length === 0) throw new Error(`\`${simbol}\` nu apare în nicio migrare`);
+  return citeste(gasite[gasite.length - 1]);
+}
+
+/**
+ * Paznicii care se aprind la ŞTERGERE şi ar opri plecarea unei firme întregi.
+ * Fiecare trebuie să ştie de semnalul `pleaca_toata_firma()`.
+ */
+const PAZNICI_PE_STERGERE = [
+  '_paznicul_stergerii',
+  '_cosul_e_incuiat',
+  'numarul_fiscal_nu_dispare',
+  '_documentul_iesit_nu_se_arunca',
+  'factura_primita_nu_se_sterge',
+  '_invoice_lines_block_after_send',
+];
+
+describe('🟥 fiecare paznic ştie când pleacă TOATĂ firma', () => {
+  it.each(PAZNICI_PE_STERGERE)('%s are ieşirea `pleaca_toata_firma()`', (simbol) => {
+    /* Controlul negativ: scoate ieşirea din migrarea vie şi proba cade — exact
+       cum a căzut ştergerea firmei pe `_invoice_lines_block_after_send`. */
+    expect(migrareaVie(simbol)).toMatch(/pleaca_toata_firma\(\)/);
+  });
+});
+
+describe('🟥 cheia sarcinilor spune acelaşi lucru ca aplicaţia', () => {
+  it('`tasks.related_customer_id` pleacă în cascadă', () => {
+    /* `delete_customer_cascade` scrie negru pe alb
+       `DELETE FROM public.tasks WHERE related_customer_id = …`. Cât timp cheia
+       spunea `SET NULL`, uşa din spate ajungea într-o stare imposibilă. */
+    const cu = migrari.filter((f) =>
+      /constraint tasks_related_customer_id_fkey[\s\S]*?on delete cascade/i.test(citeste(f))
+    );
+    expect(cu.length).toBeGreaterThan(0);
+  });
+});
+
+describe('proba pe bază există şi se poate rula', () => {
+  it('`scripts/proba-stergerea-firmei-merge.sql` chiar cheamă ştergerea', () => {
+    /* O probă care doar citeşte cod nu prinde clasa asta: ambele defecte erau
+       invizibile în text şi apăreau doar la RULARE. */
+    const proba = readFileSync(
+      path.resolve(__dirname, '../../../..', 'scripts/proba-stergerea-firmei-merge.sql'),
+      'utf8'
+    );
+    expect(proba).toMatch(/public\.sterge_datele_firmei\(r\.id, false\)/);
+    expect(proba).toMatch(/izbutit/);
+    expect(proba).toMatch(/raise exception/i);
+  });
+});
