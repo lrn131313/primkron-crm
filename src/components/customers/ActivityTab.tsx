@@ -89,12 +89,6 @@ const ENTITY_CONFIG: Record<string, EntityConfig> = {
     label: 'Test Drive',
     route: (id) => `/test-drive/${id}`,
   },
-  test_drives: {
-    icon: Car,
-    bg: 'bg-orange-500',
-    label: 'Test Drive',
-    route: (id) => `/test-drive/${id}`,
-  },
   communication: { icon: Phone, bg: 'bg-sky-500', label: 'Comunicare', route: undefined },
   service_orders: {
     icon: Wrench,
@@ -117,7 +111,10 @@ const ENTITY_CONFIG: Record<string, EntityConfig> = {
   },
   reservations: { icon: Lock, bg: 'bg-pink-500', label: 'Rezervări', route: undefined },
   car_reservations: { icon: Lock, bg: 'bg-pink-500', label: 'Rezervări', route: undefined },
-  invoices: { icon: Receipt, bg: 'bg-blue-500', label: 'Facturi', route: (id) => `/facturi/${id}` },
+  // Cuvântul pe care-l scrie baza e `invoice` (singular) — sub `invoices`
+  // configurarea n-a fost folosită niciodată, iar rândul ieșea drept
+  // „Altele", fără link. Măsurat 22 aug 2026: 3 rânduri în bază.
+  invoice: { icon: Receipt, bg: 'bg-blue-500', label: 'Facturi', route: (id) => `/facturi/${id}` },
 };
 
 const DEFAULT_CONFIG: EntityConfig = {

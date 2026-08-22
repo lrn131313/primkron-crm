@@ -111,20 +111,8 @@ const ENTITY_CONFIG: Record<string, EntityConfig> = {
     label: 'Test Drive',
     route: (id) => `/test-drive/${id}`,
   },
-  test_drives: {
-    icon: Route,
-    bg: 'bg-orange-500',
-    label: 'Test Drive',
-    route: (id) => `/test-drive/${id}`,
-  },
   communication: { icon: MessageSquare, bg: 'bg-sky-500', label: 'Comunicare', route: undefined },
   service_orders: {
-    icon: Wrench,
-    bg: 'bg-green-500',
-    label: 'Service',
-    route: (id) => `/service/${id}`,
-  },
-  service_order: {
     icon: Wrench,
     bg: 'bg-green-500',
     label: 'Service',
@@ -160,11 +148,9 @@ const ENTITY_FILTERS: FilterDef[] = [
   { value: 'cars', label: 'Mașini', match: (t) => t === 'cars' },
   { value: 'td', label: 'Test Drive', match: (t) => t.startsWith('test_drive') },
   { value: 'comm', label: 'Comunicare', match: (t) => t === 'communication' },
-  {
-    value: 'service',
-    label: 'Service',
-    match: (t) => t === 'service_orders' || t === 'service_order',
-  },
+  // Baza scrie doar `service_orders`. Jumătatea `|| t === 'service_order'`
+  // n-a potrivit niciodată nimic — măsurat 22 aug 2026, 0 rânduri.
+  { value: 'service', label: 'Service', match: (t) => t === 'service_orders' },
   {
     value: 'sales',
     label: 'Vânzări',
