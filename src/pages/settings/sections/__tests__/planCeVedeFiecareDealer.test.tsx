@@ -184,6 +184,47 @@ describe('cât timp nu ştim încă dacă are dosar la Stripe', () => {
   });
 });
 
+describe('🟥 „Se reînnoiește automat" se scrie doar când chiar se reînnoiește', () => {
+  const abonamentStripe = {
+    current_period_end: 1800000000,
+    cancel_at_period_end: false,
+    status: 'active',
+  };
+
+  it('firma cu acces dat de noi vede „Acces până pe", nu o promisiune', () => {
+    aseaza();
+    expect(screen.getByText(/Acces până pe 04 mai 2027/)).toBeInTheDocument();
+    expect(screen.queryByText(/Se reînnoiește automat/)).not.toBeInTheDocument();
+  });
+
+  it('firma cu dosar la Stripe DAR fără abonament acolo — tot fără promisiune', () => {
+    // Măsurat în bază: o firmă are `stripe_customer_id`, dar
+    // `stripe_subscription_id` e gol. Stripe n-are ce reînnoi pentru ea.
+    aseaza({ billing: facturare({ are_client_stripe: true, subscription: null }) });
+    expect(screen.getByText(/Acces până pe 04 mai 2027/)).toBeInTheDocument();
+    expect(screen.queryByText(/Se reînnoiește automat/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/poți anula oricând/)).not.toBeInTheDocument();
+  });
+
+  it('firma cu abonament VIU la Stripe — abia atunci se promite reînnoirea', () => {
+    aseaza({
+      billing: facturare({ are_client_stripe: true, subscription: abonamentStripe }),
+    });
+    expect(screen.getByText(/Se reînnoiește automat pe 04 mai 2027/)).toBeInTheDocument();
+    expect(screen.getByText(/poți anula oricând/)).toBeInTheDocument();
+  });
+
+  it('abonamentul anulat spune că se anulează, nu că se reînnoiește', () => {
+    aseaza({
+      billing: facturare({
+        are_client_stripe: true,
+        subscription: { ...abonamentStripe, cancel_at_period_end: true },
+      }),
+    });
+    expect(screen.getByText(/Se anulează pe 04 mai 2027/)).toBeInTheDocument();
+  });
+});
+
 describe('când întrebarea despre Stripe pică de tot', () => {
   it('🟥 eroarea nu devine adevăr: nu se afirmă că firma n-are card', () => {
     /* Cazul care doare cel mai tare: `billing-overview` cade (Stripe picat,

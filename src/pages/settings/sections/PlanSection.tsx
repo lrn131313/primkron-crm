@@ -173,6 +173,11 @@ const PlanSection = () => {
 
   const isOwner = role === 'owner' || role === 'saas_admin';
   const areClientStripe = billing?.are_client_stripe === true;
+  /* Există un abonament VIU la Stripe, adică ceva care se reînnoieşte singur?
+     Dosarul de client nu e de-ajuns: măsurat 22 aug 2026, o firmă are dosar
+     (`stripe_customer_id`) dar niciun abonament (`stripe_subscription_id` gol).
+     Pentru ea, Stripe n-are ce reînnoi. */
+  const areAbonamentStripe = billing?.subscription != null;
   /* Contul de administrare Primkron nu e un dealer: n-are rând de abonament,
      n-are dosar la Stripe şi n-are pe cine să întrebe de prelungire. Fără
      ramura asta ar fi citit „scrie-ne la office@primkron.ro" — adică nouă. */
@@ -264,11 +269,21 @@ const PlanSection = () => {
               {sub?.expiresAt && (
                 <>
                   {' · '}
+                  {/* 🟥 Aici scria „Se reînnoiește automat pe …" pentru TOATĂ
+                      lumea. Măsurat 22 aug 2026: 5 din 6 firme n-au niciun
+                      abonament la Stripe, deci nu se reînnoieşte nimic — data
+                      aia e ziua în care se stinge lumina, nu ziua în care se
+                      ia banul. Şi se contrazicea, la câteva rânduri distanţă,
+                      cu „abonamentul a fost activat de echipa Primkron, fără
+                      plată cu cardul". Dintre două propoziţii care nu pot fi
+                      amândouă adevărate, cea liniştitoare era cea falsă. */}
                   {sub.state === 'trial'
                     ? `Trial expiră pe ${expiryLabel}`
                     : billing?.subscription?.cancel_at_period_end
                       ? `Se anulează pe ${expiryLabel}`
-                      : `Se reînnoiește automat pe ${expiryLabel}`}
+                      : areAbonamentStripe
+                        ? `Se reînnoiește automat pe ${expiryLabel}`
+                        : `Acces până pe ${expiryLabel}`}
                 </>
               )}
             </p>
@@ -306,9 +321,13 @@ const PlanSection = () => {
                 . Dacă se repetă, scrie-ne la <span className="font-medium">{EMAIL_PRIMKRON}</span>.
               </p>
             ) : areClientStripe ? (
+              /* „Poţi anula" e adevărat doar dacă există ce anula. Firma cu
+                 dosar de client, dar fără abonament la Stripe, îşi poate doar
+                 schimba cardul şi datele de facturare acolo. */
               <p>
-                Din „Gestionează abonamentul" schimbi cardul, vezi plățile și poți anula oricând. Te
-                duce la Stripe, casa noastră de marcat.
+                {areAbonamentStripe
+                  ? 'Din „Gestionează abonamentul" schimbi cardul, vezi plățile și poți anula oricând. Te duce la Stripe, casa noastră de marcat.'
+                  : 'Din „Gestionează abonamentul" îți actualizezi cardul și datele de facturare în Stripe, casa noastră de marcat.'}
               </p>
             ) : (
               <>
