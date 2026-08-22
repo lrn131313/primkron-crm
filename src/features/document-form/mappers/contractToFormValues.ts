@@ -53,6 +53,7 @@ export function contractToFormValues(contract: Contract): DocumentFormData {
     // ecran: cifrele documentului sunt înghețate după generare, iar mutarea lui
     // pe altă afacere ar rescrie tăcut ce s-a tipărit deja.
     sale_id: (contract as Contract & { sale_id?: string | null }).sale_id ?? '',
+    test_drive_id: (contract as Contract & { test_drive_id?: string | null }).test_drive_id ?? '',
     customer_id: contract.customer_id ?? '',
     car_id: contract.car_id ?? '',
     assigned_agent_id: contract.assigned_agent_id ?? '',

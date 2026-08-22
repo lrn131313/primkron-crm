@@ -104,6 +104,17 @@ async function createContractRow(input: CreateContractInput, ctx: CreateContract
       // — un document agățat de vânzarea altcuiva ar fi mai rău decât unul
       // nelegat.
       sale_id: input.sale_id ?? null,
+      // 🟥 Din ce PROGRAMARE de test drive vine acordul.
+      //
+      // Lipsea din lista de mai jos, deşi formularul o completa: măsurat pe
+      // ecran 22 aug 2026 — alegeai programarea, formularul o arăta, apăsai
+      // „Creează Document" şi primeai „Valoare invalidă — verificați câmpurile".
+      // Legătura se pierdea AICI, iar `contracts_acordul_nou_are_programare`
+      // refuza o hârtie care, pe ecran, avea tot ce trebuia.
+      //
+      // Clasa e cunoscută în proiect: o listă de coloane scrisă de mână sare
+      // exact câmpul nou. Paza: `acordulCereProgramarea.test.ts`.
+      test_drive_id: input.test_drive_id ?? null,
       customer_id: input.customer_id ?? null,
       car_id: input.car_id ?? null,
       // Lăsat NULL, trigger-ul de poză îl umple din mașină. Trimis explicit,
@@ -159,8 +170,11 @@ export const useCreateContract = () => {
           entityId: data.id,
           customerId: data.customer_id || undefined,
           carId: data.car_id || undefined,
+          // 🟥 Acelaşi neadevăr ca la anunţul de mai jos: „programat" descrie
+          // punerea în agendă, care se face în modulul Test Drive. Aici se
+          // creează HÂRTIA plimbării.
           description: isTestDrive
-            ? `Test drive programat: ${data.contract_number}`
+            ? `Acord de test drive creat: ${data.contract_number}`
             : `Document creat: ${data.contract_number}`,
         });
       }
@@ -185,7 +199,17 @@ export const useCreateContract = () => {
           queryKey: queryKeys.contractAnnexes(data.parent_contract_id),
         });
       }
-      toast.success(isTestDrive ? 'Test drive programat cu succes' : 'Document creat cu succes');
+      // 🟥 Acordul emis trebuie să apară pe fișa programării fără reîncărcare —
+      // altfel agentul se întoarce acolo, nu vede banda, şi tipărește încă unul.
+      if (data.test_drive_id) {
+        queryClient.invalidateQueries({ queryKey: ['acord-test-drive', data.test_drive_id] });
+        queryClient.invalidateQueries({ queryKey: [...queryKeys.testDrives, 'pentru-document'] });
+      }
+      // 🟥 Aici scria „Test drive programat cu succes". Era adevărat pe vremea
+      // când documentul ERA programarea. De pe 22 aug 2026 nu mai e: plimbarea
+      // stă în agendă, hârtia e tipăritura ei. Un agent care citește „programat"
+      // crede că a pus şi întâlnirea în calendar — şi n-o mai pune.
+      toast.success(isTestDrive ? 'Acord de test drive creat' : 'Document creat cu succes');
     },
     onError: (error: Error) => {
       toast.error(translateDbError(error.message) || 'Eroare la crearea documentului');

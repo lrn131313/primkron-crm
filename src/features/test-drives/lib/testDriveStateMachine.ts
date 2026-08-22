@@ -71,3 +71,27 @@ export function getAvailableStatusOptions(current: string | null | undefined): S
   ];
   return STATUS_OPTIONS.filter((o) => allowed.includes(o.value as TestDriveStatus));
 }
+
+/**
+ * Poate programarea asta să primească un acord de test drive?
+ *
+ * Se decide AICI, pentru fiecare stare, într-un `Record` exhaustiv — nu printr-o
+ * listă de excluderi. Diferenţa se vede abia când cineva adaugă o stare nouă:
+ * cu excluderi, ea ar intra în meniu fără să întrebe pe nimeni („nu e printre
+ * cele interzise"); aşa, `tsc` cere să i se spună la definiţie dacă merge sau
+ * nu. Aceeaşi lecţie ca la `S_A_TERMINAT` din `@/lib/sales/saleStatus`.
+ *
+ * `cancelled` şi `no_show` sunt afară fiindcă drumul n-a avut loc: n-are cine
+ * să semneze o hârtie pentru o plimbare care nu s-a făcut.
+ */
+export const POATE_PRIMI_ACORD: Record<TestDriveStatus, boolean> = {
+  scheduled: true,
+  completed: true,
+  cancelled: false,
+  no_show: false,
+};
+
+/** Stările din `POATE_PRIMI_ACORD` care spun „da" — derivate, nu rescrise. */
+export const STARI_CU_DREPT_DE_ACORD: readonly TestDriveStatus[] = TEST_DRIVE_STATUSES.filter(
+  (s) => POATE_PRIMI_ACORD[s]
+);

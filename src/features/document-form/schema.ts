@@ -32,6 +32,17 @@ export const documentFormSchema = z
      * să se potrivească (`_contracts_documentul_se_potriveste_cu_vanzarea`).
      */
     sale_id: z.string().optional(),
+    /**
+     * Din ce PROGRAMARE de test drive vine acordul. Spre deosebire de
+     * `sale_id`, ăsta e o POARTĂ, nu o scurtătură: pe `document_type ===
+     * 'test_drive'` e obligatoriu (vezi `superRefine` mai jos), fiindcă hârtia
+     * e tipăritura unei plimbări din agendă, nu un act de sine stătător.
+     *
+     * Ownerul, 22 aug 2026: „nu poţi genera acord test drive fără să ai intrare
+     * de test drive". Regula stă şi în bază — `contracts_acordul_nou_are_programare`
+     * pe hârtiile noi, plus `uq_un_acord_viu_pe_test_drive` pentru „unul singur".
+     */
+    test_drive_id: z.string().optional(),
     customer_id: z.string().optional(),
     car_id: z.string().optional(),
     assigned_agent_id: z.string().optional(),
@@ -182,8 +193,22 @@ export const documentFormSchema = z
       });
     }
 
-    // Test drive: date + route required
+    // Test drive: acordul se naşte dintr-o programare, nu din client + mașină.
+    //
+    // 🟥 Măsurat 22 aug 2026: 33 de programări în bază, 49 de acorduri, ZERO
+    // legături între ele — nu se putea spune care hârtie e a cărei plimbări.
+    // Ownerul: „nu poţi genera acord test drive fără să ai intrare de test
+    // drive". Aceeaşi regulă e şi în bază (`contracts_acordul_nou_are_programare`),
+    // ca s-o simtă şi cine nu intră pe uşa din faţă.
     if (data.document_type === 'test_drive') {
+      if (!data.test_drive_id) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['test_drive_id'],
+          message:
+            'Alege programarea de test drive — acordul se tipărește din ea, nu din client și mașină separat.',
+        });
+      }
       if (!data.test_drive_date) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
@@ -216,6 +241,7 @@ export const TAB_ORDER: TabValue[] = STEPS.map((s) => s.value);
 export const TAB_BY_FIELD: Record<keyof DocumentFormData, TabValue> = {
   document_type: 'tip',
   sale_id: 'parti',
+  test_drive_id: 'parti',
   customer_id: 'parti',
   car_id: 'parti',
   assigned_agent_id: 'parti',

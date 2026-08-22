@@ -31,6 +31,8 @@ interface UseDocumentFormParams {
   defaultCustomerId?: string;
   defaultCarId?: string;
   defaultSalePrice?: number;
+  /** Programarea de test drive din care se tipărește acordul (`?testDriveId=`). */
+  defaultTestDriveId?: string;
   isEditMode?: boolean;
   onTabChangeExternal?: (tab: string) => void;
 }
@@ -49,6 +51,7 @@ export function useDocumentForm(params: UseDocumentFormParams): DocumentFormCont
     defaultCustomerId,
     defaultCarId,
     defaultSalePrice,
+    defaultTestDriveId,
     isEditMode = false,
     onTabChangeExternal,
   } = params;
@@ -68,6 +71,7 @@ export function useDocumentForm(params: UseDocumentFormParams): DocumentFormCont
           customer_id: defaultCustomerId,
           car_id: defaultCarId,
           sale_price: defaultSalePrice,
+          test_drive_id: defaultTestDriveId,
           profile_id: profile?.id,
         }),
     mode: 'onChange',

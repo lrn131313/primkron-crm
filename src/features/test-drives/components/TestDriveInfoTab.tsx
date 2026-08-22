@@ -1,10 +1,19 @@
 import { addMinutes, format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { ChevronDown, ExternalLink, HandCoins, Info, ThumbsDown, ThumbsUp } from 'lucide-react';
+import {
+  ChevronDown,
+  ExternalLink,
+  HandCoins,
+  Info,
+  Signature,
+  ThumbsDown,
+  ThumbsUp,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FieldGrid } from '@/components/customers/FieldGrid';
 import { Button } from '@/components/ui/button';
+import type { AcordulProgramarii } from '@/features/test-drives/hooks/useAcordulTestDrive';
 import type { TestDriveDetail } from '@/features/test-drives/hooks/useTestDriveById';
 import { parseChecklist } from '@/features/test-drives/hooks/useTestDriveExtras';
 import { arePretDeVanzare } from '@/lib/cars/pretVanzare';
@@ -30,6 +39,8 @@ const CHECKLIST_LABELS: Record<string, string> = {
 export interface TestDriveInfoTabProps {
   td: TestDriveDetail;
   linkedSale: { id: string; status: string } | null | undefined;
+  /** Acordul VIU al programării, dacă s-a emis unul. Vezi banda de mai jos. */
+  acord: AcordulProgramarii | null | undefined;
   isInterestedPending: boolean;
   onMarkInterested: (interested: boolean) => void;
 }
@@ -37,6 +48,7 @@ export interface TestDriveInfoTabProps {
 export function TestDriveInfoTab({
   td,
   linkedSale,
+  acord,
   isInterestedPending,
   onMarkInterested,
 }: TestDriveInfoTabProps) {
@@ -125,6 +137,33 @@ export function TestDriveInfoTab({
             onClick={() => navigate(`/vanzari/${linkedSale.id}`)}
           >
             Vezi vânzarea
+            <ExternalLink className="h-3.5 w-3.5 ml-1" />
+          </Button>
+        </div>
+      )}
+
+      {/* Acordul emis pentru plimbarea asta.
+
+          Până pe 22 aug 2026 fişa programării n-avea de unde să ştie dacă
+          hârtia s-a făcut: cele două nu erau legate deloc (33 de programări,
+          49 de acorduri, ZERO legături). Un agent care nu vedea nimic aici
+          tipărea încă unul „ca să fie", iar clientul semna de două ori.
+
+          Banda arată acordul VIU. Dacă vrei altul, ăsta trebuie întâi reziliat
+          sau anulat — regula e în bază (`uq_un_acord_viu_pe_test_drive`). */}
+      {acord && (
+        <div className="flex items-center justify-between gap-2 text-sm text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/30 rounded-md px-3 py-1.5 border border-sky-200 dark:border-sky-800">
+          <span className="flex items-center gap-2">
+            <Signature className="h-4 w-4 shrink-0" />
+            Acord emis: {acord.contract_number}
+          </span>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 text-sky-700 dark:text-sky-300 hover:text-sky-900 dark:hover:text-sky-100 hover:bg-sky-100 dark:hover:bg-sky-900/40 px-2"
+            onClick={() => navigate(`/documente/${acord.id}`)}
+          >
+            Vezi acordul
             <ExternalLink className="h-3.5 w-3.5 ml-1" />
           </Button>
         </div>

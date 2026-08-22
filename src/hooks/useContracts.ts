@@ -300,6 +300,15 @@ export interface CreateContractInput {
    * `_contracts_documentul_se_potriveste_cu_vanzarea`.
    */
   sale_id?: string;
+  /**
+   * Din ce PROGRAMARE de test drive vine acordul (2026-08-22). Unu-la-unu prin
+   * `uq_un_acord_viu_pe_test_drive`: o programare are cel mult un acord VIU
+   * (unul anulat sau reziliat nu mai ţine locul, deci se poate face altul).
+   *
+   * Obligatoriu pe acordurile NOI — `contracts_acordul_nou_are_programare`.
+   * Ownerul: „nu poţi genera acord test drive fără să ai intrare de test drive".
+   */
+  test_drive_id?: string;
   customer_id?: string;
   car_id?: string;
   signed_date?: string;

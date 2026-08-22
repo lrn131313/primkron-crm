@@ -1,6 +1,7 @@
 /**
  * Builds the `/documente/nou` URL with the prefill params the wizard actually
- * reads (`DocumentFormPage`): `type`, `customerId`, `carId`, `salePrice`, `tab`.
+ * reads (`DocumentFormPage`): `type`, `customerId`, `carId`, `salePrice`,
+ * `testDriveId`, `tab`.
  *
  * Exists because a call site can silently pass a parameter the wizard ignores:
  * Pipeline sent `?dealId=` for months and „Generează ofertă" opened an empty
@@ -15,6 +16,13 @@ export interface NewDocumentUrlParams {
   customerId?: string | null;
   carId?: string | null;
   salePrice?: number | null;
+  /**
+   * Programarea din care se tipărește acordul de test drive — trimisă de
+   * butonul „Emite acordul" de pe fișa test drive-ului. Pe acest tip de
+   * document e OBLIGATORIE, deci fără ea formularul se deschide cu selectorul
+   * gol şi cere alegerea (nu e o simplă precompletare de confort).
+   */
+  testDriveId?: string | null;
   tab?: string;
 }
 
@@ -28,6 +36,7 @@ export function buildNewDocumentUrl(params: NewDocumentUrlParams = {}): string {
   if (params.salePrice != null && params.salePrice > 0) {
     search.set('salePrice', String(params.salePrice));
   }
+  if (params.testDriveId) search.set('testDriveId', params.testDriveId);
   if (params.tab) search.set('tab', params.tab);
 
   const query = search.toString();

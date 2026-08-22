@@ -14,6 +14,7 @@ import {
   Pencil,
   Phone,
   RefreshCw,
+  Signature,
   Trash2,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -27,10 +28,23 @@ import {
 import { Button } from '@/components/ui/button';
 import type { TestDriveNote } from '@/features/test-drives/hooks/useTestDriveNotes';
 import type { TestDriveWithRelations } from '@/features/test-drives/hooks/useTestDrives';
-import { STATUS_OPTIONS } from '@/features/test-drives/lib/testDriveStateMachine';
+import {
+  POATE_PRIMI_ACORD,
+  STATUS_OPTIONS,
+  type TestDriveStatus,
+} from '@/features/test-drives/lib/testDriveStateMachine';
 import { useAllowedFeatures } from '@/hooks/useAllowedFeatures';
 
 const EMPTY = '—';
+
+/**
+ * Stările în care butonul „Emite acordul" se arată — derivate din
+ * `POATE_PRIMI_ACORD`, nu rescrise. O stare nouă e afară din start, iar `tsc`
+ * cere să i se spună la definiţie dacă are voie sau nu.
+ */
+const STARI_CU_BUTON_DE_ACORD: string[] = (
+  Object.keys(POATE_PRIMI_ACORD) as TestDriveStatus[]
+).filter((s) => POATE_PRIMI_ACORD[s]);
 
 const safeFormat = (dateStr: string | null | undefined, fmt: string): string => {
   if (!dateStr) return EMPTY;
@@ -48,6 +62,8 @@ export interface UseTestDriveDetailPageHeaderInput {
   isStatusPending: boolean;
   onReschedule: () => void;
   onCreateOffer: () => void;
+  /** „Emite acordul" — vezi comentariul de la acţiune. */
+  onEmiteAcord: () => void;
   onDelete: () => void;
   onComplete: () => void;
   onEdit: () => void;
@@ -82,6 +98,7 @@ export function useTestDriveDetailPageHeader(
     isStatusPending,
     onReschedule,
     onCreateOffer,
+    onEmiteAcord,
     onDelete,
     onComplete,
     onEdit,
@@ -175,6 +192,20 @@ export function useTestDriveDetailPageHeader(
       icon: Briefcase,
       onClick: onCreateOffer,
       visibleStatuses: ['completed'],
+    },
+    // „Emite acordul" — hârtia pe care clientul o semnează înainte să plece cu
+    // mașina. Până pe 22 aug 2026 se făcea din modulul Documente, tastând iar
+    // clientul și mașina, iar programarea nu afla niciodată de ea (33 de
+    // programări, 49 de acorduri, ZERO legături). Acum pleacă DE AICI, cu
+    // programarea deja aleasă.
+    //
+    // Ascunsă pe stările care n-au voie la acord (`POATE_PRIMI_ACORD`): pentru
+    // o plimbare anulată sau la care omul nu s-a prezentat n-are cine semna.
+    {
+      label: 'Emite acordul',
+      icon: Signature,
+      onClick: onEmiteAcord,
+      visibleStatuses: STARI_CU_BUTON_DE_ACORD,
     },
     {
       label: 'Șterge',

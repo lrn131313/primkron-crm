@@ -45,6 +45,15 @@ export function DateTab() {
 
   const showFinancial = isFinancialDocument(documentType);
   const showTestDrive = isTestDriveDocument(documentType);
+
+  // ── Cifrele plimbării sunt ale AGENDEI, nu ale hârtiei ────────────────────
+  //
+  // De pe 22 aug 2026 acordul se tipărește dintr-o programare (`test_drive_id`).
+  // Data, traseul, durata și kilometrii se copiază din ea la alegere — iar aici
+  // rămân doar de citit, ca hârtia să nu poată spune altă oră decât agenda.
+  // Se schimbă într-un singur loc: pe fișa test drive-ului.
+  const testDriveId = form.watch('test_drive_id');
+  const dinProgramare = showTestDrive && Boolean(testDriveId);
   // Marks the price label with `*` on the types where the schema demands > 0,
   // so the requirement is visible before the submit fails.
   const priceRequired = requiresSalePrice(documentType);
@@ -396,6 +405,12 @@ export function DateTab() {
           {/* Test drive — for test_drive document type */}
           {showTestDrive && (
             <>
+              {dinProgramare && (
+                <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+                  Datele vin din programarea de test drive și se schimbă acolo, pe fișa ei — așa
+                  hârtia nu poate spune altă oră decât agenda.
+                </p>
+              )}
               <FormField
                 control={form.control}
                 name="test_drive_date"
@@ -406,6 +421,7 @@ export function DateTab() {
                       <DateTimePicker
                         value={field.value ? new Date(field.value) : undefined}
                         onChange={(d) => field.onChange(d?.toISOString() ?? '')}
+                        disabled={dinProgramare}
                       />
                     </FormControl>
                     <FormMessage />
@@ -422,6 +438,7 @@ export function DateTab() {
                       <Input
                         placeholder="ex: București — Otopeni"
                         {...field}
+                        disabled={dinProgramare}
                         className="h-8 text-sm"
                       />
                     </FormControl>
@@ -442,6 +459,7 @@ export function DateTab() {
                           placeholder="30"
                           {...field}
                           value={field.value ?? ''}
+                          disabled={dinProgramare}
                           className="h-8 text-sm"
                         />
                       </FormControl>
@@ -462,6 +480,7 @@ export function DateTab() {
                             placeholder="0"
                             {...field}
                             value={field.value ?? ''}
+                            disabled={dinProgramare}
                             className="h-8 text-sm"
                           />
                         </FormControl>
@@ -470,7 +489,7 @@ export function DateTab() {
                           variant="outline"
                           size="sm"
                           className="h-8 px-2 shrink-0"
-                          disabled={carMileage == null}
+                          disabled={carMileage == null || dinProgramare}
                           title={
                             carMileage != null
                               ? `Sincronizează cu KM mașinii (${carMileage})`
@@ -503,6 +522,7 @@ export function DateTab() {
                           placeholder="0"
                           {...field}
                           value={field.value ?? ''}
+                          disabled={dinProgramare}
                           className="h-8 text-sm"
                         />
                       </FormControl>

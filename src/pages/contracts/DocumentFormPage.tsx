@@ -42,6 +42,8 @@ export default function DocumentFormPage() {
   const defaultCarId = searchParams.get('carId') || undefined;
   const defaultSalePriceParam = searchParams.get('salePrice');
   const defaultSalePrice = defaultSalePriceParam ? Number(defaultSalePriceParam) : undefined;
+  // „Emite acordul" de pe fișa test drive-ului trimite programarea încoace.
+  const defaultTestDriveId = searchParams.get('testDriveId') || undefined;
 
   const createContract = useCreateContract();
   const createPackage = useCreateContractPackage();
@@ -316,6 +318,7 @@ export default function DocumentFormPage() {
     defaultCustomerId,
     defaultCarId,
     defaultSalePrice,
+    defaultTestDriveId,
     onTabChangeExternal: syncTabToUrl,
   });
 

@@ -7,6 +7,8 @@ export function emptyValues(defaults?: {
   customer_id?: string;
   car_id?: string;
   sale_price?: number;
+  /** Programarea din care se tipărește acordul de test drive. Vezi mai jos. */
+  test_drive_id?: string;
   /** Profilul celui logat — devine agentul implicit. Vezi mai jos. */
   profile_id?: string;
 }): DocumentFormData {
@@ -16,6 +18,11 @@ export function emptyValues(defaults?: {
     // Când documentul se deschide dintr-un context care ȘTIE vânzarea (pagina
     // vânzării), acela o va trimite ca `defaults` — deocamdată intră gol.
     sale_id: '',
+    // Programarea de test drive — spre deosebire de vânzare, ASTA se poate
+    // moșteni: „Emite acordul" de pe fișa test drive-ului deschide formularul
+    // cu ea deja aleasă. Pe orice alt tip de document rămâne goală şi nimeni
+    // n-o cere.
+    test_drive_id: defaults?.test_drive_id ?? '',
     customer_id: defaults?.customer_id ?? '',
     car_id: defaults?.car_id ?? '',
     // Agentul implicit e cel care face documentul. Modulul de test drive

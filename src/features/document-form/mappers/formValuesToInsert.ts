@@ -27,6 +27,10 @@ export function formValuesToInsert(data: DocumentFormData): CreateContractInput 
 
   // Test drive specifics
   if (data.document_type === 'test_drive') {
+    // Programarea din care vine hârtia. Baza cere legătura pe acordurile NOI
+    // (`contracts_acordul_nou_are_programare`) şi lasă un singur acord viu pe
+    // programare (`uq_un_acord_viu_pe_test_drive`).
+    out.test_drive_id = data.test_drive_id || undefined;
     out.test_drive_date = data.test_drive_date || undefined;
     out.test_drive_route = data.test_drive_route || undefined;
     out.test_drive_duration = data.test_drive_duration ?? undefined;

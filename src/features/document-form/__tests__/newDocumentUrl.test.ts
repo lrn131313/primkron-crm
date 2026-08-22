@@ -47,3 +47,21 @@ describe('buildNewDocumentUrl', () => {
     expect(buildNewDocumentUrl({ tab: 'date' })).toBe('/documente/nou?tab=date');
   });
 });
+
+describe('programarea de test drive călătorește prin adresă', () => {
+  it('`testDriveId` ajunge în adresă sub numele pe care îl citeşte formularul', () => {
+    /* 🟥 Clasa măsurată aici: Pipeline a trimis luni de zile `?dealId=`, un
+       nume pe care formularul nu-l citeşte, iar „Generează ofertă" deschidea un
+       formular gol. Numele se scrie o singură dată, aici. */
+    const url = buildNewDocumentUrl({ type: 'test_drive', testDriveId: 'td-1' });
+    expect(url).toContain('testDriveId=td-1');
+    expect(url).toContain('type=test_drive');
+  });
+
+  it('fără programare, adresa nu inventează rubrica', () => {
+    expect(buildNewDocumentUrl({ type: 'test_drive' })).not.toContain('testDriveId');
+    expect(buildNewDocumentUrl({ type: 'test_drive', testDriveId: null })).not.toContain(
+      'testDriveId'
+    );
+  });
+});

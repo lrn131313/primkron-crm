@@ -1,5 +1,5 @@
 import { Check, ChevronsUpDown } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { CarCombobox } from '@/components/cars/CarCombobox';
 import { CustomerCombobox } from '@/components/customers/CustomerCombobox';
@@ -15,10 +15,15 @@ import {
 import { FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { DuplicateDocumentWarning } from '@/features/document-form/components/DuplicateDocumentWarning';
+import { TestDriveSursaPicker } from '@/features/document-form/components/TestDriveSursaPicker';
 import { VanzareSursaPicker } from '@/features/document-form/components/VanzareSursaPicker';
 import { useDocumentFormInstance } from '@/features/document-form/context/DocumentFormContext';
 import { useDuplicateDocumentGuard } from '@/features/document-form/hooks/useDuplicateDocumentGuard';
 import { useDuplicatePickerNotes } from '@/features/document-form/hooks/useDuplicatePickerNotes';
+import {
+  type TestDrivePentruDocument,
+  useTestDriveuriPentruDocument,
+} from '@/features/document-form/hooks/useTestDriveuriPentruDocument';
 import {
   useVanzariPentruDocument,
   type VanzarePentruDocument,
@@ -30,6 +35,7 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import { getContractTypeInfo } from '@/hooks/useContracts';
 import { useTeamMembers } from '@/hooks/useTeamMembers';
+import { TIP_ACORD_TEST_DRIVE } from '@/lib/contracts/acordTestDrive';
 import { cn } from '@/lib/utils';
 
 export function PartiTab() {
@@ -77,9 +83,79 @@ export function PartiTab() {
   // up as an error after submit (2026-07-25). A per-dealer custom slug resolves
   // to requires* = false and gets no star — matching what the client-side schema
   // actually enforces for it (the registry checks it server-side).
+  // La editare nu se mai schimbă nici vânzarea, nici programarea: cifrele
+  // documentului sunt înghețate, iar mutarea lui pe altă afacere (sau pe altă
+  // plimbare) ar rescrie tăcut ce s-a tipărit deja.
+  const esteEditare = Boolean(contract);
+
   const typeInfo = documentType ? getContractTypeInfo(documentType) : null;
   const customerLabel = typeInfo?.requiresCustomer ? 'Client *' : 'Client';
   const carLabel = typeInfo?.requiresCar ? 'Mașină *' : 'Mașină';
+
+  // ── Acordul de test drive: programarea, nu client + mașină ────────────────
+  //
+  // Ownerul, 22 aug 2026: „dacă vrei să generezi document test drive de pe
+  // modulul de documente, trebuie să selectezi intrarea de test drive, nu
+  // client și mașină individual."
+  //
+  // Deci pe tipul ăsta clientul și mașina se CITESC din programare și rămân
+  // blocate. Nu ca să fie greu, ci ca hârtia să nu poată spune altceva decât
+  // agenda: până acum se putea tipări un acord pentru Popescu pe o mașină pe
+  // care Popescu n-a condus-o niciodată, iar programarea din agendă nu știa
+  // nimic despre hârtie (33 de programări, 49 de acorduri, ZERO legături).
+  const esteAcordTestDrive = documentType === TIP_ACORD_TEST_DRIVE;
+  const testDriveId = form.watch('test_drive_id');
+  const { data: testDriveuri = [], isLoading: testDriveuriSeIncarca } =
+    useTestDriveuriPentruDocument(esteAcordTestDrive && !esteEditare);
+
+  const alegeTestDriveul = useCallback(
+    (t: TestDrivePentruDocument) => {
+      form.setValue('test_drive_id', t.id, { shouldDirty: true, shouldValidate: true });
+      form.setValue('customer_id', t.customer_id, { shouldDirty: true, shouldValidate: true });
+      form.setValue('car_id', t.car_id ?? '', { shouldDirty: true, shouldValidate: true });
+      // Data, traseul, durata și kilometrii sunt ai PLIMBĂRII, nu ai hârtiei —
+      // se copiază din programare ca cele două să nu se poată contrazice.
+      form.setValue('test_drive_date', t.test_drive_date ?? '', {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+      form.setValue('test_drive_route', t.test_drive_route ?? '', { shouldDirty: true });
+      form.setValue('test_drive_duration', t.test_drive_duration ?? undefined, {
+        shouldDirty: true,
+      });
+      form.setValue('test_drive_km_start', t.test_drive_km_start ?? undefined, {
+        shouldDirty: true,
+      });
+      form.setValue('test_drive_km_end', t.test_drive_km_end ?? undefined, { shouldDirty: true });
+    },
+    [form]
+  );
+
+  /**
+   * 🟥 „Emite acordul" trimitea DOAR legătura, nu şi ce ţine de ea.
+   *
+   * Măsurat pe ecran, 22 aug 2026: butonul de pe fișa test drive-ului deschidea
+   * `/documente/nou?type=test_drive&testDriveId=…`, selectorul rămânea pe „Alege
+   * programarea", iar Client şi Mașină erau goale — şi BLOCATE, fiindcă pe acest
+   * tip se citesc din programare. Adică un formular pe care nu-l puteai completa
+   * nici cu mâna, nici din listă.
+   *
+   * Cauza: `alegeTestDriveul` se cheamă doar când omul alege din listă. Adresa
+   * scrie `test_drive_id` în formular, dar restul rubricilor nu vin după el.
+   *
+   * Se rulează O SINGURĂ dată, când lista chiar a sosit şi conţine programarea
+   * cerută — un `useRef` ţine minte că s-a făcut, ca o corectură de mai târziu
+   * (omul schimbă programarea) să nu fie rescrisă de efect.
+   */
+  const programareaDinAdresaAplicata = useRef(false);
+  useEffect(() => {
+    if (programareaDinAdresaAplicata.current) return;
+    if (!esteAcordTestDrive || esteEditare || !testDriveId) return;
+    const dinAdresa = testDriveuri.find((t) => t.id === testDriveId);
+    if (!dinAdresa) return;
+    programareaDinAdresaAplicata.current = true;
+    alegeTestDriveul(dinAdresa);
+  }, [esteAcordTestDrive, esteEditare, testDriveId, testDriveuri, alegeTestDriveul]);
 
   const filteredAgents = teamMembers.filter((m) => {
     const term = agentSearch.toLowerCase();
@@ -103,9 +179,8 @@ export function PartiTab() {
   // La editare nu se mai schimbă: cifrele documentului sunt înghețate, iar
   // mutarea lui pe altă afacere ar rescrie tăcut ce s-a tipărit deja.
   const saleId = form.watch('sale_id');
-  const esteEditare = Boolean(contract);
   const { data: vanzari = [], isLoading: vanzariSeIncarca } = useVanzariPentruDocument(
-    !esteEditare
+    !esteEditare && !esteAcordTestDrive
   );
 
   const alegeVanzarea = (v: VanzarePentruDocument) => {
@@ -183,8 +258,25 @@ export function PartiTab() {
           <DuplicateDocumentWarning result={duplicateGuard} documentType={documentType} />
         )}
 
-        {/* Vânzarea-sursă — scurtătură, nu poartă */}
-        {!esteEditare && (
+        {/* Programarea de test drive — POARTĂ: fără ea nu există acord */}
+        {esteAcordTestDrive && !esteEditare && (
+          <FormField
+            control={form.control}
+            name="test_drive_id"
+            render={() => (
+              <TestDriveSursaPicker
+                testDriveuri={testDriveuri}
+                seIncarca={testDriveuriSeIncarca}
+                alesId={testDriveId || undefined}
+                onAlege={alegeTestDriveul}
+              />
+            )}
+          />
+        )}
+
+        {/* Vânzarea-sursă — scurtătură, nu poartă. Nu are ce căuta pe acordul
+            de test drive: hârtia aia vine din agendă, nu dintr-o afacere. */}
+        {!esteEditare && !esteAcordTestDrive && (
           <VanzareSursaPicker
             vanzari={vanzari}
             seIncarca={vanzariSeIncarca}
@@ -209,6 +301,7 @@ export function PartiTab() {
               }}
               label={customerLabel}
               rowNotes={customerNotes}
+              disabled={esteAcordTestDrive}
             />
           )}
         />
@@ -228,8 +321,9 @@ export function PartiTab() {
               }}
               label={carLabel}
               statuses={['available', 'reserved', 'sold_pending', 'sold']}
-              clearable
+              clearable={!esteAcordTestDrive}
               rowNotes={carNotes}
+              disabled={esteAcordTestDrive}
             />
           )}
         />

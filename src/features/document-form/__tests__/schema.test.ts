@@ -141,6 +141,9 @@ describe('documentFormSchema — sale_price must be > 0 where it is printed', ()
   it('test_drive is exempt — it carries no price at all', () => {
     const result = documentFormSchema.safeParse({
       document_type: 'test_drive',
+      // Poarta din 22 aug: acordul se naşte dintr-o programare. Fixtura o
+      // primeşte ca să rămână despre PREŢ, care e ce verifică proba asta.
+      test_drive_id: 'td-1',
       ...parties,
       test_drive_date: '2026-08-01T10:00',
     });
@@ -239,6 +242,9 @@ describe('TAB_BY_FIELD / fieldsForTab', () => {
     // ăsta, nu la altul.
     expect(fieldsForTab('parti')).toEqual([
       'sale_id',
+      // Programarea de test drive stă lângă vânzare: amândouă spun DIN CE vine
+      // documentul, iar amândouă se aleg pe pasul „Părți".
+      'test_drive_id',
       'customer_id',
       'car_id',
       'assigned_agent_id',
@@ -426,5 +432,72 @@ describe('preţul lipsă se raportează pe câmpul pe care omul îl poate corect
       const caiErori = rezultat.error.issues.map((i) => i.path.join('.'));
       expect(caiErori, `caz: ${JSON.stringify(caz)}`).not.toContain('sale_price');
     }
+  });
+});
+
+// =============================================================================
+// 🟥 Acordul de test drive se naşte dintr-o PROGRAMARE (22 aug 2026)
+//
+// Ce se vedea: acordul se tipărea din client + mașină, tastate separat, iar
+// programarea din agendă nu ştia nimic despre hârtie. Măsurat în bază: 33 de
+// programări, 49 de acorduri, ZERO legături între ele — nu se putea spune care
+// hârtie e a cărei plimbări.
+//
+// Ownerul: „nu poţi genera acord test drive fără să ai intrare de test drive."
+// Aceeaşi regulă e şi în bază (`contracts_acordul_nou_are_programare`), fiindcă
+// o regulă care trăieşte doar în formular e o sugestie pentru cine intră pe uşa
+// din faţă.
+// =============================================================================
+
+describe('acordul de test drive cere programarea', () => {
+  const acord = (extra: Record<string, unknown> = {}) => ({
+    document_type: 'test_drive',
+    customer_id: 'c-1',
+    car_id: 'm-1',
+    test_drive_date: '2026-08-25T10:00',
+    ...extra,
+  });
+
+  it('🟥 fără `test_drive_id`, formularul nu trece', () => {
+    const result = documentFormSchema.safeParse(acord());
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const issue = result.error.issues.find((i) => i.path[0] === 'test_drive_id');
+      expect(issue?.message).toContain('Alege programarea de test drive');
+    }
+  });
+
+  it('cu programarea aleasă, trece', () => {
+    expect(documentFormSchema.safeParse(acord({ test_drive_id: 'td-1' })).success).toBe(true);
+  });
+
+  it('un şir gol nu ţine loc de programare', () => {
+    /* `''` e ce scrie `emptyValues` la deschiderea formularului. Dacă ar trece,
+       poarta s-ar deschide singură la fiecare acord nou. */
+    const result = documentFormSchema.safeParse(acord({ test_drive_id: '' }));
+    expect(result.success).toBe(false);
+  });
+
+  it('celelalte tipuri de document NU cer programare', () => {
+    /* Poarta e doar pe acord. O ofertă sau un contract cadru n-au nicio treabă
+       cu agenda de test drive-uri, iar dacă le-am cere-o, n-ar mai putea fi
+       făcute deloc. */
+    const oferta = documentFormSchema.safeParse({
+      document_type: 'oferta',
+      customer_id: 'c-1',
+      car_id: 'm-1',
+      list_price: 10_000,
+      sale_price: 10_000,
+    });
+    expect(oferta.success).toBe(true);
+  });
+
+  it('eroarea aterizează pe pasul „Părți", unde e selectorul', () => {
+    /* Butonul de trimitere stă pe ultimul pas. O eroare fără pas ar face
+       butonul să pară mort — exact defectul reparat pe 25 iulie. */
+    expect(TAB_BY_FIELD.test_drive_id).toBe('parti');
+    expect(fieldsForTab('parti')).toContain('test_drive_id');
+    expect(getTabWithFirstError({ test_drive_id: {} })).toBe('parti');
   });
 });

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { lazy, Suspense, useReducer } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { toast } from 'sonner';
 import {
   ActivityFeed,
   DetailPageHeader,
@@ -58,6 +59,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { buildNewDocumentUrl } from '@/features/document-form/newDocumentUrl';
+import { useAcordulTestDrive } from '@/features/test-drives/hooks/useAcordulTestDrive';
 import { useTestDriveById } from '@/features/test-drives/hooks/useTestDriveById';
 import { useTestDriveActivity } from '@/features/test-drives/hooks/useTestDriveExtras';
 import { useTestDriveMutations } from '@/features/test-drives/hooks/useTestDriveMutations';
@@ -179,6 +182,9 @@ export default function TestDriveDetailPage() {
     enabled: !!td?.customer_id && !!td?.car_id,
   });
 
+  // Acordul viu al programării — vezi `onEmiteAcord` mai jos.
+  const { data: acord } = useAcordulTestDrive(id);
+
   // Notes (internal only — feedback removed per spec)
   const {
     notes: internalNotes,
@@ -285,6 +291,37 @@ export default function TestDriveDetailPage() {
       params.set('source', 'test_drive');
       navigate(`/pipeline/oportunitati/nou?${params.toString()}`);
     },
+    /**
+     * „Emite acordul" — hârtia semnată înainte de plimbare.
+     *
+     * Ownerul, 22 aug 2026: *„Trebuie să te notifice că există un acord test
+     * drive deja şi acela trebuie reziliat/anulat pentru a putea genera altul.
+     * Deci nu poţi genera un acord dacă ai deja unul."*
+     *
+     * Deci butonul are două ieşiri: fără acord, deschide formularul cu
+     * programarea deja aleasă; cu acord, SPUNE de ce nu merge şi îl arată pe
+     * cel existent. Un buton care doar refuză, fără să spună unde e hârtia, e
+     * o uşă zidită.
+     *
+     * Regula stă şi în bază (`uq_un_acord_viu_pe_test_drive`), deci nici
+     * ocolirea ecranului n-ar produce două acorduri vii.
+     */
+    onEmiteAcord: () => {
+      if (!td) return;
+      if (acord) {
+        toast.info(`Programarea are deja acordul ${acord.contract_number}`, {
+          description:
+            'Reziliază-l sau anulează-l ca să poți emite altul — altfel ar exista două hârtii vii pentru aceeași plimbare.',
+          duration: 10000,
+          action: {
+            label: 'Deschide',
+            onClick: () => navigate(`/documente/${acord.id}`),
+          },
+        });
+        return;
+      }
+      navigate(buildNewDocumentUrl({ type: 'test_drive', testDriveId: td.id }));
+    },
     onDelete: () => dispatchDialog({ type: 'open', dialog: 'delete' }),
     onComplete: () => handleStatusChange('completed'),
     onEdit: () => {
@@ -324,6 +361,7 @@ export default function TestDriveDetailPage() {
           <TestDriveInfoTab
             td={td}
             linkedSale={linkedSale}
+            acord={acord}
             isInterestedPending={updateInterested.isPending}
             onMarkInterested={(interested) =>
               updateInterested.mutate({ id: td.id, test_drive_interested: interested })
