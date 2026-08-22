@@ -204,8 +204,11 @@ const PlanSection = () => {
      intrat omul la noi: cine plăteşte cu cardul îşi rezolvă totul în portal,
      cine a primit acces de la noi n-are ce căuta acolo — pe el îl trimitem la
      casa de marcat de pe site, direct pe planul pe care îl avea deja. */
-  const butonDeReinnoire = (clase: string) =>
-    areClientStripe ? (
+  const butonDeReinnoire = (clase: string) => {
+    // Cât timp nu ştim încă, nu arătăm niciun drum: mai bine o clipă fără buton
+    // decât o clipă cu butonul greşit.
+    if (billingLoading) return null;
+    return areClientStripe ? (
       <Button size="sm" className={clase} onClick={handlePortal} disabled={portalLoading}>
         Reînnoiește
       </Button>
@@ -217,6 +220,7 @@ const PlanSection = () => {
         </a>
       </Button>
     );
+  };
 
   return (
     <div className="space-y-6">
@@ -263,7 +267,15 @@ const PlanSection = () => {
 
         {isOwner && (
           <div className="px-3.5 pt-4 space-y-2 text-xs text-muted-foreground">
-            {areClientStripe ? (
+            {/* 🟥 Aici sta o propozitie care poate MINTI. Cat timp raspunsul
+                despre dosarul de la Stripe n-a venit, `are_client_stripe` e
+                nedefinit, adica se citeste „nu" — iar un dealer care chiar
+                plateste cu cardul ar fi citit, pentru o clipa, „abonamentul a
+                fost activat de echipa Primkron, fara plata cu cardul". Fals,
+                despre banii lui. Pana aflam, nu scriem nimic. */}
+            {billingLoading ? (
+              <Skeleton className="h-4 w-72" />
+            ) : areClientStripe ? (
               <p>
                 Din „Gestionează abonamentul" schimbi cardul, vezi plățile și poți anula oricând. Te
                 duce la Stripe, casa noastră de marcat.

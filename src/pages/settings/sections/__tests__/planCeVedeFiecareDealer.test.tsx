@@ -87,15 +87,21 @@ function aseaza({
   rol = 'owner',
   sub = abonament(),
   billing = facturare(),
+  seIncarca = false,
 }: {
   rol?: string;
   sub?: SubscriptionStatus | null;
   billing?: BillingOverview;
+  /** Răspunsul despre dosarul de la Stripe încă n-a venit. */
+  seIncarca?: boolean;
 } = {}) {
   mockAuth.mockReturnValue({ role: rol });
   mockSub.mockReturnValue({ data: sub, isLoading: false });
   mockPlanuri.mockReturnValue({ data: PLANURI });
-  mockBilling.mockReturnValue({ data: billing, isLoading: false });
+  mockBilling.mockReturnValue({
+    data: seIncarca ? undefined : billing,
+    isLoading: seIncarca,
+  });
   render(<PlanSection />);
 }
 
@@ -141,6 +147,35 @@ describe('dealerul FĂRĂ dosar la Stripe', () => {
   it('nu i se arată un tabel de facturi gol — n-are ce chitanţe să vadă', () => {
     aseaza();
     expect(screen.queryByRole('heading', { name: 'Facturi' })).not.toBeInTheDocument();
+  });
+});
+
+describe('cât timp nu ştim încă dacă are dosar la Stripe', () => {
+  it('🟥 nu i se spune că abonamentul i l-a dat echipa — ar fi o minciună despre bani', () => {
+    /* Cazul care doare: un dealer care CHIAR plăteşte cu cardul. Cât timp
+       răspunsul n-a venit, `are_client_stripe` e nedefinit, adică „nu" — şi
+       pentru o clipă ar fi citit „activat de echipa Primkron, fără plată cu
+       cardul". Fals. Până aflăm, nu scriem nimic. */
+    aseaza({ seIncarca: true });
+    expect(screen.queryByText(/activat de echipa Primkron/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: /Plătește pe primkron\.ro/ })
+    ).not.toBeInTheDocument();
+  });
+
+  it('nici butonul spre portal nu apare până nu ştim', () => {
+    aseaza({ seIncarca: true });
+    expect(
+      screen.queryByRole('button', { name: 'Gestionează abonamentul' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('bannerul de expirare nu arată un drum ghicit', () => {
+    aseaza({ seIncarca: true, sub: abonament({ state: 'suspended', daysRemaining: 2 }) });
+    expect(screen.queryByRole('button', { name: 'Reînnoiește' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Reînnoiește' })).not.toBeInTheDocument();
+    // Alarma în sine RĂMÂNE — e o informaţie, nu un drum.
+    expect(screen.getByText(/Abonament suspendat/)).toBeInTheDocument();
   });
 });
 
