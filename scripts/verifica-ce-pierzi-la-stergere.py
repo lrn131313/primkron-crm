@@ -701,7 +701,15 @@ SET_NULL_STIUTE = {
         'doar ciorna făcută automat, iar „vânzarea nu mai are hârtia aia" e\n'
         'atunci ADEVĂRUL, nu o rubrică pierdută. 1 rând.',
     ('contracts', 'test_drives', 'contract_id'): None,
-    ('customers', 'inchideri_alerte_documente', 'destinatar_id'): None,
+    ('customers', 'inchideri_alerte_documente', 'destinatar_id'):
+        'PLEACĂ cu clientul (22 aug 2026, migrarea 20260822005515). Rândul e\n'
+        'bifa „i-am rezolvat alerta LUI" — nu act, nu hârtie. Omul plecat, fapta\n'
+        'notată nu mai există.\n'
+        '🟥 Şi SET NULL chiar rupea: `destinatar_id` intră în cheia unică\n'
+        '`uq_inchidere_pe_fapt` (cu NULLS NOT DISTINCT), deci golirea rubricii\n'
+        'făcea rândul identic cu o închidere „fără client" → 23505. Cod pe care\n'
+        '`sterge_datele_firmei` NU-l prinde, deci ar fi oprit ştergerea întregii\n'
+        'firme la 90 de zile. Probat în tranzacţie anulată, înainte şi după.',
     ('customers', 'received_invoices', 'customer_id'):
         'RĂMÂNE (22 aug 2026). Factura primită stă 5 ani, cum cere legea\n'
         '(82/1991 art. 25, modificat de 36/2023) — `factura_primita_nu_se_sterge`\n'

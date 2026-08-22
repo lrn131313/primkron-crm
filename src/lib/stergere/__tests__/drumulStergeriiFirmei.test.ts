@@ -70,15 +70,35 @@ describe('🟥 fiecare paznic ştie când pleacă TOATĂ firma', () => {
   });
 });
 
-describe('🟥 cheia sarcinilor spune acelaşi lucru ca aplicaţia', () => {
-  it('`tasks.related_customer_id` pleacă în cascadă', () => {
-    /* `delete_customer_cascade` scrie negru pe alb
-       `DELETE FROM public.tasks WHERE related_customer_id = …`. Cât timp cheia
-       spunea `SET NULL`, uşa din spate ajungea într-o stare imposibilă. */
-    const cu = migrari.filter((f) =>
-      /constraint tasks_related_customer_id_fkey[\s\S]*?on delete cascade/i.test(citeste(f))
-    );
-    expect(cu.length).toBeGreaterThan(0);
+/** Ultima migrare care atinge cheia, citită doar pe bucata de DUPĂ numele ei. */
+function fereastraCheii(constrangere: string): string {
+  const ating = migrari.filter((f) => citeste(f).includes(constrangere));
+  expect(ating.length).toBeGreaterThan(0);
+  const sql = citeste(ating[ating.length - 1]);
+  const i = sql.toLowerCase().lastIndexOf(`constraint ${constrangere}`);
+  expect(i).toBeGreaterThanOrEqual(0);
+  return sql.slice(i, i + 240).toLowerCase();
+}
+
+describe('🟥 cheile care trebuie să plece în cascadă', () => {
+  /* 🟥 Fereastra de 240 de semne nu e cochetărie. Prima variantă a acestei
+     probe căuta `on delete cascade` ORIUNDE în fişier după numele cheii: o
+     migrare care punea `SET NULL` pe cheia asta şi `CASCADE` mai jos pe alta
+     trecea verde cu bugul pus înapoi. Găsit prin control negativ, la fel ca la
+     lacăte. */
+  const CASCADE: [string, string][] = [
+    [
+      'tasks_related_customer_id_fkey',
+      '`delete_customer_cascade` scrie negru pe alb `DELETE FROM public.tasks WHERE related_customer_id = …`; cât timp cheia spunea SET NULL, uşa din spate ajungea într-o stare imposibilă',
+    ],
+    [
+      'inchideri_alerte_documente_destinatar_id_fkey',
+      'bifa „nu-mi mai arăta alerta" e a CLIENTULUI; golită de SET NULL, se făcea identică cu bifa „fără client" şi baza refuza cu 23505 — cod pe care `sterge_datele_firmei` nu-l prinde',
+    ],
+  ];
+
+  it.each(CASCADE)('%s e `on delete cascade`', (constrangere) => {
+    expect(fereastraCheii(constrangere)).toContain('on delete cascade');
   });
 });
 
@@ -101,12 +121,7 @@ describe('🟥 piedicile din fereastră au şi lacăt în bază', () => {
        fişier: o migrare veche din martie, care punea `ON DELETE SET NULL` pe
        cheia asta dar avea `RESTRICT` mai jos pe alta, o făcea să treacă verde
        cu bugul pus înapoi. Găsit prin control negativ. */
-    const ating = migrari.filter((f) => citeste(f).includes(constrangere));
-    expect(ating.length).toBeGreaterThan(0);
-    const sql = citeste(ating[ating.length - 1]);
-    const i = sql.toLowerCase().lastIndexOf(`constraint ${constrangere}`);
-    expect(i).toBeGreaterThanOrEqual(0);
-    expect(sql.slice(i, i + 240).toLowerCase()).toContain('on delete restrict');
+    expect(fereastraCheii(constrangere)).toContain('on delete restrict');
   });
 });
 
