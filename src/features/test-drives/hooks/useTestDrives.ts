@@ -24,6 +24,24 @@ export interface TestDriveWithRelations {
   test_drive_checklist: Record<string, boolean> | null;
   customer_id: string;
   car_id: string | null;
+  /**
+   * Numărul acordului VIU emis pentru programare.
+   *
+   * Trei valori, trei înţelesuri DIFERITE — şi asta contează:
+   *   `'TD-2026-0007'` → are acord, ăsta e
+   *   `null`           → am întrebat şi n-are
+   *   `undefined`      → drumul ăsta nu întreabă (lista de pe fişa mașinii)
+   *
+   * Fără al treilea, „nu ştiu" s-ar citi ca „n-are" — clasa măsurată de mai
+   * multe ori aici: un răspuns lipsă purtat mai departe ca răspuns negativ.
+   *
+   * 🟥 Coloana venea din `search_test_drives` de la bun început, dar goală pe
+   * fiecare rând (`''::TEXT`) şi neînregistrată de mapper — o coloană moartă.
+   * De pe 22 aug 2026 poartă numărul adevărat, fiindcă legătura
+   * `contracts.test_drive_id` există. Filtrul „Acord" din listă se sprijină pe
+   * ACELAŞI calcul, deci ce filtrezi e şi ce vezi.
+   */
+  acordNumar?: string | null;
   customer: {
     id: string;
     first_name: string | null;
@@ -139,6 +157,9 @@ function mapRpcRowToTestDrive(
     test_drive_checklist: (row.test_drive_checklist as Record<string, boolean> | null) ?? null,
     customer_id: row.customer_id as string,
     car_id: row.car_id as string | null,
+    // `''` din bază înseamnă „n-are acord" — se traduce în `null` aici, ca
+    // ecranul să nu aibă de ales între „gol" şi „lipsă".
+    acordNumar: (row.contract_number as string) || null,
     customer: row.customer_id
       ? {
           id: row.customer_id as string,

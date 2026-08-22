@@ -345,6 +345,18 @@ export const TestDriveHistoryTable = ({
                       {getTestDriveTitle(td)}
                     </span>
                   </div>
+                  {/* Acordul emis, sub nume.
+
+                      🟥 Caseta „Acord" din filtre exista de mult, dar nu se
+                      uita la niciun acord: „Cu acord" însemna de fapt
+                      „Finalizat" (măsurat 22 aug 2026 — 12 rânduri, 0 cu
+                      hârtie). Acum filtrul spune adevărul, iar rândul arată
+                      CARE hârtie, ca omul să nu filtreze pe încredere. */}
+                  {td.acordNumar && (
+                    <span className="mt-0.5 block truncate text-[11px] text-sky-700 dark:text-sky-400">
+                      Acord {td.acordNumar}
+                    </span>
+                  )}
                 </TableCell>
                 <TableCell className="text-xs">
                   {td.test_drive_date ? (
