@@ -84,6 +84,19 @@ const INTERZISE: [string, string, string][] = [
     'alerte_inchise_unlinked',
     'bifele de alertă PLEACĂ acum odată cu clientul, nu-și pierd legătura',
   ],
+  /* Ownerul, 22 aug: „Nimic nu dispare, chiar dacă e finalizată sau anulată."
+     Sarcina nu mai pleacă singură nici cu mașina, nici cu clientul — te
+     oprește, și o scoți tu. Deci n-are ce promite la „se șterg". */
+  [
+    'get_car_delete_impact',
+    "'tasks'",
+    'orice sarcină pe mașină e piedică acum, deschisă sau închisă',
+  ],
+  [
+    'get_customer_delete_impact',
+    'tasks_inactive',
+    'și sarcina închisă oprește ștergerea clientului, nu mai pleacă cu el',
+  ],
 ];
 
 describe('🟥 fereastra nu mai numără piedicile ca pierderi', () => {
@@ -97,7 +110,7 @@ describe('🟥 fereastra nu mai numără piedicile ca pierderi', () => {
        corect — iar omul n-ar mai ști că pierde 11 test drive-uri închise. */
     expect(functiaVie('get_car_delete_impact')).toContain('test_drives_inactive');
     expect(functiaVie('get_car_delete_impact')).toContain('past_reservations');
-    expect(functiaVie('get_customer_delete_impact')).toContain('tasks_inactive');
+    expect(functiaVie('get_customer_delete_impact')).toContain('test_drives_inactive');
   });
 });
 
@@ -105,7 +118,12 @@ describe('🟥 nicio etichetă fără stăpân', () => {
   it('dicționarul nu mai traduce rubrici pe care baza nu le mai întoarce', () => {
     /* O etichetă fără producător e o promisiune că rubrica există. Trei au
        rămas fără stăpân pe 22 aug și au fost scoase odată cu rubricile. */
-    for (const orfana of ['reservations', 'invoices_unlinked', 'alerte_inchise_unlinked']) {
+    for (const orfana of [
+      'reservations',
+      'invoices_unlinked',
+      'alerte_inchise_unlinked',
+      'tasks_inactive',
+    ]) {
       expect(Object.keys(ETICHETE)).not.toContain(orfana);
     }
   });
@@ -126,7 +144,6 @@ describe('🟥 nicio etichetă fără stăpân', () => {
       'contracts_unlinked',
       'customer_documents_unlinked',
       'received_invoices_unlinked',
-      'tasks_inactive',
       'pipeline_deals',
       'communication_logs',
       'reservations_past',

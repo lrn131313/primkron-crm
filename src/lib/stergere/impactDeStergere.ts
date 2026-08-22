@@ -71,9 +71,12 @@ const NU_SE_ARATA = new Set([
  * Traducerile, la singular şi la plural. O cheie nouă fără linie aici se arată
  * brut, nu dispare.
  *
- * 🟥 Nu figurează `reservations`, `invoices_unlinked` şi
- * `alerte_inchise_unlinked`, fiindcă din 22 aug 2026 nicio funcţie din bază nu
- * le mai întoarce: primele două numărau chiar rândurile care OPRESC ştergerea
+ * 🟥 Nu figurează `reservations`, `invoices_unlinked`,
+ * `alerte_inchise_unlinked` şi `tasks_inactive`, fiindcă din 22 aug 2026 nicio
+ * funcţie din bază nu le mai întoarce. `tasks_inactive` a ieşit odată cu
+ * hotărârea ownerului „nimic nu dispare, nici finalizat, nici anulat": sarcina
+ * nu mai pleacă singură cu clientul, deci n-are ce promite la „se şterg" —
+ * te opreşte, şi o scoţi tu. Celelalte trei: primele două numărau chiar rândurile care OPRESC ştergerea
  * (rezervarea activă, factura), iar a treia a rămas în urmă după ce bifele de
  * alertă au început să plece odată cu clientul. O etichetă fără stăpân e o
  * promisiune că rubrica există.
@@ -88,7 +91,6 @@ export const ETICHETE: Record<string, [string, string]> = {
   price_history: ['istoric de preț', 'istoricuri de preț'],
   shares: ['partajare', 'partajări'],
   test_drives_inactive: ['test drive închis', 'test drive-uri închise'],
-  tasks_inactive: ['sarcină închisă', 'sarcini închise'],
   communication_logs: ['log de comunicare', 'log-uri de comunicare'],
   payments: ['plată', 'plăți'],
   tasks: ['sarcină', 'sarcini'],

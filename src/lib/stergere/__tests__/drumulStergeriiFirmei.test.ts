@@ -103,14 +103,6 @@ describe('🟥 cheile care trebuie să plece în cascadă', () => {
      lacăte. */
   const CASCADE: [string, string][] = [
     [
-      'tasks_related_customer_id_fkey',
-      '`delete_customer_cascade` scrie negru pe alb `DELETE FROM public.tasks WHERE related_customer_id = …`; cât timp cheia spunea SET NULL, uşa din spate ajungea într-o stare imposibilă',
-    ],
-    [
-      'tasks_related_car_id_fkey',
-      'sarcina e o notiţă internă şi pleacă odată cu maşina (spec aprobat); `delete_car_cascade` adună în aceeaşi migrare căile ataşamentelor, altfel poza rămânea în depozit',
-    ],
-    [
       'inchideri_alerte_documente_destinatar_id_fkey',
       'bifa „nu-mi mai arăta alerta" e a CLIENTULUI; golită de SET NULL, se făcea identică cu bifa „fără client" şi baza refuza cu 23505 — cod pe care `sterge_datele_firmei` nu-l prinde',
     ],
@@ -132,6 +124,13 @@ describe('🟥 piedicile din fereastră au şi lacăt în bază', () => {
   const LACATE: [string, string][] = [
     ['contracts_car_id_fkey', 'contractul nu rămâne fără maşină'],
     ['invoices_sale_id_fkey', 'factura nu rămâne fără vânzare'],
+    /* 🟥 Cele două de jos au fost `CASCADE` vreme de două ore pe 22 aug, pe o
+       citire greşită a specului. Ownerul, întrebat de-a dreptul: „Nimic nu
+       dispare, chiar dacă e finalizată sau anulată. NU poţi face asta, nu e
+       logic să ştergi că rămâne task-ul în aer chiar dacă e finalizat."
+       Deci sarcina nu pleacă singură ŞI nu rămâne orfană: te opreşte. */
+    ['tasks_related_car_id_fkey', 'sarcina nu rămâne arătând spre o maşină ştearsă'],
+    ['tasks_related_customer_id_fkey', 'sarcina nu rămâne arătând spre un client şters'],
   ];
 
   it.each(LACATE)('%s e `on delete restrict` — %s', (constrangere) => {
