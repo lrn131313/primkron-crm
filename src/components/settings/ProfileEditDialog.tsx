@@ -14,6 +14,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/hooks/useAuth';
+import { useDateleMeleSuntIncuiate } from '@/hooks/useDateleMeleSuntIncuiate';
 import { useOnboarding } from '@/hooks/useOnboarding';
 import { useUpdateProfile } from '@/hooks/useProfile';
 
@@ -55,9 +56,7 @@ export function ProfileEditDialog({ open, onOpenChange, profile }: ProfileEditDi
    * Ecranul oglindeste lacatul din baza
    * (`profiles_datele_din_configurare_se_incuie`).
    */
-  const { role } = useAuth();
-  const { onboardingStatus } = useOnboarding();
-  const incuiat = role === 'owner' && onboardingStatus?.isComplete === true;
+  const incuiat = useDateleMeleSuntIncuiate();
 
   const {
     register,

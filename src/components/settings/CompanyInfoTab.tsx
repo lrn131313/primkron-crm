@@ -2,6 +2,7 @@ import { Building2, Landmark, type LucideIcon, Mail, MapPin, Pencil } from 'luci
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useAuth } from '@/hooks/useAuth';
 import { useDealershipInfo } from '@/hooks/useDealershipSettings';
 import { formatIban, parseBankAccounts } from '@/lib/bankAccounts';
 
@@ -48,6 +49,7 @@ function Section({ title, icon: Icon, fields }: SectionProps) {
 
 export function CompanyInfoTab() {
   const navigate = useNavigate();
+  const { role } = useAuth();
   const { data: dealership, isLoading } = useDealershipInfo();
 
   if (isLoading) {
@@ -107,10 +109,18 @@ export function CompanyInfoTab() {
           <Building2 className="h-4 w-4 text-primary" />
           Date Firmă
         </h3>
-        <Button size="xs" onClick={() => navigate('/setari/firma/editeaza')}>
-          <Pencil className="h-3.5 w-3.5 mr-1" />
-          Editează
-        </Button>
+        {/* 🟥 Datele firmei sunt îngheţate după configurare — apar cuvânt cu
+            cuvânt pe fiecare factură şi pe fiecare contract semnat. Butonul
+            deschidea un formular în care dealerul nu mai putea schimba nimic.
+            Rămâne doar pentru echipa Primkron, care CHIAR poate: e aceeaşi uşă
+            de scăpare pe care o are baza (`is_saas_admin` în
+            `_antetul_firmei_se_incuie_odata_scris`). */}
+        {role === 'saas_admin' && (
+          <Button size="xs" onClick={() => navigate('/setari/firma/editeaza')}>
+            <Pencil className="h-3.5 w-3.5 mr-1" />
+            Editează
+          </Button>
+        )}
       </div>
 
       <Section

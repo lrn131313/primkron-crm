@@ -17,6 +17,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
+import { useDateleMeleSuntIncuiate } from '@/hooks/useDateleMeleSuntIncuiate';
 import { useDeleteAvatar, useUploadAvatar } from '@/hooks/useProfile';
 import { safeFormatDate } from '@/lib/utils';
 
@@ -58,6 +59,7 @@ function Field({ label, value }: { label: string; value: string | null | undefin
 
 function ProfileSection() {
   const { profile, role, isLoading } = useAuth();
+  const incuiat = useDateleMeleSuntIncuiate();
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteAvatarOpen, setIsDeleteAvatarOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -123,11 +125,27 @@ function ProfileSection() {
               <User className="h-4 w-4 text-primary" />
               Profilul Meu
             </h3>
-            <Button size="xs" onClick={() => setIsEditOpen(true)}>
-              <Pencil className="h-3.5 w-3.5 mr-1" />
-              Editează
-            </Button>
+            {/* 🟥 Butonul care nu duce nicăieri nu se afişează. Pentru proprietar,
+                dialogul avea TOATE cele patru rubrici gri şi „Salvează" stins —
+                fişa lui e îngheţată de `profiles_datele_din_configurare_se_incuie`
+                odată terminată configurarea. Apăsai, se deschidea, nu puteai face
+                nimic. Pentru un AGENT butonul chiar lucrează, deci rămâne. */}
+            {!incuiat && (
+              <Button size="xs" onClick={() => setIsEditOpen(true)}>
+                <Pencil className="h-3.5 w-3.5 mr-1" />
+                Editează
+              </Button>
+            )}
           </div>
+
+          {/* Butonul a plecat — dar omul trebuie să afle DE CE, altfel pare că
+              s-a stricat ceva. Aceeaşi frază pe care o arăta dialogul. */}
+          {incuiat && (
+            <p className="px-3.5 pb-4 text-xs text-muted-foreground">
+              Datele completate la configurare nu se mai schimbă din aplicație. Scrie-ne la{' '}
+              <span className="font-medium">office@primkron.ro</span> și le modificăm noi.
+            </p>
+          )}
 
           <div className="py-5 px-3.5 first:pt-0 last:pb-0 border-b border-border last:border-b-0">
             <div className="flex items-center gap-1.5 py-1">
