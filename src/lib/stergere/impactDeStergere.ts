@@ -96,7 +96,6 @@ export const ETICHETE: Record<string, [string, string]> = {
 
   // își pierd legătura
   contracts_unlinked: ['contract', 'contracte'],
-  tasks_unlinked: ['sarcină', 'sarcini'],
   pipeline_unlinked: ['lead din pipeline', 'lead-uri din pipeline'],
   invoices_unlinked: ['factură', 'facturi'],
   received_invoices_unlinked: ['factură primită', 'facturi primite'],

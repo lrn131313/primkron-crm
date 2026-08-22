@@ -92,6 +92,10 @@ describe('🟥 cheile care trebuie să plece în cascadă', () => {
       '`delete_customer_cascade` scrie negru pe alb `DELETE FROM public.tasks WHERE related_customer_id = …`; cât timp cheia spunea SET NULL, uşa din spate ajungea într-o stare imposibilă',
     ],
     [
+      'tasks_related_car_id_fkey',
+      'sarcina e o notiţă internă şi pleacă odată cu maşina (spec aprobat); `delete_car_cascade` adună în aceeaşi migrare căile ataşamentelor, altfel poza rămânea în depozit',
+    ],
+    [
       'inchideri_alerte_documente_destinatar_id_fkey',
       'bifa „nu-mi mai arăta alerta" e a CLIENTULUI; golită de SET NULL, se făcea identică cu bifa „fără client" şi baza refuza cu 23505 — cod pe care `sterge_datele_firmei` nu-l prinde',
     ],

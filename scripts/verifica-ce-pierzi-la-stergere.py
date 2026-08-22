@@ -693,7 +693,16 @@ SET_NULL_STIUTE = {
         'clientul aproximativ." Un BLOCAJ ar fi fost mai rău: maşina vândută\n'
         'rămâne oricum în bază, iar lead-ul viu ar fi împiedicat curăţenia\n'
         'stocului fără să câştige nimic.',
-    ('cars', 'tasks', 'related_car_id'): None,
+    ('cars', 'tasks', 'related_car_id'):
+        'PLEACĂ cu maşina (22 aug 2026, migrarea 20260822010720). Specul aprobat\n'
+        'o spune scurt: „task → notiţă internă". Nu e act, nu e hârtia nimănui\n'
+        'din afară — e un bileţel pe care ni-l lăsăm nouă. Maşina plecată,\n'
+        'bileţelul n-are obiect: „Sună clientul despre" — despre ce?\n'
+        'Măsurat: 33 de sarcini pe maşini (14 deschise, 19 închise).\n'
+        '⚠️ În ACEEAŞI migrare, `delete_car_cascade` adună căile ataşamentelor\n'
+        '(`task_attachments.storage_path`) ÎNAINTE de ştergere şi numără\n'
+        'sarcinile în jurnal — altfel poza rămânea în depozit fără niciun rând\n'
+        'care s-o ştie. Probat: înainte, calea NU apărea în lista de scos.',
     ('cars', 'test_drives', 'car_id'): None,
     ('contracts', 'sales', 'contract_id'):
         'RĂMÂNE (22 aug 2026). Documentul IEŞIT din firmă nu se poate şterge\n'
@@ -729,7 +738,21 @@ SET_NULL_STIUTE = {
         'asta a ieşit şablonul ăla". N-o vede niciun ecran al dealerului.\n'
         '0 rânduri.',
     ('sales', 'communication_logs', 'sale_id'): None,
-    ('sales', 'contracts', 'sale_id'): None,
+    ('sales', 'contracts', 'sale_id'):
+        'RĂMÂNE (22 aug 2026). Contractul e HÂRTIE, nu o rubrică a vânzării: are\n'
+        'număr propriu, client, maşină, şi patru fişiere pe el (`pdf_url`,\n'
+        '`docx_url`, `signed_pdf_path`, `original_pdf_path`). Are şi drumul lui\n'
+        'de ştergere, cu paznicul lui (`_documentul_iesit_nu_se_arunca`).\n'
+        '🟥 CASCADE ar fi greşit de trei ori: (1) `delete_sale_cascade` nu\n'
+        'pomeneşte deloc `contracts`, deci n-ar alinia nimic, ar inventa purtare\n'
+        'nouă; (2) hârtiile ar rămâne în depozit fără niciun rând care să le mai\n'
+        'ştie; (3) paznicul se aprinde cu `23514`, cod pe care nici ştergerea\n'
+        'vânzării nu-l aşteaptă — omul ar fi văzut o eroare despre un document,\n'
+        'când el a cerut ştergerea unei vânzări.\n'
+        'Vânzarea plecată înseamnă chiar că hârtia nu mai ţine de nicio vânzare —\n'
+        'ADEVĂRUL, nu o rubrică pierdută. Simetric cu `sales.contract_id`.\n'
+        'Ce trebuie să oprească ştergerea unei vânzări e BLOCAJUL „contract\n'
+        'semnat" din `get_sale_delete_blockers`, nu cheia străină. 3 rânduri.',
     ('sales', 'customer_documents', 'deal_id'):
         'RĂMÂNE (22 aug 2026). Hârtia e a CLIENTULUI — aşa se şi cheamă masa.\n'
         '`deal_id` e doar eticheta „ţine de vânzarea asta". Vânzarea se şterge,\n'

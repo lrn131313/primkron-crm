@@ -39,19 +39,20 @@ describe('fereastra de ștergere arată tot', () => {
       test_drives_inactive: 11,
       alerte_inchise: 0,
       contracts_unlinked: 0,
-      tasks_unlinked: 4,
+      tasks: 4,
       pipeline_unlinked: 1,
       activity_unlinked: 0,
     });
 
+    /* 🟥 „sarcini" s-a mutat din „îşi pierd legătura" în „se şterg" pe 22 aug
+       2026: sarcina e o notiţă internă şi pleacă odată cu maşina (migrarea
+       `20260822010720`). Numărul rămâne 4, doar coloana s-a schimbat. */
     expect(seSterg.map((r) => [r.numar, r.eticheta])).toEqual([
       [1, 'imagine'],
       [11, 'test drive-uri închise'],
-    ]);
-    expect(pierdLegatura.map((r) => [r.numar, r.eticheta])).toEqual([
       [4, 'sarcini'],
-      [1, 'lead din pipeline'],
     ]);
+    expect(pierdLegatura.map((r) => [r.numar, r.eticheta])).toEqual([[1, 'lead din pipeline']]);
 
     const total = [...seSterg, ...pierdLegatura].reduce((s, r) => s + r.numar, 0);
     expect(total, 'fereastra veche arăta 1 din 17').toBe(17);
@@ -96,12 +97,12 @@ describe('fereastra de ștergere arată tot', () => {
     const { seSterg, pierdLegatura } = randuriDeImpact({
       order_number: 'CS-2026-0007',
       cascade: { items: 3, parts: 2, notes: 0, photos: 1 },
-      set_null: { tasks_unlinked: 1 },
+      set_null: { activity_unlinked: 1 },
       blockers: { invoices: 2 },
     });
 
     expect(seSterg.map((r) => r.eticheta)).toEqual(['lucrări', 'piese', 'fotografie']);
-    expect(pierdLegatura.map((r) => r.eticheta)).toEqual(['sarcină']);
+    expect(pierdLegatura.map((r) => r.eticheta)).toEqual(['intrare în jurnalul de activitate']);
   });
 
   it('nimic de arătat pentru null, undefined sau obiect gol', () => {
