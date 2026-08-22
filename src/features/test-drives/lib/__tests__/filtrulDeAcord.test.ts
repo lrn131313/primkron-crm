@@ -113,9 +113,14 @@ describe('🟥 ecranul citeşte numărul, nu-l aruncă', () => {
     );
   });
 
-  it('rândul din listă îl arată', () => {
-    expect(citeste('features/test-drives/components/TestDriveHistoryTable.tsx')).toContain(
-      'td.acordNumar'
-    );
+  it.each([
+    'features/test-drives/components/TestDriveHistoryTable.tsx',
+    'features/test-drives/components/TestDrivesMobileCards.tsx',
+  ])('%s îl arată', (rel) => {
+    /* AMBELE randări. Dacă numărul s-ar vedea doar pe ecranul mare, un agent
+       care lucrează de pe telefon ar filtra „Cu acord" pe încredere — exact
+       clasa reparată în alt loc, unde pastilele de abonament erau ascunse pe
+       telefon şi patronul n-ar fi aflat că-i expiră. */
+    expect(citeste(rel)).toContain('td.acordNumar');
   });
 });

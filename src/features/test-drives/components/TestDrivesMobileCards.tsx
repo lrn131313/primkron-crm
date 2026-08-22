@@ -1,5 +1,5 @@
 // Mobile/tablet card renderer for the test-drives list.
-import { Clock, MapPin, Timer, User } from 'lucide-react';
+import { Clock, FileSignature, MapPin, Timer, User } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -144,6 +144,15 @@ export const TestDrivesMobileCards = ({
                   <div className="flex items-center gap-1">
                     <Timer className="h-3.5 w-3.5" />
                     {td.test_drive_duration} min
+                  </div>
+                )}
+                {/* Acordul emis. Filtrul „Acord" merge pe ambele randări; dacă
+                    numărul s-ar vedea doar pe ecranul mare, un agent care
+                    lucrează de pe telefon ar filtra pe încredere. */}
+                {td.acordNumar && (
+                  <div className="flex items-center gap-1 text-sky-700 dark:text-sky-400">
+                    <FileSignature className="h-3.5 w-3.5" />
+                    Acord {td.acordNumar}
                   </div>
                 )}
               </div>
