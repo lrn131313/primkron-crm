@@ -1,5 +1,19 @@
 import { useTintaFerestrei } from '@/hooks/useTintaFerestrei';
 
+/**
+ * O întrebare pusă bazei, aşa cum o dă `useQuery` — dată ÎNTREAGĂ, nu
+ * despachetată în „date" şi „se încarcă".
+ *
+ * 🟥 De ce întreagă: cât timp fiecare fereastră îşi despacheta singură
+ * răspunsul, fiecare putea uita o stare. Şi au uitat-o toate şase: niciuna nu
+ * se uita la ce se întâmplă când întrebarea NU primeşte răspuns.
+ */
+export interface IntrebareaFerestrei<T> {
+  data: T | undefined;
+  isLoading: boolean;
+  refetch: () => unknown;
+}
+
 /** Ce arată fereastra de ștergere, înghețat cât timp ea dispare de pe ecran. */
 export interface StareaFerestreiDeStergere<B, I> {
   /** Cine ține rândul. `undefined` = baza n-a răspuns încă. */
@@ -26,6 +40,16 @@ export interface StareaFerestreiDeStergere<B, I> {
    * niciodată). Butonul roșu trebuie să fie mort în amândouă cazurile.
    */
   seInchide: boolean;
+  /**
+   * 🟥 O întrebare pusă bazei nu s-a întors cu niciun răspuns.
+   *
+   * Nu e acelaşi lucru cu „încă se calculează" şi nici cu „am întrebat şi nu e
+   * nimic". E „nu ştiu" — iar fereastra nu are voie să spună „poţi şterge" din
+   * „nu ştiu". Butonul roşu moare, iar textul o spune pe faţă.
+   */
+  faraRaspuns: boolean;
+  /** Pune întrebările din nou. Pentru butonul „Încearcă din nou". */
+  reintreaba: () => void;
 }
 
 /**
@@ -83,17 +107,47 @@ export interface StareaFerestreiDeStergere<B, I> {
 export function useFereastraDeStergere<B, I>(
   tinta: string | null | undefined,
   vii: {
-    blocaje: B[] | undefined;
-    impact: I | undefined;
-    seCalculeaza: boolean;
+    /** Întrebarea „cine ține rândul pe loc" — se dă ÎNTREAGĂ, nu despachetată. */
+    blocaje: IntrebareaFerestrei<B[]>;
+    /**
+     * Întrebarea „ce mai pleacă odată cu el". `null` = fereastra asta NU
+     * întreabă. Trei stări, nu două: un răspuns, un „am întrebat şi nu e
+     * nimic", şi un „drumul ăsta nu întreabă". Fără a treia, fereastra
+     * lead-ului — care n-are funcţie de impact în bază — ar fi rămas cu
+     * butonul mort pe veci.
+     */
+    impact: IntrebareaFerestrei<I> | null;
     /** Numele scris în titlu — „Gabriela Munteanu", „PKR-2026-0002". */
     eticheta?: string;
   }
 ): StareaFerestreiDeStergere<B, I> {
+  const puse: IntrebareaFerestrei<unknown>[] = vii.impact
+    ? [vii.blocaje, vii.impact]
+    : [vii.blocaje];
+
+  const seCalculeaza = puse.some((q) => q.isLoading);
+  /* 🟥 „N-am răspuns" NU e „isError". Măsurat în `@tanstack/query-core` 5.83.0:
+     `isLoading = isPending && isFetching` (queryObserver.js:304), iar fără
+     reţea starea devine `fetchStatus: "paused"` (query.js:378) — care nu e
+     „fetching". Deci pe un laptop scos din priză: `data` gol, `isLoading`
+     FALS, `isError` FALS, niciun anunţ. Acelaşi lucru şi când întrebarea e
+     oprită din `enabled` fiindcă un dealership_id încă se încarcă.
+     `data === undefined` le prinde pe toate patru. */
+  const faraRaspuns = puse.some((q) => q.data === undefined && !q.isLoading);
+
   // Cât timp ținta trăiește, starea e cea vie; în clipa în care pleacă, `null`
   // face `useTintaFerestrei` să dea înapoi ultima stare adevărată — adică exact
   // ce era pe ecran când omul a apăsat „Anulează".
-  const viu = tinta ? { tinta, ...vii } : null;
+  const viu = tinta
+    ? {
+        tinta,
+        blocaje: vii.blocaje.data,
+        impact: vii.impact ? vii.impact.data : undefined,
+        seCalculeaza,
+        faraRaspuns,
+        eticheta: vii.eticheta,
+      }
+    : null;
   const inghetat = useTintaFerestrei(viu);
 
   const blocajeAratate = inghetat?.blocaje;
@@ -103,8 +157,15 @@ export function useFereastraDeStergere<B, I>(
     impact: inghetat?.impact,
     seCalculeaza: inghetat?.seCalculeaza ?? false,
     blocat: !!blocajeAratate && blocajeAratate.length > 0,
+    // 🟥 Îngheţat, ca tot ce se DESENEAZĂ: live, textul ar sări înapoi la cel
+    // liniştitor exact în cele ~150 ms cât Radix ţine fereastra pe ecran.
+    faraRaspuns: inghetat?.faraRaspuns ?? false,
     eticheta: inghetat?.eticheta,
     tintaAratata: inghetat?.tinta ?? null,
     seInchide: !tinta,
+    // Ce se EXECUTĂ rămâne pe întrebările VII, nu pe copia îngheţată.
+    reintreaba: () => {
+      for (const q of puse) q.refetch();
+    },
   };
 }

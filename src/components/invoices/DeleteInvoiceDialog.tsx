@@ -1,4 +1,5 @@
 import { DeleteBlockersList } from '@/components/shared/DeleteBlockersList';
+import { IntrebareaFaraRaspuns } from '@/components/shared/IntrebareaFaraRaspuns';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -34,8 +35,9 @@ export function DeleteInvoiceDialog({
   onConfirm,
   isDeleting,
 }: DeleteInvoiceDialogProps) {
-  const { data: blockersBruti, isLoading: isLoadingBlockers } = useInvoiceDeleteBlockers(invoiceId);
-  const { data: impactBrut, isLoading: isLoadingImpact } = useInvoiceDeleteImpact(invoiceId);
+  // 🟥 Întrebările se dau ÎNTREGI — vezi `useFereastraDeStergere`.
+  const intrebareaBlocaje = useInvoiceDeleteBlockers(invoiceId);
+  const intrebareaImpact = useInvoiceDeleteImpact(invoiceId);
 
   // Ce se DESENEAZĂ e înghețat cât timp fereastra dispare; ce se EXECUTĂ rămâne
   // pe ținta vie. Vezi `useFereastraDeStergere` pentru ce se vedea fără asta.
@@ -44,13 +46,14 @@ export function DeleteInvoiceDialog({
     impact,
     seCalculeaza: isLoading,
     blocat: blocked,
+    faraRaspuns,
+    reintreaba,
     tintaAratata,
     seInchide,
     eticheta,
   } = useFereastraDeStergere(invoiceId, {
-    blocaje: blockersBruti,
-    impact: impactBrut,
-    seCalculeaza: isLoadingBlockers || isLoadingImpact,
+    blocaje: intrebareaBlocaje,
+    impact: intrebareaImpact,
     eticheta: invoiceLabel,
   });
 
@@ -86,7 +89,7 @@ export function DeleteInvoiceDialog({
           </AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div className="space-y-3">
-              {blocked ? null : (
+              {blocked || faraRaspuns ? null : (
                 <p>
                   Această acțiune <strong>șterge definitiv</strong> factura și liniile asociate. Nu
                   poate fi anulată.
@@ -95,6 +98,8 @@ export function DeleteInvoiceDialog({
 
               {isLoading ? (
                 <p className="text-sm text-muted-foreground">Se calculează impactul…</p>
+              ) : faraRaspuns ? (
+                <IntrebareaFaraRaspuns despre="această factură" onReincearca={reintreaba} />
               ) : (
                 <>
                   {blocked ? (
@@ -146,10 +151,10 @@ export function DeleteInvoiceDialog({
           {blocatDeElInsusi ? null : (
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              disabled={seInchide || isDeleting || blocked || isLoading}
+              disabled={seInchide || isDeleting || blocked || isLoading || faraRaspuns}
               onClick={(e) => {
                 e.preventDefault();
-                if (invoiceId && !blocked) onConfirm(invoiceId);
+                if (invoiceId && !blocked && !faraRaspuns) onConfirm(invoiceId);
               }}
             >
               {isDeleting ? 'Se șterge...' : 'Șterge definitiv'}

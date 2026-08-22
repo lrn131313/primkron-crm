@@ -23,13 +23,22 @@ import { useFereastraDeStergere } from '../useFereastraDeStergere';
  * Comparație: un semafor care, exact când se stinge, mai clipește o dată pe
  * verde. Nimeni nu apucă să treacă, dar nu așa se face un semafor.
  */
+
+/** O întrebare care S-A ÎNTORS cu răspunsul dat. */
+const raspuns = <T>(data: T) => ({ data, isLoading: false, refetch: () => {} });
+/** O întrebare încă în drum. */
+const inDrum = { data: undefined, isLoading: true, refetch: () => {} };
+/** 🟥 O întrebare care s-a oprit FĂRĂ răspuns — reţea căzută, `enabled` fals,
+ *  eroare. Toate arată la fel din afară: date goale, `isLoading` fals. */
+const faraRaspunsQ = { data: undefined, isLoading: false, refetch: () => {} };
+
 describe('useFereastraDeStergere', () => {
   const blocaje = [{ id: 'v1', label: '2 vânzări' }];
   const impact = { note: 2 };
 
   it('cât timp fereastra e deschisă, dă exact ce primește', () => {
     const { result } = renderHook(() =>
-      useFereastraDeStergere('client-1', { blocaje, impact, seCalculeaza: false })
+      useFereastraDeStergere('client-1', { blocaje: raspuns(blocaje), impact: raspuns(impact) })
     );
 
     expect(result.current.blocaje).toBe(blocaje);
@@ -41,7 +50,7 @@ describe('useFereastraDeStergere', () => {
 
   it('🟥 la închidere ÎNGHEAȚĂ blocajele, nu le lasă să dispară', () => {
     const { result, rerender } = renderHook(
-      ({ id, b }) => useFereastraDeStergere(id, { blocaje: b, impact, seCalculeaza: false }),
+      ({ id, b }) => useFereastraDeStergere(id, { blocaje: raspuns(b), impact: raspuns(impact) }),
       {
         initialProps: { id: 'client-1' as string | null, b: blocaje as typeof blocaje | undefined },
       }
@@ -57,7 +66,7 @@ describe('useFereastraDeStergere', () => {
 
   it('🟥 la închidere spune că se închide, ca butonul roșu să moară pe loc', () => {
     const { result, rerender } = renderHook(
-      ({ id }) => useFereastraDeStergere(id, { blocaje: [], impact, seCalculeaza: false }),
+      ({ id }) => useFereastraDeStergere(id, { blocaje: raspuns([]), impact: raspuns(impact) }),
       {
         initialProps: { id: 'client-1' as string | null },
       }
@@ -71,7 +80,10 @@ describe('useFereastraDeStergere', () => {
   it('🟥 îngheață și „se calculează", ca să nu sară pe „gata" în timp ce dispare', () => {
     const { result, rerender } = renderHook(
       ({ id, calc }) =>
-        useFereastraDeStergere(id, { blocaje: undefined, impact: undefined, seCalculeaza: calc }),
+        useFereastraDeStergere(id, {
+          blocaje: calc ? inDrum : raspuns([]),
+          impact: calc ? inDrum : raspuns(impact),
+        }),
       { initialProps: { id: 'client-1' as string | null, calc: true } }
     );
 
@@ -84,7 +96,7 @@ describe('useFereastraDeStergere', () => {
   it('nu amestecă ferestrele: a doua deschidere arată blocajele ei', () => {
     const alteBlocaje = [{ id: 'f9', label: 'Factura F-001' }];
     const { result, rerender } = renderHook(
-      ({ id, b }) => useFereastraDeStergere(id, { blocaje: b, impact, seCalculeaza: false }),
+      ({ id, b }) => useFereastraDeStergere(id, { blocaje: raspuns(b), impact: raspuns(impact) }),
       {
         initialProps: { id: 'client-1' as string | null, b: blocaje as typeof blocaje | undefined },
       }
@@ -104,7 +116,7 @@ describe('useFereastraDeStergere', () => {
     // cu butonul roșu reapărut, exact în timp ce fereastra dispare.
     const eaInsasi = [{ id: 'factura-1', label: 'Factura F-001' }];
     const { result, rerender } = renderHook(
-      ({ id, b }) => useFereastraDeStergere(id, { blocaje: b, impact, seCalculeaza: false }),
+      ({ id, b }) => useFereastraDeStergere(id, { blocaje: raspuns(b), impact: raspuns(impact) }),
       {
         initialProps: {
           id: 'factura-1' as string | null,
@@ -127,9 +139,8 @@ describe('useFereastraDeStergere', () => {
     const { result, rerender } = renderHook(
       ({ id, e }) =>
         useFereastraDeStergere(id, {
-          blocaje: undefined,
-          impact: undefined,
-          seCalculeaza: false,
+          blocaje: raspuns([]),
+          impact: raspuns(impact),
           eticheta: e,
         }),
       {
@@ -150,7 +161,7 @@ describe('useFereastraDeStergere', () => {
 
   it('o fereastră nedeschisă încă nu pretinde că știe ceva', () => {
     const { result } = renderHook(() =>
-      useFereastraDeStergere(null, { blocaje: undefined, impact: undefined, seCalculeaza: false })
+      useFereastraDeStergere(null, { blocaje: raspuns([]), impact: raspuns(impact) })
     );
 
     expect(result.current.blocaje).toBeUndefined();
@@ -160,7 +171,8 @@ describe('useFereastraDeStergere', () => {
 
   it('lista goală de blocaje înseamnă „nu e blocat", nu „nu știm încă"', () => {
     const { result, rerender } = renderHook(
-      ({ b }) => useFereastraDeStergere('client-1', { blocaje: b, impact, seCalculeaza: false }),
+      ({ b }) =>
+        useFereastraDeStergere('client-1', { blocaje: raspuns(b), impact: raspuns(impact) }),
       {
         initialProps: { b: [] as Array<{ id: string; label: string }> },
       }
@@ -172,5 +184,132 @@ describe('useFereastraDeStergere', () => {
     // altei ferestre, fiindcă lista goală e un răspuns, nu o lipsă de răspuns.
     rerender({ b: [] });
     expect(result.current.blocat).toBe(false);
+  });
+});
+
+describe('🟥 „n-am primit răspuns" nu se citeşte „nu e blocat"', () => {
+  /**
+   * ## Ce se vedea
+   *
+   * Fişa maşinii Ford Mustang Mach-E, buton „Şterge". Fereastra listează corect
+   * patru piedici — o vânzare, un document, o comandă de service, două sarcini
+   * — şi butonul roşu e stins.
+   *
+   * Măsurat în browser pe 22 aug 2026, cu cele două întrebări către bază făcute
+   * să pice: lista de piedici DISPARE, lista cu ce se mai şterge DISPARE, iar
+   * „Șterge definitiv" se APRINDE (`disabled: false`, citit din DOM).
+   *
+   * ## De ce
+   *
+   * Toate cele şase ferestre citeau doar `data` şi `isLoading`. Când întrebarea
+   * nu se întoarce cu nimic, `data` e gol — iar „gol" era desenat drept „n-am
+   * găsit nicio piedică". Absenţa unui răspuns citită ca răspuns negativ.
+   *
+   * ## Şi de ce NU `isError`
+   *
+   * Fiindcă prinde doar un sfert din problemă. Verificat în
+   * `@tanstack/query-core` 5.83.0, instalat aici:
+   *   · `isLoading = isPending && isFetching` (queryObserver.js:304)
+   *   · fără reţea, starea e `fetchStatus: "paused"` (query.js:378) — care NU e
+   *     „fetching"
+   * Deci pe un laptop scos din priză: date goale, `isLoading` FALS, `isError`
+   * FALS, niciun anunţ roşu. La fel şi când întrebarea e oprită din `enabled`.
+   *
+   * `data === undefined` le prinde pe toate.
+   */
+  const blocaje = [{ id: 'v1', label: '2 vânzări' }];
+
+  it('întrebarea de blocaje picată stinge butonul', () => {
+    /* Controlul negativ: schimbă `faraRaspuns` în hook pe `q.isError` şi proba
+       asta cade — o întrebare oprită fără eroare n-are `isError`. */
+    const { result } = renderHook(() =>
+      useFereastraDeStergere('masina-1', { blocaje: faraRaspunsQ, impact: raspuns({ note: 0 }) })
+    );
+
+    expect(result.current.faraRaspuns).toBe(true);
+    expect(result.current.blocat).toBe(false);
+  });
+
+  it('şi întrebarea de impact picată o stinge — acolo minciuna costă date', () => {
+    /* Piedicile mai au o plasă: aceeaşi funcţie e chemată şi de declanşatorul
+       din bază, deci ştergerea ar fi oprită oricum. Impactul NU are plasă —
+       dacă nu ştim ce mai pleacă şi lăsăm butonul aprins, ştergerea chiar se
+       întâmplă şi cascada se duce nevăzută. */
+    const { result } = renderHook(() =>
+      useFereastraDeStergere('masina-1', { blocaje: raspuns([]), impact: faraRaspunsQ })
+    );
+
+    expect(result.current.faraRaspuns).toBe(true);
+  });
+
+  it('„încă se calculează" NU e „fără răspuns" — altfel butonul ar muri la fiecare deschidere', () => {
+    const { result } = renderHook(() =>
+      useFereastraDeStergere('masina-1', { blocaje: inDrum, impact: inDrum })
+    );
+
+    expect(result.current.seCalculeaza).toBe(true);
+    expect(result.current.faraRaspuns).toBe(false);
+  });
+
+  it('un răspuns GOL e tot un răspuns', () => {
+    /* `null` din `queryFn` (comanda de service face asta) şi lista goală sunt
+       răspunsuri adevărate: „am întrebat, nu e nimic". Doar `undefined` e
+       „n-am aflat". */
+    const { result } = renderHook(() =>
+      useFereastraDeStergere('comanda-1', { blocaje: raspuns([]), impact: raspuns(null) })
+    );
+
+    expect(result.current.faraRaspuns).toBe(false);
+    expect(result.current.blocat).toBe(false);
+  });
+
+  it('🟥 fereastra care NU întreabă de impact nu rămâne blocată pe veci', () => {
+    /* Lead-ul: baza n-are `get_lead_delete_impact`. `impact: null` spune „nu
+       întreb", nu „am întrebat şi n-am primit". Fără distincţia asta, butonul
+       de ştergere a lead-ului ar fi fost mort pentru totdeauna. */
+    const { result } = renderHook(() =>
+      useFereastraDeStergere('lead-1', { blocaje: raspuns([]), impact: null })
+    );
+
+    expect(result.current.faraRaspuns).toBe(false);
+  });
+
+  it('🟥 îngheaţă şi „fără răspuns", ca textul să nu sară înapoi în timp ce fereastra dispare', () => {
+    /* Radix ţine fereastra montată ~150 ms cât ţine animaţia. Live, la
+       închidere `faraRaspuns` ar reveni pe fals şi textul liniştitor ar
+       reapărea exact în clipa dispariţiei — bugul deja reparat o dată aici. */
+    const { result, rerender } = renderHook(
+      ({ id }) =>
+        useFereastraDeStergere(id, { blocaje: faraRaspunsQ, impact: raspuns({ note: 0 }) }),
+      { initialProps: { id: 'masina-1' as string | null } }
+    );
+
+    expect(result.current.faraRaspuns).toBe(true);
+    rerender({ id: null });
+    expect(result.current.faraRaspuns).toBe(true);
+    // Butonul e mort oricum, din `seInchide` — care rămâne VIU.
+    expect(result.current.seInchide).toBe(true);
+  });
+
+  it('„încearcă din nou" pune ÎNTREBĂRILE, nu copia îngheţată', () => {
+    let cerute = 0;
+    const q = { data: undefined, isLoading: false, refetch: () => ++cerute };
+    const { result } = renderHook(() =>
+      useFereastraDeStergere('masina-1', { blocaje: q, impact: q })
+    );
+
+    result.current.reintreaba();
+    expect(cerute).toBe(2);
+  });
+
+  it('un blocaj găsit rămâne blocaj chiar dacă cealaltă întrebare a picat', () => {
+    /* Piedicile se ARATĂ, nu se ascund sub „n-am putut întreba" — omul are
+       dreptul la ce s-a aflat. Butonul e mort din amândouă motivele. */
+    const { result } = renderHook(() =>
+      useFereastraDeStergere('masina-1', { blocaje: raspuns(blocaje), impact: faraRaspunsQ })
+    );
+
+    expect(result.current.blocat).toBe(true);
+    expect(result.current.faraRaspuns).toBe(true);
   });
 });

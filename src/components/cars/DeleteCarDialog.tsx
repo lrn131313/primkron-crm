@@ -1,5 +1,6 @@
 import { DeleteBlockersList } from '@/components/shared/DeleteBlockersList';
 import { ImpactDeStergere } from '@/components/shared/ImpactDeStergere';
+import { IntrebareaFaraRaspuns } from '@/components/shared/IntrebareaFaraRaspuns';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -35,8 +36,10 @@ export function DeleteCarDialog({
   onConfirm,
   isDeleting,
 }: DeleteCarDialogProps) {
-  const { data: blockersBruti, isLoading: isLoadingBlockers } = useCarDeleteBlockers(carId);
-  const { data: impactBrut, isLoading: isLoadingImpact } = useCarDeleteImpact(carId);
+  // 🟥 Întrebările se dau ÎNTREGI, nu despachetate: aşa nu poate nicio fereastră
+  // să uite starea „n-am primit răspuns". Vezi `useFereastraDeStergere`.
+  const intrebareaBlocaje = useCarDeleteBlockers(carId);
+  const intrebareaImpact = useCarDeleteImpact(carId);
 
   // Ce se DESENEAZĂ e înghețat cât timp fereastra dispare; ce se EXECUTĂ rămâne
   // pe ținta vie. Vezi `useFereastraDeStergere` pentru ce se vedea fără asta.
@@ -45,12 +48,13 @@ export function DeleteCarDialog({
     impact,
     seCalculeaza: isLoading,
     blocat: blocked,
+    faraRaspuns,
+    reintreaba,
     seInchide,
     eticheta,
   } = useFereastraDeStergere(carId, {
-    blocaje: blockersBruti,
-    impact: impactBrut,
-    seCalculeaza: isLoadingBlockers || isLoadingImpact,
+    blocaje: intrebareaBlocaje,
+    impact: intrebareaImpact,
     eticheta: carLabel,
   });
 
@@ -73,6 +77,8 @@ export function DeleteCarDialog({
 
               {isLoading ? (
                 <p className="text-sm text-muted-foreground">Se calculează impactul…</p>
+              ) : faraRaspuns ? (
+                <IntrebareaFaraRaspuns despre="această mașină" onReincearca={reintreaba} />
               ) : (
                 <>
                   {blocked ? (
@@ -95,10 +101,10 @@ export function DeleteCarDialog({
           <AlertDialogCancel>Anulează</AlertDialogCancel>
           <AlertDialogAction
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            disabled={seInchide || isDeleting || blocked || isLoading}
+            disabled={seInchide || isDeleting || blocked || isLoading || faraRaspuns}
             onClick={(e) => {
               e.preventDefault();
-              if (carId && !blocked) onConfirm(carId);
+              if (carId && !blocked && !faraRaspuns) onConfirm(carId);
             }}
           >
             {isDeleting ? 'Se șterge...' : 'Șterge definitiv'}

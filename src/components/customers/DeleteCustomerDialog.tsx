@@ -1,5 +1,6 @@
 import { DeleteBlockersList } from '@/components/shared/DeleteBlockersList';
 import { ImpactDeStergere } from '@/components/shared/ImpactDeStergere';
+import { IntrebareaFaraRaspuns } from '@/components/shared/IntrebareaFaraRaspuns';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -35,9 +36,9 @@ export function DeleteCustomerDialog({
   onConfirm,
   isDeleting,
 }: DeleteCustomerDialogProps) {
-  const { data: blockersBruti, isLoading: isLoadingBlockers } =
-    useCustomerDeleteBlockers(customerId);
-  const { data: impactBrut, isLoading: isLoadingImpact } = useCustomerDeleteImpact(customerId);
+  // 🟥 Întrebările se dau ÎNTREGI — vezi `useFereastraDeStergere`.
+  const intrebareaBlocaje = useCustomerDeleteBlockers(customerId);
+  const intrebareaImpact = useCustomerDeleteImpact(customerId);
 
   // Ce se DESENEAZĂ e înghețat cât timp fereastra dispare; ce se EXECUTĂ rămâne
   // pe ținta vie. Vezi `useFereastraDeStergere` pentru ce se vedea fără asta.
@@ -46,12 +47,13 @@ export function DeleteCustomerDialog({
     impact,
     seCalculeaza: isLoading,
     blocat: blocked,
+    faraRaspuns,
+    reintreaba,
     seInchide,
     eticheta,
   } = useFereastraDeStergere(customerId, {
-    blocaje: blockersBruti,
-    impact: impactBrut,
-    seCalculeaza: isLoadingBlockers || isLoadingImpact,
+    blocaje: intrebareaBlocaje,
+    impact: intrebareaImpact,
     eticheta: customerLabel,
   });
 
@@ -74,6 +76,8 @@ export function DeleteCustomerDialog({
 
               {isLoading ? (
                 <p className="text-sm text-muted-foreground">Se calculează impactul…</p>
+              ) : faraRaspuns ? (
+                <IntrebareaFaraRaspuns despre="acest client" onReincearca={reintreaba} />
               ) : (
                 <>
                   {blocked ? (
@@ -96,10 +100,10 @@ export function DeleteCustomerDialog({
           <AlertDialogCancel>Anulează</AlertDialogCancel>
           <AlertDialogAction
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            disabled={seInchide || isDeleting || blocked || isLoading}
+            disabled={seInchide || isDeleting || blocked || isLoading || faraRaspuns}
             onClick={(e) => {
               e.preventDefault();
-              if (customerId && !blocked) onConfirm(customerId);
+              if (customerId && !blocked && !faraRaspuns) onConfirm(customerId);
             }}
           >
             {isDeleting ? 'Se șterge...' : 'Șterge definitiv'}

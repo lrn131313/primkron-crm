@@ -1,4 +1,5 @@
 import { DeleteBlockersList } from '@/components/shared/DeleteBlockersList';
+import { IntrebareaFaraRaspuns } from '@/components/shared/IntrebareaFaraRaspuns';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -50,16 +51,21 @@ export function DeleteLeadDialog({
   onConfirm,
   isDeleting,
 }: DeleteLeadDialogProps) {
-  const { data: blocajeVii, isLoading } = useLeadDeleteBlockers(dealId);
+  // 🟥 Întrebarea se dă ÎNTREAGĂ — vezi `useFereastraDeStergere`.
+  const intrebareaBlocaje = useLeadDeleteBlockers(dealId);
 
   // Ce se DESENEAZĂ e îngheţat cât timp fereastra dispare; ce se EXECUTĂ rămâne
   // pe ţinta vie. Vezi `useFereastraDeStergere`.
-  const { blocaje, seCalculeaza, blocat, seInchide, eticheta } = useFereastraDeStergere(dealId, {
-    blocaje: blocajeVii,
-    impact: undefined,
-    seCalculeaza: isLoading,
-    eticheta: dealLabel,
-  });
+  //
+  // `impact: null` = fereastra asta NU întreabă ce se mai pierde. Baza n-are
+  // `get_lead_delete_impact`. Cu `undefined` în loc de `null`, „nu întreb" s-ar
+  // fi citit „am întrebat şi n-am primit nimic", iar butonul ar fi murit pe veci.
+  const { blocaje, seCalculeaza, blocat, faraRaspuns, reintreaba, seInchide, eticheta } =
+    useFereastraDeStergere(dealId, {
+      blocaje: intrebareaBlocaje,
+      impact: null,
+      eticheta: dealLabel,
+    });
 
   return (
     <AlertDialog
@@ -75,6 +81,8 @@ export function DeleteLeadDialog({
             <div className="space-y-3">
               {seCalculeaza ? (
                 <p className="text-sm text-muted-foreground">Se verifică ce ține lead-ul…</p>
+              ) : faraRaspuns ? (
+                <IntrebareaFaraRaspuns despre="acest lead" onReincearca={reintreaba} />
               ) : blocat ? (
                 <DeleteBlockersList
                   felParinte="lead"
@@ -93,10 +101,10 @@ export function DeleteLeadDialog({
           <AlertDialogCancel>Anulează</AlertDialogCancel>
           <AlertDialogAction
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            disabled={seInchide || isDeleting || blocat || seCalculeaza}
+            disabled={seInchide || isDeleting || blocat || seCalculeaza || faraRaspuns}
             onClick={(e) => {
               e.preventDefault();
-              if (dealId && !blocat) onConfirm(dealId);
+              if (dealId && !blocat && !faraRaspuns) onConfirm(dealId);
             }}
           >
             {isDeleting ? 'Se șterge...' : 'Șterge definitiv'}
