@@ -1817,6 +1817,7 @@ export type Database = {
           test_drive_checklist: Json | null
           test_drive_date: string | null
           test_drive_duration: number | null
+          test_drive_id: string | null
           test_drive_interested: boolean | null
           test_drive_km_end: number | null
           test_drive_km_start: number | null
@@ -1869,6 +1870,7 @@ export type Database = {
           test_drive_checklist?: Json | null
           test_drive_date?: string | null
           test_drive_duration?: number | null
+          test_drive_id?: string | null
           test_drive_interested?: boolean | null
           test_drive_km_end?: number | null
           test_drive_km_start?: number | null
@@ -1921,6 +1923,7 @@ export type Database = {
           test_drive_checklist?: Json | null
           test_drive_date?: string | null
           test_drive_duration?: number | null
+          test_drive_id?: string | null
           test_drive_interested?: boolean | null
           test_drive_km_end?: number | null
           test_drive_km_start?: number | null
@@ -1948,6 +1951,13 @@ export type Database = {
             columns: ["car_id"]
             isOneToOne: false
             referencedRelation: "cars"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_test_drive_id_fkey"
+            columns: ["test_drive_id"]
+            isOneToOne: false
+            referencedRelation: "test_drives"
             referencedColumns: ["id"]
           },
           {
