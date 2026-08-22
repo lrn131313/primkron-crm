@@ -432,8 +432,21 @@ export const DealerRoutes = () => (
           {/* Pricing — separate full page */}
           <Route path="/planuri" element={<PricingPage />} />
 
-          {/* Settings sub-pages outside SettingsLayout (full-screen forms) */}
-          <Route path="/setari/firma/editeaza" element={<CompanyEditPage />} />
+          {/* Settings sub-pages outside SettingsLayout (full-screen forms).
+
+              🟥 Scos din învelişul `SettingsLayout` înseamnă şi scos de sub
+              paza lui: acolo trăieşte redirecţia pentru adresele „doar ale
+              patronului". Un agent care scria adresa cu mâna ajungea pe
+              formularul complet al firmei — CUI, IBAN-uri, seria şi numărul
+              buletinului reprezentantului. Butonul lipsea din meniu, dar un
+              buton care lipseşte nu e o încuietoare.
+
+              Proba: `src/routes/__tests__/agentulNuAjungeLaSetarileFirmei.test.tsx`
+              plimbă arborele real de rute şi cere o pază pentru fiecare adresă
+              de sub un prefix de patron. */}
+          <Route element={<ProtectedRoute allowedRoles={['owner', 'saas_admin']} />}>
+            <Route path="/setari/firma/editeaza" element={<CompanyEditPage />} />
+          </Route>
 
           {/* Backward-compatible redirects */}
           <Route path="/profil" element={<Navigate to="/setari/profil" replace />} />
