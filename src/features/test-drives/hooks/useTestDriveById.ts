@@ -92,7 +92,6 @@ export function useTestDriveById(id: string | undefined) {
           assigned_agent_id,
           status,
           test_drive_checklist,
-          contract_id,
           customer_id,
           car_id,
           created_by,

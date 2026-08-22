@@ -709,7 +709,6 @@ SET_NULL_STIUTE = {
         'oricum — `_documentul_iesit_nu_se_arunca` îl opreşte. Ce se şterge e\n'
         'doar ciorna făcută automat, iar „vânzarea nu mai are hârtia aia" e\n'
         'atunci ADEVĂRUL, nu o rubrică pierdută. 1 rând.',
-    ('contracts', 'test_drives', 'contract_id'): None,
     ('customers', 'inchideri_alerte_documente', 'destinatar_id'):
         'PLEACĂ cu clientul (22 aug 2026, migrarea 20260822005515). Rândul e\n'
         'bifa „i-am rezolvat alerta LUI" — nu act, nu hârtie. Omul plecat, fapta\n'

@@ -6883,7 +6883,6 @@ export type Database = {
         Row: {
           assigned_agent_id: string | null
           car_id: string | null
-          contract_id: string | null
           created_at: string
           created_by: string | null
           customer_id: string
@@ -6904,7 +6903,6 @@ export type Database = {
         Insert: {
           assigned_agent_id?: string | null
           car_id?: string | null
-          contract_id?: string | null
           created_at?: string
           created_by?: string | null
           customer_id: string
@@ -6925,7 +6923,6 @@ export type Database = {
         Update: {
           assigned_agent_id?: string | null
           car_id?: string | null
-          contract_id?: string | null
           created_at?: string
           created_by?: string | null
           customer_id?: string
@@ -6971,13 +6968,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_alerte_itp_rca"
             referencedColumns: ["car_id"]
-          },
-          {
-            foreignKeyName: "test_drives_contract_id_fkey"
-            columns: ["contract_id"]
-            isOneToOne: false
-            referencedRelation: "contracts"
-            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "test_drives_customer_id_fkey"
@@ -8397,7 +8387,6 @@ export type Database = {
           car_model: string
           car_stock_number: string
           car_year: number
-          contract_id: string
           contract_number: string
           created_at: string
           created_by: string

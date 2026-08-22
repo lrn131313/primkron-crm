@@ -558,12 +558,11 @@ notification_type:
 | customer_feedback | TEXT | | |
 | status | TEXT | 'scheduled' | NOT NULL, CHECK IN ('scheduled','in_progress','completed','cancelled','no_show') |
 | notes | TEXT | | |
-| contract_id | UUID | | FK → contracts SET NULL (back-ref to legacy) |
 | created_by | UUID | | FK → auth.users SET NULL |
 | created_at | TIMESTAMPTZ | now() | |
 | updated_at | TIMESTAMPTZ | now() | |
 
-**Indexes:** dealership, customer, car, status, date, assigned_agent, contract
+**Indexes:** dealership, customer, car, status, date, assigned_agent
 
 **RLS:** CRUD for dealership members. INSERT requires `created_by = auth.uid() OR created_by IS NULL`.
 
@@ -997,7 +996,7 @@ Auto-numbering for: antecontract, contract, factura, chitanta, proces_verbal. 5 
 1. **Multi-tenancy:** All tables use `dealership_id`. RLS isolates data per dealership.
 2. **Multi-branch:** 8 core tables have optional `branch_id` FK → branches. Opt-in filtering (nullable).
 3. **Profiles RLS:** Open SELECT (authenticated) to prevent recursion. Real isolation at other table level.
-4. **Test drives:** Migrated from `contracts` to standalone `test_drives` table. Legacy contract_id back-reference kept.
+4. **Test drives:** Migrated from `contracts` to standalone `test_drives` table. The legacy `contract_id` back-reference was dropped on 2026-08-22 (migration `20260822011427`): the March migration moved 0 rows, so the column was empty from birth (0/33) and nothing ever wrote it.
 5. **Sales lifecycle:** Pipeline (castigat) → auto-create sale + PDI task → checklist → delivery validation → car.status = sold.
 6. **Financing bypass:** `is_financially_secured` (admin-only) allows delivery before full payment for leasing/IFN/bank financing.
 7. **Payment integrity:** Trigger-maintained fields (total_paid, remaining_amount), row-level locking, price manipulation prevention.
