@@ -168,6 +168,10 @@ const PlanSection = () => {
 
   const isOwner = role === 'owner' || role === 'saas_admin';
   const areClientStripe = billing?.are_client_stripe === true;
+  /* Contul de administrare Primkron nu e un dealer: n-are rând de abonament,
+     n-are dosar la Stripe şi n-are pe cine să întrebe de prelungire. Fără
+     ramura asta ar fi citit „scrie-ne la office@primkron.ro" — adică nouă. */
+  const eAdministratorPrimkron = sub?.planCode === 'saas_admin';
 
   const expiryLabel = sub?.expiresAt ? (safeFormatDate(sub.expiresAt, 'dd MMMM yyyy') ?? '—') : '—';
 
@@ -273,7 +277,9 @@ const PlanSection = () => {
                 plateste cu cardul ar fi citit, pentru o clipa, „abonamentul a
                 fost activat de echipa Primkron, fara plata cu cardul". Fals,
                 despre banii lui. Pana aflam, nu scriem nimic. */}
-            {billingLoading ? (
+            {eAdministratorPrimkron ? (
+              <p>Cont de administrare Primkron. Accesul vine din rol, nu dintr-un abonament.</p>
+            ) : billingLoading ? (
               <Skeleton className="h-4 w-72" />
             ) : areClientStripe ? (
               <p>
@@ -301,10 +307,12 @@ const PlanSection = () => {
                 )}
               </>
             )}
-            <p>
-              Vrei alt plan? Scrie-ne la <span className="font-medium">{EMAIL_PRIMKRON}</span> și îl
-              mutăm noi.
-            </p>
+            {!eAdministratorPrimkron && (
+              <p>
+                Vrei alt plan? Scrie-ne la <span className="font-medium">{EMAIL_PRIMKRON}</span> și
+                îl mutăm noi.
+              </p>
+            )}
           </div>
         )}
       </div>

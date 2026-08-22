@@ -179,6 +179,27 @@ describe('cât timp nu ştim încă dacă are dosar la Stripe', () => {
   });
 });
 
+describe('administratorul Primkron', () => {
+  it('nu e trimis să-şi scrie sieşi pentru prelungire', () => {
+    /* Contul de administrare n-are rând de abonament şi n-are dosar la Stripe,
+       deci cădea pe ramura „firmă fără dosar" şi citea „scrie-ne la
+       office@primkron.ro" — adică nouă. */
+    aseaza({
+      rol: 'saas_admin',
+      sub: abonament({
+        planCode: 'saas_admin',
+        planName: 'SaaS Admin',
+        expiresAt: null,
+        daysRemaining: null,
+      }),
+    });
+    expect(screen.queryByText(/activat de echipa Primkron/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Vrei alt plan/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Accesul vine din rol/)).toBeInTheDocument();
+    expect(screen.getByText('Acces administrativ')).toBeInTheDocument();
+  });
+});
+
 describe('agentul', () => {
   it('nu vede nici butonul, nici explicaţiile despre bani', () => {
     aseaza({ rol: 'agent', billing: facturare({ are_client_stripe: true }) });
