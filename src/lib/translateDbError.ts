@@ -47,6 +47,11 @@ const ERROR_MAP: Record<string, string> = {
   'Service order not found': 'Comanda de service nu mai există — poate a șters-o altcineva.',
   'service order not found': 'Comanda de service nu mai există — poate a șters-o altcineva.',
   'Task not found': 'Sarcina nu mai există — poate a șters-o altcineva între timp.',
+  // `get_lead_delete_blockers` — fereastra de ştergere a lead-ului întreabă
+  // baza ce-l ţine pe loc. Dacă lead-ul a plecat între timp, sau linkul duce
+  // spre lead-ul altei firme, întrebarea pică şi anunţul roşu scria, în
+  // engleză, „lead not found". Găsit de `scripts/verifica-mesajele-in-engleza.py`.
+  'lead not found': 'Lead-ul nu mai există — poate l-a șters altcineva între timp.',
   'Message not found': 'Mesajul nu mai există — poate l-a șters altcineva între timp.',
   'invoice not found': 'Factura nu mai există — poate a șters-o altcineva între timp.',
   'upload not found': 'Fișierul încărcat nu mai există.',

@@ -32,6 +32,19 @@ describe('translateDbError', () => {
     expect(translateDbError('Payment not complete')).toBe('Plata nu este completă');
   });
 
+  it('🟥 „lead not found" ajunge pe româneşte', () => {
+    /* Fereastra de ştergere a lead-ului întreabă baza ce-l ţine pe loc. Când
+       lead-ul a plecat între timp, `get_lead_delete_blockers` răspunde în
+       engleză, iar anunţul roşu o arată ca atare.
+
+       Găsit de `scripts/verifica-mesajele-in-engleza.py`, care citeşte TOATE
+       mesajele ridicate de bază şi le compară cu harta de aici. Controlul
+       negativ: scoate rândul din `ERROR_MAP` şi proba cade. */
+    expect(translateDbError('lead not found')).toBe(
+      'Lead-ul nu mai există — poate l-a șters altcineva între timp.'
+    );
+  });
+
   it('translates "duplicate key value violates unique constraint"', () => {
     expect(
       translateDbError('duplicate key value violates unique constraint "customers_pkey"')
