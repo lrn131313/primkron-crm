@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { type StripeInvoice, useBillingOverview } from '@/hooks/useBillingOverview';
+import { type SubscriptionPlanRow, useSubscriptionPlans } from '@/hooks/useSubscriptionPlans';
 import { type SubscriptionState, useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
 import { supabase } from '@/integrations/supabase/client';
 import { citesteIntoarcereaDeLaBanca, stergeUrmeleIntoarcerii } from '@/lib/billing/intoarcere3ds';
@@ -31,19 +32,27 @@ import { safeFormatDate } from '@/lib/utils';
 
 // ---------- Helpers ----------
 
-function planPriceLabel(planCode: string | null): string {
-  switch (planCode) {
-    case 'basic':
-      return '€49 + TVA / lună';
-    case 'premium':
-      return '€79 + TVA / lună';
-    case 'enterprise':
-      return '€99 + TVA / lună';
-    case 'saas_admin':
-      return 'Acces administrativ';
-    default:
-      return '—';
-  }
+/**
+ * Prețul planului, în lei, luat din bază.
+ *
+ * 🟥 Până pe 22 aug 2026 scria aici, cu mâna, „€99 + TVA / lună". Dealerul e
+ * taxat 519 LEI. Ecranul mințea despre bani — nu cu mult, dar despre bani nu se
+ * minte deloc. Regula proiectului: prețul e DOAR în lei (257 / 414 / 519).
+ *
+ * Un preț scris de mână se desparte în tăcere de cel real: se schimbă într-un
+ * loc și rămâne vechi în celălalt. Adevărul stă în `subscription_plans.price_ron`.
+ *
+ * Zero nu înseamnă „gratis", înseamnă „nu s-a completat" — deci „—", nu „0 lei".
+ */
+export function etichetaPretului(
+  planCode: string | null,
+  planuri: SubscriptionPlanRow[] | undefined
+): string {
+  if (planCode === 'saas_admin') return 'Acces administrativ';
+  if (!planCode) return '—';
+  const plan = planuri?.find((p) => p.code === planCode);
+  if (!plan || !plan.priceRon) return '—';
+  return `${plan.priceRon.toLocaleString('ro-RO')} lei + TVA / lună`;
 }
 
 function stateBadge(state: SubscriptionState) {
@@ -126,6 +135,7 @@ const PlanSection = () => {
   const { role } = useAuth();
   const navigate = useNavigate();
   const { data: sub, isLoading: subLoading, refetch } = useSubscriptionStatus();
+  const { data: planuri } = useSubscriptionPlans();
   const {
     data: billing,
     isLoading: billingLoading,
@@ -250,7 +260,7 @@ const PlanSection = () => {
               {sub ? stateBadge(sub.state) : stateBadge('no_subscription')}
             </div>
             <p className="text-sm text-muted-foreground">
-              {planPriceLabel(sub?.planCode ?? null)}
+              {etichetaPretului(sub?.planCode ?? null, planuri)}
               {sub?.expiresAt && (
                 <>
                   {' · '}
