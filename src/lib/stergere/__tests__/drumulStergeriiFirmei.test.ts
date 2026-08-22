@@ -70,11 +70,26 @@ describe('🟥 fiecare paznic ştie când pleacă TOATĂ firma', () => {
   });
 });
 
-/** Ultima migrare care atinge cheia, citită doar pe bucata de DUPĂ numele ei. */
+/**
+ * Ultima migrare care atinge cheia, citită doar pe bucata de DUPĂ numele ei.
+ *
+ * 🟥 Comentariile se taie ÎNTÂI. Fără asta, o migrare care doar POMENEŞTE cheia
+ * într-o explicaţie („`contracts_car_id_fkey` e RESTRICT de azi") devenea
+ * „ultima migrare care o atinge", iar proba pica deşi nimic nu se stricase.
+ * Paza trebuie să se sperie de hoţ, nu de descrierea lui.
+ */
+function faraComentarii(sql: string): string {
+  return sql
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .split('\n')
+    .map((r) => r.replace(/--.*$/, ''))
+    .join('\n');
+}
+
 function fereastraCheii(constrangere: string): string {
-  const ating = migrari.filter((f) => citeste(f).includes(constrangere));
+  const ating = migrari.filter((f) => faraComentarii(citeste(f)).includes(constrangere));
   expect(ating.length).toBeGreaterThan(0);
-  const sql = citeste(ating[ating.length - 1]);
+  const sql = faraComentarii(citeste(ating[ating.length - 1]));
   const i = sql.toLowerCase().lastIndexOf(`constraint ${constrangere}`);
   expect(i).toBeGreaterThanOrEqual(0);
   return sql.slice(i, i + 240).toLowerCase();

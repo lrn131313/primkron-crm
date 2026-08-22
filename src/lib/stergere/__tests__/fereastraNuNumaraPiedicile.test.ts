@@ -1,0 +1,140 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { ETICHETE } from '../impactDeStergere';
+
+/**
+ * 🟥 Ce se vedea
+ *
+ * Deschizi „Șterge mașina". Fereastra spune negru pe alb „281 de contracte își
+ * pierd legătura" — și tot cele 281 de contracte sunt motivul pentru care
+ * ștergerea e REFUZATĂ. Același rând, două răspunsuri opuse, în aceeași
+ * fereastră.
+ *
+ * Comparație: chelnerul îți spune că nota e plătită ȘI că mai ai de plătit 281
+ * de lei. Una dintre cele două propoziții e falsă, și nu știi care.
+ *
+ * Măsurat 22 aug 2026, pe rânduri reale:
+ *   mașina 49b1942c… → piedici de tip contract: 281 · fereastră: contracts_unlinked=281
+ *   mașina dd05efca… → piedică „Rezervare activă · Lorena Stancu" · fereastră: reservations=1
+ *
+ * Piedicile au dreptate — ele au și lacăt în bază (`RESTRICT`) și ecranul lor,
+ * cu link. Fereastra de impact n-are ce număra din ele.
+ *
+ * ⚠️ Rubricile care PAR duble dar nu sunt rămân neatinse, fiindcă poartă filtre
+ * care nu se suprapun cu piedicile: `test_drives_inactive` (piedica oprește
+ * doar `scheduled`), `past_reservations` (doar cele active opresc),
+ * `tasks_inactive` pe client (doar cele deschise opresc).
+ */
+
+const MIGRARI = path.resolve(__dirname, '../../../..', 'supabase/migrations');
+const migrari = readdirSync(MIGRARI)
+  .filter((f) => f.endsWith('.sql'))
+  .sort();
+
+/** Comentariile se taie: paza se sperie de hoț, nu de descrierea lui. */
+function faraComentarii(sql: string): string {
+  return sql
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .split('\n')
+    .map((r) => r.replace(/--.*$/, ''))
+    .join('\n');
+}
+
+/**
+ * CORPUL ultimei migrări care REscrie funcția — nu tot fișierul.
+ *
+ * 🟥 Prima variantă citea fișierul întreg, iar migrarea asta rescrie TREI
+ * funcții deodată: `contracts_unlinked`, care e corect pe fereastra vânzării,
+ * o făcea să pice pe fereastra mașinii. O probă care caută într-un vecin nu
+ * probează nimic.
+ */
+function functiaVie(nume: string): string {
+  const antet = new RegExp(`function\\s+public\\.${nume}\\s*\\(`, 'i');
+  const gasite = migrari.filter((f) =>
+    antet.test(faraComentarii(readFileSync(path.join(MIGRARI, f), 'utf8')))
+  );
+  if (gasite.length === 0) throw new Error(`\`${nume}\` nu apare în nicio migrare`);
+  const sql = faraComentarii(readFileSync(path.join(MIGRARI, gasite[gasite.length - 1]), 'utf8'));
+  const start = sql.search(antet);
+  const sfarsit = sql.indexOf('$function$;', start);
+  if (sfarsit < 0) throw new Error(`corpul lui \`${nume}\` nu se închide cu $function$;`);
+  return sql.slice(start, sfarsit);
+}
+
+/** Rubrica interzisă → funcția care nu mai are voie s-o întoarcă, și de ce. */
+const INTERZISE: [string, string, string][] = [
+  [
+    'get_car_delete_impact',
+    'contracts_unlinked',
+    'fiecare contract neșters de pe mașină e piedică, plus lacăt RESTRICT în bază',
+  ],
+  [
+    'get_car_delete_impact',
+    "'reservations'",
+    'rezervarea ACTIVĂ e piedică — cea trecută rămâne, sub `past_reservations`',
+  ],
+  [
+    'get_sale_delete_impact',
+    'invoices_unlinked',
+    'factura OPREȘTE ștergerea vânzării, plus lacăt RESTRICT în bază',
+  ],
+  [
+    'get_customer_delete_impact',
+    'alerte_inchise_unlinked',
+    'bifele de alertă PLEACĂ acum odată cu clientul, nu-și pierd legătura',
+  ],
+];
+
+describe('🟥 fereastra nu mai numără piedicile ca pierderi', () => {
+  it.each(INTERZISE)('%s nu mai întoarce %s — %s', (fn, cheie) => {
+    /* Controlul negativ: pune rubrica la loc în migrarea vie și proba cade. */
+    expect(functiaVie(fn)).not.toContain(cheie);
+  });
+
+  it('rubricile cu FILTRU diferit de piedică rămân pe loc', () => {
+    /* Fără linia asta, „scoate tot ce seamănă cu o piedică" ar tăia și ce e
+       corect — iar omul n-ar mai ști că pierde 11 test drive-uri închise. */
+    expect(functiaVie('get_car_delete_impact')).toContain('test_drives_inactive');
+    expect(functiaVie('get_car_delete_impact')).toContain('past_reservations');
+    expect(functiaVie('get_customer_delete_impact')).toContain('tasks_inactive');
+  });
+});
+
+describe('🟥 nicio etichetă fără stăpân', () => {
+  it('dicționarul nu mai traduce rubrici pe care baza nu le mai întoarce', () => {
+    /* O etichetă fără producător e o promisiune că rubrica există. Trei au
+       rămas fără stăpân pe 22 aug și au fost scoase odată cu rubricile. */
+    for (const orfana of ['reservations', 'invoices_unlinked', 'alerte_inchise_unlinked']) {
+      expect(Object.keys(ETICHETE)).not.toContain(orfana);
+    }
+  });
+
+  it('rubricile care CHIAR se întorc au toate traducere', () => {
+    const cerute = [
+      'documents',
+      'notes',
+      'images',
+      'past_reservations',
+      'price_history',
+      'shares',
+      'test_drives_inactive',
+      'alerte_inchise',
+      'tasks',
+      'pipeline_unlinked',
+      'activity_unlinked',
+      'contracts_unlinked',
+      'customer_documents_unlinked',
+      'received_invoices_unlinked',
+      'tasks_inactive',
+      'pipeline_deals',
+      'communication_logs',
+      'reservations_past',
+      'payments',
+      'status_transitions',
+    ];
+    for (const cheie of cerute) {
+      expect(Object.keys(ETICHETE), `lipsește traducerea pentru \`${cheie}\``).toContain(cheie);
+    }
+  });
+});

@@ -70,13 +70,19 @@ const NU_SE_ARATA = new Set([
 /**
  * Traducerile, la singular şi la plural. O cheie nouă fără linie aici se arată
  * brut, nu dispare.
+ *
+ * 🟥 Nu figurează `reservations`, `invoices_unlinked` şi
+ * `alerte_inchise_unlinked`, fiindcă din 22 aug 2026 nicio funcţie din bază nu
+ * le mai întoarce: primele două numărau chiar rândurile care OPRESC ştergerea
+ * (rezervarea activă, factura), iar a treia a rămas în urmă după ce bifele de
+ * alertă au început să plece odată cu clientul. O etichetă fără stăpân e o
+ * promisiune că rubrica există.
  */
 export const ETICHETE: Record<string, [string, string]> = {
   // se șterg
   documents: ['document', 'documente'],
   notes: ['notă', 'note'],
   images: ['imagine', 'imagini'],
-  reservations: ['rezervare activă', 'rezervări active'],
   past_reservations: ['rezervare trecută', 'rezervări trecute'],
   reservations_past: ['rezervare trecută', 'rezervări trecute'],
   price_history: ['istoric de preț', 'istoricuri de preț'],
@@ -97,10 +103,8 @@ export const ETICHETE: Record<string, [string, string]> = {
   // își pierd legătura
   contracts_unlinked: ['contract', 'contracte'],
   pipeline_unlinked: ['lead din pipeline', 'lead-uri din pipeline'],
-  invoices_unlinked: ['factură', 'facturi'],
   received_invoices_unlinked: ['factură primită', 'facturi primite'],
   customer_documents_unlinked: ['document de client', 'documente de client'],
-  alerte_inchise_unlinked: ['alertă ITP/RCA închisă', 'alerte ITP/RCA închise'],
   activity_unlinked: ['intrare în jurnalul de activitate', 'intrări în jurnalul de activitate'],
 };
 
