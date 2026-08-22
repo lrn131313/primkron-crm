@@ -53,9 +53,17 @@ const PROPOZITII: Record<FelDeStergere, { unul: string; maiMulte: string }> = {
     maiMulte:
       'Documentele, anexele și fișierele lor se șterg definitiv, din bază și din depozit. Nu pot fi aduse înapoi. Numerele lor nu se dau altor documente.',
   },
+  /* 🟥 Notiţele. `deal_notes.deal_id` e pe CASCADE, iar propoziţia asta nu le
+     pomenea: 7 lead-uri din 21 aveau notiţe (9 cu totul) şi plecau tăcut.
+     Măsurat 22 aug 2026.
+
+     Fereastra unui SINGUR lead arată şi cifra, din `get_lead_delete_impact`.
+     Aici e nevoie de regulă în cuvinte, fiindcă ştergerea în masă nu întreabă
+     lead cu lead — iar o propoziţie care tace despre notiţe e chiar clasa de
+     care îşi bate joc comentariul de mai sus. */
   lead: {
-    unul: 'Lead-ul dispare din pipeline și nu poate fi adus înapoi.',
-    maiMulte: 'Lead-urile dispar din pipeline și nu pot fi aduse înapoi.',
+    unul: 'Lead-ul și notițele lui dispar din pipeline și nu pot fi aduse înapoi.',
+    maiMulte: 'Lead-urile și notițele lor dispar din pipeline și nu pot fi aduse înapoi.',
   },
 };
 

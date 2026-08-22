@@ -90,7 +90,11 @@ describe('DeleteLeadDialog', () => {
     blocaje.date = [];
     const onConfirm = desenam();
 
-    expect(screen.getByText(/nu poate fi adus înapoi/)).toBeInTheDocument();
+    /* Propoziţia pomeneşte ACUM şi notiţele: `deal_notes` e pe CASCADE, iar
+       ştergerea în masă din pipeline nu întreabă lead cu lead, deci regula
+       trebuie spusă în cuvinte, nu doar numărată. */
+    expect(screen.getByText(/notițele lui dispar din pipeline/)).toBeInTheDocument();
+    expect(screen.getByText(/nu pot fi aduse înapoi/)).toBeInTheDocument();
     const buton = screen.getByRole('button', { name: /Șterge definitiv/ });
     expect(buton).toBeEnabled();
     buton.click();
