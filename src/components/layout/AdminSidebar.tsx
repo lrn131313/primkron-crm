@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   LifeBuoy,
   LogOut,
+  Megaphone,
   Moon,
   ReceiptText,
   ScrollText,
@@ -61,6 +62,7 @@ const dealerItems: AdminNavItem[] = [
 ];
 const opsItems: AdminNavItem[] = [
   { title: 'Suport', url: '/administrare/suport', icon: LifeBuoy },
+  { title: 'Anunțuri', url: '/administrare/anunturi', icon: Megaphone },
   { title: 'Monitorizare', url: '/administrare/monitorizare', icon: Activity },
   { title: 'Audit Log', url: '/administrare/jurnal-audit', icon: ScrollText },
   { title: 'Setări', url: '/administrare/setari', icon: Cog },

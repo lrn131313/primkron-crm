@@ -211,6 +211,9 @@ export const queryKeys = {
   adminPrevizualizareFacturaAbonament: (subscriptionId?: string) =>
     ['admin', 'previzualizare-factura-abonament', subscriptionId] as const,
   adminLeaduriFaraPlata: ['admin', 'leaduri-fara-plata'] as const,
+  adminAnunturiTrimise: ['admin', 'anunturi-trimise'] as const,
+  adminCatiPrimescAnuntul: (dealershipId?: string | null) =>
+    ['admin', 'cati-primesc-anuntul', dealershipId ?? 'toti'] as const,
   adminReports: ['admin', 'reports'] as const,
   adminSystemSettings: ['admin', 'system-settings'] as const,
   adminSaasTeam: ['admin', 'saas-team'] as const,

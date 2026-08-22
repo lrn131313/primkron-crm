@@ -18,6 +18,7 @@ const AdminMonitorizare = lazy(() => import('@/pages/admin/AdminMonitorizare'));
 const AdminDocumentUploads = lazy(() => import('@/pages/admin/AdminDocumentUploads'));
 const AdminFacturiAbonamente = lazy(() => import('@/pages/admin/AdminFacturiAbonamente'));
 const AdminLeaduriFaraPlata = lazy(() => import('@/pages/admin/AdminLeaduriFaraPlata'));
+const AdminAnunturi = lazy(() => import('@/pages/admin/AdminAnunturi'));
 const AdminFacturaAbonamentPrint = lazy(() => import('@/pages/admin/AdminFacturaAbonamentPrint'));
 const AdminSettings = lazy(() => import('@/pages/admin/AdminSettings'));
 const ResetPasswordPage = lazy(() => import('@/pages/auth/ResetPasswordPage'));
@@ -71,6 +72,7 @@ export const AdminRoutes = () => (
             <Route path="/administrare/documente" element={<AdminDocumentUploads />} />
             <Route path="/administrare/facturi-abonamente" element={<AdminFacturiAbonamente />} />
             <Route path="/administrare/lead-uri" element={<AdminLeaduriFaraPlata />} />
+            <Route path="/administrare/anunturi" element={<AdminAnunturi />} />
             {/* Rapoarte folded into the Dashboard as a tab; keep the old URL alive. */}
             <Route
               path="/administrare/rapoarte"

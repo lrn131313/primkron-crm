@@ -3,6 +3,7 @@ import { ro } from 'date-fns/locale';
 import { X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { Database } from '@/integrations/supabase/types';
+import { TIPAR_RUTA_PERMISA } from '@/lib/anunturi/rutePermise';
 import { cn } from '@/lib/utils';
 import { NotificationIcon } from './NotificationIcon';
 
@@ -20,8 +21,12 @@ interface NotificationItemProps {
 // SECURITY DEFINER triggers (Slice A), we still gate client-side navigation so
 // a stored notification from before the hardening, or a saas_admin-crafted
 // row, can never redirect a user to an unexpected location.
-const ALLOWED_ROUTE_PREFIX =
-  /^\/(dashboard|calendar|sarcini|clienti|pipeline|test-drive|vanzari|facturi|documente|masini|comparare|alerte|service|rapoarte|mesaje|setari|administrare)(\/|$|\?)/;
+//
+// 🟥 Lista NU mai stă scrisă aici. De când ownerul îşi alege linkul dintr-un
+// ecran (`AdminAnunturi`), ea are doi cititori — paza de la clic şi lista de
+// opţiuni. Două copii scrise de mână s-ar despărţi, iar ownerul ar putea
+// alege o rută pe care paza o taie: dealerul apasă şi nu se întâmplă nimic.
+const ALLOWED_ROUTE_PREFIX = TIPAR_RUTA_PERMISA;
 
 function normalizeActionUrl(rawUrl: string): string {
   // Legacy format: /pipeline?selected=ID → /pipeline/oportunitati/ID, etc.
@@ -100,7 +105,7 @@ export function NotificationItem({
         <div className="flex items-center gap-1.5">
           <p
             className={cn(
-              'text-sm truncate',
+              'text-sm',
               !notification.is_read ? 'font-semibold text-foreground' : 'text-foreground/80'
             )}
           >
@@ -110,7 +115,21 @@ export function NotificationItem({
             <span className="flex-shrink-0 w-1.5 h-1.5 rounded-full bg-primary" />
           )}
         </div>
-        <p className="text-xs text-muted-foreground line-clamp-1">{notification.message}</p>
+        {/* 🟥 Aici scria `line-clamp-1`, iar la titlu `truncate`.
+            Măsurat în browser pe 22 aug 2026, pe primul anunţ trimis vreodată:
+            mesajul avea 110 caractere şi cerea 48px înălţime, dar se vedeau
+            16px — DOUĂ TREIMI tăiate, fără niciun fel de „vezi tot". Un clic
+            nu deschidea textul; ducea în altă parte sau doar îl marca citit.
+
+            Avea sens cât timp clopoţelul suna singur, cu şase feluri de
+            înştiinţări scurte („Ai o sarcină azi"). De pe 16 august a rămas un
+            singur fel: anunţul pe care ownerul îl scrie de mână, ca să fie
+            CITIT. Un canal care taie mesajul la un rând nu e un canal.
+
+            Fereastra derulează (`max-h-80 overflow-y-auto` în
+            `NotificationsPopover`), deci textul lung nu strică aşezarea, iar
+            ecranul de trimitere opreşte la 600 de caractere. */}
+        <p className="text-xs text-muted-foreground whitespace-pre-line">{notification.message}</p>
         <p className="text-[11px] text-muted-foreground/60">{timeAgo}</p>
       </div>
       <button
