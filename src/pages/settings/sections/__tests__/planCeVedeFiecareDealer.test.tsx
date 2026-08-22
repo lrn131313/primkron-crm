@@ -1,0 +1,158 @@
+import { render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { BillingOverview } from '@/hooks/useBillingOverview';
+import type { SubscriptionStatus } from '@/hooks/useSubscriptionStatus';
+
+/**
+ * Ce vede fiecare fel de dealer pe „Plan & Facturare"?
+ *
+ * ## De ce e nevoie de proba asta
+ *
+ * Ecranul s-a rupt în DOUĂ drumuri, după cum a intrat omul la noi:
+ *
+ * - **Cu dosar la Stripe** — a plătit cu cardul. Vede butonul unic
+ *   „Gestionează abonamentul" şi lista de facturi.
+ * - **Fără dosar** — i-am dat noi acces din panou. 4 din 6 firme din bază sunt
+ *   aşa. Butonul nu i se arată deloc: `create-portal-session` i-ar răspunde cu
+ *   400, adică un buton care dă eroare. Primeşte o explicaţie şi, DOAR când i
+ *   se apropie capătul, drumul spre plata pe site.
+ *
+ * Ramura a doua n-o poate vedea nimeni în browser fără să se logheze cu contul
+ * altei firme — de-aia se probează aici, cu cârligele înlocuite cu păpuşi.
+ *
+ * Comparaţie: în loc să conduci maşina pe patru drumuri diferite ca să vezi cum
+ * se comportă, o pui pe standul de probe şi îi înveleşti roţile pe rând.
+ */
+
+const mockAuth = vi.fn();
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => mockAuth() }));
+
+const mockSub = vi.fn();
+vi.mock('@/hooks/useSubscriptionStatus', () => ({
+  useSubscriptionStatus: () => mockSub(),
+}));
+
+const mockPlanuri = vi.fn();
+vi.mock('@/hooks/useSubscriptionPlans', () => ({
+  useSubscriptionPlans: () => mockPlanuri(),
+}));
+
+const mockBilling = vi.fn();
+vi.mock('@/hooks/useBillingOverview', () => ({
+  useBillingOverview: () => mockBilling(),
+}));
+
+vi.mock('@/integrations/supabase/client', () => ({
+  supabase: { functions: { invoke: vi.fn() } },
+}));
+
+import PlanSection from '../PlanSection';
+
+const PLANURI = [
+  {
+    id: '1',
+    code: 'enterprise',
+    name: 'Platinum',
+    features: [],
+    priceRon: 519,
+    priceEur: 99,
+    billingInterval: 'monthly',
+  },
+];
+
+function abonament(peste: Partial<SubscriptionStatus> = {}): SubscriptionStatus {
+  return {
+    state: 'active',
+    planName: 'Platinum',
+    planCode: 'enterprise',
+    expiresAt: '2027-05-04T00:00:00Z',
+    daysRemaining: 300,
+    isActive: true,
+    seats: { kind: 'unlimited' },
+    ...peste,
+  };
+}
+
+function facturare(peste: Partial<BillingOverview> = {}): BillingOverview {
+  return {
+    invoices: [],
+    payment_method: null,
+    subscription: null,
+    are_client_stripe: false,
+    ...peste,
+  };
+}
+
+function aseaza({
+  rol = 'owner',
+  sub = abonament(),
+  billing = facturare(),
+}: {
+  rol?: string;
+  sub?: SubscriptionStatus | null;
+  billing?: BillingOverview;
+} = {}) {
+  mockAuth.mockReturnValue({ role: rol });
+  mockSub.mockReturnValue({ data: sub, isLoading: false });
+  mockPlanuri.mockReturnValue({ data: PLANURI });
+  mockBilling.mockReturnValue({ data: billing, isLoading: false });
+  render(<PlanSection />);
+}
+
+beforeEach(() => vi.clearAllMocks());
+
+describe('dealerul CU dosar la Stripe', () => {
+  it('vede butonul unic, preţul în lei şi lista de facturi', () => {
+    aseaza({ billing: facturare({ are_client_stripe: true }) });
+
+    expect(screen.getByRole('button', { name: 'Gestionează abonamentul' })).toBeInTheDocument();
+    // Preţul stă în aceeaşi propoziţie cu data reînnoirii, deci se caută
+    // ca bucată din text, nu ca text întreg.
+    expect(screen.getByText(/519 lei \+ TVA \/ lună/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Facturi' })).toBeInTheDocument();
+    expect(screen.queryByText(/activat de echipa Primkron/)).not.toBeInTheDocument();
+  });
+});
+
+describe('dealerul FĂRĂ dosar la Stripe', () => {
+  it('🟥 NU vede butonul spre portal — i-ar răspunde cu eroare', () => {
+    aseaza();
+    expect(
+      screen.queryByRole('button', { name: 'Gestionează abonamentul' })
+    ).not.toBeInTheDocument();
+    expect(screen.getByText(/activat de echipa Primkron/)).toBeInTheDocument();
+  });
+
+  it('cu luni înainte, nu e trimis la casa de marcat', () => {
+    aseaza({ sub: abonament({ daysRemaining: 300 }) });
+    expect(
+      screen.queryByRole('link', { name: /Plătește pe primkron\.ro/ })
+    ).not.toBeInTheDocument();
+  });
+
+  it('când i se apropie capătul, primeşte drumul spre plata pe site', () => {
+    aseaza({ sub: abonament({ daysRemaining: 3 }) });
+    const link = screen.getByRole('link', { name: /Plătește pe primkron\.ro/ });
+    // Direct pe planul pe care îl avea deja: un pas mai puţin fix acolo unde
+    // vrem cei mai puţini. `enterprise` se cheamă `platinum` pe site.
+    expect(link).toHaveAttribute('href', 'https://primkron.ro/plata?plan=platinum');
+  });
+
+  it('nu i se arată un tabel de facturi gol — n-are ce chitanţe să vadă', () => {
+    aseaza();
+    expect(screen.queryByRole('heading', { name: 'Facturi' })).not.toBeInTheDocument();
+  });
+});
+
+describe('agentul', () => {
+  it('nu vede nici butonul, nici explicaţiile despre bani', () => {
+    aseaza({ rol: 'agent', billing: facturare({ are_client_stripe: true }) });
+    expect(
+      screen.queryByRole('button', { name: 'Gestionează abonamentul' })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Vrei alt plan/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Facturi' })).not.toBeInTheDocument();
+    // Dar starea planului o vede — e informaţie, nu buton.
+    expect(screen.getByText('Platinum')).toBeInTheDocument();
+  });
+});

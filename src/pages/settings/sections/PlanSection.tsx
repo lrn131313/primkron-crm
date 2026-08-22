@@ -1,34 +1,23 @@
-import { AlertTriangle, CreditCard, ExternalLink, RefreshCw } from 'lucide-react';
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { AlertTriangle, CreditCard, ExternalLink } from 'lucide-react';
+import { useCallback, useState } from 'react';
 import { toast } from 'sonner';
-
-// Lazy-loaded so @stripe/stripe-js (~150KB) only ships when user opens the dialog.
-const PaymentMethodDialog = lazy(() => import('@/components/billing/PaymentMethodDialog'));
-
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { type StripeInvoice, useBillingOverview } from '@/hooks/useBillingOverview';
 import { type SubscriptionPlanRow, useSubscriptionPlans } from '@/hooks/useSubscriptionPlans';
-import { type SubscriptionState, useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
+import {
+  type SubscriptionState,
+  type SubscriptionStatus,
+  useSubscriptionStatus,
+} from '@/hooks/useSubscriptionStatus';
 import { supabase } from '@/integrations/supabase/client';
-import { citesteIntoarcereaDeLaBanca, stergeUrmeleIntoarcerii } from '@/lib/billing/intoarcere3ds';
-import { promoveazaCardul } from '@/lib/billing/promoveazaCardul';
-import { LINK_CONT } from '@/lib/marketingLinks';
+import { LINK_CONT, linkPlata } from '@/lib/marketingLinks';
 import { safeFormatDate } from '@/lib/utils';
+
+/** Adresa la care scrie dealerul când vrea altceva decât poate face singur. */
+export const EMAIL_PRIMKRON = 'office@primkron.ro';
 
 // ---------- Helpers ----------
 
@@ -53,6 +42,22 @@ export function etichetaPretului(
   const plan = planuri?.find((p) => p.code === planCode);
   if (!plan || !plan.priceRon) return '—';
   return `${plan.priceRon.toLocaleString('ro-RO')} lei + TVA / lună`;
+}
+
+/**
+ * Se apropie capătul accesului?
+ *
+ * De asta atârnă drumul spre plata pe site, arătat firmelor cărora le-am dat
+ * noi acces din panou. Ownerul, 22 aug 2026: *„dacă expiră abonamentul poate
+ * plăti pe site."* Cât timp mai are un an dăruit înainte, nu-l trimitem la
+ * casă — l-am grăbi degeaba.
+ *
+ * Exportată ca să poată fi probată fără să desenăm tot ecranul.
+ */
+export function seApropieCapatul(sub: SubscriptionStatus | null | undefined): boolean {
+  if (!sub) return true; // fără niciun rând de abonament, singurul drum e casa
+  if (sub.state === 'expired' || sub.state === 'suspended' || sub.state === 'grace') return true;
+  return sub.daysRemaining !== null && sub.daysRemaining <= 7;
 }
 
 function stateBadge(state: SubscriptionState) {
@@ -116,36 +121,53 @@ function formatStripeAmount(amountMinor: number, currency: string): string {
   return `${value.toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${cur}`;
 }
 
-function brandLabel(brand: string): string {
-  const map: Record<string, string> = {
-    visa: 'Visa',
-    mastercard: 'Mastercard',
-    amex: 'American Express',
-    discover: 'Discover',
-    diners: 'Diners',
-    jcb: 'JCB',
-    unionpay: 'UnionPay',
-  };
-  return map[brand?.toLowerCase()] ?? brand;
-}
-
 // ---------- Component ----------
 
+/**
+ * „Plan & Facturare" — un card şi un buton.
+ *
+ * Ownerul, 22 aug 2026: *„arătăm un card frumos cu planul, pentru design, şi un
+ * buton «Gestionează abonamentul» şi asta a fost. De acolo faci tot, şi update
+ * card etc."*
+ *
+ * Ce a plecat de aici şi de ce:
+ *
+ * - **„Schimbă planul"** ducea la lista de planuri, care ducea la site. Trei
+ *   paşi ca să afli un preţ. Acum e o propoziţie: ne scrii, mutăm noi.
+ * - **Secţiunea „Plată"** cu dialogul de card (Stripe Elements, ~150KB) şi
+ *   întoarcerea de la bancă după 3-D Secure. Toate trei se fac în portalul
+ *   Stripe, unde chiar sunt pornite (`payment_method_update: true`).
+ * - **Secţiunea „Anulare"** — butonul deschidea tot portalul, după o fereastră
+ *   de confirmare care întreba lucrul pe care portalul îl întreabă oricum.
+ * - **Aterizarea `?session_id=`** care striga „Plata a fost procesată cu
+ *   succes!". Nimeni n-o trimitea vreodată aici: plata se face pe site, iar
+ *   `success_url` din `web/src/app/plata/route.ts:291` duce la
+ *   `primkron.ro/inregistrare/activ`. Un mesaj de sărbătoare care nu s-a
+ *   aprins niciodată.
+ *
+ * Ce a RĂMAS, şi de ce nu e o scăpare:
+ *
+ * - **Lista de facturi** — în portalul Stripe istoricul de facturi e ÎNCHIS
+ *   dinadins (`invoice_history: false`). Dacă o scoteam şi de aici, dealerul
+ *   n-ar mai fi avut niciun loc în care să-şi vadă chitanţele.
+ * - **Bannerele** de expirare/suspendare — sunt alarme, nu drumuri.
+ * - **„Ce se întâmplă cu datele"** — se citeşte când totul e bine, nu când e
+ *   prea târziu.
+ *
+ * 🟥 Butonul are nevoie de un dosar la Stripe. 4 din 6 firme din bază n-au
+ * unul: le-am dat noi acces din panou, fără să treacă vreodată prin casa de
+ * marcat. Pentru ele butonul ar fi răspuns cu o eroare (400), aşa că primesc o
+ * explicaţie — şi, dacă li se apropie capătul, drumul spre plata pe site.
+ */
 const PlanSection = () => {
   const { role } = useAuth();
-  const navigate = useNavigate();
-  const { data: sub, isLoading: subLoading, refetch } = useSubscriptionStatus();
+  const { data: sub, isLoading: subLoading } = useSubscriptionStatus();
   const { data: planuri } = useSubscriptionPlans();
-  const {
-    data: billing,
-    isLoading: billingLoading,
-    refetch: refetchBilling,
-  } = useBillingOverview();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const { data: billing, isLoading: billingLoading } = useBillingOverview();
   const [portalLoading, setPortalLoading] = useState(false);
-  const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
 
   const isOwner = role === 'owner' || role === 'saas_admin';
+  const areClientStripe = billing?.are_client_stripe === true;
 
   const expiryLabel = sub?.expiresAt ? (safeFormatDate(sub.expiresAt, 'dd MMMM yyyy') ?? '—') : '—';
 
@@ -155,58 +177,6 @@ const PlanSection = () => {
     sub.daysRemaining !== null &&
     sub.daysRemaining <= 7 &&
     sub.daysRemaining > 0;
-
-  const hasStripeSubscription =
-    sub?.state === 'active' || sub?.state === 'suspended' || sub?.state === 'grace';
-
-  // Handle return from Stripe checkout
-  useEffect(() => {
-    const sessionId = searchParams.get('session_id');
-    if (sessionId) {
-      toast.success(
-        'Plata a fost procesată cu succes! Abonamentul tău va fi activat în câteva secunde.'
-      );
-      refetch();
-      searchParams.delete('session_id');
-      setSearchParams(searchParams, { replace: true });
-    }
-  }, [searchParams, setSearchParams, refetch]);
-
-  /* Întoarcerea de la banca clientului, după confirmarea cardului.
-     Banca a scos omul de pe pagină, deci codul din dialog n-a apucat să facă
-     din cardul nou cardul implicit. O facem aici, la aterizare.
-     Vezi `src/lib/billing/intoarcere3ds.ts`. */
-  const intoarcereTratata = useRef(false);
-  useEffect(() => {
-    const intoarcere = citesteIntoarcereaDeLaBanca(window.location.search);
-    if (!intoarcere || intoarcereTratata.current) return;
-    intoarcereTratata.current = true;
-
-    const curataAdresa = () =>
-      navigate(
-        {
-          pathname: window.location.pathname,
-          search: stergeUrmeleIntoarcerii(window.location.search),
-        },
-        { replace: true }
-      );
-
-    if (!intoarcere.reusit) {
-      toast.error('Banca nu a confirmat cardul. Cardul vechi rămâne cel folosit la facturare.');
-      curataAdresa();
-      return;
-    }
-
-    promoveazaCardul(intoarcere.setupIntentId).then((rezultat) => {
-      if (rezultat.fel === 'reusit') {
-        toast.success('Cardul a fost salvat și va fi folosit la următoarea facturare.');
-        refetchBilling();
-      } else {
-        toast.error(rezultat.motiv);
-      }
-      curataAdresa();
-    });
-  }, [navigate, refetchBilling]);
 
   const handlePortal = useCallback(async () => {
     setPortalLoading(true);
@@ -230,34 +200,50 @@ const PlanSection = () => {
     }
   }, []);
 
+  /* Butonul de reînnoire din bannere duce în două locuri diferite, după cum a
+     intrat omul la noi: cine plăteşte cu cardul îşi rezolvă totul în portal,
+     cine a primit acces de la noi n-are ce căuta acolo — pe el îl trimitem la
+     casa de marcat de pe site, direct pe planul pe care îl avea deja. */
+  const butonDeReinnoire = (clase: string) =>
+    areClientStripe ? (
+      <Button size="sm" className={clase} onClick={handlePortal} disabled={portalLoading}>
+        Reînnoiește
+      </Button>
+    ) : (
+      <Button size="sm" className={clase} asChild>
+        <a href={linkPlata(sub?.planCode)} target="_blank" rel="noopener noreferrer">
+          Reînnoiește
+          <ExternalLink className="h-3.5 w-3.5 ml-1.5" />
+        </a>
+      </Button>
+    );
+
   return (
-    <div className="space-y-10">
-      {/* ---------- Plan header ---------- */}
-      <section>
-        {/* INV-9: header h-8 + button on same row */}
+    <div className="space-y-6">
+      {/* ---------- Cardul planului ---------- */}
+      <div className="rounded-xl border border-border bg-card p-5">
         <div className="flex items-center justify-between mb-4 h-8">
-          <h3 className="text-sm font-semibold">Plan</h3>
-          {isOwner && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8"
-              onClick={() => navigate('/planuri')}
-            >
-              Schimbă planul
+          <h3 className="text-sm font-semibold flex items-center gap-2">
+            <CreditCard className="h-4 w-4 text-primary" />
+            Planul tău
+          </h3>
+          {isOwner && areClientStripe && (
+            <Button size="xs" onClick={handlePortal} disabled={portalLoading}>
+              {portalLoading ? 'Se deschide…' : 'Gestionează abonamentul'}
             </Button>
           )}
         </div>
+
         {subLoading ? (
-          <div className="space-y-1.5">
-            <Skeleton className="h-5 w-32" />
+          <div className="space-y-2 px-3.5">
+            <Skeleton className="h-6 w-40" />
             <Skeleton className="h-4 w-64" />
           </div>
         ) : (
-          <div className="space-y-1">
+          <div className="px-3.5 space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-sm font-medium">{sub?.planName ?? 'Fără abonament'}</span>
-              {sub ? stateBadge(sub.state) : stateBadge('no_subscription')}
+              <span className="text-lg font-semibold">{sub?.planName ?? 'Fără abonament'}</span>
+              {stateBadge(sub?.state ?? 'no_subscription')}
             </div>
             <p className="text-sm text-muted-foreground">
               {etichetaPretului(sub?.planCode ?? null, planuri)}
@@ -274,7 +260,42 @@ const PlanSection = () => {
             </p>
           </div>
         )}
-      </section>
+
+        {isOwner && (
+          <div className="px-3.5 pt-4 space-y-2 text-xs text-muted-foreground">
+            {areClientStripe ? (
+              <p>
+                Din „Gestionează abonamentul" schimbi cardul, vezi plățile și poți anula oricând. Te
+                duce la Stripe, casa noastră de marcat.
+              </p>
+            ) : (
+              <>
+                <p>
+                  Abonamentul a fost activat de echipa Primkron, fără plată cu cardul. Scrie-ne la{' '}
+                  <span className="font-medium">{EMAIL_PRIMKRON}</span> pentru prelungire.
+                </p>
+                {seApropieCapatul(sub) && (
+                  <Button variant="outline" size="sm" className="h-8 mt-1" asChild>
+                    <a
+                      href={linkPlata(sub?.planCode)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5"
+                    >
+                      Plătește pe primkron.ro
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </Button>
+                )}
+              </>
+            )}
+            <p>
+              Vrei alt plan? Scrie-ne la <span className="font-medium">{EMAIL_PRIMKRON}</span> și îl
+              mutăm noi.
+            </p>
+          </div>
+        )}
+      </div>
 
       {/* ---------- Warnings ---------- */}
       {showGraceWarning && sub && (
@@ -299,17 +320,7 @@ const PlanSection = () => {
               .
             </p>
           </div>
-          {isOwner && (
-            <Button
-              size="sm"
-              className="h-8 bg-red-600 hover:bg-red-700 text-white"
-              onClick={handlePortal}
-              disabled={portalLoading}
-            >
-              <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
-              Reînnoiește
-            </Button>
-          )}
+          {isOwner && butonDeReinnoire('h-8 bg-red-600 hover:bg-red-700 text-white')}
         </div>
       )}
 
@@ -324,60 +335,16 @@ const PlanSection = () => {
               Reînnoiește înainte de {expiryLabel} pentru acces neîntrerupt.
             </p>
           </div>
-          {isOwner && (
-            <Button
-              size="sm"
-              className="h-8 bg-amber-600 hover:bg-amber-700 text-white"
-              onClick={handlePortal}
-              disabled={portalLoading}
-            >
-              Reînnoiește
-            </Button>
-          )}
+          {isOwner && butonDeReinnoire('h-8 bg-amber-600 hover:bg-amber-700 text-white')}
         </div>
       )}
 
-      {/* ---------- Payment ---------- */}
-      {/* Always show for owners — even on trial they need to be able to add a
-          card before the subscription kicks in. Otherwise: chicken-and-egg. */}
-      {isOwner && (
-        <section>
-          {/* INV-9: header h-8 + button on same row */}
-          <div className="flex items-center justify-between mb-4 h-8">
-            <h3 className="text-sm font-semibold">Plată</h3>
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8"
-              onClick={() => setPaymentDialogOpen(true)}
-            >
-              {billing?.payment_method ? 'Update' : 'Adaugă card'}
-            </Button>
-          </div>
-          {billingLoading ? (
-            <Skeleton className="h-6 w-48" />
-          ) : billing?.payment_method ? (
-            <div className="flex items-center gap-3 text-sm">
-              <CreditCard className="h-4 w-4 text-muted-foreground" />
-              <span>
-                {brandLabel(billing.payment_method.brand)} •••• {billing.payment_method.last4}
-              </span>
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">Nicio metodă de plată salvată.</p>
-          )}
-        </section>
-      )}
-
-      {/* Payment method dialog — Stripe Elements, lazy-loaded only when opened. */}
-      {paymentDialogOpen && (
-        <Suspense fallback={null}>
-          <PaymentMethodDialog open={paymentDialogOpen} onOpenChange={setPaymentDialogOpen} />
-        </Suspense>
-      )}
-
       {/* ---------- Invoices ---------- */}
-      {isOwner && hasStripeSubscription && (
+      {/* Rămâne aici fiindcă în portalul Stripe istoricul de facturi e ÎNCHIS
+          dinadins. Se arată doar firmelor care au dosar la Stripe: una care n-a
+          plătit niciodată cu cardul n-are ce factură să vadă, iar un tabel gol
+          e o întrebare fără răspuns. */}
+      {isOwner && areClientStripe && (
         <section>
           {/* INV-9: header h-8 even without right-side action */}
           <div className="flex items-center justify-between mb-4 h-8">
@@ -457,51 +424,6 @@ const PlanSection = () => {
               </table>
             </div>
           )}
-        </section>
-      )}
-
-      {/* ---------- Cancellation ---------- */}
-      {isOwner && hasStripeSubscription && (
-        <section>
-          {/* INV-9: header h-8 + button on same row */}
-          <div className="flex items-center justify-between mb-4 h-8">
-            <h3 className="text-sm font-semibold">Anulare</h3>
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  className="h-8"
-                  disabled={portalLoading || billing?.subscription?.cancel_at_period_end}
-                >
-                  Anulează
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Anulează abonamentul?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    Vei fi redirecționat către portalul de plăți Stripe pentru a confirma anularea.
-                    Vei păstra acces până la {expiryLabel}.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel className="h-8">Renunță</AlertDialogCancel>
-                  <AlertDialogAction
-                    className="h-8 bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                    onClick={handlePortal}
-                  >
-                    Continuă în portal
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          </div>
-          <p className="text-sm">
-            {billing?.subscription?.cancel_at_period_end
-              ? `Abonamentul va fi anulat pe ${expiryLabel}.`
-              : 'Anulează planul curent.'}
-          </p>
         </section>
       )}
 
