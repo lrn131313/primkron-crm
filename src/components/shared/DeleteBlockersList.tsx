@@ -79,6 +79,27 @@ const AGGREGATE_META = {
 /** Cuvintele pe care ecranul le ştie — valoare, ca să se poată citi din probe. */
 export const CUVINTE_DE_PIEDICA = Object.keys(AGGREGATE_META) as DeleteBlockerEntityType[];
 
+/** Cum se numeşte, pe româneşte, rândul pe care omul încearcă să-l şteargă.
+ *
+ *  🟥 Îndemnul de sub rândul adunat era o propoziţie scrisă de mână, cu
+ *  substantivul lipit în ea: `caută clientul „${parentLabel}"`. Componenta e
+ *  folosită de ŞASE ferestre, dar ştia numele părintelui, nu FELUL lui — aşa că
+ *  fişa maşinii scria „caută clientul «Ford Mustang Mach-E (2024)»". Maşina era
+ *  numită client. (Măsurat în browser pe 22 aug 2026.)
+ *
+ *  Două forme, fiindcă româna cere două: „caută **mașina**" şi „pe pagina
+ *  **mașinii**". */
+const FEL_DE_PARINTE = {
+  client: { peNume: 'clientul', paginaLui: 'pagina clientului' },
+  masina: { peNume: 'mașina', paginaLui: 'pagina mașinii' },
+  vanzare: { peNume: 'vânzarea', paginaLui: 'pagina vânzării' },
+  factura: { peNume: 'factura', paginaLui: 'pagina facturii' },
+  comanda_service: { peNume: 'comanda de service', paginaLui: 'pagina comenzii' },
+  lead: { peNume: 'lead-ul', paginaLui: 'pagina lead-ului' },
+} as const satisfies Record<string, { peNume: string; paginaLui: string }>;
+
+export type FelDeParinte = keyof typeof FEL_DE_PARINTE;
+
 export type DeleteBlockerEntityType = keyof typeof AGGREGATE_META;
 
 export type DeleteBlocker = {
@@ -98,6 +119,11 @@ interface DeleteBlockersListProps {
   /** Optional human-readable name of the parent entity (customer/car/sale) —
    *  used in aggregated hints ("Caută [parentName] în modulul Test Drive"). */
   parentLabel?: string;
+  /** Ce fel de rând se şterge. 🟥 OBLIGATORIU: dacă mâine apare a şaptea
+   *  fereastră, `tsc` o opreşte până spune ce fel de părinte are — altfel ar
+   *  moşteni tăcut cuvântul primei ferestre scrise, cum a păţit maşina, care
+   *  era numită „clientul". */
+  felParinte: FelDeParinte;
 }
 
 /** Shared blocker list. Renders blockers from `get_*_delete_blockers` as
@@ -112,7 +138,9 @@ export function DeleteBlockersList({
   heading,
   footer,
   parentLabel,
+  felParinte,
 }: DeleteBlockersListProps) {
+  const parinte = FEL_DE_PARINTE[felParinte];
   // Group by entity_type so we can aggregate multi-entry sections.
   const grouped = new Map<DeleteBlockerEntityType, DeleteBlocker[]>();
   for (const b of blockers) {
@@ -180,9 +208,9 @@ export function DeleteBlockersList({
           const aggregateLabel = `${row.count} ${row.count === 1 ? meta.singular : meta.plural}`;
           const aggregateRoute = row.sharedRoute ?? meta.moduleRoute;
           const hintText = row.sharedRoute
-            ? 'vezi-le pe pagina clientului'
+            ? `vezi-le pe ${parinte.paginaLui}`
             : parentLabel
-              ? `caută clientul „${parentLabel}" în modulul ${meta.module}`
+              ? `caută ${parinte.peNume} „${parentLabel}" în modulul ${meta.module}`
               : `vezi-le în modulul ${meta.module}`;
           return (
             <li key={`agg-${row.entityType}`} className="flex items-start gap-2">

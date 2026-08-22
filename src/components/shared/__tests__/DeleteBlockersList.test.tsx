@@ -104,7 +104,13 @@ describe('DeleteBlockersList randează maşina vândută', () => {
   });
 
   it('o singură maşină se arată pe numele ei, cu îndemn', () => {
-    render(<DeleteBlockersList blockers={[masina('54')]} heading="Nu poți șterge clientul:" />);
+    render(
+      <DeleteBlockersList
+        blockers={[masina('54')]}
+        heading="Nu poți șterge clientul:"
+        felParinte="client"
+      />
+    );
     expect(screen.getByText(/Toyota RAV4/)).toBeInTheDocument();
     expect(screen.getByText(/schimbă cumpărătorul/)).toBeInTheDocument();
   });
@@ -117,6 +123,7 @@ describe('DeleteBlockersList randează maşina vândută', () => {
       <DeleteBlockersList
         blockers={[masina('54'), masina('55')]}
         heading="Nu poți șterge clientul:"
+        felParinte="client"
       />
     );
     expect(screen.getByText(/2 mașini vândute/)).toBeInTheDocument();
@@ -165,6 +172,7 @@ describe('🟥 cuvântul „activă" a rămas după ce regula s-a schimbat', () 
       <DeleteBlockersList
         blockers={[sarcina('1', true), sarcina('2', true)]}
         heading="Nu poți șterge această mașină. Există:"
+        felParinte="masina"
       />
     );
     expect(screen.getByText('2 sarcini')).toBeInTheDocument();
@@ -186,8 +194,106 @@ describe('🟥 cuvântul „activă" a rămas după ce regula s-a schimbat', () 
       <DeleteBlockersList
         blockers={[rezervare('1'), rezervare('2')]}
         heading="Nu poți șterge această mașină. Există:"
+        felParinte="masina"
       />
     );
     expect(screen.getByText('2 rezervări active')).toBeInTheDocument();
+  });
+});
+
+describe('🟥 rândul adunat spunea „clientul" despre orice', () => {
+  /**
+   * ## Ce se vedea
+   *
+   * Fişa maşinii Ford Mustang Mach-E, buton „Şterge". Sub rândul adunat scria:
+   * **„caută clientul «Ford Mustang Mach-E (2024)» în modulul Task-uri"**.
+   * Maşina era numită client.
+   *
+   * ## De ce
+   *
+   * Îndemnul era o propoziţie scrisă de mână, cu substantivul lipit în ea:
+   * `caută clientul „${parentLabel}"`. Componenta e folosită de ŞASE ferestre
+   * (client, maşină, vânzare, factură, comandă de service, lead) — dar ştia
+   * numele părintelui, nu FELUL lui. Prima fereastră scrisă a fost cea a
+   * clientului, şi cuvântul ei a rămas pentru toate.
+   *
+   * Comparaţie: un formular tipărit unde scrie deja „Domnul ____". Merge până
+   * apare prima doamnă.
+   *
+   * ## Ce face acum
+   *
+   * Felul părintelui se dă ca dată, nu ca text — `felParinte="masina"` — iar
+   * cuvintele stau într-o singură listă. Prop-ul e OBLIGATORIU: dacă mâine
+   * apare a şaptea fereastră, `tsc` o opreşte până spune ce fel de părinte are.
+   *
+   * ## De ce contează
+   *
+   * Îndemnul e singura instrucţiune de acolo. Dacă spune „caută clientul"
+   * pentru o maşină, dealerul caută în modulul greşit şi crede că fereastra
+   * arată o piedică inexistentă.
+   */
+  const sarcina = (id: string): DeleteBlocker => ({
+    entity_type: 'task',
+    id,
+    label: 'Sarcină · test',
+    route: `/sarcini/${id}`,
+    hint: null,
+  });
+
+  it.each([
+    ['masina', 'Ford Mustang Mach-E (2024)', 'caută mașina „Ford Mustang Mach-E (2024)"'],
+    ['client', 'Gabriela Munteanu', 'caută clientul „Gabriela Munteanu"'],
+    ['vanzare', 'PKR-2026-0002', 'caută vânzarea „PKR-2026-0002"'],
+  ] as const)('%s → îndemnul foloseşte cuvântul potrivit', (fel, nume, asteptat) => {
+    /* Controlul negativ: pune la loc `caută clientul` fix în componentă şi
+       primele două rânduri se ceartă între ele — unul cade obligatoriu. */
+    render(
+      <DeleteBlockersList
+        blockers={[sarcina('1'), sarcina('2')]}
+        heading="Nu poți șterge:"
+        parentLabel={nume}
+        felParinte={fel}
+      />
+    );
+    expect(
+      screen.getByText(new RegExp(asteptat.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+    ).toBeInTheDocument();
+  });
+
+  it('când toate piedicile duc în acelaşi loc, pagina e a părintelui potrivit', () => {
+    const acelasiLoc = (id: string): DeleteBlocker => ({
+      entity_type: 'task',
+      id,
+      label: 'Sarcină · test',
+      route: '/masini/3b4ec307#sarcini',
+      hint: null,
+    });
+    render(
+      <DeleteBlockersList
+        blockers={[acelasiLoc('1'), acelasiLoc('2')]}
+        heading="Nu poți șterge:"
+        parentLabel="Ford Mustang Mach-E (2024)"
+        felParinte="masina"
+      />
+    );
+    expect(screen.getByText('vezi-le pe pagina mașinii')).toBeInTheDocument();
+  });
+});
+
+describe('toate cele şase ferestre spun ce fel de părinte au', () => {
+  /* Fără proba asta, o fereastră nouă ar putea primi felul greşit prin
+     copy-paste şi nimeni n-ar observa — exact aşa a apărut „clientul" pe
+     maşină. `tsc` obligă să EXISTE prop-ul; proba asta verifică VALOAREA. */
+  const RADACINA = path.resolve(__dirname, '../../..');
+  it.each([
+    ['components/customers/DeleteCustomerDialog.tsx', 'client'],
+    ['components/cars/DeleteCarDialog.tsx', 'masina'],
+    ['components/sales/DeleteSaleDialog.tsx', 'vanzare'],
+    ['components/invoices/DeleteInvoiceDialog.tsx', 'factura'],
+    ['components/service/DeleteServiceOrderDialog.tsx', 'comanda_service'],
+    ['components/pipeline/DeleteLeadDialog.tsx', 'lead'],
+  ])('%s → %s', (rel, fel) => {
+    const sursa = readFileSync(path.join(RADACINA, rel), 'utf8');
+    expect(sursa).toContain(`felParinte="${fel}"`);
   });
 });

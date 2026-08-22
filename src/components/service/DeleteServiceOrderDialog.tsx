@@ -88,6 +88,7 @@ export function DeleteServiceOrderDialog({
                 <>
                   {blocked ? (
                     <DeleteBlockersList
+                      felParinte="comanda_service"
                       blockers={blockers}
                       heading="Nu poți șterge această comandă. Există:"
                       footer="Storno mai întâi facturile sau dezleagă-le de comandă."

@@ -77,6 +77,7 @@ export function DeleteLeadDialog({
                 <p className="text-sm text-muted-foreground">Se verifică ce ține lead-ul…</p>
               ) : blocat ? (
                 <DeleteBlockersList
+                  felParinte="lead"
                   blockers={blocaje}
                   heading="Nu poți șterge acest lead. Există:"
                   footer="Lead-ul e originea vânzării. Șterge mai întâi vânzarea."

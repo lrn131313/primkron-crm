@@ -99,6 +99,7 @@ export function DeleteInvoiceDialog({
                 <>
                   {blocked ? (
                     <DeleteBlockersList
+                      felParinte="factura"
                       blockers={blockers as never}
                       heading={
                         blocatDeElInsusi

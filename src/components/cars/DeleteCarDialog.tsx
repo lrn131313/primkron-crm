@@ -77,6 +77,7 @@ export function DeleteCarDialog({
                 <>
                   {blocked ? (
                     <DeleteBlockersList
+                      felParinte="masina"
                       blockers={blockers}
                       heading="Nu poți șterge această mașină. Există:"
                       footer="Șterge mai întâi aceste înregistrări."

@@ -71,6 +71,7 @@ export function DeleteSaleDialog({
                 <>
                   {blocked ? (
                     <DeleteBlockersList
+                      felParinte="vanzare"
                       blockers={blockers}
                       heading="Nu poți șterge această vânzare. Există:"
                       footer="Șterge mai întâi aceste înregistrări."

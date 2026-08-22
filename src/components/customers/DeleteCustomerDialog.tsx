@@ -78,6 +78,7 @@ export function DeleteCustomerDialog({
                 <>
                   {blocked ? (
                     <DeleteBlockersList
+                      felParinte="client"
                       blockers={blockers}
                       heading="Nu poți șterge acest client. Există:"
                       footer="Șterge mai întâi aceste înregistrări."
