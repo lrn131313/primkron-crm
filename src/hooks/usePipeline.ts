@@ -69,6 +69,12 @@ export interface PipelineDeal {
   stage_changed_at: string | null;
   customer_id: string;
   car_id: string | null;
+  /** Notiţa lead-ului despre maşină. Scrisă DOAR de declanşatorul
+   *  `trg_leadul_isi_noteaza_masina`; rămâne şi după ce maşina e ştearsă.
+   *  `null` pe rândurile vechi care n-au avut niciodată maşină. */
+  car_make: string | null;
+  car_model: string | null;
+  car_year: number | null;
   assigned_to: string;
   dealership_id: string;
   follow_up_date: string | null;

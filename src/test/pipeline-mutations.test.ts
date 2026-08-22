@@ -206,6 +206,10 @@ function wrapper(client: QueryClient) {
 const baseRow = (overrides: Partial<Row> = {}): Row => ({
   id: 'deal-1',
   deal_name: 'BMW X5',
+  // Notiţa lead-ului despre maşină, scrisă de `trg_leadul_isi_noteaza_masina`.
+  car_make: null,
+  car_model: null,
+  car_year: null,
   stage: 'nou',
   expected_price: 50000,
   probability_percentage: 10,

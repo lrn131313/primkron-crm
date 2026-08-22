@@ -13,7 +13,7 @@ import {
 import { useCurrencyFormat } from '@/contexts/CurrencyContext';
 import type { PipelineDeal } from '@/hooks/usePipeline';
 import { cate } from '@/lib/numarRo';
-import { getDealTitle } from '@/lib/pipelineDealLabel';
+import { getDealTitle, masinaDeLead } from '@/lib/pipelineDealLabel';
 import { cn } from '@/lib/utils';
 import { PipelineActionsDropdown } from './PipelineActionsDropdown';
 
@@ -93,7 +93,8 @@ const MobileDealCard = ({
       : `${deal.customer.first_name || ''} ${deal.customer.last_name || ''}`.trim()
     : 'Client necunoscut';
 
-  const carInfo = deal.car ? `${deal.car.make} ${deal.car.model} ${deal.car.year}` : null;
+  const masina = masinaDeLead(deal);
+  const carInfo = masina.fel === 'nealeasa' ? null : masina.text;
 
   const initials =
     deal.assigned?.full_name

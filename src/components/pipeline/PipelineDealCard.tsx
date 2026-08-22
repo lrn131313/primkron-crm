@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { badgeVariants } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import type { PipelineDeal } from '@/hooks/usePipeline';
+import { masinaDeLead } from '@/lib/pipelineDealLabel';
 import { isStagnant } from '@/lib/stagnation';
 import { cn } from '@/lib/utils';
 import { PipelineActionsDropdown } from './PipelineActionsDropdown';
@@ -43,10 +44,12 @@ export const PipelineDealCard = ({
     return `${deal.customer.first_name || ''} ${deal.customer.last_name || ''}`.trim() || 'Client';
   }, [deal.customer]);
 
+  /* Maşina ştearsă îşi păstrează locul pe cartonaş, cu notiţa lead-ului. Doar
+     lead-ul fără maşină aleasă rămâne fără rândul ăsta — n-are ce scrie. */
   const carInfo = useMemo(() => {
-    if (!deal.car) return null;
-    return `${deal.car.make || ''} ${deal.car.model || ''} ${deal.car.year || ''}`.trim() || '—';
-  }, [deal.car]);
+    const m = masinaDeLead(deal);
+    return m.fel === 'nealeasa' ? null : m.text;
+  }, [deal]);
 
   const formattedPrice = useMemo(() => {
     if (deal.expected_price === null || deal.expected_price === undefined) return null;

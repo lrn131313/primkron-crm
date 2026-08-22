@@ -35,6 +35,7 @@ import {
 import { usePipelineMutations } from '@/hooks/usePipelineMutations';
 import { exportToCSV } from '@/lib/csvExport';
 import { cate } from '@/lib/numarRo';
+import { masinaDeLead } from '@/lib/pipelineDealLabel';
 import { queryKeys } from '@/lib/queryKeys';
 import { ceSeIntamplaLaStergere } from '@/lib/stergere/ceSeIntampla';
 
@@ -134,9 +135,11 @@ const PipelineIndex = () => {
       return `${deal.customer.first_name || ''} ${deal.customer.last_name || ''}`.trim();
     };
 
+    /* În export scrie şi maşina ştearsă: raportul e locul unde dealerul se uită
+       peste ce şi-au dorit clienţii, iar o celulă goală n-ar spune nimic. */
     const getCarInfo = (deal: PipelineDeal) => {
-      if (!deal.car) return '';
-      return `${deal.car.make} ${deal.car.model} ${deal.car.year}`;
+      const m = masinaDeLead(deal);
+      return m.fel === 'nealeasa' ? '' : m.text;
     };
 
     const getStageLabel = (stage: string | null) =>

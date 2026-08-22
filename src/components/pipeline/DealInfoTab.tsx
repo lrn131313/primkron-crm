@@ -7,6 +7,7 @@ import {
   PIPELINE_STAGES,
   type PipelineDeal,
 } from '@/hooks/usePipeline';
+import { masinaDeLead } from '@/lib/pipelineDealLabel';
 import { safeFormatDate } from '@/lib/utils';
 
 interface DealInfoTabProps {
@@ -20,11 +21,6 @@ function getCustomerName(deal: PipelineDeal) {
   if (!deal.customer) return '—';
   if (deal.customer.customer_type === 'business') return deal.customer.company_name || '—';
   return `${deal.customer.first_name || ''} ${deal.customer.last_name || ''}`.trim() || '—';
-}
-
-function getCarLabel(deal: PipelineDeal) {
-  if (!deal.car) return '—';
-  return `${deal.car.make} ${deal.car.model} (${deal.car.year})`;
 }
 
 /*
@@ -112,7 +108,7 @@ export function DealInfoTab({
         fields={[
           {
             label: 'Model',
-            value: getCarLabel(deal),
+            value: masinaDeLead(deal).text,
             href: deal.car ? `/masini/${deal.car.id}` : undefined,
             hrefTarget: '_blank',
           },

@@ -685,7 +685,15 @@ SET_NULL_STIUTE = {
     # ↓ Măsurate 21 aug 2026. Aşteaptă hotărârea ownerului: fiecare devine ori
     #   BLOCAJ (cineva din afară ţine o copie), ori PLECARE (moare cu părintele).
     ('cars', 'contracts', 'car_id'): None,
-    ('cars', 'sales_pipeline', 'car_id'): None,
+    ('cars', 'sales_pipeline', 'car_id'):
+        'HOTĂRÂT 22 aug 2026: rămâne SET NULL, dar lead-ul nu mai pierde nimic.\n'
+        '`trg_leadul_isi_noteaza_masina` copiază marca, modelul şi anul pe\n'
+        'lead la fiecare scriere; când maşina pleacă, notiţa rămâne şi ecranul\n'
+        'scrie „Volvo XC40 (2024) · maşină ştearsă". Ownerul, 22 aug: „e bine\n'
+        'să apară maşina chiar dacă a fost vândută, ca să ştim ce şi-ar dori\n'
+        'clientul aproximativ." Un BLOCAJ ar fi fost mai rău: maşina vândută\n'
+        'rămâne oricum în bază, iar lead-ul viu ar fi împiedicat curăţenia\n'
+        'stocului fără să câştige nimic.',
     ('cars', 'tasks', 'related_car_id'): None,
     ('cars', 'test_drives', 'car_id'): None,
     ('contracts', 'sales', 'contract_id'): None,

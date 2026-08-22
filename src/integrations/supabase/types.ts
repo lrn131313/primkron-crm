@@ -5094,6 +5094,9 @@ export type Database = {
         Row: {
           assigned_to: string
           car_id: string | null
+          car_make: string | null
+          car_model: string | null
+          car_year: number | null
           closed_date: string | null
           created_at: string | null
           customer_id: string
@@ -5115,6 +5118,9 @@ export type Database = {
         Insert: {
           assigned_to: string
           car_id?: string | null
+          car_make?: string | null
+          car_model?: string | null
+          car_year?: number | null
           closed_date?: string | null
           created_at?: string | null
           customer_id: string
@@ -5136,6 +5142,9 @@ export type Database = {
         Update: {
           assigned_to?: string
           car_id?: string | null
+          car_make?: string | null
+          car_model?: string | null
+          car_year?: number | null
           closed_date?: string | null
           created_at?: string | null
           customer_id?: string
