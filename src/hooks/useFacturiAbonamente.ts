@@ -15,9 +15,17 @@ import { translateDbError } from '@/lib/translateDbError';
  */
 
 export interface RandFacturaAbonament {
-  subscription_id: string;
+  /**
+   * `null` = abonamentul s-a încheiat şi rândul e din ARHIVĂ: factura rămâne,
+   * legătura nu. Se întâmplă la 90 de zile după plecarea firmei, când
+   * `subscriptions` pleacă în cascadă şi `invoices.subscription_id` se goleşte.
+   * Rândurile astea n-au buton „Generează" — n-ai ce genera pentru un
+   * abonament care nu mai există.
+   */
+  subscription_id: string | null;
   dealer: string;
-  plan: string;
+  /** `null` pe rândurile din arhivă: planul nu e scris pe factură ca rubrică. */
+  plan: string | null;
   baza_ron: number;
   tva_ron: number;
   total_ron: number;

@@ -7376,7 +7376,7 @@ export type Database = {
           plan: string
           platita: boolean
           scadenta: string
-          subscription_id: string
+          subscription_id: string | null
           total_ron: number
           tva_ron: number
         }[]

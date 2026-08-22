@@ -38,13 +38,18 @@ export default function AdminFacturiAbonamente() {
   const lei = (v: number) =>
     v.toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-  const emiseLunaAsta = randuri.filter((r) => r.invoice_number).length;
+  /* Două populaţii într-o listă: ce e de emis (abonament viu, fără factură
+     luna asta) şi actele deja emise, inclusiv cele rămase fără abonament după
+     ce firma clientului a plecat. Propoziţia de sus le numără separat — „X din
+     Y emise" ar fi minţit din clipa în care arhiva a intrat în aceeaşi listă. */
+  const deEmis = randuri.filter((r) => r.subscription_id && !r.invoice_number).length;
+  const emise = randuri.filter((r) => r.invoice_number).length;
 
   return (
     <div className="space-y-4">
       <AdminPageHeader
         title="Facturi abonamente"
-        description={`Câte o factură pe lună pentru fiecare abonament activ. Luna asta: ${emiseLunaAsta} din ${randuri.length} emise.`}
+        description={`Câte o factură pe lună pentru fiecare abonament activ. De emis: ${deEmis}. Facturi emise: ${emise}.`}
       />
 
       {isLoading ? (
@@ -69,10 +74,17 @@ export default function AdminFacturiAbonamente() {
             </TableHeader>
             <TableBody>
               {randuri.map((r) => (
-                <TableRow key={r.subscription_id}>
+                <TableRow key={r.invoice_id ?? r.subscription_id}>
                   <TableCell className="font-medium">{r.dealer}</TableCell>
                   <TableCell>
-                    <Badge variant="outline">{r.plan}</Badge>
+                    {r.plan ? (
+                      <Badge variant="outline">{r.plan}</Badge>
+                    ) : (
+                      /* Abonamentul s-a încheiat: planul nu e scris pe factură
+                         ca rubrică, deci nu-l ghicim. Ce s-a facturat scrie pe
+                         actul de la un click distanţă. */
+                      <span className="text-muted-foreground text-sm">Abonament încheiat</span>
+                    )}
                   </TableCell>
                   <TableCell className="text-muted-foreground whitespace-nowrap">
                     {r.perioada_start && r.perioada_end
@@ -118,6 +130,12 @@ export default function AdminFacturiAbonamente() {
                           </Badge>
                         )}
                       </span>
+                    ) : !r.subscription_id ? (
+                      /* Fără factură ŞI fără abonament n-ai ce genera. Nu se
+                         desenează un buton care ar chema RPC-ul cu `null`:
+                         `strictNullChecks` e stins în proiect, deci tipul n-ar
+                         fi oprit nimic — verificarea trebuie scrisă de mână. */
+                      <span className="text-muted-foreground text-sm">—</span>
                     ) : (
                       <span className="inline-flex items-center gap-1">
                         {/* Vezi hârtia ÎNAINTE de emitere — nu se taie niciun număr. */}
