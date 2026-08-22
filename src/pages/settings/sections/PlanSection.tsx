@@ -163,7 +163,12 @@ const PlanSection = () => {
   const { role } = useAuth();
   const { data: sub, isLoading: subLoading } = useSubscriptionStatus();
   const { data: planuri } = useSubscriptionPlans();
-  const { data: billing, isLoading: billingLoading } = useBillingOverview();
+  const {
+    data: billing,
+    isLoading: billingLoading,
+    isError: billingEroare,
+    refetch: reincearcaBilling,
+  } = useBillingOverview();
   const [portalLoading, setPortalLoading] = useState(false);
 
   const isOwner = role === 'owner' || role === 'saas_admin';
@@ -209,9 +214,10 @@ const PlanSection = () => {
      cine a primit acces de la noi n-are ce căuta acolo — pe el îl trimitem la
      casa de marcat de pe site, direct pe planul pe care îl avea deja. */
   const butonDeReinnoire = (clase: string) => {
-    // Cât timp nu ştim încă, nu arătăm niciun drum: mai bine o clipă fără buton
-    // decât o clipă cu butonul greşit.
-    if (billingLoading) return null;
+    /* Cât timp nu ştim — sau n-am putut afla — nu arătăm niciun drum: mai bine
+       fără buton decât cu butonul greşit. Un abonat Stripe trimis să plătească
+       pe site şi-ar cumpăra al doilea abonament. */
+    if (billingLoading || billingEroare) return null;
     return areClientStripe ? (
       <Button size="sm" className={clase} onClick={handlePortal} disabled={portalLoading}>
         Reînnoiește
@@ -281,6 +287,24 @@ const PlanSection = () => {
               <p>Cont de administrare Primkron. Accesul vine din rol, nu dintr-un abonament.</p>
             ) : billingLoading ? (
               <Skeleton className="h-4 w-72" />
+            ) : billingEroare ? (
+              /* 🟥 O eroare nu e un răspuns. Dacă `billing-overview` cade —
+                 Stripe picat, cheie schimbată, funcţie nepublicată — `data`
+                 rămâne gol, iar ramura „firmă fără dosar la Stripe" s-ar fi
+                 aprins PERMANENT: un client care plăteşte cu cardul ar fi citit
+                 la nesfârşit că abonamentul i l-am dat noi gratis, fără buton
+                 spre portal şi fără facturi. Spunem ce ştim: că nu ştim. */
+              <p>
+                Nu am putut afla acum starea abonamentului.{' '}
+                <button
+                  type="button"
+                  onClick={() => reincearcaBilling()}
+                  className="underline underline-offset-4 hover:text-foreground"
+                >
+                  Încearcă din nou
+                </button>
+                . Dacă se repetă, scrie-ne la <span className="font-medium">{EMAIL_PRIMKRON}</span>.
+              </p>
             ) : areClientStripe ? (
               <p>
                 Din „Gestionează abonamentul" schimbi cardul, vezi plățile și poți anula oricând. Te

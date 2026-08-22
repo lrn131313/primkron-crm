@@ -88,19 +88,24 @@ function aseaza({
   sub = abonament(),
   billing = facturare(),
   seIncarca = false,
+  aEsuat = false,
 }: {
   rol?: string;
   sub?: SubscriptionStatus | null;
   billing?: BillingOverview;
   /** Răspunsul despre dosarul de la Stripe încă n-a venit. */
   seIncarca?: boolean;
+  /** Întrebarea despre Stripe a picat de tot (Stripe căzut, cheie schimbată). */
+  aEsuat?: boolean;
 } = {}) {
   mockAuth.mockReturnValue({ role: rol });
   mockSub.mockReturnValue({ data: sub, isLoading: false });
   mockPlanuri.mockReturnValue({ data: PLANURI });
   mockBilling.mockReturnValue({
-    data: seIncarca ? undefined : billing,
+    data: seIncarca || aEsuat ? undefined : billing,
     isLoading: seIncarca,
+    isError: aEsuat,
+    refetch: vi.fn(),
   });
   render(<PlanSection />);
 }
@@ -176,6 +181,29 @@ describe('cât timp nu ştim încă dacă are dosar la Stripe', () => {
     expect(screen.queryByRole('link', { name: 'Reînnoiește' })).not.toBeInTheDocument();
     // Alarma în sine RĂMÂNE — e o informaţie, nu un drum.
     expect(screen.getByText(/Abonament suspendat/)).toBeInTheDocument();
+  });
+});
+
+describe('când întrebarea despre Stripe pică de tot', () => {
+  it('🟥 eroarea nu devine adevăr: nu se afirmă că firma n-are card', () => {
+    /* Cazul care doare cel mai tare: `billing-overview` cade (Stripe picat,
+       cheie schimbată, funcţie nepublicată). `isLoading` ajunge `false`, `data`
+       rămâne gol — iar ramura „firmă fără dosar" s-ar aprinde PERMANENT. Un
+       client care plăteşte cu cardul ar citi la nesfârşit că abonamentul i l-am
+       dat noi gratis. */
+    aseaza({ aEsuat: true });
+    expect(screen.queryByText(/activat de echipa Primkron/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Nu am putut afla acum starea abonamentului/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Încearcă din nou' })).toBeInTheDocument();
+  });
+
+  it('nu trimite un abonat Stripe să-şi cumpere al doilea abonament pe site', () => {
+    aseaza({ aEsuat: true, sub: abonament({ state: 'suspended', daysRemaining: 2 }) });
+    expect(
+      screen.queryByRole('link', { name: /Plătește pe primkron\.ro/ })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Reînnoiește' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reînnoiește' })).not.toBeInTheDocument();
   });
 });
 
