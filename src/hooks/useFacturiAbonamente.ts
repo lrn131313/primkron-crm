@@ -58,6 +58,12 @@ export const useFacturiAbonamente = () =>
 export interface FacturaAbonament {
   id: string;
   invoice_number: string;
+  /**
+   * `standard` = factură; `storno` = actul care o anulează, cu sume negative.
+   * Şablonul îl citeşte ca să scrie titlul adevărat pe foaie — o hârtie pe care
+   * scrie „FACTURĂ" dar are sume negative nu e nici factură, nici storno.
+   */
+  invoice_type: string;
   issue_date: string;
   /** Ziua până la care trebuie plătit — aceeași zi în care se închide ușa CRM-ului. */
   due_date: string | null;

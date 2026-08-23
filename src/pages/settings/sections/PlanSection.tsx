@@ -1,11 +1,13 @@
-import { AlertTriangle, CreditCard, ExternalLink } from 'lucide-react';
+import { AlertTriangle, CreditCard, ExternalLink, Printer } from 'lucide-react';
 import { useCallback, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { type StripeInvoice, useBillingOverview } from '@/hooks/useBillingOverview';
+import { useFacturileMeleDeAbonament } from '@/hooks/useFacturileMeleDeAbonament';
 import { type SubscriptionPlanRow, useSubscriptionPlans } from '@/hooks/useSubscriptionPlans';
 import {
   type SubscriptionState,
@@ -184,6 +186,16 @@ const PlanSection = () => {
   const [portalLoading, setPortalLoading] = useState(false);
 
   const isOwner = role === 'owner' || role === 'saas_admin';
+
+  /* Facturile fiscale se cer DOAR dacă are cine să le vadă: baza refuză
+     oricum un agent (42501), iar o cerere care se ştie dinainte refuzată e
+     doar un 403 în consolă. */
+  const {
+    data: facturi,
+    isLoading: facturiSeIncarca,
+    isError: facturiEroare,
+    refetch: reincearcaFacturi,
+  } = useFacturileMeleDeAbonament(isOwner);
   const areClientStripe = billing?.are_client_stripe === true;
   /* Există un abonament VIU la Stripe, adică ceva care se reînnoieşte singur?
      Dosarul de client nu e de-ajuns: măsurat 22 aug 2026, o firmă are dosar
@@ -414,16 +426,146 @@ const PlanSection = () => {
         </div>
       )}
 
-      {/* ---------- Invoices ---------- */}
-      {/* Rămâne aici fiindcă în portalul Stripe istoricul de facturi e ÎNCHIS
-          dinadins. Se arată doar firmelor care au dosar la Stripe: una care n-a
-          plătit niciodată cu cardul n-are ce factură să vadă, iar un tabel gol
-          e o întrebare fără răspuns. */}
+      {/* ---------- Facturile fiscale de abonament ---------- */}
+      {/* 🟥 Ce se vedea: pe ecranul ăsta scria „Facturi", dar tabelul arăta
+          chitanţele de la Stripe. Factura pe care PRIMKRON i-o emite dealerului
+          — cea cu numărul din serie, cea pe care o cere contabilul — nu apărea
+          nicăieri în aplicaţie.
+
+          De ce: actul e scris pe firma PRIMKRON ca emitent, iar regula de acces
+          a facturilor cere ca firma de pe rând să fie a ta. Comparaţie: factura
+          de la curent e a ta, dar stă în dosarul furnizorului, iar dosarul e
+          încuiat. Baza îi dă acum dealerului o fereastră prin care vede DOAR
+          foile pe care scrie numele lui (`facturile_mele_de_abonament`).
+
+          Se arată tuturor patronilor, nu doar celor cu card: o firmă care a
+          primit planul din panou primeşte tot factură. „Nicio factură încă" e
+          un răspuns adevărat, nu o întrebare fără răspuns. */}
+      {isOwner && (
+        <section>
+          <div className="flex items-center justify-between mb-4 h-8">
+            <h3 className="text-sm font-semibold">Facturi</h3>
+          </div>
+          {facturiSeIncarca ? (
+            <div className="space-y-2">
+              {[1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-9 w-full" />
+              ))}
+            </div>
+          ) : facturiEroare ? (
+            /* Nu se afirmă „n-ai facturi" când de fapt n-am putut întreba. */
+            <p className="text-sm text-muted-foreground py-1">
+              Nu am putut încărca facturile acum.{' '}
+              <button
+                type="button"
+                onClick={() => void reincearcaFacturi()}
+                className="text-primary underline underline-offset-4"
+              >
+                Încearcă din nou
+              </button>
+              .
+            </p>
+          ) : !facturi?.length ? (
+            <p className="text-sm text-muted-foreground py-1">
+              Nicio factură încă. Prima apare aici după prima lună facturată.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground border-b">
+                    <th className="font-medium py-2 pr-4">Număr</th>
+                    <th className="font-medium py-2 pr-4">Data</th>
+                    <th className="font-medium py-2 pr-4">Scadență</th>
+                    <th className="font-medium py-2 pr-4">Total</th>
+                    <th className="font-medium py-2 pr-4">Stare</th>
+                    <th className="font-medium py-2 text-right">Acțiuni</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {facturi.map((f) => {
+                    const eStorno = f.tip === 'storno';
+                    return (
+                      <tr key={f.invoice_id} className="border-b last:border-0">
+                        <td className="py-2.5 pr-4 font-medium">{f.numar}</td>
+                        <td className="py-2.5 pr-4">
+                          {safeFormatDate(f.emisa_la, 'dd MMM yyyy') ?? '—'}
+                        </td>
+                        <td className="py-2.5 pr-4 text-muted-foreground">
+                          {/* Storno-ul n-are scadenţă: nu se încasează nimic pe el. */}
+                          {f.scadenta ? (safeFormatDate(f.scadenta, 'dd MMM yyyy') ?? '—') : '—'}
+                        </td>
+                        <td className="py-2.5 pr-4 font-medium">
+                          {f.total_ron.toLocaleString('ro-RO', {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })}{' '}
+                          lei
+                        </td>
+                        <td className="py-2.5 pr-4">
+                          {eStorno ? (
+                            <Badge variant="outline" className="font-normal">
+                              Storno
+                            </Badge>
+                          ) : f.platita ? (
+                            <Badge variant="default" className="font-normal">
+                              Plătită
+                            </Badge>
+                          ) : (
+                            <Badge variant="secondary" className="font-normal">
+                              De plătit
+                            </Badge>
+                          )}
+                        </td>
+                        <td className="py-2.5 text-right">
+                          <div className="inline-flex items-center gap-3">
+                            {!eStorno && !f.platita && f.link_de_plata && (
+                              <a
+                                href={f.link_de_plata}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+                              >
+                                Plătește
+                                <ExternalLink className="h-3 w-3" />
+                              </a>
+                            )}
+                            <Link
+                              to={`/setari/plan/facturi/${f.invoice_id}`}
+                              className="text-primary underline-offset-4 hover:underline inline-flex items-center gap-1"
+                            >
+                              Vezi
+                              <Printer className="h-3 w-3" />
+                            </Link>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* ---------- Plăţi cu cardul (Stripe) ---------- */}
+      {/* 🟥 Tabelul ăsta se numea „Facturi". Nu era. El arată ce ştie STRIPE —
+          chitanţe de plată cu cardul. Actul FISCAL, cel cu numărul din serie şi
+          cu antetul cerut de lege, e tabelul de deasupra. Două hârtii diferite
+          nu pot purta acelaşi nume: contabilul cere factura, nu dovada că a
+          trecut cardul.
+
+          Rămâne aici fiindcă în portalul Stripe istoricul e ÎNCHIS dinadins, şi
+          fiindcă e singurul loc în care se vede o plată pentru care factura
+          noastră încă n-a ieşit. Se arată doar firmelor care au dosar la
+          Stripe: una care n-a plătit niciodată cu cardul n-are ce vedea, iar un
+          tabel gol e o întrebare fără răspuns. */}
       {isOwner && areClientStripe && (
         <section>
           {/* INV-9: header h-8 even without right-side action */}
           <div className="flex items-center justify-between mb-4 h-8">
-            <h3 className="text-sm font-semibold">Facturi</h3>
+            <h3 className="text-sm font-semibold">Plăți cu cardul</h3>
           </div>
           {billingLoading ? (
             <div className="space-y-2">
@@ -432,7 +574,7 @@ const PlanSection = () => {
               ))}
             </div>
           ) : !billing?.invoices?.length ? (
-            <p className="text-sm text-muted-foreground py-1">Nicio factură încă.</p>
+            <p className="text-sm text-muted-foreground py-1">Nicio plată cu cardul încă.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">

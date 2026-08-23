@@ -7256,6 +7256,72 @@ export type Database = {
         Args: { p_brut: string; p_fel: string }
         Returns: string
       }
+      _facturile_de_abonament_ale_firmei: {
+        Args: never
+        Returns: {
+          anaf_error_message: string | null
+          anaf_index_incarcare: string | null
+          anaf_status: string
+          anaf_upload_time: string | null
+          created_at: string
+          created_by: string | null
+          currency: string
+          customer_address: string | null
+          customer_city: string | null
+          customer_cnp: string | null
+          customer_county: string | null
+          customer_cui: string | null
+          customer_email: string | null
+          customer_id: string | null
+          customer_name: string
+          customer_phone: string | null
+          dealership_id: string
+          deleted_at: string | null
+          due_date: string | null
+          exchange_rate_used: number | null
+          id: string
+          invoice_number: string
+          invoice_type: string
+          issue_date: string
+          notes: string | null
+          original_invoice_id: string | null
+          paid_at: string | null
+          payment_method: string | null
+          payment_terms: string | null
+          regim_marja: boolean
+          sale_id: string | null
+          series_id: string | null
+          service_order_id: string | null
+          storno_reason: string | null
+          stripe_hosted_invoice_url: string | null
+          stripe_invoice_id: string | null
+          subscription_id: string | null
+          supplier_address: string | null
+          supplier_bank: string | null
+          supplier_bank_accounts: Json | null
+          supplier_capital_social: number | null
+          supplier_city: string | null
+          supplier_county: string | null
+          supplier_cui: string
+          supplier_email: string | null
+          supplier_iban: string | null
+          supplier_logo_url: string | null
+          supplier_name: string
+          supplier_phone: string | null
+          supplier_reg_com: string | null
+          total_with_vat: number
+          total_without_vat: number
+          updated_at: string
+          vat_total: number
+          xml_storage_path: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "invoices"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       _identitatea_firmei_pe_fisa: {
         Args: { p_dealership_id: string }
         Returns: undefined
@@ -7817,6 +7883,24 @@ export type Database = {
           p_user_id: string
         }
         Returns: Json
+      }
+      factura_mea_de_abonament: {
+        Args: { p_invoice_id: string }
+        Returns: Json
+      }
+      facturile_mele_de_abonament: {
+        Args: never
+        Returns: {
+          emisa_la: string
+          invoice_id: string
+          link_de_plata: string
+          numar: string
+          platita: boolean
+          scadenta: string
+          storno_pentru: string
+          tip: string
+          total_ron: number
+        }[]
       }
       fereastra_de_gratie: { Args: never; Returns: string }
       find_duplicate_customers: {

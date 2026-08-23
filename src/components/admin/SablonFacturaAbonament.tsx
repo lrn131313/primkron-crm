@@ -56,11 +56,35 @@ const GOL = '________';
 export function termenulDePlata(factura: {
   paid_at: string | null;
   due_date: string | null;
+  invoice_type: string;
 }): string {
+  /* 🟥 Pe un storno scria „Termen de plată: ________". Pe hârtia care ANULEAZĂ
+     o factură nu se încasează nimic — n-are termen, n-a avut niciodată, iar
+     spaţiul gol arăta ca o rubrică pe care cineva a uitat s-o completeze. La
+     fel ca titlul: până azi foaia o vedea doar staff-ul Primkron; de acum o
+     vede dealerul. */
+  if (factura.invoice_type === 'storno') return 'Storno — nu se încasează';
   if (factura.paid_at) return 'Achitată';
   if (factura.due_date)
     return `Termen de plată: ${format(new Date(factura.due_date), 'dd.MM.yyyy')}`;
   return `Termen de plată: ${GOL}`;
+}
+
+/**
+ * Ce scrie cu litere mari în capul foii.
+ *
+ * 🟥 Aici era scris FIX „FACTURĂ", pe orice act. Un storno — hârtia care
+ * anulează o factură — are sume NEGATIVE şi trimitere la actul anulat, dar
+ * ieşea din imprimantă cu acelaşi cuvânt. Adică două hârtii care spun lucruri
+ * opuse arătau la fel în colţul din dreapta sus.
+ *
+ * Comparaţie: chitanţa şi cererea de restituire tipărite pe acelaşi antet.
+ *
+ * Contează de azi: până acum foaia o vedea doar staff-ul Primkron, care ştie ce
+ * a apăsat. De acum o vede DEALERUL, care nu ştie.
+ */
+export function titlulFoii(invoiceType: string): string {
+  return invoiceType === 'storno' ? 'FACTURĂ STORNO' : 'FACTURĂ';
 }
 
 export function SablonFacturaAbonament({ date }: { date: FacturaAbonamentCompleta }) {
@@ -151,7 +175,7 @@ export function SablonFacturaAbonament({ date }: { date: FacturaAbonamentComplet
               lineHeight: 1,
             }}
           >
-            FACTURĂ
+            {titlulFoii(factura.invoice_type)}
           </div>
           <div style={{ fontSize: '10.5pt', fontWeight: 500, letterSpacing: '0.02em' }}>
             {/* Gol la previzualizare: numărul se taie DOAR la emitere. */}

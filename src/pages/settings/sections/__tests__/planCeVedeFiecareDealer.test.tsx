@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BillingOverview } from '@/hooks/useBillingOverview';
+import type { RandFacturaMea } from '@/hooks/useFacturileMeleDeAbonament';
 import type { SubscriptionStatus } from '@/hooks/useSubscriptionStatus';
 
 /**
@@ -40,6 +41,11 @@ vi.mock('@/hooks/useSubscriptionPlans', () => ({
 const mockBilling = vi.fn();
 vi.mock('@/hooks/useBillingOverview', () => ({
   useBillingOverview: () => mockBilling(),
+}));
+
+const mockFacturi = vi.fn();
+vi.mock('@/hooks/useFacturileMeleDeAbonament', () => ({
+  useFacturileMeleDeAbonament: (activ: boolean) => mockFacturi(activ),
 }));
 
 vi.mock('@/integrations/supabase/client', () => ({
@@ -89,6 +95,7 @@ function aseaza({
   billing = facturare(),
   seIncarca = false,
   aEsuat = false,
+  facturi = [],
 }: {
   rol?: string;
   sub?: SubscriptionStatus | null;
@@ -97,6 +104,8 @@ function aseaza({
   seIncarca?: boolean;
   /** Întrebarea despre Stripe a picat de tot (Stripe căzut, cheie schimbată). */
   aEsuat?: boolean;
+  /** Facturile fiscale ale firmei — implicit niciuna. */
+  facturi?: RandFacturaMea[];
 } = {}) {
   mockAuth.mockReturnValue({ role: rol });
   mockSub.mockReturnValue({ data: sub, isLoading: false });
@@ -105,6 +114,15 @@ function aseaza({
     data: seIncarca || aEsuat ? undefined : billing,
     isLoading: seIncarca,
     isError: aEsuat,
+    refetch: vi.fn(),
+  });
+  /* Facturile fiscale au proba lor separată
+     (`facturileFiscaleAleDealerului.test.tsx`); aici sunt doar o roată
+     învelită, ca standul de probe să nu cadă din alt motiv. */
+  mockFacturi.mockReturnValue({
+    data: facturi,
+    isLoading: false,
+    isError: false,
     refetch: vi.fn(),
   });
   render(<PlanSection />);
@@ -149,9 +167,23 @@ describe('dealerul FĂRĂ dosar la Stripe', () => {
     expect(link).toHaveAttribute('href', 'https://primkron.ro/plata?plan=platinum');
   });
 
-  it('nu i se arată un tabel de facturi gol — n-are ce chitanţe să vadă', () => {
+  /* 🟥 Proba asta cerea, până pe 23 aug 2026, ca titlul „Facturi" să LIPSEASCĂ.
+     Avea dreptate atunci: tabelul se numea „Facturi" dar arăta chitanţele de la
+     Stripe, iar o firmă fără card n-avea ce chitanţe să vadă.
+
+     Acum sunt două tabele, cu două nume adevărate: „Facturi" = actele fiscale
+     pe care i le emite Primkron (le primeşte ORICE firmă, şi cea cu planul dat
+     din panou), „Plăţi cu cardul" = ce ştie Stripe. Ce trebuie să lipsească e
+     al doilea, nu primul. */
+  it('nu i se arată tabelul de plăţi cu cardul — n-are ce chitanţe să vadă', () => {
     aseaza();
-    expect(screen.queryByRole('heading', { name: 'Facturi' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Plăți cu cardul' })).not.toBeInTheDocument();
+  });
+
+  it('dar îşi vede rubrica de facturi fiscale, cu răspunsul cinstit „încă niciuna"', () => {
+    aseaza();
+    expect(screen.getByRole('heading', { name: 'Facturi' })).toBeInTheDocument();
+    expect(screen.getByText(/Nicio factură încă/)).toBeInTheDocument();
   });
 });
 

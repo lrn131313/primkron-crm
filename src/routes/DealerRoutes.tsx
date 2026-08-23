@@ -31,6 +31,7 @@ const PipelineIndex = lazy(() => import('@/pages/pipeline/PipelineIndex'));
 const ReportsIndex = lazy(() => import('@/pages/reports/ReportsIndex'));
 const SettingsLayout = lazy(() => import('@/pages/settings/SettingsLayout'));
 const CompanyEditPage = lazy(() => import('@/pages/settings/CompanyEditPage'));
+const FacturaAbonamentPrint = lazy(() => import('@/pages/settings/FacturaAbonamentPrint'));
 const ProfileSection = lazy(() => import('@/pages/settings/sections/ProfileSection'));
 const SecuritySection = lazy(() => import('@/pages/settings/sections/SecuritySection'));
 const CompanySection = lazy(() => import('@/pages/settings/sections/CompanySection'));
@@ -118,6 +119,16 @@ export const DealerRoutes = () => (
           </Suspense>
         }
       />
+
+      {/* Foaia A4 a facturii de abonament — DINADINS în afara învelişului
+          aplicaţiei (`ProtectedLayout`): la imprimare trebuie să iasă doar
+          hârtia, nu şi bara laterală. Paza rămâne: acelaşi rol ca ecranul de
+          unde se ajunge, `Setări → Plan`, iar baza cere încă o dată acelaşi
+          lucru (`can_manage_users` în `factura_mea_de_abonament`) — un ecran
+          e o sugestie pentru cine intră pe uşa din faţă. */}
+      <Route element={<ProtectedRoute allowedRoles={['owner', 'saas_admin']} />}>
+        <Route path="/setari/plan/facturi/:invoiceId" element={<FacturaAbonamentPrint />} />
+      </Route>
 
       {/* Onboarding - Owner only, no onboarding check */}
       <Route element={<ProtectedRoute allowedRoles={['owner']} requireOnboarding={false} />}>

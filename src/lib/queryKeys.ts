@@ -211,6 +211,11 @@ export const queryKeys = {
   adminFacturaAbonament: (invoiceId?: string) => ['admin', 'factura-abonament', invoiceId] as const,
   adminPrevizualizareFacturaAbonament: (subscriptionId?: string) =>
     ['admin', 'previzualizare-factura-abonament', subscriptionId] as const,
+  /* Facturile de abonament ale PROPRIEI firme — ce vede dealerul pe
+     Setări → Plan. Altă cheie decât cele de admin de mai sus: altă întrebare,
+     alt răspuns, alt drept de a o pune. */
+  facturileMeleDeAbonament: ['facturile-mele-de-abonament'] as const,
+  facturaMeaDeAbonament: (invoiceId?: string) => ['factura-mea-de-abonament', invoiceId] as const,
   adminLeaduriFaraPlata: ['admin', 'leaduri-fara-plata'] as const,
   adminAnunturiTrimise: ['admin', 'anunturi-trimise'] as const,
   adminCatiPrimescAnuntul: (dealershipId?: string | null) =>

@@ -27,13 +27,21 @@ import { termenulDePlata } from '@/components/admin/SablonFacturaAbonament';
 
 describe('termenul de plată de pe factură', () => {
   it('🟥 factura plătită scrie „Achitată"', () => {
-    expect(termenulDePlata({ paid_at: '2026-08-20T10:00:00Z', due_date: '2026-08-20' })).toBe(
-      'Achitată'
-    );
+    expect(
+      termenulDePlata({
+        paid_at: '2026-08-20T10:00:00Z',
+        due_date: '2026-08-20',
+        invoice_type: 'standard',
+      })
+    ).toBe('Achitată');
   });
 
   it('🟥 factura NEplătită scrie termenul, nu „achitată"', () => {
-    const scris = termenulDePlata({ paid_at: null, due_date: '2026-08-25' });
+    const scris = termenulDePlata({
+      paid_at: null,
+      due_date: '2026-08-25',
+      invoice_type: 'standard',
+    });
     expect(scris).toBe('Termen de plată: 25.08.2026');
     expect(scris.toLowerCase()).not.toContain('achitat');
   });
@@ -41,14 +49,31 @@ describe('termenul de plată de pe factură', () => {
   it('plata bate scadenţa: dacă a plătit, termenul nu mai contează', () => {
     // Plata târzie se notează pe actul EXISTENT — un act cu număr fiscal nu se
     // rescrie. Deci pe factură rămâne scadenţa veche, dar ea nu mai e o cerere.
-    expect(termenulDePlata({ paid_at: '2026-08-24T09:00:00Z', due_date: '2026-08-25' })).toBe(
-      'Achitată'
-    );
+    expect(
+      termenulDePlata({
+        paid_at: '2026-08-24T09:00:00Z',
+        due_date: '2026-08-25',
+        invoice_type: 'standard',
+      })
+    ).toBe('Achitată');
   });
 
   it('fără plată şi fără scadenţă se arată gol, nu se ghiceşte', () => {
     // Rândurile vechi rămân neatinse, dar se văd ca incomplete — nu „achitate",
     // nu cu o dată inventată.
-    expect(termenulDePlata({ paid_at: null, due_date: null })).toBe('Termen de plată: ________');
+    expect(termenulDePlata({ paid_at: null, due_date: null, invoice_type: 'standard' })).toBe(
+      'Termen de plată: ________'
+    );
+  });
+  it('🟥 storno-ul nu cere bani şi nu lasă o rubrică goală', () => {
+    /* Actul care anulează o factură n-are termen — nu fiindcă n-a fost
+       completat, ci fiindcă nu se încasează nimic pe el. Spaţiul de completat
+       ar arăta ca o scăpare. */
+    expect(termenulDePlata({ paid_at: null, due_date: null, invoice_type: 'storno' })).toBe(
+      'Storno — nu se încasează'
+    );
+    expect(termenulDePlata({ paid_at: null, due_date: '2026-08-25', invoice_type: 'storno' })).toBe(
+      'Storno — nu se încasează'
+    );
   });
 });
