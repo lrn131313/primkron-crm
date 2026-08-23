@@ -102,9 +102,14 @@ function aseaza({
     isError: false,
     refetch: vi.fn(),
   });
+  /* 🟥 Păpuşa dă `isPending`, nu `isLoading` — starea pe care o citeşte
+     ecranul. Prima versiune dădea `isLoading`, iar proba „întrebarea picată nu
+     se citeşte «n-ai facturi»" se uita în oglindă: verifica o stare pe care
+     cârligul adevărat n-o produce mereu. O întrebare pusă pe pauză (fără
+     reţea) are `isPending: true` şi `isLoading: false`. */
   mockFacturi.mockReturnValue({
     data: seIncarca || aEsuat ? undefined : facturi,
-    isLoading: seIncarca,
+    isPending: seIncarca,
     isError: aEsuat,
     refetch: vi.fn(),
   });
@@ -192,7 +197,9 @@ describe('când nu ştim, nu afirmăm', () => {
     expect(screen.getByRole('button', { name: 'Încearcă din nou' })).toBeInTheDocument();
   });
 
-  it('cât timp răspunsul n-a venit, nu scrie nici „ai", nici „n-ai"', () => {
+  it('🟥 întrebarea pusă pe PAUZĂ nu se citeşte „n-ai facturi"', () => {
+    /* Fără reţea, `isPending` e adevărat dar `isLoading` e fals. Ecranul cădea
+       pe ramura din urmă şi scria „Nicio factură încă". */
     aseaza({ seIncarca: true });
     expect(screen.queryByText(/Nicio factură încă/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Nu am putut încărca/)).not.toBeInTheDocument();

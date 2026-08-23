@@ -1,5 +1,6 @@
 import { format } from 'date-fns';
 import type { FacturaAbonamentCompleta } from '@/hooks/useFacturiAbonamente';
+import type { AnafStatus, InvoiceType } from '@/hooks/useInvoices';
 import { conturileDePeFactura } from '@/lib/invoices/conturiDePeFactura';
 
 /**
@@ -83,12 +84,48 @@ export function termenulDePlata(factura: {
  * Contează de azi: până acum foaia o vedea doar staff-ul Primkron, care ştie ce
  * a apăsat. De acum o vede DEALERUL, care nu ştie.
  */
-export function titlulFoii(invoiceType: string): string {
-  return invoiceType === 'storno' ? 'FACTURĂ STORNO' : 'FACTURĂ';
+const TITLURI: Record<InvoiceType, string> = {
+  standard: 'FACTURĂ',
+  storno: 'FACTURĂ STORNO',
+  // Un avans e, în lege, propriul lui act — nu o factură obişnuită.
+  advance: 'FACTURĂ DE AVANS',
+  // 🟥 O proformă NU e act fiscal. Tipărită cu „FACTURĂ" în 26pt, sub subsolul
+  // de mai jos, pretinde exact statutul pe care nu-l are.
+  proforma: 'PROFORMĂ',
+};
+
+export function titlulFoii(invoiceType: InvoiceType): string {
+  return TITLURI[invoiceType];
+}
+
+/**
+ * Ce scrie în subsol despre e-Factura.
+ *
+ * 🟥 Aici era o propoziţie scrisă necondiţionat: „Factură transmisă în sistemul
+ * naţional RO e-Factura… disponibil în SPV". Facturile de abonament se emit cu
+ * `anaf_status = 'draft'` şi nimic din drumul lor nu le trimite mai departe.
+ * Măsurat 23 aug 2026: ZERO facturi de platformă cu altă stare decât `draft`.
+ *
+ * Comparaţie: pe colet scrie „predat curierului" din tipografie. Scrie la fel
+ * şi când coletul e încă pe masă.
+ *
+ * Cât timp foaia o vedea doar staff-ul, minciuna nu pleca nicăieri. De când o
+ * vede dealerul, el o duce la contabil — care se duce să caute în SPV un fişier
+ * care nu există.
+ *
+ * `null` = nu scriem nimic. Tăcerea e adevărată; propoziţia nu era.
+ */
+export function mentiuneaEFactura(anafStatus: AnafStatus): string | null {
+  if (anafStatus !== 'sent' && anafStatus !== 'accepted') return null;
+  return 'Factură transmisă în sistemul național RO e-Factura. Exemplarul original este fișierul XML semnat de Ministerul Finanțelor, disponibil în SPV (OUG 120/2021, art. 4).';
 }
 
 export function SablonFacturaAbonament({ date }: { date: FacturaAbonamentCompleta }) {
-  const { factura, linii, capital_social, cod_postal } = date;
+  /* 🟥 `capital_social` din răspuns e al firmei de AZI. Nu se tipăreşte: pe
+     hârtie merge cel îngheţat pe act, ca restul antetului. Actul emis nu se
+     rescrie. */
+  const { factura, linii, cod_postal } = date;
+  const capitalDePeAct = factura.supplier_capital_social;
 
   const adresaFurnizor = [
     factura.supplier_address,
@@ -113,13 +150,16 @@ export function SablonFacturaAbonament({ date }: { date: FacturaAbonamentComplet
     factura.supplier_bank
   );
 
-  const cotaTva = linii.find((l) => l.vat_rate > 0)?.vat_rate ?? 21;
+  /* 🟥 Aici scria `?? 21`. Pe o factură scutită de TVA (storno-ul şi proforma
+     pot fi), antetul şi rândul de total ar fi scris „TVA 21%" peste sume de
+     zero. Zero e un răspuns adevărat; 21 era o presupunere. */
+  const cotaTva = linii.length > 0 ? Math.max(...linii.map((l) => l.vat_rate)) : 0;
 
   const randSubsol = [
     factura.supplier_name,
     factura.supplier_cui ? `CUI: ${factura.supplier_cui}` : null,
     factura.supplier_reg_com ? `Reg. com.: ${factura.supplier_reg_com}` : null,
-    `Capital social: ${capital_social != null ? lei(capital_social) : GOL} lei`,
+    `Capital social: ${capitalDePeAct != null ? lei(capitalDePeAct) : GOL} lei`,
     adresaFurnizor || null,
     factura.supplier_email,
     factura.supplier_phone,
@@ -207,7 +247,7 @@ export function SablonFacturaAbonament({ date }: { date: FacturaAbonamentComplet
           <RanduriParte>
             <div>CUI: {factura.supplier_cui ?? GOL}</div>
             <div>Reg. com.: {factura.supplier_reg_com ?? GOL}</div>
-            <div>Capital social: {capital_social != null ? lei(capital_social) : GOL} lei</div>
+            <div>Capital social: {capitalDePeAct != null ? lei(capitalDePeAct) : GOL} lei</div>
             <div>Adresa: {adresaFurnizor || GOL}</div>
             {conturi.length > 0 ? (
               conturi.map((cont) => (
@@ -357,10 +397,9 @@ export function SablonFacturaAbonament({ date }: { date: FacturaAbonamentComplet
           }}
         >
           <div>{randSubsol}</div>
-          <div>
-            Factură transmisă în sistemul național RO e-Factura. Exemplarul original este fișierul
-            XML semnat de Ministerul Finanțelor, disponibil în SPV (OUG 120/2021, art. 4).
-          </div>
+          {mentiuneaEFactura(factura.anaf_status) && (
+            <div>{mentiuneaEFactura(factura.anaf_status)}</div>
+          )}
           <div>
             Emisă din CRM Primkron · valabilă fără semnătură și ștampilă (Cod fiscal, art. 319 alin.
             29)

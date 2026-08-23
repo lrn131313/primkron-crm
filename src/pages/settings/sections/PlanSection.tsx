@@ -190,9 +190,15 @@ const PlanSection = () => {
   /* Facturile fiscale se cer DOAR dacă are cine să le vadă: baza refuză
      oricum un agent (42501), iar o cerere care se ştie dinainte refuzată e
      doar un 403 în consolă. */
+  /* 🟥 `isPending`, nu `isLoading`. În TanStack v5, `isLoading = isPending &&
+     isFetching` — o întrebare PUSĂ PE PAUZĂ (fără reţea, sau în timpul
+     reconectării) are `isPending: true` dar `isFetching: false`, deci
+     `isLoading` e fals, `isError` e fals şi `data` e gol. Ecranul cădea atunci
+     pe ramura din urmă şi scria „Nicio factură încă" — fix minciuna pe care
+     proba ei o interzice. */
   const {
     data: facturi,
-    isLoading: facturiSeIncarca,
+    isPending: facturiSeIncarca,
     isError: facturiEroare,
     refetch: reincearcaFacturi,
   } = useFacturileMeleDeAbonament(isOwner);
@@ -440,8 +446,13 @@ const PlanSection = () => {
 
           Se arată tuturor patronilor, nu doar celor cu card: o firmă care a
           primit planul din panou primeşte tot factură. „Nicio factură încă" e
-          un răspuns adevărat, nu o întrebare fără răspuns. */}
-      {isOwner && (
+          un răspuns adevărat, nu o întrebare fără răspuns.
+
+          Nu şi administratorului Primkron: `isOwner` îl cuprinde şi pe el, iar
+          el ar fi citit „Nicio factură încă. Prima apare aici după prima lună
+          facturată." exact sub „Accesul vine din rol, nu dintr-un abonament".
+          Două propoziţii care se contrazic pe acelaşi ecran. */}
+      {isOwner && !eAdministratorPrimkron && (
         <section>
           <div className="flex items-center justify-between mb-4 h-8">
             <h3 className="text-sm font-semibold">Facturi</h3>

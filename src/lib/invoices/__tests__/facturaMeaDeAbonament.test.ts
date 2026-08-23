@@ -34,10 +34,25 @@ const migrari = readdirSync(MIGRARI)
   .sort();
 const citeste = (f: string) => readFileSync(path.join(MIGRARI, f), 'utf8');
 
-/** Ultima migrare care REscrie funcţia — celelalte sunt istorie. */
+/** Comentariile se taie întâi: paza să se sperie de hoţ, nu de descrierea lui. */
+const faraComentarii = (sql: string) =>
+  sql
+    .split('\n')
+    .map((r) => r.replace(/--.*$/, ''))
+    .join('\n');
+
+/**
+ * Ultima migrare care REscrie funcţia — celelalte sunt istorie.
+ *
+ * 🟥 Alegerea se face pe codul FĂRĂ comentarii. Altfel o migrare care doar
+ * POMENEŞTE `function public.factura_mea_de_abonament(` într-o notă devine
+ * „migrarea vie", iar toate probele de mai jos ar audita fişierul greşit —
+ * aceeaşi clasă cu paza care se sperie de descrierea hoţului, doar că aici
+ * alege ea singură pe cine să păzească.
+ */
 function migrareaVie(simbol: string): string {
   const gasite = migrari.filter((f) =>
-    new RegExp(`function\\s+public\\.${simbol}\\s*\\(`, 'i').test(citeste(f))
+    new RegExp(`function\\s+public\\.${simbol}\\s*\\(`, 'i').test(faraComentarii(citeste(f)))
   );
   if (gasite.length === 0) throw new Error(`\`${simbol}\` nu apare în nicio migrare`);
   return citeste(gasite[gasite.length - 1]);
@@ -45,19 +60,12 @@ function migrareaVie(simbol: string): string {
 
 /** Corpul unei singure funcţii din migrare, ca să nu-i citim vecinii. */
 function corpul(simbol: string): string {
-  const text = migrareaVie(simbol);
+  const text = faraComentarii(migrareaVie(simbol));
   const start = text.search(new RegExp(`function\\s+public\\.${simbol}\\s*\\(`, 'i'));
   const rest = text.slice(start);
   const capat = rest.indexOf('$function$;');
   return rest.slice(0, capat === -1 ? undefined : capat);
 }
-
-/** Comentariile se taie întâi: paza să se sperie de hoţ, nu de descrierea lui. */
-const faraComentarii = (sql: string) =>
-  sql
-    .split('\n')
-    .map((r) => r.replace(/--.*$/, ''))
-    .join('\n');
 
 const LISTA = 'facturile_mele_de_abonament';
 const FOAIA = 'factura_mea_de_abonament';
@@ -101,6 +109,24 @@ describe('se uită prin fereastră, nu în dulap', () => {
       expect(cod).not.toMatch(/from\s+public\.invoices\b/i);
     });
   }
+
+  it('🟥 fereastra nu arată ce nu e încă act', () => {
+    /* Numărul din serie se taie ABIA la sfârşitul emiterii; până atunci
+       factura poartă `DRAFT-<uuid>`, pus doar ca să satisfacă un `NOT NULL`.
+       O foaie A4 cu „Seria PK nr. DRAFT-687f…" sub tot subsolul legal e un
+       formular necompletat fotocopiat cu tot cu ştampilă. */
+    expect(faraComentarii(corpul(FEREASTRA))).toContain('are_numar_fiscal(f.invoice_number)');
+  });
+
+  it('🟥 tiparul numărului provizoriu e ACELAŞI în bază şi în cod', () => {
+    /* Era scris de mână în trei locuri; ăsta e al patrulea. Dacă se schimbă
+       unul singur, o ciornă trece printr-o poartă şi e oprită de cealaltă. */
+    const sql = faraComentarii(migrareaVie('are_numar_fiscal'));
+    const ts = readFileSync(path.resolve(__dirname, '../..', 'invoices/numarFactura.ts'), 'utf8');
+    const tiparTs = ts.match(/NUMAR_PROVIZORIU\s*=\s*\/\^\((.+?)\)-\//);
+    expect(tiparTs, 'nu am găsit tiparul în numarFactura.ts').not.toBeNull();
+    expect(sql).toContain(`^(${tiparTs?.[1]})-`);
+  });
 
   it('🟥 fereastra se leagă şi de CUI, nu doar de abonament', () => {
     /* La ştergerea la 90 de zile abonamentul pleacă în cascadă şi

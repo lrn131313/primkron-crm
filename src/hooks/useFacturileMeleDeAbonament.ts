@@ -58,7 +58,11 @@ export const useFacturileMeleDeAbonament = (activ: boolean) => {
   const { dealershipId } = useAuth();
   return useQuery({
     queryKey: queryKeys.facturileMeleDeAbonament(dealershipId ?? undefined),
-    enabled: activ,
+    /* 🟥 Şi `dealershipId`, nu doar rolul. Dacă cele două s-ar despărţi vreodată
+       (o re-autentificare în aceeaşi filă), răspunsul ar cădea sub cheia fără
+       firmă — iar nimic nu goleşte cache-ul la deconectare. Următorul om din
+       filă ar citi lista fiscală a firmei dinainte. */
+    enabled: activ && Boolean(dealershipId),
     queryFn: async (): Promise<RandFacturaMea[]> => {
       const { data, error } = await supabase.rpc('facturile_mele_de_abonament');
       if (error) throw error;

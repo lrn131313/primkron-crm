@@ -22,7 +22,10 @@ import { useFacturaMeaDeAbonament } from '@/hooks/useFacturileMeleDeAbonament';
  */
 export default function FacturaAbonamentPrint() {
   const { invoiceId } = useParams<{ invoiceId: string }>();
-  const { data, isLoading, error } = useFacturaMeaDeAbonament(invoiceId);
+  /* `isPending`, nu `isLoading`: o întrebare pusă pe pauză (fără reţea) are
+     `isLoading` fals şi `data` gol, iar pagina ieşea albă sub o bară cu un
+     buton stins şi niciun cuvânt. */
+  const { data, isPending, error } = useFacturaMeaDeAbonament(invoiceId);
 
   return (
     <div className="h-screen overflow-y-auto bg-muted/40 print:h-auto print:overflow-visible print:bg-white">
@@ -49,7 +52,7 @@ export default function FacturaAbonamentPrint() {
         </Button>
       </div>
 
-      {isLoading ? (
+      {isPending ? (
         <AdminStateBlock variant="loading" />
       ) : error ? (
         <AdminStateBlock variant="error" message="Factura nu s-a putut încărca." />

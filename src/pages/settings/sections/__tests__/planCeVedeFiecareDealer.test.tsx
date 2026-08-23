@@ -121,7 +121,7 @@ function aseaza({
      învelită, ca standul de probe să nu cadă din alt motiv. */
   mockFacturi.mockReturnValue({
     data: facturi,
-    isLoading: false,
+    isPending: false,
     isError: false,
     refetch: vi.fn(),
   });

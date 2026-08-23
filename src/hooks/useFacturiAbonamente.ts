@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import type { AnafStatus, InvoiceType } from '@/hooks/useInvoices';
 import { supabase } from '@/integrations/supabase/client';
 import { queryKeys } from '@/lib/queryKeys';
 import { translateDbError } from '@/lib/translateDbError';
@@ -59,11 +60,23 @@ export interface FacturaAbonament {
   id: string;
   invoice_number: string;
   /**
-   * `standard` = factură; `storno` = actul care o anulează, cu sume negative.
-   * Şablonul îl citeşte ca să scrie titlul adevărat pe foaie — o hârtie pe care
-   * scrie „FACTURĂ" dar are sume negative nu e nici factură, nici storno.
+   * Ce fel de act e. Tipul vine din `InvoiceType`, adică din ACEEAŞI listă pe
+   * care o ştie baza (`invoices_invoice_type_check`) — patru valori, nu două.
+   * Şablonul îl citeşte ca să scrie titlul adevărat: o hârtie pe care scrie
+   * „FACTURĂ" dar e o proformă pretinde un statut fiscal pe care nu-l are.
    */
-  invoice_type: string;
+  invoice_type: InvoiceType;
+  /**
+   * Unde a ajuns depunerea la ANAF. Din ea se scrie subsolul — „transmisă în
+   * e-Factura" doar când chiar a fost transmisă.
+   */
+  anaf_status: AnafStatus;
+  /**
+   * Capitalul social ÎNGHEŢAT pe act. 🟥 Foaia îl citea din firma VIE, deci o
+   * factură din august, retipărită în decembrie, arăta capitalul din decembrie.
+   * Actul emis nu se rescrie.
+   */
+  supplier_capital_social: number | null;
   issue_date: string;
   /** Ziua până la care trebuie plătit — aceeași zi în care se închide ușa CRM-ului. */
   due_date: string | null;
