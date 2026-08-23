@@ -45,9 +45,19 @@ function doarCodul(sursa: string): string {
 }
 
 describe('cheile stau într-un singur loc', () => {
-  it('fabrica de chei le știe pe amândouă', () => {
+  it('fabrica de chei le știe pe toate trei', () => {
     expect(queryKeys.subscriptionStatus('firma-1')).toEqual(['subscription-status', 'firma-1']);
     expect(queryKeys.billingOverview('firma-1')).toEqual(['billing-overview', 'firma-1']);
+    expect(queryKeys.facturileMeleDeAbonament('firma-1')).toEqual([
+      'facturile-mele-de-abonament',
+      'firma-1',
+    ]);
+  });
+
+  it('🟥 cheia facturilor poartă FIRMA — altfel actele unei firme rămân peste alta', () => {
+    expect(queryKeys.facturileMeleDeAbonament('firma-1')).not.toEqual(
+      queryKeys.facturileMeleDeAbonament('firma-2')
+    );
   });
 
   it('🟥 cârligul nu-și mai scrie cheia de mână', () => {
@@ -66,8 +76,12 @@ describe('santinela de timp real', () => {
     expect(cod).toContain('postgres_changes');
   });
 
-  it('🟥 șterge din cache AMÂNDOUĂ întrebările, nu doar starea abonamentului', () => {
+  it('🟥 șterge din cache TOATE cele trei întrebări, nu doar starea abonamentului', () => {
     expect(cod).toContain('queryKeys.subscriptionStatus(dealershipId)');
     expect(cod).toContain('queryKeys.billingOverview(dealershipId)');
+    /* Plata reînnoirii naște și factura lunii. Fără vestea asta, omul care
+       tocmai a plătit citește încă un tabel gol — exact hârtia pentru care a
+       venit. */
+    expect(cod).toContain('queryKeys.facturileMeleDeAbonament(dealershipId)');
   });
 });

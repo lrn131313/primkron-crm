@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '@/hooks/useAuth';
 import type { FacturaAbonamentCompleta } from '@/hooks/useFacturiAbonamente';
 import { supabase } from '@/integrations/supabase/client';
 import { queryKeys } from '@/lib/queryKeys';
@@ -50,9 +51,13 @@ export interface RandFacturaMea {
   storno_pentru: string | null;
 }
 
-export const useFacturileMeleDeAbonament = (activ: boolean) =>
-  useQuery({
-    queryKey: queryKeys.facturileMeleDeAbonament,
+export const useFacturileMeleDeAbonament = (activ: boolean) => {
+  /* Cheia poartă firma, ca surorile ei (`subscriptionStatus`,
+     `billingOverview`). Altfel răspunsul unei firme ar rămâne în cache peste
+     alta — iar aici răspunsul e o listă de acte fiscale. */
+  const { dealershipId } = useAuth();
+  return useQuery({
+    queryKey: queryKeys.facturileMeleDeAbonament(dealershipId ?? undefined),
     enabled: activ,
     queryFn: async (): Promise<RandFacturaMea[]> => {
       const { data, error } = await supabase.rpc('facturile_mele_de_abonament');
@@ -61,6 +66,7 @@ export const useFacturileMeleDeAbonament = (activ: boolean) =>
     },
     staleTime: 60_000,
   });
+};
 
 /** Foaia A4 a unei facturi — aceeaşi poză îngheţată pe care o vede adminul. */
 export const useFacturaMeaDeAbonament = (invoiceId: string | undefined) =>

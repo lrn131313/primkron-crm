@@ -148,6 +148,13 @@ export function useSubscriptionStatus(): {
           queryClient.invalidateQueries({
             queryKey: queryKeys.billingOverview(dealershipId),
           });
+          /* 🟥 Și facturile fiscale. Plata reînnoirii schimbă rândul de
+             abonament ȘI naște factura lunii; fără vestea asta, omul care
+             tocmai a plătit se întoarce pe „Setări → Plan" și citește încă
+             „Nicio factură încă" — adică exact hârtia pentru care a venit. */
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.facturileMeleDeAbonament(dealershipId),
+          });
         }
       )
       .subscribe();
