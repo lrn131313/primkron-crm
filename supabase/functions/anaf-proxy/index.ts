@@ -1,6 +1,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { strFromU8, unzipSync } from 'https://esm.sh/fflate@0.8.2';
+import { capatulAnaf, eModTest } from './capete.ts';
 /* Cititorii de răspunsuri stau în fişier separat ca să poată fi probaţi FĂRĂ
    ANAF — vezi `src/lib/efactura/__tests__/anafParsers.test.ts`. Acelaşi fişier,
    nu o copie: o copie s-ar desincroniza şi testele ar păzi codul mort. */
@@ -11,17 +12,6 @@ import {
   momentulAnaf,
 } from './parsers.ts';
 
-const ANAF_EFACTURA_PROD = 'https://api.anaf.ro/prod/FCTEL/rest';
-const ANAF_EFACTURA_TEST = 'https://api.anaf.ro/test/FCTEL/rest';
-const ANAF_ETRANSPORT_PROD = 'https://api.anaf.ro/prod/ETRANSPORT/ws/v1';
-// `webserviceapl.anaf.ro` e profilul mTLS al ANAF: serverul cere certificat de
-// client în handshake, deci un `Authorization: Bearer` nu ajunge niciodată la
-// aplicație — conexiunea pică la TLS, cu o eroare care nu spune de ce.
-// Măsurat: openssl arată CertificateRequest pe webserviceapl și NU pe api.anaf.ro;
-// un POST cu Bearer dă „000" (fără răspuns) pe primul și 401 pe al doilea.
-// Profilul OAuth2 — cel folosit aici — stă pe api.anaf.ro, ca și PROD-ul de
-// deasupra, care era deja corect.
-const ANAF_ETRANSPORT_TEST = 'https://api.anaf.ro/test/ETRANSPORT/ws/v1';
 const ANAF_TOKEN_URL = 'https://logincert.anaf.ro/anaf-oauth2/v1/token';
 
 const ALLOWED_ORIGINS = [
@@ -82,7 +72,7 @@ async function getSpvToken(
 
   if (!cred?.spv_token) return null;
 
-  const testMode = settings?.spv_test_mode ?? true;
+  const testMode = eModTest(settings?.spv_test_mode);
 
   /* Credenţialele sunt ale PLATFORMEI. Portiţa per-dealership a fost SCOASĂ pe
    * 6 aug 2026 — vezi comentariul lung din `anaf-oauth-init`. Geamăn în
@@ -368,7 +358,7 @@ serve(async (req) => {
       case 'upload': {
         const creds = await credentialeSpv();
         if (!creds) return jsonResponse({ error: 'SPV token not configured' }, 400);
-        const base = creds.testMode ? ANAF_EFACTURA_TEST : ANAF_EFACTURA_PROD;
+        const base = capatulAnaf(creds.testMode, 'efactura');
         const response = await fetch(`${base}/upload?standard=UBL&cif=${cuiDealer}`, {
           method: 'POST',
           headers: {
@@ -393,7 +383,7 @@ serve(async (req) => {
       case 'status': {
         const creds = await credentialeSpv();
         if (!creds) return jsonResponse({ error: 'SPV token not configured' }, 400);
-        const base = creds.testMode ? ANAF_EFACTURA_TEST : ANAF_EFACTURA_PROD;
+        const base = capatulAnaf(creds.testMode, 'efactura');
         const response = await fetch(`${base}/stareMesaj?id_incarcare=${indexIncarcare}`, {
           headers: { Authorization: `Bearer ${creds.token}` },
         });
@@ -457,7 +447,7 @@ serve(async (req) => {
       case 'download': {
         const creds = await credentialeSpv();
         if (!creds) return jsonResponse({ error: 'SPV token not configured' }, 400);
-        const base = creds.testMode ? ANAF_EFACTURA_TEST : ANAF_EFACTURA_PROD;
+        const base = capatulAnaf(creds.testMode, 'efactura');
         const response = await fetch(`${base}/descarcare?id=${idDescarcare}`, {
           headers: { Authorization: `Bearer ${creds.token}` },
         });
@@ -495,7 +485,7 @@ serve(async (req) => {
         if (!creds) return jsonResponse({ error: 'SPV token not configured' }, 400);
         const spvToken = creds.token;
 
-        const base = creds.testMode ? ANAF_EFACTURA_TEST : ANAF_EFACTURA_PROD;
+        const base = capatulAnaf(creds.testMode, 'efactura');
         let url = `${base}/listaMesajeFactura?zile=${days}&cif=${cuiDealer}`;
         if (filtru) url += `&filtru=${filtru}`;
 
@@ -571,7 +561,7 @@ serve(async (req) => {
               continue;
             }
 
-            const base = creds.testMode ? ANAF_EFACTURA_TEST : ANAF_EFACTURA_PROD;
+            const base = capatulAnaf(creds.testMode, 'efactura');
             // Fetch received invoices (filtru=P)
             const listUrl = `${base}/listaMesajeFactura?zile=${days}&cif=${dealership.cui}&filtru=P`;
             const listResponse = await fetch(listUrl, {
@@ -788,7 +778,7 @@ serve(async (req) => {
         if (!creds) return jsonResponse({ error: 'SPV token not configured' }, 400);
         const spvToken = creds.token;
 
-        const base = creds.testMode ? ANAF_ETRANSPORT_TEST : ANAF_ETRANSPORT_PROD;
+        const base = capatulAnaf(creds.testMode, 'etransport');
         const response = await fetch(`${base}/upload/ETRANSPORT/${cuiDealer}`, {
           method: 'POST',
           headers: {
@@ -811,7 +801,7 @@ serve(async (req) => {
         if (!creds) return jsonResponse({ error: 'SPV token not configured' }, 400);
         const spvToken = creds.token;
 
-        const base = creds.testMode ? ANAF_ETRANSPORT_TEST : ANAF_ETRANSPORT_PROD;
+        const base = capatulAnaf(creds.testMode, 'etransport');
         const response = await fetch(`${base}/stareMesaj?id_incarcare=${indexIncarcare}`, {
           headers: { Authorization: `Bearer ${spvToken}` },
         });
@@ -831,7 +821,7 @@ serve(async (req) => {
         const spvToken = creds.token;
 
         const days = zile ?? 30;
-        const base = creds.testMode ? ANAF_ETRANSPORT_TEST : ANAF_ETRANSPORT_PROD;
+        const base = capatulAnaf(creds.testMode, 'etransport');
         const response = await fetch(`${base}/lista/${days}/${cuiDealer}`, {
           headers: { Authorization: `Bearer ${spvToken}` },
         });
