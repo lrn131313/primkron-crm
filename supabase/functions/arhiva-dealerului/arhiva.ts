@@ -259,7 +259,13 @@ export function citesteMa(r: RezumatArhiva): string {
   return `ARHIVA DATELOR — ${r.denumire ?? 'firma dumneavoastră'}${r.cui ? ` (CUI ${r.cui})` : ''}
 ${'='.repeat(60)}
 
-Făcută de PrimKron. Cuprinde tot ce aţi construit în aplicaţie până azi.
+Făcută de PrimKron. Cuprinde munca dumneavoastră din aplicaţie: stocul de
+maşini, clienţii şi lead-urile, test drive-urile, vânzările, facturile,
+documentele, service-ul, sarcinile şi şabloanele pe care vi le-aţi făcut.
+
+NU cuprinde cifrele interne de performanţă ale agenţilor, setările tehnice ale
+contului, mesajele de echipă şi datele abonamentului dumneavoastră la PrimKron.
+Alea sunt schelăria aplicaţiei, nu munca dumneavoastră.
 ${r.bucati > 1 ? `Arhiva are ${r.bucati} bucăţi. Dezarhivaţi-le pe toate în acelaşi folder.\n` : ''}
 CE E ÎN FIECARE FOLDER
 ${'-'.repeat(60)}

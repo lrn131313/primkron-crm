@@ -19,8 +19,8 @@
 //               îngheţată la emitere. Nu există niciun PDF de factură în
 //               depozit — se face la cerere şi nu se păstrează.
 //
-// Mesele şi depozitele se enumeră din CATALOG (`ce_date_are_firma`,
-// `ce_fisiere_are_firma`), nu din liste scrise de mână. Aşa un modul nou intră
+// Mesele şi depozitele se enumeră din CATALOG (`ce_date_intra_in_arhiva`,
+// `ce_fisiere_intra_in_arhiva`), nu din liste scrise de mână. Aşa un modul nou intră
 // singur în arhivă — tiparul listelor de mână ne-a scăpat de şapte ori într-o
 // săptămână.
 //
@@ -133,7 +133,10 @@ async function strangeIntrarile(
   let randuri = 0;
 
   // ── Stratul 1: datele ──────────────────────────────────────────────────
-  const { data: mese, error: eroareMese } = await admin.rpc('ce_date_are_firma', {
+  // 🟥 `ce_date_intra_in_arhiva`, NU `ce_date_are_firma`. A doua e folosită şi
+  // de ŞTERGEREA la 90 de zile: dacă filtram acolo, mesele scoase din arhivă
+  // n-ar mai fi fost nici şterse. Arhiva are poarta ei; ştergerea le ia pe toate.
+  const { data: mese, error: eroareMese } = await admin.rpc('ce_date_intra_in_arhiva', {
     p_dealership_id: firma.dealership_id,
   });
   if (eroareMese) throw new Error(`Nu s-au putut enumera mesele: ${eroareMese.message}`);
@@ -157,7 +160,7 @@ async function strangeIntrarile(
   }
 
   // ── Stratul 2: fişierele ───────────────────────────────────────────────
-  const { data: fisiere, error: eroareFisiere } = await admin.rpc('ce_fisiere_are_firma', {
+  const { data: fisiere, error: eroareFisiere } = await admin.rpc('ce_fisiere_intra_in_arhiva', {
     p_dealership_id: firma.dealership_id,
   });
   if (eroareFisiere) throw new Error(`Nu s-au putut enumera fişierele: ${eroareFisiere.message}`);
