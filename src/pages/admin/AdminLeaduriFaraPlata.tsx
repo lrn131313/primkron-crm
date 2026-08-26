@@ -33,6 +33,11 @@ import {
 } from '@/components/ui/table';
 import { codDePlan, PLANURI_DE_ACORDAT, useAcordaPlan } from '@/hooks/useAcordaPlan';
 import { type LeadFaraPlata, useLeaduriFaraPlata } from '@/hooks/useLeaduriFaraPlata';
+import {
+  CAILE_DIN_PANOU,
+  type CaleDinPanou,
+  MOTIV_ACORDAT,
+} from '@/lib/subscription/probaDataDeNoi';
 
 /**
  * „Înregistrați fără plată" — lead-urile de marketing.
@@ -57,10 +62,14 @@ export default function AdminLeaduriFaraPlata() {
   const [acces, setAcces] = useState<LeadFaraPlata | null>(null);
   const [codPlan, setCodPlan] = useState('basic');
   const [zile, setZile] = useState(30);
+  /* Se pornește de la „probă gratuită": dacă omul nu spune nimic, presupunerea
+     cinstită e că n-a plătit. Invers ar însemna să-i cerem bani din tăcere. */
+  const [calea, setCalea] = useState<CaleDinPanou>(MOTIV_ACORDAT);
 
   const deschideAcces = (lead: LeadFaraPlata) => {
     setCodPlan(codDePlan(lead.plan_ales));
     setZile(30);
+    setCalea(MOTIV_ACORDAT);
     setAcces(lead);
   };
 
@@ -257,6 +266,25 @@ export default function AdminLeaduriFaraPlata() {
             </div>
 
             <div className="space-y-2">
+              <Label className="text-sm">Cum plătește</Label>
+              <Select value={calea} onValueChange={(v) => setCalea(v as CaleDinPanou)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {CAILE_DIN_PANOU.map((c) => (
+                    <SelectItem key={c.cod} value={c.cod}>
+                      {c.nume}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                {CAILE_DIN_PANOU.find((c) => c.cod === calea)?.lamurire}
+              </p>
+            </div>
+
+            <div className="space-y-2">
               <Label className="text-sm">Câte zile</Label>
               <Input
                 type="number"
@@ -285,6 +313,7 @@ export default function AdminLeaduriFaraPlata() {
                     userId: acces.user_id,
                     codPlan,
                     zile,
+                    calea,
                     numeLead: acces.firma ?? acces.email,
                   })
                   .catch(() => {

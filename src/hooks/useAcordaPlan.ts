@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { queryKeys } from '@/lib/queryKeys';
+import { type CaleDinPanou, MOTIV_TRANSFER } from '@/lib/subscription/probaDataDeNoi';
 
 /**
  * „Dă-i acces" — staff-ul Primkron acordă un plan unui lead.
@@ -12,8 +13,24 @@ import { queryKeys } from '@/lib/queryKeys';
  *
  * Firma nu există încă — se naște ACUM, în bază, cu CUI-ul și denumirea pe
  * care le-a scris el la înregistrare. Toată treaba se face într-o singură
- * chemare (`acorda_plan`), fiindcă e o singură poveste: fie se nasc firma,
- * rolul de patron, configurarea și abonamentul, fie nu se naște niciunul.
+ * chemare, fiindcă e o singură poveste: fie se nasc firma, rolul de patron,
+ * configurarea și abonamentul, fie nu se naște niciunul.
+ *
+ * # De ce se cheamă coaja, nu funcția din spate
+ *
+ * 🟥 Măsurat pe 25 aug 2026, la același nivel la care lucrează browserul:
+ * `acorda_plan` întoarce `42501 permission denied` pentru un utilizator logat.
+ * O migrare de drepturi din 12 august a închis-o și a notat că „panoul merge
+ * în continuare prin coaja `admin_activate_subscription`" — dar panoul n-a
+ * fost mutat pe coajă. Butonul a fost mort de atunci.
+ *
+ * Comparație: cheia de la ușa din spate a fost schimbată și s-a scris pe bilet
+ * „intră pe ușa din față", dar nimeni n-a mutat covorașul de la intrare.
+ *
+ * # Calea plății
+ *
+ * Omul care dă accesul spune și CUM plătește firma: gratis (probă) sau prin
+ * bancă. Fără asta, oricine ar fi socotit „gratis" și n-ar mai primi factură.
  */
 
 /** Planurile, cu numele de pe ecran și codul din bază. */
@@ -54,6 +71,8 @@ export interface PlanDeAcordat {
   codPlan: string;
   /** Câte zile durează accesul acordat. */
   zile: number;
+  /** Cum plătește firma: `acordat` (gratis) sau `transfer` (prin bancă). */
+  calea: CaleDinPanou;
   numeLead: string;
 }
 
@@ -61,22 +80,22 @@ export const useAcordaPlan = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ userId, codPlan, zile }: PlanDeAcordat) => {
-      const panaLa = new Date();
-      panaLa.setDate(panaLa.getDate() + zile);
-
-      const { data, error } = await supabase.rpc('acorda_plan', {
+    mutationFn: async ({ userId, codPlan, zile, calea }: PlanDeAcordat) => {
+      const { data, error } = await supabase.rpc('admin_activate_subscription', {
         p_user_id: userId,
         p_plan_code: codPlan,
-        p_pana_la: panaLa.toISOString(),
-        p_motiv: 'acordat',
+        p_duration_days: zile,
+        p_motiv: calea,
       });
       if (error) throw error;
       return data;
     },
-    onSuccess: (_data, { numeLead }) => {
+    onSuccess: (_data, { numeLead, calea }) => {
       toast.success(`${numeLead} are acces`, {
-        description: 'Firma s-a creat cu CUI-ul lui, iar configurarea îl așteaptă la logare.',
+        description:
+          calea === MOTIV_TRANSFER
+            ? 'Firma s-a creat cu CUI-ul lui. Factura o emiți tu, după ce intră banii.'
+            : 'Firma s-a creat cu CUI-ul lui, iar configurarea îl așteaptă la logare.',
       });
       queryClient.invalidateQueries({ queryKey: queryKeys.adminLeaduriFaraPlata });
       queryClient.invalidateQueries({ queryKey: queryKeys.admin });

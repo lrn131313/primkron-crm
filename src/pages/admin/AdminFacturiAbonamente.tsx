@@ -1,9 +1,11 @@
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
-import { Eye, Loader2, ReceiptText } from 'lucide-react';
+import { AlertTriangle, CalendarRange, Eye, Loader2, ReceiptText } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { AdminStateBlock } from '@/components/admin/AdminStateBlock';
+import { DialogPerioadaFactura } from '@/components/admin/DialogPerioadaFactura';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -14,7 +16,14 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { useFacturiAbonamente, useGenereazaFacturaAbonament } from '@/hooks/useFacturiAbonamente';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import {
+  ETICHETA_PROBLEMEI,
+  type RandFacturaAbonament,
+  seReparaSpunandPerioada,
+  useFacturiAbonamente,
+  useGenereazaFacturaAbonament,
+} from '@/hooks/useFacturiAbonamente';
 
 /**
  * Facturile pe care PRIMKRON le emite abonaţilor — lista de lucru.
@@ -34,6 +43,8 @@ import { useFacturiAbonamente, useGenereazaFacturaAbonament } from '@/hooks/useF
 export default function AdminFacturiAbonamente() {
   const { data: randuri = [], isLoading, error } = useFacturiAbonamente();
   const genereaza = useGenereazaFacturaAbonament();
+  /* Rândul pentru care se cere perioada. `null` = fereastra e închisă. */
+  const [deIntrebat, setDeIntrebat] = useState<RandFacturaAbonament | null>(null);
 
   const lei = (v: number) =>
     v.toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -42,14 +53,23 @@ export default function AdminFacturiAbonamente() {
      luna asta) şi actele deja emise, inclusiv cele rămase fără abonament după
      ce firma clientului a plecat. Propoziţia de sus le numără separat — „X din
      Y emise" ar fi minţit din clipa în care arhiva a intrat în aceeaşi listă. */
-  const deEmis = randuri.filter((r) => r.subscription_id && !r.invoice_number).length;
+  const deEmis = randuri.filter(
+    (r) => r.subscription_id && !r.invoice_number && !r.problema
+  ).length;
   const emise = randuri.filter((r) => r.invoice_number).length;
+  /* Numărați separat: „de emis" e ce se poate apăsa ACUM. Cei blocați n-ar
+     avea ce căuta acolo — ar fi o listă de lucru care minte despre lucru. */
+  const blocate = randuri.filter(
+    (r) => r.subscription_id && !r.invoice_number && r.problema
+  ).length;
 
   return (
     <div className="space-y-4">
       <AdminPageHeader
         title="Facturi abonamente"
-        description={`Câte o factură pe lună pentru fiecare abonament activ. De emis: ${deEmis}. Facturi emise: ${emise}.`}
+        description={`Câte o factură pe lună pentru fiecare abonament activ. De emis: ${deEmis}. Facturi emise: ${emise}.${
+          blocate > 0 ? ` Blocate: ${blocate} — vezi motivul pe fiecare rând.` : ''
+        }`}
       />
 
       {isLoading ? (
@@ -67,7 +87,10 @@ export default function AdminFacturiAbonamente() {
                 <TableHead>Plan</TableHead>
                 <TableHead>Perioada</TableHead>
                 <TableHead className="text-right">Bază</TableHead>
-                <TableHead className="text-right">TVA 21%</TableHead>
+                {/* Fără procent în cap: cota trăiește pe RÂND. Un act din
+                    iulie 2025 poartă 19%, iar o sumă prorată poate ieși cu
+                    altă cotă decât cea de azi. */}
+                <TableHead className="text-right">TVA</TableHead>
                 <TableHead className="text-right">Total</TableHead>
                 <TableHead>Factura lunii</TableHead>
               </TableRow>
@@ -98,6 +121,7 @@ export default function AdminFacturiAbonamente() {
                   <TableCell className="text-right tabular-nums">{lei(r.baza_ron)}</TableCell>
                   <TableCell className="text-right tabular-nums text-muted-foreground">
                     {lei(r.tva_ron)}
+                    {r.cota_tva ? <span className="ml-1 text-xs">({r.cota_tva}%)</span> : null}
                   </TableCell>
                   <TableCell className="text-right tabular-nums font-medium">
                     {lei(r.total_ron)}
@@ -136,6 +160,44 @@ export default function AdminFacturiAbonamente() {
                          `strictNullChecks` e stins în proiect, deci tipul n-ar
                          fi oprit nimic — verificarea trebuie scrisă de mână. */
                       <span className="text-muted-foreground text-sm">—</span>
+                    ) : r.problema ? (
+                      /* 🟥 Baza spune de ce n-are ce emite. Butonul ar fi
+                         apăsat degeaba, iar omul ar fi citit o eroare abia
+                         DUPĂ. Așa vede motivul înainte să atingă ceva. */
+                      <span className="inline-flex items-center gap-1">
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span className="inline-flex items-center gap-1.5 text-sm text-amber-700 dark:text-amber-500">
+                              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                              {r.problema_fel
+                                ? ETICHETA_PROBLEMEI[r.problema_fel]
+                                : 'Nu se poate emite'}
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent className="max-w-sm">{r.problema}</TooltipContent>
+                        </Tooltip>
+                        {/* 🟥 Baza nu ştie ce s-a prestat, dar OMUL ştie. Fără
+                            butonul ăsta, refuzul ar fi fost un zid: corect, şi
+                            complet nefolositor.
+
+                            🟥 Dar DOAR când perioada e chiar ce lipsește. Până
+                            pe 25 aug 2026 butonul apărea la orice problemă —
+                            deci și la un rând căruia îi lipsea calea plății,
+                            unde apăsarea lui n-ar fi reparat nimic. Un buton
+                            care nu poate ajuta e mai rău decât niciunul: îl
+                            apeși, nu se schimbă nimic, și nu afli de ce. */}
+                        {seReparaSpunandPerioada(r.problema_fel) && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-8 gap-2"
+                            onClick={() => setDeIntrebat(r)}
+                          >
+                            <CalendarRange className="h-3.5 w-3.5" />
+                            Spune perioada
+                          </Button>
+                        )}
+                      </span>
                     ) : (
                       <span className="inline-flex items-center gap-1">
                         {/* Vezi hârtia ÎNAINTE de emitere — nu se taie niciun număr. */}
@@ -147,14 +209,27 @@ export default function AdminFacturiAbonamente() {
                             Previzualizare
                           </Link>
                         </Button>
+                        {/* 🟥 Şi rândurile curate trec prin fereastră, nu
+                            direct la emitere. Două motive:
+
+                            · preţul negociat la uşă (un Gold dat cu 350) n-ar
+                              avea unde fi scris — s-ar putea pune doar pe
+                              rândurile deja blocate, ceea ce n-are sens;
+                            · numărul tăiat nu se mai ia înapoi, deci perioada
+                              şi suma merită văzute o dată înainte.
+
+                            Fereastra porneşte de la perioada pe care baza o
+                            ŞTIE deja, aşa că a confirma fără să schimbi nimic
+                            emite exact ce s-ar fi emis şi înainte. */}
                         <Button
                           size="sm"
                           variant="outline"
                           className="h-8 gap-2"
                           disabled={genereaza.isPending}
-                          onClick={() => genereaza.mutate(r.subscription_id)}
+                          onClick={() => setDeIntrebat(r)}
                         >
-                          {genereaza.isPending && genereaza.variables === r.subscription_id ? (
+                          {genereaza.isPending &&
+                          genereaza.variables?.subscriptionId === r.subscription_id ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
                           ) : (
                             <ReceiptText className="h-3.5 w-3.5" />
@@ -170,6 +245,25 @@ export default function AdminFacturiAbonamente() {
           </Table>
         </div>
       )}
+
+      <DialogPerioadaFactura
+        subscriptionId={deIntrebat?.subscription_id ?? null}
+        dealer={deIntrebat?.dealer ?? ''}
+        motiv={deIntrebat?.problema ?? null}
+        pretulPlanului={deIntrebat?.baza_ron ?? null}
+        perioadaDinBaza={
+          deIntrebat ? { start: deIntrebat.perioada_start, end: deIntrebat.perioada_end } : null
+        }
+        seEmite={genereaza.isPending}
+        onInchide={() => setDeIntrebat(null)}
+        onConfirma={(perioada, suma) => {
+          if (!deIntrebat?.subscription_id) return;
+          genereaza.mutate(
+            { subscriptionId: deIntrebat.subscription_id, perioada, suma },
+            { onSuccess: () => setDeIntrebat(null) }
+          );
+        }}
+      />
     </div>
   );
 }

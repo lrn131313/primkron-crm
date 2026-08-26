@@ -37,9 +37,17 @@ import {
   useAdminChangePlan,
   useAdminDeactivate,
   useAdminExtend,
+  useAdminSchimbaCalea,
 } from '@/hooks/useAdminData';
 import type { AdminDealerDetail } from '@/hooks/useAdminDealerDetail';
 import { planLabel } from '@/lib/planLabels';
+import {
+  CAILE_DIN_PANOU,
+  type CaleDinPanou,
+  MOTIV_ACORDAT,
+  MOTIV_TRANSFER,
+  numeleCaii,
+} from '@/lib/subscription/probaDataDeNoi';
 import { deriveSubscriptionDisplay } from './deriveSubscriptionDisplay';
 
 const PLAN_OPTIONS: Array<{ code: 'basic' | 'premium' | 'enterprise'; label: string }> = [
@@ -66,6 +74,7 @@ export function PlanBillingTab({ dealership, ownerProfile, subscription }: Props
   const adminExtend = useAdminExtend();
   const adminActivate = useAdminActivate();
   const adminDeactivate = useAdminDeactivate();
+  const adminSchimbaCalea = useAdminSchimbaCalea();
 
   const [changePlanOpen, setChangePlanOpen] = useState(false);
   const [nextPlan, setNextPlan] = useState<string>(subscription?.plan_code ?? 'basic');
@@ -78,7 +87,13 @@ export function PlanBillingTab({ dealership, ownerProfile, subscription }: Props
   const [deactivateOpen, setDeactivateOpen] = useState(false);
   const [deactivateReason, setDeactivateReason] = useState('');
 
+  const [caleaOpen, setCaleaOpen] = useState(false);
+  const [caleaNoua, setCaleaNoua] = useState<CaleDinPanou>(MOTIV_ACORDAT);
+
   const [activatePlan, setActivatePlan] = useState<string>('basic');
+  /* La activare se pornește de la „probă gratuită": dacă nimeni nu spune că
+     firma plătește, presupunerea cinstită e că n-a plătit. */
+  const [activateCale, setActivateCale] = useState<CaleDinPanou>(MOTIV_ACORDAT);
   const [activateOpen, setActivateOpen] = useState(false);
   const [activateDuration, setActivateDuration] = useState(30);
   const [activateReason, setActivateReason] = useState('');
@@ -118,6 +133,14 @@ export function PlanBillingTab({ dealership, ownerProfile, subscription }: Props
       value: subscription?.trial_ends_at ? formatDate(subscription.trial_ends_at) : null,
     },
     {
+      /* 🟥 Rubrica asta hotărăște dacă firma primește sau nu factură. Goală
+         înseamnă „nu știm", iar pe „nu știu" factura refuză să se compună —
+         deci se scrie cu galben, ca să se vadă că mai e ceva de spus. */
+      label: 'Cum plătește',
+      value: subscription ? numeleCaii(subscription.motiv) : null,
+      valueClassName: subscription?.motiv ? undefined : 'text-amber-600 dark:text-amber-400',
+    },
+    {
       label: 'Activat la',
       value: subscription?.activated_at ? formatDate(subscription.activated_at) : null,
     },
@@ -134,7 +157,14 @@ export function PlanBillingTab({ dealership, ownerProfile, subscription }: Props
     { label: 'ID Dealer', value: dealership.id, copyable: true },
     { label: 'Creat la', value: formatDate(dealership.created_at) },
     {
-      label: 'Ultima reînnoire',
+      /* 🟥 Aici scria „Ultima reînnoire", şi mintea. `current_period_start` se
+         scria o singură dată, la naşterea rândului, şi nu se mai mişca — deci
+         pentru un dealer la a treia lună arăta ziua în care s-a înscris, nu
+         ziua în care a plătit ultima oară. Din 23 aug 2026 coloana chiar se
+         împinge la fiecare plată, dar numai pentru perioadele PLĂTITE prin
+         Stripe: la una acordată din panou, tot începutul acordării e. Numele
+         cinstit spune ce e, nu ce ne-ar plăcea să fie. */
+      label: 'Perioada curentă din',
       value: subscription?.current_period_start
         ? formatDate(subscription.current_period_start)
         : null,
@@ -157,6 +187,11 @@ export function PlanBillingTab({ dealership, ownerProfile, subscription }: Props
     });
     setChangePlanOpen(false);
     setChangeReason('');
+  };
+
+  const handleSchimbaCalea = async () => {
+    await adminSchimbaCalea.mutateAsync({ dealershipId: dealership.id, calea: caleaNoua });
+    setCaleaOpen(false);
   };
 
   const handleExtend = async () => {
@@ -188,6 +223,7 @@ export function PlanBillingTab({ dealership, ownerProfile, subscription }: Props
       userId: ownerProfile.id,
       planCode: activatePlan,
       durationDays: activateDuration,
+      calea: activateCale,
       reason: activateReason || undefined,
       dealerName: dealership.company_name,
     });
@@ -248,6 +284,19 @@ export function PlanBillingTab({ dealership, ownerProfile, subscription }: Props
             disabled={!isActiveSub}
           >
             Prelungește
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setCaleaNoua(subscription?.motiv === MOTIV_TRANSFER ? MOTIV_TRANSFER : MOTIV_ACORDAT);
+              setCaleaOpen(true);
+            }}
+            /* Un abonament ținut de Stripe își știe singur calea; dacă un om
+               ar putea-o muta, factura s-ar face de două ori. */
+            disabled={!subscription || Boolean(subscription.stripe_subscription_id)}
+          >
+            Cum plătește
           </Button>
           {isActiveSub ? (
             <Button
@@ -398,6 +447,53 @@ export function PlanBillingTab({ dealership, ownerProfile, subscription }: Props
         </AlertDialogContent>
       </AlertDialog>
 
+      {/* Cum plătește — îndreptarea căii la un dealer care există deja */}
+      <Dialog open={caleaOpen} onOpenChange={setCaleaOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Cum plătește {dealership.company_name}</DialogTitle>
+            <DialogDescription>
+              Rubrica asta hotărăște dacă firma apare pe lista de facturat. O probă gratuită nu se
+              facturează; o firmă care plătește prin bancă, da — factura o emiți tu, după ce banii
+              au intrat.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-1">
+              <Label className="text-sm">Calea</Label>
+              <Select value={caleaNoua} onValueChange={(v) => setCaleaNoua(v as CaleDinPanou)}>
+                <SelectTrigger className="h-9">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {CAILE_DIN_PANOU.map((c) => (
+                    <SelectItem key={c.cod} value={c.cod}>
+                      {c.nume}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                {CAILE_DIN_PANOU.find((c) => c.cod === caleaNoua)?.lamurire}
+              </p>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Acum e scris: <b>{numeleCaii(subscription?.motiv)}</b>. Schimbarea se înregistrează în
+              audit.
+            </p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCaleaOpen(false)}>
+              Renunță
+            </Button>
+            <Button onClick={handleSchimbaCalea} disabled={adminSchimbaCalea.isPending}>
+              {adminSchimbaCalea.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Salvează
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Activate / Reactivate dialog */}
       <Dialog open={activateOpen} onOpenChange={setActivateOpen}>
         <DialogContent>
@@ -425,6 +521,27 @@ export function PlanBillingTab({ dealership, ownerProfile, subscription }: Props
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+            <div className="space-y-1">
+              <Label className="text-sm">Cum plătește</Label>
+              <Select
+                value={activateCale}
+                onValueChange={(v) => setActivateCale(v as CaleDinPanou)}
+              >
+                <SelectTrigger className="h-9">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {CAILE_DIN_PANOU.map((c) => (
+                    <SelectItem key={c.cod} value={c.cod}>
+                      {c.nume}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                {CAILE_DIN_PANOU.find((c) => c.cod === activateCale)?.lamurire}
+              </p>
             </div>
             <div className="space-y-1">
               <Label className="text-sm">Durata (zile)</Label>

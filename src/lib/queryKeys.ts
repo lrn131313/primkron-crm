@@ -207,10 +207,43 @@ export const queryKeys = {
   adminDealershipFeatures: ['admin', 'dealership-features'] as const,
   adminDealershipsBasic: ['admin', 'dealerships-basic'] as const,
   adminAuditLog: ['admin', 'audit-log'] as const,
+  /* 🟥 Fișa unui dealer stă SUB prefixul „admin", ca invalidarea de după orice
+     acțiune de administrare s-o prindă.
+
+     Măsurat în browser pe 25 aug 2026: cheia era `['admin-dealer-detail', id]`
+     — un șir de sine stătător. `invalidateQueries({ queryKey: ['admin'] })` nu-l
+     atinge, fiindcă potrivirea e pe bucăți, nu pe litere: „admin-dealer-detail"
+     nu e „admin". Am schimbat calea plății, baza a scris „transfer", iar fișa a
+     rămas pe ecran cu „Nu se știe". Aceeași capcană e descrisă în
+     `useAllAdminDealers` — de-aia tabelul de dealeri a fost mutat sub prefix.
+
+     Comparație: „Popescu" și „Popescu-Ionescu" încep la fel, dar sunt doi
+     oameni; strigi unul, vine altul — sau niciunul. */
+  adminDealerDetail: (dealerId?: string) => ['admin', 'dealer-detail', dealerId] as const,
   adminFacturiAbonamente: ['admin', 'facturi-abonamente'] as const,
   adminFacturaAbonament: (invoiceId?: string) => ['admin', 'factura-abonament', invoiceId] as const,
-  adminPrevizualizareFacturaAbonament: (subscriptionId?: string) =>
-    ['admin', 'previzualizare-factura-abonament', subscriptionId] as const,
+  /* Perioada face parte din întrebare, nu doar din răspuns: aceeași firmă
+     previzualizată pe septembrie și pe octombrie sunt două hârtii diferite.
+     Fără ea în cheie, a doua ar fi venit din cache-ul primei. */
+  /* 🟥 Cheia poartă TOT ce schimbă hârtia: perioada ȘI suma. Dacă ar purta
+     doar id-ul, a doua previzualizare — cu alt preț negociat — ar primi poza
+     celei dintâi din cache și omul ar tăia un număr uitându-se la altă sumă. */
+  adminPrevizualizareFacturaAbonament: (
+    subscriptionId?: string,
+    deLa?: string | null,
+    panaLa?: string | null,
+    baza?: number | null,
+    tva?: number | null
+  ) =>
+    [
+      'admin',
+      'previzualizare-factura-abonament',
+      subscriptionId,
+      deLa ?? null,
+      panaLa ?? null,
+      baza ?? null,
+      tva ?? null,
+    ] as const,
   /* Facturile de abonament ale PROPRIEI firme — ce vede dealerul pe
      Setări → Plan. Altă cheie decât cele de admin de mai sus: altă întrebare,
      alt răspuns, alt drept de a o pune. */

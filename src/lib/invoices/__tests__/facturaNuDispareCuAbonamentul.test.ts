@@ -55,11 +55,18 @@ const faraComentarii = (sql: string) =>
     .map((r) => r.replace(/--.*$/, ''))
     .join('\n');
 
-const FUNCTII = [
-  'admin_facturile_abonamentelor',
-  'admin_factura_abonament',
-  'stornarea_facturilor_neplatite',
-];
+/* 🟥 `stornarea_facturilor_neplatite` a fost pe lista asta până pe 23 aug 2026.
+   Funcţia NU MAI EXISTĂ: stornarea automată a facturilor neîncasate s-a oprit,
+   fiindcă neîncasarea de la o firmă nu e temei de ajustare a TVA (art. 287 Cod
+   fiscal — falimentul cere hotărâre judecătorească, regula celor 12 luni e doar
+   pentru persoane fizice). Vezi migrarea
+   `20260823140000_factura_neplatita_ramane_creanta`.
+
+   Proba de mai jos citeşte MIGRĂRILE, nu baza — deci ar fi trecut mai departe,
+   verificând mulţumită o funcţie moartă. Se scoate de pe listă anume, nu din
+   neatenţie. Ce i-a luat locul (`expira_abonamentele_fara_acces`) nu se uită la
+   nicio factură, deci n-are ce legătură ruptă să caute. */
+const FUNCTII = ['admin_facturile_abonamentelor', 'admin_factura_abonament'];
 
 describe('🟥 niciun act nu se mai caută după legătura care se rupe', () => {
   it.each(FUNCTII)('%s nu mai cere `subscription_id is not null`', (simbol) => {
@@ -102,10 +109,25 @@ describe('lista din administrare are amândouă izvoarele', () => {
   });
 
   it('🟥 nici planul, nici perioada nu se ghicesc pe rândurile de arhivă', () => {
-    /* Nu sunt rubrici pe factură. „Nu ştim" se scrie ca gol, nu ca o valoare
-       inventată — ecranul scrie „Abonament încheiat" şi trimite la act. */
+    /* PLANUL nu e rubrică pe factură, deci rămâne gol: „nu ştim" se scrie ca
+       gol, nu ca o valoare inventată — ecranul scrie „Abonament încheiat" şi
+       trimite la act.
+
+       PERIOADA, în schimb, a devenit rubrică pe 23 aug 2026
+       (`invoices.service_period_start/end`). De atunci se CITEŞTE de pe act,
+       ceea ce e opusul ghicitului. Pe actele mai vechi coloanele sunt goale şi
+       rândul rămâne gol — nu reconstituit. */
     expect(lista).toMatch(/null::text,\s*$/m);
-    expect(lista).toMatch(/null::date,\s*$/m);
+    expect(lista).toMatch(/f\.service_period_start::date/);
+    expect(lista).toMatch(/f\.service_period_end::date/);
+  });
+
+  it('🟥 rândul de arhivă NU împrumută perioada de la abonament', () => {
+    /* Ăsta e ghicitul de care ne temeam: `current_period_*` e perechea în care
+       o jumătate stătea pe loc. Pe un act deja emis, adevărul e cel îngheţat pe
+       hârtie, nu ce mai arată azi rândul de abonament. */
+    const arhiva = lista.slice(lista.indexOf('arhiva as ('));
+    expect(arhiva).not.toMatch(/current_period_start|current_period_end/i);
   });
 });
 

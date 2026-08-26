@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { aratEroarea } from '@/lib/aratEroarea';
 import { validateFileMagicBytes } from '@/lib/fileValidation';
+import { queryKeys } from '@/lib/queryKeys';
 
 export interface AdminDealerDetail {
   dealership: {
@@ -49,6 +50,8 @@ export interface AdminDealerDetail {
     activated_at?: string | null;
     current_period_start?: string | null;
     created_at?: string | null;
+    /** Pe ce cale a intrat firma: `plata` · `transfer` · `acordat` · gol. */
+    motiv?: string | null;
   } | null;
   counts: {
     users: number;
@@ -132,7 +135,7 @@ export interface AdminDealerDetail {
 
 export function useAdminDealerDetail(dealerId: string | undefined) {
   return useQuery({
-    queryKey: ['admin-dealer-detail', dealerId],
+    queryKey: queryKeys.adminDealerDetail(dealerId),
     queryFn: async () => {
       if (!dealerId) throw new Error('no dealer id');
       const { data, error } = await supabase.rpc('admin_dealer_detail', { p_dealer_id: dealerId });
@@ -191,7 +194,7 @@ export function useAdminSetDealerLogo(dealershipId: string) {
       return logoUrl;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-dealer-detail', dealershipId] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.adminDealerDetail(dealershipId) });
       toast.success('Logo actualizat');
     },
     onError: (error) => {

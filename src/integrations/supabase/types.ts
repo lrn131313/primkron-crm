@@ -1954,13 +1954,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "contracts_test_drive_id_fkey"
-            columns: ["test_drive_id"]
-            isOneToOne: false
-            referencedRelation: "test_drives"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "contracts_car_id_fkey"
             columns: ["car_id"]
             isOneToOne: false
@@ -2029,6 +2022,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_alerte_itp_rca"
             referencedColumns: ["vanzare_id"]
+          },
+          {
+            foreignKeyName: "contracts_test_drive_id_fkey"
+            columns: ["test_drive_id"]
+            isOneToOne: false
+            referencedRelation: "test_drives"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -3780,6 +3780,8 @@ export type Database = {
           sale_id: string | null
           series_id: string | null
           service_order_id: string | null
+          service_period_end: string | null
+          service_period_start: string | null
           storno_reason: string | null
           stripe_hosted_invoice_url: string | null
           stripe_invoice_id: string | null
@@ -3837,6 +3839,8 @@ export type Database = {
           sale_id?: string | null
           series_id?: string | null
           service_order_id?: string | null
+          service_period_end?: string | null
+          service_period_start?: string | null
           storno_reason?: string | null
           stripe_hosted_invoice_url?: string | null
           stripe_invoice_id?: string | null
@@ -3894,6 +3898,8 @@ export type Database = {
           sale_id?: string | null
           series_id?: string | null
           service_order_id?: string | null
+          service_period_end?: string | null
+          service_period_start?: string | null
           storno_reason?: string | null
           stripe_hosted_invoice_url?: string | null
           stripe_invoice_id?: string | null
@@ -7240,13 +7246,19 @@ export type Database = {
         Returns: string
       }
       _compune_factura_abonament: {
-        Args: { p_subscription_id: string }
+        Args: {
+          p_perioada_end?: string
+          p_perioada_start?: string
+          p_subscription_id: string
+        }
         Returns: Json
       }
       _emite_factura_abonament: {
         Args: {
           p_creator?: string
           p_hosted_url?: string
+          p_perioada_end?: string
+          p_perioada_start?: string
           p_stripe_invoice_id?: string
           p_subscription_id: string
         }
@@ -7292,6 +7304,8 @@ export type Database = {
           sale_id: string | null
           series_id: string | null
           service_order_id: string | null
+          service_period_end: string | null
+          service_period_start: string | null
           storno_reason: string | null
           stripe_hosted_invoice_url: string | null
           stripe_invoice_id: string | null
@@ -7327,6 +7341,7 @@ export type Database = {
         Returns: undefined
       }
       _is_founder: { Args: { uid: string }; Returns: boolean }
+      _masa_intra_in_arhiva: { Args: { p_masa: string }; Returns: boolean }
       _numar_de_anexa: {
         Args: {
           p_dealership_id: string
@@ -7406,6 +7421,7 @@ export type Database = {
       admin_activate_subscription: {
         Args: {
           p_duration_days?: number
+          p_motiv?: string
           p_plan_code: string
           p_user_id: string
         }
@@ -7436,6 +7452,7 @@ export type Database = {
         Returns: {
           anaf_status: string
           baza_ron: number
+          cota_tva: number
           dealer: string
           emisa_la: string
           invoice_id: string
@@ -7445,14 +7462,22 @@ export type Database = {
           perioada_start: string
           plan: string
           platita: boolean
+          problema: string
+          problema_fel: string
           scadenta: string
-          subscription_id: string | null
+          subscription_id: string
           total_ron: number
           tva_ron: number
         }[]
       }
       admin_genereaza_factura_abonament: {
-        Args: { p_subscription_id: string }
+        Args: {
+          p_baza?: number
+          p_de_la?: string
+          p_pana_la?: string
+          p_subscription_id: string
+          p_tva?: number
+        }
         Returns: Json
       }
       admin_leaduri_fara_plata: {
@@ -7475,11 +7500,21 @@ export type Database = {
       }
       admin_member_detail: { Args: { p_user_id: string }; Returns: Json }
       admin_previzualizeaza_factura_abonament: {
-        Args: { p_subscription_id: string }
+        Args: {
+          p_baza?: number
+          p_de_la?: string
+          p_pana_la?: string
+          p_subscription_id: string
+          p_tva?: number
+        }
         Returns: Json
       }
       admin_recent_activity: {
         Args: { p_filter?: string; p_limit?: number }
+        Returns: Json
+      }
+      admin_schimba_calea_platii: {
+        Args: { p_dealership_id: string; p_motiv: string }
         Returns: Json
       }
       admin_search: { Args: { p_query: string }; Returns: Json }
@@ -7519,6 +7554,7 @@ export type Database = {
         }
         Returns: Json
       }
+      are_numar_fiscal: { Args: { p_numar: string }; Returns: boolean }
       arhiva_mea: { Args: never; Returns: Json }
       arhive_de_sters: {
         Args: never
@@ -7558,7 +7594,23 @@ export type Database = {
           randuri: number
         }[]
       }
+      ce_date_intra_in_arhiva: {
+        Args: { p_dealership_id: string }
+        Returns: {
+          legatura: string
+          masa: string
+          randuri: number
+        }[]
+      }
       ce_fisiere_are_firma: {
+        Args: { p_dealership_id: string }
+        Returns: {
+          cale: string
+          depozit: string
+          marime: number
+        }[]
+      }
+      ce_fisiere_intra_in_arhiva: {
         Args: { p_dealership_id: string }
         Returns: {
           cale: string
@@ -7569,6 +7621,29 @@ export type Database = {
       ce_lipseste_ca_sa_emiti_factura: {
         Args: { p_invoice_id: string }
         Returns: string
+      }
+      ceasurile_de_noapte: {
+        Args: never
+        Returns: {
+          esecuri: number
+          orar: string
+          pornita: boolean
+          tacere_ore: number
+          treaba: string
+          ultima_rulare: string
+          ultima_stare: string
+          verdict: string
+        }[]
+      }
+      cererea_gdpr_ce_ar_pleca: {
+        Args: { p_customer_id: string }
+        Returns: {
+          cate: number
+          felie: string
+          hotarare: string
+          masa: string
+          temei: string
+        }[]
       }
       change_sale_status: {
         Args: {
@@ -7614,16 +7689,6 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
-      }
-      cererea_gdpr_ce_ar_pleca: {
-        Args: { p_customer_id: string }
-        Returns: {
-          cate: number
-          felie: string
-          hotarare: string
-          masa: string
-          temei: string
-        }[]
       }
       check_and_update_streak: { Args: { p_agent_id: string }; Returns: Json }
       check_rate_limit: {
@@ -7726,6 +7791,7 @@ export type Database = {
         }[]
       }
       cota_tva_standard: { Args: never; Returns: number }
+      cotele_tva_legale: { Args: never; Returns: { cota: number }[] }
       create_or_replace_test_drive: {
         Args: {
           p_assigned_agent_id?: string
@@ -7854,6 +7920,10 @@ export type Database = {
         }[]
       }
       dismiss_notifications: { Args: { p_ids: string[] }; Returns: number }
+      e_proba_data_de_noi: {
+        Args: { p_motiv: string; p_period_end: string; p_status: string }
+        Returns: boolean
+      }
       edit_team_message: {
         Args: { p_content: string; p_message_id: string }
         Returns: undefined
@@ -7873,11 +7943,14 @@ export type Database = {
           trimite_spre: string
         }[]
       }
+      expira_abonamentele_fara_acces: { Args: never; Returns: Json }
       expire_car_reservations: { Args: never; Returns: number }
       expire_trials_to_target_plan: { Args: never; Returns: undefined }
       factura_de_abonament_din_semnal_stripe: {
         Args: {
           p_hosted_url?: string
+          p_perioada_end?: string
+          p_perioada_start?: string
           p_platit_la?: string
           p_stripe_invoice_id: string
           p_user_id: string
@@ -8264,6 +8337,12 @@ export type Database = {
           mesaj: string
         }[]
       }
+      mese_neclasificate_pentru_arhiva: {
+        Args: never
+        Returns: {
+          masa: string
+        }[]
+      }
       next_stock_number: { Args: { p_dealership_id: string }; Returns: string }
       no_show_test_drive: { Args: { p_test_drive_id: string }; Returns: Json }
       normalize_phone: { Args: { p: string }; Returns: string }
@@ -8287,6 +8366,14 @@ export type Database = {
         Returns: {
           functia: string
           linia: string
+        }[]
+      }
+      paznicii_fara_tura: {
+        Args: never
+        Returns: {
+          fel: string
+          functie: string
+          motiv: string
         }[]
       }
       pipeline_update_deal: {
@@ -8582,7 +8669,6 @@ export type Database = {
         Args: { p_dealership_id: string; p_in_gol?: boolean }
         Returns: Json
       }
-      stornarea_facturilor_neplatite: { Args: never; Returns: Json }
       submit_support_ticket: {
         Args: {
           p_attachments?: Json
@@ -8603,6 +8689,7 @@ export type Database = {
         Args: {
           p_billing_snapshot?: Json
           p_period_end?: string
+          p_period_start?: string
           p_plan?: string
           p_stripe_customer_id?: string
           p_stripe_status?: string
@@ -8717,6 +8804,17 @@ export type Database = {
       vechime_zile: {
         Args: { c: Database["public"]["Tables"]["cars"]["Row"] }
         Returns: number
+      }
+      verificarea_vederilor: {
+        Args: never
+        Returns: {
+          are_dealership_id: boolean
+          ocoleste_rls: boolean
+          randuri_straine: number
+          randuri_vazute: number
+          vedere: string
+          verdict: string
+        }[]
       }
       zile_de_inactivitate: {
         Args: { p_acum?: string; p_inactiv_din: string }
@@ -8963,3 +9061,4 @@ export const Constants = {
     },
   },
 } as const
+

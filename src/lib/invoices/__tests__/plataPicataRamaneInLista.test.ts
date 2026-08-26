@@ -61,12 +61,34 @@ const faraComentarii = (sql: string) =>
   sql
     .split('\n')
     .map((r) => r.replace(/--.*$/, ''))
-    .join('\n');
+    .join('\n')
+    .replace(/\/\*[\s\S]*?\*\//g, '');
+
+/**
+ * DOAR funcţia cerută, tăiată la `$function$;`.
+ *
+ * 🟥 Măsurat pe 25 aug 2026: o migrare a pus patru funcţii în acelaşi fişier,
+ * iar `acorda_plan` — care chiar are voie să se uite la `trial` — stătea
+ * ÎNAINTEA compunerii. Paza citea filtrul ei şi raporta că factura acceptă
+ * abonamente de probă. Nu accepta: măsurat pe bază, tot `('active',
+ * 'suspended')`.
+ *
+ * Comparaţie: căutai preţul pâinii şi citeai eticheta de pe raftul de alături.
+ * Un fişier nu e o funcţie; se taie la capătul ei.
+ */
+function doarFunctia(simbol: string): string {
+  const { text } = migrareaVie(simbol);
+  const curat = faraComentarii(text);
+  const i = curat.search(new RegExp(`function\\s+public\\.${simbol}\\s*\\(`, 'i'));
+  if (i < 0) throw new Error(`\`${simbol}\` nu se mai găseşte după tăierea comentariilor`);
+  const rest = curat.slice(i);
+  const sfarsit = rest.indexOf('$function$;');
+  return sfarsit < 0 ? rest : rest.slice(0, sfarsit);
+}
 
 /** Stările pe care le acceptă filtrul de facturare din funcţia dată. */
 function starileFacturabile(simbol: string): string[] {
-  const { text } = migrareaVie(simbol);
-  const m = faraComentarii(text).match(/status\s+in\s*\(([^)]*)\)/i);
+  const m = doarFunctia(simbol).match(/status\s+in\s*\(([^)]*)\)/i);
   if (!m) throw new Error(`\`${simbol}\` nu mai filtrează deloc pe status`);
   return [...m[1].matchAll(/'([a-z_]+)'/g)].map((x) => x[1]).sort();
 }

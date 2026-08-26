@@ -6,7 +6,12 @@ import type { Json } from '@/integrations/supabase/types';
 import { aratEroarea } from '@/lib/aratEroarea';
 import { SALES_CONTRACT_TYPES } from '@/lib/documentTypeGroups';
 import { queryKeys } from '@/lib/queryKeys';
-import { eProbaDataDeNoi } from '@/lib/subscription/probaDataDeNoi';
+import {
+  type CaleDinPanou,
+  eProbaDataDeNoi,
+  MOTIV_TRANSFER,
+  numeleCaii,
+} from '@/lib/subscription/probaDataDeNoi';
 
 /**
  * Listele din panoul de administrare arată CLIENŢII, nu şi firma care le vinde.
@@ -413,12 +418,15 @@ export const useAdminActivate = () => {
       userId,
       planCode,
       durationDays,
+      calea,
       reason,
       dealerName,
     }: {
       userId: string;
       planCode: string;
       durationDays: number;
+      /** Cum plătește firma: `acordat` (gratis) sau `transfer` (prin bancă). */
+      calea: CaleDinPanou;
       reason?: string;
       dealerName?: string;
     }) => {
@@ -426,6 +434,7 @@ export const useAdminActivate = () => {
         p_user_id: userId,
         p_plan_code: planCode,
         p_duration_days: durationDays,
+        p_motiv: calea,
       });
       if (error) throw error;
       await logAdminAudit({
@@ -433,7 +442,7 @@ export const useAdminActivate = () => {
         entity_type: 'dealership',
         entity_name: dealerName,
         reason,
-        details: { planCode, durationDays },
+        details: { planCode, durationDays, calea },
       });
       return data;
     },
@@ -444,6 +453,45 @@ export const useAdminActivate = () => {
     },
     onError: (error: Error) => {
       aratEroarea(error, 'Eroare la activarea abonamentului');
+    },
+  });
+};
+
+/**
+ * Îndreaptă calea plății unui dealer care există deja.
+ *
+ * 🟥 Toate cele șase abonamente de azi au calea goală, iar factura refuză să se
+ * compună pe „nu știu". Fără ecranul ăsta, mesajul de refuz ar trimite omul
+ * către o ușă care nu există.
+ *
+ * Jurnalul îl scrie funcția din bază, nu clientul: o schimbare care ajunge în
+ * registru numai dacă browserul mai apucă să trimită încă o cerere nu e un
+ * registru, e o speranță.
+ */
+export const useAdminSchimbaCalea = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ dealershipId, calea }: { dealershipId: string; calea: CaleDinPanou }) => {
+      const { data, error } = await supabase.rpc('admin_schimba_calea_platii', {
+        p_dealership_id: dealershipId,
+        p_motiv: calea,
+      });
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (_data, { calea }) => {
+      toast.success(`Calea plății: ${numeleCaii(calea)}`, {
+        description:
+          calea === MOTIV_TRANSFER
+            ? 'Firma intră pe lista de facturat. Emiți factura după ce intră banii.'
+            : 'Firma iese de pe lista de facturat — o probă gratuită nu se facturează.',
+      });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin });
+      queryClient.invalidateQueries({ queryKey: queryKeys.adminAuditLog });
+    },
+    onError: (error: Error) => {
+      aratEroarea(error, 'Nu s-a putut schimba calea plății');
     },
   });
 };

@@ -48,6 +48,11 @@ import {
   useDeleteDealership,
 } from '@/hooks/useAdminData';
 import { useAuth } from '@/hooks/useAuth';
+import {
+  CAILE_DIN_PANOU,
+  type CaleDinPanou,
+  MOTIV_ACORDAT,
+} from '@/lib/subscription/probaDataDeNoi';
 
 const PAGE_SIZE = 20;
 
@@ -142,6 +147,9 @@ export default function AdminDealers() {
     dealer: DealerWithAccess | null;
   }>({ open: false, dealer: null });
   const [activatePlan, setActivatePlan] = useState('basic');
+  /* Pornim de la „probă gratuită": dacă nimeni nu spune că firma plătește,
+     presupunerea cinstită e că n-a plătit. */
+  const [activateCale, setActivateCale] = useState<CaleDinPanou>(MOTIV_ACORDAT);
   const [activateDays, setActivateDays] = useState(30);
 
   // Deactivate dialog state
@@ -253,6 +261,7 @@ export default function AdminDealers() {
         userId: activateDialog.dealer.owner_id,
         planCode: activatePlan,
         durationDays: activateDays,
+        calea: activateCale,
         reason: overrideReason.trim() || undefined,
         dealerName: activateDialog.dealer.company_name,
       },
@@ -454,6 +463,27 @@ export default function AdminDealers() {
                   <SelectItem value="enterprise">Enterprise</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Cum plătește</Label>
+              <Select
+                value={activateCale}
+                onValueChange={(v) => setActivateCale(v as CaleDinPanou)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {CAILE_DIN_PANOU.map((c) => (
+                    <SelectItem key={c.cod} value={c.cod}>
+                      {c.nume}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                {CAILE_DIN_PANOU.find((c) => c.cod === activateCale)?.lamurire}
+              </p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="activate-days">Durată (zile)</Label>
