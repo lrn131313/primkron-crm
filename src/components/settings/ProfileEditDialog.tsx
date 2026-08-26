@@ -13,9 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useAuth } from '@/hooks/useAuth';
 import { useDateleMeleSuntIncuiate } from '@/hooks/useDateleMeleSuntIncuiate';
-import { useOnboarding } from '@/hooks/useOnboarding';
 import { useUpdateProfile } from '@/hooks/useProfile';
 
 const profileSchema = z.object({

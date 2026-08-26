@@ -54,7 +54,7 @@
         "useIframeTitle": "warn"
       },
       "correctness": {
-        "noUnusedImports": "warn",
+        "noUnusedImports": "error",
         "noUnusedVariables": "warn",
         "noUnusedFunctionParameters": "warn",
         "useExhaustiveDependencies": "warn"

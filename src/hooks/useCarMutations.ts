@@ -1,5 +1,4 @@
 import { type InfiniteData, useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import type { Car, CarInsert, CarUpdate } from '@/hooks/useCars';
 import { supabase } from '@/integrations/supabase/client';

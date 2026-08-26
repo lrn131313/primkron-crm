@@ -5,7 +5,6 @@ import {
   ArrowUpRight,
   Calendar,
   Clock,
-  FileText,
   Globe,
   type LucideIcon,
   Mail,

@@ -1,7 +1,6 @@
 import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider } from 'next-themes';
 import { BrowserRouter } from 'react-router-dom';
-import { toast } from 'sonner';
 import { AuthProvider } from '@/components/auth/AuthProvider';
 import { OnboardingProvider } from '@/components/auth/OnboardingProvider';
 import { Toaster as Sonner } from '@/components/ui/sonner';

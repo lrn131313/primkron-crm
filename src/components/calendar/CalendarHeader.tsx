@@ -13,7 +13,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { type CalendarEventType, EVENT_COLORS, EVENT_LABELS } from '@/hooks/useCalendarEvents';
+import { type CalendarEventType, EVENT_LABELS } from '@/hooks/useCalendarEvents';
 import { cn } from '@/lib/utils';
 
 export type CalendarViewType = 'month' | 'week' | 'day';

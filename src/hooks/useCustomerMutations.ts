@@ -1,5 +1,4 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import type { Customer, CustomerInsert, CustomerUpdate } from '@/hooks/useCustomers';
 import { supabase } from '@/integrations/supabase/client';

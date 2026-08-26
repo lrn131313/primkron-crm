@@ -7,13 +7,9 @@ import {
   ChevronDown,
   ChevronRight,
   Clock,
-  Key,
-  MapPin,
   Pencil,
   Plus,
   Trash2,
-  User,
-  X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';

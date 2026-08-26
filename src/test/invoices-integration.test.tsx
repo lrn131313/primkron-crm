@@ -6,13 +6,11 @@ import {
   getAnafStatusLabel,
   getInvoiceTypeLabel,
   INVOICE_TYPES,
-  type InvoiceType,
 } from '@/hooks/useInvoices';
 import {
   MESSAGE_TYPE_LABELS,
   RECEIVED_STATUS_COLORS,
   RECEIVED_STATUS_LABELS,
-  type ReceivedInvoice,
 } from '@/hooks/useReceivedInvoices';
 import { COTA_TVA_STANDARD, descompuneDinTotal } from '@/lib/fiscal/cotaTva';
 

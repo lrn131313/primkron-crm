@@ -1,7 +1,6 @@
 import {
   Calendar,
   Check,
-  CheckCircle2,
   ChevronDown,
   ChevronRight,
   Pencil,

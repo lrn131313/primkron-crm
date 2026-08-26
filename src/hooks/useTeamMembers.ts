@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
-import { queryKeys } from '@/lib/queryKeys';
 import { useAuth } from './useAuth';
 
 type AppRole = Database['public']['Enums']['app_role'];

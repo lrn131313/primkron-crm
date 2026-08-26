@@ -1,14 +1,11 @@
 import {
   Banknote,
   Calendar,
-  Car,
   CircleDot,
   Clock,
   ExternalLink,
-  FileText,
   type LucideIcon,
   Tag,
-  User,
   XCircle,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';

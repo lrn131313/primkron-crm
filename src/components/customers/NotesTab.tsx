@@ -1,4 +1,4 @@
-import { Check, MessageSquare, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { MessageSquare, Pencil, Plus, Trash2 } from 'lucide-react';
 import { memo, useState } from 'react';
 
 import {

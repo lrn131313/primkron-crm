@@ -1,46 +1,10 @@
-import {
-  CalendarCheck,
-  Car as CarIcon,
-  Check,
-  ChevronDown,
-  Copy,
-  Download,
-  ExternalLink,
-  Eye,
-  FileText,
-  Handshake,
-  ImageIcon,
-  MoreVertical,
-  Pencil,
-  Phone,
-  Plus,
-  RefreshCw,
-  Share2,
-  Trash2,
-  UserPlus,
-  UserX,
-  Wrench,
-  X,
-} from 'lucide-react';
+import { Car as CarIcon, Check, Copy, ExternalLink, Eye, ImageIcon, Plus } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuPortal,
-  DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { ListPaginationFooter } from '@/components/ui/list-pagination-footer';
 import {
   Select,

@@ -1,6 +1,6 @@
 import type { JSONContent } from '@tiptap/core';
 import { ETICHETA_BENEFICII } from '@/lib/documentFieldMarkers';
-import { bold, CERCULET, chip, italic, jp, li, p, stil, table, td, text, tr, ul } from './builders';
+import { bold, CERCULET, chip, jp, li, p, stil, table, td, text, tr, ul } from './builders';
 
 /**
  * Griul etichetelor din drafturile partenerului.

@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { aratEroarea } from '@/lib/aratEroarea';
-import { parseBankAccounts, primaryBankAccount } from '@/lib/bankAccounts';
 import { generateInvoiceXml } from '@/lib/efactura/generateInvoiceXml';
 import { mapInvoiceToXmlData } from '@/lib/efactura/mapInvoiceToXmlData';
 import { queryKeys } from '@/lib/queryKeys';

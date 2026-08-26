@@ -1,6 +1,5 @@
-import { AlertTriangle, ArrowLeft, Car, Check, Loader2, Search, Users } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Car, Check, Loader2, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { toast } from 'sonner';
 import {
   AlertDialog,
   AlertDialogAction,

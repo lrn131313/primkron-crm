@@ -1,6 +1,5 @@
 import {
   Banknote,
-  Calendar,
   Car,
   ChevronDown,
   ExternalLink,
