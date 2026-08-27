@@ -7,7 +7,7 @@ import type { TeamMessage } from './types';
  * Optimistic message edit via RPC.
  * Updates content in cache immediately, rolls back on error.
  */
-export function useEditMessage(channelId: string | null) {
+export function useEditMessage() {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({

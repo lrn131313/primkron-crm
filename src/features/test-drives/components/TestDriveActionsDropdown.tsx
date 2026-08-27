@@ -52,7 +52,6 @@ export const TestDriveActionsDropdown = ({
   const navigate = useNavigate();
   const isCancelled = testDrive.status === 'cancelled';
   const isNoShow = testDrive.status === 'no_show';
-  const canCompleteKm = !isCancelled && !isNoShow && testDrive.test_drive_km_end == null;
   const currentStatus = testDrive.status || 'scheduled';
 
   return (

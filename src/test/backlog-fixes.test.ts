@@ -574,14 +574,12 @@ describe('Document status propagation fix (4.1)', () => {
 
     it('does NOT trigger reverse when non-sales contract changes from signed', () => {
       const prevStatus = 'signed';
-      const newStatus = 'cancelled';
       const docType: ContractType = 'oferta';
       const wasSignedSales = prevStatus === 'signed' && SALES_CONTRACT_TYPES.includes(docType);
       expect(wasSignedSales).toBe(false);
     });
 
     it('does NOT trigger reverse when staying signed', () => {
-      const prevStatus = 'signed';
       const newStatus = 'signed';
       const isNoLongerSigned = newStatus !== 'signed';
       expect(isNoLongerSigned).toBe(false);

@@ -34,31 +34,31 @@ interface CreateAgentRequest {
 /**
  * 🟥 Butonul „Adaugă Agent" era MORT de cinci luni.
  *
- * Fişierul avea DOUĂ liste de adrese permise, scrise de mână, în acelaşi
- * fişier, la 30 de rânduri distanţă:
- *   · `ALLOWED_ORIGINS` (sus) — cu `app.primkron.ro` şi `admin.primkron.ro`
- *   · `allowedHosts` (aici)   — DOAR `primkron.ro` şi `www.primkron.ro`
+ * Fișierul avea DOUĂ liste de adrese permise, scrise de mână, în același
+ * fișier, la 30 de rânduri distanță:
+ *   · `ALLOWED_ORIGINS` (sus) — cu `app.primkron.ro` și `admin.primkron.ro`
+ *   · `allowedHosts` (aici)   — DOAR `primkron.ro` și `www.primkron.ro`
  *
- * Aplicaţia trimite `window.location.origin`, adică `https://app.primkron.ro`.
+ * Aplicația trimite `window.location.origin`, adică `https://app.primkron.ro`.
  * Prima listă îl lăsa să vorbească (CORS), a doua îl refuza: 400 „Origine
- * nepermisă". Deci butonul răspundea politicos şi nu făcea nimic.
+ * nepermisă". Deci butonul răspundea politicos și nu făcea nimic.
  *
- * MĂSURAT: ultima invitaţie de agent reuşită e din 14 martie 2026. Verificarea
+ * MĂSURAT: ultima invitație de agent reușită e din 14 martie 2026. Verificarea
  * asta a intrat pe 16 martie (`ad81b734`, „resolve 20 audit issues — CRITICAL
- * security"). De atunci, ZERO. Probat şi acum, cu o sesiune adevărată de
+ * security"). De atunci, ZERO. Probat și acum, cu o sesiune adevărată de
  * patron: 400 „Origine nepermisă".
  *
- * Comparaţie: ai pus la intrare două liste de invitaţi şi ai uitat să treci
+ * Comparație: ai pus la intrare două liste de invitați și ai uitat să treci
  * gazda pe a doua.
  *
- * Reparaţia nu adaugă o a treia listă: o citeşte pe cea care exista deja.
+ * Reparația nu adaugă o a treia listă: o citește pe cea care exista deja.
  * `ALLOWED_ORIGINS` e acum singurul loc unde scrie cine are voie — dacă mâine
  * apare un subdomeniu nou, se trece o dată, nu de două ori.
  */
 function isAllowedOrigin(origin: string): boolean {
   try {
     const url = new URL(origin);
-    // Orice localhost, pe orice port — dezvoltarea nu se ţine minte pe de rost.
+    // Orice localhost, pe orice port — dezvoltarea nu se ține minte pe de rost.
     if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') {
       return true;
     }
@@ -197,14 +197,14 @@ Deno.serve(async (req) => {
 
     // Mai încape un agent pe planul firmei? Întrebăm BAZA, nu socotim aici.
     //
-    // Verificarea se face ÎNAINTE de invitaţie dinadins. Poarta adevărată e un
-    // declanşator pe `user_roles`, dar el se aprinde abia la ultimul pas — după
-    // ce contul de autentificare a fost deja creat şi fişa scrisă. Atunci am
-    // rămâne cu un cont de şters şi cu mesajul greşit pe ecran („Eroare la
+    // Verificarea se face ÎNAINTE de invitație dinadins. Poarta adevărată e un
+    // declanșator pe `user_roles`, dar el se aprinde abia la ultimul pas — după
+    // ce contul de autentificare a fost deja creat și fișa scrisă. Atunci am
+    // rămâne cu un cont de șters și cu mesajul greșit pe ecran („Eroare la
     // atribuirea rolului"), în loc de motivul adevărat.
     //
     // Fraza vine din bază (`locurile_mele`/`mai_incape_un_agent`), ca omul să
-    // citească acelaşi text şi aici, şi pe butonul din Setări → Echipă.
+    // citească același text și aici, și pe butonul din Setări → Echipă.
     const { data: deCe, error: locError } = await adminClient.rpc('mai_incape_un_agent', {
       p_dealership_id: dealership_id,
     });
@@ -238,7 +238,7 @@ Deno.serve(async (req) => {
           position,
         },
         // Ruta e `/resetare-parola`. Cu adresa veche, engleză, agentul nou
-        // ateriza pe 404 şi NU-şi putea seta parola deloc.
+        // ateriza pe 404 și NU-și putea seta parola deloc.
         redirectTo: `${origin}/resetare-parola`,
       }
     );
@@ -308,14 +308,14 @@ Deno.serve(async (req) => {
       console.error('Role assignment error:', roleAssignError);
       // Try to clean up the user if role assignment fails
       // (`profiles.id` are FK cu ON DELETE CASCADE spre `auth.users`, deci
-      // dispare şi fişa — nu rămâne nimic în urmă.)
+      // dispare și fișa — nu rămâne nimic în urmă.)
       await adminClient.auth.admin.deleteUser(newUserId);
 
-      // 23514 = poarta locurilor din bază a refuzat, şi a scris ea motivul, în
-      // româneşte. Se dă mai departe aşa cum e.
+      // 23514 = poarta locurilor din bază a refuzat, și a scris ea motivul, în
+      // românește. Se dă mai departe așa cum e.
       //
-      // Verificarea de mai sus (înainte de invitaţie) prinde cazul obişnuit.
-      // Aici ajungem doar la cursa în care doi patroni apasă în aceeaşi clipă
+      // Verificarea de mai sus (înainte de invitație) prinde cazul obișnuit.
+      // Aici ajungem doar la cursa în care doi patroni apasă în aceeași clipă
       // pe ultimul loc: amândoi trec de verificare, dar baza îl lasă pe unul
       // singur. Al doilea trebuie să afle DE CE, nu „eroare la atribuirea
       // rolului".

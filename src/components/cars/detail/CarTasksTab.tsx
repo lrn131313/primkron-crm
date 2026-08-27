@@ -312,8 +312,6 @@ export function CarTasksTab({ carId }: CarTasksTabProps) {
                   <div className="min-h-0 overflow-hidden">
                     <div className="space-y-3 mt-3">
                       {completedTasks.map((task) => {
-                        const priority =
-                          PRIORITY_STYLES[task.priority || 'medium'] || PRIORITY_STYLES.medium;
                         const typeLabel = TASK_TYPES.find((t) => t.value === task.task_type)?.label;
                         const agentName =
                           task.task_assignees?.length > 0

@@ -1,26 +1,26 @@
 // Mesajele către dealerii fără abonament — treaba zilnică.
 //
-// Citeşte din bază CINE merită azi un mesaj (`cui_ii_scriem_azi`), îl trimite
-// prin Resend şi notează în registru ce a plecat. Nu ţine nicio coadă de
-// programări: starea bazei decide, în fiecare zi. Dacă omul plăteşte pe ziua
-// 40, numărătoarea lui dispare şi mesajul de la 60 n-are cui pleca — fără să
-// ştergem noi nimic.
+// Citește din bază CINE merită azi un mesaj (`cui_ii_scriem_azi`), îl trimite
+// prin Resend și notează în registru ce a plecat. Nu ține nicio coadă de
+// programări: starea bazei decide, în fiecare zi. Dacă omul plătește pe ziua
+// 40, numărătoarea lui dispare și mesajul de la 60 n-are cui pleca — fără să
+// ștergem noi nimic.
 //
 // Textele stau în `mesaje.ts`, care n-are niciun import din Deno tocmai ca să
-// poată fi probat de suita obişnuită (31 de teste). Aici rămâne doar
+// poată fi probat de suita obișnuită (31 de teste). Aici rămâne doar
 // mecanica: cine are voie să pornească, ce se trimite, ce se notează.
 //
 // ## Comutatorul de lansare
 //
-// Fără `MESAJE_INACTIVITATE_ACTIVE=true` funcţia merge în GOL: calculează tot,
-// întoarce ce ar fi trimis, dar nu trimite şi nu scrie nimic. E întrerupătorul
-// de lumină pe care îl ţii stins până eşti sigur că becul e bun.
+// Fără `MESAJE_INACTIVITATE_ACTIVE=true` funcția merge în GOL: calculează tot,
+// întoarce ce ar fi trimis, dar nu trimite și nu scrie nimic. E întrerupătorul
+// de lumină pe care îl ții stins până ești sigur că becul e bun.
 //
 // ## Ziua 90 NU se trimite de aici
 //
-// Mesajul de ziua 90 spune „datele s-au şters". Îl trimite cine chiar le
-// şterge, nu un calendar — altfel am anunţa o ştergere care nu s-a întâmplat.
-// Până când partea de ştergere există, ziua 90 e raportată şi lăsată în pace.
+// Mesajul de ziua 90 spune „datele s-au șters". Îl trimite cine chiar le
+// șterge, nu un calendar — altfel am anunța o ștergere care nu s-a întâmplat.
+// Până când partea de ștergere există, ziua 90 e raportată și lăsată în pace.
 //
 // ## Secrete necesare (Supabase function secrets)
 //   RESEND_API_KEY                 — cheia Resend
@@ -60,7 +60,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers });
 
   // Supabase le injectează singur. Dacă lipsesc, ceva e rupt în publicare — se
-  // spune pe faţă, nu se merge mai departe cu un `undefined` deghizat în text.
+  // spune pe față, nu se merge mai departe cu un `undefined` deghizat în text.
   const supabaseUrl = Deno.env.get('SUPABASE_URL');
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   if (!supabaseUrl || !serviceKey) {
@@ -78,18 +78,18 @@ Deno.serve(async (req: Request) => {
 
   // ── Cine are voie să pornească treaba ──────────────────────────────────
   //
-  // Două feluri de apelant, şi doar două:
+  // Două feluri de apelant, și doar două:
   //   · treaba de noapte — cu `x-cron-secret`;
   //   · un om din staff Primkron, cu sesiunea lui.
   //
   // Un dealer logat nu trece: are token valid, dar nu e saas_admin.
   //
-  // 🟥 Nu comparăm jetonul primit cu `SUPABASE_SERVICE_ROLE_KEY`, deşi ar fi
+  // 🟥 Nu comparăm jetonul primit cu `SUPABASE_SERVICE_ROLE_KEY`, deși ar fi
   // părut cea mai simplă cale. Măsurat pe 12 aug 2026: cheia injectată în
-  // funcţie e din generaţia NOUĂ (`sb_secret_…`, 41 de caractere), iar cea
-  // folosită de treburile de noapte e cea veche, JWT, de 219. Sunt aceeaşi
-  // identitate în două formate — o comparaţie de şiruri le vede diferite.
-  // Un secret propriu nu depinde de generaţie.
+  // funcție e din generația NOUĂ (`sb_secret_…`, 41 de caractere), iar cea
+  // folosită de treburile de noapte e cea veche, JWT, de 219. Sunt aceeași
+  // identitate în două formate — o comparație de șiruri le vede diferite.
+  // Un secret propriu nu depinde de generație.
   const authHeader = req.headers.get('Authorization');
   const jetonul = authHeader?.replace('Bearer ', '').trim() ?? '';
   const cronSecret = Deno.env.get('CRON_SECRET');
@@ -116,7 +116,7 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  // ── Comutatorul de lansare şi rularea în gol ───────────────────────────
+  // ── Comutatorul de lansare și rularea în gol ───────────────────────────
   const aprins = Deno.env.get('MESAJE_INACTIVITATE_ACTIVE') === 'true';
   const inGol = url.searchParams.get('proba') === '1' || !aprins;
 
@@ -136,7 +136,7 @@ Deno.serve(async (req: Request) => {
 
   if (!inGol && !resendKey) {
     return new Response(
-      JSON.stringify({ error: 'RESEND_API_KEY lipseşte — nu se poate trimite nimic.' }),
+      JSON.stringify({ error: 'RESEND_API_KEY lipsește — nu se poate trimite nimic.' }),
       { status: 503, headers }
     );
   }
@@ -145,12 +145,12 @@ Deno.serve(async (req: Request) => {
     const mesaj = compuneMesajul(r);
     if (!mesaj) {
       // Ziua 90: o raportăm ca să se vadă, dar n-o notăm ca trimisă. Când
-      // partea de ştergere există, ea o va trimite şi o va nota.
+      // partea de ștergere există, ea o va trimite și o va nota.
       raport.push({
         firma: r.nume_firma,
         ziua: r.ziua,
         stare: 'lasat_pentru_stergere',
-        motiv: 'Mesajul de ziua 90 se trimite de partea care şterge, nu de aici.',
+        motiv: 'Mesajul de ziua 90 se trimite de partea care șterge, nu de aici.',
       });
       continue;
     }
@@ -159,7 +159,7 @@ Deno.serve(async (req: Request) => {
     let link = destinatie;
 
     if (!inGol) {
-      // Linkul magic face contul corect o CONSECINŢĂ, nu o verificare: `/plata`
+      // Linkul magic face contul corect o CONSECINȚĂ, nu o verificare: `/plata`
       // se uită la cine e logat în browser, nu la cine a primit mesajul.
       const { data: legatura, error: eroareLink } = await admin.auth.admin.generateLink({
         type: 'magiclink',
@@ -243,8 +243,8 @@ Deno.serve(async (req: Request) => {
         comutator_aprins: aprins,
         de_scris: lista.length,
         raport,
-        // Firme care numără spre ştergere dar n-au nicio adresă de patron: nu
-        // pot fi avertizate, deci n-au voie să fie şterse în tăcere.
+        // Firme care numără spre ștergere dar n-au nicio adresă de patron: nu
+        // pot fi avertizate, deci n-au voie să fie șterse în tăcere.
         firme_fara_patron: faraPatron ?? [],
       },
       null,

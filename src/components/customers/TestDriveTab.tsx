@@ -40,7 +40,6 @@ import { formatDurataMinute } from '@/lib/durataTestDrive';
 
 interface TestDriveTabProps {
   customerId: string;
-  enabled: boolean;
 }
 
 const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
@@ -336,7 +335,7 @@ function TestDriveCard({
 
 // --- Main Component ---
 
-export function TestDriveTab({ customerId, enabled }: TestDriveTabProps) {
+export function TestDriveTab({ customerId }: TestDriveTabProps) {
   const navigate = useNavigate();
   const { data: testDrives = [], isLoading } = useAllTestDrives({ customerId });
   const { update: updateStatus, remove: deleteTestDrive } = useTestDriveMutations();

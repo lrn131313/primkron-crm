@@ -7,52 +7,52 @@ import Stripe from 'https://esm.sh/stripe@14.x?target=deno';
  * ## Ce e un „vestitor" (webhook)
  *
  * Un mesaj pe care Stripe ni-l trimite singur, pe server, când se întâmplă
- * ceva. Nu trece prin browserul omului — deci ajunge şi dacă el a închis
+ * ceva. Nu trece prin browserul omului — deci ajunge și dacă el a închis
  * pagina imediat după ce banca i-a cerut codul din SMS.
  *
- * ## De ce există, dacă aplicaţia face deja acelaşi lucru
+ * ## De ce există, dacă aplicația face deja același lucru
  *
- * Când salvezi un card, Stripe îl **ataşează** clientului, dar nu-l face
+ * Când salvezi un card, Stripe îl **atașează** clientului, dar nu-l face
  * automat cardul de pe care se iau banii. Cineva trebuie s-o ceară explicit,
  * altfel la următoarea facturare Stripe încearcă tot pe cardul vechi → plată
- * eşuată → cont suspendat.
+ * eșuată → cont suspendat.
  *
- * Cererea aia se face pe DOUĂ drumuri, şi amândouă sunt necesare:
+ * Cererea aia se face pe DOUĂ drumuri, și amândouă sunt necesare:
  *
- * 1. **Aplicaţia, pe loc** — `create-setup-intent` (vezi `promovare.ts`).
+ * 1. **Aplicația, pe loc** — `create-setup-intent` (vezi `promovare.ts`).
  *    E drumul rapid: omul vede „gata" abia după ce chiar s-a făcut.
- * 2. **Vestitorul ăsta** — plasa de siguranţă. 🟥 În România 3-D Secure
- *    (codul din SMS) e regula, nu excepţia: browserul pleacă de pe pagină la
- *    bancă şi se întoarce. Dacă omul închide fila în loc să se întoarcă,
+ * 2. **Vestitorul ăsta** — plasa de siguranță. 🟥 În România 3-D Secure
+ *    (codul din SMS) e regula, nu excepția: browserul pleacă de pe pagină la
+ *    bancă și se întoarce. Dacă omul închide fila în loc să se întoarcă,
  *    drumul 1 NU mai rulează niciodată. Ăsta rulează, fiindcă Stripe ne sună
  *    pe noi, nu invers.
  *
- * Amândouă cer acelaşi lucru, iar a cere de două ori acelaşi lucru nu strică
- * nimic — Stripe scrie aceeaşi valoare.
+ * Amândouă cer același lucru, iar a cere de două ori același lucru nu strică
+ * nimic — Stripe scrie aceeași valoare.
  *
- * ## 🟥 Ce s-a scos din fişierul ăsta pe 15 aug 2026
+ * ## 🟥 Ce s-a scos din fișierul ăsta pe 15 aug 2026
  *
  * Versiunea publicată mai avea cinci ramuri: `checkout.session.completed`,
  * `customer.subscription.updated`, `customer.subscription.deleted`,
- * `invoice.paid`, `invoice.payment_failed` — plus o hartă de preţuri
+ * `invoice.paid`, `invoice.payment_failed` — plus o hartă de prețuri
  * (`price_1THny…` → `basic | premium | enterprise`, 195/345/495 lei).
  *
- * Toate trei erau moarte şi periculoase în acelaşi timp:
- * - **moarte**, fiindcă punctul din Stripe care cheamă funcţia asta e abonat
+ * Toate trei erau moarte și periculoase în același timp:
+ * - **moarte**, fiindcă punctul din Stripe care cheamă funcția asta e abonat
  *   la UN singur eveniment: `setup_intent.succeeded` (măsurat 15 aug 2026).
  *   Cumpărarea abonamentelor e a site-ului, iar site-ul are punctul lui,
- *   `primkron.ro/api/stripe/webhook`, cu celelalte şase evenimente.
- * - **periculoase**, fiindcă preţurile alea sunt ARHIVATE şi codurile de plan
+ *   `primkron.ro/api/stripe/webhook`, cu celelalte șase evenimente.
+ * - **periculoase**, fiindcă prețurile alea sunt ARHIVATE și codurile de plan
  *   nu mai există (azi: silver / gold / platinum). Dacă cineva ar fi adăugat
- *   `checkout.session.completed` la punctul ăsta, funcţia arunca
- *   „Unknown Stripe price ID", răspundea 500, Stripe reîncerca la nesfârşit —
+ *   `checkout.session.completed` la punctul ăsta, funcția arunca
+ *   „Unknown Stripe price ID", răspundea 500, Stripe reîncerca la nesfârșit —
  *   iar dealerul care tocmai plătise nu primea abonamentul.
  *
- * Codul mort ăla n-avea nici sursă în depozit: era publicat şi invizibil.
- * Acum fişierul e din nou aici, şi conţine exact ce se cheamă.
+ * Codul mort ăla n-avea nici sursă în depozit: era publicat și invizibil.
+ * Acum fișierul e din nou aici, și conține exact ce se cheamă.
  *
- * Un eveniment neaşteptat primeşte acum „am înţeles, n-am ce face cu el"
- * (200), nu o eroare — Stripe nu trebuie pus să reîncerce ceva ce nu ştim.
+ * Un eveniment neașteptat primește acum „am înțeles, n-am ce face cu el"
+ * (200), nu o eroare — Stripe nu trebuie pus să reîncerce ceva ce nu știm.
  *
  * `verify_jwt = false` în `config.toml`: Stripe nu trimite niciun cont, ci
  * semnează mesajul. Semnătura se verifică mai jos, pe corpul BRUT.
@@ -60,10 +60,10 @@ import Stripe from 'https://esm.sh/stripe@14.x?target=deno';
 
 /** Abonamentele care mai au de scos vreo factură — doar ele primesc cardul nou.
  *
- * Aceleaşi cuvinte ca `STARI_VII` din `create-setup-intent/promovare.ts`.
+ * Aceleași cuvinte ca `STARI_VII` din `create-setup-intent/promovare.ts`.
  * Sunt stările lui STRIPE (`trialing`, `past_due`), nu ale bazei noastre
- * (`trial`, `suspended`) — două vocabulare diferite pentru acelaşi lucru.
- * Nu se importă între funcţii de margine (fiecare se publică singură), aşa că
+ * (`trial`, `suspended`) — două vocabulare diferite pentru același lucru.
+ * Nu se importă între funcții de margine (fiecare se publică singură), așa că
  * potrivirea e păzită de un test: `src/test/plasaDeSigurantaCardului.test.ts`. */
 const STARI_VII = new Set(['active', 'trialing', 'past_due']);
 
@@ -78,8 +78,8 @@ Deno.serve(async (req) => {
       apiVersion: '2024-12-18.acacia',
     });
 
-    /* 🟥 Corpul se citeşte ca TEXT înainte de orice altceva: semnătura se
-       calculează pe octeţii bruţi. Un `req.json()` aici ar rescrie spaţiile şi
+    /* 🟥 Corpul se citește ca TEXT înainte de orice altceva: semnătura se
+       calculează pe octeții bruți. Un `req.json()` aici ar rescrie spațiile și
        ordinea, iar verificarea ar pica pe mesaje perfect valide. */
     const body = await req.text();
     const signature = req.headers.get('stripe-signature');
@@ -107,9 +107,9 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
     );
 
-    /* Stripe retrimite acelaşi mesaj dacă nu-i răspundem la timp. Scriem
+    /* Stripe retrimite același mesaj dacă nu-i răspundem la timp. Scriem
        întâi id-ul lui într-o masă cu lacăt de unicitate: dacă lacătul se
-       plânge (23505), mesajul l-am mai văzut şi ne oprim aici. */
+       plânge (23505), mesajul l-am mai văzut și ne oprim aici. */
     const { error: insertError } = await supabase
       .from('stripe_webhook_events')
       .insert({ id: event.id, type: event.type });
@@ -139,12 +139,12 @@ Deno.serve(async (req) => {
       }
 
       /* Cardul implicit al CLIENTULUI: de aici ia Stripe banii când nu i se
-         spune altceva. Exact câmpul pe care îl citeşte `billing-overview`. */
+         spune altceva. Exact câmpul pe care îl citește `billing-overview`. */
       await stripe.customers.update(customerId, {
         invoice_settings: { default_payment_method: paymentMethodId },
       });
 
-      /* …şi cardul fiecărui ABONAMENT viu. Un card pus pe abonament bate
+      /* …și cardul fiecărui ABONAMENT viu. Un card pus pe abonament bate
          implicitul clientului, deci dacă rămâne cel vechi acolo, degeaba
          l-am schimbat mai sus. Unul anulat nu mai scoate facturi — nu-l
          atingem. */
@@ -165,7 +165,7 @@ Deno.serve(async (req) => {
         `setup_intent.succeeded — set default PM ${paymentMethodId} on customer ${customerId}`
       );
     } else {
-      /* 200, nu 500: nu punem Stripe să reîncerce la nesfârşit un mesaj pe
+      /* 200, nu 500: nu punem Stripe să reîncerce la nesfârșit un mesaj pe
          care oricum nu-l tratăm. Rândul din `stripe_webhook_events` rămâne,
          deci se vede în bază că a venit. */
       console.log(`Unhandled event type: ${event.type}`);

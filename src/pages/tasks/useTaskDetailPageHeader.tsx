@@ -1,7 +1,7 @@
 import { CheckCircle2, History, Info, MessageSquare, Paperclip, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { HeaderAction, SidebarSection, StatusOption } from '@/components/detail-pages';
-import { normalizeTaskStatus, TASK_STATUSES } from '@/hooks/useTasks';
+import { TASK_STATUSES } from '@/hooks/useTasks';
 
 // ── Status trigger colors (same palette as Customer) ─────────────────────
 const STATUS_TRIGGER_CLASSES: Record<string, string> = {
@@ -29,7 +29,6 @@ export interface UseTaskDetailPageHeaderInput {
   // handlers
   isStatusChanging: boolean;
   onStatusChange: (status: string) => void;
-  onNavigateEdit: () => void;
   onDelete: () => void;
 }
 
@@ -45,19 +44,8 @@ export interface TaskDetailPageHeaderResult {
 export function useTaskDetailPageHeader(
   input: UseTaskDetailPageHeaderInput
 ): TaskDetailPageHeaderResult {
-  const {
-    task,
-    isOverdue,
-    perms,
-    notesCount,
-    attachmentsCount,
-    isStatusChanging,
-    onStatusChange,
-    onNavigateEdit,
-    onDelete,
-  } = input;
-
-  const normalizedStatus = task ? normalizeTaskStatus(task.status) : 'pending';
+  const { task, perms, notesCount, attachmentsCount, isStatusChanging, onStatusChange, onDelete } =
+    input;
 
   // INV-1: Info → Note → Activitate → {module tabs}
   const sidebarSections: SidebarSection[] = [

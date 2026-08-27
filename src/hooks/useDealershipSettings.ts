@@ -297,11 +297,9 @@ export const useDeleteBrandingImage = () => {
   return useMutation({
     mutationFn: async ({
       imageUrl,
-      dealershipId,
       type,
     }: {
       imageUrl: string;
-      dealershipId: string;
       type: 'logo' | 'signature' | 'signature_drawn';
     }) => {
       const isSignature = type === 'signature' || type === 'signature_drawn';

@@ -1,22 +1,22 @@
 // Arhiva dealerului — partea care se poate proba.
 //
-// Aici stă tot ce se poate socoti fără să atingi baza sau depozitul de fişiere:
-// cum arată un CSV, cum se cheamă bucăţile, ce scrie în „CITESTE-MA.txt" şi
-// unde se taie arhiva când nu încape într-un fişier. `index.ts` rămâne doar
-// mecanica: ce se citeşte, ce se urcă, ce se notează.
+// Aici stă tot ce se poate socoti fără să atingi baza sau depozitul de fișiere:
+// cum arată un CSV, cum se cheamă bucățile, ce scrie în „CITESTE-MA.txt" și
+// unde se taie arhiva când nu încape într-un fișier. `index.ts` rămâne doar
+// mecanica: ce se citește, ce se urcă, ce se notează.
 //
-// Fişierul n-are NICIUN import din Deno, tocmai ca să poată fi probat de suita
-// obişnuită (`npx vitest run`). Funcţiile de margine nu intră nici în `tsc`,
-// nici în teste, dacă nu le desparţi aşa.
+// Fișierul n-are NICIUN import din Deno, tocmai ca să poată fi probat de suita
+// obișnuită (`npx vitest run`). Funcțiile de margine nu intră nici în `tsc`,
+// nici în teste, dacă nu le desparți așa.
 
 /** Cât încape într-o bucată, măsurat NEcomprimat. */
 export const PLAFON_BUCATA = 25 * 1024 * 1024;
 
 /**
  * Depozitele care nu sunt ale dealerului. Listă de EXCLUDERE, nu de includere:
- * dacă apare mâine un depozit nou şi uităm de el, intră în arhivă degeaba — o
- * pagubă de câţiva kilobaiţi. Dacă am fi ţinut o listă de includere, un depozit
- * uitat ar fi însemnat fişierele dealerului lipsă din arhivă, fără ca nimeni
+ * dacă apare mâine un depozit nou și uităm de el, intră în arhivă degeaba — o
+ * pagubă de câțiva kilobaiți. Dacă am fi ținut o listă de includere, un depozit
+ * uitat ar fi însemnat fișierele dealerului lipsă din arhivă, fără ca nimeni
  * să observe.
  */
 export const DEPOZITE_STRAINE = ['primkron-assets', 'arhive-dealeri'];
@@ -28,17 +28,17 @@ export type Strat = (typeof STRATURI)[number];
 export interface Intrare {
   /** Calea în interiorul arhivei, ex. `date/cars.csv`. */
   nume: string;
-  /** Cât ocupă, în octeţi, aşa cum stă (necomprimat). */
+  /** Cât ocupă, în octeți, așa cum stă (necomprimat). */
   marime: number;
 }
 
-// ── Nume şi căi ────────────────────────────────────────────────────────────
+// ── Nume și căi ────────────────────────────────────────────────────────────
 
 /**
- * Curăţă un text ca să poată fi nume de fişier oriunde.
+ * Curăță un text ca să poată fi nume de fișier oriunde.
  *
- * Diacriticele se scot: numele trece prin antet HTTP, prin sisteme de fişiere
- * diferite şi prin arhivele de e-mail. „Ș" ajunge o dată „S", altă dată „?".
+ * Diacriticele se scot: numele trece prin antet HTTP, prin sisteme de fișiere
+ * diferite și prin arhivele de e-mail. „Ș" ajunge o dată „S", altă dată „?".
  */
 export function curataNume(text: string): string {
   return (text ?? '')
@@ -59,9 +59,9 @@ export function ziua(clipa: string | Date): string {
 /**
  * Numele sub care ajunge bucata pe calculatorul dealerului.
  *
- * Owner, 12 aug 2026: „să ştim a cui e arhiva pe bază de CUI, nume, id
- * dealership". Id-ul stă în cale, CUI-ul şi numele în numele fişierului — aşa
- * arhiva se recunoaşte şi după ce a fost mutată din contul lui pe un stick.
+ * Owner, 12 aug 2026: „să știm a cui e arhiva pe bază de CUI, nume, id
+ * dealership". Id-ul stă în cale, CUI-ul și numele în numele fișierului — așa
+ * arhiva se recunoaște și după ce a fost mutată din contul lui pe un stick.
  */
 export function numeleBucatii(
   cui: string | null,
@@ -79,7 +79,7 @@ export function numeleBucatii(
 
 /**
  * Calea în depozit. Începe cu id-ul firmei, ca toate celelalte depozite —
- * aşa regula de acces se poate citi dintr-o privire.
+ * așa regula de acces se poate citi dintr-o privire.
  */
 export function caleaBucatii(dealershipId: string, ciclu: string | Date, nr: number): string {
   return `${dealershipId}/${ziua(ciclu)}/partea-${String(nr).padStart(2, '0')}.zip`;
@@ -91,22 +91,22 @@ function celula(valoare: unknown): string {
   if (valoare === null || valoare === undefined) return '';
   const text =
     typeof valoare === 'object' ? JSON.stringify(valoare) : String(valoare as string | number);
-  // Ghilimele, virgule şi rânduri noi trebuie închise între ghilimele, iar
-  // ghilimelele dinăuntru se dublează. Aşa cere RFC 4180 şi aşa citeşte Excel.
+  // Ghilimele, virgule și rânduri noi trebuie închise între ghilimele, iar
+  // ghilimelele dinăuntru se dublează. Așa cere RFC 4180 și așa citește Excel.
   return /["\n\r,]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
 /**
- * Rândurile bazei, ca fişier care se deschide în Excel.
+ * Rândurile bazei, ca fișier care se deschide în Excel.
  *
- * 🟥 Primul rând e `sep=,`. Nu e o greşeală: Excel pe calculator românesc
- * desparte implicit după punct-şi-virgulă, aşa că un CSV cu virgule i-ar
+ * 🟥 Primul rând e `sep=,`. Nu e o greșeală: Excel pe calculator românesc
+ * desparte implicit după punct-și-virgulă, așa că un CSV cu virgule i-ar
  * ajunge dealerului cu toate coloanele lipite într-una singură. `sep=,` îi
  * spune lui Excel cum să taie, indiferent de setările din Windows.
  *
- * Cine citeşte fişierul cu un program vede rândul ăsta ca gunoi — de aceea
- * arhiva are ŞI o copie JSON, care e curată şi păstrează câmpurile compuse pe
- * care CSV-ul le turteşte.
+ * Cine citește fișierul cu un program vede rândul ăsta ca gunoi — de aceea
+ * arhiva are ȘI o copie JSON, care e curată și păstrează câmpurile compuse pe
+ * care CSV-ul le turtește.
  */
 export function caCsv(randuri: Record<string, unknown>[]): string {
   if (randuri.length === 0) return 'sep=,\n';
@@ -153,11 +153,11 @@ function scapaHtml(text: string): string {
 /**
  * Un document al dealerului, ca pagină de sine stătătoare.
  *
- * Corpul e cel ÎNGHEŢAT la generare (`contracts.body_html`) — adică exact ce a
- * semnat clientul, nu ce ar ieşi azi din şabloanele de acum. Se deschide în
- * orice navigator şi se tipăreşte (Ctrl+P → „Salvează ca PDF").
+ * Corpul e cel ÎNGHEȚAT la generare (`contracts.body_html`) — adică exact ce a
+ * semnat clientul, nu ce ar ieși azi din șabloanele de acum. Se deschide în
+ * orice navigator și se tipărește (Ctrl+P → „Salvează ca PDF").
  *
- * Antetul cu numărul documentului nu se tipăreşte: pe hârtia clientului n-are
+ * Antetul cu numărul documentului nu se tipărește: pe hârtia clientului n-are
  * ce căuta un chenar pus de noi.
  */
 export function documentPrintabil(doc: DocumentDeTiparit): string {
@@ -173,25 +173,25 @@ ${doc.corp_html ?? '<p>Documentul nu are corp salvat.</p>'}
 `;
 }
 
-/** Numele fişierului unui document în arhivă. */
+/** Numele fișierului unui document în arhivă. */
 export function numeleDocumentului(doc: DocumentDeTiparit, id: string): string {
   const bucati = [doc.numar, doc.tip].map((x) => curataNume(x ?? '')).filter((x) => x !== '');
   const nume = bucati.length > 0 ? bucati.join(' - ') : `document-${id.slice(0, 8)}`;
   return `${nume}.html`;
 }
 
-// ── Împărţirea în bucăţi ───────────────────────────────────────────────────
+// ── Împărțirea în bucăți ───────────────────────────────────────────────────
 
 /**
- * Taie lista de intrări în bucăţi care încap la încărcare.
+ * Taie lista de intrări în bucăți care încap la încărcare.
  *
- * 🟥 Măsurat pe 12 aug 2026: plafonul proiectului e 50 MB pe fişier. Tăiem la
- * 25 MB NEcomprimat, deci bucata comprimată rămâne cu mult sub plafon şi
- * memoria funcţiei nu se umple.
+ * 🟥 Măsurat pe 12 aug 2026: plafonul proiectului e 50 MB pe fișier. Tăiem la
+ * 25 MB NEcomprimat, deci bucata comprimată rămâne cu mult sub plafon și
+ * memoria funcției nu se umple.
  *
  * O intrare mai mare decât plafonul pleacă SINGURĂ, în bucata ei. Mai bine o
- * bucată care s-ar putea să nu încapă şi despre care aflăm pe loc, decât un
- * fişier tăcut lipsă din arhivă.
+ * bucată care s-ar putea să nu încapă și despre care aflăm pe loc, decât un
+ * fișier tăcut lipsă din arhivă.
  */
 export function imparteInBucati<T extends Intrare>(intrari: T[], plafon = PLAFON_BUCATA): T[][] {
   const bucati: T[][] = [];
@@ -226,7 +226,7 @@ export interface RezumatArhiva {
   lipsuri: string[];
 }
 
-/** Data, aşa cum o scrie un om: „12 august 2026". */
+/** Data, așa cum o scrie un om: „12 august 2026". */
 export function dataRomaneste(clipa: string | Date): string {
   const luni = [
     'ianuarie',
@@ -259,57 +259,57 @@ export function citesteMa(r: RezumatArhiva): string {
   return `ARHIVA DATELOR — ${r.denumire ?? 'firma dumneavoastră'}${r.cui ? ` (CUI ${r.cui})` : ''}
 ${'='.repeat(60)}
 
-Făcută de PrimKron. Cuprinde munca dumneavoastră din aplicaţie: stocul de
-maşini, clienţii şi lead-urile, test drive-urile, vânzările, facturile,
-documentele, service-ul, sarcinile şi şabloanele pe care vi le-aţi făcut.
+Făcută de PrimKron. Cuprinde munca dumneavoastră din aplicație: stocul de
+mașini, clienții și lead-urile, test drive-urile, vânzările, facturile,
+documentele, service-ul, sarcinile și șabloanele pe care vi le-ați făcut.
 
-NU cuprinde cifrele interne de performanţă ale agenţilor, setările tehnice ale
-contului, mesajele de echipă şi datele abonamentului dumneavoastră la PrimKron.
-Alea sunt schelăria aplicaţiei, nu munca dumneavoastră.
-${r.bucati > 1 ? `Arhiva are ${r.bucati} bucăţi. Dezarhivaţi-le pe toate în acelaşi folder.\n` : ''}
+NU cuprinde cifrele interne de performanță ale agenților, setările tehnice ale
+contului, mesajele de echipă și datele abonamentului dumneavoastră la PrimKron.
+Alea sunt schelăria aplicației, nu munca dumneavoastră.
+${r.bucati > 1 ? `Arhiva are ${r.bucati} bucăți. Dezarhivați-le pe toate în același folder.\n` : ''}
 CE E ÎN FIECARE FOLDER
 ${'-'.repeat(60)}
 
-  date/         Un fişier CSV de fiecare fel de informaţie (maşini, clienţi,
-                contracte...). Se deschid în Excel: ${r.mese} fişiere,
+  date/         Un fișier CSV de fiecare fel de informație (mașini, clienți,
+                contracte...). Se deschid în Excel: ${r.mese} fișiere,
                 ${r.randuri} rânduri cu totul.
                 Primul rând scrie „sep=," — e pentru Excel, ca să despartă
-                coloanele corect. Nu-l ştergeţi.
+                coloanele corect. Nu-l ștergeți.
 
-  date-json/    Aceleaşi informaţii, în format JSON. Sunt pentru cine le mută
-                într-un alt program: păstrează şi câmpurile compuse, pe care
-                CSV-ul le turteşte într-un singur text.
+  date-json/    Aceleași informații, în format JSON. Sunt pentru cine le mută
+                într-un alt program: păstrează și câmpurile compuse, pe care
+                CSV-ul le turtește într-un singur text.
 
-  fisiere/      Tot ce aţi încărcat: poze de maşini, acte scanate, semnături,
-                ataşamente. ${r.fisiere} fişiere, în foldere cu numele lor.
+  fisiere/      Tot ce ați încărcat: poze de mașini, acte scanate, semnături,
+                atașamente. ${r.fisiere} fișiere, în foldere cu numele lor.
 
-  documente/    Contractele, anexele şi procesele-verbale, ca pagini web de
+  documente/    Contractele, anexele și procesele-verbale, ca pagini web de
                 sine stătătoare: ${r.documente} documente.
-                Le deschideţi cu dublu-clic şi le tipăriţi (Ctrl+P →
-                „Salvează ca PDF"). Textul e cel ÎNGHEŢAT la semnare, nu unul
+                Le deschideți cu dublu-clic și le tipăriți (Ctrl+P →
+                „Salvează ca PDF"). Textul e cel ÎNGHEȚAT la semnare, nu unul
                 refăcut acum.
-                Contractele pe care le-aţi semnat cu PDF sunt şi în „fisiere/",
-                aşa cum le-aţi descărcat atunci.
+                Contractele pe care le-ați semnat cu PDF sunt și în „fisiere/",
+                așa cum le-ați descărcat atunci.
 
   documente/facturi/
                 Facturile dumneavoastră, tot ca pagini de tipărit:
-                ${r.facturi} facturi. Se deschid şi se tipăresc la fel.
-                Cifrele, adresele şi conturile sunt cele ÎNGHEŢATE pe factură în
+                ${r.facturi} facturi. Se deschid și se tipăresc la fel.
+                Cifrele, adresele și conturile sunt cele ÎNGHEȚATE pe factură în
                 ziua emiterii — o factură din iunie nu iese cu adresa de azi.
 ${lipsuri}
-DE CE PRIMIŢI ARHIVA
+DE CE PRIMIȚI ARHIVA
 ${'-'.repeat(60)}
 
-Contul nu mai are abonament activ din ${dataRomaneste(r.ciclu)}. Datele se şterg
-definitiv pe ${dataRomaneste(expira)}, iar arhiva se şterge odată cu ele.
+Contul nu mai are abonament activ din ${dataRomaneste(r.ciclu)}. Datele se șterg
+definitiv pe ${dataRomaneste(expira)}, iar arhiva se șterge odată cu ele.
 
-Legea 82/1991 art. 25 vă obligă să păstraţi documentele financiar-contabile
-cinci ani. De aceea vi le dăm ÎNAINTE de ştergere — răspunderea pentru
+Legea 82/1991 art. 25 vă obligă să păstrați documentele financiar-contabile
+cinci ani. De aceea vi le dăm ÎNAINTE de ștergere — răspunderea pentru
 păstrarea lor trece la dumneavoastră odată cu descărcarea.
 
-Dacă reluaţi abonamentul, nu se şterge nimic şi arhiva asta dispare de la sine.
+Dacă reluați abonamentul, nu se șterge nimic și arhiva asta dispare de la sine.
 
-Aveţi întrebări? contact@primkron.ro
+Aveți întrebări? contact@primkron.ro
 `;
 }
 
@@ -319,21 +319,21 @@ Aveţi întrebări? contact@primkron.ro
 //
 // Măsurat pe 21 aug 2026: în tot depozitul nu există NICIUN PDF de factură (19
 // PDF-uri, toate contracte semnate). PDF-ul facturii se face la cerere, pe
-// Vercel, şi nu se păstrează nicăieri. Adică dealerul care pleca primea
+// Vercel, și nu se păstrează nicăieri. Adică dealerul care pleca primea
 // facturile doar ca rânduri de CSV — exact documentul pe care „CITESTE-MA.txt"
 // îl invocă drept motiv al arhivei (Legea 82/1991 art. 25, cinci ani).
 //
 // Arhiva nu poate chema drumul de PDF: acela cere sesiune de OM (RLS), iar
-// arhiva se face tocmai pentru o firmă care nu mai are abonament. Şi n-ar fi
+// arhiva se face tocmai pentru o firmă care nu mai are abonament. Și n-ar fi
 // bine nici dacă s-ar putea — o arhivă care se deschide doar cât timp trăiesc
 // serverele noastre nu e o arhivă.
 //
-// Deci: pagină de sine stătătoare, făcută din POZA îngheţată pe factură.
-// Aceeaşi hotărâre ca la `api/` şi `src/` — al treilea loc, nu al patrulea
-// concept. Paza care le ţine identice citeşte CELĂLALT fişier:
+// Deci: pagină de sine stătătoare, făcută din POZA înghețată pe factură.
+// Aceeași hotărâre ca la `api/` și `src/` — al treilea loc, nu al patrulea
+// concept. Paza care le ține identice citește CELĂLALT fișier:
 // `__tests__/facturaDinArhivaNuSeDesparteDeHartie.test.ts`.
 
-/** O linie de pe factură, aşa cum stă în `invoice_lines`. */
+/** O linie de pe factură, așa cum stă în `invoice_lines`. */
 export interface LinieFactura {
   line_no: number;
   description: string | null;
@@ -383,8 +383,8 @@ export interface FacturaDeTiparit {
 }
 
 /**
- * Textele care trăiesc şi în alte fişiere. Nu se rescriu din cap: le ţine
- * lipite proba care citeşte fişierele celelalte.
+ * Textele care trăiesc și în alte fișiere. Nu se rescriu din cap: le ține
+ * lipite proba care citește fișierele celelalte.
  */
 export const ETICHETA_FARA_NUMAR_IN_ARHIVA = 'Fără număr';
 export const MENTIUNE_MARJA_IN_ARHIVA =
@@ -392,7 +392,7 @@ export const MENTIUNE_MARJA_IN_ARHIVA =
 export const SUBSOL_LEGAL_IN_ARHIVA =
   'Factura este valabila fara semnatura si stampila, conform art. 319 alin. 29 din C.F.';
 
-/** Cifrele se scriu goale, fără monedă şi fără separator de mii. */
+/** Cifrele se scriu goale, fără monedă și fără separator de mii. */
 function suma(v: number | string | null | undefined): string {
   return Number(v ?? 0).toFixed(2);
 }
@@ -403,7 +403,7 @@ function dataFacturii(zi: string): string {
   return `${z}.${l}.${a}`;
 }
 
-/** O ciornă n-are număr fiscal; se scrie ce scrie şi pe ecran. */
+/** O ciornă n-are număr fiscal; se scrie ce scrie și pe ecran. */
 export function numarulFacturii(numar: string | null): string {
   const n = (numar ?? '').trim();
   if (n === '' || /^(DRAFT|TEST-LIVE)-/.test(n)) return ETICHETA_FARA_NUMAR_IN_ARHIVA;
@@ -423,7 +423,7 @@ export function felulFacturii(tip: string | null): string {
   }
 }
 
-/** Conturile ÎNGHEŢATE pe factură, în ordinea în care le-a pus firma. */
+/** Conturile ÎNGHEȚATE pe factură, în ordinea în care le-a pus firma. */
 export function conturileFacturii(
   lista: unknown,
   ibanVechi: string | null | undefined
@@ -498,18 +498,18 @@ function rand(eticheta: string, valoare: string | null): string {
 /**
  * Factura dealerului, ca pagină de sine stătătoare.
  *
- * Tot ce se tipăreşte vine din POZA îngheţată la emitere — o factură din iunie
- * nu se retipăreşte cu adresa de azi. Sigla se pune doar dacă octeţii ei sunt
+ * Tot ce se tipărește vine din POZA înghețată la emitere — o factură din iunie
+ * nu se retipărește cu adresa de azi. Sigla se pune doar dacă octeții ei sunt
  * deja în arhivă; altfel rămâne numele furnizorului, exact ca pe hârtia
- * adevărată, care are aceeaşi cădere.
+ * adevărată, care are aceeași cădere.
  */
 export function facturaPrintabila(f: FacturaDeTiparit, sigla?: string | null): string {
   const moneda = (f.currency ?? 'RON').toUpperCase();
   const esteMarja = f.regim_marja === true;
   const faraTva = Number(f.vat_total ?? 0) === 0;
   const notita = (f.notes ?? '').trim() || null;
-  // Menţiunea ţine locul cifrei doar când NU există TVA de arătat. Un „0.00" ar
-  // spune „taxă zero" — fals la marjă (taxa există, e în preţ) şi mut la o firmă
+  // Mențiunea ține locul cifrei doar când NU există TVA de arătat. Un „0.00" ar
+  // spune „taxă zero" — fals la marjă (taxa există, e în preț) și mut la o firmă
   // neplătitoare, unde art. 310 cere să scrie DE CE.
   const mentiuneInLocDeCifra = esteMarja || (faraTva && notita !== null);
   const mentiune = esteMarja ? (notita ?? MENTIUNE_MARJA_IN_ARHIVA) : notita;
@@ -531,7 +531,7 @@ export function facturaPrintabila(f: FacturaDeTiparit, sigla?: string | null): s
     .map((l) => {
       const bucati = (l.description ?? '').split('\n').filter((r) => r.trim() !== '');
       const [nume, ...specificatii] = bucati;
-      // Seria de şasiu se scrie doar dacă descrierea n-o poartă deja.
+      // Seria de șasiu se scrie doar dacă descrierea n-o poartă deja.
       const vin = l.vin && !(l.description ?? '').includes(l.vin) ? l.vin : null;
       const celulaTva = mentiuneInLocDeCifra
         ? `<td class="fa-mentiune-celula">${scapaHtml(mentiune ?? '')}</td>`
@@ -656,12 +656,12 @@ ${randuriTabel}
   </div>
 </div>
 
-<div class="fa-copie">Copie de arhivă, tipărită din datele îngheţate pe factură la emitere. Nu se tipăreşte pe hârtie.</div>
+<div class="fa-copie">Copie de arhivă, tipărită din datele înghețate pe factură la emitere. Nu se tipărește pe hârtie.</div>
 </body></html>
 `;
 }
 
-/** Numele fişierului unei facturi în arhivă. */
+/** Numele fișierului unei facturi în arhivă. */
 export function numeleFacturii(f: FacturaDeTiparit): string {
   const bucati = [numarulFacturii(f.invoice_number), f.customer_name ?? '']
     .map((x) => curataNume(x))
@@ -671,16 +671,16 @@ export function numeleFacturii(f: FacturaDeTiparit): string {
 }
 
 /**
- * Care dintre fişierele deja luate în arhivă e sigla de pe factură.
+ * Care dintre fișierele deja luate în arhivă e sigla de pe factură.
  *
- * Adresa îngheţată pe factură e un URL întreg
+ * Adresa înghețată pe factură e un URL întreg
  * (`…/object/public/dealership_assets/<firmă>/logo.png`), iar cheile din arhivă
- * sunt `depozit/cale`. Se potriveşte pe COADĂ, nu pe egalitate: acelaşi obiect
+ * sunt `depozit/cale`. Se potrivește pe COADĂ, nu pe egalitate: același obiect
  * are adrese diferite după cum e cerut (public, semnat, cu parametri).
  *
- * Se caută printre fişierele DEJA descărcate — nicio cerere în plus. Dacă sigla
+ * Se caută printre fișierele DEJA descărcate — nicio cerere în plus. Dacă sigla
  * n-a putut fi luată, pagina scrie numele furnizorului, exact ca hârtia
- * adevărată în aceeaşi situaţie.
+ * adevărată în aceeași situație.
  */
 export function ceFisierEsteSigla(logoUrl: string | null, chei: string[]): string | null {
   const url = (logoUrl ?? '').split('?')[0];

@@ -45,12 +45,12 @@ function createJsonResponse(req: Request) {
 // ============================================================================
 
 /**
- * Secretele SPV stau în `dealership_spv_credentials` — tabelă pe care aplicaţia
+ * Secretele SPV stau în `dealership_spv_credentials` — tabelă pe care aplicația
  * o poate SCRIE dar nu o poate CITI. Aici rulăm cu `service_role`, deci le vedem.
- * Datele şi modul test au rămas în `dealership_settings` (nu sunt secrete).
+ * Datele și modul test au rămas în `dealership_settings` (nu sunt secrete).
  *
  * Copia asta e identică cu cea din `anaf-proxy`. Duplicarea e preexistentă; dacă
- * se atinge una, trebuie atinsă şi cealaltă.
+ * se atinge una, trebuie atinsă și cealaltă.
  */
 async function getSpvToken(
   supabaseAdmin: ReturnType<typeof createClient>,

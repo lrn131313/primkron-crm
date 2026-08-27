@@ -46,7 +46,6 @@ interface CarsGridViewProps {
   cars: Car[];
   isLoading: boolean;
   /** Câte rânduri există pe SERVER — vezi `ListPaginationFooter`. */
-  serverTotal?: number | null;
   /** Ca lista goală să nu spună „n-ai nicio mașină" când de fapt filtrezi. */
   areFiltreActive?: boolean;
   onViewDetails: (car: Car) => void;
@@ -105,7 +104,6 @@ const CopyableVin = ({ vin }: { vin: string }) => {
 export const CarsGridView = ({
   cars,
   isLoading,
-  serverTotal,
   areFiltreActive = false,
   onViewDetails,
   onEdit,

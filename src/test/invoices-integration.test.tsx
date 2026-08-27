@@ -193,7 +193,7 @@ describe('Received invoice status colors', () => {
   });
 
   it('each color contains bg, text, and border Tailwind classes', () => {
-    for (const [status, color] of Object.entries(RECEIVED_STATUS_COLORS)) {
+    for (const color of Object.values(RECEIVED_STATUS_COLORS)) {
       expect(color).toMatch(/bg-\w+/);
       expect(color).toMatch(/text-\w+/);
       expect(color).toMatch(/border-\w+/);

@@ -1060,7 +1060,7 @@ describe('SalesIndex — page states', () => {
       ...paginationDefaults,
     });
 
-    const { container } = render(
+    render(
       <AllProviders>
         <SalesIndex />
       </AllProviders>

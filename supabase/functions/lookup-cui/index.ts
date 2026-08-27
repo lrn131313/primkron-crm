@@ -288,16 +288,16 @@ Deno.serve(async (req) => {
 
     /* --- O singură sursă, plus o rezervă ---
      *
-     * 🟥 Aici scria „ONRC + ANAF ÎN PARALEL", şi nu era adevărat de mult.
-     * Căutarea în registrul comerţului interoga masa `onrc_companies`, care
+     * 🟥 Aici scria „ONRC + ANAF ÎN PARALEL", și nu era adevărat de mult.
+     * Căutarea în registrul comerțului interoga masa `onrc_companies`, care
      * NU EXISTĂ în bază (măsurat 13 aug 2026). Deci se întorcea mereu goală,
      * iar comentariul promitea o rezervă pe care n-o aveam.
      *
-     * Owner, 13 aug 2026: „nu ar trebui să avem doar o sursă şi aceea să
-     * meargă corect? dacă nu se găseşte, e simplu, omul completează manual."
+     * Owner, 13 aug 2026: „nu ar trebui să avem doar o sursă și aceea să
+     * meargă corect? dacă nu se găsește, e simplu, omul completează manual."
      *
-     * Deci: ANAF (are şi starea de TVA, şi telefonul), iar dacă ANAF tace,
-     * lista-firme.info. Dacă tac amândouă, se completează de mână — şi asta
+     * Deci: ANAF (are și starea de TVA, și telefonul), iar dacă ANAF tace,
+     * lista-firme.info. Dacă tac amândouă, se completează de mână — și asta
      * se SPUNE, nu se ascunde. */
     const totalStart = Date.now();
 

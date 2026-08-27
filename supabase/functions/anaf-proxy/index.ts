@@ -2,9 +2,9 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { strFromU8, unzipSync } from 'https://esm.sh/fflate@0.8.2';
 import { capatulAnaf, eModTest } from './capete.ts';
-/* Cititorii de răspunsuri stau în fişier separat ca să poată fi probaţi FĂRĂ
-   ANAF — vezi `src/lib/efactura/__tests__/anafParsers.test.ts`. Acelaşi fişier,
-   nu o copie: o copie s-ar desincroniza şi testele ar păzi codul mort. */
+/* Cititorii de răspunsuri stau în fișier separat ca să poată fi probați FĂRĂ
+   ANAF — vezi `src/lib/efactura/__tests__/anafParsers.test.ts`. Același fișier,
+   nu o copie: o copie s-ar desincroniza și testele ar păzi codul mort. */
 import {
   alegeFacturaDinArhiva,
   citesteFacturaPrimita,
@@ -44,13 +44,13 @@ function createJsonResponse(req: Request) {
 }
 
 /**
- * Credenţialele SPV ale unui dealership. Auto-refresh dacă tokenul a expirat.
+ * Credențialele SPV ale unui dealership. Auto-refresh dacă tokenul a expirat.
  *
  * Secretele (`spv_token`, `anaf_client_secret`, `anaf_refresh_token`) trăiesc în
- * `dealership_spv_credentials`, o tabelă pe care aplicaţia o poate SCRIE dar nu
- * o poate CITI. Funcţia asta rulează cu `service_role`, deci le vede. Restul —
- * datele şi modul test au rămas în `dealership_settings`, fiindcă nu sunt
- * secrete şi interfaţa are nevoie de ele. `anaf_client_id` NU se mai citeşte de
+ * `dealership_spv_credentials`, o tabelă pe care aplicația o poate SCRIE dar nu
+ * o poate CITI. Funcția asta rulează cu `service_role`, deci le vede. Restul —
+ * datele și modul test au rămas în `dealership_settings`, fiindcă nu sunt
+ * secrete și interfața are nevoie de ele. `anaf_client_id` NU se mai citește de
  * nicăieri: client id-ul e al platformei.
  */
 async function getSpvToken(
@@ -74,9 +74,9 @@ async function getSpvToken(
 
   const testMode = eModTest(settings?.spv_test_mode);
 
-  /* Credenţialele sunt ale PLATFORMEI. Portiţa per-dealership a fost SCOASĂ pe
+  /* Credențialele sunt ale PLATFORMEI. Portița per-dealership a fost SCOASĂ pe
    * 6 aug 2026 — vezi comentariul lung din `anaf-oauth-init`. Geamăn în
-   * `anaf-oauth-init` şi `anaf-oauth-callback`: se schimbă toate trei odată. */
+   * `anaf-oauth-init` și `anaf-oauth-callback`: se schimbă toate trei odată. */
   const clientId = Deno.env.get('ANAF_CLIENT_ID');
   const clientSecret = Deno.env.get('ANAF_CLIENT_SECRET');
 
@@ -86,13 +86,13 @@ async function getSpvToken(
   const trebuieReinnoit = Boolean(expiresAt && expiresAt.getTime() - bufferMs < Date.now());
 
   /* Un token expirat fără cu ce să fie reînnoit e o pană TĂCUTĂ: până acum
-   * condiţia de mai jos pica pe negândite, iar dealerul primea de la ANAF un
-   * 401 fără explicaţie. Cazul are exact două cauze şi merită spuse pe nume. */
+   * condiția de mai jos pica pe negândite, iar dealerul primea de la ANAF un
+   * 401 fără explicație. Cazul are exact două cauze și merită spuse pe nume. */
   if (trebuieReinnoit && !cred.anaf_refresh_token) {
-    console.error('Token expirat şi fără refresh token', { dealershipId });
+    console.error('Token expirat și fără refresh token', { dealershipId });
   }
   if (trebuieReinnoit && (!clientId || !clientSecret)) {
-    console.error('Token expirat şi fără credenţiale de platformă', { dealershipId });
+    console.error('Token expirat și fără credențiale de platformă', { dealershipId });
   }
 
   if (trebuieReinnoit && cred.anaf_refresh_token && clientId && clientSecret) {
@@ -186,9 +186,9 @@ serve(async (req) => {
       userDealershipId = profile?.dealership_id || null;
     }
 
-    // `token` şi `testMode` NU se mai citesc din corpul cererii — vezi
+    // `token` și `testMode` NU se mai citesc din corpul cererii — vezi
     // `credentialeSpv` mai jos. Dacă un client vechi le mai trimite, sunt ignorate.
-    /* `cui` NU se mai citeşte din corpul cererii — vezi `cuiDealer` mai jos.
+    /* `cui` NU se mai citește din corpul cererii — vezi `cuiDealer` mai jos.
        Dacă un client vechi îl mai trimite, e ignorat. */
     const { xml, indexIncarcare, idDescarcare, dealershipId, zile, filtru } = body;
 
@@ -224,11 +224,11 @@ serve(async (req) => {
      * nu se verifica NICIODATĂ — deci un utilizator putea trimite facturi sub
      * CUI-ul altei firme, folosind cheia firmei lui la ANAF.
      *
-     * Comparaţie: verificam că omul are voie să intre pe uşă, dar îl lăsam să
+     * Comparație: verificam că omul are voie să intre pe ușă, dar îl lăsam să
      * scrie singur ce nume trece în registru.
      *
-     * Aceeaşi scăpare era la `list_messages` (citea facturile primite ale
-     * oricui) şi la `etransport_*`. `sync_inbox` şi `test_connection` o făceau
+     * Aceeași scăpare era la `list_messages` (citea facturile primite ale
+     * oricui) și la `etransport_*`. `sync_inbox` și `test_connection` o făceau
      * deja corect; acum o fac toate la fel, într-un singur loc.
      */
     let cuiDealer: string | null = null;
@@ -241,19 +241,19 @@ serve(async (req) => {
       cuiDealer = dealerCui?.cui ?? null;
     }
     /**
-     * Credenţialele SPV se rezolvă pe SERVER, din dealership-ul apelantului.
+     * Credențialele SPV se rezolvă pe SERVER, din dealership-ul apelantului.
      *
      * Înainte, `token` venea din corpul cererii: clientul citea coloana
-     * `dealership_settings.spv_token` şi o trimitea înapoi. Politica de SELECT
-     * pe tabela aia e „Users see own dealership settings" — TOŢI membrii
+     * `dealership_settings.spv_token` și o trimitea înapoi. Politica de SELECT
+     * pe tabela aia e „Users see own dealership settings" — TOȚI membrii
      * dealerului, nu doar proprietarul — deci orice agent putea lua cheia
-     * firmei la ANAF şi o putea folosi în afara aplicaţiei. Acum cheia nu mai
+     * firmei la ANAF și o putea folosi în afara aplicației. Acum cheia nu mai
      * trece niciodată prin browser.
      *
-     * `testMode` avea aceeaşi problemă, cu efect diferit: clientul alegea
+     * `testMode` avea aceeași problemă, cu efect diferit: clientul alegea
      * TEST vs PROD pe un flux fiscal. Vine tot din setări.
      *
-     * Rezolvarea e leneşă şi memorată: `getSpvToken` poate face un refresh
+     * Rezolvarea e leneșă și memorată: `getSpvToken` poate face un refresh
      * OAuth2, iar acela nu trebuie repetat de două ori într-o cerere.
      */
     const dealershipSpv = isCronCall ? (dealershipId ?? null) : userDealershipId;
@@ -275,7 +275,7 @@ serve(async (req) => {
         if (!dealershipId) return jsonResponse({ error: 'dealershipId required' }, 400);
 
         /* 🟥 Aici era cel mai urât dintre cele trei: reînnoirea folosea
-           `settings.anaf_client_id` DIRECT, nici măcar cu credenţialele
+           `settings.anaf_client_id` DIRECT, nici măcar cu credențialele
            platformei ca primă alegere. Adică exact valoarea scrisă de mână care
            a produs „Invalid client_id fgtyhft". Acum e a platformei, ca peste
            tot. Ce rămâne al dealerului e doar refresh token-ul — ăla chiar e al
@@ -391,18 +391,18 @@ serve(async (req) => {
 
         /* ── Motivul unei respingeri ÎNTÂRZIATE ──────────────────────────
          *
-         * La trimitere, ANAF spune pe loc ce e greşit. Dar poate respinge şi
+         * La trimitere, ANAF spune pe loc ce e greșit. Dar poate respinge și
          * mai târziu, după ce a apucat să răspundă „am primit" — iar atunci
          * `stareMesaj` dă doar cuvântul `nok`. Motivul stă într-o arhivă
          * separată, pe care trebuie s-o ceri.
          *
-         * Fără pasul ăsta, dealerul rămâne cu „ANAF a respins factura" şi
+         * Fără pasul ăsta, dealerul rămâne cu „ANAF a respins factura" și
          * atât — pe un document cu număr fiscal deja consumat, care nu se
-         * poate lăsa cu goluri. Un „nu" fără motiv nu e o informaţie, e o
-         * fundătură: nu ştie ce să repare şi nici măcar dacă e vina lui.
+         * poate lăsa cu goluri. Un „nu" fără motiv nu e o informație, e o
+         * fundătură: nu știe ce să repare și nici măcar dacă e vina lui.
          *
          * Se cere DOAR la respingere. Pe o factură acceptată n-ar aduce nimic
-         * şi ar consuma degeaba din cele 10 descărcări pe zi pe care le
+         * și ar consuma degeaba din cele 10 descărcări pe zi pe care le
          * permite ANAF pentru un mesaj.
          */
         if (stareRaspuns.stare === 'nok' && stareRaspuns.id_descarcare) {
@@ -415,7 +415,7 @@ serve(async (req) => {
               if (octeti.byteLength <= 10 * 1024 * 1024) {
                 const fisiere = unzipSync(octeti);
                 /* Aici NU căutăm o factură, ci antetul cu erori — deci se
-                   citeşte orice XML care nu e semnătura. */
+                   citește orice XML care nu e semnătura. */
                 for (const nume of Object.keys(fisiere)) {
                   if (!nume.toLowerCase().endsWith('.xml')) continue;
                   if (/semnatura|signature/i.test(nume)) continue;
@@ -428,8 +428,8 @@ serve(async (req) => {
               }
             }
           } catch (e) {
-            /* Motivul lipseşte, dar respingerea rămâne adevărată. Se spune pe
-               faţă că n-am putut afla de ce, în loc să tăcem. */
+            /* Motivul lipsește, dar respingerea rămâne adevărată. Se spune pe
+               față că n-am putut afla de ce, în loc să tăcem. */
             console.error('Nu am putut citi motivul respingerii', e);
             stareRaspuns.errors = [
               'ANAF a respins factura, dar motivul nu a putut fi descărcat. Încearcă din nou.',
@@ -518,7 +518,7 @@ serve(async (req) => {
         const dealershipIds: string[] = [];
 
         if (isCronCall) {
-          // Cine are token se află acum din tabela de credenţiale, nu din setări.
+          // Cine are token se află acum din tabela de credențiale, nu din setări.
           const { data: allCreds } = await supabaseAdmin
             .from('dealership_spv_credentials')
             .select('dealership_id')
@@ -600,9 +600,9 @@ serve(async (req) => {
 
             /* Scrierea se face pe pachete mici, nu într-un bloc.
              *
-             * ANAF trimite şi etichete pe care baza le-ar putea refuza, iar cu
+             * ANAF trimite și etichete pe care baza le-ar putea refuza, iar cu
              * o singură scriere în bloc UN rând stricat anula TOATE facturile
-             * din sincronizarea aceea. Ca şi cum ai refuza tot coşul fiindcă un
+             * din sincronizarea aceea. Ca și cum ai refuza tot coșul fiindcă un
              * cod de bare nu se scanează.
              *
              * Pe pachete de 20, o problemă costă cel mult 20 de rânduri, iar
@@ -622,14 +622,14 @@ serve(async (req) => {
 
             /* ── Faza a doua: citirea facturilor, nu doar a antetelor ──────
              *
-             * Lista de la ANAF spune doar CINE ţi-a trimis ceva şi CÂND. Ca să
-             * ştii ce scrie pe factură — furnizor, număr, sume — trebuie cerută
-             * arhiva fiecărui mesaj şi desfăcută. De asta coloanele erau goale.
+             * Lista de la ANAF spune doar CINE ți-a trimis ceva și CÂND. Ca să
+             * știi ce scrie pe factură — furnizor, număr, sume — trebuie cerută
+             * arhiva fiecărui mesaj și desfăcută. De asta coloanele erau goale.
              *
-             * Se citesc doar rândurile NECITITE încă (`invoice_number` gol) şi
-             * cel mult 15 pe rulare: o funcţie de margine are timp limitat, iar
+             * Se citesc doar rândurile NECITITE încă (`invoice_number` gol) și
+             * cel mult 15 pe rulare: o funcție de margine are timp limitat, iar
              * cronul trece zilnic — restul se prind la următoarea tură. Mai bine
-             * 15 citite sigur decât 200 începute şi tăiate la jumătate.
+             * 15 citite sigur decât 200 începute și tăiate la jumătate.
              */
             /* Filtrul e `xml_storage_path`, NU `invoice_number`.
              *
@@ -640,7 +640,7 @@ serve(async (req) => {
              * la fiecare rulare, degeaba, până la blocare.
              *
              * Cu XML-ul salvat drept semn, fiecare mesaj se descarcă O DATĂ.
-             * Dacă mâine îmbunătăţim cititorul, re-citim din Storage — fără să
+             * Dacă mâine îmbunătățim cititorul, re-citim din Storage — fără să
              * mai atingem ANAF. */
             const { data: necitite } = await supabaseAdmin
               .from('received_invoices')
@@ -662,9 +662,9 @@ serve(async (req) => {
 
                 const octeti = new Uint8Array(await arhivaResp.arrayBuffer());
 
-                /* `unzipSync` ţine tot în memorie. O arhivă anormal de mare —
-                   greşeală de-a cuiva sau arhivă-bombă — ar doborî funcţia
-                   pentru toţi. O factură electronică are zeci de kiloocteţi;
+                /* `unzipSync` ține tot în memorie. O arhivă anormal de mare —
+                   greșeală de-a cuiva sau arhivă-bombă — ar doborî funcția
+                   pentru toți. O factură electronică are zeci de kiloocteți;
                    10 MB e deja de o mie de ori mai mult. */
                 if (octeti.byteLength > 10 * 1024 * 1024) {
                   const motiv = `Arhivă prea mare (${Math.round(octeti.byteLength / 1024)} kB)`;
@@ -677,7 +677,7 @@ serve(async (req) => {
                 }
 
                 const fisiere = unzipSync(octeti);
-                /* Alegerea lucrează pe TEXT, nu pe octeţi, ca să poată fi
+                /* Alegerea lucrează pe TEXT, nu pe octeți, ca să poată fi
                    probată fără biblioteca de dezarhivare. Descifrăm doar
                    XML-urile — semnătura binară n-are ce căuta acolo. */
                 const textele: Record<string, string> = {};
@@ -687,9 +687,9 @@ serve(async (req) => {
                 const numeFactura = alegeFacturaDinArhiva(textele);
                 if (!numeFactura) {
                   /* Se întâmplă legitim: la mesajele „ERORI FACTURA" arhiva
-                     conţine un antet cu erori, nu o factură. Rândul rămâne, cu
-                     datele reale din listă, şi spune de ce n-are restul. */
-                  const motiv = 'Arhiva nu conţine o factură UBL (probabil mesaj de erori)';
+                     conține un antet cu erori, nu o factură. Rândul rămâne, cu
+                     datele reale din listă, și spune de ce n-are restul. */
+                  const motiv = 'Arhiva nu conține o factură UBL (probabil mesaj de erori)';
                   errors.push(`${rand.anaf_message_id}: ${motiv}`);
                   await supabaseAdmin
                     .from('received_invoices')
@@ -703,7 +703,7 @@ serve(async (req) => {
 
                 /* XML-ul se păstrează ÎNTOTDEAUNA, chiar dacă n-am putut citi
                    toate câmpurile: e documentul fiscal primit, iar dacă mâine
-                   îmbunătăţim cititorul, sursa trebuie să fie încă acolo. */
+                   îmbunătățim cititorul, sursa trebuie să fie încă acolo. */
                 const caleXml = `${dId}/primite/${rand.anaf_message_id}.xml`;
                 await supabaseAdmin.storage
                   .from('efactura-xml')
@@ -713,7 +713,7 @@ serve(async (req) => {
                   });
 
                 /* Sigiliul ANAF se păstrează lângă factură, la o cale
-                   previzibilă — e dovada că documentul e autentic, şi nu mai
+                   previzibilă — e dovada că documentul e autentic, și nu mai
                    poate fi cerut a doua oară fără să consumi din cele 10
                    descărcări pe zi. Nu cere coloană: se deduce din calea
                    facturii. */
@@ -772,7 +772,7 @@ serve(async (req) => {
       // ================================================================
       case 'etransport_upload': {
         if (!cuiDealer || !xml)
-          return jsonResponse({ error: 'Lipseşte CUI-ul dealershipului sau XML-ul' }, 400);
+          return jsonResponse({ error: 'Lipsește CUI-ul dealershipului sau XML-ul' }, 400);
 
         const creds = await credentialeSpv();
         if (!creds) return jsonResponse({ error: 'SPV token not configured' }, 400);

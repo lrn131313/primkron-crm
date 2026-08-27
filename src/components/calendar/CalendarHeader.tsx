@@ -73,10 +73,6 @@ function getPeriodLabel(view: CalendarViewType, date: Date): string {
   }
 }
 
-function getViewLabel(view: CalendarViewType): string {
-  return VIEW_OPTIONS.find((o) => o.value === view)?.label ?? 'Lună';
-}
-
 function getFilterLabel(activeFilters: EventTypeFilter[]): string {
   if (activeFilters.length === 0 || activeFilters.length === FILTER_OPTIONS.length)
     return 'Tip eveniment';

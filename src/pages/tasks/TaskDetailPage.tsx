@@ -223,7 +223,6 @@ export default function TaskDetailPage() {
       attachmentsCount,
       isStatusChanging,
       onStatusChange: handleStatusChange,
-      onNavigateEdit: () => navigate(`/sarcini/${id}/editare`),
       onDelete: () => setDeleteOpen(true),
     });
 

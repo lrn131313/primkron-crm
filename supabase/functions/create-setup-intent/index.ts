@@ -88,8 +88,8 @@ Deno.serve(async (req) => {
       apiVersion: '2024-12-18.acacia',
     });
 
-    /* Ce ni se cere. Corpul poate lipsi de tot (aşa cheamă dialogul la
-       deschidere), deci o citire picată înseamnă „fă ce făceai şi până acum". */
+    /* Ce ni se cere. Corpul poate lipsi de tot (așa cheamă dialogul la
+       deschidere), deci o citire picată înseamnă „fă ce făceai și până acum". */
     let cerere: { action?: string; setup_intent_id?: string } = {};
     try {
       cerere = (await req.json()) ?? {};
@@ -99,27 +99,27 @@ Deno.serve(async (req) => {
 
     // ---------- Cardul proaspăt confirmat devine cardul implicit ----------
     //
-    // Stripe ataşează cardul, dar NU-l face automat cardul de pe care se ia
+    // Stripe atașează cardul, dar NU-l face automat cardul de pe care se ia
     // banii. Până pe 7 aug 2026 o spunea DOAR un webhook — iar punctul lui era
-    // `DISABLED` în Stripe din 24 mai. Rezultat: dealerul îşi trecea cardul
-    // nou, vedea „salvat cu succes", şi următoarea factură se încerca tot pe
+    // `DISABLED` în Stripe din 24 mai. Rezultat: dealerul își trecea cardul
+    // nou, vedea „salvat cu succes", și următoarea factură se încerca tot pe
     // cardul vechi.
     //
-    // Acum o spunem noi, în clipa în care ştim — nu aşteptăm un mesaj.
-    // ⚠️ Webhook-ul e pornit la loc (măsurat 15 aug 2026) şi RĂMÂNE: e plasa
+    // Acum o spunem noi, în clipa în care știm — nu așteptăm un mesaj.
+    // ⚠️ Webhook-ul e pornit la loc (măsurat 15 aug 2026) și RĂMÂNE: e plasa
     // pentru omul care închide fila după 3-D Secure în loc să se întoarcă pe
     // pagină. Vezi `supabase/functions/stripe-webhook/index.ts`.
     if (cerere.action === 'promoveaza') {
       if (!cerere.setup_intent_id) {
-        return new Response(JSON.stringify({ error: 'Lipseşte confirmarea cardului' }), {
+        return new Response(JSON.stringify({ error: 'Lipsește confirmarea cardului' }), {
           status: 400,
           headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
         });
       }
 
       /* Un id inventat aruncă din Stripe. Fără prinderea asta, ajungea în
-         plasa de la coadă şi ieşea „eroare de server" — adică vina noastră
-         pentru ceva ce e, de fapt, o cerere greşită. `null` îl duce pe drumul
+         plasa de la coadă și ieșea „eroare de server" — adică vina noastră
+         pentru ceva ce e, de fapt, o cerere greșită. `null` îl duce pe drumul
          cinstit: „nu există". */
       let intentie = null;
       try {
@@ -140,7 +140,7 @@ Deno.serve(async (req) => {
         invoice_settings: { default_payment_method: verdict.paymentMethodId },
       });
 
-      /* Şi pe abonamentele vii: cardul pus pe abonament bate cardul pus pe
+      /* Și pe abonamentele vii: cardul pus pe abonament bate cardul pus pe
          client, deci dacă rămâne acolo unul vechi, tot pe el se încearcă. */
       const abonamente = await stripe.subscriptions.list({
         customer: verdict.customerId,

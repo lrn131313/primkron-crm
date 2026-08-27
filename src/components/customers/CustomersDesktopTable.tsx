@@ -36,6 +36,10 @@ interface CustomersDesktopTableProps {
   onView: (customer: Customer) => void;
   onEdit: (customer: Customer) => void;
   onDelete: (customer: Customer) => void;
+  /* ⚠️ NELEGAT. `CustomersIndex` are implementarea (duce la /documente/nou) și
+     o trimite până aici, dar în meniul de rând nu există intrarea care s-o
+     cheme. Se păstrează ca să nu se piardă lanțul — de decis dacă se adaugă
+     butonul sau se scoate tot drumul, din `CustomersIndex` până aici. */
   onCreateDocument?: (customer: Customer) => void;
   onReserveCar?: (customer: Customer) => void;
   onCancelReservation?: (customer: Customer) => void;

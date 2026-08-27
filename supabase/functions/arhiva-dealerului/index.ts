@@ -1,36 +1,36 @@
 // Arhiva dealerului — treaba care face pachetul.
 //
 // Rulează zilnic. Pentru fiecare firmă care a trecut de ziua 14 fără abonament
-// şi are ceva de pierdut, strânge într-un ZIP tot ce a construit şi îl pune în
-// contul patronului, de unde şi-l descarcă singur până în ziua 90.
+// și are ceva de pierdut, strânge într-un ZIP tot ce a construit și îl pune în
+// contul patronului, de unde și-l descarcă singur până în ziua 90.
 //
-// Textele, numele fişierelor şi tăierea în bucăţi stau în `arhiva.ts`, care
-// n-are niciun import din Deno tocmai ca să poată fi probat de suita obişnuită
-// (46 de teste). Aici rămâne mecanica: ce se citeşte, ce se urcă, ce se notează.
+// Textele, numele fișierelor și tăierea în bucăți stau în `arhiva.ts`, care
+// n-are niciun import din Deno tocmai ca să poată fi probat de suita obișnuită
+// (46 de teste). Aici rămâne mecanica: ce se citește, ce se urcă, ce se notează.
 //
 // ## Trei straturi
 //
 //   date/       un CSV de fiecare masă (se deschide în Excel)
-//   date-json/  aceleaşi rânduri, curate, pentru cine le mută în alt program
+//   date-json/  aceleași rânduri, curate, pentru cine le mută în alt program
 //   fisiere/    tot ce a încărcat dealerul, din toate depozitele
-//   documente/  contractele şi anexele, ca pagini de sine stătătoare, din
-//               corpul ÎNGHEŢAT la semnare (`contracts.body_html`)
+//   documente/  contractele și anexele, ca pagini de sine stătătoare, din
+//               corpul ÎNGHEȚAT la semnare (`contracts.body_html`)
 //   documente/facturi/  facturile, ca pagini de sine stătătoare, din POZA
-//               îngheţată la emitere. Nu există niciun PDF de factură în
-//               depozit — se face la cerere şi nu se păstrează.
+//               înghețată la emitere. Nu există niciun PDF de factură în
+//               depozit — se face la cerere și nu se păstrează.
 //
-// Mesele şi depozitele se enumeră din CATALOG (`ce_date_intra_in_arhiva`,
-// `ce_fisiere_intra_in_arhiva`), nu din liste scrise de mână. Aşa un modul nou intră
-// singur în arhivă — tiparul listelor de mână ne-a scăpat de şapte ori într-o
+// Mesele și depozitele se enumeră din CATALOG (`ce_date_intra_in_arhiva`,
+// `ce_fisiere_intra_in_arhiva`), nu din liste scrise de mână. Așa un modul nou intră
+// singur în arhivă — tiparul listelor de mână ne-a scăpat de șapte ori într-o
 // săptămână.
 //
-// Enumerarea prinde şi mesele care aparţin firmei PRIN altcineva: liniile unei
+// Enumerarea prinde și mesele care aparțin firmei PRIN altcineva: liniile unei
 // facturi n-au `dealership_id`, sunt ale firmei fiindcă factura e a ei.
 //
 // ## Comutatorul de lansare
 //
-// Fără `ARHIVE_ACTIVE=true` treaba AUTOMATĂ merge în GOL: socoteşte tot, spune
-// ce AR face, dar nu urcă şi nu scrie nimic. Un om din staff poate cere
+// Fără `ARHIVE_ACTIVE=true` treaba AUTOMATĂ merge în GOL: socotește tot, spune
+// ce AR face, dar nu urcă și nu scrie nimic. Un om din staff poate cere
 // explicit `?scrie=1` — acolo comutatorul n-are ce păzi, fiindcă nu se întâmplă
 // nimic de la sine.
 //
@@ -75,7 +75,7 @@ function corsHeaders(req?: Request) {
   };
 }
 
-/** O intrare gata de pus în ZIP: numele în arhivă + conţinutul. */
+/** O intrare gata de pus în ZIP: numele în arhivă + conținutul. */
 interface IntrareCuContinut extends Intrare {
   text?: string;
   octeti?: Uint8Array;
@@ -86,11 +86,11 @@ const PAS_CITIRE = 500;
 type Client = ReturnType<typeof createClient>;
 
 /**
- * Rândurile unei mese, citite pe bucăţi ca să nu cadă la 20.000 de rânduri.
+ * Rândurile unei mese, citite pe bucăți ca să nu cadă la 20.000 de rânduri.
  *
  * 🟥 Se cer prin `randurile_firmei`, nu cu o citire după `dealership_id`.
- * Motivul e măsurat: liniile unei facturi n-au coloana aia — ele aparţin firmei
- * PRIN factură. Citirea veche sărea peste cinci mese şi 188 de rânduri, printre
+ * Motivul e măsurat: liniile unei facturi n-au coloana aia — ele aparțin firmei
+ * PRIN factură. Citirea veche sărea peste cinci mese și 188 de rânduri, printre
  * care toate sumele de pe facturi.
  */
 async function randurileMesei(
@@ -133,9 +133,9 @@ async function strangeIntrarile(
   let randuri = 0;
 
   // ── Stratul 1: datele ──────────────────────────────────────────────────
-  // 🟥 `ce_date_intra_in_arhiva`, NU `ce_date_are_firma`. A doua e folosită şi
-  // de ŞTERGEREA la 90 de zile: dacă filtram acolo, mesele scoase din arhivă
-  // n-ar mai fi fost nici şterse. Arhiva are poarta ei; ştergerea le ia pe toate.
+  // 🟥 `ce_date_intra_in_arhiva`, NU `ce_date_are_firma`. A doua e folosită și
+  // de ȘTERGEREA la 90 de zile: dacă filtram acolo, mesele scoase din arhivă
+  // n-ar mai fi fost nici șterse. Arhiva are poarta ei; ștergerea le ia pe toate.
   const { data: mese, error: eroareMese } = await admin.rpc('ce_date_intra_in_arhiva', {
     p_dealership_id: firma.dealership_id,
   });
@@ -159,21 +159,21 @@ async function strangeIntrarile(
     intrari.push({ nume: `date-json/${m.masa}.json`, marime: json.length, text: json });
   }
 
-  // ── Stratul 2: fişierele ───────────────────────────────────────────────
+  // ── Stratul 2: fișierele ───────────────────────────────────────────────
   const { data: fisiere, error: eroareFisiere } = await admin.rpc('ce_fisiere_intra_in_arhiva', {
     p_dealership_id: firma.dealership_id,
   });
-  if (eroareFisiere) throw new Error(`Nu s-au putut enumera fişierele: ${eroareFisiere.message}`);
+  if (eroareFisiere) throw new Error(`Nu s-au putut enumera fișierele: ${eroareFisiere.message}`);
 
   const listaFisiere = (fisiere ?? []) as { depozit: string; cale: string; marime: number }[];
-  // Octeţii rămân la îndemână: sigla de pe factură e unul dintre fişierele
+  // Octeții rămân la îndemână: sigla de pe factură e unul dintre fișierele
   // astea, iar pagina de factură o pune ca `data:` — fără o a doua descărcare.
   const octetiiFisierelor = new Map<string, Uint8Array>();
   let luate = 0;
   for (const f of listaFisiere) {
     const { data, error } = await admin.storage.from(f.depozit).download(f.cale);
     if (error || !data) {
-      scapari.push(`Fişierul „${f.depozit}/${f.cale}" n-a putut fi luat: ${error?.message ?? '?'}`);
+      scapari.push(`Fișierul „${f.depozit}/${f.cale}" n-a putut fi luat: ${error?.message ?? '?'}`);
       continue;
     }
     const octeti = new Uint8Array(await data.arrayBuffer());
@@ -207,7 +207,7 @@ async function strangeIntrarile(
       corp_html: d.body_html,
     };
     let nume = numeleDocumentului(doc, d.id as string);
-    // Două documente cu acelaşi număr s-ar suprascrie tăcut în ZIP.
+    // Două documente cu același număr s-ar suprascrie tăcut în ZIP.
     if (folosite.has(nume)) nume = `${nume.slice(0, -5)} (${(d.id as string).slice(0, 8)}).html`;
     folosite.add(nume);
 
@@ -219,7 +219,7 @@ async function strangeIntrarile(
   const faraCorp = ((docuri ?? []) as Record<string, unknown>[]).length - documente;
   if (faraCorp > 0) {
     scapari.push(
-      `${faraCorp} document(e) n-au text salvat şi nu au copie tipăribilă; datele lor sunt în „date/contracts.csv".`
+      `${faraCorp} document(e) n-au text salvat și nu au copie tipăribilă; datele lor sunt în „date/contracts.csv".`
     );
   }
 
@@ -227,7 +227,7 @@ async function strangeIntrarile(
   //
   // 🟥 Fără stratul ăsta, dealerul care pleacă primea facturile DOAR ca rânduri
   // de CSV. Măsurat 21 aug 2026: în tot depozitul nu e niciun PDF de factură —
-  // se face la cerere, pe alt server, cu sesiune de om, şi nu se păstrează.
+  // se face la cerere, pe alt server, cu sesiune de om, și nu se păstrează.
   // Adică exact documentul pentru care „CITESTE-MA.txt" invocă Legea 82/1991
   // art. 25 lipsea din arhivă.
   const facturiBrute: FacturaDeTiparit[] = [];
@@ -296,10 +296,10 @@ async function strangeIntrarile(
 }
 
 /**
- * Octeţi → base64, pe bucăţi.
+ * Octeți → base64, pe bucăți.
  *
  * `btoa(String.fromCharCode(...octeti))` cade cu „Maximum call stack size
- * exceeded" pe orice siglă mai mare de câteva zeci de kilobaiţi: fiecare octet
+ * exceeded" pe orice siglă mai mare de câteva zeci de kilobaiți: fiecare octet
  * ajunge un argument separat.
  */
 function caBase64(octeti: Uint8Array): string {
@@ -345,9 +345,9 @@ Deno.serve(async (req: Request) => {
 
   // ── Cine are voie să pornească ─────────────────────────────────────────
   //
-  // 🟥 Nu comparăm jetonul cu cheia de server: cea injectată în funcţiile de
-  // margine e din generaţia nouă (`sb_secret_…`), cea din seif e JWT. Aceeaşi
-  // identitate în două formate — o comparaţie de şiruri le vede diferite.
+  // 🟥 Nu comparăm jetonul cu cheia de server: cea injectată în funcțiile de
+  // margine e din generația nouă (`sb_secret_…`), cea din seif e JWT. Aceeași
+  // identitate în două formate — o comparație de șiruri le vede diferite.
   const authHeader = req.headers.get('Authorization');
   const cronSecret = Deno.env.get('CRON_SECRET');
   const esteCron = !!cronSecret && req.headers.get('x-cron-secret') === cronSecret;
@@ -374,9 +374,9 @@ Deno.serve(async (req: Request) => {
     esteAdmin = true;
   }
 
-  // ── Ce se scrie şi ce nu ───────────────────────────────────────────────
+  // ── Ce se scrie și ce nu ───────────────────────────────────────────────
   //
-  // Comutatorul `ARHIVE_ACTIVE` păzeşte treaba AUTOMATĂ. Un om din staff care
+  // Comutatorul `ARHIVE_ACTIVE` păzește treaba AUTOMATĂ. Un om din staff care
   // cere explicit `?scrie=1` a hotărât el să scrie — acolo comutatorul n-are ce
   // păzi, fiindcă nu se întâmplă nimic de la sine.
   //
@@ -384,7 +384,7 @@ Deno.serve(async (req: Request) => {
   // `x-cron-secret`, nu poate ocoli comutatorul nici dacă i s-ar pune parametrul
   // în URL — altfel comutatorul n-ar mai fi un comutator.
   //
-  // `?proba=1` forţează mersul în gol oricui, ca să se poată vedea ce AR ieşi.
+  // `?proba=1` forțează mersul în gol oricui, ca să se poată vedea ce AR ieși.
   const aprins = Deno.env.get('ARHIVE_ACTIVE') === 'true';
   const scrieAcum = esteAdmin && url.searchParams.get('scrie') === '1';
   const inGol = url.searchParams.get('proba') === '1' || (!aprins && !scrieAcum);
@@ -396,7 +396,7 @@ Deno.serve(async (req: Request) => {
   //
   // Cineva a plătit ⇒ numărătoarea s-a oprit ⇒ arhiva nu mai are ciclu.
   // Din contul lui a dispărut deja (regula e în `arhiva_mea`); aici dispar
-  // şi fişierele.
+  // și fișierele.
   const { data: deSters } = await admin.rpc('arhive_de_sters');
   for (const a of (deSters ?? []) as {
     id: string;
@@ -432,8 +432,8 @@ Deno.serve(async (req: Request) => {
       const strans = await strangeIntrarile(admin, firma);
       const bucati = imparteInBucati(strans.intrari);
 
-      // „CITESTE-MA.txt" se pune în PRIMA bucată, dar ştie câte sunt cu totul —
-      // altfel omul dezarhivează partea 1 şi crede că aia e toată arhiva.
+      // „CITESTE-MA.txt" se pune în PRIMA bucată, dar știe câte sunt cu totul —
+      // altfel omul dezarhivează partea 1 și crede că aia e toată arhiva.
       const citeste = citesteMa({
         denumire: firma.denumire,
         cui: firma.cui,
@@ -531,7 +531,7 @@ Deno.serve(async (req: Request) => {
           { onConflict: 'dealership_id,ciclu_din' }
         );
       }
-      // Starea „esuat" ţine ştergerea pe loc: se şterge DOAR pe „gata".
+      // Starea „esuat" ține ștergerea pe loc: se șterge DOAR pe „gata".
       raport.push({ firma: firma.denumire, ziua: firma.zile, stare: 'esuat', motiv });
     }
   }

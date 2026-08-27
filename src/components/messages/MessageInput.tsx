@@ -136,7 +136,7 @@ export const MessageInput = ({
         attachmentType = result.type;
         attachmentName = result.name;
         attachmentSizeBytes = result.size;
-      } catch (err) {
+      } catch {
         setIsUploading(false);
         toast.error('Eroare la încărcarea fișierului');
         return;
@@ -162,7 +162,7 @@ export const MessageInput = ({
       if (textareaRef.current) {
         textareaRef.current.style.height = 'auto';
       }
-    } catch (err) {
+    } catch {
       // Send failed AFTER upload succeeded — remove the orphan from storage.
       if (uploadedPath) {
         try {
@@ -317,7 +317,6 @@ export const MessageInput = ({
             members={members}
             filter={mentionFilter}
             onSelect={handleMentionSelect}
-            onClose={() => setMentionVisible(false)}
             visible={mentionVisible}
           />
         )}

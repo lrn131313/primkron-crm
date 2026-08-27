@@ -1,17 +1,17 @@
-// Ştergerea datelor — partea care se poate proba.
+// Ștergerea datelor — partea care se poate proba.
 //
-// Aici stă mesajul de ziua 90 şi socotelile din raport. `index.ts` rămâne doar
-// mecanica: ce se citeşte, ce se şterge, ce se notează.
+// Aici stă mesajul de ziua 90 și socotelile din raport. `index.ts` rămâne doar
+// mecanica: ce se citește, ce se șterge, ce se notează.
 //
-// Fişierul n-are NICIUN import din Deno, ca să poată fi probat de suita
-// obişnuită (`npx vitest run`).
+// Fișierul n-are NICIUN import din Deno, ca să poată fi probat de suita
+// obișnuită (`npx vitest run`).
 //
 // ## De ce mesajul de ziua 90 stă AICI, nu cu celelalte cinci
 //
-// Celelalte cinci mesaje spun „datele TE AŞTEAPTĂ". Ăsta spune „datele S-AU
-// ŞTERS" — o afirmaţie care e adevărată doar dacă ştergerea chiar a reuşit. Îl
-// trimite deci cine şterge, după ce a şters, nu un calendar. Dacă ar pleca de
-// la un calendar, ar putea anunţa o ştergere care n-a avut loc.
+// Celelalte cinci mesaje spun „datele TE AȘTEAPTĂ". Ăsta spune „datele S-AU
+// ȘTERS" — o afirmație care e adevărată doar dacă ștergerea chiar a reușit. Îl
+// trimite deci cine șterge, după ce a șters, nu un calendar. Dacă ar pleca de
+// la un calendar, ar putea anunța o ștergere care n-a avut loc.
 
 export interface FirmaStearsa {
   denumire: string | null;
@@ -63,11 +63,11 @@ export function dataRomaneste(clipa: string | Date): string {
 /**
  * Mesajul de ziua 90.
  *
- * E o înştiinţare, nu o ofertă. Nu are buton de plată şi nu-l îmbie înapoi:
- * omul tocmai şi-a pierdut datele, iar un „reia abonamentul" pus acolo ar suna
- * a batjocură. Îi spunem ce s-a întâmplat, ce rămâne al lui, şi atât.
+ * E o înștiințare, nu o ofertă. Nu are buton de plată și nu-l îmbie înapoi:
+ * omul tocmai și-a pierdut datele, iar un „reia abonamentul" pus acolo ar suna
+ * a batjocură. Îi spunem ce s-a întâmplat, ce rămâne al lui, și atât.
  *
- * Contul lui NU dispare. Owner, 12 aug 2026: „aici nu are ce să se şteargă,
+ * Contul lui NU dispare. Owner, 12 aug 2026: „aici nu are ce să se șteargă,
  * rămâne contul normal ca lead."
  */
 export function mesajulDeZiua90(f: FirmaStearsa, acum: string | Date = new Date()): Mesaj {
@@ -90,7 +90,7 @@ export function mesajulDeZiua90(f: FirmaStearsa, acum: string | Date = new Date(
   };
 }
 
-/** Mesajul, ca e-mail. Acelaşi înveliş sobru pentru toate. */
+/** Mesajul, ca e-mail. Același înveliș sobru pentru toate. */
 export function html(m: Mesaj): string {
   const paragrafe = m.corp
     .map(
@@ -117,11 +117,11 @@ export function cateRanduri(peMese: Record<string, number>): number {
 }
 
 /**
- * Toate motivele pentru care o ştergere nu poate merge mai departe, într-o
+ * Toate motivele pentru care o ștergere nu poate merge mai departe, într-o
  * singură frază.
  *
- * Se întorc TOATE, nu doar primul: altfel omul care citeşte raportul repară o
- * piedică, mai rulează o dată, şi dă peste următoarea.
+ * Se întorc TOATE, nu doar primul: altfel omul care citește raportul repară o
+ * piedică, mai rulează o dată, și dă peste următoarea.
  */
 export function deCeNuSeSterge(opreliste: string[]): string {
   if (!opreliste || opreliste.length === 0) return '';

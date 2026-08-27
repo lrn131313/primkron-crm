@@ -55,16 +55,16 @@ export interface IntentieDeCard {
 }
 
 /**
- * Verdictul poartă ŞI id-ul clientului, nu doar „da".
+ * Verdictul poartă ȘI id-ul clientului, nu doar „da".
  *
- * Altfel cine îl foloseşte ştie că nu e gol, dar verificatorul de tipuri nu —
- * şi ar trebui înghiontit cu un semn de mirare. Un răspuns care spune „poţi,
- * şi uite pe cine" nu lasă loc de aşa ceva.
+ * Altfel cine îl folosește știe că nu e gol, dar verificatorul de tipuri nu —
+ * și ar trebui înghiontit cu un semn de mirare. Un răspuns care spune „poți,
+ * și uite pe cine" nu lasă loc de așa ceva.
  *
- * 🟥 Iar semnul de recunoaştere e un CUVÂNT, nu un da/nu. Proiectul are
- * `strict: false` în `tsconfig.app.json`, iar fără el TypeScript nu deosebeşte
- * variantele unei uniuni după `true`/`false` — testul din `src/` care citeşte
- * fişierul ăsta n-ar mai compila. Probat pe 7 aug 2026.
+ * 🟥 Iar semnul de recunoaștere e un CUVÂNT, nu un da/nu. Proiectul are
+ * `strict: false` în `tsconfig.app.json`, iar fără el TypeScript nu deosebește
+ * variantele unei uniuni după `true`/`false` — testul din `src/` care citește
+ * fișierul ăsta n-ar mai compila. Probat pe 7 aug 2026.
  */
 export type Verdict =
   | { fel: 'poate'; paymentMethodId: string; customerId: string }

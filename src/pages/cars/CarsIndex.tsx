@@ -654,7 +654,6 @@ const CarsIndex = () => {
         />
       ) : (
         <CarsGridView
-          serverTotal={totalCount}
           areFiltreActive={areFiltreMasiniActive(filters) || alertFilters.length > 0}
           cars={cars}
           isLoading={isLoading}

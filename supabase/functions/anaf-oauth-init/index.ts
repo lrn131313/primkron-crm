@@ -1,38 +1,38 @@
 /**
- * Uşa spre ANAF: de aici pleacă dealerul să-şi lege contul lui de SPV.
+ * Ușa spre ANAF: de aici pleacă dealerul să-și lege contul lui de SPV.
  *
- * ## 🟥 DOUĂ feluri de credenţiale ANAF. Nu se confundă.
+ * ## 🟥 DOUĂ feluri de credențiale ANAF. Nu se confundă.
  *
  * Numele lor seamănă destul cât să te păcălească, dar sunt lucruri diferite,
- * ale unor oameni diferiţi, ţinute în locuri diferite:
+ * ale unor oameni diferiți, ținute în locuri diferite:
  *
  * | | **1. Ale NOASTRE (PRIMKRON)** | **2. Ale DEALERULUI** |
  * |---|---|---|
  * | ce e | `ANAF_CLIENT_ID` + `ANAF_CLIENT_SECRET` | tokenul lui de SPV |
- * | cine le dă | ANAF, o singură dată, aplicaţiei PRIMKRON | ANAF, fiecărui dealer, după ce se semnează cu certificatul LUI |
+ * | cine le dă | ANAF, o singură dată, aplicației PRIMKRON | ANAF, fiecărui dealer, după ce se semnează cu certificatul LUI |
  * | câte sunt | **UNA** pereche, pentru tot produsul | **UNA pe fiecare dealer** |
  * | unde stau | **secrete de edge function** (`ANAF_CLIENT_ID`, `ANAF_CLIENT_SECRET`) | masa `dealership_spv_credentials` |
  * | cine le vede | doar serverul | doar serverul |
  * | ce se strică fără ele | **nimeni** nu se poate conecta | doar ACEL dealer nu poate trimite facturi |
  *
- * Comparaţie: noi suntem firma de taxi cu licenţă de la primărie (una
- * singură). Fiecare şofer are permisul lui. Licenţa firmei nu conduce nicio
- * maşină, şi niciun permis nu ţine loc de licenţă.
+ * Comparație: noi suntem firma de taxi cu licență de la primărie (una
+ * singură). Fiecare șofer are permisul lui. Licența firmei nu conduce nicio
+ * mașină, și niciun permis nu ține loc de licență.
  *
  * ⚠️ **Certificatul digital e al DEALERULUI, nu al nostru.** Noi nu-l vedem
- * niciodată şi nu-l putem păstra: el se foloseşte în browserul lui, pe pagina
+ * niciodată și nu-l putem păstra: el se folosește în browserul lui, pe pagina
  * ANAF, ca să semneze cererea. Noi primim înapoi doar tokenul.
  *
- * 🟥 Greşeala de evitat, făcută pe 15 aug 2026: „`dealership_spv_credentials`
- * e goală" NU înseamnă „n-avem credenţiale de aplicaţie". Înseamnă doar că
+ * 🟥 Greșeala de evitat, făcută pe 15 aug 2026: „`dealership_spv_credentials`
+ * e goală" NU înseamnă „n-avem credențiale de aplicație". Înseamnă doar că
  * niciun dealer n-a apăsat încă butonul. Ca să afli dacă ALE NOASTRE sunt
  * puse, întrebi lista de secrete a proiectului, nu masa dealerilor:
  *
  *     curl -s "https://api.supabase.com/v1/projects/<ref>/secrets" \
  *       -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN"
  *
- * ANAF interzice modelul „fiecare dealer îşi aduce propriul Client ID" — de
- * aceea interfaţa nu-l mai cere, şi de aceea perechea noastră e singura.
+ * ANAF interzice modelul „fiecare dealer își aduce propriul Client ID" — de
+ * aceea interfața nu-l mai cere, și de aceea perechea noastră e singura.
  */
 
 import { encode as hexEncode } from 'https://deno.land/std@0.168.0/encoding/hex.ts';
@@ -124,16 +124,16 @@ serve(async (req) => {
       });
     }
 
-    /* Poarta de plan stă AICI, la intrare, nu doar la ieşire.
+    /* Poarta de plan stă AICI, la intrare, nu doar la ieșire.
      *
-     * `anaf-proxy` verifica `module.invoices` (Platinum) la fiecare acţiune, dar
-     * conectarea nu verifica nimic. Deci un dealer Silver îşi scotea stick-ul
+     * `anaf-proxy` verifica `module.invoices` (Platinum) la fiecare acțiune, dar
+     * conectarea nu verifica nimic. Deci un dealer Silver își scotea stick-ul
      * din seif, îl băga în calculator, căuta Chrome, introducea PIN-ul, vedea
-     * „Firma ta e conectată" — şi afla abia la PRIMA FACTURĂ că n-are voie.
+     * „Firma ta e conectată" — și afla abia la PRIMA FACTURĂ că n-are voie.
      *
-     * Lacătul era la barieră, după ce omul încărcase marfa în maşină. Acum e la
-     * uşă. Aceeaşi funcţie de plan ca peste tot (`dealership_has_feature`), deci
-     * nu se poate ocoli lovind direct funcţia din afara aplicaţiei.
+     * Lacătul era la barieră, după ce omul încărcase marfa în mașină. Acum e la
+     * ușă. Aceeași funcție de plan ca peste tot (`dealership_has_feature`), deci
+     * nu se poate ocoli lovind direct funcția din afara aplicației.
      */
     const { data: arePlanul, error: eroarePlan } = await admin.rpc('dealership_has_feature', {
       p_dealership_id: profile.dealership_id,
@@ -155,33 +155,33 @@ serve(async (req) => {
       );
     }
 
-    /* Client ID-ul e al PLATFORMEI. Punct — fără portiţă per-dealer.
+    /* Client ID-ul e al PLATFORMEI. Punct — fără portiță per-dealer.
      *
      * Procedura oficială ANAF o cere explicit, ca regulă de securitate:
      * „este fundamental ca dezvoltatorul software să fie identificat unic
      * printr-un client id și nu utilizatorii […] Utilizatorii înregistrați în
      * SPV nu trebuie să își creeze cont prin intermediul acestei aplicații".
      *
-     * Ce deosebeşte dealerii între ei nu e client id-ul, ci CERTIFICATUL cu
+     * Ce deosebește dealerii între ei nu e client id-ul, ci CERTIFICATUL cu
      * care se autentifică: ANAF emite tokenul pe serialul lui. Client id-ul
      * spune „cine a scris programul", certificatul spune „cine e firma".
      *
-     * 🟥 Portiţa per-dealership a fost SCOASĂ pe 6 aug 2026, după ce s-a văzut
+     * 🟥 Portița per-dealership a fost SCOASĂ pe 6 aug 2026, după ce s-a văzut
      * ce face. În `dealership_settings.anaf_client_id` rămăsese `fgtyhft` —
-     * şapte litere scrise la întâmplare în vechea rubrică din interfaţă, de
-     * când exista. Apeşi „Conectează", eşti dus pe ANAF, şi acolo primeşti o
+     * șapte litere scrise la întâmplare în vechea rubrică din interfață, de
+     * când exista. Apeși „Conectează", ești dus pe ANAF, și acolo primești o
      * pagină albă cu:
      *
      *   {"error":"invalid_client","error_description":"Invalid client_id fgtyhft"}
      *
-     * Fără buton de întoarcere, fără nimic. Iar portiţa nici măcar n-avea cum
-     * să funcţioneze vreodată: ANAF INTERZICE un client id per contribuabil.
+     * Fără buton de întoarcere, fără nimic. Iar portița nici măcar n-avea cum
+     * să funcționeze vreodată: ANAF INTERZICE un client id per contribuabil.
      * Deci singurul lucru pe care îl putea face era ăsta.
      *
      * Mai bine îi spunem din prima că nu e configurat, decât să-l trimitem
      * într-un drum care se termină sigur într-un zid.
      *
-     * Geamăn în `anaf-oauth-callback` şi `anaf-proxy` — se schimbă toate trei
+     * Geamăn în `anaf-oauth-callback` și `anaf-proxy` — se schimbă toate trei
      * odată.
      */
     const clientId = Deno.env.get('ANAF_CLIENT_ID');

@@ -537,8 +537,6 @@ export function DocumentsTab({ customerId, enabled }: DocumentsTabProps) {
       </div>
     );
 
-  const count = contracts.length;
-  const totalCount = count + documents.length;
   const groups = groupContracts(contracts);
   const crmGroups = groups.filter((g) => !g.isAlte);
 

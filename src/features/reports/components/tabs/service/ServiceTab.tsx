@@ -37,7 +37,6 @@ export const ServiceTab = ({ filters, exportSlotRef }: ServiceTabProps) => {
     totalOrders,
     completedOrders,
     activeOrders,
-    cancelledOrders,
     totalRevenue,
     totalLaborCost,
     totalPartsCost,

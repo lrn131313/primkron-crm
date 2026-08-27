@@ -85,7 +85,7 @@ export function TestDriveRescheduleDialog({
           toast.error('Există deja un test drive activ pe această mașină în intervalul selectat.');
           return;
         }
-      } catch (err) {
+      } catch {
         toast.error('Nu s-a putut verifica suprapunerea cu alte test drive-uri.');
         return;
       } finally {

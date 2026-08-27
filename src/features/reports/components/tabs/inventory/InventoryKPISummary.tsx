@@ -7,7 +7,6 @@ interface InventoryKPISummaryProps {
   availableCount: number;
   totalStockCost: number;
   avgDaysToSell: number;
-  soldCount: number;
   agingCars: AgingLoss[];
   carsAtRisk: CarAtRisk[];
 }
@@ -16,7 +15,6 @@ export const InventoryKPISummary = ({
   availableCount,
   totalStockCost,
   avgDaysToSell,
-  soldCount,
   agingCars,
   carsAtRisk,
 }: InventoryKPISummaryProps) => {

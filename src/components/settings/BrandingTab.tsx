@@ -195,7 +195,6 @@ export function BrandingTab() {
     if (settings?.logo_url) {
       await deleteImage.mutateAsync({
         imageUrl: settings.logo_url,
-        dealershipId: profile.dealership_id,
         type: 'logo',
       });
     }

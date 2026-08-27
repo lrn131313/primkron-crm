@@ -1,48 +1,48 @@
-// Ştergerea datelor la 90 de zile — treaba care chiar şterge.
+// Ștergerea datelor la 90 de zile — treaba care chiar șterge.
 //
-// Ultima parte a specificaţiei. Tot ce avertizează şi protejează există deja:
-// numărătoarea, anunţul din Setări, cele cinci mesaje, arhiva. Asta e piesa
-// care nu se mai poate lua înapoi, aşa că are trei porţi, nu una.
+// Ultima parte a specificației. Tot ce avertizează și protejează există deja:
+// numărătoarea, anunțul din Setări, cele cinci mesaje, arhiva. Asta e piesa
+// care nu se mai poate lua înapoi, așa că are trei porți, nu una.
 //
 // ## Poarta 1 — comutatorul din bază
 //
-// `system_settings.stergerea_datelor_activa` porneşte pe `false`. Fără el,
-// funcţia merge în GOL: socoteşte tot, spune ce AR şterge, nu atinge nimic.
+// `system_settings.stergerea_datelor_activa` pornește pe `false`. Fără el,
+// funcția merge în GOL: socotește tot, spune ce AR șterge, nu atinge nimic.
 // Comutatorul stă în BAZĂ, nu într-o variabilă de mediu, tocmai ca să poată fi
 // stins de oriunde, instantaneu, fără o nouă publicare.
 //
 // ## Poarta 2 — rularea în gol
 //
-// `?proba=1` forţează mersul în gol oricui. Aşa se citeşte raportul înainte să
+// `?proba=1` forțează mersul în gol oricui. Așa se citește raportul înainte să
 // se aprindă comutatorul.
 //
-// ## Poarta 3 — condiţiile pe firmă
+// ## Poarta 3 — condițiile pe firmă
 //
 // `cine_se_sterge_azi()` întoarce TOATE firmele de peste 90 de zile, fiecare cu
-// motivele care o opresc. Nu se şterge decât cu `poate = true`, adică:
+// motivele care o opresc. Nu se șterge decât cu `poate = true`, adică:
 //   · 90 de zile împlinite
-//   · arhiva e GATA (nu „în lucru", nu „eşuat")
-//   · avertismentele de la ziua 83 ŞI 89 au plecat
+//   · arhiva e GATA (nu „în lucru", nu „eșuat")
+//   · avertismentele de la ziua 83 ȘI 89 au plecat
 //   · firma are un patron cu adresă de e-mail (cine n-a putut fi avertizat nu
-//     se şterge)
+//     se șterge)
 //
-// ## Ordinea, şi de ce contează (rescrisă 13 aug 2026)
+// ## Ordinea, și de ce contează (rescrisă 13 aug 2026)
 //
-// 1. se strâng CIFRELE şi listele (conturi, CĂILE fişierelor) — toate se
-//    citesc din rânduri, deci după ştergere n-ar mai fi de unde;
-// 2. se şterg RÂNDURILE, într-o singură tranzacţie (`sterge_datele_firmei`).
-//    Dacă rămâne ceva, baza dă TOTUL înapoi şi ne oprim aici: firma e
+// 1. se strâng CIFRELE și listele (conturi, CĂILE fișierelor) — toate se
+//    citesc din rânduri, deci după ștergere n-ar mai fi de unde;
+// 2. se șterg RÂNDURILE, într-o singură tranzacție (`sterge_datele_firmei`).
+//    Dacă rămâne ceva, baza dă TOTUL înapoi și ne oprim aici: firma e
 //    neatinsă, dovezile procesului trăiesc, mâine se reîncearcă singur;
-// 3. abia acum se golesc depozitele şi se şterg bucăţile arhivei;
-// 4. se şterg conturile agenţilor — patronul rămâne, ca lead;
-// 5. se scrie urma (`stergeri_firme`), care supravieţuieşte firmei;
-// 6. abia acum pleacă mesajul „datele s-au şters" — fiindcă abia acum e
+// 3. abia acum se golesc depozitele și se șterg bucățile arhivei;
+// 4. se șterg conturile agenților — patronul rămâne, ca lead;
+// 5. se scrie urma (`stergeri_firme`), care supraviețuiește firmei;
+// 6. abia acum pleacă mesajul „datele s-au șters" — fiindcă abia acum e
 //    adevărat.
 //
-// 🟥 Paşii 2 şi 3 erau INVERS. Dacă ştergerea rândurilor eşua, firma rămânea
-// în picioare — dar fără nicio poză şi fără arhiva pe care tocmai i-o
-// promisesem. Iar rândurile şterse pe jumătate luau cu ele dovezile
-// avertismentelor, aşa că poarta 3 nu mai alegea firma NICIODATĂ.
+// 🟥 Pașii 2 și 3 erau INVERS. Dacă ștergerea rândurilor eșua, firma rămânea
+// în picioare — dar fără nicio poză și fără arhiva pe care tocmai i-o
+// promisesem. Iar rândurile șterse pe jumătate luau cu ele dovezile
+// avertismentelor, așa că poarta 3 nu mai alegea firma NICIODATĂ.
 //
 // ## Secrete necesare (Supabase function secrets)
 //   CRON_SECRET     — ca treaba de noapte să se poată legitima
@@ -74,13 +74,13 @@ function corsHeaders(req?: Request) {
 /**
  * Clientul de server, făcut într-un singur loc.
  *
- * 🟥 Tipul se ia din FUNCŢIA ASTA, nu din `ReturnType<typeof createClient>`.
+ * 🟥 Tipul se ia din FUNCȚIA ASTA, nu din `ReturnType<typeof createClient>`.
  * A doua formă descrie clientul generic, negândit încă la niciun proiect, iar
- * cel real (născut cu url + cheie) e alt tip — aşa că fiecare ajutor care
- * primea `admin` se plângea. Erau două plângeri de felul ăsta în fişier
+ * cel real (născut cu url + cheie) e alt tip — așa că fiecare ajutor care
+ * primea `admin` se plângea. Erau două plângeri de felul ăsta în fișier
  * dinainte; splitul de la 13 aug le-ar fi făcut trei.
  *
- * Comparaţie: cheia de la maşină nu se potriveşte cu „o cheie" în general.
+ * Comparație: cheia de la mașină nu se potrivește cu „o cheie" în general.
  */
 function facClientulDeServer(url: string, cheie: string) {
   return createClient(url, cheie, {
@@ -104,16 +104,16 @@ interface Firma {
 }
 
 /**
- * Aşază căile fişierelor pe depozite, ca să se poată şterge grămadă cu grămadă.
+ * Așază căile fișierelor pe depozite, ca să se poată șterge grămadă cu grămadă.
  *
- * 🟥 Lista din care se face vine de la pasul 1, adică DINAINTE de ştergerea
- * rândurilor — şi asta nu e o preferinţă. Căile sunt SCRISE ÎN RÂNDURI (poza
- * maşinii, actul semnat, factura în PDF). Rândurile plecate înseamnă căi
- * pierdute, iar fişierele rămân pe disc pentru totdeauna, fără ca cineva să
- * mai ştie ale cui erau.
+ * 🟥 Lista din care se face vine de la pasul 1, adică DINAINTE de ștergerea
+ * rândurilor — și asta nu e o preferință. Căile sunt SCRISE ÎN RÂNDURI (poza
+ * mașinii, actul semnat, factura în PDF). Rândurile plecate înseamnă căi
+ * pierdute, iar fișierele rămân pe disc pentru totdeauna, fără ca cineva să
+ * mai știe ale cui erau.
  *
- * Comparaţie: cheile de la depozite stau într-un caiet. Nu arzi caietul înainte
- * să goleşti depozitele.
+ * Comparație: cheile de la depozite stau într-un caiet. Nu arzi caietul înainte
+ * să golești depozitele.
  */
 function peDepozite(lista: { depozit: string; cale: string }[]): Map<string, string[]> {
   const peDepozit = new Map<string, string[]>();
@@ -124,12 +124,12 @@ function peDepozite(lista: { depozit: string; cale: string }[]): Map<string, str
   return peDepozit;
 }
 
-/** Şterge fişierele deja enumerate. Întoarce câte au plecat. */
+/** Șterge fișierele deja enumerate. Întoarce câte au plecat. */
 async function stergeFisierele(admin: Client, peDepozit: Map<string, string[]>): Promise<number> {
   let sterse = 0;
   for (const [depozit, cai] of peDepozit) {
-    // Depozitul primeşte căile în tranşe: o listă foarte lungă într-o singură
-    // cerere se retează tăcut, şi am crede că am şters tot.
+    // Depozitul primește căile în tranșe: o listă foarte lungă într-o singură
+    // cerere se retează tăcut, și am crede că am șters tot.
     for (let i = 0; i < cai.length; i += 100) {
       const transa = cai.slice(i, i + 100);
       const { error: eroare } = await admin.storage.from(depozit).remove(transa);
@@ -187,8 +187,8 @@ Deno.serve(async (req: Request) => {
   // ── Poarta 1: comutatorul din bază ─────────────────────────────────────
   //
   // 🟥 Aici NU există „un om poate cere să scrie", cum e la arhivă. Arhiva
-  // face un fişier în plus; asta desface o firmă. Singurul lucru care aprinde
-  // ştergerea e comutatorul din bază, hotărât o dată, în scris.
+  // face un fișier în plus; asta desface o firmă. Singurul lucru care aprinde
+  // ștergerea e comutatorul din bază, hotărât o dată, în scris.
   const { data: comutator } = await admin
     .from('system_settings')
     .select('value')
@@ -197,7 +197,7 @@ Deno.serve(async (req: Request) => {
   const aprins = comutator?.value === true;
   const inGol = url.searchParams.get('proba') === '1' || !aprins;
 
-  // ── Poarta 3: condiţiile pe firmă ──────────────────────────────────────
+  // ── Poarta 3: condițiile pe firmă ──────────────────────────────────────
   const { data: firme, error: eroareFirme } = await admin.rpc('cine_se_sterge_azi');
   if (eroareFirme) {
     return new Response(JSON.stringify({ error: eroareFirme.message }), { status: 500, headers });
@@ -219,7 +219,7 @@ Deno.serve(async (req: Request) => {
       continue;
     }
 
-    // ── 1. Cifrele, ÎNAINTE. După ştergere n-ar mai fi de unde. ──────────
+    // ── 1. Cifrele, ÎNAINTE. După ștergere n-ar mai fi de unde. ──────────
     const { data: mese } = await admin.rpc('ce_date_are_firma', {
       p_dealership_id: f.dealership_id,
     });
@@ -258,22 +258,22 @@ Deno.serve(async (req: Request) => {
     }
 
     try {
-      /* ── 2. Unde stau fişierele. NU se şterg încă ──────────────────────
+      /* ── 2. Unde stau fișierele. NU se șterg încă ──────────────────────
        *
-       * 🟥 Ordinea asta e miezul reparaţiei din 13 aug 2026.
+       * 🟥 Ordinea asta e miezul reparației din 13 aug 2026.
        *
-       * Înainte, fişierele plecau ÎNTÂI. Dacă ştergerea rândurilor eşua după
+       * Înainte, fișierele plecau ÎNTÂI. Dacă ștergerea rândurilor eșua după
        * aceea, firma rămânea în picioare — dar fără nicio poză, fără niciun
        * act semnat, fără arhiva pe care tocmai i-o promisesem. Iar caietul cu
-       * căile (rândurile) mai era acolo, aşa că nici măcar nu se vedea ce
-       * lipseşte.
+       * căile (rândurile) mai era acolo, așa că nici măcar nu se vedea ce
+       * lipsește.
        *
-       * Acum: se citeşte caietul, se rup rândurile, ŞI ABIA APOI se golesc
+       * Acum: se citește caietul, se rup rândurile, ȘI ABIA APOI se golesc
        * depozitele. Dacă rândurile nu se lasă rupte, nu s-a atins nimic. */
       const fisiereDeSters = peDepozite(listaFisiere);
       const caiArhiva = (f.arhiva?.parti ?? []).map((p) => p.cale).filter(Boolean);
 
-      // ── 3. Rândurile, într-o singură tranzacţie ───────────────────────
+      // ── 3. Rândurile, într-o singură tranzacție ───────────────────────
       const { data: rezultat, error: eroareStergere } = await admin.rpc('sterge_datele_firmei', {
         p_dealership_id: f.dealership_id,
         p_in_gol: false,
@@ -290,11 +290,11 @@ Deno.serve(async (req: Request) => {
       };
 
       if (!rez.izbutit) {
-        /* Firma e întreagă, şi asta e vestea bună: baza dă totul înapoi când
+        /* Firma e întreagă, și asta e vestea bună: baza dă totul înapoi când
            rămâne ceva (vezi `sterge_datele_firmei`). Dovezile procesului —
-           avertismentele de la zilele 83 şi 89, starea arhivei — sunt la locul
-           lor, deci poarta „cine se şterge azi?" o va găsi şi mâine. Fişierele
-           n-au fost atinse: nici măcar nu le-am cerut ştergerea. */
+           avertismentele de la zilele 83 și 89, starea arhivei — sunt la locul
+           lor, deci poarta „cine se șterge azi?" o va găsi și mâine. Fișierele
+           n-au fost atinse: nici măcar nu le-am cerut ștergerea. */
         await admin.from('stergeri_firme').insert({
           dealership_id: f.dealership_id,
           cui: f.cui,
@@ -316,7 +316,7 @@ Deno.serve(async (req: Request) => {
           firma: f.denumire,
           ziua: f.zile,
           stare: 'nereusit',
-          // Ce vrea să ştie omul care citeşte raportul: am stricat ceva?
+          // Ce vrea să știe omul care citește raportul: am stricat ceva?
           firma_neatinsa: rez.dat_inapoi === true,
           ramase: rez.ramase,
           pasi: rez.pasi,
@@ -330,7 +330,7 @@ Deno.serve(async (req: Request) => {
         await admin.storage.from('arhive-dealeri').remove(caiArhiva);
       }
 
-      // ── 5. Conturile agenţilor. Patronul rămâne, ca lead. ─────────────
+      // ── 5. Conturile agenților. Patronul rămâne, ca lead. ─────────────
       const conturiSterse: string[] = [];
       const conturiRamase: string[] = [];
       for (const c of dePlecat) {
@@ -339,7 +339,7 @@ Deno.serve(async (req: Request) => {
         else conturiSterse.push(c.email);
       }
 
-      // ── 6. Urma, care supravieţuieşte firmei ─────────────────────────
+      // ── 6. Urma, care supraviețuiește firmei ─────────────────────────
       const { data: urma } = await admin
         .from('stergeri_firme')
         .insert({
@@ -388,7 +388,7 @@ Deno.serve(async (req: Request) => {
           ? (((await raspuns.json()) as { id?: string }).id ?? 'trimis')
           : `Resend ${raspuns.status}: ${await raspuns.text()}`;
       } else if (!resendKey) {
-        mesaj = 'RESEND_API_KEY lipseşte';
+        mesaj = 'RESEND_API_KEY lipsește';
       }
 
       if (urma?.id) {

@@ -12,9 +12,9 @@ import { useUnreadDivider } from './useUnreadDivider';
  */
 export function useMessages(channelId: string | null) {
   const query = useMessageQuery(channelId);
-  const { sendMessage, isSending } = useSendMessage(channelId);
-  const { deleteMessage } = useDeleteMessage(channelId);
-  const { editMessage } = useEditMessage(channelId);
+  const { sendMessage, isSending } = useSendMessage();
+  const { deleteMessage } = useDeleteMessage();
+  const { editMessage } = useEditMessage();
   useMessageRealtime(channelId);
   const { firstUnreadMessageId } = useUnreadDivider(query.messages, query.lastReadMessageId);
   const markAsRead = useMarkAsRead(channelId, query.messages);

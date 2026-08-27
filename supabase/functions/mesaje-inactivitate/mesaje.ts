@@ -1,13 +1,13 @@
 /**
  * Textele mesajelor de inactivitate — partea care se poate proba.
  *
- * 🟥 De ce stă separat de `index.ts`: funcţiile de margine nu intră nici în
- * `tsc`, nici în Vitest (măsurat, e o gaură cunoscută a proiectului). Fişierul
- * ăsta n-are NICIUN import din Deno, deci suita obişnuită îl poate încărca şi
+ * 🟥 De ce stă separat de `index.ts`: funcțiile de margine nu intră nici în
+ * `tsc`, nici în Vitest (măsurat, e o gaură cunoscută a proiectului). Fișierul
+ * ăsta n-are NICIUN import din Deno, deci suita obișnuită îl poate încărca și
  * verifica. `index.ts` doar îl cheamă.
  *
- * Ce se probează aici sunt exact lucrurile care dor dacă ies greşit: data
- * ştergerii, ce scrie despre arhivă, şi care mesaje pleacă indiferent de
+ * Ce se probează aici sunt exact lucrurile care dor dacă ies greșit: data
+ * ștergerii, ce scrie despre arhivă, și care mesaje pleacă indiferent de
  * dezabonare.
  */
 
@@ -42,7 +42,7 @@ export interface Mesaj {
   titlu: string;
   paragrafe: string[];
   buton: string;
-  /** Anunţ contractual: pleacă întotdeauna, fără dezabonare. */
+  /** Anunț contractual: pleacă întotdeauna, fără dezabonare. */
   contractual: boolean;
 }
 
@@ -55,20 +55,20 @@ export function scapaHtml(s: string): string {
     .replace(/'/g, '&#39;');
 }
 
-/** „12 august 2026" — data pe care o citeşte un om, nu una de calculator. */
+/** „12 august 2026" — data pe care o citește un om, nu una de calculator. */
 export function dataRomaneste(d: Date): string {
   return d.toLocaleDateString('ro-RO', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
-/** Ziua în care se şterge tot: exact 90 de zile de la pornirea numărătorii. */
+/** Ziua în care se șterge tot: exact 90 de zile de la pornirea numărătorii. */
 export function ziuaStergerii(cicluDin: string): Date {
   return new Date(new Date(cicluDin).getTime() + 90 * 86400000);
 }
 
 /**
- * Enumeră ce are omul, fără să înşire zerouri.
+ * Enumeră ce are omul, fără să înșire zerouri.
  *
- * „7 clienţi şi 2 contracte" e mai convingător decât „7 clienţi, 0 maşini,
+ * „7 clienți și 2 contracte" e mai convingător decât „7 clienți, 0 mașini,
  * 2 contracte, 0 facturi" — un zero într-o listă de valoare lucrează împotriva
  * ta.
  */
@@ -94,9 +94,9 @@ export function inventarul(r: {
 /**
  * Mesajul potrivit pentru ziua atinsă. `null` = nu se trimite de aici.
  *
- * 🟥 Ziua 90 întoarce `null` intenţionat: mesajul ei spune „datele s-au şters",
- * deci îl trimite cine chiar le şterge. Un calendar n-are voie să anunţe o
- * ştergere care poate nu s-a întâmplat.
+ * 🟥 Ziua 90 întoarce `null` intenționat: mesajul ei spune „datele s-au șters",
+ * deci îl trimite cine chiar le șterge. Un calendar n-are voie să anunțe o
+ * ștergere care poate nu s-a întâmplat.
  */
 export function compuneMesajul(r: RandDeScris): Mesaj | null {
   const prenume = (r.nume_patron ?? '').trim().split(/\s+/)[0] || null;
@@ -106,8 +106,8 @@ export function compuneMesajul(r: RandDeScris): Mesaj | null {
 
   switch (r.ziua) {
     case 14:
-      // 🟥 Arhiva NU se pomeneşte aici. La 14 zile omul e cel mai uşor de
-      // recâştigat, iar un mesaj despre arhivă concurează cu cel despre
+      // 🟥 Arhiva NU se pomenește aici. La 14 zile omul e cel mai ușor de
+      // recâștigat, iar un mesaj despre arhivă concurează cu cel despre
       // reactivare. Decizia ownerului, 12 aug 2026.
       return {
         subiect: 'Datele tale te așteaptă în Primkron',
@@ -172,7 +172,7 @@ export function compuneMesajul(r: RandDeScris): Mesaj | null {
         paragrafe: [
           salut,
           `<strong>Mâine, ${stergerea}</strong>, se șterg datele firmei tale, conturile echipei și arhiva. Definitiv.`,
-          // Ultima zi în care mai poate lua ceva: îi spunem şi UNDE, nu doar că
+          // Ultima zi în care mai poate lua ceva: îi spunem și UNDE, nu doar că
           // expiră. Testul a prins lipsa asta — spunea „expiră" fără adresă.
           'Arhiva din contul tău de pe primkron.ro poate fi descărcată doar până azi.',
         ],

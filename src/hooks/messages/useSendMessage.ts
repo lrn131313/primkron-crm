@@ -9,7 +9,7 @@ import type { SendMessageParams, TeamMessage } from './types';
  * Generates unique tempId per send (safe for concurrent sends).
  * Rolls back on error including last-read pointer.
  */
-export function useSendMessage(channelId: string | null) {
+export function useSendMessage() {
   const { profile, dealershipId } = useAuth();
   const queryClient = useQueryClient();
 

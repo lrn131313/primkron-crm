@@ -89,7 +89,7 @@ const CustomerDetailsPage = () => {
 
   const { data: contracts = [] } = useContracts({ customerId: id });
   const { data: allTestDrives = [] } = useAllTestDrives({ customerId: id });
-  const { tasks, addTask, updateTask, deleteTask } = useTasks({
+  const { tasks, addTask, updateTask } = useTasks({
     customerId: id,
   });
   const { cars: allCars } = useCars();
@@ -247,7 +247,7 @@ const CustomerDetailsPage = () => {
         {
           id: 'test-drive',
           feature: 'module.test_drive' as const,
-          content: <TestDriveTab customerId={customer.id} enabled={activeTab === 'test-drive'} />,
+          content: <TestDriveTab customerId={customer.id} />,
         },
         {
           id: 'note',

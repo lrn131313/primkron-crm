@@ -16,25 +16,25 @@ import {
 } from '../arhiva';
 
 /**
- * Factura din arhivă spune acelaşi lucru ca hârtia.
+ * Factura din arhivă spune același lucru ca hârtia.
  *
  * # Ce se vedea
  *
- * Dealerul care pleacă primeşte o arhivă, iar „CITESTE-MA.txt" îi spune de ce:
- * Legea 82/1991 art. 25 îl obligă să ţină documentele financiar-contabile cinci
+ * Dealerul care pleacă primește o arhivă, iar „CITESTE-MA.txt" îi spune de ce:
+ * Legea 82/1991 art. 25 îl obligă să țină documentele financiar-contabile cinci
  * ani. Numai că facturile — exact documentele alea — plecau doar ca rânduri de
  * CSV. Măsurat 21 aug 2026: în tot depozitul erau 19 PDF-uri, TOATE contracte
- * semnate, şi niciun PDF de factură. PDF-ul facturii se face la cerere, pe alt
- * server, cu sesiune de om, şi nu se păstrează nicăieri.
+ * semnate, și niciun PDF de factură. PDF-ul facturii se face la cerere, pe alt
+ * server, cu sesiune de om, și nu se păstrează nicăieri.
  *
  * # De ce desenul stă a treia oară
  *
- * Arhiva e o funcţie Deno; nu poate importa nici din `api/`, nici din `src/`.
- * Aşa că regulile mici (menţiunea marjei, „Fără număr", subsolul legal) sunt
- * scrise încă o dată — la fel ca în `api/`, din acelaşi motiv.
+ * Arhiva e o funcție Deno; nu poate importa nici din `api/`, nici din `src/`.
+ * Așa că regulile mici (mențiunea marjei, „Fără număr", subsolul legal) sunt
+ * scrise încă o dată — la fel ca în `api/`, din același motiv.
  *
- * Proba de mai jos citeşte CELELALTE fişiere, nu o copie a lor. Dacă textul se
- * schimbă într-un loc şi nu în celălalt, cade aici.
+ * Proba de mai jos citește CELELALTE fișiere, nu o copie a lor. Dacă textul se
+ * schimbă într-un loc și nu în celălalt, cade aici.
  */
 
 const RADACINA = path.resolve(__dirname, '../../../..');
@@ -58,9 +58,9 @@ const FACTURA: FacturaDeTiparit = {
   supplier_name: 'HardTech Motors SRL',
   supplier_reg_com: 'J2024000398080',
   supplier_cui: 'RO49548767',
-  supplier_address: 'Str. Buzeşti 11',
-  supplier_city: 'Mun. Braşov',
-  supplier_county: 'jud. Braşov',
+  supplier_address: 'Str. Buzești 11',
+  supplier_city: 'Mun. Brașov',
+  supplier_county: 'jud. Brașov',
   supplier_iban: 'RO49AAAA1B31007593840000',
   supplier_bank_accounts: [
     { iban: 'RO49AAAA1B31007593840000', currency: 'RON' },
@@ -75,7 +75,7 @@ const FACTURA: FacturaDeTiparit = {
   customer_cui: null,
   customer_cnp: '1900101080011',
   customer_address: 'Str. Lungă 4',
-  customer_county: 'Braşov',
+  customer_county: 'Brașov',
   customer_email: 'ion@exemplu.ro',
   customer_phone: '0722333444',
   linii: [
@@ -104,18 +104,18 @@ const CU_MARJA: FacturaDeTiparit = {
 };
 
 describe('factura din arhivă nu se desparte de hârtie', () => {
-  it('🟥 poartă fiecare cuvânt tipărit de şablonul validat', () => {
+  it('🟥 poartă fiecare cuvânt tipărit de șablonul validat', () => {
     /* Lista NU se scrie de mână — listele scrise de mână rămân în urmă de
-       fiecare dată. Se scoate din şablonul de hârtie: se taie comentariile,
-       stilul, expresiile Handlebars şi etichetele, şi rămân cuvintele pe care
-       le CITEŞTE clientul. Fiecare trebuie să fie şi pe pagina din arhivă. */
+       fiecare dată. Se scoate din șablonul de hârtie: se taie comentariile,
+       stilul, expresiile Handlebars și etichetele, și rămân cuvintele pe care
+       le CITEȘTE clientul. Fiecare trebuie să fie și pe pagina din arhivă. */
     const cuvinteleHartiei = new Set(
       citeste(SABLONUL_DE_HARTIE)
         .replace(/\{\{!--[\s\S]*?--\}\}/g, '')
         .replace(/<style>[\s\S]*?<\/style>/g, '')
         .replace(/\{\{[^}]*\}\}/g, ' ')
         .replace(/<[^>]*>/g, ' ')
-        .split(/[^A-Za-zĂÂÎȘȚăâîșțşţ]+/)
+        .split(/[^A-Za-zĂÂÎȘȚăâîșțșț]+/)
         .filter((c) => c.length >= 3)
     );
     expect(cuvinteleHartiei.size).toBeGreaterThan(25);
@@ -125,12 +125,12 @@ describe('factura din arhivă nu se desparte de hârtie', () => {
     expect(lipsa).toEqual([]);
   });
 
-  it('🟥 menţiunea marjei e scrisă la fel ca pe hârtie', () => {
+  it('🟥 mențiunea marjei e scrisă la fel ca pe hârtie', () => {
     const dinApi = citeste('api/_pdf/data/fetchInvoiceData.ts');
     expect(dinApi).toContain(MENTIUNE_MARJA_IN_ARHIVA);
   });
 
-  it('🟥 ciorna scrie ce scrie şi pe ecran', () => {
+  it('🟥 ciorna scrie ce scrie și pe ecran', () => {
     const dinEcran = citeste('src/lib/invoices/numarFactura.ts');
     expect(dinEcran).toContain(`'${ETICHETA_FARA_NUMAR_IN_ARHIVA}'`);
     expect(numarulFacturii('')).toBe(ETICHETA_FARA_NUMAR_IN_ARHIVA);
@@ -145,22 +145,22 @@ describe('factura din arhivă nu se desparte de hârtie', () => {
 });
 
 describe('ce scrie în coloana de TVA', () => {
-  it('🟥 la marjă stă MENŢIUNEA, nu un „0.00"', () => {
-    /* Un „0.00" ar spune „taxă zero" — fals: la marjă taxa există, e în preţ. */
+  it('🟥 la marjă stă MENȚIUNEA, nu un „0.00"', () => {
+    /* Un „0.00" ar spune „taxă zero" — fals: la marjă taxa există, e în preț. */
     const pagina = facturaPrintabila(CU_MARJA);
     expect(pagina).toContain(MENTIUNE_MARJA_IN_ARHIVA);
     expect(pagina).toContain('Cota TVA (TVA Inclus)');
     expect(pagina).not.toMatch(/class="la-dreapta">0\.00</);
   });
 
-  it('la regim normal stă cifra şi cota', () => {
+  it('la regim normal stă cifra și cota', () => {
     const pagina = facturaPrintabila(FACTURA);
     expect(pagina).toContain('Cota TVA (21% - Normala)');
     expect(pagina).toContain('>2100.00<');
     expect(pagina).not.toContain(MENTIUNE_MARJA_IN_ARHIVA);
   });
 
-  it('o firmă neplătitoare îşi spune motivul, nu tace', () => {
+  it('o firmă neplătitoare își spune motivul, nu tace', () => {
     const pagina = facturaPrintabila({
       ...FACTURA,
       vat_total: 0,
@@ -173,7 +173,7 @@ describe('ce scrie în coloana de TVA', () => {
   });
 });
 
-describe('poza îngheţată se tipăreşte întreagă', () => {
+describe('poza înghețată se tipărește întreagă', () => {
   it('🟥 apar AMÂNDOUĂ conturile bancare, cu moneda lor', () => {
     const pagina = facturaPrintabila(FACTURA);
     expect(pagina).toContain('IBAN (RON):');
@@ -182,29 +182,29 @@ describe('poza îngheţată se tipăreşte întreagă', () => {
     expect(pagina).toContain('RO12BBBB1B31007593840001');
   });
 
-  it('o factură veche, fără listă de conturi, îl scrie pe cel îngheţat', () => {
+  it('o factură veche, fără listă de conturi, îl scrie pe cel înghețat', () => {
     expect(conturileFacturii(null, 'RO88CCCC1B31007593840002')).toEqual([
       { eticheta: 'IBAN:', iban: 'RO88CCCC1B31007593840002' },
     ]);
     expect(conturileFacturii([], null)).toEqual([]);
   });
 
-  it('capitalul social şi datele firmei sunt cele de pe factură', () => {
+  it('capitalul social și datele firmei sunt cele de pe factură', () => {
     const pagina = facturaPrintabila(FACTURA);
     expect(pagina).toContain('J2024000398080');
     expect(pagina).toContain('RO49548767');
-    expect(pagina).toContain('Str. Buzeşti 11, Mun. Braşov, jud. Braşov');
+    expect(pagina).toContain('Str. Buzești 11, Mun. Brașov, jud. Brașov');
     expect(pagina).toContain('Capital social:');
     expect(pagina).toContain('>200<');
   });
 
-  it('data se scrie româneşte, fără să treacă prin fusul orar', () => {
+  it('data se scrie românește, fără să treacă prin fusul orar', () => {
     const pagina = facturaPrintabila(FACTURA);
     expect(pagina).toContain('09.06.2026');
     expect(pagina).toContain('19.06.2026');
   });
 
-  it('seria de şasiu nu se scrie de două ori', () => {
+  it('seria de șasiu nu se scrie de două ori', () => {
     const cuVinInDescriere = facturaPrintabila({
       ...FACTURA,
       linii: [{ ...FACTURA.linii[0], description: 'Dacia Duster\nVIN UU1HSDCEN12345678' }],
@@ -225,8 +225,8 @@ describe('pagina nu se lasă stricată de ce a scris clientul', () => {
   });
 });
 
-describe('sigla se ia din fişierele deja descărcate', () => {
-  it('🟥 se potriveşte pe coadă, nu pe adresa întreagă', () => {
+describe('sigla se ia din fișierele deja descărcate', () => {
+  it('🟥 se potrivește pe coadă, nu pe adresa întreagă', () => {
     expect(
       ceFisierEsteSigla(FACTURA.supplier_logo_url, [
         'car_images/abc/masina.jpg',
@@ -235,7 +235,7 @@ describe('sigla se ia din fişierele deja descărcate', () => {
     ).toBe('dealership_assets/abc/logo.png');
   });
 
-  it('adresa semnată, cu parametri, duce la acelaşi obiect', () => {
+  it('adresa semnată, cu parametri, duce la același obiect', () => {
     expect(
       ceFisierEsteSigla(
         'https://x.supabase.co/storage/v1/object/sign/dealership_assets/abc/logo.png?token=eyJ',
@@ -266,19 +266,19 @@ describe('sigla se ia din fişierele deja descărcate', () => {
   });
 });
 
-describe('numele fişierului din arhivă', () => {
+describe('numele fișierului din arhivă', () => {
   it('poartă numărul întâi, ca dosarul să rămână în ordine', () => {
     expect(numeleFacturii(FACTURA)).toBe('HTM 0242 - Popescu Ion.html');
   });
 
-  it('o ciornă fără număr şi fără client nu rămâne fără nume', () => {
+  it('o ciornă fără număr și fără client nu rămâne fără nume', () => {
     expect(numeleFacturii({ ...FACTURA, invoice_number: null, customer_name: null })).toBe(
       'Fara numar.html'
     );
   });
 
-  it('diacriticele se scot — numele trece prin orice sistem de fişiere', () => {
-    expect(numeleFacturii({ ...FACTURA, customer_name: 'Ţuţea Şerban' })).toBe(
+  it('diacriticele se scot — numele trece prin orice sistem de fișiere', () => {
+    expect(numeleFacturii({ ...FACTURA, customer_name: 'Țuțea Șerban' })).toBe(
       'HTM 0242 - Tutea Serban.html'
     );
   });

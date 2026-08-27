@@ -2,6 +2,12 @@ name: CI
 on:
   push:
     branches: [main]
+  # Până pe 27 aug 2026 CI-ul se declanşa DOAR pe `main`. Adică orice ramură
+  # putea creşte necontrolat şi era verificată abia după ce ajungea în trunchi —
+  # exact locul unde repararea costă cel mai mult. `build` (biome + typecheck +
+  # vitest + build) rulează acum şi pe pull request; joburile E2E rămân neatinse,
+  # fiindcă ele îşi verifică singure `github.event_name`.
+  pull_request:
   schedule:
     # Weekly (Mon 02:00) — enough signal for a regression suite that hits the
     # live backend, and keeps Actions storage/minutes negligible. (The old

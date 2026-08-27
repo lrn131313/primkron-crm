@@ -9,20 +9,20 @@ const ANAF_TOKEN_URL = 'https://logincert.anaf.ro/anaf-oauth2/v1/token';
  *
  * ## Ce s-ar fi văzut
  *
- * Dealerul îşi bagă stick-ul, se autentifică la ANAF, ANAF confirmă — şi
+ * Dealerul își bagă stick-ul, se autentifică la ANAF, ANAF confirmă — și
  * browserul lui aterizează pe `http://localhost:8080`, o adresă care există
  * doar pe calculatorul unui programator. Pagina nu se încarcă. Omul crede că
- * n-a mers şi încearcă din nou, deşi tokenul fusese deja salvat.
+ * n-a mers și încearcă din nou, deși tokenul fusese deja salvat.
  *
  * Măsurat pe 6 aug 2026: `SITE_URL` nu e setat pe proiect, iar răspunsul real
- * al funcţiei conţinea `location: http://localhost:8080/setari/integrari`.
+ * al funcției conținea `location: http://localhost:8080/setari/integrari`.
  *
  * ## Regula
  *
- * `SITE_URL` rămâne prima alegere — e singura care ştie de adrese de probă sau
- * de previzualizare. Când lipseşte, ne uităm la Supabase: dacă Supabase însuşi
- * rulează local, suntem pe calculatorul cuiva şi `localhost` e corect. Dacă
- * Supabase e în cloud, `localhost` e sigur greşit.
+ * `SITE_URL` rămâne prima alegere — e singura care știe de adrese de probă sau
+ * de previzualizare. Când lipsește, ne uităm la Supabase: dacă Supabase însuși
+ * rulează local, suntem pe calculatorul cuiva și `localhost` e corect. Dacă
+ * Supabase e în cloud, `localhost` e sigur greșit.
  */
 function adresaAplicatiei(): string {
   const setat = Deno.env.get('SITE_URL');
@@ -85,18 +85,18 @@ async function verifyOAuthState(
  *  6. User is redirected back to /setari/integrari
  *     🟥 Ruta e ROMÂNEASCĂ. `/settings` nu există — `DealerRoutes.tsx` o prinde
  *     cu <NotFound />, deci tokenurile se salvau dar omul vedea „pagina nu
- *     există" şi credea că a eşuat.
+ *     există" și credea că a eșuat.
  *
  * 🟥 `verify_jwt` TREBUIE să rămână `false` (vezi `supabase/config.toml`).
  * ANAF redirectează BROWSERUL aici — o navigare simplă, fără antet
  * `Authorization`. Cu poarta pornită, Supabase răspunde 401 înainte ca vreo
  * linie de mai jos să ruleze, iar conexiunea nu se poate încheia NICIODATĂ.
- * Măsurat pe 6 aug 2026, pe funcţia publicată: fără antet → 401
+ * Măsurat pe 6 aug 2026, pe funcția publicată: fără antet → 401
  * `UNAUTHORIZED_NO_AUTH_HEADER`; cu antet → 302.
  *
  * Poarta adevărată e semnătura HMAC din `state`, verificată mai jos. Probat în
- * aceeaşi zi: cu poarta închisă, un `state` inventat primeşte „Sesiune OAuth
- * invalidă" şi funcţia nu atinge baza.
+ * aceeași zi: cu poarta închisă, un `state` inventat primește „Sesiune OAuth
+ * invalidă" și funcția nu atinge baza.
  */
 serve(async (req: Request) => {
   // Only GET is expected (ANAF redirects via GET)
@@ -159,11 +159,11 @@ serve(async (req: Request) => {
       return redirectWithError('Nu ai acces la acest dealership.');
     }
 
-    /* Credenţialele sunt ale PLATFORMEI. Portiţa per-dealership a fost SCOASĂ
+    /* Credențialele sunt ale PLATFORMEI. Portița per-dealership a fost SCOASĂ
      * pe 6 aug 2026 — vezi comentariul lung din `anaf-oauth-init`: un
      * `anaf_client_id` scris de mână trimitea dealerul pe o pagină de eroare a
      * ANAF din care nu se putea întoarce, iar ANAF interzice oricum modelul.
-     * Geamăn în `anaf-oauth-init` şi `anaf-proxy`. */
+     * Geamăn în `anaf-oauth-init` și `anaf-proxy`. */
     const clientId = Deno.env.get('ANAF_CLIENT_ID');
     const clientSecret = Deno.env.get('ANAF_CLIENT_SECRET');
 
@@ -228,7 +228,7 @@ serve(async (req: Request) => {
           anaf_token_type: 'oauth2',
           /* Ziua din care se numără anul. Se scrie DOAR aici, la conectarea cu
              certificatul — `anaf-proxy` nu o atinge la reînnoirile automate,
-             altfel s-ar împinge la infinit şi n-ar mai anunţa niciodată. */
+             altfel s-ar împinge la infinit și n-ar mai anunța niciodată. */
           anaf_conectat_la: now.toISOString(),
         })
         .eq('dealership_id', dealershipId),

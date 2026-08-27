@@ -31,10 +31,15 @@ import { useTintaFerestrei } from '@/hooks/useTintaFerestrei';
 
 interface CarReservationsTabProps {
   car: CarType;
+  /* ⚠️ NELEGAT. `CarDetailsPage` chiar are implementarea (`updateReservation
+     .mutateAsync`) și o trimite până aici, dar în filă nu există niciun buton
+     care s-o cheme. Funcția e scrisă, doar declanșatorul lipsește. Se păstrează
+     ca să nu se piardă lucrul făcut — de decis dacă se leagă sau se scoate tot
+     lanțul, din `CarDetailsPage` până aici. */
+  onUpdateReservation?: (reservationId: string, customerId: string | null) => Promise<void>;
   onCancelReservations?: (
     reservationIds: { car_id: string; customer_id: string | null }[]
   ) => Promise<void>;
-  onUpdateReservation?: (reservationId: string, customerId: string | null) => Promise<void>;
   onReserve?: () => void;
 }
 

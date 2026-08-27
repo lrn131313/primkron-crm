@@ -108,7 +108,6 @@ function ImageSubPanel({ settings, dealershipId }: SubPanelProps) {
     if (settings?.signature_url) {
       await deleteImage.mutateAsync({
         imageUrl: settings.signature_url,
-        dealershipId,
         type: 'signature',
       });
     }
@@ -353,7 +352,6 @@ function DrawnSubPanel({ settings, dealershipId }: SubPanelProps) {
     if (settings?.signature_drawn_url) {
       await deleteImage.mutateAsync({
         imageUrl: settings.signature_drawn_url,
-        dealershipId,
         type: 'signature_drawn',
       });
     }

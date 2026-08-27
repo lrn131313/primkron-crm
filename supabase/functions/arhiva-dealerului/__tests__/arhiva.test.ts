@@ -33,15 +33,15 @@ const REZUMAT: RezumatArhiva = {
 };
 
 describe('curataNume', () => {
-  it('scoate diacriticele, ca numele să treacă prin orice sistem de fişiere', () => {
-    expect(curataNume('Şerban & Ţuţea SRL')).toBe('Serban Tutea SRL');
+  it('scoate diacriticele, ca numele să treacă prin orice sistem de fișiere', () => {
+    expect(curataNume('Șerban & Țuțea SRL')).toBe('Serban Tutea SRL');
   });
 
   it('scoate semnele care rup căile', () => {
     expect(curataNume('a/b\\c:d*e?f')).toBe('abcdef');
   });
 
-  it('nu lasă nume nesfârşite', () => {
+  it('nu lasă nume nesfârșite', () => {
     expect(curataNume('x'.repeat(500)).length).toBe(80);
   });
 
@@ -51,7 +51,7 @@ describe('curataNume', () => {
 });
 
 describe('numeleBucatii', () => {
-  it('pune CUI-ul şi numele firmei, ca arhiva să se recunoască pe un stick', () => {
+  it('pune CUI-ul și numele firmei, ca arhiva să se recunoască pe un stick', () => {
     const n = numeleBucatii('RO12345678', 'Auto Ardeal SRL', CICLU, 1, 1);
     expect(n).toBe('PrimKron-arhiva - RO12345678 - Auto Ardeal SRL - 2026-05-14.zip');
   });
@@ -60,11 +60,11 @@ describe('numeleBucatii', () => {
     expect(numeleBucatii('RO1', 'X', CICLU, 1, 1)).not.toContain('partea');
   });
 
-  it('numerotează bucăţile când sunt mai multe', () => {
+  it('numerotează bucățile când sunt mai multe', () => {
     expect(numeleBucatii('RO1', 'X', CICLU, 2, 3)).toContain('partea 2 din 3');
   });
 
-  it('merge şi fără CUI — o firmă care n-a apucat să-l completeze', () => {
+  it('merge și fără CUI — o firmă care n-a apucat să-l completeze', () => {
     expect(numeleBucatii(null, 'Firmă nouă', CICLU, 1, 1)).toBe(
       'PrimKron-arhiva - Firma noua - 2026-05-14.zip'
     );
@@ -76,7 +76,7 @@ describe('caleaBucatii', () => {
     expect(caleaBucatii('abc-123', CICLU, 1)).toBe('abc-123/2026-05-14/partea-01.zip');
   });
 
-  it('numerotează cu două cifre, ca ordinea alfabetică să fie şi cea reală', () => {
+  it('numerotează cu două cifre, ca ordinea alfabetică să fie și cea reală', () => {
     const cai = [1, 2, 10].map((n) => caleaBucatii('f', CICLU, n));
     expect([...cai].sort()).toEqual(cai);
   });
@@ -87,21 +87,21 @@ describe('caCsv', () => {
     expect(caCsv([{ a: 1 }]).startsWith('sep=,\n')).toBe(true);
   });
 
-  it('scrie antetul şi rândurile', () => {
+  it('scrie antetul și rândurile', () => {
     expect(caCsv([{ nume: 'Ion', varsta: 30 }])).toBe('sep=,\nnume,varsta\nIon,30\n');
   });
 
-  it('închide între ghilimele ce conţine virgulă şi dublează ghilimelele', () => {
+  it('închide între ghilimele ce conține virgulă și dublează ghilimelele', () => {
     const csv = caCsv([{ obs: 'a, b' }, { obs: 'zice "da"' }]);
     expect(csv).toContain('"a, b"');
     expect(csv).toContain('"zice ""da"""');
   });
 
-  it('închide între ghilimele ce conţine rând nou', () => {
+  it('închide între ghilimele ce conține rând nou', () => {
     expect(caCsv([{ obs: 'primul\nal doilea' }])).toContain('"primul\nal doilea"');
   });
 
-  it('turteşte câmpurile compuse în JSON — de asta există şi copia JSON', () => {
+  it('turtește câmpurile compuse în JSON — de asta există și copia JSON', () => {
     expect(caCsv([{ date: { a: 1 } }])).toContain('"{""a"":1}"');
   });
 
@@ -117,7 +117,7 @@ describe('caCsv', () => {
     expect(csv.split('\n')[2]).toBe('1,');
   });
 
-  it('o masă goală dă un fişier gol, nu aruncă', () => {
+  it('o masă goală dă un fișier gol, nu aruncă', () => {
     expect(caCsv([])).toBe('sep=,\n');
   });
 });
@@ -130,7 +130,7 @@ describe('documentPrintabil', () => {
     corp_html: '<h1>Contract</h1><p>Text</p>',
   };
 
-  it('păstrează corpul îngheţat la semnare, neatins', () => {
+  it('păstrează corpul înghețat la semnare, neatins', () => {
     expect(documentPrintabil(doc)).toContain('<h1>Contract</h1><p>Text</p>');
   });
 
@@ -141,7 +141,7 @@ describe('documentPrintabil', () => {
     expect(html).toContain('@page');
   });
 
-  it('antetul pus de noi nu se tipăreşte pe hârtia clientului', () => {
+  it('antetul pus de noi nu se tipărește pe hârtia clientului', () => {
     expect(documentPrintabil(doc)).toContain('@media print { .primkron-antet { display: none; } }');
   });
 
@@ -157,7 +157,7 @@ describe('documentPrintabil', () => {
 });
 
 describe('numeleDocumentului', () => {
-  it('foloseşte numărul şi tipul', () => {
+  it('folosește numărul și tipul', () => {
     expect(
       numeleDocumentului(
         { numar: 'CC-2026-0018', tip: 'Contract cadru', data: null, corp_html: null },
@@ -166,7 +166,7 @@ describe('numeleDocumentului', () => {
     ).toBe('CC-2026-0018 - Contract cadru.html');
   });
 
-  it('un document fără număr primeşte totuşi un nume, nu „.html"', () => {
+  it('un document fără număr primește totuși un nume, nu „.html"', () => {
     expect(
       numeleDocumentului(
         { numar: null, tip: null, data: null, corp_html: null },
@@ -188,7 +188,7 @@ describe('imparteInBucati', () => {
     expect(b.length).toBe(1);
   });
 
-  it('taie când s-ar depăşi plafonul', () => {
+  it('taie când s-ar depăși plafonul', () => {
     const b = imparteInBucati(
       [
         { nume: 'a', marime: 60 },
@@ -207,7 +207,7 @@ describe('imparteInBucati', () => {
     expect(toate.map((x) => x.nume)).toEqual(intrari.map((x) => x.nume));
   });
 
-  it('un fişier mai mare decât plafonul pleacă singur, nu se taie şi nu se pierde', () => {
+  it('un fișier mai mare decât plafonul pleacă singur, nu se taie și nu se pierde', () => {
     const b = imparteInBucati(
       [
         { nume: 'mic', marime: 5 },
@@ -219,7 +219,7 @@ describe('imparteInBucati', () => {
     expect(b.map((x) => x.map((y) => y.nume))).toEqual([['mic'], ['urias'], ['mic2']]);
   });
 
-  it('o listă goală dă zero bucăţi, nu una goală', () => {
+  it('o listă goală dă zero bucăți, nu una goală', () => {
     expect(imparteInBucati([], 100)).toEqual([]);
   });
 
@@ -228,7 +228,7 @@ describe('imparteInBucati', () => {
   });
 });
 
-describe('ziua şi dataRomaneste', () => {
+describe('ziua și dataRomaneste', () => {
   it('ziua e ISO scurt', () => {
     expect(ziua('2026-08-12T23:50:00.000Z')).toBe('2026-08-12');
   });
@@ -239,9 +239,9 @@ describe('ziua şi dataRomaneste', () => {
 });
 
 describe('citesteMa', () => {
-  it('spune data ştergerii, la 90 de zile de la începutul numărătorii', () => {
+  it('spune data ștergerii, la 90 de zile de la începutul numărătorii', () => {
     // 14 mai + 90 de zile = 12 august
-    expect(citesteMa(REZUMAT)).toContain('se şterg\ndefinitiv pe 12 august 2026');
+    expect(citesteMa(REZUMAT)).toContain('se șterg\ndefinitiv pe 12 august 2026');
   });
 
   it('spune de când n-are abonament', () => {
@@ -255,35 +255,35 @@ describe('citesteMa', () => {
     }
   });
 
-  it('avertizează să nu se şteargă rândul „sep=," din CSV', () => {
-    expect(citesteMa(REZUMAT)).toContain('Nu-l ştergeţi');
+  it('avertizează să nu se șteargă rândul „sep=," din CSV', () => {
+    expect(citesteMa(REZUMAT)).toContain('Nu-l ștergeți');
   });
 
-  it('numeşte legea care îl obligă pe dealer să păstreze actele', () => {
+  it('numește legea care îl obligă pe dealer să păstreze actele', () => {
     expect(citesteMa(REZUMAT)).toContain('Legea 82/1991 art. 25');
   });
 
   it('spune că plata face arhiva să dispară — altfel omul crede că a pierdut-o', () => {
-    expect(citesteMa(REZUMAT)).toContain('nu se şterge nimic');
+    expect(citesteMa(REZUMAT)).toContain('nu se șterge nimic');
   });
 
-  it('nu pomeneşte bucăţi când arhiva e dintr-una singură', () => {
-    expect(citesteMa(REZUMAT)).not.toContain('bucăţi');
+  it('nu pomenește bucăți când arhiva e dintr-una singură', () => {
+    expect(citesteMa(REZUMAT)).not.toContain('bucăți');
   });
 
-  it('spune să se dezarhiveze toate bucăţile în acelaşi folder', () => {
+  it('spune să se dezarhiveze toate bucățile în același folder', () => {
     expect(citesteMa({ ...REZUMAT, bucati: 3 })).toContain(
-      'Arhiva are 3 bucăţi. Dezarhivaţi-le pe toate în acelaşi folder.'
+      'Arhiva are 3 bucăți. Dezarhivați-le pe toate în același folder.'
     );
   });
 
-  it('scrie pe faţă ce NU e în arhivă — o lipsă tăcută e mai rea decât una spusă', () => {
+  it('scrie pe față ce NU e în arhivă — o lipsă tăcută e mai rea decât una spusă', () => {
     const t = citesteMa({ ...REZUMAT, lipsuri: ['Facturile nu au copie tipăribilă.'] });
     expect(t).toContain('CE NU E ÎN ARHIVĂ');
     expect(t).toContain('Facturile nu au copie tipăribilă.');
   });
 
-  it('nu pune titlul „ce nu e în arhivă" când nu lipseşte nimic', () => {
+  it('nu pune titlul „ce nu e în arhivă" când nu lipsește nimic', () => {
     expect(citesteMa(REZUMAT)).not.toContain('CE NU E ÎN ARHIVĂ');
   });
 
@@ -292,14 +292,14 @@ describe('citesteMa', () => {
   });
 });
 
-describe('listele de depozite şi straturi', () => {
+describe('listele de depozite și straturi', () => {
   it('depozitele noastre nu intră în arhiva dealerului', () => {
     expect(DEPOZITE_STRAINE).toContain('primkron-assets');
-    // Fără asta, fiecare arhivă nouă ar înghiţi-o pe cea veche.
+    // Fără asta, fiecare arhivă nouă ar înghiți-o pe cea veche.
     expect(DEPOZITE_STRAINE).toContain('arhive-dealeri');
   });
 
-  it('cele trei straturi din specificaţie', () => {
+  it('cele trei straturi din specificație', () => {
     expect([...STRATURI]).toEqual(['date', 'fisiere', 'documente']);
   });
 });

@@ -2,7 +2,6 @@ import { addMinutes, format, parseISO } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import { Calendar, Eye, Plus } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ListPaginationFooter } from '@/components/ui/list-pagination-footer';
@@ -73,47 +72,6 @@ const getTestDriveTitle = (td: TestDriveWithRelations) => {
   if (customerName) return customerName;
   if (carLabel) return carLabel;
   return 'Test drive fără titlu';
-};
-
-const getStatusBadge = (status: string | null) => {
-  switch (status) {
-    case 'cancelled':
-      return (
-        <Badge
-          variant="outline"
-          className="rounded-md bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800"
-        >
-          Anulat
-        </Badge>
-      );
-    case 'completed':
-      return (
-        <Badge
-          variant="outline"
-          className="rounded-md bg-green-100 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800"
-        >
-          Finalizat
-        </Badge>
-      );
-    case 'no_show':
-      return (
-        <Badge
-          variant="outline"
-          className="rounded-md bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700"
-        >
-          Neprezentat
-        </Badge>
-      );
-    default:
-      return (
-        <Badge
-          variant="outline"
-          className="rounded-md bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800"
-        >
-          Programat
-        </Badge>
-      );
-  }
 };
 
 const statusTriggerClass = (status: string | null) => {

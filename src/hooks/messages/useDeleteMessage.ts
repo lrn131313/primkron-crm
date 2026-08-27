@@ -7,7 +7,7 @@ import type { TeamMessage } from './types';
  * Optimistic message delete via RPC.
  * Removes from cache immediately, rolls back on error.
  */
-export function useDeleteMessage(channelId: string | null) {
+export function useDeleteMessage() {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({

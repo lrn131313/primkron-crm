@@ -27,28 +27,28 @@ describe('mesajulDeZiua90', () => {
     expect(mesajulDeZiua90(FIRMA, ACUM).subiect).toBe('Datele Auto Ardeal SRL au fost șterse');
   });
 
-  it('spune data ştergerii', () => {
+  it('spune data ștergerii', () => {
     expect(mesajulDeZiua90(FIRMA, ACUM).corp[0]).toContain('12 august 2026');
   });
 
-  it('spune cifrele, nu vorbe — omul trebuie să ştie cât a pierdut', () => {
+  it('spune cifrele, nu vorbe — omul trebuie să știe cât a pierdut', () => {
     const corp = mesajulDeZiua90(FIRMA, ACUM).corp.join(' ');
     expect(corp).toContain('3514');
     expect(corp).toContain('54');
     expect(corp).toContain('75');
   });
 
-  it('spune pe faţă că nu există copie de rezervă', () => {
+  it('spune pe față că nu există copie de rezervă', () => {
     expect(mesajulDeZiua90(FIRMA, ACUM).corp.join(' ')).toContain('nu există copie de rezervă');
   });
 
-  it('spune că îi rămâne contul — altfel omul crede că a pierdut şi accesul', () => {
+  it('spune că îi rămâne contul — altfel omul crede că a pierdut și accesul', () => {
     expect(mesajulDeZiua90(FIRMA, ACUM).corp.join(' ')).toContain(
       'Contul dumneavoastră de autentificare rămâne'
     );
   });
 
-  it('spune că a plecat şi arhiva, ca să nu o mai caute', () => {
+  it('spune că a plecat și arhiva, ca să nu o mai caute', () => {
     expect(mesajulDeZiua90(FIRMA, ACUM).corp.join(' ')).toContain('Arhiva');
   });
 
@@ -59,7 +59,7 @@ describe('mesajulDeZiua90', () => {
     expect(corp).not.toContain('/plata');
   });
 
-  it('pomeneşte conturile colegilor doar când chiar au fost şterse', () => {
+  it('pomenește conturile colegilor doar când chiar au fost șterse', () => {
     expect(mesajulDeZiua90(FIRMA, ACUM).corp.join(' ')).toContain('Conturile colegilor');
     expect(mesajulDeZiua90({ ...FIRMA, conturiSterse: 0 }, ACUM).corp.join(' ')).not.toContain(
       'Conturile colegilor'
@@ -112,7 +112,7 @@ describe('cateRanduri', () => {
     expect(cateRanduri({})).toBe(0);
   });
 
-  it('o valoare stricată nu otrăveşte totalul', () => {
+  it('o valoare stricată nu otrăvește totalul', () => {
     expect(cateRanduri({ a: 3, b: Number.NaN } as Record<string, number>)).toBe(3);
   });
 });

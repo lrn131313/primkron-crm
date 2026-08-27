@@ -5,7 +5,6 @@ interface MentionAutocompleteProps {
   members: TeamMemberContact[];
   filter: string;
   onSelect: (member: TeamMemberContact) => void;
-  onClose: () => void;
   visible: boolean;
 }
 
@@ -22,7 +21,6 @@ export const MentionAutocomplete = ({
   members,
   filter,
   onSelect,
-  onClose,
   visible,
 }: MentionAutocompleteProps) => {
   if (!visible) return null;

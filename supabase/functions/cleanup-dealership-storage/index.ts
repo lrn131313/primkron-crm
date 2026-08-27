@@ -51,25 +51,25 @@ Deno.serve(async (req) => {
 
     /* 🟥 Poarta compara CHEIA LITERĂ CU LITERĂ, nu dreptul.
      *
-     * Ce se vedea: ştergeai o firmă, rândurile ei plecau, fişierele ei —
-     * pozele maşinilor, actele scanate — rămâneau pe server pentru totdeauna.
-     * Măsurat pe 16 aug 2026: 4 dosare orfane, 25 de fişiere.
+     * Ce se vedea: ștergeai o firmă, rândurile ei plecau, fișierele ei —
+     * pozele mașinilor, actele scanate — rămâneau pe server pentru totdeauna.
+     * Măsurat pe 16 aug 2026: 4 dosare orfane, 25 de fișiere.
      *
-     * De ce: Supabase are acum DOUĂ generaţii de chei de server, amândouă
+     * De ce: Supabase are acum DOUĂ generații de chei de server, amândouă
      * bune (vezi feedback_doua_generatii_de_chei_supabase). Platforma bagă în
-     * funcţie una, iar cel care sună are alta. Un `!==` între ele dă 401,
+     * funcție una, iar cel care sună are alta. Un `!==` între ele dă 401,
      * chiar dacă amândouă deschid absolut tot.
      *
-     * Comparaţie: portarul cerea să-i arăţi EXACT legitimaţia albastră.
-     * Ai venit cu cea verde, emisă de aceeaşi firmă, valabilă — şi te-a
-     * întors din uşă. Acum se uită la ce SCRIE pe ea, nu la ce culoare are.
+     * Comparație: portarul cerea să-i arăți EXACT legitimația albastră.
+     * Ai venit cu cea verde, emisă de aceeași firmă, valabilă — și te-a
+     * întors din ușă. Acum se uită la ce SCRIE pe ea, nu la ce culoare are.
      *
-     * ⚠️ Ăsta e sigur DOAR fiindcă funcţia are `verify_jwt` PORNIT: poarta
+     * ⚠️ Ăsta e sigur DOAR fiindcă funcția are `verify_jwt` PORNIT: poarta
      * Supabase verifică semnătura jetonului ÎNAINTE să ajungă aici, deci ce
      * scrie înăuntru nu poate fi inventat de cine sună. Dacă `verify_jwt` se
-     * stinge vreodată, verificarea asta devine o hârtie pe care şi-o scrie
-     * singur oricine. `deploy_edge_function` îl porneşte implicit dacă îl
-     * omiţi — nu-l trece pe `false` aici.
+     * stinge vreodată, verificarea asta devine o hârtie pe care și-o scrie
+     * singur oricine. `deploy_edge_function` îl pornește implicit dacă îl
+     * omiți — nu-l trece pe `false` aici.
      *
      * Cheia `anon` trece de poarta Supabase, dar are `role: "anon"`, deci
      * cade la verificarea de mai jos. Asta e tot rostul ei.
@@ -78,7 +78,7 @@ Deno.serve(async (req) => {
       const jeton = antet?.startsWith('Bearer ') ? antet.slice(7) : null;
       if (!jeton) return false;
 
-      // Secretul comun: un şir simplu, nu un jeton — se compară întreg.
+      // Secretul comun: un șir simplu, nu un jeton — se compară întreg.
       if (jeton === webhookSecret) return true;
       if (jeton === Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')) return true;
 
@@ -109,12 +109,12 @@ Deno.serve(async (req) => {
     }
 
     /* Fără semnul mirării (`!`) care spune „crede-mă că există". Dacă lipsesc,
-       spunem asta răspicat, nu ne prefacem că avem un şir gol — o ştergere
-       care „a mers" cu o adresă goală ar lăsa fişierele pe loc, tăcut. */
+       spunem asta răspicat, nu ne prefacem că avem un șir gol — o ștergere
+       care „a mers" cu o adresă goală ar lăsa fișierele pe loc, tăcut. */
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
     if (!supabaseUrl || !supabaseServiceKey) {
-      console.error('SUPABASE_URL sau SUPABASE_SERVICE_ROLE_KEY lipsesc din configuraţie');
+      console.error('SUPABASE_URL sau SUPABASE_SERVICE_ROLE_KEY lipsesc din configurație');
       return new Response(
         JSON.stringify({ error: 'Server misconfigured: SUPABASE_URL/SERVICE_ROLE_KEY not set' }),
         { status: 500, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
@@ -156,34 +156,34 @@ Deno.serve(async (req) => {
 
     /* 🟥 Lista depozitelor NU se mai scrie de mână.
      *
-     * Aici scria `dealership_assets` şi atât — un singur depozit. Firma are
-     * fişiere în mai multe: pozele maşinilor, actele, şabloanele, arhivele.
-     * Deci chiar dacă poarta ar fi lăsat cererea să intre, ştergerea ar fi
+     * Aici scria `dealership_assets` și atât — un singur depozit. Firma are
+     * fișiere în mai multe: pozele mașinilor, actele, șabloanele, arhivele.
+     * Deci chiar dacă poarta ar fi lăsat cererea să intre, ștergerea ar fi
      * golit un raft dintr-un depozit cu multe rafturi.
      *
-     * Aceeaşi greşeală ca listele de câmpuri scrise de mână: merge azi, iar
-     * mâine cineva adaugă un depozit nou şi nimeni nu-şi aminteşte de locul
+     * Aceeași greșeală ca listele de câmpuri scrise de mână: merge azi, iar
+     * mâine cineva adaugă un depozit nou și nimeni nu-și amintește de locul
      * ăsta. Vezi feedback_hand_written_field_lists_drift.
      *
      * Acum întrebăm BAZA: `ce_fisiere_are_firma` se uită în catalogul de
-     * fişiere şi întoarce tot ce începe cu numărul firmei, din ORICE depozit
-     * (mai puţin cele comune, `primkron-assets` şi `arhive-dealeri`). E exact
-     * sursa pe care o foloseşte şi ştergerea automată la 90 de zile — un
+     * fișiere și întoarce tot ce începe cu numărul firmei, din ORICE depozit
+     * (mai puțin cele comune, `primkron-assets` și `arhive-dealeri`). E exact
+     * sursa pe care o folosește și ștergerea automată la 90 de zile — un
      * singur adevăr pentru amândouă drumurile.
      *
-     * ⚠️ Funcţia nu se uită deloc în masa firmelor, doar la calea fişierului.
-     * De asta merge şi AICI, unde rândul firmei tocmai a fost şters.
+     * ⚠️ Funcția nu se uită deloc în masa firmelor, doar la calea fișierului.
+     * De asta merge și AICI, unde rândul firmei tocmai a fost șters.
      */
     const { data: fisiere, error: eroareListare } = await adminClient.rpc('ce_fisiere_are_firma', {
       p_dealership_id: dealershipId,
     });
 
     if (eroareListare) {
-      console.error('Nu pot afla ce fişiere are firma:', eroareListare);
+      console.error('Nu pot afla ce fișiere are firma:', eroareListare);
       errors.push(`List error: ${eroareListare.message}`);
     }
 
-    // Grupate pe depozit: ştergerea se cere depozit cu depozit.
+    // Grupate pe depozit: ștergerea se cere depozit cu depozit.
     const peDepozite = new Map<string, string[]>();
     for (const f of (fisiere ?? []) as { depozit: string; cale: string }[]) {
       const lista = peDepozite.get(f.depozit) ?? [];
@@ -192,13 +192,13 @@ Deno.serve(async (req) => {
     }
 
     for (const [depozit, cai] of peDepozite) {
-      // Câte 100 odată — limita cererii de ştergere.
+      // Câte 100 odată — limita cererii de ștergere.
       for (let i = 0; i < cai.length; i += 100) {
         const transa = cai.slice(i, i + 100);
         const { error: eroareStergere } = await adminClient.storage.from(depozit).remove(transa);
 
         if (eroareStergere) {
-          console.error(`Eroare la ştergere în ${depozit}:`, eroareStergere);
+          console.error(`Eroare la ștergere în ${depozit}:`, eroareStergere);
           errors.push(`Delete error in ${depozit}: ${eroareStergere.message}`);
         } else {
           totalDeleted += transa.length;

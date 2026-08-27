@@ -36,7 +36,7 @@ interface PaymentViewEditDialogProps {
   isSaving?: boolean;
 }
 
-function PaymentViewContent({ payment, onClose }: { payment: SalePayment; onClose: () => void }) {
+function PaymentViewContent({ payment }: { payment: SalePayment }) {
   const fmt = useCurrencyFormat();
   const methodLabel =
     PAYMENT_METHODS.find((m) => m.value === payment.payment_method)?.label ??
@@ -240,7 +240,7 @@ export function PaymentViewEditDialog({
           <DialogTitle>{isView ? 'Detalii plată' : 'Editare plată'}</DialogTitle>
         </DialogHeader>
         {isView ? (
-          <PaymentViewContent payment={payment} onClose={onClose} />
+          <PaymentViewContent payment={payment} />
         ) : (
           <PaymentEditForm
             payment={payment}

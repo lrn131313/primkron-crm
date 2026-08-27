@@ -50,7 +50,7 @@ export const LoginForm = ({ onForgotPassword, variant = 'dealer' }: LoginFormPro
   const captchaRef = useRef<any>(null);
   const { signIn } = useAuth();
   const navigate = useNavigate();
-  const { resend, isResending, cooldown } = useResendEmail(email);
+  const { resend } = useResendEmail(email);
 
   /* Biletul lăsat de o delogare automată (sesiune expirată). Se citeşte AICI,
      la montarea ecranului de login, fiindcă în clipa deciziei ecranul ăsta încă

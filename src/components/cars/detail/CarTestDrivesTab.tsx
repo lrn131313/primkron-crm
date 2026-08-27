@@ -379,7 +379,6 @@ export function CarTestDrivesTab({ carId, onAddTestDrive }: CarTestDrivesTabProp
     return { scheduled: s, finished: f };
   }, [testDrives]);
 
-  const scheduledCount = scheduled.length;
   const totalCount = testDrives.length;
 
   const handleComplete = (td: TestDriveWithRelations) => {

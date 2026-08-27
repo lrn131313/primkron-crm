@@ -133,7 +133,6 @@ export const InventoryTab = ({ filters, exportSlotRef }: InventoryTabProps) => {
         availableCount={availableCount}
         totalStockCost={totalStockCost}
         avgDaysToSell={avgDaysToSell}
-        soldCount={soldCount}
         agingCars={agingCars}
         carsAtRisk={carsAtRisk}
       />
