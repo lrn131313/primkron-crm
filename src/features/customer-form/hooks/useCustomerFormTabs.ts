@@ -44,8 +44,9 @@ export function useCustomerFormTabs({
     } else if (!isEditMode && !customer && defaultTab !== 'contact' && activeTab === 'contact') {
       onTabChangeExternal?.('contact');
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // only on mount
+    /* Lista goală e dinadins: o singură potrivire a filei cu adresa, la
+       deschidere. Repetată, ar muta omul de pe fila la care lucrează. */
+  }, []);
 
   const validateContactTab = async (): Promise<boolean> => {
     const fields: (keyof CustomerFormData)[] = ['email', 'phone', 'city', 'county'];

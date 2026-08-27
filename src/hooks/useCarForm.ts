@@ -87,7 +87,9 @@ export function useCarForm({
     } else if (!isEditMode && !car && defaultTab !== 'general' && activeTab === 'general') {
       onTabChangeExternal?.('general');
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    /* Lista de dependențe e goală DINADINS: fila se potrivește cu adresa o
+       singură dată, la deschiderea formularului. Dacă ar rula din nou, ar sări
+       omul înapoi pe fila „general" în timp ce completează. */
   }, []);
 
   // ── Cost / Equipment state ──

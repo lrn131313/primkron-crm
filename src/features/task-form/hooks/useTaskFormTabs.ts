@@ -39,7 +39,8 @@ export function useTaskFormTabs() {
     } else if (defaultTab !== activeTab) {
       setActiveTab(defaultTab);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    /* Lista goală e dinadins: potrivirea filei cu adresa se face o singură
+       dată, la deschidere. Repetată, ar muta omul de pe fila la care lucrează. */
   }, []);
 
   const handleTabChange = useCallback(

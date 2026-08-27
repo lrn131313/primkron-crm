@@ -86,7 +86,8 @@ export function CancelContractDialog({
   const [revertCustomer, setRevertCustomer] = useState(true);
 
   // Reset form whenever the dialog opens (incl. reusing across cancellations)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  /* Doar `open` și `defaultKind`: funcțiile de scriere a stării nu se schimbă
+     niciodată, iar React nu cere să fie trecute. */
   useEffect(() => {
     if (!open) return;
     setKind(defaultKind);
@@ -104,7 +105,8 @@ export function CancelContractDialog({
     if (!opts.includes(saleAction)) {
       setSaleAction(opts[0] ?? 'pierdut');
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    /* Se ascultă id-ul vânzării, nu tot obiectul: `impact` vine din rețea și e
+       alt obiect la fiecare răspuns, deși conținutul e același. */
   }, [impact?.auto_sale?.id, impact?.auto_sale, saleAction]);
 
   const busy = cancelMutation.isPending || isLoading;

@@ -135,7 +135,9 @@ export default function DocumentTemplateEditPage() {
   const initialContent: JSONContent = useMemo(() => {
     if (template?.body_json) return template.body_json as JSONContent;
     return EMPTY_DOC;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    /* 🟥 Doar id-ul șablonului, NU `body_json`. Ăsta e conținutul de PORNIRE:
+       dacă ar asculta corpul, fiecare salvare ar reîncărca editorul peste ce
+       tocmai a scris omul. */
   }, [template?.id, documentType]);
 
   const editor = useEditor(

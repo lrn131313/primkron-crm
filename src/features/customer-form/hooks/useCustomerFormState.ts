@@ -60,7 +60,9 @@ export function useCustomerFormState({
       });
       onAfterReset?.();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    /* `onAfterReset` lipsește din listă dinadins: e o funcție făcută din nou la
+       fiecare desenare, iar pusă aici ar goli formularul continuu, în timp ce
+       omul scrie în el. */
   }, [customer, form, defaultType]);
 
   // Sync contact person fields from representative/company when checkbox is active.

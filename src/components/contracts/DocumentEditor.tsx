@@ -150,7 +150,9 @@ export function DocumentEditor({ contract }: DocumentEditorProps) {
     const stored = contract.body_json as JSONContent | null;
     if (stored && typeof stored === 'object') return stored;
     return EMPTY_DOC;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    /* 🟥 Doar `contract.id`, NU `contract.body_json`. Ăsta e conținutul de
+       PORNIRE al editorului. Dacă ar asculta corpul, fiecare salvare l-ar
+       reîncărca — adică textul omului s-ar rescrie singur în timp ce scrie. */
   }, [contract.id]);
 
   const editor = useEditor(

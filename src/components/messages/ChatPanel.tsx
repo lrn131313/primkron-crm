@@ -109,7 +109,9 @@ export const ChatPanel = ({
         }
       });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    /* `scrollToBottom` și referințele lipsesc din listă dinadins: o referință
+       nu se schimbă niciodată, iar funcția se face din nou la fiecare desenare —
+       pusă în listă, conversația ar sări la capăt sub degetele omului. */
   }, [isLoading, messages.length, firstUnreadMessageId]);
 
   // Track scroll position to show/hide scroll button
